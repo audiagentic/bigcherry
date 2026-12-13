@@ -1,9 +1,9 @@
-"""RCS29 S12: libr4d's gated-residual rows (hc_enter_bf16, hc_write_bf16, mtp_enter_e4m3, hc_read_bf16, hc_write_read_e4m3, hc_read_e4m3) are served by libr3d-bc from a plain-shim copy of
+"""RCS29 S12: libr4d's gated-residual rows (hc_read_bf16 and hc_read_e4m3; the other four of the family are gone, RUM32 D3-2) are served by libr3d-bc from a plain-shim copy of
 libr4d's unit r4d_hc_bf16 (units/hc_pristine.hip), whose assembly equals libr3's build of the unit kernel for kernel.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_hc_rows.json, extracted from the pinned libr4d source; refresh after a
 pin bump with `PYTHONPATH=tools python tools/tests/release/test_hc_rows_in_libr3d_bc.py --refresh <radiance source tree>`), with the second copy's launch and scratch names (suffix _p)
-read as libr4d's; libr4d's concurrent (0 for all six) and chain answers; and the wrapper: compat header only, no cap, no conversion override, every extern "C" entry renamed."""
+read as libr4d's; libr4d's concurrent (0 for both) and chain answers; and the wrapper: compat header only, no cap, no conversion override, every extern "C" entry renamed."""
 import json
 import os
 import re
@@ -23,7 +23,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_hc_rows.json"
-ROWS = ["hc_enter_bf16", "hc_write_bf16", "mtp_enter_e4m3", "hc_read_bf16", "hc_write_read_e4m3", "hc_read_e4m3"]
+ROWS = ["hc_read_bf16", "hc_read_e4m3"]
 ROW_MAP = {("hc_read_e4m3_general_bc" if n == "hc_read_e4m3" else n + "_bc"): n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -56,27 +56,26 @@ class HcRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = unsuffixed(lr.owned_rows(self.path))
-        self.assertEqual(len(owned), 6)
+        self.assertEqual(len(owned), 2)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
         mutations = {
-            "operation name": ('"hc_enter", "norm"', '"hc_enter_x", "norm"'),
-            "family": ('"hc_enter", "norm"', '"hc_enter", "gemm"'),
-            "priority": ("R4D_PRIO_ONLY, k_hc_enter_bf16", "R4D_PRIO_ATTN_DECODE, k_hc_enter_bf16"),
+            "operation name": ('"hc_read", "norm"', '"hc_read_x", "norm"'),
+            "family": ('"hc_read", "norm"', '"hc_read", "gemm"'),
+            "priority": ("R4D_PRIO_ONLY, k_hc_read_bf16", "R4D_PRIO_ATTN_DECODE, k_hc_read_bf16"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
-            "constraint value": ('RAD_CGE("hc", 2), RAD_CLE("hc", 8)', 'RAD_CGE("hc", 2), RAD_CLE("hc", 4)'),
+            "constraint value": ('RAD_CGE("hc", 2), RAD_CLE("hc", 4)', 'RAD_CGE("hc", 2), RAD_CLE("hc", 8)'),
             "constraint kind": ('RAD_CDIV("lowrank", 64)', 'RAD_CEQ("lowrank", 64)'),
-            "constraint dtype": ('RAD_CIN("fc", "e4m3")', 'RAD_CIN("fc", "bf16")'),
-            "declared count": ("(int)(sizeof(k_hc_write_bf16) / sizeof(k_hc_write_bf16[0]))", "1"),
-            "launch callback": ("r4d_rad_hc_enter_p, nullptr,", "r4d_rad_hc_write_p, nullptr,"),
-            "scratch callback": ("r4d_rad_hc_enter_p, nullptr,", "r4d_rad_hc_enter_p, r4d_rad_hc_read_scratch_p,"),
-            "scratch is the hc_read one": ("r4d_rad_mtp_enter_p, r4d_rad_mtp_enter_scratch_p,", "r4d_rad_mtp_enter_p, r4d_rad_hc_read_scratch_p,"),
-            "layout hook": ("r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_write_read", "nullptr, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_write_read"),
-            "operand shape": ("r4d_shape_hc_write, nullptr, nullptr, 0}", "r4d_shape_hc_enter, nullptr, nullptr, 0}"),
-            "unrelayout hook": ("r4d_rad_unrelayout_mtp_e4m3, nullptr, 0}", "nullptr, nullptr, 0}"),
-            "capabilities": ("r4d_shape_hc_enter, nullptr, nullptr, 0}", "r4d_shape_hc_enter, nullptr, nullptr, 1}"),
+            "constraint dtype": ('RAD_CIN("mix", "e4m3")', 'RAD_CIN("mix", "bf16")'),
+            "declared count": ("(int)(sizeof(k_hc_read_bf16) / sizeof(k_hc_read_bf16[0]))", "1"),
+            "launch callback": ("r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, nullptr,", "r4d_rad_hc_write_p, r4d_rad_hc_read_scratch_p, nullptr,"),
+            "scratch callback": ("r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, nullptr,", "r4d_rad_hc_read_p, nullptr, nullptr,"),
+            "layout hook": ("r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_read", "nullptr, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_read"),
+            "operand shape": ("r4d_shape_hc_read, r4d_rad_unrelayout_hc_e4m3", "nullptr, r4d_rad_unrelayout_hc_e4m3"),
+            "unrelayout hook": ("r4d_rad_unrelayout_hc_e4m3, nullptr, 0}", "nullptr, nullptr, 0}"),
+            "capabilities": ("r4d_rad_unrelayout_hc_e4m3, nullptr, 0}", "r4d_rad_unrelayout_hc_e4m3, nullptr, 1}"),
         }
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             for what, (old, new) in mutations.items():
@@ -118,7 +117,7 @@ class HcRows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
         # chained by libr4d from 2.7.0 and not measured on gfx11: left unchained, as the qualified build answered (libr3d_bc_row_answers.json)
-        unmeasured = {"hc_write_bf16", "hc_read_bf16", "hc_write_read_e4m3"}
+        unmeasured = {"hc_read_bf16"}
         self.assertLessEqual(unmeasured, set(self.fx["chained"]))
         self.assertEqual(sorted(owned), sorted(("hc_read_e4m3_general" if n == "hc_read_e4m3" else n) for n in self.fx["chained"] if n not in unmeasured))
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")

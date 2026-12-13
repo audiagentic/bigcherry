@@ -75,57 +75,6 @@
    "capabilities": "0",
    "count_matches_array": true
   },
-  "moe_scatter_i32": {
-   "name": "moe_scatter_i32",
-   "op": "moe_scatter",
-   "family": "moe",
-   "computes": "a stable counting sort of the routing slots by expert, with the offsets and the histogram",
-   "shape": "n_expert <= 256; one launch at M*top_k <= 1024 and four above it, and the four exist to keep the sort stable without an atomic deciding the order",
-   "dtypes": "i32 throughout",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ONLY",
-   "constraints": [
-    [
-     "M",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ],
-    [
-     "n_expert",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ],
-    [
-     "n_expert",
-     "RAD_C_LE",
-     "512",
-     "0"
-    ],
-    [
-     "top_k",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ]
-   ],
-   "n_constraints": "4",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_moe_scatter",
-   "scratch": "r4d_rad_moe_scatter_scratch",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_moe_scatter",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "moe_gemm_bf16": {
    "name": "moe_gemm_bf16",
    "op": "moe_gemm",

@@ -1,89 +1,5 @@
 {
  "rows": {
-  "gdn_kkt_solve_k128_c64_bf16": {
-   "name": "gdn_kkt_solve_k128_c64_bf16",
-   "op": "gdn_kkt_solve",
-   "family": "gdn",
-   "computes": "gdn chunk preamble: A = (I + strict_lower(diag(beta) K K^T e^dg))^-1, gram never in HBM",
-   "shape": "head_k 128, chunk 64, varlen; one gram per k head, applied to every v head of the group",
-   "dtypes": "bf16 k and A out, fp32 beta / gate / gram / inverse",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ONLY",
-   "constraints": [
-    [
-     "head_k",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "chunk",
-     "RAD_C_EQ",
-     "64",
-     "0"
-    ]
-   ],
-   "n_constraints": "2",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_gdn_kkt_solve",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "0",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
-  "gdn_chunk_scan_k128_v128_c64_bf16": {
-   "name": "gdn_chunk_scan_k128_v128_c64_bf16",
-   "op": "gdn_chunk_scan",
-   "family": "gdn",
-   "computes": "gated delta net chunked scan: WY recompute, state recurrence and output in one kernel",
-   "shape": "head_k 128, head_v 128, chunk 64, varlen, state resident in WMMA accumulators",
-   "dtypes": "bf16 q/k/v/A, fp32 gate/beta, bf16 out; the state cache is f32 or f16",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ONLY",
-   "constraints": [
-    [
-     "head_k",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "head_v",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "chunk",
-     "RAD_C_EQ",
-     "64",
-     "0"
-    ]
-   ],
-   "n_constraints": "3",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_gdn_chunk_scan",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "0",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "gdn_recurrent_update_k128_v128_bf16_fp32state": {
    "name": "gdn_recurrent_update_k128_v128_bf16_fp32state",
    "op": "gdn_recurrent_update",
@@ -237,51 +153,6 @@
    "capabilities": "0",
    "count_matches_array": true
   },
-  "gemm_bf16_nt_bias_tiled": {
-   "name": "gemm_bf16_nt_bias_tiled",
-   "op": "gemm_nt_bias",
-   "family": "gemm",
-   "computes": "biased GEMM C = res + act(A @ W^T + bias) over 64-deep K tiles, the K tail staged as zeros, the activation and residual in the store: from 32 blocks of 128x128 the weight read straight into registers and the activation staged through LDS, below that both staged at 64x64",
-   "shape": "any M, N; K a multiple of 8; A rows 16-byte aligned; `res` may be the output itself",
-   "dtypes": "bf16 A / W / C / res, bf16 or f32 bias, fp32 accumulate, three RNE roundings in the store",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ONLY",
-   "constraints": [
-    [
-     "M",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ],
-    [
-     "K",
-     "RAD_C_DIV",
-     "8",
-     "0"
-    ],
-    [
-     "dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "3",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_gemm_nt_bias",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_gemm_nt_bias",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "gemm_bf16_nt_m16": {
    "name": "gemm_bf16_nt_m16",
    "op": "gemm_nt",
@@ -318,108 +189,6 @@
    "init": "0",
    "fini": "0",
    "launch": "r4d_rad_gemm_bf16_m16",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_gemm_nt",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
-  "gemm_bf16_nt_m64": {
-   "name": "gemm_bf16_nt_m64",
-   "op": "gemm_nt",
-   "family": "gemm",
-   "computes": "skinny GEMM C[M,N] = A[M,K] @ W[N,K]^T with 16x16x16 WMMA, split-K reduced in LDS",
-   "shape": "signed-int M, bounded row launches; K divisible by SK*16; N*K <= UINT32_MAX elements",
-   "dtypes": "bf16 A / W / C, fp32 accumulate, deterministic reduction",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_GEMM_SKINNY",
-   "constraints": [
-    [
-     "M",
-     "RAD_C_LE",
-     "2147483647",
-     "0"
-    ],
-    [
-     "K",
-     "RAD_C_DIV",
-     "16",
-     "0"
-    ],
-    [
-     "dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "3",
-   "tunables": "tGemmSkinny",
-   "n_tunables": "(int)(sizeof(tGemmSkinny) / sizeof((tGemmSkinny)[0]))",
-   "tune_valid": "r4d_tune_valid_gemm",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_gemm_bf16_m64",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_gemm_nt",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
-  "gemm_bf16_nt_tiled": {
-   "name": "gemm_bf16_nt_tiled",
-   "op": "gemm_nt",
-   "family": "gemm",
-   "computes": "the same GEMM at prefill row counts: eight waves a block over an LDS-staged 64-deep K tile, the next tile prefetched in registers while the current one is computed",
-   "shape": "64 < M <= INT_MAX; N >= 128; K%64; bounded row launches; N*K <= UINT32_MAX elements",
-   "dtypes": "bf16 A / W / C, fp32 accumulate. BYTE-IDENTICAL to gemm_bf16_nt_m64: the same WMMA sequence a tile and the same split count, the slices summed in the same order from 0.f",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_GEMM_BF16_TILED",
-   "constraints": [
-    [
-     "M",
-     "RAD_C_GE",
-     "65",
-     "0"
-    ],
-    [
-     "M",
-     "RAD_C_LE",
-     "2147483647",
-     "0"
-    ],
-    [
-     "N",
-     "RAD_C_GE",
-     "128",
-     "0"
-    ],
-    [
-     "K",
-     "RAD_C_DIV",
-     "64",
-     "0"
-    ],
-    [
-     "dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "5",
-   "tunables": "tGemmBf16Tiled",
-   "n_tunables": "(int)(sizeof(tGemmBf16Tiled) / sizeof((tGemmBf16Tiled)[0]))",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_gemm_bf16_tiled",
    "scratch": "0",
    "layout": "0",
    "relayout": "0",
@@ -480,75 +249,6 @@
    "capabilities": "0",
    "count_matches_array": true
   },
-  "qsa_score_bf16": {
-   "name": "qsa_score_bf16",
-   "op": "qsa_score",
-   "family": "attn",
-   "computes": "the QSA indexer's block score: relu per (block, head), summed over heads, over 1/sqrt(n)",
-   "shape": "n a multiple of 32 up to 256, at most 8 heads, any block count and any M",
-   "dtypes": "bf16 queries and block keys, an i32 page-id table, f32 scores; a negative table entry scores -inf and not zero",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ONLY",
-   "constraints": [
-    [
-     "n",
-     "RAD_C_DIV",
-     "32",
-     "0"
-    ],
-    [
-     "n",
-     "RAD_C_GE",
-     "32",
-     "0"
-    ],
-    [
-     "n",
-     "RAD_C_LE",
-     "256",
-     "0"
-    ],
-    [
-     "heads",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ],
-    [
-     "heads",
-     "RAD_C_LE",
-     "8",
-     "0"
-    ],
-    [
-     "blocks",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ],
-    [
-     "dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "7",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_qsa_score",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_qsa_score",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "prefetch": {
    "name": "prefetch",
    "op": "prefetch",
@@ -584,7 +284,6 @@
   }
  },
  "priority_values": {
-  "R4D_PRIO_GEMM_BF16_TILED": 55,
   "R4D_PRIO_GEMM_M16": 60,
   "R4D_PRIO_GEMM_SKINNY": 50,
   "R4D_PRIO_ONLY": 50
@@ -658,20 +357,6 @@
     "count_matches": true,
     "default": "1",
     "doc": "non-temporal weight loads"
-   }
-  ],
-  "tGemmBf16Tiled": [
-   {
-    "key": "tile",
-    "values": [
-     0,
-     1,
-     2
-    ],
-    "n_values": "3",
-    "count_matches": true,
-    "default": "0",
-    "doc": "block tile: 1 = 128x128, 2 = 64x64. 0 = by the grid it gives"
    }
   ],
   "tPrefetch": [
@@ -1023,9 +708,7 @@
   "gdn_conv_recurrent_update_k128_v128_bf16",
   "gdn_conv_recurrent_update_had_k128_v128_bf16",
   "gemm_bf16_nt_m16",
-  "gemm_bf16_nt_m64",
   "gemm_w2a8_nt",
-  "qsa_score_bf16",
   "prefetch"
  ]
 }

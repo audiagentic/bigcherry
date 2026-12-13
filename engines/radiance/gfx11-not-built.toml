@@ -49,3 +49,9 @@ reason = "optional fused forms new in Radiance 2.7.0 (DFlash2 conv junctions, QS
 units = [
     "r4d_dflash_conv_fused", "r4d_qsa_work_bkey_tail_bf16",
 ]
+
+[[group]]
+reason = "rows libr3d-bc dropped because stock libr3d serves the same geometries at least as fast (RUM32 D3-2, docs/evidence/2026-12-13-rum32-d3-2-own-vs-stock)"
+units = [
+    "r4d_attn_vit_h72_bf16", "r4d_gdn_kkt_solve_k128_c64_bf16", "r4d_gemm_bf16_nt_tiled", "r4d_qsa_score_bf16",
+]

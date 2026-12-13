@@ -118,7 +118,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_quant_vit_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_quant_vit_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "quant_vit_rows.cpp"))
-        self.assertEqual(len(names), 4)
+        self.assertEqual(len(names), 2)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -140,7 +140,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_moe_bf16_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_moe_bf16_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "moe_bf16_rows.cpp"))
-        self.assertEqual(len(names), 4)
+        self.assertEqual(len(names), 3)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -177,7 +177,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_dense_gdn_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_dense_gdn_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "dense_gdn_rows.cpp"))
-        self.assertEqual(len(names), 12)
+        self.assertEqual(len(names), 6)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]

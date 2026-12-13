@@ -19,7 +19,7 @@ SO = os.environ.get("BC_LIBR3D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_dense_gdn_rows.json"
 TUNE_PINNED = FIXTURE.with_name("libr4d_dense_gdn_tune_valid.json")
-TUNE_ROWS = ("gemm_bf16_nt_m16", "gemm_bf16_nt_m64", "gemm_w2a8_nt")
+TUNE_ROWS = ("gemm_bf16_nt_m16", "gemm_w2a8_nt")
 RAD_P_INT, RAD_P_STR = 1, 2
 
 

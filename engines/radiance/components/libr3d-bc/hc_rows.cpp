@@ -12,35 +12,14 @@
 #include "r4d_args.h"
 
 extern "C" {
-int r4d_rad_hc_enter_p(const RadArgs*, RadStream);
-int r4d_rad_hc_write_p(const RadArgs*, RadStream);
 int r4d_rad_hc_read_p(const RadArgs*, RadStream);
-int r4d_rad_hc_write_read_p(const RadArgs*, RadStream);
-int r4d_rad_mtp_enter_p(const RadArgs*, RadStream);
 int64_t r4d_rad_hc_read_scratch_p(const RadArgs*);
-int64_t r4d_rad_mtp_enter_scratch_p(const RadArgs*);
 }
 
 namespace {
 
-const RadConstraint k_hc_enter_bf16[] = {
-    RAD_CGE("M", 1), RAD_CGE("n", 1), RAD_CGE("hc", 2), RAD_CLE("hc", 8), RAD_CIN("dtype", "bf16"),
-};
-
-const RadConstraint k_hc_write_bf16[] = {
-    RAD_CGE("M", 1), RAD_CGE("n", 1), RAD_CGE("hc", 2), RAD_CLE("hc", 8), RAD_CIN("dtype", "bf16"),
-};
-
-const RadConstraint k_mtp_enter_e4m3[] = {
-    RAD_CGE("M", 1), RAD_CDIV("n", 128), RAD_CLE("n", 5734), RAD_CGE("hc", 2), RAD_CLE("hc", 4), RAD_CIN("dtype", "bf16"), RAD_CIN("fc", "e4m3"),
-};
-
 const RadConstraint k_hc_read_bf16[] = {
     RAD_CGE("M", 1), RAD_CDIV("n", 128), RAD_CLE("n", 7552), RAD_CGE("hc", 2), RAD_CLE("hc", 4), RAD_CGE("lowrank", 1), RAD_CLE("group", 128), RAD_CLE("inject", 1), RAD_CIN("dtype", "bf16"), RAD_CIN("mix", "bf16"),
-};
-
-const RadConstraint k_hc_write_read_e4m3[] = {
-    RAD_CGE("M", 1), RAD_CDIV("n", 512), RAD_CLE("n", 7552), RAD_CGE("hc", 2), RAD_CLE("hc", 4), RAD_CDIV("lowrank", 64), RAD_CLE("lowrank", 512), RAD_CLE("group", 128), RAD_CLE("inject", 1), RAD_CIN("dtype", "bf16"), RAD_CIN("mix", "e4m3"),
 };
 
 const RadConstraint k_hc_read_e4m3_general[] = {
@@ -48,36 +27,12 @@ const RadConstraint k_hc_read_e4m3_general[] = {
 };
 
 const RadKernelInfo kRows[] = {
-    {"hc_enter_bf16_bc", "hc_enter", "norm",
-     "hc identical copies of x into the wide residual stream",
-     "any M, any n, hc 2..8",
-     "bf16 in and out",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_enter_bf16, (int)(sizeof(k_hc_enter_bf16) / sizeof(k_hc_enter_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_hc_enter_p, nullptr, nullptr, nullptr, r4d_shape_hc_enter, nullptr, nullptr, 0},
-    {"hc_write_bf16_bc", "hc_write", "norm",
-     "h[s] += inj[s] * y, in place on the unnormed stream",
-     "any M, any n, hc 2..8",
-     "bf16 throughout",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_write_bf16, (int)(sizeof(k_hc_write_bf16) / sizeof(k_hc_write_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_hc_write_p, nullptr, nullptr, nullptr, r4d_shape_hc_write, nullptr, nullptr, 0},
-    {"mtp_enter_e4m3_bc", "mtp_enter", "norm",
-     "the MTP head's entry with fc_hidden and fc_embedding stored as E4M3 rows: half the bytes of the two square matrices every draft round reads",
-     "any M, n a multiple of 128 up to 5734, hc 2..4",
-     "bf16 activations, E4M3 fc rows with f32 128-column group scales in each row's tail, f32 gains",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_mtp_enter_e4m3, (int)(sizeof(k_mtp_enter_e4m3) / sizeof(k_mtp_enter_e4m3[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_mtp_enter_p, r4d_rad_mtp_enter_scratch_p, r4d_rad_layout_mtp_e4m3, r4d_rad_relayout_mtp_e4m3, r4d_shape_mtp_enter, r4d_rad_unrelayout_mtp_e4m3, nullptr, 0},
     {"hc_read_bf16_bc", "hc_read", "norm",
      "grouped rmsnorm, the low-rank read gate, the stream mean, the per-branch write gains and the fp8 twin of the block input -- in two launches",
      "any M; n a multiple of 128 and at most 7552; hc 2..4; any lowrank; group 0 or 128",
      "bf16 stream and mixing matrices, f32 gain, bf16 out, E4M3 + f32 scale for the optional twin",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_read_bf16, (int)(sizeof(k_hc_read_bf16) / sizeof(k_hc_read_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, nullptr, nullptr, r4d_shape_hc_read, nullptr, nullptr, 0},
-    {"hc_write_read_e4m3_bc", "hc_write_read", "norm",
-     "the previous connection's hc_write folded into hc_read_e4m3's first launch: one launch fewer a connection at decode",
-     "any M; n a multiple of 512 and at most 7552; hc 2..4; lowrank a multiple of 64 up to 512; group 0 or 128",
-     "as hc_read_e4m3, plus bf16 inj_prev",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_write_read_e4m3, (int)(sizeof(k_hc_write_read_e4m3) / sizeof(k_hc_write_read_e4m3[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_hc_write_read_p, r4d_rad_hc_read_scratch_p, r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_write_read, r4d_rad_unrelayout_hc_e4m3, nullptr, 0},
     {"hc_read_e4m3_general_bc", "hc_read", "norm",
      "hc_read with the two mixing matrices stored as E4M3 rows -- half their bytes, the largest weight stream a decode step reads after the experts -- in the same two launches",
      "any M; n a multiple of 512 and at most 7552; hc 2..4; lowrank a multiple of 64 up to 512; group 0 or 128",
@@ -87,8 +42,6 @@ const RadKernelInfo kRows[] = {
 };
 
 const char* const kChainedRows[] = {
-    "hc_enter_bf16_bc",
-    "mtp_enter_e4m3_bc",
     "hc_read_e4m3_general_bc",
 };
 

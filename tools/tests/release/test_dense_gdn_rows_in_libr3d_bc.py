@@ -1,4 +1,4 @@
-"""RCS29 S09: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows, qsa_score and prefetch are served by libr3d-bc from libr4d's units, built unchanged.
+"""RCS29 S09: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows and prefetch are served by libr3d-bc from libr4d's units, built unchanged.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_dense_gdn_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
@@ -22,9 +22,9 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_dense_gdn_rows.json"
-ROWS = ["gdn_kkt_solve_k128_c64_bf16", "gdn_chunk_scan_k128_v128_c64_bf16", "gdn_recurrent_update_k128_v128_bf16_fp32state", "gdn_conv_recurrent_update_k128_v128_bf16",
-        "gdn_conv_recurrent_update_had_k128_v128_bf16", "gemm_bf16_nt_bias_tiled", "gemm_bf16_nt_m16", "gemm_bf16_nt_m64", "gemm_bf16_nt_tiled", "gemm_w2a8_nt", "qsa_score_bf16", "prefetch"]
-TUNABLES = ("tGemmSkinny", "tGemmBf16Tiled", "tPrefetch")
+ROWS = ["gdn_recurrent_update_k128_v128_bf16_fp32state", "gdn_conv_recurrent_update_k128_v128_bf16",
+        "gdn_conv_recurrent_update_had_k128_v128_bf16", "gemm_bf16_nt_m16", "gemm_w2a8_nt", "prefetch"]
+TUNABLES = ("tGemmSkinny", "tPrefetch")
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -66,28 +66,28 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 12)
+        self.assertEqual(len(owned), 6)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
         mutations = {
-            "operation name": ('"gemm_nt_bias", "gemm"', '"gemm_nt_bias_x", "gemm"'),
-            "family": ('"qsa_score", "attn"', '"qsa_score", "gemm"'),
+            "operation name": ('"gemm_nt", "gemm"', '"gemm_nt_x", "gemm"'),
+            "family": ('"prefetch", "misc"', '"prefetch", "gemm"'),
             "priority": ("R4D_PRIO_GEMM_M16, k_gemm_bf16_nt_m16", "R4D_PRIO_GEMM_SKINNY, k_gemm_bf16_nt_m16"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
-            "constraint count": ('RAD_CEQ("head_k", 128), RAD_CEQ("chunk", 64),', 'RAD_CEQ("head_k", 128),'),
+            "constraint count": ("RAD_CGE(\"bytes\", 1),", ""),
             "constraint value": ('RAD_CDIV("K", 256)', 'RAD_CDIV("K", 128)'),
             "constraint kind": ('RAD_CLE("M", 16)', 'RAD_CGE("M", 16)'),
             "constraint dtype": ('RAD_CIN("dtype", "w2a8")', 'RAD_CIN("dtype", "w4a8")'),
             "declared count": ("(int)(sizeof(k_prefetch) / sizeof(k_prefetch[0]))", "2"),
             "string inner whitespace": ("skinny GEMM C[M,N]", "skinny  GEMM C[M,N]"),
             "launch callback": ("r4d_rad_gemm_w2a8,", "r4d_rad_gemm_w8a8_m64,"),
-            "tunable table": ("tGemmBf16Tiled, (int)", "tGemmSkinny, (int)"),
+            "tunable table": ("tPrefetch, (int)", "tGemmSkinny, (int)"),
             "tune_valid callback": ("r4d_tune_valid_gemm, nullptr, nullptr,\n     r4d_rad_gemm_w2a8", "nullptr, nullptr, nullptr,\n     r4d_rad_gemm_w2a8"),
             "layout hook": ("r4d_rad_layout_w2a8", "r4d_rad_layout_w8a8"),
             "relayout hook": ("r4d_rad_relayout_w2a8", "r4d_rad_relayout_w8a8"),
-            "operand shape": ("r4d_shape_qsa_score", "r4d_shape_gemm_nt"),
+            "operand shape": ("r4d_shape_gemm_nt, nullptr", "r4d_shape_gemm_nt_bias, nullptr"),
             "fusion hook": ("nullptr, r4d_fuse_gdn_conv_recurrent_update, 0}", "nullptr, nullptr, 0}"),
         }
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
@@ -150,8 +150,8 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_units_are_built_unchanged(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        for wrapper in ("s09_gdn_kkt:r4d_gdn_kkt_solve_k128_c64_bf16", "s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "s09_vit_bf16:r4d_vit_bf16",
-                        "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_tiled:r4d_gemm_bf16_nt_tiled", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_qsa:r4d_qsa_score_bf16", "s09_prefetch:r4d_prefetch"):
+        for wrapper in ("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "s09_vit_bf16:r4d_vit_bf16",
+                        "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_prefetch:r4d_prefetch"):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)

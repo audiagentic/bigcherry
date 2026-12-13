@@ -99,10 +99,10 @@ endforeach()
 # Flash-Next's gqa-12, 4-token-page attention unit (RCS29 S08e): libr4d's r4d_attn_paged_h256_gqa12.hip, no rewrite of it, through the same shim headers as the gqa-8 unit.
 set(attn12_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn12.hip)
 file(GENERATE OUTPUT ${attn12_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa12.hip\"\n")
-# The vision tower's dense attention unit and libr4d's activation quantiser unit (RCS29 S08e part 2): libr4d's r4d_attn_vit_h72_bf16.hip and r4d_quant_act_fp8.hip, no rewrite of either,
+# libr4d's activation quantiser unit (RCS29 S08e part 2): r4d_quant_act_fp8.hip, no rewrite,
 # through the same shim headers as the attention units.
 set(quant_vit_wrappers)
-foreach(u vit:r4d_attn_vit_h72_bf16 quant_act:r4d_quant_act_fp8)
+foreach(u quant_act:r4d_quant_act_fp8)
   string(REPLACE ":" ";" parts ${u})
   list(GET parts 0 wname)
   list(GET parts 1 src)
@@ -121,11 +121,13 @@ foreach(u model_bf16:r4d_model_bf16 qk_norm:r4d_qk_norm_rope_gate)
   file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"../r4d-src/${src}.hip\"\n")
   list(APPEND kv_store_wrappers ${w})
 endforeach()
-# libr4d's dense GEMM, gdn, qsa_score and prefetch units (RCS29 S09): unchanged text through the shim headers (libr3 compiles the same text with r3_compat.h only).
+# libr4d's dense GEMM, gdn and prefetch units (RCS29 S09): unchanged text through the shim headers (libr3 compiles the same text with r3_compat.h only). The chunk-scan unit stays
+# although its row is gone (RUM32 D3-2): it defines r4d_gdn_dims, which the recurrent-update launchers call. The m64 unit stays for the same reason: gemm_bf16_nt_m16's
+# launcher calls r4d_rad_gemm_bf16_m64.
 set(dense_gdn_wrappers)
-foreach(u s09_gdn_kkt:r4d_gdn_kkt_solve_k128_c64_bf16 s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state
-          s09_vit_bf16:r4d_vit_bf16 s09_gemm_m16:r4d_gemm_bf16_nt_m16 s09_gemm_m64:r4d_gemm_bf16_nt_m64 s09_gemm_tiled:r4d_gemm_bf16_nt_tiled
-          s09_gemm_w2a8:r4d_gemm_w2a8_nt s09_qsa:r4d_qsa_score_bf16 s09_prefetch:r4d_prefetch)
+foreach(u s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state
+          s09_vit_bf16:r4d_vit_bf16 s09_gemm_m16:r4d_gemm_bf16_nt_m16 s09_gemm_m64:r4d_gemm_bf16_nt_m64
+          s09_gemm_w2a8:r4d_gemm_w2a8_nt s09_prefetch:r4d_prefetch)
   string(REPLACE ":" ";" parts ${u})
   list(GET parts 0 wname)
   list(GET parts 1 src)

@@ -17,10 +17,6 @@ const RadConstraint k_router_gemm_topk_scatter_bf16[] = {
     RAD_CGE("M", 1), RAD_CLE("M", 64), RAD_CDIV("K", 16), RAD_CGE("n_expert", 1), RAD_CLE("n_expert", 512), RAD_CGE("top_k", 1), RAD_CLE("top_k", 32), RAD_CIN("dtype", "bf16"),
 };
 
-const RadConstraint k_moe_scatter_i32[] = {
-    RAD_CGE("M", 1), RAD_CGE("n_expert", 1), RAD_CLE("n_expert", 512), RAD_CGE("top_k", 1),
-};
-
 const RadConstraint k_moe_gemm_bf16[] = {
     RAD_CGE("M", 1), RAD_CDIV("N", 64), RAD_CDIV("K", 64), RAD_CGE("n_expert", 1), RAD_CLE("n_expert", 65536), RAD_CGE("top_k", 1), RAD_CIN("dtype", "bf16"),
 };
@@ -36,12 +32,6 @@ const RadKernelInfo kRows[] = {
      "bf16 activation and weights, fp32 accumulate; bf16 logits, gate and weights, i32 ids, sorted slots, offsets and counts out",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_router_gemm_topk_scatter_bf16, (int)(sizeof(k_router_gemm_topk_scatter_bf16) / sizeof(k_router_gemm_topk_scatter_bf16[0])), nullptr, 0, nullptr, r4d_rad_router_gemm_topk_scatter_init, r4d_rad_router_gemm_topk_scatter_fini,
      r4d_rad_router_gemm_topk_scatter, nullptr, nullptr, nullptr, r4d_shape_router_gemm_topk_scatter, nullptr, nullptr, 0},
-    {"moe_scatter_i32_bc", "moe_scatter", "moe",
-     "a stable counting sort of the routing slots by expert, with the offsets and the histogram",
-     "n_expert <= 256; one launch at M*top_k <= 1024 and four above it, and the four exist to keep the sort stable without an atomic deciding the order",
-     "i32 throughout",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_moe_scatter_i32, (int)(sizeof(k_moe_scatter_i32) / sizeof(k_moe_scatter_i32[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_moe_scatter, r4d_rad_moe_scatter_scratch, nullptr, nullptr, r4d_shape_moe_scatter, nullptr, nullptr, 0},
     {"moe_gemm_bf16_bc", "moe_gemm", "moe",
      "the grouped GEMM with unquantised experts: one run of expert-sorted rows a block, bf16 WMMA over an LDS-staged 64-deep K pass with the next one prefetched in registers",
      "N a multiple of 64, K a multiple of 64; the 16-row decode tiles and the 32-row run-aligned prefill tiles of moe_gemm_q, by the same rule",
