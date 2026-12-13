@@ -16,7 +16,7 @@ compare per symbol. No card was used. Scripts and extracted objects stay in the 
 | `gemm_i8a8_narrow` / `gemm_i8_kpar` (int8, M <= 64) | 144 | 144 | narrow kernels identical | identical |
 | `iqr_gemv`, `iqr_m64`, `iqr_m16`, `iqr_prefill` | 3217 | 3254 | all differ | equal except a few spill moves (+2 to +7) |
 | `r4dchain_gemm_i8a8_narrow` (chained decode) | 72 | 72 | all differ | equal |
-| `r4d_gemm_wa8_tiled`, `gemm_w4a8_prefill` | 31, 13 | 31, 13 | differ | spills +1 to +8 on some (for example 3 to 9), two variants 3-4 to 0 |
+| `r4d_gemm_wa8_tiled`, `gemm_w4a8_prefill` | | | 31 and 13 kernels differ | spills +1 to +8 on some (for example 3 to 9), two variants 3-4 to 0 |
 | `gemm_fp8a8`, `moe_gemm_q`, `ar_rmsnorm_quant` | | | many differ | not examined further |
 
 Common to both builds: 6934 kernels; 71 have a changed resource record, 4130 a changed instruction stream (most
