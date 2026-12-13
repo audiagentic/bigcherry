@@ -69,5 +69,10 @@ const RadKernelInfo* bc_extra_row_at(int i) {
 // libr4d's answers: every row of kRows is concurrent; the quantiser (last of kRows) chains 0, the others 2. The owned many-row row answers 0 for both, as it did in libr2.
 int bc_extra_row_concurrent(int i) { return i >= 0 && i < kOwnCount ? 1 : 0; }
 int bc_extra_row_chain(int i) { return i >= 0 && i < kOwnCount - 1 ? 2 : 0; }
-int bc_extra_op_count() { return 3; }
-const char* bc_extra_op_at(int i) { return i == 0 ? "moe_gemm_q" : i == 1 ? "moe_gather" : i == 2 ? "gated_had_quant_fp8" : nullptr; }
+// The schemas this library declares: the ops of its extra rows, and had_quant_act_fp8 for row 0 (the shared registry's quantiser). No library listed after this one on
+// gfx1030 (libr2d) declares that op, and the loader refuses a row whose op no loaded plugin declares a schema for. A schema libr4d also declares is the same one
+// (both come from Radiance's builder), which the loader accepts as a re-declaration.
+int bc_extra_op_count() { return 4; }
+const char* bc_extra_op_at(int i) {
+    return i == 0 ? "moe_gemm_q" : i == 1 ? "moe_gather" : i == 2 ? "gated_had_quant_fp8" : i == 3 ? "had_quant_act_fp8" : nullptr;
+}
