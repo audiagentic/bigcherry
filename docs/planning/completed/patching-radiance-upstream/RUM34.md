@@ -2,7 +2,7 @@
 id: RUM34
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-06T10:41:47.546838+00:00'
 breadth: ''
 skill: advanced
@@ -41,7 +41,7 @@ Radiance picks a kernel row once per op, M band and domain at plan time, by abso
 
 ## Validation
 
-
+Closed as a documented upstream proposal; no local implementation is required.
 
 ## Effort & Risk
 
@@ -53,7 +53,8 @@ Radiance picks a kernel row once per op, M band and domain at plan time, by abso
 
 ## Acceptance Criteria
 
-
+- The cost-based plan-time selection design is written and filed as an upstream proposal.
+- Reopen only for a measured winner that the existing eligibility and priority rules cannot express.
 
 ## Notes
 
@@ -61,7 +62,10 @@ Radiance picks a kernel row once per op, M band and domain at plan time, by abso
 
 Managed patch for the in-plugin slice (rad0016 already patches the same selector code); upstream first for the cross-library slice. Depends on nothing; informs RUM32's deletion of hand-set bounds.
 
+Closed 2026-12-13 on the RUM16 reconciliation: RAD47/MXFP4 removal made the original mandatory migration obsolete.
+
 ## Change Log
 
 - 2026-12-06T10:41:47.546838+00:00 (created-by): Created by bigcherry-1
 - 2026-12-06T10:42:09.933920+00:00 (updated-by): Updated: section:description, section:steps, section:notes
+- 2026-12-13T11:29:26.845498+00:00 (state-transition): State: pending → completed
