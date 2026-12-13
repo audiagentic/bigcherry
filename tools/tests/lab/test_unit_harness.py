@@ -2,6 +2,7 @@
 import importlib.util
 import re
 import sys
+import os
 import unittest
 import tempfile
 from unittest.mock import patch
@@ -89,6 +90,12 @@ class HarnessTests(unittest.TestCase):
     def test_classify(self):
         self.assertEqual([uh.classify(r, 0.04) for r in (0.5, 1.0, 1.1)], ["win", "same", "regress"])
 
+    @unittest.skipUnless(os.environ.get("BC_RADIANCE_SRC"), "set BC_RADIANCE_SRC to the pinned radiance source to check the edit anchors against its selftest")
+    def test_every_edit_anchor_matches_the_pinned_selftest(self):
+        text = (Path(os.environ["BC_RADIANCE_SRC"]) / "libr4d" / "r4d_selftest.cpp").read_text(encoding="utf-8")
+        edited = uh.inject_selftest(text)   # raises HarnessError naming the first anchor that drifted
+        self.assertIn("UNITHASH", edited)
+
     def test_selftest_edit_needs_both_anchors_once(self):
         text = (uh.DEVICE_ANCHOR + uh.SYM_ANCHOR + uh.HASH_ANCHOR + uh.CASES_ANCHOR + uh.IQ8R_SHAPES_ANCHOR + uh.IQ8R_HASH_ANCHOR + uh.HEAD_CASES_ANCHOR + uh.HEAD_HASH_ANCHOR + uh.I8A8_CASES_ANCHOR + uh.I8A8_HASH_ANCHOR + uh.MOE_LARGE_PASSES
                 + uh.MOE_FUNCTION + ") {\n" + uh.MOE_HASH_ANCHOR + "}\nstatic void other() {}\n"
@@ -137,7 +144,7 @@ class HarnessTests(unittest.TestCase):
         # the owned-form selection sits after each row's own selection, the gated hash before its verdict
         self.assertIn(uh.OWNED_GEMM_ANCHOR.splitlines(keepends=True)[0] + uh.OWNED_GEMM_SKIP, edited)
         self.assertIn(uh.OWNED_GATED_ANCHOR.splitlines(keepends=True)[0] + uh.OWNED_GATED_SKIP, edited)
-        self.assertIn(uh.GATED_HASH_PRINT + uh.GATED_HASH_ANCHOR.splitlines(keepends=True)[1], edited)
+        self.assertIn(uh.GATED_HASH_PRINT + uh.GATED_HASH_ANCHOR, edited)
         self.assertIn(uh.GATED_CASES_ANCHOR + uh.GATED_CASES_BLOCK, edited)
         self.assertIn(uh.PIN_NEW, edited)                               # the base plugin's int8 row is pinned too
         self.assertIn("uh_extra[uh_i]", edited)
