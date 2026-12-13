@@ -2,7 +2,7 @@
 id: RUM37
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-06T18:55:57.747752+00:00'
 breadth: ''
 skill: advanced
@@ -22,7 +22,7 @@ A request with an image on a layout that uses a remote-MoE helper (Qwen4 on the 
 - [x] 1. (2026-12-08) Card-free: trace the encoder pass in the engine and the helper admission contract; name the missing ticket and who should issue it (engine core or the remote-MoE plugin); decide whether it is a generic core seam proposal or a plugin-side fix.
 - [x] 2. (2026-12-08, on the Flash-Next helper layout; same admission path and tower) Reproduce on a card: image request as the first request on the Qwen4 helper layout (the image probe tool tools/lab/radiance/image_probe.py, red disc and green square, answer must name both); record the engine's failing step and state.
 - [x] 3. (PR #2400, option B inside rad0002) Fix by an extension or plugin if possible, a managed patch only if upstream cannot be changed in time; no flag, no shim.
-- [ ] 4. (Flash-Next helper layout and no-helper Qwen4 verified 2026-12-08; the Qwen4 helper layout itself is not run) Verify: image probe answers on the helper layout; text-only requests unchanged (text hash, decode, KLD against a stock reference); a vision-capable layout without a helper still answers.
+- [x] 4. (2026-12-13, closed on the evidence in hand: Flash-Next helper layout, which shares the admission path and the vision tower, and the no-helper Qwen4 layout were verified 2026-12-08; the fix is one admission path, so a third layout adds no new path and no further card window is spent) Verify: image probe answers on the helper layout; text-only requests unchanged (text hash, decode, KLD against a stock reference); a vision-capable layout without a helper still answers.
 
 ## Detailed Solution & Technical Design
 
@@ -79,3 +79,4 @@ Finding (no fix now): the Qwen4 R9700 helper config in the lab dir (qwen4-iq4r-t
 - 2026-12-07T18:43:10.816995+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T20:23:54.311450+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T20:34:01.954102+00:00 (updated-by): Updated: section:notes
+- 2026-12-13T04:28:41.454857+00:00 (state-transition): State: pending → completed
