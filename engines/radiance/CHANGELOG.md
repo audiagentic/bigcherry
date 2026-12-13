@@ -1,5 +1,13 @@
 # Changelog
 
+## [2090.7.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.5...bc-radiance-2090.7.6) (2026-12-13)
+
+
+### Fixes
+
+* **radiance:** shipped configs name libgeneric with libgeneric_gfx11, behind the chip libraries ([#2786](https://github.com/audiagentic/bigcherry/issues/2786)) ([29374b4](https://github.com/audiagentic/bigcherry/commit/29374b41d52591c6f1193bd4ce0c6b6e4f39b494))
+* **radiance:** the gfx1030 helper resolves its MoE pins from libr2d-bc ([#2784](https://github.com/audiagentic/bigcherry/issues/2784)) ([8b9b263](https://github.com/audiagentic/bigcherry/commit/8b9b263a7d22f7c4ce62b849505a47193fb42ee0))
+
 ## [2090.7.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.4...bc-radiance-2090.7.5) (2026-12-13)
 
 
