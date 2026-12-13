@@ -39,13 +39,21 @@ class Gfx1030(unittest.TestCase):
         class Row(ctypes.Structure):
             _fields_ = [("name", ctypes.c_char_p), ("op", ctypes.c_char_p)]
 
+        class Schema(ctypes.Structure):
+            _fields_ = [("op", ctypes.c_char_p)]
+
         served = {}
+        declared = set()
         for name in listed("gfx1030"):
             lib = ctypes.CDLL(homes[name])
             lib.rad_kernel_at.restype = ctypes.POINTER(Row)
+            lib.rad_kernel_schema_at.restype = ctypes.POINTER(Schema)
+            declared.update(lib.rad_kernel_schema_at(i)[0].op.decode() for i in range(lib.rad_kernel_schema_count()))
             for i in range(lib.rad_kernel_count()):
                 row = lib.rad_kernel_at(i)[0]
                 served.setdefault(row.op.decode(), []).append((name, row.name.decode()))
+        # the loader refuses a row whose op no loaded plugin declares a schema for: every listed row's op is declared by a listed library
+        self.assertEqual(sorted(set(served) - declared), [], "ops with a row but no schema in the listed gfx1030 libraries")
         for op in HELPER_OPS:
             self.assertIn(op, served, f"no listed gfx1030 library has a row for {op}")
         # the override library supplies the helper's quantiser and expert GEMM rows, ahead of anything upstream's library offers for them

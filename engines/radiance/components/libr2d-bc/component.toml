@@ -19,3 +19,6 @@ protocol-flags = []
 owned-flags = []
 runtime-env = []
 abi-version = 50
+
+[test]
+targets = ["libr2d_bc_built_plugin_tests"]

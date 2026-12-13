@@ -78,3 +78,15 @@ target_link_libraries(libr2d-bc PRIVATE ${RAD_HIP_RUNTIME})
 target_link_options(libr2d-bc PRIVATE "LINKER:--no-undefined")
 # RUM32: BigCherry's gfx1030 library, listed ahead of upstream's libr2d in a helper's libraries (libr2 was deleted in D2-4). The
 # rows and sources are libr4d-bc's (../libr4d-bc) and this directory's; only the card and the compatibility layer differ.
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+include(CTest)
+if(BUILD_TESTING)
+  get_filename_component(bc_repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+  add_custom_target(libr2d_bc_built_plugin_tests DEPENDS libr2d-bc)
+  add_test(NAME libr2d_bc_built_plugin_tests
+    COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr2d_bc_built_plugin_tests test_libr2d_bc_built_schemas
+    WORKING_DIRECTORY ${bc_repo_root})
+  set_tests_properties(libr2d_bc_built_plugin_tests PROPERTIES ENVIRONMENT
+    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR2D_BC_SO=$<TARGET_FILE:libr2d-bc>")
+endif()
