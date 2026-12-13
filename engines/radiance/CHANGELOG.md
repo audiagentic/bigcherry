@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.8.0...bc-radiance-2090.8.1) (2026-12-13)
+
+
+### Fixes
+
+* **radiance:** a dense model's rank receipt carries unit 0 and decodes, reserving no experts ([#2797](https://github.com/audiagentic/bigcherry/issues/2797)) ([008ec44](https://github.com/audiagentic/bigcherry/commit/008ec448d89485fe6e2aea352ed9fb5a227fe4d9))
+
 ## [2090.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.6...bc-radiance-2090.8.0) (2026-12-13)
 
 
