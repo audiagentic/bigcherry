@@ -186,7 +186,7 @@ def write_prefix(tree: Path, arch: str, prefix: Path) -> None:
 
 # The selftest is driven by environment variables the harness sets; the two edits below add what the shipped selftest
 # does not have: the hash of every IQR case's output, and extra IQR cases "N:K:M" from UH_HASH_CASES.
-HASH_ANCHOR = ("    st_memcpy(yr.data(), d_yr, yr.size() * 2, hipMemcpyDeviceToHost);\n"
+HASH_ANCHOR = ("    dget_into(d_y, y); dget_into(d_yr, yr);\n"
                "    /* M <= 16 is the GEMV or the 16-token tile, which sum per wave before summing across waves:\n")
 HASH_PRINT = ('    {\n'
               '        uint64_t uh = 1469598103934665603ull;\n'
@@ -198,7 +198,7 @@ HASH_PRINT = ('    {\n'
               '            std::printf("UNITLAYOUT plain_bf16 rc=%d\\n", stored(r, lp, 2, pp, { "codes" }, &po, &pl2));\n'
               '        }\n'
               '    }\n')
-CASES_ANCHOR = "                iqr_gemm_case(pl, f, 300, 512, 1024);\n"
+CASES_ANCHOR = "                for (const auto& s : kIqrShapes) iqr_gemm_case(pl, f, s[0], s[1], s[2]);\n"
 CASES_BLOCK = ('                if (const char* uh_cases = std::getenv("UH_HASH_CASES"); uh_cases && f.kind == 6 && (f.B == 6 || f.B == 7))\n'
                '                    for (const char* s = uh_cases; *s;) {\n'
                '                        long long un = 0, uk = 0, um = 0; int used = 0;\n'
@@ -228,8 +228,7 @@ IQ8R_SHAPES_NEW = ("    std::vector<Shape> uh_all(std::begin(shapes), std::end(s
                    "    for (size_t uh_i = 0; uh_i < uh_all.size(); ++uh_i) {\n"
                    "        const Shape& sh = uh_all[uh_i];\n"
                    "        const int64_t M = sh.M, N = sh.N, K = sh.K, nkb = K / G;\n")
-IQ8R_HASH_ANCHOR = ("        std::vector<uint16_t> got((size_t)(M * N));\n"
-                    "        st_memcpy(got.data(), d_y, got.size() * 2, hipMemcpyDeviceToHost);\n"
+IQ8R_HASH_ANCHOR = ("        auto got = dget<uint16_t>(d_y, (size_t)(M * N));\n"
                     "        /* The exact fold of the device's codes, and the f32 product the planes stand for. */\n")
 IQ8R_HASH_PRINT = ('        {\n'
                    '            uint64_t uh = 1469598103934665603ull;\n'
@@ -251,8 +250,7 @@ HEAD_CASES_BLOCK = ('        if (const char* uh_cases = std::getenv("UH_HASH_CAS
                     '                s += used;\n'
                     "                if (*s == ',') ++s;\n"
                     '            }\n')
-HEAD_HASH_ANCHOR = ("    std::vector<float> got((size_t)M * N);\n"
-                    "    st_memcpy(got.data(), d_y, got.size() * 4, hipMemcpyDeviceToHost);\n"
+HEAD_HASH_ANCHOR = ("    auto got = dget<float>(d_y, (size_t)M * N);\n"
                     "    double num = 0, den = 0;\n")
 HEAD_HASH_PRINT = ('    {\n'
                    '        uint64_t uh = 1469598103934665603ull;\n'
@@ -265,7 +263,7 @@ HEAD_HASH_PRINT = ('    {\n'
 # The int8 trunk case (i8a8_numeric, group 128): extra "N:K:M" shapes from UH_HASH_CASES (the 16-token row up to 64 rows,
 # the tiled row above; the case's own oracle samples about 96 columns a row, so it runs on them too) and a hash of every
 # GEMM output.
-I8A8_CASES_ANCHOR = '        i8a8_numeric(pl, "gemm_i8a8_tiled", 2048, 512, 2560);\n'
+I8A8_CASES_ANCHOR = '            i8a8_numeric(pl, s.row, s.M, s.N, s.K, s.rb ? s.rb : 1);\n'
 I8A8_CASES_BLOCK = ('        if (const char* uh_cases = std::getenv("UH_HASH_CASES"))\n'
                     '            for (const char* s = uh_cases; *s;) {\n'
                     '                long long un = 0, uk = 0, um = 0; int used = 0;\n'
@@ -274,8 +272,7 @@ I8A8_CASES_BLOCK = ('        if (const char* uh_cases = std::getenv("UH_HASH_CAS
                     '                s += used;\n'
                     "                if (*s == ',') ++s;\n"
                     '            }\n')
-I8A8_HASH_ANCHOR = ("    std::vector<uint16_t> hy((size_t)(M * N));\n"
-                    "    st_memcpy(hy.data(), d_y, hy.size() * 2, hipMemcpyDeviceToHost);\n")
+I8A8_HASH_ANCHOR = "    auto hy = dget<uint16_t>(d_y, (size_t)(M * N));\n"
 I8A8_HASH_PRINT = ('    {\n'
                    '        uint64_t uh = 1469598103934665603ull;\n'
                    '        for (uint16_t hv : hy) { uh ^= hv; uh *= 1099511628211ull; }\n'
@@ -303,8 +300,7 @@ MOE_CASES_BLOCK = ('        if (const char* uh_cases = std::getenv("UH_HASH_CASE
                    "                if (*s == ',') ++s;\n"
                    '            }\n')
 MOE_LARGE_PASSES = "            moe_down_mt_case(pl, 4096);\n            moe_down_mt_case(pl, 8192);\n"
-MOE_HASH_ANCHOR = ("        std::vector<uint16_t> got((size_t)(Tr * N));\n"
-                   "        st_memcpy(got.data(), d_y, got.size() * 2, hipMemcpyDeviceToHost);\n"
+MOE_HASH_ANCHOR = ("        auto got = dget<uint16_t>(d_y, (size_t)(Tr * N));\n"
                    "        double worst = 0.0;\n")
 MOE_HASH_PRINT = ('        {\n'
                   '            uint64_t uh = 1469598103934665603ull;\n'
@@ -422,8 +418,9 @@ def _edit_function(text: str, function: str, anchor: str, replacement: str) -> s
 
 # A plugin that carries only some units has no entry point for the rest: the loader notes the absence and goes on
 # (the rows without a kernel then return "unsupported").
-SYM_ANCHOR = '    if (e || !p) { std::printf("  FAIL  dlsym(%s): %s\\n", n, e ? e : "null"); ++g_fail; return false; }\n'
-SYM_TOLERANT = ('    if ((e || !p) && std::getenv("UH_TOLERATE_ABSENT")) { *out = nullptr; return true; }\n')
+SYM_ANCHOR = ('        const char* e = dlerror();\n'
+              '        std::printf("  FAIL  dlsym(%s): %s\\n", n, e ? e : "null"); ++g_fail; return false;\n')
+SYM_TOLERANT = ('        if (std::getenv("UH_TOLERATE_ABSENT")) { *out = nullptr; return true; }\n')
 
 
 # Overlay checks: a row of an overlay plugin is found by its prefixed name (UH_ROW_PREFIX), the embed case prints a hash of
@@ -431,6 +428,9 @@ SYM_TOLERANT = ('    if ((e || !p) && std::getenv("UH_TOLERATE_ABSENT")) { *out 
 FIND_ANCHOR = ("static const RadKernelInfo* find(const Plugin& pl, const char* name) {\n"
                "    for (int k = 0; k < pl.kernel_count(); ++k)\n"
                "        if (!std::strcmp(pl.kernel_at(k)->name, name)) return pl.kernel_at(k);\n"
+               "    if (pl.gen_kernel_count && pl.gen_kernel_at)\n"
+               "        for (int k = 0; k < pl.gen_kernel_count(); ++k)\n"
+               "            if (!std::strcmp(pl.gen_kernel_at(k)->name, name)) return pl.gen_kernel_at(k);\n"
                "    return nullptr;\n"
                "}\n")
 FIND_NEW = ("/* an overlay run: the base plugin the overlay's absent rows (the int8 reference rows) come from */\n"
@@ -447,13 +447,16 @@ FIND_NEW = ("/* an overlay run: the base plugin the overlay's absent rows (the i
             "    }\n"
             "    for (int k = 0; k < pl.kernel_count(); ++k)\n"
             "        if (!std::strcmp(pl.kernel_at(k)->name, name)) return pl.kernel_at(k);\n"
+            "    if (pl.gen_kernel_count && pl.gen_kernel_at)\n"
+            "        for (int k = 0; k < pl.gen_kernel_count(); ++k)\n"
+            "            if (!std::strcmp(pl.gen_kernel_at(k)->name, name)) return pl.gen_kernel_at(k);\n"
             "    if (const Plugin* uh_pl = uh_base())\n"
             "        for (int k = 0; k < uh_pl->kernel_count(); ++k)\n"
             "            if (!std::strcmp(uh_pl->kernel_at(k)->name, name)) return uh_pl->kernel_at(k);\n"
             "    return nullptr;\n"
             "}\n")
 EMBED_ANCHOR = ("    std::vector<uint16_t> got((size_t)(M * dim)), want((size_t)dim);\n"
-                "    st_memcpy(got.data(), d_x, got.size() * 2, hipMemcpyDeviceToHost);\n")
+                "    dget_into(d_x, got);\n")
 EMBED_PRINT = ('    {\n'
                '        uint64_t uh = 1469598103934665603ull;\n'
                '        for (uint16_t v : got) { uh ^= v; uh *= 1099511628211ull; }\n'
@@ -495,8 +498,7 @@ EMBED_CASES_BLOCK = ('        if (const char* uh_e = std::getenv("UH_EMBED_CASES
                      '                }\n')
 
 
-VOCAB_ANCHOR = ("    std::vector<float> y((size_t)(M * V));\n"
-                "    st_memcpy(y.data(), d_y, y.size() * 4, hipMemcpyDeviceToHost);\n")
+VOCAB_ANCHOR = "    auto y = dget<float>(d_y, (size_t)(M * V));\n"
 VOCAB_PRINT = ('    {\n'
                '        uint64_t uh = 1469598103934665603ull;\n'
                '        for (float v : y) { uint32_t u; std::memcpy(&u, &v, 4); uh ^= u; uh *= 1099511628211ull; }\n'
@@ -563,8 +565,7 @@ OWNED_GEMM_SKIP = '    if (std::getenv("UH_IQR_OWNED") && !(f.kind == 6 && (f.B 
 OWNED_GATED_ANCHOR = ('    if (!sel("gemm_iqr_gated") && !sel("gemm_iqr")) return;\n'
                       '    const int64_t N = 2 * n, nkb = K / 128;\n')
 OWNED_GATED_SKIP = '    if (std::getenv("UH_IQR_OWNED") && B != 6 && B != 7) return;\n'
-GATED_HASH_ANCHOR = ('    std::snprintf(d, sizeof d, "%zu codes, %zu scales, %zu products differ", dq, ds, dy);\n'
-                     '    ok(nm, dq == 0 && ds == 0 && dy == 0, d);\n')
+GATED_HASH_ANCHOR = '    ok(nm, dq == 0 && ds == 0 && dy == 0, fmt("%zu codes, %zu scales, %zu products differ", dq, ds, dy));\n'
 GATED_HASH_PRINT = ('    {\n'
                     '        uint64_t uh = 1469598103934665603ull;\n'
                     '        for (const std::vector<uint8_t>* v : { &q, &sc, &yb })\n'
@@ -648,8 +649,7 @@ DET_SCATTER_PRINT = (
     '                  std::printf("UNITHASH scatter_rows_u8 M=5 n=256 %016llx\\n", (unsigned long long)uh); }\n'
 )
 DET_ATTN_NUMERIC_ANCHOR = (
-    '    std::vector<uint16_t> oh((size_t)total_q * q_heads * head_dim);\n'
-    '    st_memcpy(oh.data(), d_out, oh.size() * 2, hipMemcpyDeviceToHost);\n'
+    '    auto oh = dget<uint16_t>(d_out, (size_t)total_q * q_heads * head_dim);\n'
 )
 DET_ATTN_NUMERIC_PRINT = (
     '    { uint64_t uh = 1469598103934665603ull;\n'
@@ -703,7 +703,7 @@ def inject_selftest(text: str) -> str:
             raise HarnessError("the selftest changed: the harness's edit anchor is not found exactly once "
                                f"({anchor.splitlines()[0].strip()!r})")
     text = text.replace(HASH_ANCHOR, HASH_ANCHOR.splitlines(keepends=True)[0] + HASH_PRINT + HASH_ANCHOR.splitlines(keepends=True)[1], 1)
-    text = text.replace(CASES_ANCHOR, CASES_ANCHOR + CASES_BLOCK, 1)
+    text = text.replace(CASES_ANCHOR, "                {\n" + CASES_ANCHOR + CASES_BLOCK + "                }\n", 1)   # the shape loop is a one-line body: braces keep f in scope
     for anchor in (OWNED_GEMM_ANCHOR, OWNED_GATED_ANCHOR, GATED_HASH_ANCHOR, GATED_CASES_ANCHOR):
         if text.count(anchor) != 1:
             raise HarnessError("the selftest changed: the harness's owned-IQR edit anchor is not found exactly once "
@@ -712,8 +712,7 @@ def inject_selftest(text: str) -> str:
     text = text.replace(OWNED_GEMM_ANCHOR, first[0] + OWNED_GEMM_SKIP + first[1], 1)
     first = OWNED_GATED_ANCHOR.splitlines(keepends=True)
     text = text.replace(OWNED_GATED_ANCHOR, first[0] + OWNED_GATED_SKIP + first[1], 1)
-    last = GATED_HASH_ANCHOR.splitlines(keepends=True)
-    text = text.replace(GATED_HASH_ANCHOR, last[0] + GATED_HASH_PRINT + last[1], 1)
+    text = text.replace(GATED_HASH_ANCHOR, GATED_HASH_PRINT + GATED_HASH_ANCHOR, 1)
     text = text.replace(GATED_CASES_ANCHOR, GATED_CASES_ANCHOR + GATED_CASES_BLOCK, 1)
     for anchor in (IQ8R_SHAPES_ANCHOR, IQ8R_HASH_ANCHOR):
         if text.count(anchor) != 1:
@@ -725,7 +724,7 @@ def inject_selftest(text: str) -> str:
         raise HarnessError("the selftest changed: the MoE large down passes are not found exactly once")
     text = text.replace(MOE_LARGE_PASSES, MOE_LARGE_PASSES + MOE_CASES_BLOCK, 1)
     moe = MOE_HASH_ANCHOR.splitlines(keepends=True)
-    text = _edit_function(text, MOE_FUNCTION, MOE_HASH_ANCHOR, moe[0] + moe[1] + MOE_HASH_PRINT + moe[2])
+    text = _edit_function(text, MOE_FUNCTION, MOE_HASH_ANCHOR, moe[0] + MOE_HASH_PRINT + moe[1])
     for anchor in (I8A8_CASES_ANCHOR, I8A8_HASH_ANCHOR):
         if text.count(anchor) != 1:
             raise HarnessError("the selftest changed: the harness's int8 trunk edit anchor is not found exactly once "
@@ -738,9 +737,9 @@ def inject_selftest(text: str) -> str:
                                f"({anchor.splitlines()[0].strip()!r})")
     text = text.replace(HEAD_CASES_ANCHOR, HEAD_CASES_ANCHOR + HEAD_CASES_BLOCK, 1)
     head = HEAD_HASH_ANCHOR.splitlines(keepends=True)
-    text = text.replace(HEAD_HASH_ANCHOR, head[0] + head[1] + HEAD_HASH_PRINT + head[2], 1)
+    text = text.replace(HEAD_HASH_ANCHOR, head[0] + HEAD_HASH_PRINT + head[1], 1)
     lines = IQ8R_HASH_ANCHOR.splitlines(keepends=True)
-    text = text.replace(IQ8R_HASH_ANCHOR, lines[0] + lines[1] + IQ8R_HASH_PRINT + lines[2], 1)
+    text = text.replace(IQ8R_HASH_ANCHOR, lines[0] + IQ8R_HASH_PRINT + lines[1], 1)
     for anchor in (RUN_STRUCT_ANCHOR, RUN_FORMS_ANCHOR):
         if text.count(anchor) != 1:
             raise HarnessError("the selftest changed: the harness's IQR run-length edit anchor is not found exactly once "
@@ -800,7 +799,7 @@ def inject_hammer(text: str) -> str:
     if text.count(anchor) != 1:
         raise HarnessError("hammer generic runner anchor changed")
     text = text.replace(anchor, helper + "\n" + anchor, 1)
-    w8 = "        hipEvent_t e0, e1;\n"
+    w8 = "        const double us = st_time_raw_us([&](int) { r->launch(&a, nullptr); }, iters);\n"
     text = _edit_function(text, "static void w8_perf(", w8,
         '        if (uh_hammer_enabled() && uh_hammer_wanted(row))\n'
         '            std::exit(uh_hammer_dispatch(pl, r, &a, d_y, (size_t)(M * N) * 2));\n' + w8)
@@ -1622,7 +1621,7 @@ def stage_overlay_build(args) -> Path:
     diff = diff_records(ref, cand, None)   # what the base has beyond the overlay is not "removed": the overlay owns a part
     state = {"overlay": args.overlay, "arch": args.arch, "plugin": str(staged), "base_stage": str(stage / PLUGIN[args.arch]), "selftest": str(binary), "reference_plugin": str(ref_plugin),
              "reference_is_overlay": bool(args.reference_overlay),
-             "release": ("reference overlay " + ref_plugin.name + " sha256 " + hashlib.sha256(ref_plugin.read_bytes()).hexdigest() if args.reference_overlay else
+             "release": ("reference overlay " + shipped.name + " sha256 " + hashlib.sha256(ref_plugin.read_bytes()).hexdigest() if args.reference_overlay else
                          ref_plugin.parts[-4] if not args.reference else "reference plugin " + str(ref_plugin)), "resources": diff, "kernels_compared": len(cand), "build_seconds": round(time.monotonic() - started, 1)}
     state["artifact_sha256"] = artifact_identity(state)
     (out / "build.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
