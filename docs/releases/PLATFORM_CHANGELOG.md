@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.71.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.2...bc-platform-2.71.3) (2026-12-13)
+
+
+### Fixes
+
+* **radiance:** shipped configs name libgeneric with libgeneric_gfx11, behind the chip libraries ([#2786](https://github.com/audiagentic/bigcherry/issues/2786)) ([29374b4](https://github.com/audiagentic/bigcherry/commit/29374b41d52591c6f1193bd4ce0c6b6e4f39b494))
+
 ## [2.71.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.1...bc-platform-2.71.2) (2026-12-13)
 
 
