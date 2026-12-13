@@ -82,7 +82,7 @@ def main():
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libr3d,libr3moe,libref
+  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
 models:
   qwen4:
     model: {json.dumps(args.model)}

@@ -49,6 +49,22 @@ class ShippedConfigs(unittest.TestCase):
                     self.assertEqual(sorted(libraries - set(listed)), [], f"{path.name} names a {arch} library but not all of them: {listed}")
         self.assertGreater(checked, 0)
 
+    def test_naming_a_generic_library_names_every_generic_library_and_chip_libraries_stay_ahead(self):
+        # The loader takes the generic libraries on its own only while the list names none (core/plugin/loader.cpp, auto_generic): naming
+        # libgeneric_gfx11 alone left the gfx1201 rank without libgeneric's cast, embed_lookup, scatter_rows, rope_table, gdn_conv_prep, ... ("394 device
+        # band(s) resolved to no kernel" on 2090.7.5). Both engine card families' generic libraries are named together, behind the chip libraries.
+        generic = ("libgeneric_gfx11", "libgeneric")
+        seen = 0
+        for path, listed in kernels_lists():
+            if not set(generic) & set(listed):
+                continue
+            seen += 1
+            self.assertEqual(sorted(set(generic) - set(listed)), [], f"{path.name} names a generic library but not both: {listed}")
+            for chip in ("libr4d-bc", "libr3d-bc", "libr4d"):
+                if chip in listed:
+                    self.assertLess(listed.index(chip), min(listed.index(g) for g in generic), f"{path.name}: {chip} must stay ahead of the generic libraries")
+        self.assertGreater(seen, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
