@@ -1,4 +1,4 @@
-"""RCS29 S11: libr4d's bf16 routed-experts rows router_gemm_topk_scatter_bf16, moe_scatter_i32, moe_gemm_bf16 and moe_gather_bf16 are served by libr3d-bc from libr4d's
+"""RCS29 S11: libr4d's bf16 routed-experts rows router_gemm_topk_scatter_bf16, moe_gemm_bf16 and moe_gather_bf16 are served by libr3d-bc from libr4d's
 unit r4d_moe.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_moe_bf16_rows.json, extracted from the pinned
@@ -23,7 +23,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_bf16_rows.json"
-ROWS = ["router_gemm_topk_scatter_bf16", "moe_scatter_i32", "moe_gemm_bf16", "moe_gather_bf16"]
+ROWS = ["router_gemm_topk_scatter_bf16", "moe_gemm_bf16", "moe_gather_bf16"]
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -44,27 +44,27 @@ class MoeBf16Rows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 4)
+        self.assertEqual(len(owned), 3)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
         mutations = {
-            "operation name": ('"moe_scatter", "moe"', '"moe_scatter_x", "moe"'),
-            "family": ('"moe_scatter", "moe"', '"moe_scatter", "attn"'),
-            "priority": ("R4D_PRIO_ONLY, k_moe_scatter_i32", "R4D_PRIO_ATTN_DECODE, k_moe_scatter_i32"),
+            "operation name": ('"moe_gather", "moe"', '"moe_gather_x", "moe"'),
+            "family": ('"moe_gather", "moe"', '"moe_gather", "attn"'),
+            "priority": ("R4D_PRIO_ONLY, k_moe_gather_bf16", "R4D_PRIO_ATTN_DECODE, k_moe_gather_bf16"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
-            "constraint count": ('RAD_CGE("top_k", 1),\n};\n\nconst RadConstraint k_moe_gemm_bf16', '};\n\nconst RadConstraint k_moe_gemm_bf16'),
+            "constraint count": ('RAD_CGE("M", 1), RAD_CGE("n", 1), RAD_CGE("top_k", 1),', 'RAD_CGE("M", 1), RAD_CGE("top_k", 1),'),
             "constraint value": ('RAD_CLE("n_expert", 65536)', 'RAD_CLE("n_expert", 65535)'),
             "constraint kind": ('RAD_CDIV("N", 64)', 'RAD_CEQ("N", 64)'),
             "constraint dtype": ('RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_moe_gather', 'RAD_CIN("dtype", "f16"),\n};\n\nconst RadConstraint k_moe_gather'),
-            "declared count": ("(int)(sizeof(k_moe_scatter_i32) / sizeof(k_moe_scatter_i32[0]))", "1"),
-            "string inner whitespace": ("i32 throughout", "i32  throughout"),
-            "launch callback": ("r4d_rad_moe_scatter, r4d_rad_moe_scatter_scratch,", "r4d_rad_moe_gather, r4d_rad_moe_scatter_scratch,"),
+            "declared count": ("(int)(sizeof(k_moe_gather_bf16) / sizeof(k_moe_gather_bf16[0]))", "1"),
+            "string inner whitespace": ("bf16 in and out", "bf16  in and out"),
+            "launch callback": ("r4d_rad_moe_gather, r4d_rad_moe_gather_scratch,", "r4d_rad_moe_gemm_bf16, r4d_rad_moe_gather_scratch,"),
             "scratch callback": ("r4d_rad_moe_gemm_bf16, r4d_rad_moe_gemm_bf16_scratch,", "r4d_rad_moe_gemm_bf16, nullptr,"),
             "init callback": ("r4d_rad_router_gemm_topk_scatter_init,", "nullptr,"),
             "fini callback": ("r4d_rad_router_gemm_topk_scatter_fini,", "nullptr,"),
-            "operand shape": ("r4d_shape_moe_gather, nullptr, nullptr, 0}", "r4d_shape_moe_scatter, nullptr, nullptr, 0}"),
+            "operand shape": ("r4d_shape_moe_gather, nullptr, nullptr, 0}", "r4d_shape_router_gemm_topk_scatter, nullptr, nullptr, 0}"),
             "capabilities": ("r4d_shape_moe_gather, nullptr, nullptr, 0}", "r4d_shape_moe_gather, nullptr, nullptr, 1}"),
         }
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:

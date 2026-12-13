@@ -1,9 +1,8 @@
-"""RCS29 S08e part 2: the vision tower's dense attention row and the int8 activation quantiser rows are served by libr3d-bc from libr4d's units
-r4d_attn_vit_h72_bf16 and r4d_quant_act_fp8.
+"""RCS29 S08e part 2: the int8 activation quantiser rows are served by libr3d-bc from libr4d's unit r4d_quant_act_fp8.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_quant_vit_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_quant_vit_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
-libr4d's concurrent and chain answers; and that both units are built unchanged (no rewrite block, one wrapper each)."""
+libr4d's concurrent and chain answers; and that the unit is built unchanged (no rewrite block, one wrapper)."""
 import json
 import os
 import re
@@ -23,7 +22,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_quant_vit_rows.json"
-ROWS = ["attn_vit_h72_bf16", "quant_act_i8g", "had_quant_act_i8g", "had_quant_act_iq8r"]
+ROWS = ["quant_act_i8g", "had_quant_act_i8g"]
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -44,25 +43,25 @@ class QuantVitRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 4)
+        self.assertEqual(len(owned), 2)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
         mutations = {
-            "operation name": ('"attn_dense", "attn"', '"attn_dense_x", "attn"'),
+            "operation name": ('"quant_act_i8g", "quant"', '"quant_act_i8g_x", "quant"'),
             "family": ('"quant_act_i8g", "quant"', '"quant_act_i8g", "gemm"'),
-            "priority": ("R4D_PRIO_ONLY, k_attn_vit", "R4D_PRIO_ATTN_DECODE, k_attn_vit"),
+            "priority": ("R4D_PRIO_ONLY, k_quant_act_i8g", "R4D_PRIO_ATTN_DECODE, k_quant_act_i8g"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
-            "constraint count": ('RAD_CEQ("gqa", 1), ', ""),
-            "constraint value": ('RAD_CEQ("head_dim", 72)', 'RAD_CEQ("head_dim", 64)'),
-            "constraint group": ("RAD_CEQ(\"group\", R4D_I8_GROUP_WIDE)", "RAD_CEQ(\"group\", R4D_I8_GROUP)"),
+            "constraint count": ('RAD_CDIV("n", 4), ', ""),
+            "constraint value": ('RAD_CDIV("n", 4)', 'RAD_CDIV("n", 8)'),
+            "constraint group": ('RAD_CEQ("group", R4D_I8_GROUP)', 'RAD_CEQ("group", R4D_I8_GROUP_WIDE)'),
             "constraint dtype": ('RAD_CIN("dtype", "bf16")', 'RAD_CIN("dtype", "f16")'),
-            "declared count": ("(int)(sizeof(k_attn_vit) / sizeof(k_attn_vit[0]))", "3"),
-            "string inner whitespace": ("dense non-causal", "dense  non-causal"),
+            "declared count": ("(int)(sizeof(k_quant_act_i8g) / sizeof(k_quant_act_i8g[0]))", "2"),
+            "string inner whitespace": ("per-(row, 128-column)", "per-(row,  128-column)"),
             "launch callback": ("r4d_rad_quant_act_i8g,", "r4d_rad_had_quant_act_i8g,"),
-            "scratch callback": ("r4d_rad_attn_vit, nullptr,", "r4d_rad_attn_vit, r4d_rad_attn_vit,"),
-            "capabilities": ("nullptr, nullptr, 0},\n    {\"quant_act_i8g_bc\"", "nullptr, nullptr, 1},\n    {\"quant_act_i8g_bc\""),
+            "scratch callback": ("r4d_rad_quant_act_i8g, nullptr,", "r4d_rad_quant_act_i8g, r4d_rad_quant_act_i8g,"),
+            "capabilities": ("nullptr, nullptr, 0},\n    {\"had_quant_act_i8g_bc\"", "nullptr, nullptr, 1},\n    {\"had_quant_act_i8g_bc\""),
         }
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             for what, (old, new) in mutations.items():
@@ -94,7 +93,7 @@ class QuantVitRows(unittest.TestCase):
 
     def test_units_are_built_unchanged(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        for wrapper in ("vit:r4d_attn_vit_h72_bf16", "quant_act:r4d_quant_act_fp8"):
+        for wrapper in ("quant_act:r4d_quant_act_fp8",):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)

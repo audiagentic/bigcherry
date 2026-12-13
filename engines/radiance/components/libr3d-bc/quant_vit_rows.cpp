@@ -10,10 +10,6 @@
 
 namespace {
 
-const RadConstraint k_attn_vit[] = {
-    RAD_CEQ("head_dim", 72), RAD_CEQ("gqa", 1), RAD_CEQ("causal", 0), RAD_CIN("dtype", "bf16"),
-};
-
 const RadConstraint k_quant_act_i8g[] = {
     RAD_CDIV("n", 4), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
 };
@@ -22,17 +18,7 @@ const RadConstraint k_had_quant_act_i8g[] = {
     RAD_CDIV("n", R4D_I8_GROUP), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
 };
 
-const RadConstraint k_had_quant_act_iq8r[] = {
-    RAD_CDIV("n", R4D_I8_GROUP_WIDE), RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "bf16"),
-};
-
 const RadKernelInfo kRows[] = {
-    {"attn_vit_h72_bf16_bc", "attn_dense", "attn",
-     "dense non-causal vision-encoder attention, varlen over images / windows",
-     "head_dim 72 native (no padding to 128), multi-head (no GQA), contiguous q/k/v/o, one cu_seqlens segment per image",
-     "bf16 query / key / value / out, f16 operands, fp32 accumulate",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_attn_vit, (int)(sizeof(k_attn_vit) / sizeof(k_attn_vit[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_vit, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
     {"quant_act_i8g_bc", "quant_act_i8g", "quant",
      "per-(row, 128-column) symmetric int8 quantisation of a bf16 activation",
      "quant_act_fp8's: n a multiple of 4, group 128, a ragged last group written zero-padded",
@@ -45,17 +31,10 @@ const RadKernelInfo kRows[] = {
      "bf16 in, int8 out in PLAIN ROW-MAJOR order with an f32 scale of amax/127 per (row, 128 columns); the factor of 128 of the unnormalised transform is left to the weight's stored scale (dtype i8a8h)",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_had_quant_act_i8g, (int)(sizeof(k_had_quant_act_i8g) / sizeof(k_had_quant_act_i8g[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_had_quant_act_i8g, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
-    {"had_quant_act_iq8r_bc", "had_quant_act_i8g", "quant",
-     "had_quant_act_i8g at IQ8R's group: each 128-wide half of a 256-column group rotated on its own, one int8 scale for the pair",
-     "n a multiple of 256 and group 256",
-     "bf16 in, int8 out in PLAIN ROW-MAJOR order with an f32 scale of amax/127 per (row, 256 columns); the factor of 128 is left to the weight's stored scale",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_had_quant_act_iq8r, (int)(sizeof(k_had_quant_act_iq8r) / sizeof(k_had_quant_act_iq8r[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_had_quant_act_i8g, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
 };
 
 const char* const kChainedRows[] = {
     "quant_act_i8g_bc",
-    "had_quant_act_iq8r_bc",
 };
 
 }  // namespace

@@ -18,11 +18,6 @@ const int64_t kGemmSk[]  = { 0, 1, 2, 4, 5, 8, 10, 16, 20, 32 };
 const int64_t kGemmMb[]  = { 0, 1, 2, 3, 4 };
 const int64_t kGemmNpw[] = { 1, 2, 4 };
 const int64_t kGemmNt[]  = { 0, 1 };
-const int64_t kGemmBf16Tile[] = { 0, 1, 2 };
-const RadTunable tGemmBf16Tiled[] = {
-  { "tile", kGemmBf16Tile, (int)(sizeof(kGemmBf16Tile) / sizeof(kGemmBf16Tile[0])), 0,
-    "block tile: 1 = 128x128, 2 = 64x64. 0 = by the grid it gives" },
-};
 const RadTunable tGemmSkinny[] = {
   { "wv",  kGemmWv,  (int)(sizeof(kGemmWv) / sizeof(kGemmWv[0])),  1, "waves per block; wv*sk*32 must stay inside the block bound" },
   { "sk",  kGemmSk,  (int)(sizeof(kGemmSk) / sizeof(kGemmSk[0])),  0, "split-K segment count, reduced in LDS. 0 = the shape's own ladder" },
@@ -57,14 +52,6 @@ int r4d_tune_valid_gemm(const RadParam* p, int n_p, const RadParam* c, int n_c) 
     return (K % (sk * unit)) == 0;
 }
 
-const RadConstraint k_gdn_chunk_scan_k128_v128_c64_bf16[] = {
-    RAD_CEQ("head_k", 128), RAD_CEQ("head_v", 128), RAD_CEQ("chunk", 64),
-};
-
-const RadConstraint k_gdn_kkt_solve_k128_c64_bf16[] = {
-    RAD_CEQ("head_k", 128), RAD_CEQ("chunk", 64),
-};
-
 const RadConstraint k_gdn_recurrent_update_k128_v128_bf16_fp32state[] = {
     RAD_CEQ("head_k", 128), RAD_CEQ("head_v", 128),
 };
@@ -77,28 +64,12 @@ const RadConstraint k_gdn_conv_recurrent_update_had_k128_v128_bf16[] = {
     RAD_CEQ("head_k", 128), RAD_CEQ("head_v", 128), RAD_CEQ("conv_width", 4), RAD_CGE("q_len", 1), RAD_CLE("q_len", 8),
 };
 
-const RadConstraint k_gemm_bf16_nt_bias_tiled[] = {
-    RAD_CGE("M", 1), RAD_CDIV("K", 8), RAD_CIN("dtype", "bf16"),
-};
-
 const RadConstraint k_gemm_bf16_nt_m16[] = {
     RAD_CLE("M", 16), RAD_CDIV("K", 256), RAD_CIN("dtype", "bf16"),
 };
 
-const RadConstraint k_gemm_bf16_nt_m64[] = {
-    RAD_CLE("M", 2147483647), RAD_CDIV("K", 16), RAD_CIN("dtype", "bf16"),
-};
-
-const RadConstraint k_gemm_bf16_nt_tiled[] = {
-    RAD_CGE("M", 65), RAD_CLE("M", 2147483647), RAD_CGE("N", 128), RAD_CDIV("K", 64), RAD_CIN("dtype", "bf16"),
-};
-
 const RadConstraint k_gemm_w2a8_nt[] = {
     RAD_CDIV("K", 128), RAD_CDIV("N", 16), RAD_CEQ("group", R4D_W2_GROUP), RAD_CIN("dtype", "w2a8"),
-};
-
-const RadConstraint k_qsa_score_bf16[] = {
-    RAD_CDIV("n", 32), RAD_CGE("n", 32), RAD_CLE("n", 256), RAD_CGE("heads", 1), RAD_CLE("heads", 8), RAD_CGE("blocks", 1), RAD_CIN("dtype", "bf16"),
 };
 
 const RadConstraint k_prefetch[] = {
@@ -106,18 +77,6 @@ const RadConstraint k_prefetch[] = {
 };
 
 const RadKernelInfo kRows[] = {
-    {"gdn_kkt_solve_k128_c64_bf16_bc", "gdn_kkt_solve", "gdn",
-     "gdn chunk preamble: A = (I + strict_lower(diag(beta) K K^T e^dg))^-1, gram never in HBM",
-     "head_k 128, chunk 64, varlen; one gram per k head, applied to every v head of the group",
-     "bf16 k and A out, fp32 beta / gate / gram / inverse",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_gdn_kkt_solve_k128_c64_bf16, (int)(sizeof(k_gdn_kkt_solve_k128_c64_bf16) / sizeof(k_gdn_kkt_solve_k128_c64_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_gdn_kkt_solve, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
-    {"gdn_chunk_scan_k128_v128_c64_bf16_bc", "gdn_chunk_scan", "gdn",
-     "gated delta net chunked scan: WY recompute, state recurrence and output in one kernel",
-     "head_k 128, head_v 128, chunk 64, varlen, state resident in WMMA accumulators",
-     "bf16 q/k/v/A, fp32 gate/beta, bf16 out; the state cache is f32 or f16",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_gdn_chunk_scan_k128_v128_c64_bf16, (int)(sizeof(k_gdn_chunk_scan_k128_v128_c64_bf16) / sizeof(k_gdn_chunk_scan_k128_v128_c64_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_gdn_chunk_scan, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
     {"gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_recurrent_update", "gdn",
      "gdn decode recurrent update: gating, qk l2norm, delta-rule state update, gated rms norm and output [UNVALIDATED: DPP row_xmask rewrite never correctness-gated]",
      "head_k 128, head_v 128, paged state, one state written per candidate token",
@@ -136,42 +95,18 @@ const RadKernelInfo kRows[] = {
      "as gdn_conv_recurrent_update_k128_v128_bf16, the codes had_quant_act_i8g's over `o`. Byte-identical to that row followed by had_quant_act_i8g (r4d_selftest's gdn conv fold)",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_gdn_conv_recurrent_update_had_k128_v128_bf16, (int)(sizeof(k_gdn_conv_recurrent_update_had_k128_v128_bf16) / sizeof(k_gdn_conv_recurrent_update_had_k128_v128_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_gdn_conv_recurrent_update_had, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
-    {"gemm_bf16_nt_bias_tiled_bc", "gemm_nt_bias", "gemm",
-     "biased GEMM C = res + act(A @ W^T + bias) over 64-deep K tiles, the K tail staged as zeros, the activation and residual in the store: from 32 blocks of 128x128 the weight read straight into registers and the activation staged through LDS, below that both staged at 64x64",
-     "any M, N; K a multiple of 8; A rows 16-byte aligned; `res` may be the output itself",
-     "bf16 A / W / C / res, bf16 or f32 bias, fp32 accumulate, three RNE roundings in the store",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_gemm_bf16_nt_bias_tiled, (int)(sizeof(k_gemm_bf16_nt_bias_tiled) / sizeof(k_gemm_bf16_nt_bias_tiled[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_gemm_nt_bias, nullptr, nullptr, nullptr, r4d_shape_gemm_nt_bias, nullptr, nullptr, 0},
     {"gemm_bf16_nt_m16_bc", "gemm_nt", "gemm",
      "skinny GEMM C[M,N] = A[M,K] @ W[N,K]^T, split-K reduced in LDS",
      "M <= 16; K divisible by SK and K/SK by 256; N, K otherwise runtime",
      "bf16 A / W / C, fp32 accumulate, deterministic reduction",
      RAD_DOMAIN_DEVICE, R4D_PRIO_GEMM_M16, k_gemm_bf16_nt_m16, (int)(sizeof(k_gemm_bf16_nt_m16) / sizeof(k_gemm_bf16_nt_m16[0])), tGemmSkinny, (int)(sizeof(tGemmSkinny) / sizeof((tGemmSkinny)[0])), r4d_tune_valid_gemm, nullptr, nullptr,
      r4d_rad_gemm_bf16_m16, nullptr, nullptr, nullptr, r4d_shape_gemm_nt, nullptr, nullptr, 0},
-    {"gemm_bf16_nt_m64_bc", "gemm_nt", "gemm",
-     "skinny GEMM C[M,N] = A[M,K] @ W[N,K]^T with 16x16x16 WMMA, split-K reduced in LDS",
-     "signed-int M, bounded row launches; K divisible by SK*16; N*K <= UINT32_MAX elements",
-     "bf16 A / W / C, fp32 accumulate, deterministic reduction",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_GEMM_SKINNY, k_gemm_bf16_nt_m64, (int)(sizeof(k_gemm_bf16_nt_m64) / sizeof(k_gemm_bf16_nt_m64[0])), tGemmSkinny, (int)(sizeof(tGemmSkinny) / sizeof((tGemmSkinny)[0])), r4d_tune_valid_gemm, nullptr, nullptr,
-     r4d_rad_gemm_bf16_m64, nullptr, nullptr, nullptr, r4d_shape_gemm_nt, nullptr, nullptr, 0},
-    {"gemm_bf16_nt_tiled_bc", "gemm_nt", "gemm",
-     "the same GEMM at prefill row counts: eight waves a block over an LDS-staged 64-deep K tile, the next tile prefetched in registers while the current one is computed",
-     "64 < M <= INT_MAX; N >= 128; K%64; bounded row launches; N*K <= UINT32_MAX elements",
-     "bf16 A / W / C, fp32 accumulate. BYTE-IDENTICAL to gemm_bf16_nt_m64: the same WMMA sequence a tile and the same split count, the slices summed in the same order from 0.f",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_GEMM_BF16_TILED, k_gemm_bf16_nt_tiled, (int)(sizeof(k_gemm_bf16_nt_tiled) / sizeof(k_gemm_bf16_nt_tiled[0])), tGemmBf16Tiled, (int)(sizeof(tGemmBf16Tiled) / sizeof((tGemmBf16Tiled)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_gemm_bf16_tiled, nullptr, nullptr, nullptr, r4d_shape_gemm_nt, nullptr, nullptr, 0},
     {"gemm_w2a8_nt_bc", "gemm_nt_q", "gemm",
      "skinny GEMM with a 2-bit weight and an 8-bit activation -- the DFlash2 draft head",
      "N a multiple of 16; K divisible by SK*128; weight pre-permuted into fragment order, one packed block per 128 K; activation and its group sums from quant_act_i8's asum form",
      "int8 A with an f32 per-row scale, UNSIGNED 2-bit W with an f16 scale and integer zero per 128 K, bf16 C, int32 accumulate per group",
      RAD_DOMAIN_DEVICE, R4D_PRIO_GEMM_SKINNY, k_gemm_w2a8_nt, (int)(sizeof(k_gemm_w2a8_nt) / sizeof(k_gemm_w2a8_nt[0])), tGemmSkinny, (int)(sizeof(tGemmSkinny) / sizeof((tGemmSkinny)[0])), r4d_tune_valid_gemm, nullptr, nullptr,
      r4d_rad_gemm_w2a8, nullptr, r4d_rad_layout_w2a8, r4d_rad_relayout_w2a8, nullptr, nullptr, nullptr, 0},
-    {"qsa_score_bf16_bc", "qsa_score", "attn",
-     "the QSA indexer's block score: relu per (block, head), summed over heads, over 1/sqrt(n)",
-     "n a multiple of 32 up to 256, at most 8 heads, any block count and any M",
-     "bf16 queries and block keys, an i32 page-id table, f32 scores; a negative table entry scores -inf and not zero",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_qsa_score_bf16, (int)(sizeof(k_qsa_score_bf16) / sizeof(k_qsa_score_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_qsa_score, nullptr, nullptr, nullptr, r4d_shape_qsa_score, nullptr, nullptr, 0},
     {"prefetch_bc", "prefetch", "misc",
      "read a weight's leading bytes, 16 a lane over 64 workgroups, so the next kernel streaming the weight finds them in the 64 MB on-die cache; meant for a second lane beside a collective",
      "any weight, any stored form; `bytes` clamped to what the tensor states",
@@ -184,9 +119,7 @@ const char* const kChainedRows[] = {
     "gdn_conv_recurrent_update_k128_v128_bf16_bc",
     "gdn_conv_recurrent_update_had_k128_v128_bf16_bc",
     "gemm_bf16_nt_m16_bc",
-    "gemm_bf16_nt_m64_bc",
     "gemm_w2a8_nt_bc",
-    "qsa_score_bf16_bc",
     "prefetch_bc",
 };
 
