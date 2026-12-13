@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.71.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.3...bc-platform-2.71.4) (2026-12-13)
+
+
+### Fixes
+
+* **lab:** Gate E waits for the start to finish instead of a fixed 600 s ([#2793](https://github.com/audiagentic/bigcherry/issues/2793)) ([bb4798e](https://github.com/audiagentic/bigcherry/commit/bb4798eed30cff877ec10fa1f07177f2be0dbc9b))
+
 ## [2.71.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.2...bc-platform-2.71.3) (2026-12-13)
 
 
