@@ -2,7 +2,7 @@
 id: RUM35
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-06T10:41:52.729243+00:00'
 breadth: ''
 skill: advanced
@@ -39,7 +39,7 @@ The host KV tier (components/kv-cache plus patches rad0076 and rad0078 to rad008
 
 ## Validation
 
-
+Closed as a design study; the proposal is written.
 
 ## Effort & Risk
 
@@ -51,13 +51,17 @@ The host KV tier (components/kv-cache plus patches rad0076 and rad0078 to rad008
 
 ## Acceptance Criteria
 
-
+- The host-tier mechanism/policy boundary is documented as an upstream proposal.
+- Current implementation stays until upstream provides a replacement; a hook-only rewrite is not justified.
 
 ## Notes
 
 Do not start before the owner decides upstream-first vs managed patch; analysis says a hook-only change is not worth a patch. Reused-first admission stays (owner 2026-12-01).
 
+Closed 2026-12-13 on the RUM16 reconciliation.
+
 ## Change Log
 
 - 2026-12-06T10:41:52.729243+00:00 (created-by): Created by bigcherry-1
 - 2026-12-06T10:42:15.098538+00:00 (updated-by): Updated: section:description, section:steps, section:notes
+- 2026-12-13T11:29:32.222118+00:00 (state-transition): State: pending → completed

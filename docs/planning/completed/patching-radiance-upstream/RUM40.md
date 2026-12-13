@@ -2,7 +2,7 @@
 id: RUM40
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-07T04:17:37.204312+00:00'
 breadth: ''
 skill: advanced
@@ -51,6 +51,7 @@ Until then: rad0098 holds the four call sites, and `test_rad0098_explicit_rank_a
 
 Card-free: the pinned-core site enumeration test stays green on every bump; once the hook exists, the same mixed-world shapes (cards list, explicit ranks, implicit with opt-in) are asserted against a plugin answer.
 
+Closed as a proposal; the card-selection hook and its motivating cases are documented.
 
 ## Effort & Risk
 
@@ -66,9 +67,14 @@ None beyond the planning standards.
 
 An upstream-ready written proposal exists; rad0098 is retired only after the hook ships and a mixed-architecture start passes Gate E.
 
+- The card-selection hook proposal is written; rad0098 remains the recorded seam.
+- Implementation waits for upstream adoption.
 
 ## Notes
+
+Closed 2026-12-13 on the RUM16 reconciliation.
 
 ## Change Log
 
 - 2026-12-07T04:17:37.204312+00:00 (created-by): Created by agent
+- 2026-12-13T11:29:37.602173+00:00 (state-transition): State: pending → completed
