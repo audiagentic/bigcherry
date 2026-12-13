@@ -49,7 +49,10 @@ uint64_t engine_resident_units(const EngineRankDemand& measured) {
         if (!gpu.expert_plane_bytes || !gpu.expert_unit_bytes)
             throw std::runtime_error("engine expert reservation: rank " + gpu.bdf +
                                      " has no expert-plane facts; remeasure");
-        units = std::min<uint64_t>(units, static_cast<uint64_t>(*gpu.expert_plane_bytes / *gpu.expert_unit_bytes));
+        // A rank with no routed unit (a dense model reports 0) can hold none, so nothing is reserved.
+        const uint64_t rank_units =
+            *gpu.expert_unit_bytes == 0 ? 0 : static_cast<uint64_t>(*gpu.expert_plane_bytes / *gpu.expert_unit_bytes);
+        units = std::min(units, rank_units);
     }
     return units;
 }
@@ -98,7 +101,7 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
         gpu.claimable_bytes = measured_integer(row.at("claimable_bytes"), row_where + ".claimable_bytes", true);
         if (has_plane) {
             gpu.expert_plane_bytes = measured_integer(row.at("expert_plane_bytes"), row_where + ".expert_plane_bytes", false);
-            gpu.expert_unit_bytes = measured_integer(row.at("expert_unit_bytes"), row_where + ".expert_unit_bytes", true);
+            gpu.expert_unit_bytes = measured_integer(row.at("expert_unit_bytes"), row_where + ".expert_unit_bytes", false);
             if (*gpu.expert_plane_bytes > gpu.claimable_bytes)
                 throw std::runtime_error(row_where + ": expert plane exceeds measured claimable room");
         }
