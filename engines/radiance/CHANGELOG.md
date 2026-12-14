@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.14.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.13.1...bc-radiance-2090.14.0) (2026-12-14)
+
+
+### New and changed
+
+* **serving:** bc-serve calibrate logs the helper's calibration progress to the owner log ([#2831](https://github.com/audiagentic/bigcherry/issues/2831)) ([d6369f0](https://github.com/audiagentic/bigcherry/commit/d6369f06849dd9623c0d8f608260b82447811dbe))
+
 ## [2090.13.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.13.0...bc-radiance-2090.13.1) (2026-12-14)
 
 
