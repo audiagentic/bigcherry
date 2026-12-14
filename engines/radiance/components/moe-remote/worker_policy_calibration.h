@@ -81,6 +81,9 @@ inline std::vector<MissingPlannerCondition> calibration_missing_planner(const Me
     need(std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0,
          "observation_rate_per_s", "no two accepted counter/time points establish a positive rate",
          m.accepted_heat_deltas);
+    need(std::isfinite(m.observations_per_heat_delta) && m.observations_per_heat_delta>0,
+         "observations_per_heat_delta", "no accepted deltas after the first establish observations per heat delta",
+         m.accepted_heat_deltas);
     need(m.drift_half_life_observations>0, "drift_half_life_observations",
          "half-overlap crossing not observed in retained drift horizon",
          m.drift_horizon_observations);
@@ -279,10 +282,13 @@ class CalibrationLatch {
         return std::isfinite(m.marginal_error) && m.marginal_error>0 && m.marginal_observations>0;
     }
     static bool half_life_group(const Measured& m) {return window_full(m) && m.drift_half_life_observations>0;}
-    static bool rate_group(const Measured& m) {return std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0;}
+    static bool rate_group(const Measured& m) {
+        return std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0 &&
+               std::isfinite(m.observations_per_heat_delta) && m.observations_per_heat_delta>0;
+    }
     uint64_t generation_=0;
     Stamp error_stamp_,half_life_stamp_,rate_stamp_;
-    double error_=0,rate_=0;
+    double error_=0,rate_=0,per_delta_=0;
     uint64_t error_observations_=0,half_life_=0,horizon_=0,rate_basis_=0;
     size_t intervals_=0,capacity_=0;
     void forget() {
@@ -308,7 +314,7 @@ public:
         }
         if(rate_group(m)) {
             rate_stamp_={true,m.accepted_heat_deltas,m.rate_basis_observations,m.source_observations};
-            rate_=m.observation_rate_per_s;rate_basis_=m.rate_basis_observations;
+            rate_=m.observation_rate_per_s;per_delta_=m.observations_per_heat_delta;rate_basis_=m.rate_basis_observations;
         }
     }
     // The live measurement with each lapsed group restored whole from the last evaluation in which that group held.
@@ -322,7 +328,7 @@ public:
             m.drift_half_life_observations=half_life_;m.drift_horizon_observations=horizon_;
         }
         if(rate_stamp_.have && !rate_group(m)) {
-            m.observation_rate_per_s=rate_;m.rate_basis_observations=rate_basis_;
+            m.observation_rate_per_s=rate_;m.observations_per_heat_delta=per_delta_;m.rate_basis_observations=rate_basis_;
         }
         return m;
     }
@@ -396,6 +402,8 @@ inline nlohmann::json calibration_record(const Measured& m,
            "half-overlap crossing not observed in retained drift horizon");
     sample("observation_rate_per_s", m.observation_rate_per_s,
            "no two accepted counter/time points establish a positive source rate");
+    sample("observations_per_heat_delta", m.observations_per_heat_delta,
+           "no accepted deltas after the first establish observations per heat delta");
     sample("tail_share_gain_ppm", m.tail.gain_ppm.quantile(CalibrationQuantile::median),
            "no committed plan with positive predicted relative tail-share saving");
     sample("tail_lane_service_ns_per_s", m.tail_lane_service_ns_per_s.quantile(CalibrationQuantile::median),

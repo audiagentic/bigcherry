@@ -69,6 +69,7 @@ int main() {
         {"hot_set_k",5931}, {"marginal_error_ppm",23000},
         {"marginal_observations",3}, {"drift_half_life_observations",59000000},
         {"observation_rate_per_s",10000000},
+        {"observations_per_heat_delta",10000000},
         {"tail_share_gain_ppm",45000}, {"tail_lane_service_ns_per_s",750000000},
         {"tail_lane_row_ns",22222222},
         {"lane_lost_ns",100000000}, {"effect_rows_per_s",64},

@@ -100,7 +100,7 @@ inline std::optional<std::pair<uint64_t,uint64_t>> derive_effect_gate(const Json
 inline void require_planner_measurements(const Json& m) {
     for (const char* key : {
         "txn_p95_ns", "copy_bytes_per_s", "heat_gap_max_ns", "heat_watermarked", "marginal_error_ppm",
-        "marginal_observations", "drift_half_life_observations", "observation_rate_per_s",
+        "marginal_observations", "drift_half_life_observations", "observation_rate_per_s", "observations_per_heat_delta",
         "tail_share_gain_ppm", "tail_lane_service_ns_per_s", "tail_lane_row_ns", "lane_lost_ns"
     })
         (void)number(m, key, std::string(key) == "lane_lost_ns" || std::string(key) == "heat_watermarked");
@@ -188,15 +188,14 @@ inline PolicyValues derive_policy_values(const Json& m, const Json& absent, int6
     if (!(margin_scaled >= 1.0) || margin_scaled >= double(kMillion))
         bad("relative sampling error over one drift half-life is outside v1 margin_ppm range");
     const uint64_t margin = uint64_t(margin_scaled);
-    // The planner's per-expert gate counts heat WINDOWS (one per accepted delta, i.e. per cadence), not routed
-    // observations: convert the observations the margin needs into windows of measured rate x cadence. Comparing an
-    // observation count against the window counter (rhp16-calib4: 105,925,840 against ~50 windows) blocks every move.
+    // The planner's per-expert gate counts heat WINDOWS (one per accepted delta), not routed observations: convert the
+    // observations the margin needs into accepted deltas with the MEASURED observations per accepted delta, not a proxy from
+    // rate x cadence. Comparing an observation count against the window counter (rhp16-calib4: 105,925,840 against ~50
+    // windows) blocks every move.
     const uint64_t needed_observations = div_ceil(
         Wide(n("marginal_observations")) * n("marginal_error_ppm") * n("marginal_error_ppm"),
         Wide(margin) * margin, "observations for the margin");
-    const uint64_t observations_per_window = div_ceil(
-        Wide(n("observation_rate_per_s")) * cadence, kSecond, "observations per heat window");
-    const uint64_t min_samples = div_ceil(needed_observations, observations_per_window, "min_samples");
+    const uint64_t min_samples = div_ceil(needed_observations, n("observations_per_heat_delta"), "min_samples");
     const uint64_t savings_ns_per_s = div_ceil(
         Wide(n("tail_share_gain_ppm")) * n("tail_lane_service_ns_per_s"), kMillion,
         "predicted tail savings");

@@ -88,7 +88,7 @@ private:
     mutable std::mutex measure_lock_;
     Measured measured_;
     DriftTracker drift_{1};
-    uint64_t last_delta_poll_ns_=0, first_delta_poll_ns_=0, first_delta_observations_=0;
+    uint64_t last_delta_poll_ns_=0, first_delta_poll_ns_=0, first_delta_observations_=0, deltas_since_first_=0;
     std::optional<CalibrationIdentity> calibration_identity_;
     CalibrationProgressTimeout calibration_progress_;
     CalibrationLatch calibration_latch_; // calibrating report path only; the live policy reads measured() directly
@@ -231,6 +231,9 @@ private:
                 first_delta_observations_=delta.observation_count;
                 measured_.rate_basis_observations=delta.observation_count;
             } else if (poll_now>first_delta_poll_ns_ && delta.observation_count>first_delta_observations_) {
+                ++deltas_since_first_;
+                measured_.observations_per_heat_delta=
+                    double(delta.observation_count-first_delta_observations_)/double(deltas_since_first_);
                 const unsigned __int128 numerator=
                     static_cast<unsigned __int128>(delta.observation_count-first_delta_observations_)*1000000000ull;
                 measured_.observation_rate_per_s=
@@ -374,7 +377,7 @@ public:
         measured_.drift_half_life_observations=0;measured_.drift_horizon_observations=0;measured_.marginal_error=0;
         measured_.hot_set_k=hot_set_k();
         measured_.drift_intervals=0;measured_.drift_capacity=drift_.capacity();
-        measured_.marginal_observations=0;measured_.source_observations=0;measured_.observation_rate_per_s=0;
+        measured_.marginal_observations=0;measured_.source_observations=0;measured_.observation_rate_per_s=0;measured_.observations_per_heat_delta=0;deltas_since_first_=0;
         ++measured_.drift_generation;measured_.rate_basis_observations=0;
         last_delta_poll_ns_=0;first_delta_poll_ns_=0;first_delta_observations_=0;
     }

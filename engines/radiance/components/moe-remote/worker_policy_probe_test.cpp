@@ -15,7 +15,7 @@ int main() {
     check(probe_ready({}) && probe_ready(missing({"txn_p50_ns", "drift_half_life_observations", "marginal_error_ppm",
                                                   "marginal_observations"})),
           "only transaction and drift-crossing evidence (the half-life and the marginal error over it) may be missing when probing starts");
-    for (const char* n : {"heat_watermarked", "drift_window", "heat_gap_max_ns", "hot_set_k", "observation_rate_per_s"})
+    for (const char* n : {"heat_watermarked", "drift_window", "heat_gap_max_ns", "hot_set_k", "observation_rate_per_s", "observations_per_heat_delta"})
         check(!probe_ready(missing({n})), "passive evidence gates the probe");
     check(!probe_needed({}) && !probe_needed(missing({"drift_window", "drift_half_life_observations"})),
           "no transaction evidence missing: no probe");

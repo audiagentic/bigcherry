@@ -16,7 +16,7 @@ static Json calib5() {
     m["txn_p50_ns"]=1593403198ull; m["txn_p95_ns"]=3794447513ull; m["copy_bytes_per_s"]=319377397ull;
     m["heat_gap_max_ns"]=6955375341ull; m["heat_watermarked"]=0; m["hot_set_k"]=5931; m["marginal_error_ppm"]=31905;
     m["marginal_observations"]=105169020ull; m["drift_half_life_observations"]=15849692ull;
-    m["observation_rate_per_s"]=1282858; m["tail_share_gain_ppm"]=98958; m["tail_lane_service_ns_per_s"]=468160374ull;
+    m["observation_rate_per_s"]=1282858; m["observations_per_heat_delta"]=17079100ull; m["tail_share_gain_ppm"]=98958; m["tail_lane_service_ns_per_s"]=468160374ull;
     m["tail_lane_row_ns"]=62964; m["lane_lost_ns"]=14766582; m["effect_rows_per_s"]=7100; m["effect_noise_max_ns"]=33585;
     m["effect_row_noise_ns"]=444685;
     m["effect_window_noise_ladder"]=Json::array({Json::array({uint64_t(33793),uint64_t(45000)}),
