@@ -1142,6 +1142,9 @@ void unwritable_record_still_stops() {
 // The calibration ingest is off by default, and enabled it can never fail serving: the fake manifest here is not a strict
 // serving manifest, so the owner cannot name an identity to store under; it warns and keeps serving.
 void calibration_ingest_never_fails_serving() {
+    // A serving start carries neither calibration value: only `bc-serve calibrate` sets them (main.cpp).
+    assert(ss::Session{}.calibration_ingest_store.empty());
+    assert(!ss::EnginePlanInputs{}.auto_calibrate);
     for (const bool enabled : {false, true}) {
         Case c(enabled ? "calibration-ingest-on" : "calibration-ingest-off");
         c.helpers = 1;

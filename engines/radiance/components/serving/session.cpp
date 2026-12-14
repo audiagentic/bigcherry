@@ -3864,6 +3864,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     writer_base.inspected.tp_wire = native_inspection.tp_wire;
     writer_base.inspected.x = native_inspection.x_bigcherry;
     writer_base.snapshot = snapshot;
+    writer_base.auto_calibrate = in.auto_calibrate;
     writer_base.settings = settings;
     writer_base.engine_binary = engine;
     writer_base.plan_extra = "budgets: default";

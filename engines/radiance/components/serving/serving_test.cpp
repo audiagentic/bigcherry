@@ -1419,6 +1419,21 @@ void serve_has_no_lab_options() {
     }
 }
 
+// `calibrate` is the one command that takes --calibration-store: it records into the named, existing store and takes no --calibration; no other command
+// accepts the option, so a serving start can neither name a store to ingest into nor ask for calibration.
+void calibrate_takes_only_its_store() {
+    const auto refused = [](const std::vector<std::string>& args, const std::string& why) {
+        const auto result = run_bc_serve(args);
+        if (result.exit_code == 0 || result.output.find(why) == std::string::npos)
+            throw std::runtime_error("expected '" + why + "': " + result.output);
+    };
+    refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run"}, "--calibration-store FILE is required");
+    refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "no-such-store.toml"}, "must be an existing ordinary file");
+    refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration", "a.toml", "--calibration-store", "b.toml"}, "--calibration is not taken");
+    refused({"start", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "start: unknown option --calibration-store");
+    refused({"quality", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "quality: unknown option --calibration-store");
+}
+
 // `quality` and foreground `serve` take a forced placement schedule with --lab-experiment and nothing else; every
 // malformed file is refused before any plan, `start` has no such option, and a lab serve takes no power apply.
 void quality_lab_experiment_file(Fixture& t) {
@@ -3287,6 +3302,7 @@ int main(int argc, char** argv) {
         host_kv_auto_rule();
         measured_plan_cache(t);
         serve_has_no_lab_options();
+        calibrate_takes_only_its_store();
         quality_lab_experiment_file(t);
         build_tree_runtime_home(t);
         session_engine_plan(t);
