@@ -139,6 +139,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.7.6 | 28793f52 | 305 s | 25 s | PASS (second run on stored plans; the first run measured the Flash-Next layout and ran past the gate's 600 s start wait: 606 s, FAIL, no defect). Decode tok/s 136.6 and 214.0, prefill tok/s at about 1k tokens 2744 and 2513. Releases 2090.7.2 to 2090.7.5 were not run: 2090.7.2 and 2090.7.3 broke the Flash-Next gfx1030 helper start (contract fixes #2777, #2779, #2784) and the 27B gfx1100/gfx1201 kernel lists (#2781, #2786); this is the first release carrying all of them. |
 | 2090.8.0 | 4df8df27 | 95 s | 20 s | PASS. rad0011 rank receipt records the expert plane and routed-expert unit bytes (#2788, facts only). Decode tok/s 136.5 and 212.8, prefill tok/s at about 1k tokens 2768 and 2430. Production moved to this release. |
 | 2090.8.1 | ac0135c0 | 189 s | 24 s | PASS, both layouts started from an empty plan directory (a measuring start; the dense 27B rank receipt with unit 0 decodes, #2797). Decode tok/s 136.3 and 213.2, prefill tok/s at about 1k tokens 2746 and 2441. Production moved to this release. |
+| 2090.9.0 | d97cad69 | 482 s | 23 s | PASS, both layouts started from an empty plan directory (the release carries the engine-first expert residency, RUM36 slice 2). Decode tok/s 136.4 and 208.7, prefill tok/s at about 1k tokens 2755 and 2430. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
