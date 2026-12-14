@@ -60,6 +60,9 @@ struct MoeExpertDesc {
     MoeWeightDesc weight;
     uint64_t gu_rows, gu_cols; // gate+up fused: rows = 2 * intermediate, cols = hidden
     uint64_t dn_rows, dn_cols; // down: rows = hidden, cols = intermediate
+    // IQR-V4 only (0 otherwise): the rows one trellis state runs through in each matrix (the trellis plane's block rows). The
+    // container stores one per matrix, derived from its shape (gate+up 128, down 256 in Qwen4), and a decode row reads it per matrix.
+    uint32_t gu_run = 0, dn_run = 0;
 };
 
 enum MoeStatus : int {

@@ -30,6 +30,22 @@ int64_t canonical_expert_bytes(const Container& f, uint32_t l, uint32_t e) {
 /* What the container says an expert is (RCS09/RAD11): its weight format, scale type and tile, read from the encoding, never assumed.
  * W4NL64 = 4-bit codes through a lookup table with scales per 64 columns; IQ8R = int8 codes with a bf16 scale per 128 columns; IQR = u4 trellis codes, f32 row scales, a trellis table a matrix.
  * Anything else is MOE_FMT_NONE and is refused by name before any expert is laid out. */
+/* Whether two matrices of one expert are stored in the same form. The encodings are equal byte for byte, except that an IQR-V4
+ * container states the trellis run (the trellis plane's block rows) per matrix, from the matrix's own shape; every other field
+ * must still match. The run is returned through `run_a` and `run_b` (0 when the form has no trellis plane). */
+bool same_expert_form(const RadEncoding* a, const RadEncoding* b, uint32_t* run_a, uint32_t* run_b) {
+    *run_a = *run_b = 0;
+    const int ta = rad_enc_find(a, "trellis"), tb = rad_enc_find(b, "trellis");
+    if (ta >= 0 && tb >= 0 && a->plane[ta].kind == RAD_PLANE_TABLE && b->plane[tb].kind == RAD_PLANE_TABLE) {
+        *run_a = (uint32_t)a->plane[ta].block[0];
+        *run_b = (uint32_t)b->plane[tb].block[0];
+        RadEncoding same_run = *a;
+        same_run.plane[ta].block[0] = b->plane[tb].block[0];
+        return rad_enc_equal(&same_run, b);
+    }
+    return rad_enc_equal(a, b);
+}
+
 bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* out) {
     const RadFileEntry* gu = f.weight(l, e, 0);
     const RadFileEntry* dn = f.weight(l, e, 1);
@@ -39,7 +55,8 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
     // The current single-format backend requires both matrices to have the
     // same native encoding and the shape declared by the container.
     const RadEncoding* down_enc = f.encoding(dn);
-    if (!enc || !rad_enc_valid(enc) || !rad_enc_equal(enc, down_enc) ||
+    uint32_t gu_run = 0, dn_run = 0;
+    if (!enc || !rad_enc_valid(enc) || !down_enc || !same_expert_form(enc, down_enc, &gu_run, &dn_run) ||
         gu->n_planes != enc->n_planes || dn->n_planes != enc->n_planes ||
         gu->rank != 2 || dn->rank != 2 ||
         gu->shape[0] != 2 * int64_t(f.intermediate) || gu->shape[1] != f.hidden ||
@@ -87,6 +104,7 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
     int64_t gr = 1, gc = 1, dr = 1, dc = 1;
     rad_enc_view(gu->rank, gu->shape, &gr, &gc);
     rad_enc_view(dn->rank, dn->shape, &dr, &dc);
+    if (d.weight.format == MOE_FMT_IQR) { d.gu_run = gu_run; d.dn_run = dn_run; }
     d.gu_rows = (uint64_t)gr; d.gu_cols = (uint64_t)gc;
     d.dn_rows = (uint64_t)dr; d.dn_cols = (uint64_t)dc;
     *out = d;
