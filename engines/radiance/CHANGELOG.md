@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.11.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.11.0...bc-radiance-2090.11.1) (2026-12-14)
+
+
+### Fixes
+
+* **radiance:** restore libr3d-bc hc_write_read_e4m3_bc so Qwen4's hc weights have one form ([#2813](https://github.com/audiagentic/bigcherry/issues/2813)) ([0e5f0d9](https://github.com/audiagentic/bigcherry/commit/0e5f0d966861330818762ded543b914543c43f1c))
+
 ## [2090.11.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.10.0...bc-radiance-2090.11.0) (2026-12-14)
 
 
