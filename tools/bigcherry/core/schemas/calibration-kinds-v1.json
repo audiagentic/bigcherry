@@ -36,7 +36,6 @@
         "marginal_observations",
         "drift_half_life_observations",
         "observation_rate_per_s",
-        "observations_per_heat_delta",
         "tail_share_gain_ppm",
         "tail_lane_service_ns_per_s",
         "tail_lane_row_ns",

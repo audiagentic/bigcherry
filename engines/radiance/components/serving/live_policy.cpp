@@ -85,14 +85,14 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
         "layout", "objective", "seeded",
         "evidence", "txn_p50_ns", "txn_p95_ns", "copy_bytes_per_s",
         "heat_gap_max_ns", "heat_watermarked", "hot_set_k", "marginal_error_ppm", "marginal_observations",
-        "drift_half_life_observations", "observation_rate_per_s", "observations_per_heat_delta", "tail_share_gain_ppm",
+        "drift_half_life_observations", "observation_rate_per_s", "tail_share_gain_ppm",
         "tail_lane_service_ns_per_s", "tail_lane_row_ns", "lane_lost_ns", "effect_rows_per_s",
         "effect_noise_max_ns", "effect_row_noise_ns", "effect_window_noise_ladder", "abort_quiescent_ns", "absent"
     };
     const std::set<std::string> names = {
         "txn_p50_ns", "txn_p95_ns", "copy_bytes_per_s", "heat_gap_max_ns", "heat_watermarked",
         "hot_set_k", "marginal_error_ppm", "marginal_observations", "drift_half_life_observations",
-        "observation_rate_per_s", "observations_per_heat_delta", "tail_share_gain_ppm", "tail_lane_service_ns_per_s",
+        "observation_rate_per_s", "tail_share_gain_ppm", "tail_lane_service_ns_per_s",
         "tail_lane_row_ns", "lane_lost_ns", "effect_rows_per_s", "effect_noise_max_ns",
         "effect_row_noise_ns", "effect_window_noise_ladder"
     };
@@ -239,7 +239,7 @@ const std::vector<std::string>& live_policy_required_measurements() {
     static const std::vector<std::string> names = {
         "txn_p50_ns", "txn_p95_ns", "copy_bytes_per_s", "heat_gap_max_ns", "heat_watermarked",
         "hot_set_k", "marginal_error_ppm", "marginal_observations", "drift_half_life_observations",
-        "observation_rate_per_s", "observations_per_heat_delta", "tail_share_gain_ppm", "tail_lane_service_ns_per_s",
+        "observation_rate_per_s", "tail_share_gain_ppm", "tail_lane_service_ns_per_s",
         "tail_lane_row_ns", "lane_lost_ns"};
     return names;
 }
