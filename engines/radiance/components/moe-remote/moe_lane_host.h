@@ -145,6 +145,8 @@ struct LaneWork {
 struct WeightPlan {
     std::vector<int> native_sel;
     std::vector<RadTensor> native_planes;
+    std::vector<int> native_scale_sel;           // IQR: the scale operand's planes (native_sel/native_planes hold the weight operand's)
+    std::vector<RadTensor> native_scale_planes;
     RadLayout code{};
     RadLayout scale{};
     std::vector<RadParam> params;

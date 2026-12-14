@@ -309,7 +309,9 @@ public:
     LaneShape lane_shape_{};              /* what the lane kernels are launched with (RCS05: an argument, not a device global) */
     /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared. */
     /* Formats served by radiance's own expert block (native_helper_executor.h) rather than the private lane kernels. */
-    bool native_format() const { return weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R; }
+    bool native_format() const { return weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
+    /* The formats whose engine publishes its int8 activation pair (codes and group scales) rather than BF16 rows. */
+    bool int8_pair() const { return weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
     bool set_weight_format(uint32_t fmt) {
         if (fmt == MOE_FMT_IQ2_XXS) {
             if (!moe_ggml_) {
@@ -340,9 +342,85 @@ public:
             weight_format_ = fmt;
             return true;
         }
+        if (fmt == MOE_FMT_IQR) return select_iqr_rows();
         std::fprintf(stderr, "r3_moe_worker: no kernels for weight format %u\n", fmt);
         return false;
     }
+    /* IQR-V4: the same activation geometry as IQ8R (dtype i8a8h, group 128), but the registry's ordinary selection alone is not
+     * enough: on a library that lists the IQ8R row first (libr4d) it picks that row, whose layout hook refuses the IQR planes. The
+     * selection therefore skips a row whose layout hook refuses the container's own expert encoding (the filter the engine's own
+     * selection takes), for the gate/up and the down shapes, which must resolve to one launchable row. The per-matrix device
+     * bytes come from that row's layout, once, and size every expert (the container's experts all share one form). */
+    bool select_iqr_rows() {
+        const RadFileEntry* gu_entry = nullptr; const RadFileEntry* dn_entry = nullptr;
+        for (uint32_t l = 0; l < model_.layers && !gu_entry; ++l)
+            for (uint32_t e = 0; e < experts(); ++e) {
+                gu_entry = model_.weight(l, e, 0); dn_entry = model_.weight(l, e, 1);
+                if (gu_entry && dn_entry) break;
+                gu_entry = dn_entry = nullptr;
+            }
+        if (!gu_entry || !dn_entry) {
+            std::fprintf(stderr, "r3_moe_worker: the IQR container has no expert to select kernels for\n");
+            return false;
+        }
+        dtype_ = "i8a8h";
+        const uint32_t rows = r3::moe_shm::kMaxRows;
+        auto accept_for = [&](const RadFileEntry* entry, bool gate_up) {
+            return rad::Registry::RowFilter([this, entry, gate_up](const rad::KernelRow& row, const rad::Geometry&) -> std::string {
+                if (!row.info->layout) return std::string();
+                WeightPlan probe;
+                if (!iqr_planes(entry, &probe)) return "the expert has no IQR planes";
+                const auto params = layout_params(entry, gate_up);
+                RadLayout out{};
+                const int rc = row.info->layout(params.data(), int(params.size()), 2, model_.encoding(entry),
+                                                probe.native_sel.data(), probe.native_planes.data(), int(probe.native_sel.size()), &out);
+                return rc == RAD_OK ? std::string() : "layout hook refused the encoding (" + std::to_string(rc) + ")";
+            });
+        };
+        const auto gu_accept = accept_for(gu_entry, true), dn_accept = accept_for(dn_entry, false);
+        const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"), &gu_accept);
+        const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"), &dn_accept);
+        if (!gu || gu != dn || !gu->launch) {
+            std::fprintf(stderr, "r3_moe_worker: the IQR gate/up and down shapes do not resolve to one launchable row\n");
+            return false;
+        }
+        moe_ = gu;
+        weight_format_ = MOE_FMT_IQR;
+        for (int which = 0; which < 2; ++which) {
+            WeightPlan plan;
+            if (!plan_weight(which ? dn_entry : gu_entry, which == 0, &plan) || plan.code.bytes <= 0 || plan.scale.bytes <= 0) {
+                std::fprintf(stderr, "r3_moe_worker: the IQR row has no layout for the %s matrix\n", which ? "down" : "gate/up");
+                return false;
+            }
+            iqr_bytes_[which][0] = plan.code.bytes;
+            iqr_bytes_[which][1] = plan.scale.bytes;
+        }
+        return true;
+    }
+    /* IQR-V4's operand planes: codes, trellis table and its mad plane (the weight operand), row scale and column scale (the scale). */
+    bool iqr_planes(const RadFileEntry* e, WeightPlan* out) const {
+        if (!e || e->enc >= model_.h->enc_count) return false;
+        const RadEncoding* enc = model_.encoding(e);
+        if (!enc || !rad_enc_valid(enc) || enc->n_planes != 5) return false;
+        static const char* const kCode[3] = {"codes", "trellis", "trellis.mad"};
+        static const char* const kScale[2] = {"scale", "scale.col"};
+        int64_t rows = 1, cols = 1;
+        rad_enc_view(e->rank, e->shape, &rows, &cols);
+        out->native_sel.clear(); out->native_planes.clear(); out->native_scale_sel.clear(); out->native_scale_planes.clear();
+        auto take = [&](const char* role, std::vector<int>* sel, std::vector<RadTensor>* planes) {
+            const int ix = rad_enc_find(enc, role);
+            if (ix < 0) return false;
+            int64_t pr = 0, pc = 0;
+            rad_enc_plane_dims(&enc->plane[ix], rows, cols, &pr, &pc);
+            sel->push_back(ix);
+            planes->push_back(tensor(nullptr, enc->plane[ix].dtype, {pr, pc}));
+            return true;
+        };
+        for (const char* role : kCode) if (!take(role, &out->native_sel, &out->native_planes)) return false;
+        for (const char* role : kScale) if (!take(role, &out->native_scale_sel, &out->native_scale_planes)) return false;
+        return true;
+    }
+    int64_t iqr_bytes_[2][2]{};   /* [gate/up, down][weight operand, scale operand] device bytes, from the selected row's layout */
     /* The engine width of the segment this runner serves (Header::rank_count), checked on every request at the lane boundary. */
     bool set_engine_world(uint32_t world, uint32_t helpers) {
         r3::moe_shm::v26::Counts counts{};
@@ -363,7 +441,7 @@ public:
                          s.hidden, s.intermediate, s.act_group);
             return false;
         }
-        if (block_lds_bytes_ && weight_format_ != MOE_FMT_IQ8R) {
+        if (block_lds_bytes_ && !int8_pair()) {
             const auto gu = select_gemv<true>(gemv_, s.hidden, s.hidden, s.act_group);
             const auto dn = select_gemv<false>(gemv_, s.intermediate, s.intermediate, s.act_group);
             if (const auto* failed = std::get_if<gemv_geometry::Refuse>(&gu)) {
@@ -869,12 +947,12 @@ public:
             pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16")
         };
         const RadKernelInfo* compare_quant = had_quant_;
-        if (weight_format_ == MOE_FMT_IQ8R)
+        if (int8_pair())
             for (const auto& row : native_registry_.rows())
                 if (std::strcmp(row.info->name, "had_quant_act_i8g") == 0) compare_quant = row.info;
         if (launch_on(compare_quant,
                       { tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}),
-                        tensor(w.d_aq.p, weight_format_ == MOE_FMT_IQ8R ? RAD_I8 : RAD_F8E4M3, {rows, shape_.hidden}),
+                        tensor(w.d_aq.p, int8_pair() ? RAD_I8 : RAD_F8E4M3, {rows, shape_.hidden}),
                         tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}) },
                       aqp, w.stream, w.scratch) < 0)
             return false;
@@ -1407,7 +1485,8 @@ private:
     void apply_expert_form(rad::arch::MoeQ::Config& config) const {
         using namespace r3::moe_shm;
         const uint32_t format = form_adopted_ ? form_.format
-            : weight_format_ == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot) : 1u << kExpertGgml;
+            : weight_format_ == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot)
+            : weight_format_ == MOE_FMT_IQR ? 1u << kExpertIqr : 1u << kExpertGgml;
         int* const field[] = { &config.expert_w4, &config.expert_mx, &config.expert_rot, &config.expert_nl,
                                &config.expert_g64, &config.expert_w5, &config.expert_w6, &config.expert_i8,
                                &config.expert_iqr, &config.expert_bf16, &config.expert_ggml,
@@ -1458,7 +1537,7 @@ private:
             !q->placement_epoch || !r3::worker_tables::valid_generation(q->generation_slot) ||
             !q->route_count || q->route_count > q->rows * shape_.top_k) return -EINVAL;
         rows = q->rows;
-        const bool pair = weight_format_ == MOE_FMT_IQ8R;   /* the engine publishes its int8 pair, else BF16 rows */
+        const bool pair = int8_pair();   /* the engine publishes its int8 pair, else BF16 rows */
         const uint32_t slot = lane % lane_shape_.slots;
         const auto* generation = generation_header(host_map, q->generation_slot);
         if (!generation || generation->epoch != q->placement_epoch || q->hidden != shape_.hidden ||
@@ -1657,14 +1736,14 @@ private:
 
     /* The row the registry's ordinary selection picks for `op` at this geometry: libraries in order, then priority,
      * then each row's own constraints. Null on a miss, with the refusing constraint printed. */
-    const RadKernelInfo* select_row(const char* op, const std::vector<RadParam>& params) {
+    const RadKernelInfo* select_row(const char* op, const std::vector<RadParam>& params, const rad::Registry::RowFilter* accept = nullptr) {
         rad::Geometry geometry;
         for (const auto& p : params) {
             if (p.kind == RAD_P_INT) geometry.set_i(p.key, p.ival);
             else geometry.set_s(p.key, p.sval);
         }
         rad::SelectionTrace why;
-        const rad::KernelRow* row = native_registry_.select(op, geometry, RAD_DOMAIN_DEVICE, &why);
+        const rad::KernelRow* row = native_registry_.select(op, geometry, RAD_DOMAIN_DEVICE, &why, true, accept);
         if (!row) {
             std::fprintf(stderr, "r3_moe_worker: no %s row for %s: %s\n", op, geometry.str().c_str(), why.reason.c_str());
             return nullptr;
@@ -1744,6 +1823,15 @@ private:
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
         const int64_t width = mid_w();
+        if (weight_format_ == MOE_FMT_IQR) {
+            const auto& bytes = iqr_bytes_[gate_up ? 0 : 1];
+            if (bytes[0] <= 0 || bytes[1] <= 0) return false;
+            if (gate_up ? (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden)
+                        : (nr != shape_.hidden || nc != (int64_t)shape_.intermediate)) return false;
+            *code = bytes[0];
+            *scale = bytes[1];
+            return true;
+        }
         if (weight_format_ == MOE_FMT_IQ8R) {
             if (nc % 128) return false;
             *code = nr * nc;
@@ -1856,6 +1944,14 @@ private:
             return moe_ggml_->layout(out->params.data(), int(out->params.size()), 1, enc,
                 out->native_sel.data(), out->native_planes.data(), int(enc->n_planes), &out->code) == RAD_OK;
         }
+        if (weight_format_ == MOE_FMT_IQR) {
+            if (!iqr_planes(e, out)) return false;
+            const int f0 = moe_->layout(out->params.data(), (int)out->params.size(), 2, enc, out->native_sel.data(),
+                                        out->native_planes.data(), (int)out->native_sel.size(), &out->code);
+            const int f1 = moe_->layout(out->params.data(), (int)out->params.size(), 3, enc, out->native_scale_sel.data(),
+                                        out->native_scale_planes.data(), (int)out->native_scale_sel.size(), &out->scale);
+            return f0 == RAD_OK && f1 == RAD_OK && out->code.bytes > 0 && out->scale.bytes > 0;
+        }
         if (weight_format_ == MOE_FMT_IQ8R) {   // Native identity planes and one bf16 scale plane, in the layout the kernel reads
             const int c = rad_enc_find(enc, "codes"), sc = rad_enc_find_level(enc, "scale", 0);
             if (c < 0 || sc < 0) return false;
@@ -1958,6 +2054,58 @@ private:
             out->code_bytes = p.code.bytes;
             out->scale_bytes = 0;
             return out->code && transfer_plane(out->code, packed.data(), packed.size(), "upload native expert blocks");
+        }
+        if (weight_format_ == MOE_FMT_IQR) {
+            /* The row's own relayout builds both operands from the container's planes; their sizes are the row's layout bytes. */
+            std::vector<std::vector<uint8_t>> code_src(p.native_planes.size()), scale_src(p.native_scale_planes.size());
+            for (size_t i = 0; i < code_src.size(); ++i)
+                if (!load_plane_data(e, p.native_sel[i], &p.native_planes[i], &code_src[i])) {
+                    std::fprintf(stderr, "r3_moe_worker: pread expert plane failed\n");
+                    return false;
+                }
+            for (size_t i = 0; i < scale_src.size(); ++i)
+                if (!load_plane_data(e, p.native_scale_sel[i], &p.native_scale_planes[i], &scale_src[i])) {
+                    std::fprintf(stderr, "r3_moe_worker: pread expert plane failed\n");
+                    return false;
+                }
+            int64_t cb = 0, sb = 0;
+            if (!stored_bytes(e, gate_up, &cb, &sb) || p.code.bytes != cb || p.scale.bytes != sb) {
+                std::fprintf(stderr, "r3_moe_worker: unexpected IQR layout bytes for %s\n", gate_up ? "gate/up" : "down");
+                return false;
+            }
+            std::vector<uint8_t> code((size_t)cb), scale((size_t)sb);
+            bool relaid;
+            {
+                r3::bootstrap_timing::Scope relayout_span(boot_timer_, r3::bootstrap_timing::Stage::Relayout, uint64_t(cb) + uint64_t(sb));
+                relaid = moe_->relayout(p.params.data(), (int)p.params.size(), 2, model_.encoding(e), p.native_sel.data(),
+                                        p.native_planes.data(), (int)p.native_sel.size(), code.data(), cb) == RAD_OK &&
+                         moe_->relayout(p.params.data(), (int)p.params.size(), 3, model_.encoding(e), p.native_scale_sel.data(),
+                                        p.native_scale_planes.data(), (int)p.native_scale_sel.size(), scale.data(), sb) == RAD_OK;
+            }
+            if (!relaid) {
+                std::fprintf(stderr, "r3_moe_worker: the IQR row refused expert relayout\n");
+                return false;
+            }
+            StoredWeight& w = *out;
+            w.code = arena_take(code.size());
+            w.scale = arena_take(scale.size());
+            if (!w.code || !w.scale ||
+                !transfer_plane(w.code, code.data(), code.size(), "upload expert codes") ||
+                !transfer_plane(w.scale, scale.data(), scale.size(), "upload expert scales"))
+                return false;
+            w.code_dtype = p.code.dtype;
+            w.scale_dtype = p.scale.dtype;
+            w.code_bytes = cb;
+            w.scale_bytes = sb;
+            uint32_t& cd = gate_up ? gu_code_dtype_ : dn_code_dtype_;
+            uint32_t& sd = gate_up ? gu_scale_dtype_ : dn_scale_dtype_;
+            if ((cd && cd != w.code_dtype) || (sd && sd != w.scale_dtype)) {
+                std::fprintf(stderr, "r3_moe_worker: owned expert stored layouts disagree\n");
+                return false;
+            }
+            cd = w.code_dtype;
+            sd = w.scale_dtype;
+            return true;
         }
         if (weight_format_ == MOE_FMT_IQ8R) {
             /* the container's planes ARE the kernel's layout (the hook is the checkpoint's own row-major bytes): no relayout */
