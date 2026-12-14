@@ -273,6 +273,14 @@ if(BUILD_TESTING)
   target_include_directories(bc_serving_v3_writer_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
   add_test(NAME bc_serving_v3_writer_test COMMAND bc_serving_v3_writer_test)
 
+  # The owner plan alone against the full manifest's, for every layout the release ships.
+  add_executable(bc_owner_plan_layouts_test EXCLUDE_FROM_ALL owner_plan_layouts_test.cpp)
+  target_link_libraries(bc_owner_plan_layouts_test PRIVATE bc_serving)
+  target_include_directories(bc_owner_plan_layouts_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
+  target_compile_definitions(bc_owner_plan_layouts_test PRIVATE BC_FAKE_ENGINE="unused" BC_SERVE_EXE="unused"
+    BC_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../configs")
+  add_test(NAME bc_owner_plan_layouts_test COMMAND bc_owner_plan_layouts_test)
+
   # S9: compile and test the inactive generated v2 codec, never production linked.
   # S8: inactive typed resource and handoff rules, linked only by card-free tests.
   add_executable(bc_v2_s8_test EXCLUDE_FROM_ALL v2/s8_rules_test.cpp)
