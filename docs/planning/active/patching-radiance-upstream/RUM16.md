@@ -110,6 +110,8 @@ W4 small-row performance is still a gate: docs/evidence/RUM19-native-helper-real
 
 2026-12-15 plan review corrections (GPT read-only review verified by the lead): RUM49 is pending (its 44K-token and 27B-layout reproduction checks are open; the source fix #2621 alone does not satisfy its gate), so the 2026-12-12 line that lists RUM49 as completed is wrong. RUM32's unchecked D2/D3 history and obsolete provider list and RUM42's eight-file census are stale and get corrected in their own plans. The 2.9.0 patch register still names RUM20/9 as owner of rad0102 and superseded RUM19/9 as owner of rad0106: verify the real native-device-table and helper-execution owners before the next bump. RUM20 step 9 is a bounded current-main audit, not a serving refactor.
 
+2026-12-15 owner check (docs/evidence/2026-12-09-rum16-patch-register, owner correction): rad0106 belongs to RHP24 (route observer, implemented and promoted there; it exits with the remote-MoE seam rad0002); rad0102's design sits in RUM47 (completed) and its declared device weight-table binding in a RUM26 step, but its exit (native one-time claim, then delete the patch) has no active step: a RUM26 or RUM47 follow-up must own it before the next bump.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
