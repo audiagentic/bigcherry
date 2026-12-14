@@ -509,7 +509,10 @@ bool drop_unconsumed_histogram(Json& spec, Json& derived_provenance, const Json&
     return true;
 }
 
-BuiltManifest build_manifest(const ManifestInputs& in) {
+// One implementation for the full manifest and for the owner map alone. `owner_map_out` non-null stops right after the shared planner
+// has written its answer into the document (the planner reads only the declared placement and helper settings, so nothing derived
+// after it, the live policy, the histogram, S10 and the read-back, can change it) and returns that block.
+static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_map_out) {
     if (!in.native_config)
         fail("the serving manifest requires an admitted native fleet YAML snapshot");
     if (in.measured) {
@@ -590,7 +593,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     // A trace-only lab experiment changes no calibrated quantities: derive
     // from the identical narrow production key and strict record checks.
     // All other lab experiments remain excluded from implicit activation.
-    if (live_policy.is_null() && !engine_only &&
+    if (!owner_map_out && live_policy.is_null() && !engine_only &&
         (in.profile == "production" ||
          (in.profile == "lab" && lab_lane_trace_only(in.experiment)))) {
         std::string skipped_reason;
@@ -622,7 +625,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
         }
     }
 
-    if (!engine_only && in.measured)
+    if (!owner_map_out && !engine_only && in.measured)
         drop_unconsumed_histogram(spec, derived_provenance, in.resolved.provenance, !live_policy.is_null());
 
     if (!in.experiment.is_null()) {
@@ -690,6 +693,15 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
         }
         doc["spec"]["plan"]["owner_map"] = {{"owner_map_sha256", sha256_hex(all)}, {"helpers", helpers}};
     }
+    if (owner_map_out) {
+        // The same strict decode and planner agreement the full path ends with, on the document as far as it goes.
+        const v2::Manifest planned_for = checked_decode(doc, "owner-planned manifest");
+        if (const v2::Status e = verify_owner_map(planned_for, container)) fail(v2::render_human("bc-serve", *e));
+        owner_map_out->owner_map = doc.at("spec").at("plan").at("owner_map");
+        for (std::size_t i = 0; i < doc.at("spec").at("processes").at("helpers").size(); ++i)
+            owner_map_out->helper_settings.push_back(v2::effective_helper_settings(planned_for, i));
+        return {};
+    }
     // The plan cache key follows from the document (spec section 5.1), so it is computed last but one; the digest last.
     if (in.measured)
         doc["spec"]["plan"]["engine_memory"]["cache_key"] = v2::plan_cache_key(checked_decode(doc, "manifest with its owner map"));
@@ -714,6 +726,14 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     if (!back.ok()) fail(v2::render_human("bc-serve", back.error()));
     if (const v2::Status e = verify_owner_map(back.value(), container)) fail(v2::render_human("bc-serve", *e));
     return out;
+}
+
+BuiltManifest build_manifest(const ManifestInputs& in) { return build_document(in, nullptr); }
+
+OwnerPlan plan_owner_map(const ManifestInputs& in) {
+    OwnerPlan plan;
+    (void)build_document(in, &plan);
+    return plan;
 }
 
 NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
