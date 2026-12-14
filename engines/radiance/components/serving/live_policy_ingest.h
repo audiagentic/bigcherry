@@ -40,4 +40,9 @@ LivePolicyTarget live_policy_target_from_manifest(const std::filesystem::path& m
 // calibration store. Returns the plan_cache_key of each row that is, or with apply was, removed. Takes the store's lock,
 // keeps every other byte, validates the result with the strict reader, and replaces the file atomically.
 std::vector<std::string> prune_live_policy_store(const std::filesystem::path& cache, bool apply);
+// The text of a store with no record: the one header the strict reader accepts (an empty file is refused as having no schema_version).
+inline constexpr const char* kEmptyCalibrationStore = "schema_version = 1\n";
+// Make the named, existing store usable for a first record: a zero-byte file gets the empty-store header; a file with content is left alone.
+void seed_empty_calibration_store(const std::filesystem::path& store);
+
 } // namespace bc::serving

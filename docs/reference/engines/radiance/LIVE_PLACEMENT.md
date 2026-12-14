@@ -70,7 +70,7 @@ record from the calibration store through `derive_manifest_live_policy`, or leav
 `bc-serve explain CONFIG` reports the selection without a start. A record is produced by one separate lab command:
 
 ```
-touch SCRATCH/store.toml            # an existing ordinary file; the owner refuses an absent path
+touch SCRATCH/store.toml            # an existing ordinary file (a zero-byte one is seeded with the empty-store header); an absent path is refused
 bc-serve calibrate CONFIG --run-dir DIR --calibration-store SCRATCH/store.toml [the serve options]
 ```
 

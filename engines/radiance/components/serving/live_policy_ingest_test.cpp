@@ -43,6 +43,21 @@ int main() {
     fs::create_directories(dir);
     const fs::path log = dir / "worker.log", cache = dir / "calibration.toml";
     const std::string key(64, 'a'), store_key = sv::policy_calibration_key(kScope);
+    {   // `bc-serve calibrate` starts from a zero-byte store: the strict reader refuses it until the empty-store header is written, and a store with content is left alone.
+        const fs::path fresh = dir / "fresh.toml";
+        { std::ofstream(fresh).flush(); }
+        bool refused = false;
+        try { (void)sv::read_live_policy_record(fresh, key); } catch (const std::exception&) { refused = true; }
+        assert(refused);
+        sv::seed_empty_calibration_store(fresh);
+        assert(!sv::read_live_policy_record(fresh, key));   // readable, no record
+        const std::string seeded = [&] { std::ifstream in(fresh); return std::string(std::istreambuf_iterator<char>(in), {}); }();
+        assert(seeded == sv::kEmptyCalibrationStore);
+        sv::seed_empty_calibration_store(fresh);            // a second call changes nothing
+        assert((std::ifstream(fresh).peek(), fs::file_size(fresh) == seeded.size()));
+        sv::seed_empty_calibration_store(dir / "absent.toml");   // an absent path is not created here
+        assert(!fs::exists(dir / "absent.toml"));
+    }
     // The exact policy-live-9 golden inputs: run them through the serializer,
     // reader and original derivation, not a second implementation.
     Json m = {
