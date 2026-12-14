@@ -227,6 +227,72 @@ public:
                    effect_frozen_span_ns_;
     }
 };
+// The drift-derived quantities are recomputed from a retained window that a source discontinuity clears and that the ring
+// thins as it coarsens, so each of them can hold for a moment and lapse again while the others hold. Requiring all of them at
+// one instant can therefore wait forever on evidence that was measured. The latch remembers, per quantity, the value it had at
+// the last evaluation in which its OWN condition held (never the first: a later complete window replaces an earlier one), with
+// the accepted heat delta and the source observation count it was measured at. It is used only by the calibrating report path;
+// the live policy reads Measured directly. No dwell or other constant: a quantity is held exactly when its condition holds.
+class CalibrationLatch {
+    struct Held {
+        bool have=false;
+        uint64_t at_heat_delta=0,at_observations=0;
+    };
+    Held window_,half_life_,marginal_error_,marginal_observations_,rate_;
+    size_t intervals_=0,capacity_=0;
+    uint64_t half_life_value_=0,horizon_=0,observations_value_=0;
+    double error_value_=0,rate_value_=0;
+    static Held stamp(const Measured& m) {return {true,m.accepted_heat_deltas,m.marginal_observations};}
+public:
+    void observe(const Measured& m) {
+        if(m.drift_capacity && m.drift_intervals==m.drift_capacity) {
+            window_=stamp(m);intervals_=m.drift_intervals;capacity_=m.drift_capacity;
+        }
+        if(m.drift_half_life_observations>0) {
+            half_life_=stamp(m);half_life_value_=m.drift_half_life_observations;horizon_=m.drift_horizon_observations;
+        }
+        if(std::isfinite(m.marginal_error) && m.marginal_error>0) {
+            marginal_error_=stamp(m);error_value_=m.marginal_error;
+        }
+        if(m.marginal_observations>0) {
+            marginal_observations_=stamp(m);observations_value_=m.marginal_observations;
+        }
+        if(std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0) {
+            rate_=stamp(m);rate_value_=m.observation_rate_per_s;
+        }
+    }
+    // The live measurement with each lapsed quantity restored from its last satisfied value.
+    Measured apply(Measured m) const {
+        if(window_.have && !(m.drift_capacity && m.drift_intervals==m.drift_capacity)) {
+            m.drift_intervals=intervals_;m.drift_capacity=capacity_;
+        }
+        if(half_life_.have && m.drift_half_life_observations==0) {
+            m.drift_half_life_observations=half_life_value_;m.drift_horizon_observations=horizon_;
+        }
+        if(marginal_error_.have && !(std::isfinite(m.marginal_error) && m.marginal_error>0))
+            m.marginal_error=error_value_;
+        if(marginal_observations_.have && m.marginal_observations==0)
+            m.marginal_observations=observations_value_;
+        if(rate_.have && !(std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0))
+            m.observation_rate_per_s=rate_value_;
+        return m;
+    }
+    // Provenance for the record's evidence text: the quantities taken from an earlier evaluation, and where they were measured.
+    std::string provenance(const Measured& live) const {
+        std::string out;
+        const auto add=[&](bool lapsed,const Held& h,const char* name) {
+            if(!lapsed || !h.have)return;
+            out+=std::string(out.empty()?"":", ")+name+" measured at accepted heat delta "+std::to_string(h.at_heat_delta)+
+                 " (source observation "+std::to_string(h.at_observations)+")";
+        };
+        add(!(live.drift_capacity && live.drift_intervals==live.drift_capacity),window_,"drift window");
+        add(live.drift_half_life_observations==0,half_life_,"drift_half_life_observations");
+        add(!(std::isfinite(live.marginal_error) && live.marginal_error>0),marginal_error_,"marginal_error_ppm");
+        add(live.marginal_observations==0,marginal_observations_,"marginal_observations");
+        add(!(std::isfinite(live.observation_rate_per_s) && live.observation_rate_per_s>0),rate_,"observation_rate_per_s");
+        return out;
+    }
+};
 inline bool calibration_settled(const Measured& m,bool effect_absent=false,
                                 bool structural_unjudgeable=false) {
     // A separate progress watchdog bounds planner evidence on EVERY path,
@@ -251,7 +317,8 @@ inline nlohmann::json calibration_record(const Measured& m,
                                           bool effect_absent=false,
                                           const std::string& effect_reason=
                                               "relative tail/peer service unavailable for a measured heat-gap horizon",
-                                          bool planner_partial=false) {
+                                          bool planner_partial=false,
+                                          const std::string& latched="") {
     using Json = nlohmann::json;
     Json measured = Json::object(), absent = Json::object();
     constexpr uint64_t max_exact = (uint64_t(1) << 53) - 1;
@@ -321,11 +388,11 @@ inline nlohmann::json calibration_record(const Measured& m,
     return Json{{"plan_cache_key", identity.plan_cache_key},
                 {"layout", identity.layout}, {"objective", identity.objective},
                 {"seeded", utc_date},
-                {"evidence", planner_partial ?
+                {"evidence", (latched.empty()?std::string():"latched: "+latched+"; ")+std::string(planner_partial ?
                     "partial calibration: stalled planner conditions remain absent with explicit reasons; serving must independently validate completeness" :
                     effect_absent ?
                     "effect unjudgeable: " + effect_reason + "; planner measurements independently observed" :
-                    "accepted heat, closed journals, per-helper READY/RESERVED/CLEANED ACK timing, sampled lane service and committed planner gains"},
+                    "accepted heat, closed journals, per-helper READY/RESERVED/CLEANED ACK timing, sampled lane service and committed planner gains")},
                 {"measurements", measured}, {"absent", absent}};
 }
 // The helper's progress as one JSON object, at the cadence of the drift progress line (calibration_drift_progress): the record
