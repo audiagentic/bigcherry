@@ -153,6 +153,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.19.0 | a685434b | 575 s | 23 s | PASS (decode tok/s: flashnext-4gpu 106.4, qwen27b-tp3-q8 215.7; prefill tok/s at about 1k tokens: 2751, 2642). Flash-Next decode was 22% below the neighbouring releases in this one run and returned to 136.8 on 2090.19.1 with no decode-path change between them (the release adds calibrate-only code), so it is recorded as a one-run outlier. |
 | 2090.19.1 | e008bb46 | 567 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.8, qwen27b-tp3-q8 216.9; prefill tok/s at about 1k tokens: 2746, 2678). Carries the decayed marginal-error sample size. Production moved to this release. |
 | 2090.19.2 | 105bf53f | 463 s | 23 s | PASS (decode tok/s: flashnext-4gpu 136.4, qwen27b-tp3-q8 208.0; prefill tok/s at about 1k tokens: 2605, 2459). Carries the quiet-window effect measurement in calibrate mode. Production moved to this release. |
+| 2090.19.3 | 32105067 | 474 s | 25 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 206.1; prefill tok/s at about 1k tokens: 2788, 2416). Carries the marginal error measured over one drift half-life. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
