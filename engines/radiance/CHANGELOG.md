@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.18.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.17.0...bc-radiance-2090.18.0) (2026-12-14)
+
+
+### New and changed
+
+* **calibration:** report a timeout-settled record as unqualified instead of filing it ([#2847](https://github.com/audiagentic/bigcherry/issues/2847)) ([a7a0777](https://github.com/audiagentic/bigcherry/commit/a7a077719223cfc602b7947574d8b7d72200491c))
+
 ## [2090.17.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.16.0...bc-radiance-2090.17.0) (2026-12-14)
 
 
