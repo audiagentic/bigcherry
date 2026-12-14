@@ -1,5 +1,13 @@
 # Changelog
 
+## [2090.11.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.10.0...bc-radiance-2090.11.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** serve IQR-V4 experts as a native helper format ([#2811](https://github.com/audiagentic/bigcherry/issues/2811)) ([9a9617f](https://github.com/audiagentic/bigcherry/commit/9a9617f7874aa6da6f95247b67220cde64e969ac))
+* **serving:** engine-first re-reserves the count the remeasure held, once, else falls back ([#2809](https://github.com/audiagentic/bigcherry/issues/2809)) ([48bc7e1](https://github.com/audiagentic/bigcherry/commit/48bc7e1ef4995c164f49f1c21daf086587777a0e))
+
 ## [2090.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.9.0...bc-radiance-2090.10.0) (2026-12-14)
 
 
