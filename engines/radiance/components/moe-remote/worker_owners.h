@@ -10,14 +10,14 @@ using r3::epoch::publish_owned;
 using r3::epoch::drop_bootstrap_owner;
 
 /* The owned-expert selection is bc::experts::select_owned (components/serving/experts.h), the code bc-serve plans with,
- * fed this helper's settings. On a card the backend contract's expert size must first equal the size the device layout
- * really takes, or no budget arithmetic can be trusted. */
+ * fed this helper's settings. On a card the backend contract's expert size must first agree with the size the device layout
+ * really takes (equal, or for IQR no larger: r3::moe_backend::layout_fits), or no budget arithmetic can be trusted. */
 bool select_owned(const Container& f, r3_moe_gpu::Runner* gpu, const uint64_t* budgets, uint32_t helper,
                   uint32_t helpers, Owned* out) {
     const std::function<bool()> layout_check = [&]() {
         if (!gpu) return true;
         const int64_t want = laid_out_bytes(f, gpu, 0, 0), got = gpu->expert_bytes(0, 0);
-        if (want != got) {
+        if (!r3::moe_backend::layout_fits(gpu->weight_format(), want, got)) {
             std::fprintf(stderr, "r3_moe_worker: expert size disagrees with the device layout (contract %lld, layout %lld)\n",
                          (long long)want, (long long)got);
             return false;
