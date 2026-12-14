@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.13.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.13.0...bc-radiance-2090.13.1) (2026-12-14)
+
+
+### Fixes
+
+* **serving:** calibrate seeds a zero-byte store with the empty-store header ([#2824](https://github.com/audiagentic/bigcherry/issues/2824)) ([b58fe38](https://github.com/audiagentic/bigcherry/commit/b58fe384b133a37b122714ec860ddca9ba1c6d6c))
+
 ## [2090.13.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.12.0...bc-radiance-2090.13.0) (2026-12-14)
 
 
