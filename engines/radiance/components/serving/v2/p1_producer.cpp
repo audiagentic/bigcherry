@@ -109,18 +109,17 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
   owner_inputs.instance_id = bc::serving::new_instance_id();
   owner_inputs.producer_sha256 = file_sha("/proc/self/exe");
   owner_inputs.s10.power_profile = owner_inputs.s10.power_rules.name = "observe-only";   // no settings
-  const bc::serving::BuiltManifest owned = bc::serving::build_manifest(owner_inputs);
-  const auto checked = bc::serving::v2::read_manifest(
-      owned.text, "native P1 owner-plan", bc::serving::v2::PlanUse::measuring);
-  if (!checked.ok()) refuse("owner_map", "actual selected owner-plan failed strict validation");
-  const auto& manifest = checked.value();
+  bc::serving::OwnerPlan owned;
+  try {
+    owned = bc::serving::plan_owner_map(owner_inputs);   // the shared owner planner, verified against the actual container
+  } catch (const std::exception& e) {
+    refuse("owner_map", std::string("actual selected owner plan failed: ") + e.what());
+  }
   P1Native native{};
-  const auto& source_map = owned.document.at("spec").at("plan").at("owner_map");
-  if (const auto error = decode(source_map, "/spec/plan/owner_map", &native.owner_map))
+  if (const auto error = decode(owned.owner_map, "/spec/plan/owner_map", &native.owner_map))
     refuse("owner_map", error->message);
-  // build_manifest ran and verified the exact shared owner planner against
-  // the actual .rad container before the v2 owner-map decoder was called.
-  if (native.owner_map.helpers.size() != selected.helper_cards.size())
+  if (native.owner_map.helpers.size() != selected.helper_cards.size() ||
+      owned.helper_settings.size() != selected.helper_cards.size())
     refuse("owner_map", "verified ownership differs from selected layout");
   const int64_t ctx = service.max_context;
   native.context_target_tokens = ctx;
@@ -171,7 +170,7 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
   const uint32_t rows = resolved.typed.handoff.max_rows;
   const uint32_t small = resolved.typed.handoff.small_rows;
   for (size_t i = 0; i < native.owner_map.helpers.size(); ++i) {
-    const auto effective = bc::serving::v2::effective_helper_settings(manifest, i);
+    const auto& effective = owned.helper_settings[i];
     std::vector<uint32_t> thresholds;
     for (const int64_t v : effective.lanes.small_lanes) {
       if (v <= 0 || v > std::numeric_limits<uint32_t>::max())

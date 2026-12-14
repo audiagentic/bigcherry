@@ -218,6 +218,22 @@ int main(int argc, char** argv) {
         fs::remove(authored);
         const auto measuring = sv::build_manifest(inputs);
         check_snapshot(measuring, wire::PlanUse::measuring, *inputs.native_config, yaml, temporary.path);
+        {   // The owner plan alone (what the P1 producer reads) is byte-for-byte the one in the full manifest, and so are the helper settings.
+            const auto plan = sv::plan_owner_map(inputs);
+            check(plan.owner_map == measuring.document.at("spec").at("plan").at("owner_map"),
+                  "plan_owner_map equals the built manifest's owner map (production profile, which derives the live policy after it)");
+            check(plan.owner_map.dump() == measuring.document.at("spec").at("plan").at("owner_map").dump(), "and its serialization");
+            const auto back = wire::read_manifest(measuring.text, "owner plan comparison", wire::PlanUse::measuring);
+            check(back.ok(), "the built manifest reads back");
+            check(plan.helper_settings.size() == measuring.document.at("spec").at("processes").at("helpers").size(),
+                  "one effective setting per helper");
+            for (std::size_t i = 0; i < plan.helper_settings.size(); ++i) {
+                const auto want = wire::effective_helper_settings(back.value(), i);
+                check(plan.helper_settings[i].lanes.small_lanes == want.lanes.small_lanes &&
+                          plan.helper_settings[i].runtime.power_save == want.runtime.power_save,
+                      "helper settings equal the built manifest's effective settings");
+            }
+        }
         bc::test::set_measured_manifest_fixture(inputs, measuring, facts);
         // Run the real P1 producer with the same admitted snapshot that the
         // v3 writer will persist. The authored path is already gone here.
