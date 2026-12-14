@@ -210,7 +210,7 @@ int main() {
     assert(absent_copy.at("absent").at("copy_bytes_per_s").is_string());
     assert(!absent_copy.at("measurements").contains("copy_bytes_per_s"));
     assert(row.at("absent").at("abort_quiescent_ns") == "none observed");
-    assert(row.at("absent").size() + row.at("measurements").size() == 19);
+    assert(row.at("absent").size() + row.at("measurements").size() == 20);
 
     // The relative peer can remain unpublished indefinitely. Wait for the
     // measured heat-gap horizon, not an arbitrary wall-clock timeout. All
@@ -279,7 +279,7 @@ int main() {
     assert(values.at("heat_watermarked")==1);
     assert(values.at("marginal_error_ppm")==25000);
     assert(values.at("abort_quiescent_ns")==100);
-    assert(values.size()==15 && fallback.at("absent").size()==4);
+    assert(values.size()==16 && fallback.at("absent").size()==4);
     assert(!fallback.at("absent").contains("heat_gap_max_ns"));
     assert(!fallback.at("absent").contains("copy_bytes_per_s"));
     // Even if old effect data was once collected, an active outage cannot

@@ -29,9 +29,11 @@ lane_lost_ns = 12613082
 marginal_error_ppm = 27188
 marginal_observations = 386330550
 observation_rate_per_s = 1628713
+# Added to this fixture when the quantity was introduced (the 2026-11-20 run predates it): the rate times the 5 s heat cadence of that run.
+observations_per_heat_delta = 8143565
 tail_lane_row_ns = 3608
 tail_lane_service_ns_per_s = 366297889
 tail_share_gain_ppm = 179648
 txn_p50_ns = 3028779239
 txn_p95_ns = 3111003281
-absent = {abort_quiescent_ns = "none observed", observations_per_heat_delta = "recorded before this quantity existed"}
+absent = {abort_quiescent_ns = "none observed"}

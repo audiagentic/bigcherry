@@ -172,8 +172,12 @@ static void calib5_regression(const sv::LivePolicyRecord& base,
     assert(p.at("abort_cooldown_ns")==p.at("max_heat_age_ns"));
     // Margin over one drift half-life (15,849,692 of the 105,169,020 measured observations), not the whole run.
     assert(p.at("margin_ppm")==uint64_t(std::ceil(31905.0*std::sqrt(105169020.0/15849692.0))));
-    const auto per_cadence_observations=(uint64_t(1282858)*p.at("cadence_ns").get<uint64_t>()+999999999)/1000000000;
-    assert(p.at("min_samples").get<uint64_t>()<=(15849692ull+per_cadence_observations-1)/per_cadence_observations);
+    {   // min_samples = observations the margin needs / the MEASURED observations per accepted delta (no cadence proxy)
+        const unsigned __int128 margin=p.at("margin_ppm").get<uint64_t>(), e=31905;
+        const unsigned __int128 needed=(105169020ull*e*e+margin*margin-1)/(margin*margin);
+        const uint64_t per_delta=6414290;
+        assert(p.at("min_samples").get<uint64_t>()==uint64_t((needed+per_delta-1)/per_delta));
+    }
     assert(p.at("cadence_ns")==3794447513ull+
            p.at("effect_min_quiet_windows").get<uint64_t>()*((67586ull*1000000000ull+7099)/7100));
     assert(p.at("max_moved_bytes")==1211860770ull);
