@@ -604,11 +604,44 @@ static void test_probe_cycle() {
     }
 }
 
+// RHP16 calibrating mode measures the quiet-window effect statistics (the serving gate is off there), read-only: no proposal, no owner change.
+static void test_calibration_effect_observation() {
+    Fixture f;FakeService service;
+    Driver d(calibrating_settings(),std::make_unique<HeatFake>(),{20,20},10,{0,0,0,0},f.clock,&service,
+             CalibrationIdentity{std::string(64,'b'),"flashnext-4gpu","balanced"});
+    check(d.start(),"calibrating driver starts");
+    check(d.measured().effect_required_quiet_windows==1,"the calibrating settings carry the quiet windows the settle gate asks for");
+    const auto before=f.owners();
+    for(int i=0;i<40;++i) {
+        service.add(100+(i%5)*7);
+        check(d.submit(f.map,*f.controller,f.clock.now_ns()),"calibrating effect submit");
+        f.clock.advance(1001);
+    }
+    const Measured m=d.measured();
+    check(m.effect.quiet_comparisons>=1 && m.effect.normalized_noise_ns.count()>=2 && m.effect.row_noise_ns()>0 &&
+          m.effect.quiet_delta_ns.max()>0 && m.effect.sampled_rows_per_s>0,
+          "the quiet-window effect statistics are measured while calibrating");
+    check(d.evidence().proposed==0 && f.owners()==before && f.controller->control().state!=uint32_t(PlacementState::PROPOSED),
+          "observing the effect proposes and moves nothing");
+    // A service that stops publishing drops the anchor: no pair spans the gap, and nothing already measured is lost.
+    const auto comparisons=m.effect.quiet_comparisons;
+    service.available=false;
+    for(int i=0;i<5;++i) {check(d.submit(f.map,*f.controller,f.clock.now_ns()),"unavailable submit");f.clock.advance(1001);}
+    service.available=true;
+    service.add(150);
+    check(d.submit(f.map,*f.controller,f.clock.now_ns()) && d.measured().effect.quiet_comparisons==comparisons,
+          "the first window after a gap only re-anchors");
+    // A settled record's printed flag ends the observation.
+    DriverTestAccess::mark_printed(d);
+    for(int i=0;i<10;++i) {service.add(400+i);d.submit(f.map,*f.controller,f.clock.now_ns());f.clock.advance(1001);}
+    check(d.measured().effect.quiet_comparisons==comparisons,"no observation after the record is out");
+}
 int main() {
     test_calibration_ack_roundtrip();
     test_serving_revert_unchanged();
     test_calibrating_mode();
     test_probe_cycle();
+    test_calibration_effect_observation();
     // Calib14 replay: many heartbeats, including after the old derived
     // deadline, arrive before the first accepted delta. None can print an
     // incomplete calibration JSON line. An initial histogram BASELINE has

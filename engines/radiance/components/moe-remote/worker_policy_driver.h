@@ -358,7 +358,7 @@ public:
         // Heat shape is replaced with the coherent ACTIVE layout at first
         // capture; no constructor accesses shared memory.
         reset_drift();
-        measured_.effect_required_quiet_windows=settings_.effect_gate?settings_.effect_min_quiet_windows:0;
+        measured_.effect_required_quiet_windows=settings_.effect_gate||settings_.calibrating?settings_.effect_min_quiet_windows:0;
         measured_.effect_cadence_ns=settings_.cadence_ns;
         if(settings_.calibrating)ramp_=ProbeRamp(stride_,budgets_);
     }
@@ -464,10 +464,15 @@ public:
                 next_window_noise_check_ns_=add_saturating(now_ns,settings_.cadence_ns);
                 // The adaptive ring can coarsen after its first measurement;
                 // publish the latest measured basis every policy cadence.
-                const auto live_drift=calibration_drift_progress(measured());
+                // What the verdict will use: a lapsed group is shown as the latch holds it, so the owner does not see a group
+                // that is held flicker between present and absent.
+                const Measured current=measured();
+                calibration_latch_.observe(current);
+                const Measured shown=calibration_latch_.apply(current);
+                const auto live_drift=calibration_drift_progress(shown);
                 std::fputs(calibration_report_line("RHP19_DRIFT_PROGRESS_JSON " + live_drift.dump()).c_str(),stderr);
                 // The same cadence, the owner's progress view: what is measured, what is absent and why, the drift overlap, the transactions.
-                std::fputs(calibration_report_line("RHP16_CALIBRATION_STATUS_JSON " + calibration_status(measured()).dump()).c_str(),stderr);
+                std::fputs(calibration_report_line("RHP16_CALIBRATION_STATUS_JSON " + calibration_status(shown).dump()).c_str(),stderr);
             }
             const Measured live=measured();
             calibration_latch_.observe(live);
@@ -573,7 +578,7 @@ public:
         effect_post_started_ns_=effect_post_deadline_ns_=0;
         {
             std::lock_guard<std::mutex> guard(measure_lock_);
-            measured_.effect_required_quiet_windows=settings_.effect_gate?settings_.effect_min_quiet_windows:0;
+            measured_.effect_required_quiet_windows=settings_.effect_gate||settings_.calibrating?settings_.effect_min_quiet_windows:0;
             measured_.effect_cadence_ns=settings_.cadence_ns;
         }
         negatives_.clear();
@@ -677,7 +682,19 @@ public:
         due_ns_=add_saturating(now_ns,settings_.cadence_ns);
         return true;
     }
+    // Calibrating only: the quiet-window effect statistics, read from the published service windows and written nowhere else. A window
+    // that spans a transaction (in flight, or a probe cycle half done) is not quiet, so the anchor is dropped for it. Nothing here
+    // reaches the owner map, the controller or the placement counters.
+    void observe_calibration_effect(bool disturbed,uint64_t now_ns) {
+        if(!settings_.enabled || !settings_.calibrating || settings_.effect_gate || calibration_printed_)return;
+        ServiceSnapshot service{};
+        if(disturbed || !service_ || !service_->snapshot(&service)) {effect_.clear_quiet();return;}
+        effect_.quiet(service,now_ns);
+        std::lock_guard<std::mutex> guard(measure_lock_);
+        measured_.effect=effect_.observed();
+    }
     bool submit(void* map,r3::epoch::Controller& controller,uint64_t now_ns) {
+        observe_calibration_effect(!controller.can_propose() || inflight_ || cycle_!=Cycle::none,now_ns);
         if(!settings_.enabled || !controller.can_propose() || inflight_)return true;
         if(cycle_==Cycle::none)apply_adoption();
         if(settings_.effect_gate && !revert_failed_) {

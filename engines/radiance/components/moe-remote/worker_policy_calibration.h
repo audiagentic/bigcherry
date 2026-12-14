@@ -162,7 +162,7 @@ class CalibrationProgressTimeout {
     std::map<std::string,Pending> pending_;
     uint64_t effect_since_ns_=0;
     long double effect_frozen_span_ns_=0;
-    std::array<uint64_t,4> effect_progress_{};
+    std::array<uint64_t,7> effect_progress_{};
     std::string last_message_;
 
     static bool has_basis(const Measured& m) {
@@ -197,13 +197,19 @@ public:
             next.emplace(c.name,p);
         }
         pending_.swap(next);
-        // Only effect-specific quiet/ladder progress renews the effect timer.
-        const std::array<uint64_t,4> progress={
-            m.effect.quiet_comparisons,
-            m.effect.normalized_noise_ns.total(),
-            m.effect.quiet_delta_ns.total(),
+        // Only progress TOWARD the settle gate renews the effect timer: each term is one clause of the gate, clamped where the gate
+        // is a count, so a counter that keeps growing past what the gate asks for (more quiet comparisons, a larger noise total)
+        // is activity, not convergence, and cannot hold the timer off for ever. The ladder gains a rung only while its rows double.
+        const std::array<uint64_t,7> progress={
+            std::min<uint64_t>(m.effect.quiet_comparisons,m.effect_required_quiet_windows),
+            std::min<uint64_t>(m.effect.normalized_noise_ns.count(),2),
+            m.effect.row_noise_ns()>0,
+            m.effect.quiet_delta_ns.max()>0,
+            m.effect.sampled_rows_per_s>0,
+            m.effect_window_noise_ladder.size(),
             m.effect_window_noise_ladder.empty()?0:
-                m.effect_window_noise_ladder.back().rows
+                uint64_t(double(m.effect_window_noise_ladder.back().rows)>=
+                         m.effect.sampled_rows_per_s*double(m.effect_cadence_ns)/1000000000.0)
         };
         if(effect_waiting && has_basis(m)) {
             if(!effect_since_ns_ || progress!=effect_progress_) {
