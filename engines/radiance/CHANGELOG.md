@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.8.1...bc-radiance-2090.9.0) (2026-12-14)
+
+
+### New and changed
+
+* **serving:** engine-first expert residency derived from measured ranks (RUM36 slice 2) ([#2801](https://github.com/audiagentic/bigcherry/issues/2801)) ([5408c8d](https://github.com/audiagentic/bigcherry/commit/5408c8d823c189d0a6324d5f8b81b7df07123e84))
+
 ## [2090.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.8.0...bc-radiance-2090.8.1) (2026-12-13)
 
 
