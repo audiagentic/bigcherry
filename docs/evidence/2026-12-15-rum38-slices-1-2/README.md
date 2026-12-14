@@ -33,8 +33,8 @@ Scratch configs (not shipped; a shipped config needs a Qwen4 heat seed in the bu
 
 | layout | engine | helpers | helper formats | derived helper budget | experts need |
 |---|---|---|---|---|---|
-| R9700 engine + XTX helpers | gfx1201 x1 | gfx1100 x2, head, plugin libr3d-bc | w4nl64, iq2_xxs, iqr | 23,235 MiB each (46,470 total) | 17,575 MiB |
-| XTX pair (tp2) + R9700 helper | gfx1100 x2 | gfx1201 x1, head, plugin libr4d | w4nl64, iq8r, iq2_xxs, iqr | 29,978 MiB | 17,575 MiB |
+| R9700 engine + XTX helpers | gfx1201 x1 | gfx1100 x2, head, plugin libr3d-bc | w4nl64, iq2_xxs, iqr | 23,235 MiB each (46,470 total) | 16,761 MiB |
+| XTX pair (tp2) + R9700 helper | gfx1100 x2 | gfx1201 x1, head, plugin libr4d | w4nl64, iq8r, iq2_xxs, iqr | 29,978 MiB | 16,761 MiB |
 
 Both print `native admission preflight: PASS`. The kernel list must carry the topology plugin (`libr3moe`, and `libr4d` for a
 gfx1201 helper): without it `bc-serve` refuses the config before any expert check, which is the message a config author sees first.
