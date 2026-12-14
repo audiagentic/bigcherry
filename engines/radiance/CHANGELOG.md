@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.19.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.0...bc-radiance-2090.19.1) (2026-12-14)
+
+
+### Fixes
+
+* **calibration:** marginal error sample size is the decayed heat population ([#2852](https://github.com/audiagentic/bigcherry/issues/2852)) ([941d167](https://github.com/audiagentic/bigcherry/commit/941d1670315b9b6fe0677e4ed64b5249818c1438))
+
 ## [2090.19.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.18.0...bc-radiance-2090.19.0) (2026-12-14)
 
 
