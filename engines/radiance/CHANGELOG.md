@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.20.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.1...bc-radiance-2090.20.2) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** IQR helper reads the int8 pair and states a_group to the registry ([#2874](https://github.com/audiagentic/bigcherry/issues/2874)) ([6f2a12a](https://github.com/audiagentic/bigcherry/commit/6f2a12aa3b56419aca51a5fd17adf602a2eebb47))
+
 ## [2090.20.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.0...bc-radiance-2090.20.1) (2026-12-14)
 
 
