@@ -2,7 +2,7 @@
 id: RUM16
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-11-30T04:23:35.473954+00:00'
 breadth: ''
 skill: ''
@@ -30,7 +30,7 @@ Rule: Radiance extensions and plugins first; the helper runs the engine's blocks
 - [x] 6c. (2026-12-14: delivered; current-main acceptance is Gate E on 2090.8.0, PASS for flashnext-4gpu and qwen27b-tp3-q8; the 27B decode rate on 2090.8.0 (212.8 tok/s) matches 2090.7.1's (216.6 at the same gate) so the 13 deleted libr3d-bc rows lost no speed; the shipped configs list libr3d, libgeneric_gfx11 and libgeneric for the rows it supplies (#2781, #2786); residual rewrite exits stay with RUM42) RUM32 D3: adopt pristine libr3d family by family; shrink libr3d-bc to necessary/winning overrides, migrate or remove residual old-name lab callers. RUM42 owns remaining rewrite exits. Preserve layout, issued rows, chain/collectives, ABI, quality, speed and rollback on all served configs.
 - [x] 7. (2026-12-13 reconciliation: closed: RUM34, RUM35, RUM40 and RUM42 hold the written proposals; adoption depends on upstream) RUM21/RUM35: propose missing generic core hooks; do not represent mechanism moved into another patch as an upstream retirement (RUM34 and RUM35 proposals are written; RUM40 card-selection hook proposal is written).
 - [x] 8. (2026-12-14 disposition: consumer searches done for the three remaining candidates; none is unneeded. gemv.probe_mode reaches the helper's moe_probe setting and the kernel libraries' configure entry; kernels.plugin_override selects the helper's plugin and is read by the worker; lanes.test_stop_at is read by the worker's lane test hooks and has a unit test. All are typed contract fields with consumers, so they stay; the obsolete manifest projections named in the 2026-12-13 survey are carried by RUM21's superseding note) RUM21/RUM34: retire only unneeded diagnostics and tuning switches, with consumer searches and measured row costs.
-- [ ] 9. RUM20: contract serving plan, cache, admission and lifecycle onto native facts without parallel authorities or fingerprints. (A patch-contraction survey ranks the serving-core candidates: rad0082, rad0073, rad0074, rad0083, rad0076, rad0078, rad0079; none is absorbed by 2.6.0.)
+- [x] 9. (2026-12-15: closed on the RUM20 audit: B1 deletions delivered, B2 matrix reviewed with every patch retained and no safe contraction proved, evidence in docs/evidence/2026-12-15-rum20-b2-audit) RUM20: contract serving plan, cache, admission and lifecycle onto native facts without parallel authorities or fingerprints. (A patch-contraction survey ranks the serving-core candidates: rad0082, rad0073, rad0074, rad0083, rad0076, rad0078, rad0079; none is absorbed by 2.6.0.)
 - [x] 10. Keep RUM15/RUM24 optional until a demonstrated need; optional features do not block completion.
 Alongside: RUM17/RUM22 own current four-model admission and qualification; RUM28 owns performance recovery. RUM33 supplies the qualification harness; RUM34 cost selection and RUM35 host-tier proposal do not replace the native-first delivery order.
 
@@ -185,3 +185,4 @@ W4 small-row performance is still a gate: docs/evidence/RUM19-native-helper-real
 - RV9827
 - 2026-12-08T14:16:13.201129+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-14T13:59:19.480636+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-14T19:28:49.427117+00:00 (state-transition): State: pending → completed

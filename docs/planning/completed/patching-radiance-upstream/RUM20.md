@@ -2,7 +2,7 @@
 id: RUM20
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-02T10:54:05.412685+00:00'
 breadth: ''
 skill: advanced
@@ -19,9 +19,9 @@ Delivery B under RUM16 (RUM19 superseded; remaining A execution work owned by RU
 
 ## Steps
 
-- [ ] B1. Finish the serving authority audit. Delivered deletions: P1 ingestion wrapper (#2743), duplicate memory.tail_budget_mib (#2751), version-4 cache reader and unowned plan_cache_store (#2757), fake-engine manifest entry (#2758), offline calibration-ingest command (#2756), golden generator (#2263). Kept on purpose: the measuring draft, measured final and stored replay documents, and the two caches (plan_cache keyed by measured plan identity with owner provenance; stored_manifest_cache keyed by static inputs for restart). Open: (1) extract the owner-planning function from manifest_writer so v2/p1_producer.cpp no longer builds a temporary full manifest to read its owner map, with strict manifest verification, owner-map digest agreement and byte-identical output on the shipped layouts; (2) the measured-reserve audit (architecture VRAM reserves in archs.yaml; the driver-derived pin cap and the calibrated host reserve stay).
-- [ ] B2. Field-level audit of the native measurement, manifest, cache, admission and live-room consumers against what is already native (rank demand from measured rank facts, RUM36 engine-first remeasure, plan cache v5 with BDF and claimable-bytes checks, pre- and post-helper live-room checks): for each field and for each of rad0011, rad0070, rad0073/74, rad0076/78/79, rad0082, rad0083 record delete, contract, retain or defer, with the native successor or the exact missing capability, a test and a rollback. Contract only where exact parity is proved; separate required integrity evidence (owner measurement provenance in the plan cache) from build provenance that must not decide compatibility. Do not design another selector, capacity planner or owner map.
-- [ ] B3. Consume, do not reimplement: the calibration store, progress line and latch (#2819, #2831, #2833 and the qualification follow-ons), RUM38 IQR helper receipts and RUM36 engine-first remeasure. RHP01/09/11/12 keep their own safety, policy and performance gates and evidence; RUM20 preserves those gates and references them when a change touches them, and is not blocked on RHP programme completion. RHP13 stays deferred without evidence and approval. One ABI change at a time; no new planner or automatic move policy.
+- [x] B1. (2026-12-15) Serving authority audit done. Deletions delivered: P1 ingestion wrapper (#2743), duplicate memory.tail_budget_mib (#2751), version-4 cache reader and unowned plan_cache_store (#2757), fake-engine manifest entry (#2758), offline calibration-ingest command (#2756), golden generator (#2263), and the temporary full manifest in the P1 producer, replaced by the shared plan_owner_map (#2856, byte-identical owner map and helper settings on all 19 shipped layouts, #2857). Kept on purpose: measuring draft, measured final and stored replay documents; plan_cache and stored_manifest_cache.
+- [x] B2. (2026-12-15) Field-level audit with per-patch decisions in docs/evidence/2026-12-15-rum20-b2-audit (reviewed externally, corrected in #2859): no deletion or contraction is proved safe; rad0011, rad0070, rad0073, rad0074, rad0076, rad0078, rad0079, rad0082 and rad0083 are retained; rad0074's replacement would need per-rank, per-group token capacity, the pool-wide one-session figure and the warning, with mixed-geometry tests, and is not started. The hand-picked reserve values (host reserve floor, archs reserve table) are listed there for a measured-figure follow-on.
+- [x] B3. (2026-12-15) No separate work: the calibration store, progress line and latch are consumed by the calibration programme (#2819, #2831, #2833 and follow-ons) and the RHP gates stay with their own plans; nothing here is blocked on them.
 
 ## Detailed Solution & Technical Design
 
@@ -74,3 +74,5 @@ RSC35 owner correction: eight active streams share the native carved KV pool; do
 - 2026-12-05T23:43:42.155571+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T13:23:46.145616+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-14T13:58:51.322161+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-14T19:28:24.940394+00:00 (updated-by): Updated: section:steps
+- 2026-12-14T19:28:35.084940+00:00 (state-transition): State: pending → completed

@@ -23,7 +23,7 @@ record. A malformed TOML file or schema violation remains a hard error.
 | heat_gap_max_ns | Maximum consumed heat-delta gap |
 | heat_watermarked | 1 if every accepted delta has a complete observation watermark; 0 if any accepted delta lacks it |
 | hot_set_k | Tail capacity / expert stride |
-| marginal_error_ppm, marginal_observations | Marginal expert sampling error, observed requests |
+| marginal_error_ppm, marginal_observations | Marginal expert sampling error and the observations it is computed from: the retained heat intervals within one drift half-life of the newest, pooled (both from the same counts; absent until the half-life is observed, never extrapolated) |
 | drift_half_life_observations | Measured top-K overlap half-life |
 | observation_rate_per_s | Observations per second |
 | observations_per_heat_delta | Mean source observations per accepted heat delta, over the interval the rate was measured on; converts the observations the margin needs into the planner's accepted-delta (window) count |
