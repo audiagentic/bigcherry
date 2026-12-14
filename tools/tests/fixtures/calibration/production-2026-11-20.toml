@@ -34,4 +34,4 @@ tail_lane_service_ns_per_s = 366297889
 tail_share_gain_ppm = 179648
 txn_p50_ns = 3028779239
 txn_p95_ns = 3111003281
-absent = {abort_quiescent_ns = "none observed"}
+absent = {abort_quiescent_ns = "none observed", observations_per_heat_delta = "recorded before this quantity existed"}

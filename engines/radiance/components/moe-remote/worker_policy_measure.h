@@ -388,6 +388,8 @@ struct Measured {
     // at the newest accepted delta: provenance and progress only, never the sample size of an error.
     uint64_t marginal_observations = 0, source_observations = 0;
     double observation_rate_per_s = 0;
+    // Mean source observations per accepted heat delta over the same interval the rate was measured on (first accepted delta to the newest).
+    double observations_per_heat_delta = 0;
     // The window the drift-derived quantities belong to: reset_drift() starts a new generation, ring thinning does not;
     // rate_basis_observations is the source count at the first delta of the interval the rate was measured over.
     uint64_t drift_generation = 0, rate_basis_observations = 0;

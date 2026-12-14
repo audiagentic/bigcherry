@@ -26,6 +26,7 @@ record. A malformed TOML file or schema violation remains a hard error.
 | marginal_error_ppm, marginal_observations | Marginal expert sampling error, observed requests |
 | drift_half_life_observations | Measured top-K overlap half-life |
 | observation_rate_per_s | Observations per second |
+| observations_per_heat_delta | Mean source observations per accepted heat delta, over the interval the rate was measured on; converts the observations the margin needs into the planner's accepted-delta (window) count |
 | tail_share_gain_ppm | Positive predicted tail-share reduction from a committed plan |
 | tail_lane_service_ns_per_s | Sampled tail service per wall second |
 | tail_lane_row_ns | Same-interval tail large-lane service ns / completed routed rows (ns/row), via RESERVED ACK |

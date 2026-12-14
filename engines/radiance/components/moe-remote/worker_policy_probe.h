@@ -23,7 +23,7 @@ inline bool named(const std::vector<MissingPlannerCondition>& missing, const cha
 // hot-set size. The drift half-life crossing is NOT required (it needs the workload to move, not a transaction).
 inline bool probe_ready(const std::vector<MissingPlannerCondition>& missing) {
     for (const char* name : {"heat_watermarked", "drift_window", "heat_gap_max_ns", "hot_set_k",
-                             "marginal_error_ppm", "marginal_observations", "observation_rate_per_s"})
+                             "marginal_error_ppm", "marginal_observations", "observation_rate_per_s", "observations_per_heat_delta"})
         if (probe_detail::named(missing, name)) return false;
     return true;
 }

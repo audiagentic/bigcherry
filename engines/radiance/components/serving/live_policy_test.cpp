@@ -90,6 +90,7 @@ static std::string fixture(char tag, bool malformed = false) {
            "marginal_observations = 3\n"
            "drift_half_life_observations = 59000000\n"
            "observation_rate_per_s = 10000000\n"
+           "observations_per_heat_delta = 10000000\n"
            "tail_share_gain_ppm = 45000\n"
            "tail_lane_service_ns_per_s = 750000000\n"
            "tail_lane_row_ns = 22222222\n"
@@ -146,6 +147,7 @@ static void calib5_regression(const sv::LivePolicyRecord& base,
     m["marginal_observations"]=105169020ull;
     m["drift_half_life_observations"]=15849692ull;
     m["observation_rate_per_s"]=1282858;
+    m["observations_per_heat_delta"]=6414290;
     m["tail_share_gain_ppm"]=98958;
     m["tail_lane_service_ns_per_s"]=468160374ull;
     // Calib5 predates row counters in the exported record. Retain its
@@ -495,6 +497,7 @@ int main(int argc, char** argv) {
         auto real = *rec;
         real.measurements["marginal_observations"] = 105925840;
         real.measurements["observation_rate_per_s"] = 1300138;
+        real.measurements["observations_per_heat_delta"] = 6500690;
         const Json& q = derive_logged(real, cal, at, 2500000, {1000000000, 1000000000}).policy;
         const uint64_t per_window = (uint64_t(1300138) * q.at("cadence_ns").get<uint64_t>() + 999999999) / 1000000000;
         // drift half-life 59M of the 105.9M measured: the gate holds one drift half-life of heat, not the whole run.
@@ -509,6 +512,7 @@ int main(int argc, char** argv) {
         prod.measurements["marginal_observations"] = 3980008190ull;
         prod.measurements["drift_half_life_observations"] = 673678249ull;
         prod.measurements["observation_rate_per_s"] = 1524407;
+        prod.measurements["observations_per_heat_delta"] = 7622035;
         const Json& q = derive_logged(prod, cal, at, 2500000, {1000000000, 1000000000}).policy;
         const uint64_t per_window = (uint64_t(1524407) * q.at("cadence_ns").get<uint64_t>() + 999999999) / 1000000000;
         const uint64_t drift_windows = (uint64_t(673678249) + per_window - 1) / per_window;
