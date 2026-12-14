@@ -2,6 +2,7 @@
 
 // Host-side lane types and helpers: hip_ok, RadTensor builders, Buffer, StoredWeight, WeightPlan (pure move of moe_remote_gpu.h, RCS02).
 #include "moe_lane_common.h"
+#include "moe_row_params.h"
 
 namespace r3_moe_gpu {
 
@@ -11,16 +12,6 @@ inline bool hip_ok(hipError_t e, const char* what) {
     return false;
 }
 
-inline RadParam pi(const char* key, int64_t v) {
-    RadParam p{};
-    p.key = key; p.kind = RAD_P_INT; p.ival = v;
-    return p;
-}
-inline RadParam ps(const char* key, const char* v) {
-    RadParam p{};
-    p.key = key; p.kind = RAD_P_STR; p.sval = v;
-    return p;
-}
 inline RadTensor tensor(void* data, uint32_t dtype, std::initializer_list<int64_t> dims) {
     RadTensor t{};
     t.data = data; t.dtype = dtype; t.rank = (uint32_t)dims.size();

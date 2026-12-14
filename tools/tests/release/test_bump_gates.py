@@ -64,7 +64,7 @@ class AdapterDispatchTests(unittest.TestCase):
             "r3_f3_route_contract_test", "r3_f3_completion_contract_test", "r3_f3_ticket_contract_test", "r3_f3_cancel_contract_test",
             "r3_worker_slot_pool_test", "r3_worker_stop_cause_test", "r3_replay_bootstrap_test", "r3_combine_epoch_test",
             "r3_forced_move_test", "r3_segment_version_test", "r3_helper_settings_test", "r3_helper_plugin_config_test", "r3_helper_plugin_set_test", "r3_policy_calibration_test", "r3_policy_derive_test", "r3_policy_probe_test", "r3_replay_memory_test",
-            "r3_tp_exactly_once_test", "r3_worker_footprint_test", "r3_credited_heat_source_test", "r3_credited_heat_ring_test"))
+            "r3_tp_exactly_once_test", "r3_worker_footprint_test", "r3_credited_heat_source_test", "r3_credited_heat_ring_test", "r3_native_helper_executor_iqr_test", "r3_native_helper_iqr_select_test"))
         # registered with CTest but GPU-only: never declared, so the card-free run never selects them
         for gpu_only in ("r3_route_compact_test", "r3_ticket_replay_test"):
             self.assertNotIn(gpu_only, moe_remote.test_targets)
