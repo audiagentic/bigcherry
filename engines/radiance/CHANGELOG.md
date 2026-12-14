@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.20.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.3...bc-radiance-2090.20.0) (2026-12-14)
+
+
+### New and changed
+
+* **calibration:** record measured observations per heat delta for min_samples ([#2854](https://github.com/audiagentic/bigcherry/issues/2854)) ([9b57c94](https://github.com/audiagentic/bigcherry/commit/9b57c94960ee9650534873a2c8dd956fe16d360a))
+
 ## [2090.19.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.2...bc-radiance-2090.19.3) (2026-12-14)
 
 
