@@ -86,3 +86,19 @@ Step 4 above.
 ## Effort & Risk
 
 Medium; the risk is a second decode path for the IQR plane that drifts from the engine's; the oracle being the engine's own row bounds it. Four slices of at most 40 minutes.
+
+### 2026-12-14 card-free probe: the refusal is the container reader, not the card (applies to every helper card)
+
+`describe_expert` (`serving/experts.cpp`) was run over every routed expert of `qwen4-35b-a3b-iq4r-v4-df2.rad` (40 layers x 256 experts) against the helper
+backends of gfx1201 (`w4nl64,iq8r,iq2_xxs,iqr`), gfx1100 (`w4nl64,iq2_xxs,iqr`) and gfx1030 (`w4nl64,iq8r`): **0 of 10,240 experts accepted on all three**. The
+`MOE_FMT_IQR` contract and the `archs.yaml` entries (slice 1) are in place; they are not reached.
+
+Cause: `describe_expert` requires the gate+up and the down matrix to carry the same encoding (`rad_enc_equal`, a byte comparison of the whole record). In this
+container they differ in one field: the `trellis` plane's `block` is `[128,1]` for gate+up and `[256,1]` for down (codes, scales, `trellis.mad`, `scale.col`, scheme
+`trellis`, transform `fwht128` and the 65,536-row table extent are equal). With the encodings unequal the descriptor is never built and the format prints as
+`unrecognised`, which is why the message looked like a missing format.
+
+What this means for slice 2: the helper needs a rule for the two matrices of one expert (compare everything but the trellis `block`, or carry one descriptor per
+matrix), and the worker must size and upload the table per matrix. Whether `block` changes how the decode row reads the table is not known card-free; the engine's
+own `moe_gemm_iqr` row reads it per matrix. gfx1030 lists no `iqr`, so only gfx1100 and gfx1201 can be IQR helpers once the reader accepts the pair. Until then no
+Qwen4 helper layout passes owned-expert selection, so the engine-first window (RUM36 slice 4) does not apply to Qwen4.
