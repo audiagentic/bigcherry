@@ -108,6 +108,27 @@ int main(int argc, char** argv) {
         assert(bc::experts::backend_accepts(q, "gfx1201", "iq8r,iqr", false, nullptr));
         assert(!bc::experts::backend_accepts(q, "gfx1100", "w4nl64,iq2_xxs", false, nullptr));
         assert(!bc::experts::backend_accepts(q, "gfx1030", "w4nl64,iq8r", false, nullptr));
+        // The container states the trellis run per matrix, from its own shape (Qwen4: gate+up 128, down 256): both are accepted with their own
+        // run, and any other difference between the two matrices' forms is still refused.
+        q.enc_store[0].plane[2].block[0] = 128;
+        q.enc_store.push_back(q.enc_store[0]);
+        q.encs = q.enc_store.data();
+        q.hdr.enc_count = q.enc_store.size();
+        q.enc_store[1].plane[2].block[0] = 256;
+        for (uint32_t l = 0; l < q.layers; ++l)
+            for (uint32_t e = 0; e < q.experts; ++e) const_cast<RadFileEntry*>(q.weight(l, e, 1))->enc = 1;
+        assert(bc::experts::describe_expert(q, 0, 0, &d) && d.weight.format == MOE_FMT_IQR && d.gu_run == 128 && d.dn_run == 256);
+        assert(bc::experts::backend_accepts(q, "gfx1100", "w4nl64,iqr", false, nullptr));
+        assert(bc::experts::backend_accepts(q, "gfx1201", "iq8r,iqr", false, nullptr));
+        q.enc_store[1].plane[1].block[1] = 1;   // a different row-scale layout in the down matrix is not a run
+        assert(!bc::experts::describe_expert(q, 0, 0, &d));
+        q.enc_store[1].plane[1].block[1] = q.enc_store[0].plane[1].block[1];
+        q.enc_store[1].plane[2].extent[0] = 32768;   // nor is a different table
+        assert(!bc::experts::describe_expert(q, 0, 0, &d));
+        q.enc_store[1] = q.enc_store[0];
+        for (uint32_t l = 0; l < q.layers; ++l)
+            for (uint32_t e = 0; e < q.experts; ++e) const_cast<RadFileEntry*>(q.weight(l, e, 1))->enc = 0;
+        assert(bc::experts::describe_expert(q, 0, 0, &d) && d.gu_run == 128 && d.dn_run == 128);
         q.enc_store[0].plane[2].extent[0] = 60000;   // a trellis table that is not a power of two is no IQR
         assert(!bc::experts::backend_accepts(q, "gfx1100", "w4nl64,iqr", false, nullptr));
     }
