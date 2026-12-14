@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.12.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.11.1...bc-radiance-2090.12.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** the helper's stop line names what asked it to stop ([#2817](https://github.com/audiagentic/bigcherry/issues/2817)) ([dab0f99](https://github.com/audiagentic/bigcherry/commit/dab0f99a5afb701a53e8cbf936455871dd60d3dd))
+
 ## [2090.11.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.11.0...bc-radiance-2090.11.1) (2026-12-14)
 
 

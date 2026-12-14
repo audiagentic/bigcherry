@@ -1,5 +1,6 @@
 #pragma once
 #include "experts.h"
+#include "worker_stop_cause.h"
 
 // The .rad container reader and the process signal flag. Included only by r3_moe_worker.cpp, at the position the code had in the single file (RCS03, pure move).
 
@@ -10,11 +11,13 @@ using namespace r3::moe_shm;
 std::atomic<uint32_t> g_stop_word{0};
 static_assert(std::atomic<uint32_t>::is_always_lock_free && sizeof(std::atomic<uint32_t>) == sizeof(uint32_t));
 inline bool stopping() { return g_stop_word.load(std::memory_order_acquire) != 0; }
-inline void request_stop() {
+/* The call site is recorded (first cause wins) so the stop line says who ended the helper. */
+inline void request_stop(const char* file = __builtin_FILE(), int line = __builtin_LINE()) {
+    record_stop_site(file, line);
     g_stop_word.store(1, std::memory_order_release);
     (void)::syscall(SYS_futex, reinterpret_cast<uint32_t*>(&g_stop_word), FUTEX_WAKE_PRIVATE, INT_MAX, nullptr, nullptr, 0);
 }
-void on_signal(int) { request_stop(); }
+void on_signal(int sig) { record_stop_signal(sig); request_stop(); }
 
 /* Test only (RAD24 kill test): R3_MOE_WORKER_TEST_STOP_AT=<point>:<helper index> stops that helper with SIGSTOP when it
  * reaches <point>, so the test can SIGKILL it at exactly that moment. Points: park_drain (a small lane has set

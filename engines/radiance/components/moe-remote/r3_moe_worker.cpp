@@ -763,10 +763,10 @@ int main(int argc, char** argv) {
             const auto& record=placement_journal(map)->entry[
                 stopping_phase.journal_index < 2 ? stopping_phase.journal_index : 0];
             std::fprintf(stderr,
-                "r3_moe_worker: helper %u stopping phase=%u transaction=%llu placement_fault=%u journal_fault=%u\n",
+                "r3_moe_worker: helper %u stopping phase=%u transaction=%llu placement_fault=%u journal_fault=%u cause=%s\n",
                 helper_index,stopping_phase.state,
                 (unsigned long long)stopping_phase.transaction_id,
-                stopping_phase.fault_code,record.fault);
+                stopping_phase.fault_code,record.fault,stop_cause_text().c_str());
         }
         if (policy_driver) {
             policy_driver->stop();
