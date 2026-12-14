@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.19.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.2...bc-radiance-2090.19.3) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** measure the marginal error over one drift half-life ([#2864](https://github.com/audiagentic/bigcherry/issues/2864)) ([9d8a988](https://github.com/audiagentic/bigcherry/commit/9d8a988a4ab33bdf6dd98786c5aa544d9d45510b))
+
 ## [2090.19.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.1...bc-radiance-2090.19.2) (2026-12-14)
 
 
