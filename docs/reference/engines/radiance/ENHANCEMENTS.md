@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (65)
+## Engine patches (64)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -78,13 +78,13 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0107_gdn_update_scalar_bound](../../../../engines/radiance/patches/rad0107_gdn_update_scalar_bound/SUMMARY.md) | `validated` | Keeps the gdn recurrent update's early anchor bound (token count and accepted count) but checks it on wave-uniform scalar copies, which removes the vector spills Radiance 2.7.0 added to the anchor variants on gfx11. |
 | [rad0108_gdn_update_scalar_bound_fused_norm](../../../../engines/radiance/patches/rad0108_gdn_update_scalar_bound_fused_norm/SUMMARY.md) | `validated` | Takes rad0107's scalar anchor bound only in the gdn recurrent update variants with the norm and the conv fused in, the ones that spill on gfx1100; the other variants keep the 2.7.0 vector bound. |
 
-## Components (9)
+## Components (8)
 
 | Package | State | Summary |
 | --- | --- | --- |
 | [libgeneric-gfx11](../../../../engines/radiance/components/libgeneric-gfx11/README.md) | *See component settings* | Upstream's shared kernels (libgeneric) built unchanged for gfx1100 as `libgeneric_gfx11.so`, the generic fallback listed behind `libr3d-bc` for every row no BigCherry library declares. |
-| [libr2d-bc](../../../../engines/radiance/components/libr2d-bc/README.md) | *See component settings* | BigCherry's RDNA2 (gfx1030) library: the routed-expert GEMM rows, the gather, the Hadamard E4M3 quantisers and the many-row W4 kernel for the remote-MoE worker, over upstream's units; listed ahead of upstream's own libr2d. |
-| [libr2d-bc](../../../../engines/radiance/components/libr2d-bc/README.md) | *See component settings* | BigCherry's RDNA2 override library: the rotated FP8 activation quantiser (`had_quant_act_fp8`) for gfx1030, listed ahead of `libr2` in a helper's libraries (RUM32). It is libr4d-bc's row built for the other card: the sources are libr4d-bc's, and the upstream unit is read from the Radiance tree unchanged. |
+| [libr2d](../../../../engines/radiance/components/libr2d/README.md) | *See component settings* | Builds upstream Radiance's RDNA2 kernel library unchanged for gfx1030, alongside the shared generic kernels needed by the helper. |
+| [libr2d-bc](../../../../engines/radiance/components/libr2d-bc/README.md) | *See component settings* | BigCherry's RDNA2 library for gfx1030, listed ahead of upstream's `libr2d` in a helper's libraries (RUM32 D2-4; the gfx1030 helper's only own library, `libr2` is gone): the rotated FP8 activation quantiser |
 | [libr3d](../../../../engines/radiance/components/libr3d/README.md) | *See component settings* | Upstream's RDNA3 (gfx1100) kernel library, built unchanged from the selected engine source, so the release carries it. Nothing selects it by default: a library no `kernels:` list names is not loaded. A configuration lists it ahead of `libr3` to prefer upstream's rows where it has them. |
 | [libr3d-bc](../../../../engines/radiance/components/libr3d-bc/README.md) | *See component settings* | BigCherry's RDNA3 (gfx1100) IQ8R tiled and Hadamard FP8 activation override library. To preserve decode performance, configure `server.kernels` in the order `libr3d-bc`, `libr3`, then `libr3d` (if included). Upstream source is compiled unchanged, except libr4d's int8 GEMM unit (below), which is built from a rewritten copy. |
 | [libr4d-bc](../../../../engines/radiance/components/libr4d-bc/README.md) | *See component settings* | BigCherry's override library on upstream libr4d for gfx1100 and gfx1201, listed ahead of `libr4d` in `--kernels` (RUM32): the shared rotated FP8 activation quantiser row, built from upstream source that is included and never copied, and the owned IQR kernels (the embedding gather, the vocabulary head and the IQR GEMM family; an overlay that was its own plugin until RUM42 step 7). A row of it wins where its constraints and the base's weight layout hook accept, and the base library serves everything else. |
