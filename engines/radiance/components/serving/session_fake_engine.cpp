@@ -564,9 +564,12 @@ int main(int argc, char** argv) {
             // plane TEST_FAKE_EXPERT_ROOM, or TEST_FAKE_EXPERT_ROOM_AFTER from measure TEST_FAKE_EXPERT_ROOM_AFTER_FROM on).
             const bool plane = std::getenv("TEST_FAKE_EXPERT_UNIT") && !std::getenv("TEST_FAKE_OMIT_EXPERT_ROOM");
             if (plane) {
-                const int64_t room = measure_no >= fake_env("TEST_FAKE_EXPERT_ROOM_AFTER_FROM", INT64_MAX) &&
-                                             std::getenv("TEST_FAKE_EXPERT_ROOM_AFTER")
-                                         ? fake_env("TEST_FAKE_EXPERT_ROOM_AFTER", 0) : fake_env("TEST_FAKE_EXPERT_ROOM", 0);
+                int64_t room = measure_no >= fake_env("TEST_FAKE_EXPERT_ROOM_AFTER_FROM", INT64_MAX) &&
+                                       std::getenv("TEST_FAKE_EXPERT_ROOM_AFTER")
+                                   ? fake_env("TEST_FAKE_EXPERT_ROOM_AFTER", 0) : fake_env("TEST_FAKE_EXPERT_ROOM", 0);
+                // a second step down (TEST_FAKE_EXPERT_ROOM_LATER from measure TEST_FAKE_EXPERT_ROOM_LATER_FROM on)
+                if (measure_no >= fake_env("TEST_FAKE_EXPERT_ROOM_LATER_FROM", INT64_MAX) && std::getenv("TEST_FAKE_EXPERT_ROOM_LATER"))
+                    room = fake_env("TEST_FAKE_EXPERT_ROOM_LATER", 0);
                 rank["expert_plane_bytes"] = room;
                 rank["expert_unit_bytes"] = fake_env("TEST_FAKE_EXPERT_UNIT", 0);
             }

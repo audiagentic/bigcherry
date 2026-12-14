@@ -2095,7 +2095,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     };
     int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
     std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
-    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks"}) {
+    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again"}) {
         const std::string n = name;
         const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
         Arm arm = n == "no-facts"   ? Arm{name, {}, 0, 0}
@@ -2103,8 +2103,14 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                 : n == "derived"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
                 : n == "remeasure-fails"
                     ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}, {"TEST_FAKE_FAIL_NTH_MEASURE", after}}, 3, 0}
+                : n == "room-shrinks"   // the remeasure holds 1 of the 4 reserved: one more measure with 1 reserved holds it
+                    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"},
+                                 {"TEST_FAKE_EXPERT_ROOM_AFTER", "3"}, {"TEST_FAKE_EXPERT_ROOM_AFTER_FROM", after}}, 3, 1}
+                    // ...and when the refined measure holds even less (no room at all), the start falls back to the single pass
                     : Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"},
-                                 {"TEST_FAKE_EXPERT_ROOM_AFTER", "3"}, {"TEST_FAKE_EXPERT_ROOM_AFTER_FROM", after}}, 4, 0};
+                                 {"TEST_FAKE_EXPERT_ROOM_AFTER", "3"}, {"TEST_FAKE_EXPERT_ROOM_AFTER_FROM", after},
+                                 {"TEST_FAKE_EXPERT_ROOM_LATER", "1"}, {"TEST_FAKE_EXPERT_ROOM_LATER_FROM", std::to_string(single_pass_measures + 3)}},
+                           5, 0};
         auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("engine-first-") + arm.name),
                                                       bc::test::free_port(), Json::object(),
                                                       bc::test::SessionLayout::helpers);
@@ -2133,7 +2139,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     // depend on the reservation), so a start never regresses against today.
     assert(single_pass_plan.at("no-room") == single_pass_plan.at("no-facts"));
     assert(single_pass_plan.at("remeasure-fails") == single_pass_plan.at("no-facts"));
-    assert(single_pass_plan.at("room-shrinks") == single_pass_plan.at("no-facts"));
+    assert(single_pass_plan.at("room-shrinks-again") == single_pass_plan.at("no-facts"));
 }
 
 void premeasurement_manifest_hook_integration() {

@@ -3937,7 +3937,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         }
     };
     uint64_t engine_units = carried ? carried->engine_units : 0;
-    bool engine_first_done = bool(carried), engine_first_round = false;
+    bool engine_first_done = bool(carried), engine_first_round = false, engine_first_refined = false;
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -4171,6 +4171,18 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         if (engine_first_round) {
             // The second measure must still leave room for the experts it reserved, or the plan it sealed would not fit.
             const EngineFirstDerivation again = derive_engine_first(decoded_ranks);
+            if (again.reason == EngineFirstReason::derived && again.units < engine_units && !engine_first_refined) {
+                // Holding the reserved experts costs the engine room the first measure did not charge (the host pool they need grows).
+                // What the remeasure actually holds is a measured fact: reserve that, once; the next measure either holds it or the
+                // start falls back to the single-pass plan.
+                engine_first_refined = true;
+                std::cerr << "plan: engine-first refined engine_units=" << again.units << " (the remeasure held " << again.units
+                          << " of the " << engine_units << " reserved); measuring once more with the held count reserved\n";
+                engine_units = again.units;
+                require_retired_transport();
+                --round;  // not a host-pool change
+                continue;
+            }
             if (again.reason != EngineFirstReason::derived || again.units < engine_units)
                 throw EngineFirstFallback("the remeasure holds " + std::to_string(again.units) + " engine experts, fewer than the " +
                                           std::to_string(engine_units) + " it reserved");
