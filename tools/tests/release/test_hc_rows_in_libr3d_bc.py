@@ -1,9 +1,9 @@
-"""RCS29 S12: libr4d's gated-residual rows (hc_read_bf16 and hc_read_e4m3; the other four of the family are gone, RUM32 D3-2) are served by libr3d-bc from a plain-shim copy of
+"""RCS29 S12: libr4d's gated-residual rows (hc_read_bf16, hc_write_read_e4m3 and hc_read_e4m3; the other three of the family are gone, RUM32 D3-2). hc_write_read_e4m3 stays because stock libr3d's row stores the hc mixing weights in its own 'halo' layout while hc_read_e4m3 stores them in libr4d's: a graph with both would want each weight in two forms are served by libr3d-bc from a plain-shim copy of
 libr4d's unit r4d_hc_bf16 (units/hc_pristine.hip), whose assembly equals libr3's build of the unit kernel for kernel.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_hc_rows.json, extracted from the pinned libr4d source; refresh after a
 pin bump with `PYTHONPATH=tools python tools/tests/release/test_hc_rows_in_libr3d_bc.py --refresh <radiance source tree>`), with the second copy's launch and scratch names (suffix _p)
-read as libr4d's; libr4d's concurrent (0 for both) and chain answers; and the wrapper: compat header only, no cap, no conversion override, every extern "C" entry renamed."""
+read as libr4d's; libr4d's concurrent (0 for all three) and chain answers; and the wrapper: compat header only, no cap, no conversion override, every extern "C" entry renamed."""
 import json
 import os
 import re
@@ -23,7 +23,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_hc_rows.json"
-ROWS = ["hc_read_bf16", "hc_read_e4m3"]
+ROWS = ["hc_read_bf16", "hc_write_read_e4m3", "hc_read_e4m3"]
 ROW_MAP = {("hc_read_e4m3_general_bc" if n == "hc_read_e4m3" else n + "_bc"): n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -56,7 +56,7 @@ class HcRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = unsuffixed(lr.owned_rows(self.path))
-        self.assertEqual(len(owned), 2)
+        self.assertEqual(len(owned), 3)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
@@ -117,7 +117,7 @@ class HcRows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
         # chained by libr4d from 2.7.0 and not measured on gfx11: left unchained, as the qualified build answered (libr3d_bc_row_answers.json)
-        unmeasured = {"hc_read_bf16"}
+        unmeasured = {"hc_read_bf16", "hc_write_read_e4m3"}
         self.assertLessEqual(unmeasured, set(self.fx["chained"]))
         self.assertEqual(sorted(owned), sorted(("hc_read_e4m3_general" if n == "hc_read_e4m3" else n) for n in self.fx["chained"] if n not in unmeasured))
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")

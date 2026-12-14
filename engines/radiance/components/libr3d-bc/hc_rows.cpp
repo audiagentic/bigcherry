@@ -13,6 +13,7 @@
 
 extern "C" {
 int r4d_rad_hc_read_p(const RadArgs*, RadStream);
+int r4d_rad_hc_write_read_p(const RadArgs*, RadStream);
 int64_t r4d_rad_hc_read_scratch_p(const RadArgs*);
 }
 
@@ -23,6 +24,10 @@ const RadConstraint k_hc_read_bf16[] = {
 };
 
 const RadConstraint k_hc_read_e4m3_general[] = {
+    RAD_CGE("M", 1), RAD_CDIV("n", 512), RAD_CLE("n", 7552), RAD_CGE("hc", 2), RAD_CLE("hc", 4), RAD_CDIV("lowrank", 64), RAD_CLE("lowrank", 512), RAD_CLE("group", 128), RAD_CLE("inject", 1), RAD_CIN("dtype", "bf16"), RAD_CIN("mix", "e4m3"),
+};
+
+const RadConstraint k_hc_write_read_e4m3[] = {
     RAD_CGE("M", 1), RAD_CDIV("n", 512), RAD_CLE("n", 7552), RAD_CGE("hc", 2), RAD_CLE("hc", 4), RAD_CDIV("lowrank", 64), RAD_CLE("lowrank", 512), RAD_CLE("group", 128), RAD_CLE("inject", 1), RAD_CIN("dtype", "bf16"), RAD_CIN("mix", "e4m3"),
 };
 
@@ -39,6 +44,12 @@ const RadKernelInfo kRows[] = {
      "bf16 stream, E4M3 mixing matrices with f32 scales in each row (128-column groups for mix_down, a quarter row for mix_up), f32 gain, bf16 out, E4M3 + f32 scale for the twin",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_read_e4m3_general, (int)(sizeof(k_hc_read_e4m3_general) / sizeof(k_hc_read_e4m3_general[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_read, r4d_rad_unrelayout_hc_e4m3, nullptr, 0},
+    {"hc_write_read_e4m3_bc", "hc_write_read", "norm",
+     "the previous connection's hc_write folded into hc_read_e4m3's first launch: one launch fewer a connection at decode",
+     "any M; n a multiple of 512 and at most 7552; hc 2..4; lowrank a multiple of 64 up to 512; group 0 or 128",
+     "as hc_read_e4m3, plus bf16 inj_prev",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_write_read_e4m3, (int)(sizeof(k_hc_write_read_e4m3) / sizeof(k_hc_write_read_e4m3[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     r4d_rad_hc_write_read_p, r4d_rad_hc_read_scratch_p, r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_write_read, r4d_rad_unrelayout_hc_e4m3, nullptr, 0},
 };
 
 const char* const kChainedRows[] = {
