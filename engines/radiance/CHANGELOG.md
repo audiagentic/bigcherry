@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.16.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.15.0...bc-radiance-2090.16.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** calibration latch holds coherent groups and invalidates them on a source reset ([#2839](https://github.com/audiagentic/bigcherry/issues/2839)) ([6ee8d41](https://github.com/audiagentic/bigcherry/commit/6ee8d41901c8536d0a2e64fd833ec6885213f460))
+
 ## [2090.15.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.14.0...bc-radiance-2090.15.0) (2026-12-14)
 
 
