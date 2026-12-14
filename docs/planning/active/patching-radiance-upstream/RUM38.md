@@ -34,7 +34,7 @@ Evidence of the refusal: `<tmp>/qwen4-iq4r/out4/c/serve.log` (2026-12-07). Findi
   `archs.yaml` lists the formats per card; `serving/experts.cpp` prints the "incompatible or unsupported pair/format" line).
 - **The stored form** of one routed expert (container `qwen4-35b-a3b-iq4r-v4-df2.rad`): 5 planes a matrix: u4 codes (rows x cols / 2), f32 scales per row,
   a 65,536-byte trellis table per matrix, 8 bytes of `trellis.mad`, a small row-group plane (16 to 64 bytes). Gate+up (1024 x 2048) is 1,118,280 bytes,
-  down (2048 x 512) 598,040, so 1.716 MB an expert and 16.76 GiB for the 10,240 routed experts. The 64 KiB table is 6% of an expert, so the byte size is
+  down (2048 x 512) 598,040, so 1.716 MB an expert and 16.37 GiB for the 10,240 routed experts. The 64 KiB table is 6% of an expert, so the byte size is
   **read from the container's planes, not computed from rows and columns** (unlike `matrix_bytes()` for the closed forms).
 - **IQ8R is the template**: the helper's IQ8R path (`moe_remote_gpu.h` branches at the weight upload, the activation pair, the op params `a_group`, the combine)
   already runs a `moe_gemm_q` row over int8-pair activations; IQR differs in its weight planes and the row it selects, not in the data flow.
@@ -57,9 +57,9 @@ sessions on one R9700), not a speed one.
 ### Slices (each at most 40 minutes; 1 and 2 card-free, 3 card-free build plus unit harness)
 
 1. **Contract.** `MOE_FMT_IQR` in `moe_backend.h` (format name `iqr`, `parse_formats`, plane-derived `expert_bytes`), `archs.yaml` formats for gfx1100 and gfx1201,
-   `moe_backend_test` cases with the real sizes above (1,118,280 / 598,040 an expert; 16.76 GiB total). No GPU.
+   `moe_backend_test` cases with the real sizes above (1,118,280 / 598,040 an expert; 16.37 GiB total). No GPU.
 2. **Admission.** `serving/experts.cpp` and the footprint code accept the 5-plane entry; `bc-serve explain` of a R9700-engine + XTX-helper config passes offline with the
-   derived per-card budgets (two XTX at 24 GiB each hold 16.76 GiB with room); `worker_footprint_test` numbers. No GPU.
+   derived per-card budgets (two XTX at 24 GiB each hold 16.37 GiB with room); `worker_footprint_test` numbers. No GPU.
 3. **Helper compute path.** An IQR branch next to each IQ8R branch in `moe_remote_gpu.h` (upload of the 5 planes through the row's own layout hook, op params, pair
    activations); the oracle is the engine's `moe_gemm_iqr` on the same planes (same kernel: bit-identical), via the unit harness (`unit_harness.py plan/build` card-free; one
    10-minute `gpu0` window for the selftest). The host reference (`worker_hostref.h`, IQ8R only, `-ENOTSUP` otherwise) is not extended: the engine row is the oracle.
@@ -128,3 +128,11 @@ Proof, card-free first: the row's constraints and layout hooks through the host 
 equal to the gfx1100 build's), a compile of the unit for gfx1030, and a host emulation of the sudot4 replacement against all int8 pairs. Device: one `gpu3` selftest
 row against the gfx1100 result on the same planes. Effort: M (about one day card-free, plus a short `gpu3` window); risk: the unit assumes gfx11/12 instructions beyond
 sudot4 that only the compile shows.
+
+### 2026-12-15 slices 1 and 2 verified against the real container and the released `bc-serve`
+
+Slice 1 is #2347 and slice 2's reader change is #2807 (see above). Card-free check on `bc-radiance-2090.19.3`: gfx1201 and gfx1100 accept 10,240 of 10,240
+Qwen4 IQ4R-V4 experts (gfx1030 refuses at (0,0), no `iqr` row yet); 1,716,320 bytes an expert, 17,575,116,800 bytes (**16.37 GiB**, not the 16.76 GiB written earlier)
+in all; `bc-serve explain` of the R9700-engine + two-XTX-helper layout and of the XTX-pair + R9700-helper layout passes the native preflight offline with
+derived helper budgets of 23,235 MiB (x2) and 29,978 MiB. Evidence: `docs/evidence/2026-12-15-rum38-slices-1-2/README.md`. The footprint test needs no IQR
+case (the footprint does not depend on the weight format). A shipped Qwen4 helper config needs a Qwen4 heat seed in the bundle, which does not exist yet (slice 4).
