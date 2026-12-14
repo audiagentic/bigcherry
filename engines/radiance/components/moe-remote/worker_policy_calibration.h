@@ -75,7 +75,7 @@ inline std::vector<MissingPlannerCondition> calibration_missing_planner(const Me
     need(m.hot_set_k>0, "hot_set_k", "no tail-helper expert capacity");
     need(std::isfinite(m.marginal_error) && m.marginal_error>0,
          "marginal_error_ppm", "marginal relative error absent or zero",
-         m.marginal_observations);
+         m.source_observations);
     need(m.marginal_observations>0, "marginal_observations",
          "no positive accepted source observation count",m.accepted_heat_deltas);
     need(std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0,
@@ -289,19 +289,19 @@ public:
             forget();
         }
         if(error_group(m)) {
-            error_stamp_={true,m.accepted_heat_deltas,m.rate_basis_observations,m.marginal_observations};
+            error_stamp_={true,m.accepted_heat_deltas,m.rate_basis_observations,m.source_observations};
             error_=m.marginal_error;error_observations_=m.marginal_observations;
         }
         if(half_life_group(m)) {
             half_life_stamp_={true,m.accepted_heat_deltas,
-                              m.marginal_observations>m.drift_horizon_observations ?
-                                  m.marginal_observations-m.drift_horizon_observations : 0,
-                              m.marginal_observations};
+                              m.source_observations>m.drift_horizon_observations ?
+                                  m.source_observations-m.drift_horizon_observations : 0,
+                              m.source_observations};
             intervals_=m.drift_intervals;capacity_=m.drift_capacity;
             half_life_=m.drift_half_life_observations;horizon_=m.drift_horizon_observations;
         }
         if(rate_group(m)) {
-            rate_stamp_={true,m.accepted_heat_deltas,m.rate_basis_observations,m.marginal_observations};
+            rate_stamp_={true,m.accepted_heat_deltas,m.rate_basis_observations,m.source_observations};
             rate_=m.observation_rate_per_s;rate_basis_=m.rate_basis_observations;
         }
     }
