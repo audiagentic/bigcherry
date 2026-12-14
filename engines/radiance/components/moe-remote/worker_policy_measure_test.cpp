@@ -338,7 +338,7 @@ static void test_relative_ladder_and_calib9_observation() {
 // The sample size behind a marginal error is the effective decayed weight of the same counts, not the raw source counter.
 static void test_marginal_population() {
     using namespace r3::policy;
-    heat::Heat h(1,4,10.0);                               // half-life of 10 observations
+    r3::heat::Heat h(1,4,10.0);                               // half-life of 10 observations
     const int32_t hist[4]={40,30,20,10};                  // 100 observations
     assert(heat_effective_observations(h.counts)==0);     // no heat, no population
     assert(h.observe(0,hist,4));
@@ -350,7 +350,7 @@ static void test_marginal_population() {
     const double e=marginal_relative_error(h.counts,2);
     assert(e>0 && e<err_before);                          // more effective samples, smaller error
     // steady arrival of w observations per half-life h converges to w/(1-2^-1): twice the per-half-life arrivals
-    heat::Heat g(1,4,10.0);
+    r3::heat::Heat g(1,4,10.0);
     for(int i=0;i<60;++i){assert(g.tick(10));assert(g.observe(0,hist,4));}
     assert(heat_effective_observations(g.counts)==200);
 }

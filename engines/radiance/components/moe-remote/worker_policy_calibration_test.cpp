@@ -419,6 +419,18 @@ int main() {
         assert(line.rfind("RHP16_CALIBRATION_UNQUALIFIED_JSON ",0)==0 && line.back()=='\n');
         assert(line.find("RHP16_CALIBRATION_JSON ")==std::string::npos);
     }
+    {   // The error's progress token and the latch stamps follow the raw source counter; the sample size of the error is the decayed population.
+        Measured x;x.accepted_heat_deltas=1;x.source_observations=900;x.marginal_observations=40;x.marginal_error=0;
+        bool found=false;
+        for(const auto& c:calibration_missing_planner(x))
+            if(c.name=="marginal_error_ppm"){found=true;assert(c.progress==900);}
+        assert(found);
+        x.marginal_error=0.02;x.drift_generation=0;
+        CalibrationLatch l;l.observe(x);
+        Measured lapsed=x;lapsed.marginal_error=0;lapsed.marginal_observations=0;
+        assert(l.provenance(lapsed).find("source observations 0..900")!=std::string::npos);
+        assert(l.apply(lapsed).marginal_observations==40);
+    }
     // Cost series are qualified by rank resolution: a positive but too-short series does not settle, and the settle happens at exactly
     // the derived sample count. The workload series (gain, lane service and per-row time) need only presence.
     {
