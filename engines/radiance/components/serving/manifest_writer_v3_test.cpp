@@ -308,6 +308,26 @@ int main(int argc, char** argv) {
                     check(sv::engine_resident_units(sv::decode_engine_rank_demand(mixed, two, "mixed fixture")) == 0,
                           "a rank with no routed unit must hold none, so the reservation is 0");
                 }
+                {   // RUM36 slice 2: the derivation names why a start measures once or twice, from the receipt alone
+                    const auto rich_derivation = sv::derive_engine_first(sv::decode_engine_rank_demand(rich, two, "plane fixture"));
+                    check(rich_derivation.reason == sv::EngineFirstReason::derived && rich_derivation.units == 6,
+                          "a receipt with room did not derive the smallest whole-unit count");
+                    Json dense = rich;
+                    for (auto& row : dense["gpu"]) { row["expert_plane_bytes"] = 0; row["expert_unit_bytes"] = 0; }
+                    check(sv::derive_engine_first(sv::decode_engine_rank_demand(dense, two, "dense fixture")).reason ==
+                              sv::EngineFirstReason::no_room,
+                          "a dense receipt did not derive no_room");
+                    Json small = rich;
+                    for (auto& row : small["gpu"]) row["expert_plane_bytes"] = 99;
+                    check(sv::derive_engine_first(sv::decode_engine_rank_demand(small, two, "small fixture")).reason ==
+                              sv::EngineFirstReason::no_room,
+                          "a plane below one unit did not derive no_room");
+                    check(sv::derive_engine_first(sv::decode_engine_rank_demand(rank_demand, bdfs, "plain")).reason ==
+                              sv::EngineFirstReason::facts_missing,
+                          "a receipt without plane facts did not derive facts_missing");
+                    check(std::string(sv::engine_first_reason_name(sv::EngineFirstReason::no_room)) == "no_room",
+                          "the reason's name changed");
+                }
                 bool refused_plain = false, refused_half = false, refused_over = false;
                 try { (void)sv::engine_resident_units(sv::decode_engine_rank_demand(rank_demand, bdfs, "plain")); }
                 catch (const std::runtime_error& e) { refused_plain = std::string(e.what()).find("remeasure") != std::string::npos; }

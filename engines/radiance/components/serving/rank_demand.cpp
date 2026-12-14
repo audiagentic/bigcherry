@@ -57,6 +57,25 @@ uint64_t engine_resident_units(const EngineRankDemand& measured) {
     return units;
 }
 
+EngineFirstDerivation derive_engine_first(const EngineRankDemand& measured) {
+    if (measured.gpu.empty()) return {EngineFirstReason::facts_missing, 0};
+    for (const EngineRankGpuDemand& gpu : measured.gpu)
+        if (!gpu.expert_plane_bytes || !gpu.expert_unit_bytes) return {EngineFirstReason::facts_missing, 0};
+    const uint64_t units = engine_resident_units(measured);
+    return {units ? EngineFirstReason::derived : EngineFirstReason::no_room, units};
+}
+
+const char* engine_first_reason_name(EngineFirstReason reason) {
+    switch (reason) {
+    case EngineFirstReason::derived: return "derived";
+    case EngineFirstReason::no_room: return "no_room";
+    case EngineFirstReason::facts_missing: return "facts_missing";
+    case EngineFirstReason::measure_refused: return "measure_refused";
+    case EngineFirstReason::room_shrank: return "room_shrank";
+    }
+    return "unknown";
+}
+
 EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
                                            const std::vector<std::string>& ordered_bdfs,
                                            const std::string& where) {

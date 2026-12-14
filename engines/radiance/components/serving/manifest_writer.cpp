@@ -736,6 +736,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     if (!request.snapshot) throw std::runtime_error("native manifest writer: no admitted YAML snapshot");
     in.native_config = *request.snapshot;
     in.engine_binary = request.engine_binary;
+    in.engine_resident_units = request.engine_resident_units;
     in.plan_engine_args = request.plan_extra;
     const std::string model = v.at("engine").at("model").get<std::string>();
     in.instance_id = new_instance_id();

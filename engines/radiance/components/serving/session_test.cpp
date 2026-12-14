@@ -8,6 +8,7 @@
 #include "power_transaction.h"
 #include "session.h"
 #include "recorder_capture.h"
+#include "serving_codec.h"
 #include "test_native_session_fixture.h"
 
 #include <regex>
@@ -2082,6 +2083,59 @@ void host_kv_auto_sizes_the_admitted_tier() {
     }
 }
 
+// RUM36 slice 2: a start measures once; when that measure's rank receipt says the engine ranks can hold N > 0 routed experts it
+// measures once more with them reserved, and a remeasure that fails or no longer holds them falls back to the single-pass plan.
+// N = 0 (no room, or a receipt without the plane facts) seals the first measure: the same plan a single pass always made.
+void engine_first_remeasure_is_derived_and_falls_back() {
+    struct Arm {
+        const char* name;
+        std::map<std::string, std::string> env;   // the fake engine's receipt: TEST_FAKE_EXPERT_* and TEST_FAKE_FAIL_NTH_MEASURE
+        int extra_measures;                       // measuring engines beyond what the single-pass start of this fixture runs
+        uint64_t units;                           // spec.handoff.placement.engine_resident_units of the sealed manifest
+    };
+    int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
+    std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
+    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks"}) {
+        const std::string n = name;
+        const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
+        Arm arm = n == "no-facts"   ? Arm{name, {}, 0, 0}
+                : n == "no-room"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "1"}}, 0, 0}
+                : n == "derived"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
+                : n == "remeasure-fails"
+                    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}, {"TEST_FAKE_FAIL_NTH_MEASURE", after}}, 3, 0}
+                    : Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"},
+                                 {"TEST_FAKE_EXPERT_ROOM_AFTER", "3"}, {"TEST_FAKE_EXPERT_ROOM_AFTER_FROM", after}}, 4, 0};
+        auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("engine-first-") + arm.name),
+                                                      bc::test::free_port(), Json::object(),
+                                                      bc::test::SessionLayout::helpers);
+        const fs::path log = g_root / (std::string("engine-first-") + arm.name + ".measures");
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        env["TEST_FAKE_MEASURE_LOG"] = log.string();
+        for (const auto& [key, value] : arm.env) env[key] = value;
+        const fs::path plan_dir = g_root / (std::string("engine-first-plan-") + arm.name);
+        fs::create_directories(plan_dir);
+        const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
+        int measures = 0;
+        {
+            std::ifstream seen(log);
+            for (std::string line; std::getline(seen, line);) ++measures;
+        }
+        if (n == "no-facts") single_pass_measures = measures;
+        const auto& spec = start.admitted->spec;
+        const uint64_t units = spec.handoff ? static_cast<uint64_t>(spec.handoff->placement.engine_resident_units.value_or(0)) : 0;
+        std::cerr << "engine-first " << arm.name << ": measures " << measures << " units " << units << std::endl;
+        assert(measures == single_pass_measures + arm.extra_measures);
+        assert(units == arm.units);
+        assert(spec.plan.engine_memory);
+        single_pass_plan[arm.name] = bc::serving::v2::encode(spec.plan.engine_memory->expected).dump();
+    }
+    // N = 0 and every fallback seal what a single pass seals: the first measure's plan, byte for byte (the fake plan does not
+    // depend on the reservation), so a start never regresses against today.
+    assert(single_pass_plan.at("no-room") == single_pass_plan.at("no-facts"));
+    assert(single_pass_plan.at("remeasure-fails") == single_pass_plan.at("no-facts"));
+    assert(single_pass_plan.at("room-shrinks") == single_pass_plan.at("no-facts"));
+}
+
 void premeasurement_manifest_hook_integration() {
     // One owner, one run, and one manifest admission *before* measuring.
     // Explicit fake hooks record their sequencing without ever touching sysfs.
@@ -2553,7 +2607,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
