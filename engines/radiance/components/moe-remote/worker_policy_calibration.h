@@ -441,15 +441,36 @@ inline nlohmann::json calibration_record(const Measured& m,
                     "accepted heat, closed journals, per-helper READY/RESERVED/CLEANED ACK timing, sampled lane service and committed planner gains")+cycle_note},
                 {"measurements", measured}, {"absent", absent}};
 }
+// Why the effect judgement is absent, named once and used everywhere (the record's wording, the qualification, the tests). STRUCTURAL:
+// the layout can never be judged (a published tail lane has no peer reference); no wait fixes it, so a record without it still
+// qualifies. TIMEOUT: the layout could be judged but the signal did not arrive or converge in time; that record is unqualified.
+struct EffectAbsence {
+    enum class Kind { none, structural, timeout };
+    Kind kind = Kind::none;
+    std::string reason;
+    bool absent() const { return kind != Kind::none; }
+    bool structural() const { return kind == Kind::structural; }
+};
+inline EffectAbsence classify_effect_absence(bool structural_unjudgeable, bool tail_large_lane_unjudgeable, bool signal_timed_out,
+                                             bool convergence_stalled) {
+    using Kind = EffectAbsence::Kind;
+    // A layout that cannot be judged stays structural even if its signal also timed out: waiting longer could not have helped.
+    if (structural_unjudgeable)
+        return {Kind::structural, tail_large_lane_unjudgeable ? "tail large lane has no peer reference on this layout"
+                                                              : "tail small lane has no peer reference on this layout"};
+    if (convergence_stalled) return {Kind::timeout, "relative tail/peer service did not converge within derived heat horizon"};
+    if (signal_timed_out) return {Kind::timeout, "relative tail/peer service unavailable for a measured heat-gap horizon"};
+    return {};
+}
 // A settled record is QUALIFIED to become a stored calibration only when nothing in it rests on a timeout: the planner evidence did
 // not stall, and an absent effect judgement is structural (the layout cannot be judged at all), not an effect signal that timed out
 // or never converged. Anything else is reported, with these reasons, but never ingested. Empty = qualified.
 inline std::vector<std::string> calibration_unqualified_reasons(bool planner_timed_out, const std::string& planner_waiting,
-                                                                bool effect_absent, bool effect_structural,
-                                                                const std::string& effect_reason) {
+                                                                const EffectAbsence& effect) {
     std::vector<std::string> reasons;
     if (planner_timed_out) reasons.push_back("planner evidence stalled (timeout): " + planner_waiting);
-    if (effect_absent && !effect_structural) reasons.push_back("effect judgement absent through a timeout, not the layout: " + effect_reason);
+    if (effect.kind == EffectAbsence::Kind::timeout)
+        reasons.push_back("effect judgement absent through a timeout, not the layout: " + effect.reason);
     return reasons;
 }
 // The helper's line for a record that settled but is not qualified: the row it would have filed plus why it is not filed.

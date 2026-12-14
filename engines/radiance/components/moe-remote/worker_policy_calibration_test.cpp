@@ -400,11 +400,20 @@ int main() {
     assert(partial.at("absent").contains("effect_window_noise_ladder"));
 
     // Qualification: only a record with no timeout under it is filed.
-    assert(calibration_unqualified_reasons(false,"",false,false,"").empty());
-    assert(calibration_unqualified_reasons(false,"",true,true,"tail lane has no peer").empty()); // structural absence qualifies
-    assert(calibration_unqualified_reasons(false,"",true,false,"signal timed out").size()==1);   // a timeout does not
-    assert(calibration_unqualified_reasons(true,"txn_p95_ns",false,false,"").size()==1);
-    assert(calibration_unqualified_reasons(true,"w",true,false,"e").size()==2);
+    using Kind=EffectAbsence::Kind;
+    const auto ab=[](bool structural,bool large,bool timed_out,bool stalled) {return classify_effect_absence(structural,large,timed_out,stalled);};
+    assert(ab(false,false,false,false).kind==Kind::none && !ab(false,false,false,false).absent());
+    assert(ab(true,true,false,false).structural() && ab(true,true,false,false).reason.find("large lane")!=std::string::npos);
+    assert(ab(true,false,false,false).reason.find("small lane")!=std::string::npos);
+    assert(ab(true,true,true,true).structural());            // a layout that cannot be judged stays structural even after a timeout
+    assert(ab(false,false,true,false).kind==Kind::timeout && ab(false,false,false,true).kind==Kind::timeout);
+    assert(ab(false,false,false,true).reason!=ab(false,false,true,false).reason);
+    assert(calibration_unqualified_reasons(false,"",ab(false,false,false,false)).empty());
+    assert(calibration_unqualified_reasons(false,"",ab(true,true,false,false)).empty());      // structural absence qualifies
+    assert(calibration_unqualified_reasons(false,"",ab(true,true,true,false)).empty());       // also after a timeout on such a layout
+    assert(calibration_unqualified_reasons(false,"",ab(false,false,true,false)).size()==1);   // a timeout does not
+    assert(calibration_unqualified_reasons(true,"txn_p95_ns",ab(false,false,false,false)).size()==1);
+    assert(calibration_unqualified_reasons(true,"w",ab(false,false,false,true)).size()==2);
     {
         const auto line=calibration_unqualified_line(nlohmann::json{{"a",1}},{"r"});
         assert(line.rfind("RHP16_CALIBRATION_UNQUALIFIED_JSON ",0)==0 && line.back()=='\n');
