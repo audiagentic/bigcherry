@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.73.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.72.1...bc-platform-2.73.0) (2026-12-14)
+
+
+### New and changed
+
+* **calibration:** record measured observations per heat delta for min_samples ([#2854](https://github.com/audiagentic/bigcherry/issues/2854)) ([9b57c94](https://github.com/audiagentic/bigcherry/commit/9b57c94960ee9650534873a2c8dd956fe16d360a))
+
 ## [2.72.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.72.0...bc-platform-2.72.1) (2026-12-14)
 
 
