@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.17.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.16.0...bc-radiance-2090.17.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** calibrate-only probe cycle and cost-series rank resolution ([#2843](https://github.com/audiagentic/bigcherry/issues/2843)) ([472d950](https://github.com/audiagentic/bigcherry/commit/472d9503917c2e135384e6053f9a8e32258ebf0c))
+
 ## [2090.16.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.15.0...bc-radiance-2090.16.0) (2026-12-14)
 
 
