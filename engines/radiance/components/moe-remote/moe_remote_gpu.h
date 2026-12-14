@@ -1904,15 +1904,10 @@ private:
     std::vector<RadParam> layout_params(const RadFileEntry* e, bool gate_up) const {
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
-        std::vector<RadParam> params = {
-            pi("M", 1), pi("N", nr), pi("K", nc), pi("N_odd", nr), pi("K_odd", nc),
-            pi("parts", gate_up ? 2 : 1), pi("n_expert", experts()),
-            pi("top_k", shape_.top_k), pi("group", kGroup),
-            ps("a_order", gate_up ? "token" : "sorted"), ps("dtype", dtype_)
-        };
-        if (weight_format_ == MOE_FMT_IQ8R) params.push_back(pi("a_group", kGroup));
-        return params;
+        return layout_row_params(row_shape(), nr, nc, gate_up);
     }
+    /* The negotiated shape and the form the registry is asked about (moe_row_params.h). */
+    RowShape row_shape() const { return {shape_, kGroup, dtype_, int8_pair()}; }
 
     bool plan_weight(const RadFileEntry* e, bool gate_up, WeightPlan* out) {
         if (!e || !out || e->enc >= model_.h->enc_count) return false;
@@ -2284,14 +2279,7 @@ private:
     std::vector<RadParam> gemm_params(uint32_t rows, int64_t n, int64_t k,
                                       int64_t parts, const char* order,
                                       int64_t n_odd = -1, int64_t k_odd = -1) const {
-        if (n_odd < 0) n_odd = n;
-        if (k_odd < 0) k_odd = k;
-        return {
-            pi("M", rows), pi("N", n), pi("K", k), pi("N_odd", n_odd), pi("K_odd", k_odd),
-            pi("parts", parts), pi("n_expert", experts()),
-            pi("top_k", shape_.top_k), pi("group", kGroup),
-            ps("a_order", order), ps("dtype", dtype_)
-        };
+        return gemm_row_params(row_shape(), rows, n, k, parts, order, n_odd, k_odd);
     }
 
     bool scratch_need(const RadKernelInfo* r, std::vector<RadTensor> ts,
