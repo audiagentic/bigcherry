@@ -379,10 +379,24 @@ int main() {
     effect_watch.observe(no_effect,{},epoch,true,nullptr);
     assert(!effect_watch.effect_expired(epoch+span-1,no_effect,cadence,age_bound));
     Measured growing_effect=no_effect;
-    growing_effect.effect.quiet_comparisons++;
+    growing_effect.effect_required_quiet_windows=2;
+    growing_effect.effect.quiet_comparisons++;   // one clause of the gate advanced (1 of 2 comparisons)
     effect_watch.observe(growing_effect,{},epoch+span-1,true,nullptr);
     assert(!effect_watch.effect_expired(epoch+span,growing_effect,cadence,age_bound));
     assert(effect_watch.effect_expired(epoch+2*span-1,growing_effect,cadence,age_bound));
+    // Activity past what the gate asks for is not progress: more comparisons and a larger noise total renew nothing.
+    CalibrationProgressTimeout activity_watch;
+    Measured active=no_effect;
+    active.effect_required_quiet_windows=2;
+    active.effect.quiet_comparisons=2;
+    activity_watch.observe(active,{},epoch,true,nullptr);
+    for(int i=1;i<=10;++i) {
+        active.effect.quiet_comparisons+=5;
+        active.effect.normalized_noise_ns.add(double(i));
+        active.effect.quiet_delta_ns.add(0);
+        activity_watch.observe(active,{},epoch+uint64_t(i)*span/8,true,nullptr);
+    }
+    assert(activity_watch.effect_expired(epoch+2*span,active,cadence,age_bound));
 
     // The separate publisher timeout cannot run across the pre-feed phase.
     EffectSignalTimeout prefeed_effect;
