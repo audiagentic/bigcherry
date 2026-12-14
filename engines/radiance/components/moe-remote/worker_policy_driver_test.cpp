@@ -621,7 +621,7 @@ static void test_calibration_effect_observation() {
     check(m.effect.quiet_comparisons>=1 && m.effect.normalized_noise_ns.count()>=2 && m.effect.row_noise_ns()>0 &&
           m.effect.quiet_delta_ns.max()>0 && m.effect.sampled_rows_per_s>0,
           "the quiet-window effect statistics are measured while calibrating");
-    check(d.evidence().proposed==0 && f.owners()==before && f.controller->control().state!=uint32_t(PlacementState::PROPOSED),
+    check(d.evidence().proposed==0 && f.owners().epoch==before.epoch && f.owners().owner==before.owner && f.controller->control().state!=uint32_t(PlacementState::PROPOSED),
           "observing the effect proposes and moves nothing");
     // A service that stops publishing drops the anchor: no pair spans the gap, and nothing already measured is lost.
     const auto comparisons=m.effect.quiet_comparisons;
