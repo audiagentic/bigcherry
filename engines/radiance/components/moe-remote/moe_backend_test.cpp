@@ -75,6 +75,14 @@ int main() {
     check(matrix_bytes(iqr, 1024, 2048) == 1118280, "IQR gate+up is 1,118,280 bytes in the container");
     check(matrix_bytes(iqr, 2048, 512) == 598040, "IQR down is 598,040 bytes in the container");
     check(expert_bytes(expert_for(qwen4, iqr)) == 1118280 + 598040, "IQR expert bytes follow the container");
+    // The IQR kernel library lays the trellis table out in its own form: the device layout may take fewer bytes than the contract, never more.
+    check(!size_is_exact(MOE_FMT_IQR) && size_is_exact(MOE_FMT_IQ8R) && size_is_exact(MOE_FMT_W4NL64), "only IQR sizes are bounds");
+    check(layout_fits(MOE_FMT_IQR, 1716320, 1586688), "an IQR layout smaller than the contract fits");
+    check(layout_fits(MOE_FMT_IQR, 1716320, 1716320), "an IQR layout equal to the contract fits");
+    check(!layout_fits(MOE_FMT_IQR, 1586688, 1716320), "an IQR layout larger than the contract does not");
+    check(layout_fits(MOE_FMT_IQ8R, 1000, 1000) && !layout_fits(MOE_FMT_IQ8R, 1000, 999) && !layout_fits(MOE_FMT_IQ8R, 1000, 1001),
+          "IQ8R sizes are exact in both directions");
+    check(!layout_fits(MOE_FMT_IQR, 0, 0) && !layout_fits(MOE_FMT_IQR, 100, -1), "an unknown size never fits");
     check(expert_bytes(expert_for(qwen4, iqr)) * 10240ull == 17575116800ull && 17575116800ull / (1ull << 20) == 16760, "10,240 experts are 16,760 MiB");
     const Backend iqr_card = backend("iqr-card", "w4nl64,iqr");
     check(probe(iqr_card, qwen4, iqr) == MOE_OK, "an IQR backend admits the IQR expert");
