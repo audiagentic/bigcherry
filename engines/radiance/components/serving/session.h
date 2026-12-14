@@ -461,6 +461,9 @@ struct EnginePlanInputs {
     // `quality` or foreground `serve` only: the forced placement schedule (`--lab-experiment FILE`). The manifest is then a
     // lab-profile one carrying it, measured afresh and never stored under the named config.
     std::optional<LabPlacementExperiment> lab_experiment;
+    // `bc-serve calibrate`: the measured manifest asks the helper to calibrate the live policy (spec.handoff.placement.live_calibration).
+    // False for every other start.
+    bool auto_calibrate = false;
     vram::Hardware helper_vram;             // OS counter/readiness seam, never an admission override
 };
 

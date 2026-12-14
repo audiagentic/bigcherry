@@ -65,21 +65,23 @@ measured under other power or helper settings can describe them less accurately.
 `engines/radiance/components/serving/live_policy_calibration.md` for the one-off migration of version 1 rows. The
 `bigcherry calibration list|show|validate` commands check a store with the same key rule.
 
-**Calibration producer status (2026-11-23).** A normal
-`bc-serve serve CONFIG` start reads a complete matching record from the
-calibration store through `derive_manifest_live_policy`, or leaves the
-policy off. `bc-serve explain CONFIG` reports selection without a start.
-The standalone `bc-serve calibration-ingest` command was removed: nothing
-produced the lab manifest and settled helper log it needed. A running
-session stores its own record through the calibration watch.
+**Calibration producer (the supported operator procedure).** A normal `bc-serve serve CONFIG` start only reads a complete matching
+record from the calibration store through `derive_manifest_live_policy`, or leaves the policy off; it takes no calibration option.
+`bc-serve explain CONFIG` reports the selection without a start. A record is produced by one separate lab command:
 
-The old foreground `serve --calibration-run` start and lab launcher were
-removed. The standalone manifest writer still parses `--calibration-run`,
-but that flag is **not** a supported session start: no current main-branch
-workflow produces the required lab manifest and settled helper log.
-Existing complete records remain usable; do not describe an uncalibrated
-layout as self-calibrating. PRs #1375 and #1384 are implementing native
-calibration slices, but are not yet an integrated operator procedure.
+```
+touch SCRATCH/store.toml            # an existing ordinary file; the owner refuses an absent path
+bc-serve calibrate CONFIG --run-dir DIR --calibration-store SCRATCH/store.toml [the serve options]
+```
+
+`calibrate` is a foreground `serve` that sets two things and nothing else: the measured manifest carries the `live_calibration` block
+(the declared objectives, `derive_manifest_live_calibration`), so the helper runs in calibrating mode; and the owner watches helper 0's log
+(`CalibrationWatch`) and ingests the one settled `RHP16_CALIBRATION_JSON` line into the named store, with provenance from its own manifest.
+It reads and writes only that store (`--calibration` is refused; the work root's store is not touched, so a calibration on a scratch
+work root and store never changes the shared one). Drive the helpers with document and stream traffic under the exclusive `gpu`
+lease until the owner log says the record was stored (the `calibration_ingest` event), then `stop`. To use the record, start with
+`--calibration SCRATCH/store.toml`; making it the shared default is the owner's decision. The standalone `bc-serve calibration-ingest`
+command and the old `serve --calibration-run` start stay removed; `serve` still rejects `--calibration-store`.
 Recheck the actual CLI and host/GPU gates before documenting any replacement.
 
 **Startup guards (a production start with the policy on).** Right after the start canary `bc-serve` checks the engine's
@@ -172,7 +174,7 @@ path from the immutable manifest and binds publication to the launch nonce. The 
 consumer does not interpret .bcproof as an observation watermark. Radiance 2.x migration should
 retain this typed source distinction rather than hard-code upstream flags.
 
-Re-calibrate only through the supported native `bc-serve` typed calibration workflow under the GPU lease. The prior CLI recipe belongs to archived pre-S16 evidence (`runs/rhp16-calib9`); do not replay its shell flags as a new native mode or edit the calibration key by hand. See the current RSC12 configuration and S10 producer/consumer contract.
+Re-calibrate only with `bc-serve calibrate` (above) under the GPU lease. The prior CLI recipe belongs to archived pre-S16 evidence (`runs/rhp16-calib9`); do not replay its shell flags as a new native mode or edit the calibration key by hand. See the current RSC12 configuration and S10 producer/consumer contract.
 
 ## When measuring
 

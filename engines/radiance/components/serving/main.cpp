@@ -77,6 +77,11 @@ void usage() {
            "                     for quality) while serving, on a lab-profile plan measured afresh and never stored, with\n"
            "                     no power apply; at stop every step must have committed or the exit is nonzero\n"
            "         [--native-config YAML --model-root DIR]  select native YAML for a v3 named start\n"
+           "  calibrate CONFIG --run-dir DIR --calibration-store FILE [the serve options]\n"
+           "                     lab, foreground: a serve whose helper calibrates the live placement policy and whose owner\n"
+           "                     stores the settled record in FILE (an existing, empty-or-store ordinary file; no other store is\n"
+           "                     read or written, and --calibration is not taken). Stop it with `stop` once the owner log says\n"
+           "                     the record was stored\n"
            "         [--step-phase-trace]  per-rank HIP event trace (radiance-diag only); changes timing\n"
            "         pre-measure strict-v2 power admission, optional hardware write only with a profile that "
            "applies or the explicit\n"
@@ -219,6 +224,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     if (cmd == "quality") quality.emplace();
     bool record_requested = false;
     fs::path calibration_records;
+    fs::path calibration_store;   // `calibrate` only: the store the run reads and writes its record to
     bool allow_power_apply = false;
     bool strict_production_features = false;
     bool step_phase_trace = false;
@@ -233,7 +239,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             passed.push_back(argv[i + 1]);
             return std::string(argv[++i]);
         };
-        const bool session_cmd = cmd == "serve" || cmd == "start" || quality.has_value();
+        const bool session_cmd = cmd == "serve" || cmd == "start" || cmd == "calibrate" || quality.has_value();
         if (arg == "--help" || arg == "-h") {
             usage();
             return 0;
@@ -260,6 +266,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             opts.model_root = need();
         } else if (arg == "--calibration") {
             opts.calibration_cache = need();
+        } else if (arg == "--calibration-store" && cmd == "calibrate") {
+            calibration_store = need();
         } else if (arg == "--calibration-records") {
             calibration_records = need();
         } else if (arg == "--set") {
@@ -316,7 +324,15 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     // The engine identity is stored under the work root: a start of an unchanged runtime does not hash it again.
     if (!work_root.empty()) bc::serving::set_engine_identity_store(fs::absolute(work_root));
     if (!work_root.empty()) bc::serving::set_host_data_dir(fs::absolute(work_root));   // this host's data file overrides
-    if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
+    if (cmd == "calibrate") {
+        // A calibration run records into the named store and into no other: it neither takes --calibration nor falls back to the work root's.
+        if (calibration_store.empty() || !opts.calibration_cache.empty())
+            throw std::runtime_error("calibrate: --calibration-store FILE is required (and --calibration is not taken)");
+        if (!fs::is_regular_file(calibration_store))
+            throw std::runtime_error("calibrate: --calibration-store " + calibration_store.string() +
+                                     " must be an existing ordinary file (create it empty first)");
+        opts.calibration_cache = fs::absolute(calibration_store);
+    } else if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
     if (cmd == "stop") {
         const auto reply = ss::control(run_dir, "stop", std::chrono::minutes(10));
         if (!reply) {
@@ -426,7 +442,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         opts.sets.push_back("engine.radiance_home=" + Json(home.string()).dump());
     }
     if (native_config.empty() &&
-        !config_name.empty() && (cmd == "serve" || cmd == "start")) {
+        !config_name.empty() && (cmd == "serve" || cmd == "start" || cmd == "calibrate")) {
         // A config is its YAML: NAME.yaml of --configs (else BIGCHERRY_CONFIGS), else of the verified bundle.
         if (const fs::path found = bc::serving::config_yaml_for(config_name, opts.configs,
                                                                 prefix ? *prefix / "configs" : fs::path{});
@@ -438,7 +454,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             throw std::runtime_error("--native-config requires a named CONFIG and --model-root DIR");
         if (!fs::is_regular_file(native_config) || !fs::is_directory(opts.model_root))
             throw std::runtime_error("--native-config and --model-root must name an existing file and directory");
-    } else if (cmd == "serve" || cmd == "start") {
+    } else if (cmd == "serve" || cmd == "start" || cmd == "calibrate") {
         throw std::runtime_error("serving needs " + config_name + ".yaml in the bundle or --configs DIR (or --native-config YAML) for a fresh start");
     }
     if (quality && step_phase_trace)
@@ -476,6 +492,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     inputs.named_config = config_name;
     inputs.work_root = work_root;
     inputs.quality_score = quality.has_value();
+    inputs.auto_calibrate = cmd == "calibrate";
     inputs.step_phase_trace = step_phase_trace;
     const bool lab_serve = lab_experiment.has_value() && !quality;
     inputs.lab_experiment = std::move(lab_experiment);
@@ -553,6 +570,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.card_sys_root = opts.sys_root;
     session.quality = std::move(quality);
     session.lab_run = lab_serve;
+    if (cmd == "calibrate") session.calibration_ingest_store = opts.calibration_cache;
     session.publish_feature_states = true;
     session.strict_production_features = strict_production_features;
     session.step_phase_trace = step_phase_trace;
@@ -832,7 +850,7 @@ int main(int argc, char** argv) {
                 return power_recover_command(argc, argv);
             if (cmd == "helper-exec")
                 return bc::serving::session::helper_exec_command(argc, argv);
-            if (cmd == "serve" || cmd == "start" || cmd == "quality" || cmd == "stop" || cmd == "status")
+            if (cmd == "serve" || cmd == "start" || cmd == "calibrate" || cmd == "quality" || cmd == "stop" || cmd == "status")
                 return session_command(cmd, argc, argv);
         }
         if (argc > 1 && std::string(argv[1]) == "calibration-prune") {
