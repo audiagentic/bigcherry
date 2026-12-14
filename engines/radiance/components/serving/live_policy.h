@@ -29,9 +29,10 @@ const std::vector<std::string>& live_policy_required_measurements();
 bool live_policy_record_complete(const LivePolicyRecord& record);
 
 
-// The default calibration store, <work_root>/live-policy-calibration.toml (one location). Calibration is optional: a
-// file there that cannot be read is not used and never fails a start; `refusal` then names it and why. An explicit
-// --calibration stays strict. Both empty: there is no such file.
+// The default calibration store, <work_root>/live-policy-calibration.toml (one location). Calibration is optional and never
+// fails a start: a bad row or an unreadable file is reported by read_live_policy_rows and the start serves with what is
+// good, for this store and for an explicit --calibration alike. `refusal` is set only when the path is not a regular file.
+// Both empty: there is no such file.
 struct DefaultCalibrationStore {
     std::filesystem::path path;
     std::string refusal;
@@ -42,10 +43,21 @@ DefaultCalibrationStore work_root_calibration_store(const std::filesystem::path&
 // one (measured_under.histogram_period_s) widens the gap by the difference; a faster one keeps the measured gap.
 LivePolicyRecord at_heat_period(const LivePolicyRecord& record, int64_t period_s);
 
-// Reads [[live_policy_record]] from the existing --calibration TOML cache.
-// Every record is validated, including nonmatching records; missing key means no calibration.
+// Reads [[live_policy_record]] from the existing --calibration TOML cache, strictly: the first bad row or file problem throws.
+// For the writer's check of what it wrote. Every record is validated, including nonmatching records; missing key means no
+// calibration.
 std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::path& cache,
                                                        const std::string& plan_key);
+
+// What a serving start reads: it never throws. `found` is the row for the key when that row is good; `skipped` holds the reason
+// for each row that was refused (the other rows still count); `store_problem` is set when the file as a whole cannot be used
+// (unreadable or not TOML), and the file is left as it is.
+struct LivePolicyRead {
+    std::optional<LivePolicyRecord> found;
+    std::vector<std::string> skipped;
+    std::string store_problem;
+};
+LivePolicyRead read_live_policy_rows(const std::filesystem::path& cache, const std::string& plan_key);
 
 // Recompute all policy values when the expert stride, helper budgets or calibrated readings change.
 // Provenance is keyed by the full manifest JSON Pointer, one record per leaf.

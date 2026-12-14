@@ -50,11 +50,15 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(
     }
     const Json policy_inputs = policy_calibration_inputs(spec);
     const std::string key = policy_calibration_key(policy_inputs);
-    const auto record = read_live_policy_record(in.calibration_cache, key);
+    const LivePolicyRead read = read_live_policy_rows(in.calibration_cache, key);
+    const auto& record = read.found;
     if (!record) {
         // Silence here once left every start of a layout without a policy after a plan-key change orphaned its record.
-        if (skipped_reason)
-            *skipped_reason = "no calibration record for key=" + key + " in " + in.calibration_cache.string();
+        if (skipped_reason) {
+            *skipped_reason = !read.store_problem.empty() ? read.store_problem :
+                "no calibration record for key=" + key + " in " + in.calibration_cache.string();
+            for (const std::string& why : read.skipped) *skipped_reason += "; skipped row: " + why;
+        }
         return std::nullopt;
     }
     const auto skip = [&](const std::string& why) -> std::optional<DerivedLivePolicy> {
@@ -111,6 +115,7 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(
                        "; derived for this start's " + conditions(now) +
                        (record->measured_under == now ? " (same measurement conditions)"
                                                       : " (measurement conditions differ)");
+        for (const std::string& why : read.skipped) derived.note += "; skipped row: " + why;
         return derived;
     } catch (const std::exception& e) {
         return skip(e.what());
@@ -134,7 +139,7 @@ std::optional<Json> derive_manifest_live_calibration(const ManifestInputs& in, c
         return no("auto-calibration needs the live heat histogram on (handoff.histogram with a period)");
     try {
         const std::string key = policy_calibration_key(policy_calibration_inputs(spec));
-        const auto record = read_live_policy_record(in.calibration_cache, key);
+        const auto record = read_live_policy_rows(in.calibration_cache, key).found;
         if (record && live_policy_record_complete(*record)) return std::nullopt;   // derive_manifest_live_policy owns this case
         const CalibrationMatch match{"", in.resolved.values.at("layout").at("name").get<std::string>(),
                                      in.resolved.values.at("service").at("objective").get<std::string>()};

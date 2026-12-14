@@ -60,7 +60,7 @@ std::string Calibrated::describe(const std::string& key) const {
 }
 
 void Calibration::parse(const Json& root, const std::string& where, const std::string& source,
-                        std::vector<Entry>& into) {
+                        std::vector<Entry>& into, std::vector<std::string>* skipped) {
     if (!root.is_object()) throw std::runtime_error(where + ": not a mapping");
     for (auto it = root.begin(); it != root.end(); ++it)
         if (it.key() != "schema_version" && it.key() != "entry" && it.key() != "live_policy_record")
@@ -74,6 +74,7 @@ void Calibration::parse(const Json& root, const std::string& where, const std::s
     size_t index = 0;
     for (const Json& t : list) {
         const std::string at = where + ": entry[" + std::to_string(index++) + "]";
+        try {
         if (!t.is_object()) throw std::runtime_error(at + " must be a mapping");
         for (auto it = t.begin(); it != t.end(); ++it)
             if (it.key() != "key" && it.key() != "match" && it.key() != "value" && it.key() != "seeded" &&
@@ -105,13 +106,21 @@ void Calibration::parse(const Json& root, const std::string& where, const std::s
             if (other.key == e.key && other.match == e.match)
                 throw std::runtime_error(at + ": duplicate entry for " + e.key + " " + e.match.dump());
         into.push_back(std::move(e));
+        } catch (const std::exception& error) {
+            if (!skipped) throw;
+            skipped->push_back(error.what());
+        }
     }
 }
 
 Calibration Calibration::load(const Json& seed, const std::filesystem::path& cache) {
     Calibration c;
     parse(seed, "calibration.yaml (seed)", "seed", c.entries_);
-    if (!cache.empty()) {
+    if (cache.empty()) return c;
+    // The release's seeds are the contract; the store only refits them. A store that cannot be read, a file that is not TOML
+    // and an entry that is not valid are each reported (problems()) and skipped, so a start serves on the seeds and the entries
+    // that are good. The file is never rewritten here.
+    try {
         std::ifstream in(cache);
         if (!in) throw std::runtime_error("cannot read calibration cache " + cache.string());
         std::ostringstream text;
@@ -120,8 +129,10 @@ Calibration Calibration::load(const Json& seed, const std::filesystem::path& cac
         try { refits_root = toml_node_to_json(toml::parse(text.str(), cache.string())); }
         catch (const toml::parse_error& e) { throw std::runtime_error(cache.string() + ": TOML parse error: " + e.what()); }
         std::vector<Entry> refits;
-        parse(refits_root, cache.string(), "cache", refits);
+        parse(refits_root, cache.string(), "cache", refits, &c.problems_);
         for (auto& e : refits) c.entries_.push_back(std::move(e));
+    } catch (const std::exception& e) {
+        c.problems_.push_back(e.what());
     }
     return c;
 }

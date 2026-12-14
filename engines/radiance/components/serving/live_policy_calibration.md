@@ -5,7 +5,7 @@ resource `[[entry]]` parameters and `[[live_policy_record]]` with
 `schema_version = 1`. Each live record is identified by a lowercase 64-character
 SHA-256 plan-cache key plus required layout, objective, seeded date and evidence
 description. Unknown fields, duplicate keys and malformed or unsupported old
-records fail closed; a missing key means uncalibrated.
+records are refused row by row (see below: a start never fails on them); a missing key means uncalibrated.
 
 All measurements are integers. Only `lane_lost_ns` and `heat_watermarked` can be zero. An unobserved
 quantity must have an explicit `absent = { quantity = "reason" }` entry;
@@ -193,9 +193,13 @@ it, what it was measured under, what it is derived for, and whether those condit
 other conditions can be less accurate for this start; the line is how that is seen.
 
 `bc-serve serve`, `start`, `quality` and `explain` read `live-policy-calibration.toml` in `--work-root` when it exists.
-`--calibration FILE` overrides it. There is no other location. Calibration is optional: a default store that cannot be
-read never fails a start (one warning names the file and the reason, which is also the manifest's policy skip reason);
-an explicit `--calibration` is strict.
+`--calibration FILE` overrides it. There is no other location. Calibration is optional and never fails a start, whichever
+store is used: a `[[live_policy_record]]` row that is refused (an old form, an unknown key, a duplicate) is skipped with its
+reason and the other rows still count; a `[[entry]]` that is invalid is skipped with its reason and the release's seeds and the
+other entries apply; a file that cannot be read or is not TOML is reported and the start serves on the seeds without a live
+policy. The reasons are on stderr and are the manifest's policy skip reason. A store file is never rewritten by a start.
+Only a path that is not a regular file is not used. The writer's own check of a record it just wrote (`calibrate`, ingest)
+stays strict. Memory-safety refusals do not depend on the store.
 
 The one stored measurement that depends on the heat period is `heat_gap_max_ns` (the largest gap between accepted heat
 deltas). When the current period is longer than `measured_under.histogram_period_s`, the derivation adds the difference;
