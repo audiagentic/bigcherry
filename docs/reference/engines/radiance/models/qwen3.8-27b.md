@@ -4,3 +4,18 @@ The [shipped layout](../../../../../engines/radiance/configs/qwen27b-tp3-long-q8
 uses two RX 7900 XTX cards and one Radeon AI PRO R9700. See the [GPU layout guide](../LAYOUTS.md)
 for setup, and [release validation](../README.md#release-validation) for the
 results recorded against published bundles.
+
+## Retired presets
+
+These presets are no longer shipped and have no aliases:
+
+- `qwen27b-tp3-long-q4bc`
+- `qwen27b-tp3-long-q6`
+- `qwen27b-tp3-long-q6bc`
+- `qwen27b-tp3-long-q6bc-fp8`
+- `qwen27b-tp3-q6bc`
+
+To move to the shipped Q8 layout above, use its matching Q8 weights. Don't
+point the Q8 config at the old preset's weights. See the
+[runbook upgrade steps](../RUNBOOK.md#upgrade-configs-after-the-27b-and-rdna2-changes)
+for checking a copied config before serving.

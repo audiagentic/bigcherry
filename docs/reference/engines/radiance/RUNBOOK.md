@@ -35,6 +35,21 @@ to `libgeneric_gfx11.so` without an alias. The shipped configs already use the
 updated libraries. Check your revised file offline with `bc-serve explain`
 using `--native-config` before starting the server.
 
+### Upgrade configs after the 27B and RDNA2 changes
+
+The changes below are present in the verified `bc-radiance-2090.7.6` bundle.
+If you copied an older YAML, start with a shipped config in the new bundle
+that matches your cards and model weights, then reapply your local overrides.
+Check your revised file offline with `bc-serve explain` and `--native-config`
+before starting the server.
+
+- The five retired [27B presets](models/qwen3.8-27b.md#retired-presets) have
+  no aliases. The Q8 config requires matching Q8 weights; changing the preset
+  name alone does not migrate the old weights.
+- The gfx1030 (RDNA2) helper no longer ships with `libr2.so` or
+  `libr2_generic.so`. Use the new shipped helper layout, which selects
+  `libr2d-bc.so` and `libr2d.so`, rather than carrying forward the old library list.
+
 ## Start, inspect and stop
 
 Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `configs/`, `bin/radiance` and runtime home unless overridden; it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed site/model settings):
