@@ -35,19 +35,38 @@ int main() {
     std::sort(layouts.begin(), layouts.end());
     check(!layouts.empty(), "the release ships layouts");
 
+    const fs::path heat = host / "writer.hot-first";
+    {   // 4 layers x 16 experts of the fixture model, 128 histogram columns as the fixture heat file has
+        std::vector<uint32_t> counts(128 * 16, 0);
+        for (uint32_t l = 0; l < 4; ++l)
+            for (uint32_t e = 0; e < 16; ++e) counts[l * 16 + e] = (e * 7 + l * 3) % 16 + 1;
+        std::ofstream(heat, std::ios::binary)
+            .write(reinterpret_cast<const char*>(counts.data()), static_cast<std::streamsize>(counts.size() * sizeof counts[0]));
+    }
     size_t compared = 0, refused = 0, helpers_seen = 0;
     for (const std::string& layout : layouts) {
         check(sv::fixture::has_preset(layout), layout + ": a generated preset exists for every shipped YAML");
-        sv::Options options;
-        options.sys_root = host;
-        options.model_root = host;
-        options.configs = {fs::path(BC_CONFIGS_DIR)};
-        options.sets = {"engine.model=" + Json((host / "model.rad").string()).dump(),
-                        "engine.radiance_home=" + Json(home.string()).dump()};
+        const auto resolve_with = [&](bool helpers_outside_session) {
+            sv::Options options;
+            options.sys_root = host;
+            options.model_root = host;
+            options.sets = {"engine.model=" + Json((host / "model.rad").string()).dump(),
+                            "engine.radiance_home=" + Json(home.string()).dump()};
+            if (helpers_outside_session)   // a layout with helpers names its heat and histogram files, as a real start does
+                options.sets.insert(options.sets.end(), {"handoff.heat=" + Json(heat.string()).dump(),
+                                                         "handoff.histogram=" + Json((host / "vram-histogram").string()).dump()});
+            sv::fixture::use(options, layout, fs::path(BC_CONFIGS_DIR));   // the generated preset of this shipped YAML
+            return sv::resolve(options, facts);
+        };
         sv::ManifestInputs inputs;
         std::string why_resolve;
         try {
-            inputs.resolved = bc::test::resolve_fixture(options, facts);
+            try {
+                inputs.resolved = resolve_with(false);
+            } catch (const std::exception& e) {
+                if (std::string(e.what()).find("handoff.histogram") == std::string::npos) throw;
+                inputs.resolved = resolve_with(true);
+            }
         } catch (const std::exception& e) {
             why_resolve = e.what();
         }
@@ -93,7 +112,7 @@ int main() {
     }
     std::printf("owner-plan layouts: %zu shipped, %zu compared identical, %zu not buildable on the test host (%zu helpers compared)\n",
                 layouts.size(), compared, refused, helpers_seen);
-    check(compared > 0, "at least one shipped layout was compared");
+    check(compared == layouts.size() && refused == 0, "every shipped layout was built and compared (a layout this host cannot build would hide a gap)");
     fs::remove_all(host);
     return 0;
 }
