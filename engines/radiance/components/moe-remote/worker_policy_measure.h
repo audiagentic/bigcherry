@@ -364,6 +364,9 @@ struct Measured {
     size_t hot_set_k = 0, drift_intervals = 0, drift_capacity = 0;
     uint64_t marginal_observations = 0;
     double observation_rate_per_s = 0;
+    // The window the drift-derived quantities belong to: reset_drift() starts a new generation, ring thinning does not;
+    // rate_basis_observations is the source count at the first delta of the interval the rate was measured over.
+    uint64_t drift_generation = 0, rate_basis_observations = 0;
 };
 
 }  // namespace r3::policy

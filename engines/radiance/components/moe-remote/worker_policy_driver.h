@@ -219,6 +219,7 @@ private:
             if (!first_delta_poll_ns_) {
                 first_delta_poll_ns_=poll_now;
                 first_delta_observations_=delta.observation_count;
+                measured_.rate_basis_observations=delta.observation_count;
             } else if (poll_now>first_delta_poll_ns_ && delta.observation_count>first_delta_observations_) {
                 const unsigned __int128 numerator=
                     static_cast<unsigned __int128>(delta.observation_count-first_delta_observations_)*1000000000ull;
@@ -360,6 +361,7 @@ public:
         measured_.hot_set_k=hot_set_k();
         measured_.drift_intervals=0;measured_.drift_capacity=drift_.capacity();
         measured_.marginal_observations=0;measured_.observation_rate_per_s=0;
+        ++measured_.drift_generation;measured_.rate_basis_observations=0;
         last_delta_poll_ns_=0;first_delta_poll_ns_=0;first_delta_observations_=0;
     }
     Measured measured() const {std::lock_guard<std::mutex> guard(measure_lock_);return measured_;}

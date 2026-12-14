@@ -393,48 +393,60 @@ int main() {
     assert(partial.at("absent").contains("drift_half_life_observations"));
     assert(partial.at("absent").contains("effect_window_noise_ladder"));
 
-    // The latch: each drift-derived quantity holds at a different evaluation and none of them all at once. The instantaneous
-    // rule never settles; the latch settles, keeps each quantity's last satisfied value, and says where each was measured.
+    // The latch holds COHERENT GROUPS. A group is the set of quantities one derivation combines, held from a single evaluation in
+    // which the whole group held, restored whole, invalidated by a source reset (new drift generation) and kept across thinning.
     {
-        const auto lapse_window=[](Measured x) {x.drift_intervals=x.drift_capacity-1;return x;};
-        const auto lapse_half_life=[](Measured x) {x.drift_half_life_observations=0;return x;};
-        const auto lapse_error=[](Measured x) {x.marginal_error=0;return x;};
-        Measured a=lapse_half_life(lapse_error(settled_once));   // only the window holds
-        Measured b=lapse_window(lapse_error(settled_once));      // only the half-life holds
-        b.drift_half_life_observations=settled_once.drift_half_life_observations+7; // a later, different window
-        b.accepted_heat_deltas=settled_once.accepted_heat_deltas+5;
-        Measured c=lapse_window(lapse_half_life(settled_once));  // only the marginal error holds
-        c.accepted_heat_deltas=settled_once.accepted_heat_deltas+9;
-        for(const auto& live:{a,b,c}) assert(!calibration_settled(live));
+        Measured base=settled_once;
+        base.drift_generation=1;base.rate_basis_observations=5;
+        const auto lapse_half_life=[](Measured x) {x.drift_half_life_observations=0;x.drift_horizon_observations=0;return x;};
+        const auto lapse_window=[](Measured x) {x.drift_intervals=x.drift_capacity/2;return x;};  // ring thinning
+        const auto lapse_error=[](Measured x) {x.marginal_error=0;x.marginal_observations=0;return x;};
+        const auto lapse_rate=[](Measured x) {x.observation_rate_per_s=0;return x;};
+        // evaluation A: error and rate group hold, the half-life group has lapsed; B: the half-life group holds, error lapsed.
+        Measured a=lapse_window(lapse_half_life(base));
+        Measured b=lapse_rate(lapse_error(base));
+        b.accepted_heat_deltas=base.accepted_heat_deltas+5;
+        b.drift_half_life_observations=base.drift_half_life_observations+7; // a later, different window
+        Measured c=lapse_window(lapse_half_life(lapse_error(lapse_rate(base)))); // everything lapsed
+        c.accepted_heat_deltas=base.accepted_heat_deltas+9;
+        for(const auto& live:{a,b,c}) assert(!calibration_settled(live)); // the instantaneous rule never settles
         CalibrationLatch latch;
         for(const auto& live:{a,b,c}) latch.observe(live);
-        // the instant is still unsettled; the latched view settles
-        assert(!calibration_settled(c));
         const Measured held=latch.apply(c);
         assert(calibration_settled(held));
-        assert(held.drift_intervals==held.drift_capacity);
-        // the half-life is the LAST satisfied value, not the first
-        assert(held.drift_half_life_observations==settled_once.drift_half_life_observations+7);
-        assert(held.marginal_error==settled_once.marginal_error);
+        assert(held.marginal_error==base.marginal_error && held.marginal_observations==base.marginal_observations);
+        assert(held.drift_half_life_observations==b.drift_half_life_observations); // the LAST evaluation the group held in
+        assert(held.drift_intervals==held.drift_capacity); // the window state travels with its half-life
         const std::string where=latch.provenance(c);
-        assert(where.find("drift_half_life_observations measured at accepted heat delta "+
-                          std::to_string(b.accepted_heat_deltas))!=std::string::npos);
-        assert(where.find("drift window")!=std::string::npos);
-        assert(where.find("marginal_error_ppm")==std::string::npos); // that one holds live: not latched
-        // a held quantity never overrides a live one
-        assert(latch.apply(settled_once).drift_half_life_observations==settled_once.drift_half_life_observations);
-        assert(latch.provenance(settled_once).empty());
-        // the record carries the provenance in its evidence, with the latched values in the measurements
+        assert(where.find("drift half-life group measured at accepted heat delta "+std::to_string(b.accepted_heat_deltas))!=
+               std::string::npos);
+        assert(where.find("source observations ")!=std::string::npos && where.find("..")!=std::string::npos);
+        assert(latch.apply(base).drift_half_life_observations==base.drift_half_life_observations); // live is never overridden
+        assert(latch.provenance(base).empty());
         const auto row=calibration_record(held,{std::string(64,'h'),"flashnext-4gpu","balanced"},"2026-12-14",
                                           false,"",false,where);
         assert(row.at("evidence").get<std::string>().rfind("latched: ",0)==0);
-        assert(row.at("measurements").contains("drift_half_life_observations"));
-        // a quantity that never held is not invented: the whole still does not settle
-        CalibrationLatch never_half_life;
-        for(const auto& live:{lapse_half_life(a),lapse_half_life(c)}) never_half_life.observe(live);
-        assert(!calibration_settled(never_half_life.apply(lapse_half_life(c))));
-        assert(never_half_life.provenance(lapse_half_life(c)).find("drift_half_life_observations")==std::string::npos);
-        // a latch with nothing observed changes nothing
+        // A source reset starts a new generation: nothing held before it is restored, even though it was measured.
+        Measured reset=c;reset.drift_generation=2;
+        assert(!calibration_settled(latch.apply(reset)));
+        assert(latch.provenance(reset).empty());
+        // Ring thinning is not a reset: the same generation keeps the groups (that is the c case above).
+        // After the reset the latch starts over and holds what the new window measures.
+        Measured fresh=base;fresh.drift_generation=2;
+        latch.observe(fresh);
+        assert(calibration_settled(latch.apply(lapse_window(lapse_half_life(lapse_error(lapse_rate(fresh)))))));
+        // A mixed-window combination cannot settle: the window held in one evaluation and the half-life in another, never together.
+        Measured window_only=base;window_only.drift_half_life_observations=0;window_only.drift_horizon_observations=0;
+        Measured half_life_only=lapse_window(base);
+        CalibrationLatch mixed;
+        mixed.observe(window_only);mixed.observe(half_life_only);
+        assert(!calibration_settled(mixed.apply(lapse_window(lapse_half_life(base)))));
+        // The error without its observation count is not a group member either.
+        Measured error_without_count=base;error_without_count.marginal_observations=0;
+        CalibrationLatch split;
+        split.observe(error_without_count);
+        assert(!calibration_settled(split.apply(lapse_error(base))));
+        // A latch with nothing observed changes nothing.
         assert(!calibration_settled(CalibrationLatch{}.apply(c)));
     }
 }
