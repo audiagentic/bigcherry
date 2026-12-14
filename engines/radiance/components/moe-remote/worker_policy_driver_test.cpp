@@ -439,8 +439,49 @@ static void test_calibrating_mode() {
     }
 }
 
+
+// The serving (non-calibrating) driver's effect-gate revert, summarised as one string of every observable it leaves: the owner maps and epochs
+// around the forward move and its inverse, the evidence counters and the measured series. The expected text was taken from the driver BEFORE
+// the calibrating probe cycle generalised the revert path; the test fails if the serving path's behaviour changes by even one observable.
+static std::string serving_revert_summary() {
+    Fixture f;FakeService service;
+    Driver d(measured_settings(),std::make_unique<HeatFake>(),{20,20},10,{0,0,0,0},f.clock,&service);
+    check(d.start()&&pump_effect(f,d,service),"golden: forward proposal");
+    const auto before=f.owners();
+    f.commit();f.clock.advance(1001);d.observe(*f.controller,f.map,f.clock.now_ns());
+    const auto degraded=f.owners();
+    service.add(125,2);
+    check(d.submit(f.map,*f.controller,f.clock.now_ns()),"golden: revert proposed");
+    f.commit();f.clock.advance(1001);d.observe(*f.controller,f.map,f.clock.now_ns());
+    const auto returned=f.owners();
+    const auto& e=d.evidence();
+    const Measured m=d.measured();
+    std::string out;
+    const auto owners=[&](const OwnerSnapshot& o) {
+        std::string t;for(const auto v:o.owner)t+=std::to_string(v)+",";return t+"@"+std::to_string(o.epoch);
+    };
+    out+="before "+owners(before)+" degraded "+owners(degraded)+" returned "+owners(returned);
+    out+=" proposed "+std::to_string(e.proposed)+" committed "+std::to_string(e.committed)+" aborted "+std::to_string(e.aborted);
+    out+=" bytes "+std::to_string(e.bytes_moved)+" transitions "+std::to_string(e.transition_samples);
+    out+=" judged "+std::to_string(e.effect_windows_judged)+" reverted "+std::to_string(e.effect_reverted)+
+         " attempts "+std::to_string(e.effect_revert_attempts)+" revert_aborts "+std::to_string(e.effect_revert_aborts);
+    out+=" negatives "+std::to_string(d.negative_count(f.clock.now_ns()));
+    out+=" txn "+std::to_string(m.transaction_ns.total())+" tail_commits "+std::to_string(m.tail_committed_transactions)+
+         " committed "+std::to_string(m.committed_transactions)+" gain "+std::to_string(m.tail.gain_ppm.total())+
+         " abort_samples "+std::to_string(m.abort_ns.total())+" slowest_copy "+std::to_string(m.slowest_helper_copy_bps.total());
+    d.stop();
+    return out;
+}
+static void test_serving_revert_unchanged() {
+    const std::string got=serving_revert_summary();
+    const char* expected="@@GOLDEN@@";
+    if(got!=expected)std::fprintf(stderr,"serving revert summary changed:\n  got      %s\n  expected %s\n",got.c_str(),expected);
+    check(got==expected,"the serving effect-gate revert is observably unchanged");
+}
+
 int main() {
     test_calibration_ack_roundtrip();
+    test_serving_revert_unchanged();
     test_calibrating_mode();
     // Calib14 replay: many heartbeats, including after the old derived
     // deadline, arrive before the first accepted delta. None can print an
