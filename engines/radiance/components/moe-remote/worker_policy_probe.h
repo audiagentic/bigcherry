@@ -24,7 +24,7 @@ inline bool named(const std::vector<MissingPlannerCondition>& missing, const cha
 // transaction), and so neither is the marginal error, which is measured over one drift half-life.
 inline bool probe_ready(const std::vector<MissingPlannerCondition>& missing) {
     for (const char* name : {"heat_watermarked", "drift_window", "heat_gap_max_ns", "hot_set_k",
-                             "observation_rate_per_s", "observations_per_heat_delta"})
+                             "observation_rate_per_s"})
         if (probe_detail::named(missing, name)) return false;
     return true;
 }

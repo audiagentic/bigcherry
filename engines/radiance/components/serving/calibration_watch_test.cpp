@@ -35,7 +35,7 @@ static Json measurements() {
     return {{"txn_p50_ns",1770000000ull}, {"txn_p95_ns",2720000000ull}, {"copy_bytes_per_s",160000000ull},
             {"heat_gap_max_ns",5040000000ull}, {"heat_watermarked",0}, {"hot_set_k",5931},
             {"marginal_error_ppm",23000}, {"marginal_observations",3}, {"drift_half_life_observations",59000000},
-            {"observation_rate_per_s",10000000}, {"observations_per_heat_delta",10000000}, {"tail_share_gain_ppm",45000},
+            {"observation_rate_per_s",10000000}, {"tail_share_gain_ppm",45000},
             {"tail_lane_service_ns_per_s",750000000}, {"tail_lane_row_ns",22222222}, {"lane_lost_ns",100000000},
             {"effect_rows_per_s",64}, {"effect_noise_max_ns",2500000}, {"effect_row_noise_ns",1550000},
             {"effect_window_noise_ladder", Json::array({Json::array({uint64_t(8),uint64_t(80000)}),

@@ -52,7 +52,6 @@ int main() {
     m.marginal_error = 0.025;
     m.marginal_observations = 40;
     m.observation_rate_per_s = 10.0;
-    m.observations_per_heat_delta = 10.0;
 
     // RHP19: serialized helper progress carries the exact retained ring,
     // accepted delta gap and observation-space horizon for the launcher.
@@ -120,7 +119,6 @@ int main() {
     m.marginal_error = 0.025;
     m.marginal_observations = 40;
     m.observation_rate_per_s = 10.0;
-    m.observations_per_heat_delta = 10.0;
 
     const auto row = calibration_record(m, {std::string(64, 'a'), "flashnext-4gpu", "balanced"}, "2026-11-05");
     assert(row.at("measurements").at("txn_p50_ns") == 10);
@@ -210,7 +208,7 @@ int main() {
     assert(absent_copy.at("absent").at("copy_bytes_per_s").is_string());
     assert(!absent_copy.at("measurements").contains("copy_bytes_per_s"));
     assert(row.at("absent").at("abort_quiescent_ns") == "none observed");
-    assert(row.at("absent").size() + row.at("measurements").size() == 20);
+    assert(row.at("absent").size() + row.at("measurements").size() == 19);
 
     // The relative peer can remain unpublished indefinitely. Wait for the
     // measured heat-gap horizon, not an arbitrary wall-clock timeout. All
@@ -279,7 +277,7 @@ int main() {
     assert(values.at("heat_watermarked")==1);
     assert(values.at("marginal_error_ppm")==25000);
     assert(values.at("abort_quiescent_ns")==100);
-    assert(values.size()==16 && fallback.at("absent").size()==4);
+    assert(values.size()==15 && fallback.at("absent").size()==4);
     assert(!fallback.at("absent").contains("heat_gap_max_ns"));
     assert(!fallback.at("absent").contains("copy_bytes_per_s"));
     // Even if old effect data was once collected, an active outage cannot
@@ -447,17 +445,6 @@ int main() {
         assert(l.provenance(lapsed).find("source observations 0..900")!=std::string::npos);
         assert(l.apply(lapsed).marginal_observations==40);
     }
-    {   // observations per accepted delta is a required quantity: absent until two accepted deltas establish it.
-        Measured x=settled_once;x.observations_per_heat_delta=0;
-        assert(!calibration_settled(x));
-        bool named=false;
-        for(const auto& c:calibration_missing_planner(x))named|=c.name=="observations_per_heat_delta";
-        assert(named);
-        const auto rec=calibration_record(x,CalibrationIdentity{std::string(64,'b'),"flashnext-4gpu","balanced"},"2026-12-15");
-        assert(rec.at("absent").contains("observations_per_heat_delta") && !rec.at("measurements").contains("observations_per_heat_delta"));
-        assert(calibration_record(settled_once,CalibrationIdentity{std::string(64,'b'),"flashnext-4gpu","balanced"},"2026-12-15")
-                   .at("measurements").at("observations_per_heat_delta")==10);
-    }
     // Cost series are qualified by rank resolution: a positive but too-short series does not settle, and the settle happens at exactly
     // the derived sample count. The workload series (gain, lane service and per-row time) need only presence.
     {
@@ -495,7 +482,7 @@ int main() {
         const auto lapse_half_life=[](Measured x) {x.drift_half_life_observations=0;x.drift_horizon_observations=0;return x;};
         const auto lapse_window=[](Measured x) {x.drift_intervals=x.drift_capacity/2;return x;};  // ring thinning
         const auto lapse_error=[](Measured x) {x.marginal_error=0;x.marginal_observations=0;return x;};
-        const auto lapse_rate=[](Measured x) {x.observation_rate_per_s=0;x.observations_per_heat_delta=0;return x;};
+        const auto lapse_rate=[](Measured x) {x.observation_rate_per_s=0;return x;};
         // evaluation A: error and rate group hold, the half-life group has lapsed; B: the half-life group holds, error lapsed.
         Measured a=lapse_window(lapse_half_life(base));
         Measured b=lapse_rate(lapse_error(base));
@@ -509,7 +496,6 @@ int main() {
         const Measured held=latch.apply(c);
         assert(calibration_settled(held));
         assert(held.marginal_error==base.marginal_error && held.marginal_observations==base.marginal_observations);
-        assert(held.observations_per_heat_delta==base.observations_per_heat_delta && held.observation_rate_per_s==base.observation_rate_per_s); // the rate group travels whole
         assert(held.drift_half_life_observations==b.drift_half_life_observations); // the LAST evaluation the group held in
         assert(held.drift_intervals==held.drift_capacity); // the window state travels with its half-life
         const std::string where=latch.provenance(c);
