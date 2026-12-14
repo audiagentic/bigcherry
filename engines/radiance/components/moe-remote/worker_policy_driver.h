@@ -494,13 +494,9 @@ public:
             const bool effect_stalled=calibration_progress_.effect_expired(
                 now_ns,m,settings_.cadence_ns,settings_.controls.max_heat_age_ns);
             const bool effect_absent=effect_missing || effect_stalled;
-            const std::string effect_reason=structural_unjudgeable ?
-                (tail.unjudgeable_tail_lane[1] ?
-                    "tail large lane has no peer reference on this layout" :
-                    "tail small lane has no peer reference on this layout") :
-                (effect_stalled ?
-                    "relative tail/peer service did not converge within derived heat horizon" :
-                    "relative tail/peer service unavailable for a measured heat-gap horizon");
+            const EffectAbsence absence=effect_absent ? classify_effect_absence(structural_unjudgeable,tail.unjudgeable_tail_lane[1],
+                                                                               effect_timed_out,effect_stalled) : EffectAbsence{};
+            const std::string& effect_reason=absence.reason;
             const bool planner_timed_out=calibration_progress_.expired(
                 now_ns,m,settings_.cadence_ns,settings_.controls.max_heat_age_ns);
             if (calibration_settled(m,effect_absent,
@@ -523,8 +519,7 @@ public:
                             "policy calibration: effect unjudgeable (%s); effect quantities absent\n",
                             effect_reason.c_str());
                     const auto reasons=calibration_unqualified_reasons(
-                        planner_timed_out,calibration_waiting_message(missing),effect_absent,
-                        structural_unjudgeable && !effect_timed_out,effect_reason);
+                        planner_timed_out,calibration_waiting_message(missing),absence);
                     if(reasons.empty())
                         std::fprintf(stderr,"RHP16_CALIBRATION_JSON %s\n",row.dump().c_str());
                     else // reported with its reasons, never filed, and no derived policy is adopted from it
