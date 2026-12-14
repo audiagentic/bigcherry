@@ -5,6 +5,18 @@ uses two RX 7900 XTX cards and one Radeon AI PRO R9700. See the [GPU layout guid
 for setup, and [release validation](../README.md#release-validation) for the
 results recorded against published bundles.
 
+## Deployment configuration
+
+| Setting | Shipped configuration |
+| --- | --- |
+| Model precision | IQ8R |
+| Maximum context per session | 262,144 tokens |
+| Configured concurrent sessions | 8 |
+| Deployment topology | 3 engine GPUs (TP3): R9700 + 2 × RX 7900 XTX; no remote helpers |
+| Attention cache precision | BF16 keys / INT8 values |
+
+Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and context lengths, active stream count and deployment topology.
+
 ## Performance
 
 No exact-current-release prefill or decode throughput measurements have been
