@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.73.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.0...bc-platform-2.73.1) (2026-12-14)
+
+
+### Reverts
+
+* **calibration:** hold observations_per_heat_delta until a validation window gives a qualified record ([#2867](https://github.com/audiagentic/bigcherry/issues/2867)) ([c2b0116](https://github.com/audiagentic/bigcherry/commit/c2b01167732b7798c6cab732af1e41914610886a))
+
 ## [2.73.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.72.1...bc-platform-2.73.0) (2026-12-14)
 
 
