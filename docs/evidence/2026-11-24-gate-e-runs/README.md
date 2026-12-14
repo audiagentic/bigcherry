@@ -140,6 +140,8 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.8.0 | 4df8df27 | 95 s | 20 s | PASS. rad0011 rank receipt records the expert plane and routed-expert unit bytes (#2788, facts only). Decode tok/s 136.5 and 212.8, prefill tok/s at about 1k tokens 2768 and 2430. Production moved to this release. |
 | 2090.8.1 | ac0135c0 | 189 s | 24 s | PASS, both layouts started from an empty plan directory (a measuring start; the dense 27B rank receipt with unit 0 decodes, #2797). Decode tok/s 136.3 and 213.2, prefill tok/s at about 1k tokens 2746 and 2441. Production moved to this release. |
 | 2090.9.0 | d97cad69 | 482 s | 23 s | PASS, both layouts started from an empty plan directory (the release carries the engine-first expert residency, RUM36 slice 2). Decode tok/s 136.4 and 208.7, prefill tok/s at about 1k tokens 2755 and 2430. Production moved to this release. |
+| 2090.10.0 | 78f0625b | 450 s | 22 s | PASS (decode tok/s: flashnext-4gpu 106.7 on a single canary, a stall: 136.6 on the next release; qwen27b-tp3-q8 210.7; prefill tok/s at about 1k tokens: 2632, 2571). The shipped Qwen4 config did not start on this release (hc weights in two stored forms, fixed in 2090.11.1). |
+| 2090.11.1 | f4d2cb25 | 516 s | 23 s | PASS, both layouts from an empty plan directory (decode tok/s: flashnext-4gpu 136.6, qwen27b-tp3-q8 207.8; prefill tok/s at about 1k tokens: 2737, 2422). Carries the Qwen4 hc fix, engine-first re-reservation and the IQR helper format. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
