@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.19.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.18.0...bc-radiance-2090.19.0) (2026-12-14)
+
+
+### New and changed
+
+* **calibration:** classify effect absence once, structural or timeout ([#2849](https://github.com/audiagentic/bigcherry/issues/2849)) ([a83d32d](https://github.com/audiagentic/bigcherry/commit/a83d32d3aeccd934c7aa31bda1c83d34c1e7fc4c))
+
 ## [2090.18.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.17.0...bc-radiance-2090.18.0) (2026-12-14)
 
 
