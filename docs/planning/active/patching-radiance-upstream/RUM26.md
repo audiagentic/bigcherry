@@ -32,6 +32,9 @@ Today only part of that holds. IQ8R and IQ2 run the engine's MoE block, but the 
 - [ ] DeepSeek handoff type/layout comes from the graph; unknown combinations refuse by native eligibility before enqueue.
 - [ ] Reduce handoff to transport, ownership, placement and lifecycle hooks; delete duplicate execution and legacy reads, preserve exact-once.
 
+
+- [ ] rad0102 exit (owner assigned 2026-12-15, lead decision): this plan owns the exit of the rad0102 patch. Once the declared device weight-table binding above is native, replace the patch's one-time claim with the native claim and delete the patch (archive it unchanged under patches/archive with ARCHIVE.md); the design is in completed RUM47, and the register's earlier RUM20/9 owner was wrong. Evidence: the helper binds the same device tables on the shipped layouts with exact-once claim and no regression at the Gate E layouts.
+
 ## Detailed Solution & Technical Design
 
 RUM16/RUM32 D2-2 is the concrete shared provider-selection delivery for this item: remove last-library dlopen/private pins, synthetic generic filenames, IQ8R exact-name lookup and IQ2 callback from arbitrary last library; use one public Registry/typed-option path for all arches. D2-2 is owned here for helper code; RUM32 owns component builds, row disposition, leased cutover and old library deletion. W4 same-row GU/down and native IQ8R/IQ2 executor contracts must survive; no second loader or compatibility path. See RUM32 for exact source locations and tests.
@@ -116,3 +119,4 @@ What the helper still implements itself, with file and line and the native repla
 - 2026-12-05T23:43:11.685347+00:00 (updated-by): Updated: section:description, section:detailed_solution
 - 2026-12-05T23:51:14.738398+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T13:23:35.528665+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-14T14:11:23.070376+00:00 (updated-by): Updated: section:steps
