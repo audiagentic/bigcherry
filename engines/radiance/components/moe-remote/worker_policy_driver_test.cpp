@@ -138,6 +138,12 @@ struct DriverTestAccess {
     static uint64_t post_deadline(Driver& d) {return d.effect_post_deadline_ns_;}
     static bool post_pending(Driver& d) {return d.effect_.waiting();}
     static uint32_t ramp_moves(Driver& d) {return d.ramp_.moves();}
+    static bool q(Driver& d){return d.queued_;}
+    static bool ev(Driver& d){return d.evaluating_;}
+    static bool inf(Driver& d){return d.inflight_;}
+    static void stop_cycle(Driver& d){d.stop_cycle();}
+    static int cycle_phase(Driver& d) {return int(d.cycle_);}
+    static bool cycle_off(Driver& d) {return d.cycle_off_;}
     static void mark_printed(Driver& d) {d.calibration_printed_=true;}
     static void request_adoption(Driver& d,const nlohmann::json& row) {d.request_adoption(row);}
     static Settings current(Driver& d) {return d.settings_;}
@@ -413,6 +419,7 @@ static void test_calibrating_mode() {
         const Measured m=d.measured();
         check(m.transaction_ns.total()==1 && m.tail.gain_ppm.total()==1 && m.tail_committed_transactions==1,
               "the probe supplied the transaction measurements");
+        DriverTestAccess::stop_cycle(d); // this case is about adoption, not the cycle (the cycle has its own test)
         for(int i=0;i<200 && d.adoption_pending();++i) {
             f.clock.advance(1001);
             check(d.submit(f.map,*f.controller,f.clock.now_ns()),"submit");
@@ -439,9 +446,169 @@ static void test_calibrating_mode() {
     }
 }
 
+
+// The serving (non-calibrating) driver's effect-gate revert, summarised as one string of every observable it leaves: the owner maps and epochs
+// around the forward move and its inverse, the evidence counters and the measured series. The expected text was taken from the driver BEFORE
+// the calibrating probe cycle generalised the revert path; the test fails if the serving path's behaviour changes by even one observable.
+static std::string serving_revert_summary() {
+    Fixture f;FakeService service;
+    Driver d(measured_settings(),std::make_unique<HeatFake>(),{20,20},10,{0,0,0,0},f.clock,&service);
+    check(d.start(),"golden: start");
+    const auto before=f.owners();
+    check(pump_effect(f,d,service),"golden: forward proposal");
+    f.commit();f.clock.advance(1001);d.observe(*f.controller,f.map,f.clock.now_ns());
+    const auto degraded=f.owners();
+    service.add(125,2);
+    check(d.submit(f.map,*f.controller,f.clock.now_ns()),"golden: revert proposed");
+    f.commit();f.clock.advance(1001);d.observe(*f.controller,f.map,f.clock.now_ns());
+    const auto returned=f.owners();
+    const auto& e=d.evidence();
+    const Measured m=d.measured();
+    std::string out;
+    const auto owners=[&](const OwnerSnapshot& o) {
+        std::string t;for(const auto v:o.owner)t+=std::to_string(v)+",";return t+"@"+std::to_string(o.epoch);
+    };
+    out+="before "+owners(before)+" degraded "+owners(degraded)+" returned "+owners(returned);
+    out+=" proposed "+std::to_string(e.proposed)+" committed "+std::to_string(e.committed)+" aborted "+std::to_string(e.aborted);
+    out+=" bytes "+std::to_string(e.bytes_moved)+" transitions "+std::to_string(e.transition_samples);
+    out+=" judged "+std::to_string(e.effect_windows_judged)+" reverted "+std::to_string(e.effect_reverted)+
+         " attempts "+std::to_string(e.effect_revert_attempts)+" revert_aborts "+std::to_string(e.effect_revert_aborts);
+    out+=" negatives "+std::to_string(d.negative_count(f.clock.now_ns()));
+    out+=" txn "+std::to_string(m.transaction_ns.total())+" tail_commits "+std::to_string(m.tail_committed_transactions)+
+         " committed "+std::to_string(m.committed_transactions)+" gain "+std::to_string(m.tail.gain_ppm.total())+
+         " abort_samples "+std::to_string(m.abort_ns.total())+" slowest_copy "+std::to_string(m.slowest_helper_copy_bps.total());
+    d.stop();
+    return out;
+}
+static void test_serving_revert_unchanged() {
+    const std::string got=serving_revert_summary();
+    const char* expected="before 0,0,1,1,@1 degraded 1,0,0,1,@2 returned 0,0,1,1,@3 proposed 2 committed 2 aborted 0 bytes 40 transitions 2 judged 1 reverted 1 attempts 1 revert_aborts 0 negatives 2 txn 2 tail_commits 1 committed 2 gain 1 abort_samples 0 slowest_copy 1";
+    if(got!=expected)std::fprintf(stderr,"serving revert summary changed:\n  got      %s\n  expected %s\n",got.c_str(),expected);
+    check(got==expected,"the serving effect-gate revert is observably unchanged");
+}
+
+// The calibrate-only probe cycle: after a probe commit, one move group is restored and re-applied while a COST series is short of the rank
+// resolution of its quantile. Each cycle transaction is a verified Controller transaction that feeds the cost series (transaction time, copy
+// rate, lane loss) and nothing else.
+static Driver make_probe_driver(Fixture& f,FakeService& service) {
+    return Driver(calibrating_settings(),std::make_unique<HeatFake>(),{20,20},10,{0,0,0,0},f.clock,&service,
+                  CalibrationIdentity{std::string(64,'b'),"flashnext-4gpu","balanced"});
+}
+static void close_txn(Fixture& f,Driver& d,bool commit) {
+    f.clock.advance(1001); // the transaction takes time on the fake clock
+    if(commit)f.commit();else f.abort();
+    f.clock.advance(1001);
+    d.observe(*f.controller,f.map,f.clock.now_ns());
+}
+// Run the organic probe until it commits; returns the owners before and after it.
+static std::pair<OwnerSnapshot,OwnerSnapshot> first_probe(Fixture& f,Driver& d) {
+    check(d.start(),"probe driver starts");
+    const auto before=f.owners();
+    check(pump(f,d,true,3000),"a probe is proposed");
+    close_txn(f,d,true);
+    return {before,f.owners()};
+}
+static bool propose_cycle_step(Fixture& f,Driver& d) {
+    check(d.submit(f.map,*f.controller,f.clock.now_ns()),"cycle submit");
+    return f.controller->control().state==uint32_t(PlacementState::PROPOSED);
+}
+static void test_probe_cycle() {
+    const size_t high_n=Series::resolution(CalibrationQuantile::high,64);
+    {   // The full sequence: restore, re-apply, repeated until every cost series resolves; the engine ends on the probe's placement.
+        Fixture f;FakeService service;Driver d=make_probe_driver(f,service);
+        const auto [before,forward]=first_probe(f,d);
+        check(forward.owner!=before.owner,"the probe moved a group");
+        const Measured first=d.measured();
+        check(calibration_cost_unresolved(first) && DriverTestAccess::cycle_phase(d)==1,"a cycle is pending after the probe commit");
+        // restore: the previous ACTIVE generation, exactly
+        check(propose_cycle_step(f,d),"restore proposed");
+        close_txn(f,d,true);
+        check(f.owners().owner==before.owner && f.owners().epoch==forward.epoch+1,"the restore returned the owners the probe left");
+        check(DriverTestAccess::cycle_phase(d)==2,"the re-apply follows the verified restore");
+        check(propose_cycle_step(f,d),"re-apply proposed");
+        close_txn(f,d,true);
+        check(f.owners().owner==forward.owner && f.owners().epoch==forward.epoch+2,"the re-apply returned the probe's placement");
+        check(d.evidence().probe_cycles==1,"one pair");
+        int guard=0;
+        while(DriverTestAccess::cycle_phase(d)!=0 && guard++<200) {
+            check(propose_cycle_step(f,d),"cycle step proposed");
+            close_txn(f,d,true);
+        }
+        check(guard<200 && !DriverTestAccess::cycle_off(d),"the cycle ends by itself, not by a failure");
+        const Measured m=d.measured();
+        check(!calibration_cost_unresolved(m),"every cost series resolved");
+        check(m.transaction_ns.count()>=high_n && m.transaction_ns.count()<=high_n+1,
+              "it stopped at the derived resolution (the pair in flight finishes)");
+        check(high_n<=64 && Series::resolution(CalibrationQuantile::median,64)<=high_n,"the derived counts fit the series retention");
+        check(f.owners().owner==forward.owner,"the engine ends on the re-applied placement the probe produced");
+        // excluded from every gain/service series and every placement counter; they only fed the cost series
+        check(m.tail.gain_ppm.total()==1 && m.tail_committed_transactions==1 && m.committed_transactions==1 &&
+              m.tail_lane_service_ns_per_s.total()==first.tail_lane_service_ns_per_s.total() &&
+              m.tail_lane_row_ns.total()==first.tail_lane_row_ns.total(),
+              "cycle transactions are excluded from gain, lane service and the committed counts");
+        const auto& e=d.evidence();
+        check(e.proposed==1 && e.committed==1 && e.aborted==0 && e.bytes_moved==m.probe_cycle_bytes,
+              "the placement counters count the probe only");
+        check(m.probe_cycle_samples==m.transaction_ns.total()-1 && m.probe_cycle_bytes>0,"cycle samples and the one group's bytes are recorded");
+        check(m.slowest_helper_copy_bps.resolves(CalibrationQuantile::median) && m.lane_lost_ns.resolves(CalibrationQuantile::high),
+              "the cost series carry their own samples");
+        const auto rec=calibration_record(m,CalibrationIdentity{std::string(64,'b'),"flashnext-4gpu","balanced"},"2026-12-15",true);
+        check(rec.at("evidence").get<std::string>().find("probe-cycle transactions")!=std::string::npos &&
+              calibration_status(m).at("transactions").at("probe_cycle_samples")==m.probe_cycle_samples,
+              "the record and the status line say the cost quantiles include cycle repeats of one group");
+        // nothing more is proposed for the cycle once resolved
+        check(!propose_cycle_step(f,d) || DriverTestAccess::cycle_phase(d)==0,"no further cycle step");
+        d.stop();
+    }
+    {   // An abort in the restore: the engine keeps the probe's placement, the cycle stops for good, no retry.
+        Fixture f;FakeService service;Driver d=make_probe_driver(f,service);
+        const auto [before,forward]=first_probe(f,d);
+        check(propose_cycle_step(f,d),"restore proposed");
+        close_txn(f,d,false);
+        check(f.owners().owner==forward.owner,"an aborted restore leaves the placement the journal left (the probe's)");
+        check(DriverTestAccess::cycle_phase(d)==0 && DriverTestAccess::cycle_off(d) && d.evidence().probe_cycle_aborts==1 &&
+              DriverTestAccess::reason(d,"probe_cycle_restore_aborted")==1,"the cycle stopped and said why");
+        check(d.evidence().aborted==0 && d.negative_count(f.clock.now_ns())==0,"the cycle's abort is not a placement abort and teaches the planner nothing");
+        f.clock.advance(1000000);
+        for(int i=0;i<40;++i) {
+            check(d.submit(f.map,*f.controller,f.clock.now_ns()),"submit after the stop");
+            check(DriverTestAccess::cycle_phase(d)==0,"the cycle is not restarted");
+            if(f.controller->control().state==uint32_t(PlacementState::PROPOSED))f.abort();
+            f.clock.advance(1001);
+        }
+        check(d.evidence().probe_cycles==0,"no pair completed after the failure");
+        d.stop();
+    }
+    {   // An abort in the re-apply: the engine keeps the restored placement, the cycle stops, no retry.
+        Fixture f;FakeService service;Driver d=make_probe_driver(f,service);
+        const auto [before,forward]=first_probe(f,d);
+        check(propose_cycle_step(f,d),"restore proposed");
+        close_txn(f,d,true);
+        check(propose_cycle_step(f,d),"re-apply proposed");
+        close_txn(f,d,false);
+        check(f.owners().owner==before.owner,"an aborted re-apply leaves the restored placement the journal left");
+        check(DriverTestAccess::cycle_phase(d)==0 && DriverTestAccess::cycle_off(d) && d.evidence().probe_cycle_aborts==1 &&
+              DriverTestAccess::reason(d,"probe_cycle_reapply_aborted")==1,"the cycle stopped and said why");
+        check(d.evidence().probe_cycles==0,"the pair did not complete");
+        d.stop();
+    }
+    {   // An engine epoch change during the cycle (the owners are no longer what the cycle left): stop, no restore against a moved map.
+        Fixture f;FakeService service;Driver d=make_probe_driver(f,service);
+        const auto [before,forward]=first_probe(f,d);
+        auto* owners=generation_map(f.map,f.controller->control().active_slot);
+        owners[0]=int32_t(owners[0])==0?1:0; // someone else moved an expert in the active generation
+        check(!propose_cycle_step(f,d),"nothing is proposed against a map the cycle did not leave");
+        check(DriverTestAccess::cycle_phase(d)==0 && DriverTestAccess::cycle_off(d),"the cycle stopped");
+        check(DriverTestAccess::reason(d,"probe_cycle_active_mismatch")==1,"with the reason named");
+        d.stop();
+    }
+}
+
 int main() {
     test_calibration_ack_roundtrip();
+    test_serving_revert_unchanged();
     test_calibrating_mode();
+    test_probe_cycle();
     // Calib14 replay: many heartbeats, including after the old derived
     // deadline, arrive before the first accepted delta. None can print an
     // incomplete calibration JSON line. An initial histogram BASELINE has

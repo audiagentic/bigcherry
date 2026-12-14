@@ -29,7 +29,7 @@ inline bool probe_ready(const std::vector<MissingPlannerCondition>& missing) {
 }
 // The quantities only a committed (tail-involved) transaction can supply.
 inline bool probe_needed(const std::vector<MissingPlannerCondition>& missing) {
-    for (const char* name : {"txn_p50_ns", "tail_share_gain_ppm", "copy_bytes_per_s", "tail_lane_service_ns_per_s",
+    for (const char* name : {"txn_p50_ns", "txn_p95_ns", "tail_share_gain_ppm", "copy_bytes_per_s", "tail_lane_service_ns_per_s",
                              "tail_lane_row_ns", "lane_lost_ns"})
         if (probe_detail::named(missing, name)) return true;
     return false;

@@ -66,6 +66,9 @@ std::string calibration_status_line(const Json& status) {
         const Json& t = status.at("transactions");
         line += "; transactions committed " + number(t.value("committed", Json(0))) + " (tail " + number(t.value("tail_committed", Json(0))) +
                 "), aborts " + number(t.value("aborts", Json(0)));
+        const uint64_t cycles = t.value("probe_cycle_samples", uint64_t(0));
+        if (cycles) line += ", probe-cycle transactions " + std::to_string(cycles) + " of one group of " +
+                            std::to_string(t.value("probe_cycle_bytes", uint64_t(0))) + " bytes (repeats, not independent moves)";
     }
     if (status.contains("accepted_heat_deltas")) line += "; heat deltas " + number(status.at("accepted_heat_deltas"));
     const std::string waiting = status.value("waiting", std::string());

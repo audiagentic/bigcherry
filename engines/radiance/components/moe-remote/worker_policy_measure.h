@@ -47,6 +47,20 @@ public:
         const size_t rank = q == 0.0 ? 1 : size_t(std::ceil(q * double(sorted.size())));
         return sorted[std::min(rank, sorted.size()) - 1];
     }
+    // The smallest sample count at which the nearest-rank quantile q reads below the maximum, computed from q and the retention:
+    // 1/(1-q) rounded by the same rank rule quantile() uses, never typed. 0 when no retained count can resolve it.
+    static size_t resolution(double q, size_t capacity) {
+        if (!(q > 0.0 && q < 1.0)) return 0;
+        for (size_t n = 1; n <= capacity; ++n)
+            if (size_t(std::ceil(q * double(n))) < n) return n;
+        return 0;
+    }
+    size_t resolution(double q) const { return resolution(q, capacity_); }
+    // True when the retained samples are enough for the quantile to be an order statistic of the data and not its maximum.
+    bool resolves(double q) const {
+        const size_t need = resolution(q);
+        return need && values_.size() >= need;
+    }
 private:
     size_t capacity_;
     uint64_t total_ = 0;
@@ -367,6 +381,9 @@ struct Measured {
     // The window the drift-derived quantities belong to: reset_drift() starts a new generation, ring thinning does not;
     // rate_basis_observations is the source count at the first delta of the interval the rate was measured over.
     uint64_t drift_generation = 0, rate_basis_observations = 0;
+    // Probe-cycle transactions (calibrate only): restore and re-apply of one move group. They feed the cost series and nothing else;
+    // the count and the bytes of the one group are reported with the cost values they produced.
+    uint64_t probe_cycle_samples = 0, probe_cycle_bytes = 0;
 };
 
 }  // namespace r3::policy

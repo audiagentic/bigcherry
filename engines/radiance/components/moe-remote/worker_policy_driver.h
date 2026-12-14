@@ -37,6 +37,7 @@ public:
         double predicted_saving=0;
         uint64_t effect_windows_judged=0, effect_kept=0, effect_reverted=0;
         uint64_t effect_undecided=0, effect_revert_attempts=0, effect_revert_aborts=0;
+        uint64_t probe_cycles=0, probe_cycle_aborts=0; // calibrate-only; never in proposed/committed/aborted
         double effect_noise_floor=0, effect_last_ratio=0;
         bool unwatermarked_heat=false;
         std::map<std::string,uint64_t> reasons;
@@ -69,6 +70,15 @@ private:
     bool last_relative_service_valid_=false;
     OwnerSnapshot revert_before_{},revert_after_{};
     bool revert_requested_=false,reverting_=false,revert_failed_=false;
+    // Calibrate-only probe cycle: after a probe commit, while a COST series (transaction time, copy rate, lane loss) is short of the
+    // rank resolution of its quantile, one move group is restored and re-applied through the Controller, each a verified transaction
+    // that feeds the cost series and nothing else. The serving driver never enters it (settings_.calibrating gates every use).
+    enum class Cycle {none,restore,reapply};
+    Cycle cycle_=Cycle::none;
+    bool cycle_flight_=false,cycle_off_=false;
+    heat::Plan cycle_plan_;                           // the one move group the cycle repeats
+    OwnerSnapshot cycle_before_{},cycle_after_{},cycle_current_{};
+    uint64_t cycle_progress_=0;                       // total cost-series samples when the last cycle began
     std::unique_ptr<HeatSource> source_;
     std::vector<uint64_t> budgets_;
     uint64_t stride_=0;
@@ -575,9 +585,99 @@ public:
         for(const auto& [key,entry]:negatives_)if(now_ns<entry.until_ns)++n;
         return n;
     }
+    void stop_cycle() {cycle_=Cycle::none;cycle_off_=true;cycle_flight_=false;}
+    uint64_t cost_samples(const Measured& m) const {
+        return m.transaction_ns.total()+m.slowest_helper_copy_bps.total()+m.lane_lost_ns.total();
+    }
+    // Begin one restore/re-apply pair of the probe that just committed, when a cost series still needs samples.
+    void maybe_begin_cycle(const OwnerSnapshot& active,const Measured& m) {
+        if(!settings_.calibrating || cycle_off_ || cycle_!=Cycle::none || calibration_printed_ || !pending_plan_.valid ||
+           pending_plan_.delta.empty() || !calibration_cost_unresolved(m))return;
+        cycle_plan_=pending_plan_;
+        cycle_after_=active;
+        cycle_progress_=cost_samples(m);
+        cycle_=Cycle::restore;
+        std::lock_guard<std::mutex> guard(measure_lock_);
+        measured_.probe_cycle_bytes=uint64_t(cycle_plan_.delta.size())*stride_;
+    }
+    // One cycle transaction closed. A verified restore is followed by the re-apply; a verified re-apply ends the pair and begins
+    // another only while a cost series is unresolved AND the pair just finished added a cost sample (otherwise nothing more can come
+    // from cycling, and the progress watchdog reports what is missing). Any mismatch or abort stops the cycle for good: no retry.
+    void advance_cycle(HistoryObservation obs,const OwnerSnapshot& active,const Measured& m) {
+        cycle_flight_=false;
+        if(obs!=HistoryObservation::COMMITTED) {
+            ++evidence_.probe_cycle_aborts;
+            record_no_change(cycle_==Cycle::restore?"probe_cycle_restore_aborted":"probe_cycle_reapply_aborted");
+            stop_cycle();return;
+        }
+        if(cycle_==Cycle::restore) {
+            if(active.owner!=cycle_before_.owner || active.runtime!=cycle_before_.runtime ||
+               active.epoch!=cycle_after_.epoch+1) {
+                record_no_change("probe_cycle_restore_verification_failed");stop_cycle();return;
+            }
+            cycle_current_=active;
+            cycle_=Cycle::reapply;
+            return;
+        }
+        if(active.owner!=cycle_after_.owner || active.runtime!=cycle_after_.runtime ||
+           active.epoch!=cycle_current_.epoch+1) {
+            record_no_change("probe_cycle_reapply_verification_failed");stop_cycle();return;
+        }
+        cycle_after_=active;
+        ++evidence_.probe_cycles;
+        const uint64_t now_samples=cost_samples(m);
+        if(!calibration_cost_unresolved(m) || calibration_printed_) {cycle_=Cycle::none;return;}
+        if(now_samples<=cycle_progress_) {stop_cycle();return;}
+        cycle_progress_=now_samples;
+        cycle_=Cycle::restore;
+    }
+    // Restore a whole earlier ACTIVE generation through the same Controller protocol, not a best-effort inverse delta: the active
+    // generation must be exactly `expect` (epoch, digest, owners) with `runtime` as its ready slots; `target` is the owner map to stage.
+    // Used by the effect gate's revert (cycle=false: behaviour unchanged) and by the calibrating probe cycle (cycle=true).
+    bool submit_owner_restore(void* map,r3::epoch::Controller& controller,uint64_t now_ns,const OwnerSnapshot& expect,
+                              const std::vector<int32_t>& target,const std::vector<uint8_t>& runtime,bool cycle) {
+        OwnerSnapshot active;
+        if(!capture_owners(map,&active) ||
+           active.epoch!=expect.epoch ||
+           active.digest!=expect.digest ||
+           active.owner!=expect.owner ||
+           active.runtime!=runtime ||
+           !r3::epoch::stage_same_map_generation(map)) {
+            if(cycle) {stop_cycle();record_no_change("probe_cycle_active_mismatch");return true;}
+            revert_failed_=true;revert_requested_=false;
+            record_no_change("effect_revert_active_mismatch");return true;
+        }
+        const uint32_t dest=1u-controller.control().active_slot;
+        auto* owners=moe_shm::generation_map(map,dest);
+        for(size_t i=0;i<target.size();++i) {
+            if(target[i]<-1 ||
+               target[i]>=int32_t(active.helpers)) {
+                if(cycle) {stop_cycle();record_no_change("probe_cycle_invalid_owner");}
+                else {revert_failed_=true;revert_requested_=false;record_no_change("effect_revert_invalid_owner");}
+                return controller.reject_staging(r3::epoch::FaultCode::INVALID_MAP);
+            }
+            owners[i]=target[i]<0?moe_shm::kOwnerLocal:uint8_t(target[i]);
+        }
+        auto* gh=moe_shm::generation_header(map,dest);
+        gh->digest=moe_shm::generation_digest(map,dest);
+        if(!gh->digest || gh->digest==active.digest ||
+           !controller.propose(gh->digest)) {
+            if(cycle) {stop_cycle();record_no_change("probe_cycle_proposal_refused");}
+            else {revert_failed_=true;revert_requested_=false;record_no_change("effect_revert_proposal_refused");}
+            return controller.reject_staging(r3::epoch::FaultCode::DEVICE);
+        }
+        inflight_=true;
+        txn_=controller.control().transaction_id;
+        if(cycle) {cycle_flight_=true;return true;}
+        revert_requested_=false;reverting_=true;
+        ++evidence_.proposed;
+        ++evidence_.effect_revert_attempts;
+        due_ns_=add_saturating(now_ns,settings_.cadence_ns);
+        return true;
+    }
     bool submit(void* map,r3::epoch::Controller& controller,uint64_t now_ns) {
         if(!settings_.enabled || !controller.can_propose() || inflight_)return true;
-        apply_adoption();
+        if(cycle_==Cycle::none)apply_adoption();
         if(settings_.effect_gate && !revert_failed_) {
             ServiceSnapshot service{};
             const bool service_ok=service_ && service_->snapshot(&service);
@@ -632,46 +732,16 @@ public:
                 std::lock_guard<std::mutex> guard(measure_lock_);
                 measured_.effect=effect_.observed();
             }
-            if(revert_requested_) {
-                // Restore the ENTIRE prior ACTIVE generation through the same
-                // Controller protocol, not a best-effort inverse delta.
-                OwnerSnapshot active;
-                if(!capture_owners(map,&active) ||
-                   active.epoch!=revert_after_.epoch ||
-                   active.digest!=revert_after_.digest ||
-                   active.owner!=revert_after_.owner ||
-                   active.runtime!=revert_before_.runtime ||
-                   !r3::epoch::stage_same_map_generation(map)) {
-                    revert_failed_=true;revert_requested_=false;
-                    record_no_change("effect_revert_active_mismatch");return true;
-                }
-                const uint32_t dest=1u-controller.control().active_slot;
-                auto* owners=moe_shm::generation_map(map,dest);
-                for(size_t i=0;i<revert_before_.owner.size();++i) {
-                    if(revert_before_.owner[i]<-1 ||
-                       revert_before_.owner[i]>=int32_t(active.helpers)) {
-                        revert_failed_=true;revert_requested_=false;
-                        record_no_change("effect_revert_invalid_owner");
-                        return controller.reject_staging(r3::epoch::FaultCode::INVALID_MAP);
-                    }
-                    owners[i]=revert_before_.owner[i]<0?moe_shm::kOwnerLocal:
-                              uint8_t(revert_before_.owner[i]);
-                }
-                auto* gh=moe_shm::generation_header(map,dest);
-                gh->digest=moe_shm::generation_digest(map,dest);
-                if(!gh->digest || gh->digest==active.digest ||
-                   !controller.propose(gh->digest)) {
-                    revert_failed_=true;revert_requested_=false;
-                    record_no_change("effect_revert_proposal_refused");
-                    return controller.reject_staging(r3::epoch::FaultCode::DEVICE);
-                }
-                revert_requested_=false;reverting_=true;inflight_=true;
-                txn_=controller.control().transaction_id;
-                ++evidence_.proposed;
-                ++evidence_.effect_revert_attempts;
-                due_ns_=add_saturating(now_ns,settings_.cadence_ns);
-                return true;
-            }
+            if(revert_requested_)
+                return submit_owner_restore(map,controller,now_ns,revert_after_,revert_before_.owner,revert_before_.runtime,false);
+        }
+        if(settings_.calibrating && cycle_!=Cycle::none) {
+            // A restore never starts once the record is out; a started pair always finishes on the re-applied placement.
+            if(calibration_printed_ && cycle_==Cycle::restore)stop_cycle();
+            else if(cycle_==Cycle::restore)
+                return submit_owner_restore(map,controller,now_ns,cycle_after_,cycle_before_.owner,cycle_before_.runtime,true);
+            else
+                return submit_owner_restore(map,controller,now_ns,cycle_current_,cycle_after_.owner,cycle_after_.runtime,true);
         }
         // No shared-map walk on every 2 ms control-plane tick while the CPU
         // job is pending, before cadence, or during a post-abort cooldown.
@@ -761,6 +831,7 @@ public:
                     return controller.reject_staging(r3::epoch::FaultCode::DEVICE);
                 }
                 if(settings_.effect_gate)revert_before_=active;
+                if(settings_.calibrating)cycle_before_=active;
                 pending_plan_=std::move(result.plan);
                 txn_=controller.control().transaction_id;
                 inflight_=true;
@@ -797,9 +868,12 @@ public:
         if(!capture_owners(map,&active))return;
         const auto obs=history_.observe_closed(j,active,now_ns);
         const bool transaction_was_revert=reverting_;
+        const bool cycle_txn=cycle_flight_; // a calibrate probe-cycle transaction: cost series only
         if(obs==HistoryObservation::COMMITTED) {
             const bool was_revert=reverting_;
-            if(reverting_) {
+            if(cycle_txn) {
+                // verified by advance_cycle once the cost series include this transaction
+            } else if(reverting_) {
                 if(active.owner!=revert_before_.owner ||
                    active.runtime!=revert_before_.runtime ||
                    active.epoch!=revert_after_.epoch+1) {
@@ -816,6 +890,10 @@ public:
                     record_no_change("effect_commit_signal_unavailable");
                 else effect_.committed(service);
             }
+            if(cycle_txn) {
+                std::lock_guard<std::mutex> guard(measure_lock_);
+                ++measured_.probe_cycle_samples;
+            } else {
             ++evidence_.committed;
             {
                 std::lock_guard<std::mutex> guard(measure_lock_);
@@ -832,6 +910,10 @@ public:
                 evidence_.bytes_moved=add_saturating(evidence_.bytes_moved,stride_);
             if(!was_revert)
                 evidence_.predicted_saving+=pending_plan_.baseline-pending_plan_.predicted;
+            }
+        } else if(obs==HistoryObservation::ABORTED && cycle_txn) {
+            // The cycle's own abort: no placement counter, no learned ineligibility (those belong to the forward move); only the cooldown.
+            cooldown_until_ns_=add_saturating(now_ns,settings_.abort_cooldown_ns);
         } else if(obs==HistoryObservation::ABORTED) {
             const bool was_revert=reverting_;
             if(reverting_) {
@@ -858,17 +940,23 @@ public:
                 if(obs==HistoryObservation::ABORTED)measured_.abort_ns.add(double(elapsed));
                 else {
                     measured_.transaction_ns.add(double(elapsed));
-                    if(!transaction_was_revert && pending_plan_.valid)
+                    if(!transaction_was_revert && !cycle_txn && pending_plan_.valid)
                         measured_.tail.commit(pending_plan_.baseline,pending_plan_.predicted);
-                    measured_.copy.add(uint64_t(pending_plan_.delta.size())*stride_,elapsed);
+                    // The moved group: the probe's plan, or (a cycle transaction) the one group the cycle repeats.
+                    const auto& moved=cycle_txn?cycle_plan_.delta:pending_plan_.delta;
+                    measured_.copy.add(uint64_t(moved.size())*stride_,elapsed);
                     if (!transaction_was_revert) {
                         // READY timing is published by each actual receiving helper,
                         // preserved through CLEANED. Do not substitute the transaction
                         // wall time for an unavailable per-helper DMA measurement.
                         std::vector<uint64_t> expected(active.helpers,0);
-                        for (const auto& move:pending_plan_.delta)
-                            if (move.to>=0 && size_t(move.to)<expected.size())
-                                expected[size_t(move.to)]+=stride_;
+                        // The receiving helper is the move's destination; in a cycle's restore it is the move's source.
+                        const bool restoring=cycle_txn && cycle_==Cycle::restore;
+                        for (const auto& move:moved) {
+                            const int32_t receiver=restoring?move.from:move.to;
+                            if (receiver>=0 && size_t(receiver)<expected.size())
+                                expected[size_t(receiver)]+=stride_;
+                        }
                         bool complete=true, any=false;
                         double slowest=0;
                         for (size_t h=0;h<expected.size();++h) {
@@ -883,11 +971,12 @@ public:
                         if (complete && any) measured_.slowest_helper_copy_bps.add(slowest);
                         if (active.helpers) {
                             const auto tail=controller.helper_measurement(active.helpers-1);
-                            if (tail.transaction==txn_ && tail.service_ns && tail.service_wall_ns)
+                            // Workload series (lane service and per-row time) come from real moves only; a cycle feeds lane loss.
+                            if (!cycle_txn && tail.transaction==txn_ && tail.service_ns && tail.service_wall_ns)
                                 measured_.tail_lane_service_ns_per_s.add(
                                     double(tail.service_ns)*1000000000.0/
                                     double(tail.service_wall_ns));
-                            if (tail.transaction==txn_ && tail.service_ns && tail.service_rows)
+                            if (!cycle_txn && tail.transaction==txn_ && tail.service_ns && tail.service_rows)
                                 measured_.tail_lane_row_ns.add(
                                     double(tail.service_ns)/double(tail.service_rows));
                             const auto closed=controller.helper_ack(active.helpers-1);
@@ -903,9 +992,14 @@ public:
             evidence_.transition_ns_total=add_saturating(evidence_.transition_ns_total,elapsed);
             evidence_.transition_ns_max=std::max(evidence_.transition_ns_max,elapsed);
         }
-        if(settings_.calibrating && !transaction_was_revert && obs==HistoryObservation::COMMITTED &&
+        if(settings_.calibrating && !transaction_was_revert && !cycle_txn && obs==HistoryObservation::COMMITTED &&
            probe_needed(calibration_missing_planner(measured())))
             ramp_.grow(); // the probe committed but its size did not yield every measurement
+        if(settings_.calibrating) {
+            const Measured now=measured();
+            if(cycle_txn)advance_cycle(obs,active,now);
+            else if(obs==HistoryObservation::COMMITTED && !transaction_was_revert)maybe_begin_cycle(active,now);
+        }
         ++terminal_generation_; // invalidate results queued before any closed txn
         prune_expired(now_ns);
         inflight_=false;
