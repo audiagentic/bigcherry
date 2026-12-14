@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.72.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.5...bc-platform-2.72.0) (2026-12-14)
+
+
+### New and changed
+
+* **serving:** bc-serve calibrate records the live-placement calibration into a named store ([#2819](https://github.com/audiagentic/bigcherry/issues/2819)) ([6d9f90a](https://github.com/audiagentic/bigcherry/commit/6d9f90aeff9940c6ce3559e627521fac9cae212e))
+
 ## [2.71.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.4...bc-platform-2.71.5) (2026-12-14)
 
 
