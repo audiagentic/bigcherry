@@ -228,68 +228,82 @@ public:
     }
 };
 // The drift-derived quantities are recomputed from a retained window that a source discontinuity clears and that the ring
-// thins as it coarsens, so each of them can hold for a moment and lapse again while the others hold. Requiring all of them at
-// one instant can therefore wait forever on evidence that was measured. The latch remembers, per quantity, the value it had at
-// the last evaluation in which its OWN condition held (never the first: a later complete window replaces an earlier one), with
-// the accepted heat delta and the source observation count it was measured at. It is used only by the calibrating report path;
-// the live policy reads Measured directly. No dwell or other constant: a quantity is held exactly when its condition holds.
+// thins as it coarsens, so each of them can hold for a moment and lapse again. Requiring all of them at one instant can wait
+// forever on evidence that was measured, so the calibrating report path remembers them, but only as COHERENT GROUPS: quantities
+// that the derivation combines (the margin scales the marginal error by the ratio of two observation counts; the half-life
+// belongs to the window it was crossed in; the rate to the interval it was measured over) are held together, from one
+// evaluation in which the whole group held, and restored together or not at all. A source reset starts a new drift generation
+// and invalidates every group (a held value must never outlive the window that produced it); thinning does not. Each group
+// carries the accepted heat delta and the source-observation range it was measured over. No dwell or other constant: a group is
+// held exactly when its own condition holds. The live policy reads Measured directly and never sees the latch.
 class CalibrationLatch {
-    struct Held {
+    struct Stamp {
         bool have=false;
-        uint64_t at_heat_delta=0,at_observations=0;
+        uint64_t heat_delta=0,observations_from=0,observations_to=0;
     };
-    Held window_,half_life_,marginal_error_,marginal_observations_,rate_;
+    static bool window_full(const Measured& m) {return m.drift_capacity && m.drift_intervals==m.drift_capacity;}
+    static bool error_group(const Measured& m) {
+        return std::isfinite(m.marginal_error) && m.marginal_error>0 && m.marginal_observations>0;
+    }
+    static bool half_life_group(const Measured& m) {return window_full(m) && m.drift_half_life_observations>0;}
+    static bool rate_group(const Measured& m) {return std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0;}
+    uint64_t generation_=0;
+    Stamp error_stamp_,half_life_stamp_,rate_stamp_;
+    double error_=0,rate_=0;
+    uint64_t error_observations_=0,half_life_=0,horizon_=0,rate_basis_=0;
     size_t intervals_=0,capacity_=0;
-    uint64_t half_life_value_=0,horizon_=0,observations_value_=0;
-    double error_value_=0,rate_value_=0;
-    static Held stamp(const Measured& m) {return {true,m.accepted_heat_deltas,m.marginal_observations};}
+    void forget() {
+        error_stamp_=half_life_stamp_=rate_stamp_=Stamp{};
+    }
 public:
     void observe(const Measured& m) {
-        if(m.drift_capacity && m.drift_intervals==m.drift_capacity) {
-            window_=stamp(m);intervals_=m.drift_intervals;capacity_=m.drift_capacity;
+        if(m.drift_generation!=generation_) {
+            generation_=m.drift_generation;
+            forget();
         }
-        if(m.drift_half_life_observations>0) {
-            half_life_=stamp(m);half_life_value_=m.drift_half_life_observations;horizon_=m.drift_horizon_observations;
+        if(error_group(m)) {
+            error_stamp_={true,m.accepted_heat_deltas,m.rate_basis_observations,m.marginal_observations};
+            error_=m.marginal_error;error_observations_=m.marginal_observations;
         }
-        if(std::isfinite(m.marginal_error) && m.marginal_error>0) {
-            marginal_error_=stamp(m);error_value_=m.marginal_error;
+        if(half_life_group(m)) {
+            half_life_stamp_={true,m.accepted_heat_deltas,
+                              m.marginal_observations>m.drift_horizon_observations ?
+                                  m.marginal_observations-m.drift_horizon_observations : 0,
+                              m.marginal_observations};
+            intervals_=m.drift_intervals;capacity_=m.drift_capacity;
+            half_life_=m.drift_half_life_observations;horizon_=m.drift_horizon_observations;
         }
-        if(m.marginal_observations>0) {
-            marginal_observations_=stamp(m);observations_value_=m.marginal_observations;
-        }
-        if(std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0) {
-            rate_=stamp(m);rate_value_=m.observation_rate_per_s;
+        if(rate_group(m)) {
+            rate_stamp_={true,m.accepted_heat_deltas,m.rate_basis_observations,m.marginal_observations};
+            rate_=m.observation_rate_per_s;rate_basis_=m.rate_basis_observations;
         }
     }
-    // The live measurement with each lapsed quantity restored from its last satisfied value.
+    // The live measurement with each lapsed group restored whole from the last evaluation in which that group held.
     Measured apply(Measured m) const {
-        if(window_.have && !(m.drift_capacity && m.drift_intervals==m.drift_capacity)) {
+        if(m.drift_generation!=generation_)return m;
+        if(error_stamp_.have && !error_group(m)) {
+            m.marginal_error=error_;m.marginal_observations=error_observations_;
+        }
+        if(half_life_stamp_.have && !half_life_group(m)) {
             m.drift_intervals=intervals_;m.drift_capacity=capacity_;
+            m.drift_half_life_observations=half_life_;m.drift_horizon_observations=horizon_;
         }
-        if(half_life_.have && m.drift_half_life_observations==0) {
-            m.drift_half_life_observations=half_life_value_;m.drift_horizon_observations=horizon_;
+        if(rate_stamp_.have && !rate_group(m)) {
+            m.observation_rate_per_s=rate_;m.rate_basis_observations=rate_basis_;
         }
-        if(marginal_error_.have && !(std::isfinite(m.marginal_error) && m.marginal_error>0))
-            m.marginal_error=error_value_;
-        if(marginal_observations_.have && m.marginal_observations==0)
-            m.marginal_observations=observations_value_;
-        if(rate_.have && !(std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0))
-            m.observation_rate_per_s=rate_value_;
         return m;
     }
-    // Provenance for the record's evidence text: the quantities taken from an earlier evaluation, and where they were measured.
+    // Provenance for the record's evidence text: the groups taken from an earlier evaluation, where each was measured.
     std::string provenance(const Measured& live) const {
         std::string out;
-        const auto add=[&](bool lapsed,const Held& h,const char* name) {
-            if(!lapsed || !h.have)return;
-            out+=std::string(out.empty()?"":", ")+name+" measured at accepted heat delta "+std::to_string(h.at_heat_delta)+
-                 " (source observation "+std::to_string(h.at_observations)+")";
+        const auto add=[&](bool lapsed,const Stamp& s,const char* name) {
+            if(live.drift_generation!=generation_ || !lapsed || !s.have)return;
+            out+=std::string(out.empty()?"":", ")+name+" measured at accepted heat delta "+std::to_string(s.heat_delta)+
+                 " (source observations "+std::to_string(s.observations_from)+".."+std::to_string(s.observations_to)+")";
         };
-        add(!(live.drift_capacity && live.drift_intervals==live.drift_capacity),window_,"drift window");
-        add(live.drift_half_life_observations==0,half_life_,"drift_half_life_observations");
-        add(!(std::isfinite(live.marginal_error) && live.marginal_error>0),marginal_error_,"marginal_error_ppm");
-        add(live.marginal_observations==0,marginal_observations_,"marginal_observations");
-        add(!(std::isfinite(live.observation_rate_per_s) && live.observation_rate_per_s>0),rate_,"observation_rate_per_s");
+        add(!error_group(live),error_stamp_,"marginal error group");
+        add(!half_life_group(live),half_life_stamp_,"drift half-life group");
+        add(!rate_group(live),rate_stamp_,"observation rate group");
         return out;
     }
 };
