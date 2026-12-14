@@ -252,3 +252,11 @@ running manifest (`live_policy_target_from_manifest`, `CalibrationWatch`). The f
 A complete row replaces only a partial row for the same key; a complete row is never replaced and a partial row never
 displaces another. A store that cannot be written, or a record that is refused, is a warning on stderr and a
 `calibration_ingest` event in the session record, never a serving failure.
+
+A record that settled through a timeout is not filed. The helper separates settling from qualifying: a record is qualified
+only when the planner evidence did not stall and any absent effect judgement is structural (the layout cannot be judged), not
+a timed-out or non-converging effect signal. Otherwise it prints `RHP16_CALIBRATION_UNQUALIFIED_JSON` (the reasons and the row
+it would have filed) in place of `RHP16_CALIBRATION_JSON`, adopts no derived policy, and the owner writes the row and reasons
+to the sidecar `<store>.unqualified.toml` (overwritten each run), prints its path with the reasons, records a
+`calibration_ingest` event with status `unqualified`, and ingests nothing. Serving finds no record for the key and behaves as
+for an uncalibrated key; the stored record format and its reader are unchanged.

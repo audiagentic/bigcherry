@@ -85,6 +85,30 @@ int main() {
         append(log, marker(row(false)));
         assert(!w.poll() && read(store) == before);
     }
+    {   // An UNQUALIFIED report is never ingested; it goes to the sidecar with its reasons, overwritten per run, and the store is untouched.
+        const fs::path log = dir / "u.log", store = dir / "u.toml";
+        sv::CalibrationWatch w(log, store, target());
+        append(log, "RHP16_CALIBRATION_UNQUALIFIED_JSON " +
+                    Json{{"reasons", {"planner evidence stalled (timeout): x", "effect judgement absent through a timeout, not the layout: y"}},
+                         {"row", row(false)}}.dump() + "\n");
+        assert(w.poll() && w.state() == sv::CalibrationWatch::State::unqualified);
+        assert(!fs::exists(store));                       // nothing stored: serving finds no record
+        const fs::path side = dir / "u.toml.unqualified.toml";
+        assert(w.unqualified_path() == side && fs::exists(side));
+        const std::string text = read(side);
+        assert(text.find("planner evidence stalled") != std::string::npos && text.find("[measurements]") != std::string::npos);
+        assert(w.detail().find("UNQUALIFIED") != std::string::npos && w.detail().find(side.string()) != std::string::npos);
+        assert(!fs::exists(side.string() + ".tmp"));
+        // a second run overwrites the sidecar
+        sv::CalibrationWatch w2(log, store, target());
+        fs::resize_file(side, 0);
+        assert(w2.poll() && !read(side).empty());
+        // a malformed report writes nothing and says so
+        const fs::path bad = dir / "ub.log", bstore = dir / "ub.toml";
+        append(bad, "RHP16_CALIBRATION_UNQUALIFIED_JSON not-json\n");
+        sv::CalibrationWatch w3(bad, bstore, target());
+        assert(w3.poll() && w3.state() == sv::CalibrationWatch::State::refused && !fs::exists(w3.unqualified_path()));
+    }
     {   // A partial record is kept as diagnostic evidence and never replaces a complete one; a complete one replaces it.
         const fs::path log1 = dir / "b1.log", log2 = dir / "b2.log", log3 = dir / "b3.log", store = dir / "b.toml";
         append(log1, marker(row(true)));
