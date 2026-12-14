@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.9.0...bc-radiance-2090.10.0) (2026-12-14)
+
+
+### New and changed
+
+* **serving:** the expert reader takes IQR-V4 gate+up and down with their own trellis run (RUM38 slice 2) ([#2807](https://github.com/audiagentic/bigcherry/issues/2807)) ([15d2881](https://github.com/audiagentic/bigcherry/commit/15d2881408ea0689e6a1848feac19c301adad15b))
+
 ## [2090.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.8.1...bc-radiance-2090.9.0) (2026-12-14)
 
 
