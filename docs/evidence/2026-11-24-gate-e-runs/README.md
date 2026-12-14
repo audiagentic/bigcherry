@@ -145,6 +145,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.12.0 | eb2d96ae | 547 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.3, qwen27b-tp3-q8 210.5; prefill tok/s at about 1k tokens: 2771, 2378). Carries the helper stop-cause line. Production moved to this release. |
 | 2090.13.0 | 79108f8b | 458 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.4, qwen27b-tp3-q8 206.3; prefill tok/s at about 1k tokens: 2734, 2398). Carries the bc-serve calibrate lab command. Production moved to this release. |
 | 2090.13.1 | cb40ee86 | 506 s | 23 s | PASS (decode tok/s: flashnext-4gpu 136.4, qwen27b-tp3-q8 209.6; prefill tok/s at about 1k tokens: 2752, 2438). Production moved to this release. |
+| 2090.14.0 | 3f3b46a5 | 502 s | 21 s | PASS (decode tok/s: flashnext-4gpu 135.0, qwen27b-tp3-q8 214.1; prefill tok/s at about 1k tokens: 2761, 2406). Carries the bc-serve calibrate progress line. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
