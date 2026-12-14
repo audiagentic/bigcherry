@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.19.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.1...bc-radiance-2090.19.2) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** measure the quiet-window effect while calibrating; status from the latched view ([#2861](https://github.com/audiagentic/bigcherry/issues/2861)) ([4307618](https://github.com/audiagentic/bigcherry/commit/43076184531b06c27c10a3e74a792aa15fff44ee))
+
 ## [2090.19.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.0...bc-radiance-2090.19.1) (2026-12-14)
 
 
