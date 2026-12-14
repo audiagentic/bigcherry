@@ -9,9 +9,15 @@
 #include <nlohmann/json.hpp>
 #include <string>
 #include <map>
+#include <string>
 #include <vector>
 
 namespace r3::policy {
+// The quantile levels the record reports. The conditions that qualify a series read the same constants, so a record value and the
+// samples needed to resolve it cannot disagree.
+struct CalibrationQuantile {
+    static constexpr double median = 0.5, high = 0.95;
+};
 struct CalibrationIdentity {
     std::string plan_cache_key, layout, objective;
 };
@@ -78,20 +84,41 @@ inline std::vector<MissingPlannerCondition> calibration_missing_planner(const Me
     need(m.drift_half_life_observations>0, "drift_half_life_observations",
          "half-overlap crossing not observed in retained drift horizon",
          m.drift_horizon_observations);
-    need(m.transaction_ns.quantile(0.5)>0, "txn_p50_ns",
-         "no positive committed transaction wall time", m.transaction_ns.total());
-    need(m.tail.gain_ppm.quantile(0.5)>0, "tail_share_gain_ppm",
+    // COST series: what a move costs, not whether it helps, so a probe can supply them on demand (the probe cycle). Each is qualified
+    // by the rank resolution of the quantile the record reports from it, computed from that quantile and the series retention.
+    const auto cost_reason=[](const Series& s,double q,const char* none) {
+        if(s.quantile(q)>0 && !s.resolves(q))
+            return "samples " + std::to_string(s.count()) + " below the rank resolution " + std::to_string(s.resolution(q)) +
+                   " of the " + std::to_string(q).substr(0,4) + " quantile";
+        return std::string(none);
+    };
+    const auto cost_ready=[](const Series& s,double q) {return s.quantile(q)>0 && s.resolves(q);};
+    need(cost_ready(m.transaction_ns,CalibrationQuantile::median), "txn_p50_ns",
+         cost_reason(m.transaction_ns,CalibrationQuantile::median,"no positive committed transaction wall time").c_str(),
+         m.transaction_ns.total());
+    need(cost_ready(m.transaction_ns,CalibrationQuantile::high), "txn_p95_ns",
+         cost_reason(m.transaction_ns,CalibrationQuantile::high,"no positive committed transaction wall time").c_str(),
+         m.transaction_ns.total());
+    need(m.tail.gain_ppm.quantile(CalibrationQuantile::median)>0, "tail_share_gain_ppm",
          "no committed plan with positive predicted tail-share saving", m.tail.gain_ppm.total());
-    need(m.slowest_helper_copy_bps.quantile(0.5)>0, "copy_bytes_per_s",
-         "no committed transaction with complete per-receiver READY ACK timings",
+    need(cost_ready(m.slowest_helper_copy_bps,CalibrationQuantile::median), "copy_bytes_per_s",
+         cost_reason(m.slowest_helper_copy_bps,CalibrationQuantile::median,
+                     "no committed transaction with complete per-receiver READY ACK timings").c_str(),
          m.slowest_helper_copy_bps.total());
-    need(m.tail_lane_service_ns_per_s.quantile(0.5)>0, "tail_lane_service_ns_per_s",
+    need(m.tail_lane_service_ns_per_s.quantile(CalibrationQuantile::median)>0, "tail_lane_service_ns_per_s",
          "no positive sampled tail-lane service per second", m.tail_lane_service_ns_per_s.total());
-    need(m.tail_lane_row_ns.quantile(0.5)>0, "tail_lane_row_ns",
+    need(m.tail_lane_row_ns.quantile(CalibrationQuantile::median)>0, "tail_lane_row_ns",
          "no positive tail-lane service per routed row", m.tail_lane_row_ns.total());
-    need(m.lane_lost_ns.count()>0, "lane_lost_ns",
-         "no tail quiesce/reopen interval yet", m.lane_lost_ns.total());
+    need(m.lane_lost_ns.count()>0 && m.lane_lost_ns.resolves(CalibrationQuantile::high), "lane_lost_ns",
+         cost_reason(m.lane_lost_ns,CalibrationQuantile::high,"no tail quiesce/reopen interval yet").c_str(),
+         m.lane_lost_ns.total());
     return out;
+}
+// A cost series (what a move costs: transaction time, copy rate, lane loss) is still short of its quantile's rank resolution.
+inline bool calibration_cost_unresolved(const Measured& m) {
+    for(const auto& c:calibration_missing_planner(m))
+        if(c.name=="txn_p50_ns" || c.name=="txn_p95_ns" || c.name=="copy_bytes_per_s" || c.name=="lane_lost_ns")return true;
+    return false;
 }
 inline std::string calibration_waiting_message(const std::vector<MissingPlannerCondition>& missing,
                                                bool effect_waiting=false) {
@@ -144,7 +171,7 @@ class CalibrationProgressTimeout {
     }
     static bool measurable(const std::string& name,const Measured& m) {
         if(!has_basis(m) || name=="heat_watermarked")return false;
-        if(name=="txn_p50_ns" || name=="tail_share_gain_ppm" ||
+        if(name=="txn_p50_ns" || name=="txn_p95_ns" || name=="tail_share_gain_ppm" ||
            name=="copy_bytes_per_s")return m.committed_transactions>0;
         if(name=="tail_lane_service_ns_per_s" || name=="tail_lane_row_ns" ||
            name=="lane_lost_ns")return m.tail_committed_transactions>0;
@@ -343,11 +370,11 @@ inline nlohmann::json calibration_record(const Measured& m,
         else absent[name] = reason;
     };
     const auto no_hook = [&](const char* name, const char* why) { absent[name] = why; };
-    sample("txn_p50_ns", m.transaction_ns.quantile(0.5), "no positive committed transaction wall time");
-    sample("txn_p95_ns", m.transaction_ns.quantile(0.95), "no positive committed transaction wall time");
+    sample("txn_p50_ns", m.transaction_ns.quantile(CalibrationQuantile::median), "no positive committed transaction wall time");
+    sample("txn_p95_ns", m.transaction_ns.quantile(CalibrationQuantile::high), "no positive committed transaction wall time");
     // The journal has only aggregate wall times; copy bytes/time is NOT a
     // measured per-helper DMA rate, and cannot be used as slowest-helper data.
-    sample("copy_bytes_per_s", m.slowest_helper_copy_bps.quantile(0.5),
+    sample("copy_bytes_per_s", m.slowest_helper_copy_bps.quantile(CalibrationQuantile::median),
            "no committed transaction with complete per-receiving-helper copy ACK timings");
     sample("heat_gap_max_ns", m.delta_gap_ns.max(), "no consecutive accepted heat deltas");
     if (m.accepted_heat_deltas)
@@ -363,14 +390,14 @@ inline nlohmann::json calibration_record(const Measured& m,
            "half-overlap crossing not observed in retained drift horizon");
     sample("observation_rate_per_s", m.observation_rate_per_s,
            "no two accepted counter/time points establish a positive source rate");
-    sample("tail_share_gain_ppm", m.tail.gain_ppm.quantile(0.5),
+    sample("tail_share_gain_ppm", m.tail.gain_ppm.quantile(CalibrationQuantile::median),
            "no committed plan with positive predicted relative tail-share saving");
-    sample("tail_lane_service_ns_per_s", m.tail_lane_service_ns_per_s.quantile(0.5),
+    sample("tail_lane_service_ns_per_s", m.tail_lane_service_ns_per_s.quantile(CalibrationQuantile::median),
            "no positive tail-helper sampled lane service time over a measured wall interval");
-    sample("tail_lane_row_ns", m.tail_lane_row_ns.quantile(0.5),
+    sample("tail_lane_row_ns", m.tail_lane_row_ns.quantile(CalibrationQuantile::median),
            "no positive tail-helper service nanoseconds per routed row in the same interval");
     if (m.lane_lost_ns.count())
-        sample("lane_lost_ns", m.lane_lost_ns.quantile(0.95),
+        sample("lane_lost_ns", m.lane_lost_ns.quantile(CalibrationQuantile::high),
                "invalid measured quiesce-to-reopen interval", true);
     else no_hook("lane_lost_ns", "no verified tail-helper quiesce-to-reopen interval");
     if(effect_absent) {
@@ -398,7 +425,12 @@ inline nlohmann::json calibration_record(const Measured& m,
         } else no_hook("effect_window_noise_ladder",
                       "published tail service too short to measure adjacent windows through one policy cadence");
     }
-    sample("abort_quiescent_ns", m.abort_ns.quantile(0.95), "none observed");
+    sample("abort_quiescent_ns", m.abort_ns.quantile(CalibrationQuantile::high), "none observed");
+    // Cycle transactions repeat ONE move group; the cost quantiles above rest partly on them, and the record must not read as
+    // that many independent moves.
+    const std::string cycle_note = m.probe_cycle_samples ?
+        "; cost quantiles include " + std::to_string(m.probe_cycle_samples) + " probe-cycle transactions (restore and re-apply) of one move group of " +
+        std::to_string(m.probe_cycle_bytes) + " bytes, not independent moves" : std::string();
     return Json{{"plan_cache_key", identity.plan_cache_key},
                 {"layout", identity.layout}, {"objective", identity.objective},
                 {"seeded", utc_date},
@@ -406,7 +438,7 @@ inline nlohmann::json calibration_record(const Measured& m,
                     "partial calibration: stalled planner conditions remain absent with explicit reasons; serving must independently validate completeness" :
                     effect_absent ?
                     "effect unjudgeable: " + effect_reason + "; planner measurements independently observed" :
-                    "accepted heat, closed journals, per-helper READY/RESERVED/CLEANED ACK timing, sampled lane service and committed planner gains")},
+                    "accepted heat, closed journals, per-helper READY/RESERVED/CLEANED ACK timing, sampled lane service and committed planner gains")+cycle_note},
                 {"measurements", measured}, {"absent", absent}};
 }
 // The helper's progress as one JSON object, at the cadence of the drift progress line (calibration_drift_progress): the record
@@ -422,7 +454,8 @@ inline nlohmann::json calibration_status(const Measured& m) {
                    {"overlap_nearest", m.drift_overlap_nearest}, {"overlap_farthest", m.drift_overlap_farthest},
                    {"half_life_observations", m.drift_half_life_observations}}},
         {"transactions", {{"committed", m.committed_transactions}, {"tail_committed", m.tail_committed_transactions},
-                          {"aborts", m.abort_ns.count()}}},
+                          {"aborts", m.abort_ns.count()}, {"probe_cycle_samples", m.probe_cycle_samples},
+                          {"probe_cycle_bytes", m.probe_cycle_bytes}}},
         {"accepted_heat_deltas", m.accepted_heat_deltas},
         {"waiting", calibration_waiting_message(calibration_missing_planner(m))}};
 }

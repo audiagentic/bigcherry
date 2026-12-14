@@ -36,12 +36,18 @@ int main() {
     // Heat horizon alone is not convergence: a move and independent quiet
     // timing series must also be observed.
     assert(!calibration_settled(m));
-    m.transaction_ns.add(10.0);
+    // Cost series carry the rank resolution of the quantile the record reports from them, computed from that quantile (never typed).
+    const size_t high_n=Series::resolution(CalibrationQuantile::high,64), median_n=Series::resolution(CalibrationQuantile::median,64);
+    assert(high_n && median_n && high_n<=64 && median_n<=high_n); // both quantiles resolve within the retention
+    assert(high_n==20 && median_n==2); // the derived values for 0.95 and 0.5: 1/(1-q), by the nearest-rank rule
+    const auto fill_cost=[&](Measured& x) {
+        for(size_t i=0;i<high_n;++i) {x.transaction_ns.add(10.0+double(i));x.lane_lost_ns.add(100.0);}
+        for(size_t i=0;i<median_n;++i)x.slowest_helper_copy_bps.add(1000000.0);
+    };
+    fill_cost(m);
     m.tail.gain_ppm.add(1000.0);
-    m.slowest_helper_copy_bps.add(1000000.0);
     m.tail_lane_service_ns_per_s.add(200000000.0);
     m.tail_lane_row_ns.add(1250.0);
-    m.lane_lost_ns.add(100.0);
     m.hot_set_k = 2;
     m.marginal_error = 0.025;
     m.marginal_observations = 40;
@@ -107,8 +113,8 @@ int main() {
     assert(!calibration_settled(m));
 
     m.drift_intervals = m.drift_capacity;
-    m.transaction_ns.add(10.0);
-    m.transaction_ns.add(30.0);
+    m.transaction_ns=Series{64};
+    for(size_t i=0;i<high_n;++i)m.transaction_ns.add(i+2<high_n?10.0:30.0); // p50 reads 10 and the 0.95 rank reads 30
     m.hot_set_k = 2;
     m.marginal_error = 0.025;
     m.marginal_observations = 40;
@@ -393,6 +399,35 @@ int main() {
     assert(partial.at("absent").contains("drift_half_life_observations"));
     assert(partial.at("absent").contains("effect_window_noise_ladder"));
 
+    // Cost series are qualified by rank resolution: a positive but too-short series does not settle, and the settle happens at exactly
+    // the derived sample count. The workload series (gain, lane service and per-row time) need only presence.
+    {
+        const auto series_with=[](size_t n,double base) {
+            Series x{64};for(size_t i=0;i<n;++i)x.add(base+double(i));return x;
+        };
+        const auto names=[](const Measured& x) {
+            std::string out;for(const auto& c:calibration_missing_planner(x))out+=c.name+" ";return out;
+        };
+        {   Measured under=settled_once;under.transaction_ns=series_with(high_n-1,10.0);
+            assert(!calibration_settled(under));
+            assert(names(under).find("txn_p95_ns")!=std::string::npos && names(under).find("txn_p50_ns")==std::string::npos);
+            const auto reason=calibration_missing_planner(under).front().reason;
+            assert(reason.find("rank resolution "+std::to_string(high_n))!=std::string::npos);
+            under.transaction_ns=series_with(high_n,10.0);
+            assert(calibration_settled(under)); }
+        {   Measured under=settled_once;under.lane_lost_ns=series_with(high_n-1,100.0);
+            assert(!calibration_settled(under) && names(under).find("lane_lost_ns")!=std::string::npos);
+            under.lane_lost_ns=series_with(high_n,100.0);assert(calibration_settled(under)); }
+        {   Measured under=settled_once;under.slowest_helper_copy_bps=series_with(median_n-1,1000000.0);
+            assert(!calibration_settled(under) && names(under).find("copy_bytes_per_s")!=std::string::npos);
+            under.slowest_helper_copy_bps=series_with(median_n,1000000.0);assert(calibration_settled(under)); }
+        {   Measured one=settled_once;one.tail.gain_ppm=Series{64};one.tail.gain_ppm.add(1000.0);
+            one.tail_lane_service_ns_per_s=series_with(1,200000000.0);one.tail_lane_row_ns=series_with(1,1250.0);
+            assert(calibration_settled(one)); }  // one sample of a workload series is enough: it is reported, not gated
+        assert(calibration_cost_unresolved(Measured{}) );
+        Measured under=settled_once;under.transaction_ns=series_with(high_n-1,10.0);
+        assert(calibration_cost_unresolved(under) && !calibration_cost_unresolved(settled_once));
+    }
     // The latch holds COHERENT GROUPS. A group is the set of quantities one derivation combines, held from a single evaluation in
     // which the whole group held, restored whole, invalidated by a source reset (new drift generation) and kept across thinning.
     {
