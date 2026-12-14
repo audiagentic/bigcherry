@@ -1,5 +1,13 @@
 # Changelog
 
+## [2090.20.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.2...bc-radiance-2090.20.3) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** an IQR device layout may be smaller than the contract size ([#2877](https://github.com/audiagentic/bigcherry/issues/2877)) ([c73cbd3](https://github.com/audiagentic/bigcherry/commit/c73cbd3fbb7bd645da22c7fc388316a00818720a))
+* **radiance:** publish the native int8 pair for IQR experts as for IQ8R ([#2878](https://github.com/audiagentic/bigcherry/issues/2878)) ([a339a89](https://github.com/audiagentic/bigcherry/commit/a339a892124ee641a844fd2419cdac6d71280a75))
+
 ## [2090.20.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.1...bc-radiance-2090.20.2) (2026-12-14)
 
 
