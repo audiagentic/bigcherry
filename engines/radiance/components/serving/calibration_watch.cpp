@@ -1,6 +1,7 @@
 #include "calibration_watch.h"
 #include "calibration_status.h"
 
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
@@ -8,6 +9,7 @@
 namespace bc::serving {
 namespace {
 constexpr const char* kMarker = "RHP16_CALIBRATION_JSON ";
+constexpr const char* kUnqualifiedMarker = "RHP16_CALIBRATION_UNQUALIFIED_JSON ";
 constexpr const char* kStatusMarker = "RHP16_CALIBRATION_STATUS_JSON ";
 } // namespace
 
@@ -43,6 +45,10 @@ bool CalibrationWatch::poll() {
             }
             continue;
         }
+        if (pending_.compare(from, std::char_traits<char>::length(kUnqualifiedMarker), kUnqualifiedMarker) == 0) {
+            const size_t at = from + std::char_traits<char>::length(kUnqualifiedMarker);
+            return decide_unqualified(pending_.substr(at, nl - at));
+        }
         if (pending_.compare(from, std::char_traits<char>::length(kMarker), kMarker) != 0) continue;
         const size_t begin = from + std::char_traits<char>::length(kMarker);
         return decide(pending_.substr(begin, nl - begin));
@@ -62,6 +68,41 @@ std::string CalibrationWatch::take_status_line() {
     printed_present_ = present;
     status_seen_ = 0;
     return calibration_status_line(status_);
+}
+
+bool CalibrationWatch::decide_unqualified(const std::string& payload) {
+    using Json = nlohmann::json;
+    pending_.clear();
+    state_ = State::refused;
+    const Json parsed = Json::parse(payload, nullptr, false);
+    if (!parsed.is_object() || !parsed.contains("reasons") || !parsed.at("reasons").is_array() || !parsed.contains("row") ||
+        !parsed.at("row").is_object()) {
+        detail_ = "unqualified calibration report is malformed; nothing written";
+        return true;
+    }
+    const Json& row = parsed.at("row");
+    std::string text = "# A calibration record that settled through a timeout. It is NOT in the calibration store and serving never reads it.\n";
+    text += "reasons = " + parsed.at("reasons").dump() + "\n";
+    for (const char* key : {"layout", "objective", "seeded", "evidence"})
+        if (row.contains(key) && row.at(key).is_string()) text += std::string(key) + " = " + row.at(key).dump() + "\n";
+    for (const char* table : {"measurements", "absent"}) {
+        text += std::string("\n[") + table + "]\n";
+        if (row.contains(table) && row.at(table).is_object())
+            for (auto it = row.at(table).begin(); it != row.at(table).end(); ++it) text += it.key() + " = " + it.value().dump() + "\n";
+    }
+    const auto path = unqualified_path();
+    std::string why;
+    for (const auto& r : parsed.at("reasons")) why += (why.empty() ? "" : "; ") + (r.is_string() ? r.get<std::string>() : r.dump());
+    try {
+        const auto tmp = std::filesystem::path(path.string() + ".tmp");
+        { std::ofstream out(tmp, std::ios::binary | std::ios::trunc); out << text; if (!out) throw std::runtime_error("write failed"); }
+        std::filesystem::rename(tmp, path);
+        state_ = State::unqualified;
+        detail_ = "calibration record is UNQUALIFIED and was not stored (" + why + "); written to " + path.string();
+    } catch (const std::exception& e) {
+        detail_ = "calibration record is UNQUALIFIED and was not stored (" + why + "); the sidecar " + path.string() + " could not be written: " + e.what();
+    }
+    return true;
 }
 
 bool CalibrationWatch::decide(const std::string& payload) {

@@ -441,6 +441,21 @@ inline nlohmann::json calibration_record(const Measured& m,
                     "accepted heat, closed journals, per-helper READY/RESERVED/CLEANED ACK timing, sampled lane service and committed planner gains")+cycle_note},
                 {"measurements", measured}, {"absent", absent}};
 }
+// A settled record is QUALIFIED to become a stored calibration only when nothing in it rests on a timeout: the planner evidence did
+// not stall, and an absent effect judgement is structural (the layout cannot be judged at all), not an effect signal that timed out
+// or never converged. Anything else is reported, with these reasons, but never ingested. Empty = qualified.
+inline std::vector<std::string> calibration_unqualified_reasons(bool planner_timed_out, const std::string& planner_waiting,
+                                                                bool effect_absent, bool effect_structural,
+                                                                const std::string& effect_reason) {
+    std::vector<std::string> reasons;
+    if (planner_timed_out) reasons.push_back("planner evidence stalled (timeout): " + planner_waiting);
+    if (effect_absent && !effect_structural) reasons.push_back("effect judgement absent through a timeout, not the layout: " + effect_reason);
+    return reasons;
+}
+// The helper's line for a record that settled but is not qualified: the row it would have filed plus why it is not filed.
+inline std::string calibration_unqualified_line(const nlohmann::json& row, const std::vector<std::string>& reasons) {
+    return "RHP16_CALIBRATION_UNQUALIFIED_JSON " + nlohmann::json{{"reasons", reasons}, {"row", row}}.dump() + "\n";
+}
 // The helper's progress as one JSON object, at the cadence of the drift progress line (calibration_drift_progress): the record
 // the helper would file now (measured values and absent reasons, built by calibration_record itself, so there is no second list of
 // quantities), the drift overlap that decides the half-life crossing, the transaction counts, and the words of the waiting line.

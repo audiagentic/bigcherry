@@ -1891,7 +1891,7 @@ class Owner {
             if (!decided) return;
             const bool stored = calibration_watch_->state() == CalibrationWatch::State::stored;
             if (!stored) std::cerr << "bc-serve: " << calibration_watch_->detail() << '\n';
-            event("calibration_ingest", {{"status", stored ? "stored" : "not_stored"},
+            event("calibration_ingest", {{"status", stored ? "stored" : calibration_watch_->state() == CalibrationWatch::State::unqualified ? "unqualified" : "not_stored"},
                                          {"detail", calibration_watch_->detail()}});
         } catch (const std::exception& e) {
             std::cerr << "bc-serve: calibration ingest: " << e.what() << '\n';

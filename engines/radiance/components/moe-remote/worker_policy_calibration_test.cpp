@@ -399,6 +399,17 @@ int main() {
     assert(partial.at("absent").contains("drift_half_life_observations"));
     assert(partial.at("absent").contains("effect_window_noise_ladder"));
 
+    // Qualification: only a record with no timeout under it is filed.
+    assert(calibration_unqualified_reasons(false,"",false,false,"").empty());
+    assert(calibration_unqualified_reasons(false,"",true,true,"tail lane has no peer").empty()); // structural absence qualifies
+    assert(calibration_unqualified_reasons(false,"",true,false,"signal timed out").size()==1);   // a timeout does not
+    assert(calibration_unqualified_reasons(true,"txn_p95_ns",false,false,"").size()==1);
+    assert(calibration_unqualified_reasons(true,"w",true,false,"e").size()==2);
+    {
+        const auto line=calibration_unqualified_line(nlohmann::json{{"a",1}},{"r"});
+        assert(line.rfind("RHP16_CALIBRATION_UNQUALIFIED_JSON ",0)==0 && line.back()=='\n');
+        assert(line.find("RHP16_CALIBRATION_JSON ")==std::string::npos);
+    }
     // Cost series are qualified by rank resolution: a positive but too-short series does not settle, and the settle happens at exactly
     // the derived sample count. The workload series (gain, lane service and per-row time) need only presence.
     {

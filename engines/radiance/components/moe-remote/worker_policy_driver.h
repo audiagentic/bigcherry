@@ -522,10 +522,16 @@ public:
                         std::fprintf(stderr,
                             "policy calibration: effect unjudgeable (%s); effect quantities absent\n",
                             effect_reason.c_str());
-                    std::fprintf(stderr,"RHP16_CALIBRATION_JSON %s\n",row.dump().c_str());
+                    const auto reasons=calibration_unqualified_reasons(
+                        planner_timed_out,calibration_waiting_message(missing),effect_absent,
+                        structural_unjudgeable && !effect_timed_out,effect_reason);
+                    if(reasons.empty())
+                        std::fprintf(stderr,"RHP16_CALIBRATION_JSON %s\n",row.dump().c_str());
+                    else // reported with its reasons, never filed, and no derived policy is adopted from it
+                        std::fputs(calibration_unqualified_line(row,reasons).c_str(),stderr);
                     std::fflush(stderr);
                     calibration_printed_=true; // exactly once per helper run
-                    if(settings_.calibrating)request_adoption(row);
+                    if(settings_.calibrating && reasons.empty())request_adoption(row);
                 }
             }
         }
