@@ -157,6 +157,13 @@ if(BUILD_TESTING)
     add_dependencies(r3_moe_factory_bind_test libr3moe)
     add_test(NAME r3_moe_factory_bind_test COMMAND r3_moe_factory_bind_test $<TARGET_FILE:libr3moe>)
   endif()
+  # The native helper's expert form for IQR (int8 pair, rotation) against the engine's expert block, host only.
+  add_executable(r3_native_helper_executor_iqr_test EXCLUDE_FROM_ALL ${CMAKE_CURRENT_LIST_DIR}/native_helper_executor_iqr_test.cpp)
+  target_include_directories(r3_native_helper_executor_iqr_test PRIVATE ${CMAKE_CURRENT_LIST_DIR})
+  target_link_libraries(r3_native_helper_executor_iqr_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts ${CMAKE_DL_LIBS} Threads::Threads)
+  set_property(TARGET r3_native_helper_executor_iqr_test PROPERTY BC_WHOLE_RAD_CORE ON)
+  set_target_properties(r3_native_helper_executor_iqr_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+  add_test(NAME r3_native_helper_executor_iqr_test COMMAND r3_native_helper_executor_iqr_test)
   # Keep the declared, card-free large-K geometry/admission target bounded.
   set_tests_properties(r3_gemv_geometry_test PROPERTIES TIMEOUT 60)
   # The typed policy and forced-schedule settings come from the manifest's generated types (bc_serving_v2's headers).

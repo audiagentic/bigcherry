@@ -1484,14 +1484,7 @@ private:
      * stored form, plain gate. */
     void apply_expert_form(rad::arch::MoeQ::Config& config) const {
         using namespace r3::moe_shm;
-        const uint32_t format = form_adopted_ ? form_.format
-            : weight_format_ == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot)
-            : weight_format_ == MOE_FMT_IQR ? 1u << kExpertIqr : 1u << kExpertGgml;
-        int* const field[] = { &config.expert_w4, &config.expert_mx, &config.expert_rot, &config.expert_nl,
-                               &config.expert_g64, &config.expert_w5, &config.expert_w6, &config.expert_i8,
-                               &config.expert_iqr, &config.expert_bf16, &config.expert_ggml,
-                               &config.expert_f32_scale, &config.allow_mxfp4 };
-        for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
+        set_expert_form(config, form_adopted_ ? form_.format : stored_expert_form(weight_format_));
         if (!form_adopted_) return;
         config.swiglu_limit = form_.swiglu_limit;
         config.swiglu_step = (form_.flags & kExpertStep) ? 1 : 0;

@@ -3,8 +3,31 @@
 #include "runtime/ctx.h"
 #include "runtime/residency.h"
 #include <arch/rad_block_moe_q.h>
+#include "moe_backend.h"
+#include "moe_remote_shm.h"
 
 namespace r3 {
+/* The expert form (one bit per MoeQ::Config expert_* flag, in the order of moe_shm::ExpertFormat) a helper runs a stored weight
+ * format with before any engine has declared its own: the container's stored form, plain gate. The int8 forms are rotated
+ * (the block refuses an unrotated int8 or IQR expert). */
+inline uint32_t stored_expert_form(uint32_t weight_format) {
+    using namespace r3::moe_shm;
+    return weight_format == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot)
+         : weight_format == MOE_FMT_IQR ? (1u << kExpertIqr) | (1u << kExpertRot)
+         : 1u << kExpertGgml;
+}
+/* Set the config's expert_* flags from a form's format bits. */
+inline void set_expert_form(rad::arch::MoeQ::Config& config, uint32_t format) {
+    using namespace r3::moe_shm;
+    int* const field[] = { &config.expert_w4, &config.expert_mx, &config.expert_rot, &config.expert_nl,
+                           &config.expert_g64, &config.expert_w5, &config.expert_w6, &config.expert_i8,
+                           &config.expert_iqr, &config.expert_bf16, &config.expert_ggml,
+                           &config.expert_f32_scale, &config.allow_mxfp4 };
+    for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
+}
+/* Whether a form reads the engine's int8 activation pair (codes and group scales) rather than BF16 rows: the int8 forms and IQR. */
+inline bool reads_int8_pair(const rad::arch::MoeQ::Config& config) { return config.expert_i8 != 0 || config.expert_iqr != 0; }
+
 // Request-bound native expert program. Weight storage belongs to the helper;
 // this object owns only its declared scratch and stream context.
 class NativeHelperExecutor : public rad::Ctx, private rad::ResidencyTable {
@@ -12,8 +35,8 @@ public:
     ~NativeHelperExecutor() { shutdown(); }
     int declare(rad::Registry& registry, const rad::arch::Geom& geometry,
                 rad::arch::MoeQ::Config config, rad::WeightSourceFn sources) {
-        /* Int8 expert weights are fed the engine's rotated int8 pair; every other form reads BF16 rows. */
-        pair_ = config.expert_i8 != 0;
+        /* Int8 and IQR expert weights are fed the engine's rotated int8 pair; every other form reads BF16 rows. */
+        pair_ = reads_int8_pair(config);
         using namespace rad;
         using namespace rad::arch;
         auto g = geometry;
