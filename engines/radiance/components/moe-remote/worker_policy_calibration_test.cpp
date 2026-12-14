@@ -98,6 +98,7 @@ int main() {
     assert(short_row.at("absent").at("effect_window_noise_ladder").is_string());
     m.effect_window_noise_ladder.push_back({20,20000,3});
     assert(calibration_settled(m));
+    const Measured settled_once = m; // every condition holds: the base of the latch cases below
     assert(m.drift_capacity == 4 && m.drift_horizon_observations == 30);
     // A counter discontinuity clears the horizon; the same cadence must not
     // accidentally certify a reset source.
@@ -391,4 +392,49 @@ int main() {
         {std::string(64,'g'),"flashnext-4gpu","balanced"},"2026-11-06",true);
     assert(partial.at("absent").contains("drift_half_life_observations"));
     assert(partial.at("absent").contains("effect_window_noise_ladder"));
+
+    // The latch: each drift-derived quantity holds at a different evaluation and none of them all at once. The instantaneous
+    // rule never settles; the latch settles, keeps each quantity's last satisfied value, and says where each was measured.
+    {
+        const auto lapse_window=[](Measured x) {x.drift_intervals=x.drift_capacity-1;return x;};
+        const auto lapse_half_life=[](Measured x) {x.drift_half_life_observations=0;return x;};
+        const auto lapse_error=[](Measured x) {x.marginal_error=0;return x;};
+        Measured a=lapse_half_life(lapse_error(settled_once));   // only the window holds
+        Measured b=lapse_window(lapse_error(settled_once));      // only the half-life holds
+        b.drift_half_life_observations=settled_once.drift_half_life_observations+7; // a later, different window
+        b.accepted_heat_deltas=settled_once.accepted_heat_deltas+5;
+        Measured c=lapse_window(lapse_half_life(settled_once));  // only the marginal error holds
+        c.accepted_heat_deltas=settled_once.accepted_heat_deltas+9;
+        for(const auto& live:{a,b,c}) assert(!calibration_settled(live));
+        CalibrationLatch latch;
+        for(const auto& live:{a,b,c}) latch.observe(live);
+        // the instant is still unsettled; the latched view settles
+        assert(!calibration_settled(c));
+        const Measured held=latch.apply(c);
+        assert(calibration_settled(held));
+        assert(held.drift_intervals==held.drift_capacity);
+        // the half-life is the LAST satisfied value, not the first
+        assert(held.drift_half_life_observations==settled_once.drift_half_life_observations+7);
+        assert(held.marginal_error==settled_once.marginal_error);
+        const std::string where=latch.provenance(c);
+        assert(where.find("drift_half_life_observations measured at accepted heat delta "+
+                          std::to_string(b.accepted_heat_deltas))!=std::string::npos);
+        assert(where.find("drift window")!=std::string::npos);
+        assert(where.find("marginal_error_ppm")==std::string::npos); // that one holds live: not latched
+        // a held quantity never overrides a live one
+        assert(latch.apply(settled_once).drift_half_life_observations==settled_once.drift_half_life_observations);
+        assert(latch.provenance(settled_once).empty());
+        // the record carries the provenance in its evidence, with the latched values in the measurements
+        const auto row=calibration_record(held,{std::string(64,'h'),"flashnext-4gpu","balanced"},"2026-12-14",
+                                          false,"",false,where);
+        assert(row.at("evidence").get<std::string>().rfind("latched: ",0)==0);
+        assert(row.at("measurements").contains("drift_half_life_observations"));
+        // a quantity that never held is not invented: the whole still does not settle
+        CalibrationLatch never_half_life;
+        for(const auto& live:{lapse_half_life(a),lapse_half_life(c)}) never_half_life.observe(live);
+        assert(!calibration_settled(never_half_life.apply(lapse_half_life(c))));
+        assert(never_half_life.provenance(lapse_half_life(c)).find("drift_half_life_observations")==std::string::npos);
+        // a latch with nothing observed changes nothing
+        assert(!calibration_settled(CalibrationLatch{}.apply(c)));
+    }
 }

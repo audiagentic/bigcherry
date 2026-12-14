@@ -81,6 +81,7 @@ private:
     uint64_t last_delta_poll_ns_=0, first_delta_poll_ns_=0, first_delta_observations_=0;
     std::optional<CalibrationIdentity> calibration_identity_;
     CalibrationProgressTimeout calibration_progress_;
+    CalibrationLatch calibration_latch_; // calibrating report path only; the live policy reads measured() directly
     bool calibration_printed_=false;
     heat::Heat heat_;
     uint64_t consumed_=0;
@@ -455,7 +456,9 @@ public:
                 // The same cadence, the owner's progress view: what is measured, what is absent and why, the drift overlap, the transactions.
                 std::fputs(calibration_report_line("RHP16_CALIBRATION_STATUS_JSON " + calibration_status(measured()).dump()).c_str(),stderr);
             }
-            const Measured m=measured();
+            const Measured live=measured();
+            calibration_latch_.observe(live);
+            const Measured m=calibration_latch_.apply(live);
             const bool heat_timing_ready=m.accepted_heat_deltas &&
                 m.delta_gap_ns.total() && m.delta_gap_ns.max()>0 &&
                 m.drift_intervals>0;
@@ -501,7 +504,8 @@ public:
                 if (now>=0 && ::gmtime_r(&now,&utc) &&
                     std::strftime(date,sizeof(date),"%Y-%m-%d",&utc)) {
                     const auto row=calibration_record(m,*calibration_identity_,date,
-                                                      effect_absent,effect_reason,planner_timed_out);
+                                                      effect_absent,effect_reason,planner_timed_out,
+                                                      calibration_latch_.provenance(live));
                     if(effect_absent)
                         std::fprintf(stderr,
                             "policy calibration: effect unjudgeable (%s); effect quantities absent\n",
