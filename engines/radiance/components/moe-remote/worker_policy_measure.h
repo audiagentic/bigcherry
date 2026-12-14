@@ -359,6 +359,7 @@ struct Measured {
     Series slowest_helper_copy_bps{64}; // minimum achieved READY ACK copy rate across receiving helpers
     Throughput copy;             // bytes of experts moved by committed transactions over their wall time
     uint64_t drift_half_life_observations = 0, drift_horizon_observations = 0;
+    double drift_overlap_nearest = 0, drift_overlap_farthest = 0;   // hot-set overlap of the newest interval with the adjacent / the oldest retained one
     double marginal_error = 0;
     size_t hot_set_k = 0, drift_intervals = 0, drift_capacity = 0;
     uint64_t marginal_observations = 0;

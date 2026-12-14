@@ -1,4 +1,5 @@
 #include "calibration_watch.h"
+#include "calibration_status.h"
 
 #include <fstream>
 #include <stdexcept>
@@ -7,6 +8,7 @@
 namespace bc::serving {
 namespace {
 constexpr const char* kMarker = "RHP16_CALIBRATION_JSON ";
+constexpr const char* kStatusMarker = "RHP16_CALIBRATION_STATUS_JSON ";
 } // namespace
 
 CalibrationWatch::CalibrationWatch(std::filesystem::path helper_log, std::filesystem::path store,
@@ -32,12 +34,34 @@ bool CalibrationWatch::poll() {
     pending_ += chunk;
     size_t from = 0;
     for (size_t nl; (nl = pending_.find('\n', from)) != std::string::npos; from = nl + 1) {
+        if (pending_.compare(from, std::char_traits<char>::length(kStatusMarker), kStatusMarker) == 0) {
+            const size_t at = from + std::char_traits<char>::length(kStatusMarker);
+            auto parsed = nlohmann::json::parse(pending_.substr(at, nl - at), nullptr, false);
+            if (parsed.is_object()) {
+                status_ = std::move(parsed);
+                ++status_seen_;
+            }
+            continue;
+        }
         if (pending_.compare(from, std::char_traits<char>::length(kMarker), kMarker) != 0) continue;
         const size_t begin = from + std::char_traits<char>::length(kMarker);
         return decide(pending_.substr(begin, nl - begin));
     }
     pending_.erase(0, from);   // complete non-marker lines are dropped; only the open tail is kept
     return false;
+}
+
+std::string CalibrationWatch::take_status_line() {
+    if (!status_.is_object() || status_seen_ == 0) return {};
+    const size_t present = calibration_status_present(status_);
+    const uint64_t window = status_.contains("drift") && status_.at("drift").is_object() && status_.at("drift").contains("capacity") &&
+                                    status_.at("drift").at("capacity").is_number_unsigned()
+                                ? status_.at("drift").at("capacity").get<uint64_t>() : 1;
+    const bool first = printed_present_ == SIZE_MAX;
+    if (!first && present == printed_present_ && status_seen_ < (window ? window : 1)) return {};
+    printed_present_ = present;
+    status_seen_ = 0;
+    return calibration_status_line(status_);
 }
 
 bool CalibrationWatch::decide(const std::string& payload) {

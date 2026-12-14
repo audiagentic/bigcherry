@@ -24,6 +24,8 @@ struct LivePolicyRecord {
     // Partial evidence has explicit missing reasons; never derive from it.
     nlohmann::json absent = nlohmann::json::object();
 };
+// The measurements a record must carry to be usable (one list: live_policy_record_complete and the calibrate status line read it).
+const std::vector<std::string>& live_policy_required_measurements();
 bool live_policy_record_complete(const LivePolicyRecord& record);
 
 

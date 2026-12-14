@@ -238,6 +238,11 @@ private:
                        delta.observation_count,spacing);
             measured_.drift_half_life_observations=drift_.half_life_observations();
             measured_.drift_horizon_observations=drift_.horizon_observations();
+            {
+                const auto curve=drift_.curve();
+                measured_.drift_overlap_nearest=curve.empty()?0.0:curve.back().overlap;
+                measured_.drift_overlap_farthest=curve.empty()?0.0:curve.front().overlap;
+            }
             measured_.drift_intervals=drift_.intervals();
             measured_.drift_capacity=drift_.capacity();
             measured_.marginal_error=marginal_relative_error(heat_.counts,drift_.k());
@@ -447,6 +452,8 @@ public:
                 // publish the latest measured basis every policy cadence.
                 const auto live_drift=calibration_drift_progress(measured());
                 std::fputs(calibration_report_line("RHP19_DRIFT_PROGRESS_JSON " + live_drift.dump()).c_str(),stderr);
+                // The same cadence, the owner's progress view: what is measured, what is absent and why, the drift overlap, the transactions.
+                std::fputs(calibration_report_line("RHP16_CALIBRATION_STATUS_JSON " + calibration_status(measured()).dump()).c_str(),stderr);
             }
             const Measured m=measured();
             const bool heat_timing_ready=m.accepted_heat_deltas &&
