@@ -102,3 +102,29 @@ What this means for slice 2: the helper needs a rule for the two matrices of one
 matrix), and the worker must size and upload the table per matrix. Whether `block` changes how the decode row reads the table is not known card-free; the engine's
 own `moe_gemm_iqr` row reads it per matrix. gfx1030 lists no `iqr`, so only gfx1100 and gfx1201 can be IQR helpers once the reader accepts the pair. Until then no
 Qwen4 helper layout passes owned-expert selection, so the engine-first window (RUM36 slice 4) does not apply to Qwen4.
+
+### 2026-12-14 direction and sizing: the device series stays, and gfx1030 gets IQR rows
+
+Direction (RSC35, 2026-12-04, restated by the lead): throughput first, TP2 XTX core, the remaining experts to the R9700 first and optionally the 6900 XT. The
+capacity table (Qwen4's experts all fit the XTX pair at 8.18 GB a rank) shows helpers are not needed for capacity; they are for using all four cards' VRAM for
+context and throughput, so slice 3 (device series) continues and Qwen4 helper arms join the no-helper baseline window once slice 3 passes its device row check.
+
+Host-registry harness result (card-free, real container, same loader as the worker): on gfx1100 (libr3d-bc) the unfiltered selection already picks
+`moe_gemm_iqr_bc`; on gfx1201 (libr4d) it picks the IQ8R row `moe_gemm_i8a8`, whose layout hook refuses the IQR planes, so the IQR branch selects with the registry's
+encoding filter (a row whose layout hook refuses the expert's encoding is skipped) and gets `moe_gemm_iqr`. Layout and relayout both succeed on both archs for gate+up
+and down; the device bytes an expert are 1,049,088 + 4,352 and 524,800 + 8,448 (the 64 KiB trellis table is not uploaded).
+
+#### Slice 5: IQR rows for gfx1030 (the 6900 XT, 16 GB)
+
+What exists: libr2d-bc already builds libr4d's `r4d_moe.hip` for gfx1030 through the compatibility header with an owned int8 tile (`r2_i8_tile.h`, the gfx12 byte
+fragments on wave32), and libr3d-bc builds `r4d_moe_iqr.hip` unchanged for gfx1100 (`moe_iqr_rows.cpp` lists the row: libr4d's constraints, launchers and layout hooks).
+What gfx1030 needs: (1) the same row descriptor in libr2d-bc (`moe_gemm_iqr_bc`, libr4d's launch, scratch and layout hooks), built from the unchanged unit through the
+compat header; (2) the unit's `__builtin_amdgcn_sudot4` (signed weight by unsigned-biased activation) has no gfx1030 instruction, so the compat layer supplies it from
+the signed `v_dot4_i32_i8` plus the bias correction (to be proved bit-identical to the gfx11 result in a unit harness: the products are exact within i32); (3) the
+WMMA steps go through `r2_mma_i8`; (4) the unit's LDS use (the per-wave trellis tile `s_tr`) against gfx1030's 64 KiB LDS and wave32; (5) `archs.yaml` gfx1030 formats
+gain `iqr` (the worker admits experts only from a library that lists the row). 16 GB: the 6900 XT's helper budget holds about 9,500 experts of Qwen4 at 1.59 MB
+(all 10,240 are 16.3 GB), so it is a partial helper, not a full one.
+Proof, card-free first: the row's constraints and layout hooks through the host registry harness on the gfx1030 library list (selection, layout, relayout byte-for-byte
+equal to the gfx1100 build's), a compile of the unit for gfx1030, and a host emulation of the sudot4 replacement against all int8 pairs. Device: one `gpu3` selftest
+row against the gfx1100 result on the same planes. Effort: M (about one day card-free, plus a short `gpu3` window); risk: the unit assumes gfx11/12 instructions beyond
+sudot4 that only the compile shows.
