@@ -1,4 +1,5 @@
 #include "live_policy_ingest.h"
+#include "calibration.h"
 #include "live_policy.h"
 #include "plan_cache.h"
 #include <cassert>
@@ -47,10 +48,11 @@ int main() {
         const fs::path fresh = dir / "fresh.toml";
         { std::ofstream(fresh).flush(); }
         bool refused = false;
-        try { (void)sv::read_live_policy_record(fresh, key); } catch (const std::exception&) { refused = true; }
+        try { (void)sv::Calibration::standard(fresh); } catch (const std::exception&) { refused = true; }
         assert(refused);
         sv::seed_empty_calibration_store(fresh);
-        assert(!sv::read_live_policy_record(fresh, key));   // readable, no record
+        assert(!sv::read_live_policy_record(fresh, key));   // no record
+        (void)sv::Calibration::standard(fresh);              // and the strict reader accepts it now
         const std::string seeded = [&] { std::ifstream in(fresh); return std::string(std::istreambuf_iterator<char>(in), {}); }();
         assert(seeded == sv::kEmptyCalibrationStore);
         sv::seed_empty_calibration_store(fresh);            // a second call changes nothing
