@@ -7,13 +7,16 @@ namespace bc::serving {
 namespace {
 using Json = nlohmann::json;
 
+// Three decimals, sized by need (no fixed buffer).
+std::string fixed3(double value) {
+    const int n = std::snprintf(nullptr, 0, "%.3f", value);
+    std::string out(n > 0 ? size_t(n) : 0, '\0');
+    std::snprintf(out.data(), out.size() + 1, "%.3f", value);
+    return out;
+}
 std::string number(const Json& v) {
     if (v.is_number_integer() || v.is_number_unsigned()) return std::to_string(v.get<int64_t>());
-    if (v.is_number_float()) {
-        char buf[32];
-        std::snprintf(buf, sizeof buf, "%.3f", v.get<double>());
-        return buf;
-    }
+    if (v.is_number_float()) return fixed3(v.get<double>());
     return v.dump();
 }
 double real(const Json& j, const char* key) {
@@ -54,11 +57,9 @@ std::string calibration_status_line(const Json& status) {
         const Json& d = status.at("drift");
         const double nearest = real(d, "overlap_nearest"), farthest = real(d, "overlap_farthest");
         const uint64_t half_life = d.contains("half_life_observations") ? d.at("half_life_observations").get<uint64_t>() : 0;
-        char buf[160];
-        std::snprintf(buf, sizeof buf, "; drift %s/%s intervals, overlap nearest %.3f farthest %.3f, half-overlap target %.3f: ",
-                      d.contains("intervals") ? number(d.at("intervals")).c_str() : "?",
-                      d.contains("capacity") ? number(d.at("capacity")).c_str() : "?", nearest, farthest, 0.5 * nearest);
-        line += buf;
+        line += "; drift " + (d.contains("intervals") ? number(d.at("intervals")) : std::string("?")) + "/" +
+                (d.contains("capacity") ? number(d.at("capacity")) : std::string("?")) + " intervals, overlap nearest " + fixed3(nearest) +
+                " farthest " + fixed3(farthest) + ", half-overlap target " + fixed3(0.5 * nearest) + ": ";
         line += half_life ? "crossed at " + std::to_string(half_life) + " observations" : "not crossed";
     }
     if (status.contains("transactions") && status.at("transactions").is_object()) {
