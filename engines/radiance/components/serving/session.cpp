@@ -3583,6 +3583,7 @@ struct CarriedMeasurement {
     std::string attempt, engine_identity, manifest;
     fs::path histogram; // where the stored manifest records live heat ("" = it does not)
     fs::path runtime_home; // the runtime home the stored manifest embeds (where the measuring build lived)
+    uint64_t engine_units = 0; // the routed experts the stored manifest reserves on the engine ranks (RUM36; 0 = none)
     Json provenance() const {
         return {{"attempt", attempt}, {"engine_identity", engine_identity}, {"manifest", manifest}};
     }
@@ -3625,12 +3626,20 @@ static CarriedLoad load_carried_measurement(const fs::path& stored) {
                                    recorded.at("key_inputs").at("host_kv_tier_staged").get<bool>(),
                                    bound.native_measurement->attempt_id,
                                    m.spec.plan.engine_memory->engine_identity, stored.string(), histogram,
-                                   m.spec.processes.engine.runtime.radiance_home},
+                                   m.spec.processes.engine.runtime.radiance_home,
+                                   m.spec.handoff ? static_cast<uint64_t>(
+                                                        m.spec.handoff->placement.engine_resident_units.value_or(0))
+                                                  : uint64_t{0}},
                 {}};
     } catch (const std::exception&) {
         return {std::nullopt, "the stored measurement cannot be read back"};
     }
 }
+
+// The remeasure with experts reserved cannot be used: a typed reason for the fallback to the single-pass plan.
+struct EngineFirstFallback : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
 
 EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_dir, const Hooks& hooks) {
     const Wait& wait = hooks.wait;
@@ -3893,7 +3902,11 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 throw std::runtime_error("the carried plan was measured " +
                                          std::string(carried->host_kv_staged ? "with" : "without") +
                                          " a host KV tier");
-            (void)decode_engine_rank_demand(carried->rank_demand, selected_bdfs, "carried rank demand");
+            const EngineRankDemand carried_ranks =
+                decode_engine_rank_demand(carried->rank_demand, selected_bdfs, "carried rank demand");
+            if (carried->engine_units && derive_engine_first(carried_ranks).units < carried->engine_units)
+                throw std::runtime_error("the carried plan reserves " + std::to_string(carried->engine_units) +
+                                         " engine experts that its own rank receipt no longer holds");
             measured_pools.insert(carried->host_pool_mib);
         } catch (const std::exception& unusable) {
             reuse.outcome = PlanReuseOutcome::carried_plan_unusable;
@@ -3907,6 +3920,24 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     std::vector<std::string> kv_off_sets;
     // Power is admitted once per start, whatever happens to a carried plan.
     bool power_asked = false, power_admitted = false;
+    // RUM36 slice 2: the first measure of a fresh start is the ordinary one (no experts reserved on the engine ranks). When
+    // its rank receipt says the engine ranks can hold N > 0 routed experts, the start measures once more with N reserved;
+    // N = 0 seals the first measure exactly as a single pass always did. `engine_first_round` marks that second measure so a
+    // failure in it falls back to the single-pass plan instead of refusing the start.
+    // A round's helpers must have retired their transport before the same start measures again.
+    const auto require_retired_transport = [&] {
+        if (!handoff.empty()) {
+            const int fd = ::shm_open(handoff.c_str(), O_RDONLY | O_CLOEXEC, 0);
+            if (fd >= 0) {
+                ::close(fd);
+                throw PlanFailed("native v3 helpers did not retire the measuring transport before retry");
+            }
+            if (errno != ENOENT)
+                throw PlanFailed("native v3 cannot verify measuring transport retirement: " + errno_text());
+        }
+    };
+    uint64_t engine_units = carried ? carried->engine_units : 0;
+    bool engine_first_done = bool(carried), engine_first_round = false;
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -3928,6 +3959,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         NativeWriterRequest draft_request = writer_base;
         draft_request.options = round_options;
         draft_request.unmeasured = true;
+        draft_request.engine_resident_units = engine_units;
         draft_request.expected_plan_key = plan_key(frozen_key);
         draft_request.manifest_name = draft.filename().string();
         if (!handoff.empty()) {
@@ -4087,6 +4119,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         final_request.options = round_options;
         if (!handoff.empty()) final_request.options.sets.push_back("handoff.shm=" + handoff);
         final_request.unmeasured = false;
+        final_request.engine_resident_units = engine_units;
         final_request.engine_binary = absolute_engine;
         final_request.plan_cache = owner_cache;
         final_request.expected_plan_key = plan_key(frozen_key);
@@ -4107,18 +4140,6 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         } catch (const std::exception& error) {
             throw PlanFailed(std::string("native v3 measured writer refused its owner receipt: ") + error.what());
         }
-        // A round's helpers must have retired their transport before the same start measures again.
-        const auto require_retired_transport = [&] {
-            if (!handoff.empty()) {
-                const int fd = ::shm_open(handoff.c_str(), O_RDONLY | O_CLOEXEC, 0);
-                if (fd >= 0) {
-                    ::close(fd);
-                    throw PlanFailed("native v3 helpers did not retire the measuring transport before retry");
-                }
-                if (errno != ENOENT)
-                    throw PlanFailed("native v3 cannot verify measuring transport retirement: " + errno_text());
-            }
-        };
         if (finished.kind == NativeWriterOutcome::Kind::host_kv_off) {
             std::cerr << finished.notes;
             if (!kv_off_sets.empty())
@@ -4146,6 +4167,28 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         if (finished.kind == NativeWriterOutcome::Kind::cache_miss)
             throw PlanFailed("native v3 measured writer found no owner-cache entry for the measuring attempt (key " +
                              finished.plan_key.substr(0, 16) + ")");
+        // The measurement has converged (host pool and tier settled): this is the one the experts are derived from.
+        if (engine_first_round) {
+            // The second measure must still leave room for the experts it reserved, or the plan it sealed would not fit.
+            const EngineFirstDerivation again = derive_engine_first(decoded_ranks);
+            if (again.reason != EngineFirstReason::derived || again.units < engine_units)
+                throw EngineFirstFallback("the remeasure holds " + std::to_string(again.units) + " engine experts, fewer than the " +
+                                          std::to_string(engine_units) + " it reserved");
+        } else if (!carried && !engine_first_done && !handoff.empty()) {
+            engine_first_done = true;
+            const EngineFirstDerivation first = derive_engine_first(decoded_ranks);
+            std::cerr << "plan: engine-first " << engine_first_reason_name(first.reason) << " engine_units=" << first.units
+                      << (first.reason == EngineFirstReason::derived ? "; measuring once more with them reserved\n"
+                                                                    : "; this measure is the plan\n");
+            if (first.reason == EngineFirstReason::derived) {
+                engine_units = first.units;
+                engine_first_round = true;
+                require_retired_transport();
+                --round;  // not a host-pool change
+                continue;
+            }
+        }
+
         std::cerr << finished.notes;
         write_manifest_file(measured_manifest, finished.built.text);
         if (!finished.s8_replay_source.is_null())
@@ -4264,6 +4307,22 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     } catch (const PlanStopped&) {
         throw;
     } catch (const std::exception& refused) {
+        if (engine_first_round) {
+            // The remeasure with experts reserved failed: this start must not do worse than the single pass it replaces.
+            const EngineFirstReason why = dynamic_cast<const EngineFirstFallback*>(&refused)
+                                              ? EngineFirstReason::room_shrank : EngineFirstReason::measure_refused;
+            std::cerr << "bc-serve: WARNING engine_first_fallback reason=" << engine_first_reason_name(why) << " ("
+                      << refused.what() << "); this start measures the single-pass plan\n";
+            engine_units = 0;
+            engine_first_round = false;
+            require_retired_transport();   // a transport that is still up cannot be measured over: the start is refused
+            // The single-pass plan converges its host pool from the configured one, as a start without the second measure does.
+            round_options.sets = in.options.sets;
+            round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
+            measured_pools = {initial_pool};
+            round = -1;   // the single-pass start has its own host-pool budget; the engine-first round is never repeated
+            continue;
+        }
         if (!carried || (power_asked && !power_admitted))
             throw;   // not about the stored measurement
         // Nothing was started for a carried plan: this same start measures. The stored entry stays until a new
@@ -4273,6 +4332,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         std::cerr << "bc-serve: WARNING the stored measurement was refused (" << refused.what()
                   << "); this start measures, the stored entry stays until that replaces it\n";
         carried.reset();
+        engine_units = 0;
+        engine_first_done = false;   // this start now measures, and derives its own reservation
         round_options = in.options;
         kv_off_sets.clear();
         measured_pools = {initial_pool};
@@ -4410,6 +4471,10 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     draft.producer_sha256 = file_sha256(given.self);
     draft.calibration_cache = in.options.calibration_cache;
     draft.calibration_refusal = in.options.calibration_refusal;
+    // The sealed plan may reserve experts on the engine ranks (RUM36); the reconstruction carries the same number.
+    draft.engine_resident_units = m.spec.handoff ? static_cast<uint64_t>(
+                                                       m.spec.handoff->placement.engine_resident_units.value_or(0))
+                                                 : uint64_t{0};
     if (report.x_bigcherry.power_profile() != m.spec.intent.power.profile)
         throw ReplayFailed(ReplayRefusal::execution_projection,
                            "replay: the config selects a different power profile than the stored manifest");

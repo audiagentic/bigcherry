@@ -508,6 +508,20 @@ int main(int argc, char** argv) {
             std::fflush(stdout);
             return 42;
         }
+        // RUM36 slice 2: which measure of the start this is (one line a call in TEST_FAKE_MEASURE_LOG), so a case can fail the
+        // nth one and report a different expert plane after the first.
+        int64_t measure_no = 1;
+        if (const char* log = std::getenv("TEST_FAKE_MEASURE_LOG")) {
+            std::ifstream seen(log);
+            std::string line;
+            for (measure_no = 1; std::getline(seen, line);) ++measure_no;
+            std::ofstream(log, std::ios::app) << "measure " << measure_no << '\n';
+        }
+        if (fake_env("TEST_FAKE_FAIL_NTH_MEASURE", 0) == measure_no) {
+            std::printf("fake measuring engine refused measure %lld\n", static_cast<long long>(measure_no));
+            std::fflush(stdout);
+            return 42;
+        }
         const json cards = m.value("engine_cards", json::array({"0000:01:00.0"}));
         json plan_doc = {
             {"plan_version", 1}, {"producer", "radiance --plan-memory (rad0011)"},
@@ -543,9 +557,24 @@ int main(int argc, char** argv) {
                       {"resident_other_bytes", resident_other_bytes}};
         if (requested_ngram == "auto")
             ranks["ngram_placement"] = ngram;
-        for (const auto& bdf : cards)
-            ranks["gpu"].push_back({{"bdf", bdf}, {"required_bytes", 10}, {"fixed_bytes", 1},
-                                    {"claimable_bytes", 10}, {"evidence", "rad0011 fake measurement"}});
+        {
+            json rank = {{"bdf", "?"}, {"required_bytes", 10}, {"fixed_bytes", 1},
+                         {"claimable_bytes", 10}, {"evidence", "rad0011 fake measurement"}};
+            // The expert-plane facts of the rank receipt, only when a case asks (the unit is TEST_FAKE_EXPERT_UNIT bytes, the
+            // plane TEST_FAKE_EXPERT_ROOM, or TEST_FAKE_EXPERT_ROOM_AFTER from measure TEST_FAKE_EXPERT_ROOM_AFTER_FROM on).
+            const bool plane = std::getenv("TEST_FAKE_EXPERT_UNIT") && !std::getenv("TEST_FAKE_OMIT_EXPERT_ROOM");
+            if (plane) {
+                const int64_t room = measure_no >= fake_env("TEST_FAKE_EXPERT_ROOM_AFTER_FROM", INT64_MAX) &&
+                                             std::getenv("TEST_FAKE_EXPERT_ROOM_AFTER")
+                                         ? fake_env("TEST_FAKE_EXPERT_ROOM_AFTER", 0) : fake_env("TEST_FAKE_EXPERT_ROOM", 0);
+                rank["expert_plane_bytes"] = room;
+                rank["expert_unit_bytes"] = fake_env("TEST_FAKE_EXPERT_UNIT", 0);
+            }
+            for (const auto& bdf : cards) {
+                rank["bdf"] = bdf;
+                ranks["gpu"].push_back(rank);
+            }
+        }
         std::ofstream(plan) << plan_doc.dump(2) << '\n';
         std::ofstream(arg_after(argc, argv, "--plan-memory-ranks")) << ranks.dump(2) << '\n';
         std::printf("I --plan-memory: wrote %s; engine start-up took %lld MiB of MemAvailable; done\n", plan.c_str(),

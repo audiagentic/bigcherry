@@ -104,6 +104,7 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
   bc::serving::ManifestInputs owner_inputs{};
   owner_inputs.resolved = manifest_inputs.resolved;
   owner_inputs.native_config = manifest_inputs.native_config;
+  owner_inputs.engine_resident_units = manifest_inputs.engine_resident_units;   // the owner map is planned with the same engine-held experts
   owner_inputs.profile = "production";
   owner_inputs.instance_id = bc::serving::new_instance_id();
   owner_inputs.producer_sha256 = file_sha("/proc/self/exe");
