@@ -19,9 +19,9 @@ Delivery B under RUM16 (RUM19 superseded; remaining A execution work owned by RU
 
 ## Steps
 
-- [ ] B1. Audit session, registry, manifest_writer/v2 manifest, plan_cache/stored_manifest_cache, fake engine, worker policy and live-room accounting by caller and used field; keep only one authority for each plan, measurement and policy. The historical golden generator is already deleted (#2263).
-- [ ] B2. Replace duplicate serving facts with native Engine::plan/VramFacts, typed receipt, cache and admission only where exact parity is proved; retain rad0011 refit/admission and rad0070 lifecycle until equivalence, including last-good-plan restart.
-- [ ] B3. Close RHP01/09/11/12 safety/placement follow-ons; consume RUM32/RUM26 provider receipts with independent acceptance; RHP13 stays deferred without evidence and approval. One ABI change at a time; no new planner or automatic move policy.
+- [ ] B1. Finish the serving authority audit. Delivered deletions: P1 ingestion wrapper (#2743), duplicate memory.tail_budget_mib (#2751), version-4 cache reader and unowned plan_cache_store (#2757), fake-engine manifest entry (#2758), offline calibration-ingest command (#2756), golden generator (#2263). Kept on purpose: the measuring draft, measured final and stored replay documents, and the two caches (plan_cache keyed by measured plan identity with owner provenance; stored_manifest_cache keyed by static inputs for restart). Open: (1) extract the owner-planning function from manifest_writer so v2/p1_producer.cpp no longer builds a temporary full manifest to read its owner map, with strict manifest verification, owner-map digest agreement and byte-identical output on the shipped layouts; (2) the measured-reserve audit (architecture VRAM reserves in archs.yaml; the driver-derived pin cap and the calibrated host reserve stay).
+- [ ] B2. Field-level audit of the native measurement, manifest, cache, admission and live-room consumers against what is already native (rank demand from measured rank facts, RUM36 engine-first remeasure, plan cache v5 with BDF and claimable-bytes checks, pre- and post-helper live-room checks): for each field and for each of rad0011, rad0070, rad0073/74, rad0076/78/79, rad0082, rad0083 record delete, contract, retain or defer, with the native successor or the exact missing capability, a test and a rollback. Contract only where exact parity is proved; separate required integrity evidence (owner measurement provenance in the plan cache) from build provenance that must not decide compatibility. Do not design another selector, capacity planner or owner map.
+- [ ] B3. Consume, do not reimplement: the calibration store, progress line and latch (#2819, #2831, #2833 and the qualification follow-ons), RUM38 IQR helper receipts and RUM36 engine-first remeasure. RHP01/09/11/12 keep their own safety, policy and performance gates and evidence; RUM20 preserves those gates and references them when a change touches them, and is not blocked on RHP programme completion. RHP13 stays deferred without evidence and approval. One ABI change at a time; no new planner or automatic move policy.
 
 ## Detailed Solution & Technical Design
 
@@ -49,7 +49,7 @@ Each reduction has a native successor or a stated remaining delta, exact evidenc
 
 ## Acceptance Criteria
 
-Single config/plan/fact/policy owner; no second manifest, allocator, version/digest fingerprint or cache invalidation policy. Cold, cached, failed-admission and last-good-plan restart; all shipped YAML, exact rank/BDF bytes, skewed eight-slot shared KV, helper exact-once/drain and power restore pass on the installed baseline. Every removed file has an identified reader replacement, deletion register, rollback and observed footprint change; preserve native refit/admission/lifecycle and all RHP gates until equivalent.
+Single config/plan/fact/policy owner; no second manifest, allocator, version/digest fingerprint or cache invalidation policy. Step 9 closes on an audit: every currently used plan, receipt, cache, admission and live-room field has its producer and live consumers listed and each candidate carries a delete, contract, retain or defer decision with its native successor or exact missing capability, a test and a rollback. A documented no-safe-contraction outcome is a valid close; a lower maintained footprint is required only for the contractions that are made. Where a contraction is made: cold, cached, failed-admission and last-good-plan restart; all shipped YAML, exact rank/BDF bytes, skewed eight-slot shared KV, helper exact-once/drain and power restore pass on the installed baseline; every removed file has an identified reader replacement, deletion register, rollback and observed footprint change. Native refit/admission/lifecycle and all RHP gates are preserved until equivalent; unverified cells are named, not claimed.
 
 ## Notes
 
@@ -73,3 +73,4 @@ RSC35 owner correction: eight active streams share the native carved KV pool; do
 - 2026-12-04T12:34:01.162358+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:43:42.155571+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T13:23:46.145616+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-14T13:58:51.322161+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
