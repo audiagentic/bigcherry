@@ -46,10 +46,11 @@ Required integrity evidence (stays, must verify on every read): `attempt_id`, `m
 `engine_resident_mib` (must equal the entry's `resident`), `native_config_sha256` (must equal the key's), and the entry's own
 `measurement_sha256` over those. These prove the entry is the owner's measurement and was not edited.
 
-Fields that look like provenance but decide compatibility (verified in `plan_cache_lookup`): `resolution_root` is checked equal
-to the key input and is also inside the owner digest. It is a location, so a cache moved between roots is refused by
-two redundant checks. **Finding:** one of the two should go; which one needs the owner's call because a stored entry would
-change shape (a key-input change is a new cache key, which is a re-measure, not a migration).
+`resolution_root` (location): checked equal to the key input, and also inside the owner digest. Read again for the owner
+decision "delete the redundant check only": neither is redundant. The digest covers the stored copy so an edit is caught;
+the equality check binds that stored copy to this lookup's key. Dropping either leaves the stored `resolution_root`
+unconstrained or unprotected. **Finding withdrawn**: no check is provably redundant, so nothing changes and the entry shape
+stays.
 
 **Not verified** in this audit: where the engine build enters the plan key (`engine_identity` is computed in the producer, not
 in `plan_key_inputs`). The plan cache must keep the engine build in its key (a different engine plans differently); the
@@ -59,8 +60,13 @@ either. Contraction here needs that wiring read first.
 ## D. Candidates in priority order (none started)
 
 1. rad0074 contract: structured KV capacity in the plan-memory record, drop the log scrape. Needs a parity check on one start.
-2. `resolution_root` duplicate check (owner decision first).
+2. (withdrawn) `resolution_root`: no provably redundant check; entry shape unchanged by owner decision.
 3. Host reserve and pin cap: replace literals only when a measured per-host figure exists. Today none is proved.
+
+Hand-picked values (a defect under the no-hand-picked-constants rule; the measured-figure work owns them):
+- `calibration.host_reserve.floor_mib` = 4096 and `total_fraction_ppm` = 50000 (`calibration.yaml`): seeded from one run on one 91 GiB host, then scaled by a rounded percentage.
+- `3<<29` (1.5 GiB) reserve and the `cap - cap/64` term in the amdgpu system-memory cap estimate (`serving.cpp`): literals in code with no measurement behind them.
+- `reserve-mib` 2048 / 1024 / 1024 per architecture (`archs.yaml`): a hand-written table.
 
 ## E. What this audit did not exercise
 
