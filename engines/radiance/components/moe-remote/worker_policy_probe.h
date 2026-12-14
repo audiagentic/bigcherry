@@ -19,11 +19,12 @@ inline bool named(const std::vector<MissingPlannerCondition>& missing, const cha
 }
 } // namespace probe_detail
 
-// Passive observation the probe must not run ahead of: accepted heat, the retained drift window, the heat gaps and the
-// hot-set size. The drift half-life crossing is NOT required (it needs the workload to move, not a transaction).
+// Passive observation the probe must not run ahead of: accepted heat, the retained drift window, the heat gaps, the
+// hot-set size and the observation rate. The drift half-life crossing is NOT required (it needs the workload to move, not a
+// transaction), and so neither is the marginal error, which is measured over one drift half-life.
 inline bool probe_ready(const std::vector<MissingPlannerCondition>& missing) {
     for (const char* name : {"heat_watermarked", "drift_window", "heat_gap_max_ns", "hot_set_k",
-                             "marginal_error_ppm", "marginal_observations", "observation_rate_per_s"})
+                             "observation_rate_per_s"})
         if (probe_detail::named(missing, name)) return false;
     return true;
 }

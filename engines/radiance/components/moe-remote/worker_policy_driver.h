@@ -257,8 +257,11 @@ private:
             }
             measured_.drift_intervals=drift_.intervals();
             measured_.drift_capacity=drift_.capacity();
-            measured_.marginal_error=marginal_relative_error(heat_.counts,drift_.k());
-            measured_.marginal_observations=heat_effective_observations(heat_.counts); // the population that error is computed from
+            // The error and its population come from the same pooled intervals of one drift half-life, never the decayed heat
+            // (calibrating heat has no memory beyond its latest window) and never extrapolated; absent until the half-life is seen.
+            const DriftTracker::Marginal marginal=drift_.marginal();
+            measured_.marginal_error=marginal.error;
+            measured_.marginal_observations=marginal.observations;
         }
         r.unwatermarked=unwatermarked;
         const size_t n=copy.owners.owner.size();

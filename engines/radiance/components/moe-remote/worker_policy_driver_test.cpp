@@ -406,6 +406,8 @@ static void test_calibrating_mode() {
         check(DriverTestAccess::ramp_moves(d)==2,
               "one stride cannot move a group on this layout: the ramp doubled once, to the budget cap");
         check(d.evidence().proposed==1,"exactly one probe in flight");
+        check(d.measured().marginal_error==0 && d.measured().marginal_observations==0,
+              "heat that never drifts has no half-life: the marginal error stays absent, never extrapolated");
         // A derived policy adopted now waits: the transaction is in flight.
         check(d.adopt(DriverTestAccess::current(d))==false,"calibrating settings are not a derived policy to adopt");
         DriverTestAccess::request_adoption(d,calibrated_row());

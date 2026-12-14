@@ -96,6 +96,23 @@ inline double topk_overlap(const std::vector<double>& a, const std::vector<doubl
     return double(common.size()) / double(k);
 }
 
+// Relative standard error of an expert's share of the heat, from its own count: the multinomial estimate
+// sqrt((1 - p) / count) with p = count / total. 0 for no information (zero count or total).
+inline double relative_share_error(double count, double total) {
+    if (!(count > 0.0) || !(total >= count)) return 0.0;
+    return std::sqrt((1.0 - count / total) / count);
+}
+
+// The relative sampling error of the marginal expert, the k-th hottest: the one whose placement the policy is
+// least sure of. 0 when there are fewer than k experts or no heat.
+inline double marginal_relative_error(const std::vector<double>& counts, size_t k) {
+    if (!k || k > counts.size()) return 0.0;
+    std::vector<double> sorted = counts;
+    std::nth_element(sorted.begin(), sorted.begin() + std::ptrdiff_t(k - 1), sorted.end(), std::greater<double>());
+    const double total = std::accumulate(counts.begin(), counts.end(), 0.0);
+    return relative_share_error(sorted[k - 1], total);
+}
+
 // How fast the hot set drifts, in the unit the heat decays in (observations). The input is the route counts of ONE source
 // update interval, never the accumulated heat: the accumulated heat is decayed by the half-life this measurement exists
 // to inform, so measuring drift on it would measure the setting, not the workload. Keeps up to `capacity` intervals and
@@ -185,6 +202,25 @@ public:
         return 0;
     }
     size_t k() const { return k_; }
+    // The sampling error of the marginal (k-th hottest) expert over the retained intervals within one drift half-life of the
+    // newest, and the observations those intervals hold: both from the same pooled counts, nothing extrapolated. Absent (zeros)
+    // when the half-life itself is not observed in the retained window, since the window it is measured over is then unknown.
+    struct Marginal { double error = 0; uint64_t observations = 0; };
+    Marginal marginal() const {
+        const uint64_t window = half_life_observations();
+        if (!window || intervals_.empty()) return {};
+        std::vector<double> pooled(current_.counts.size(), 0.0);
+        const auto add = [&](const Interval& in) {
+            for (size_t i = 0; i < pooled.size(); ++i) pooled[i] += in.counts[i];
+        };
+        for (const Interval& in : intervals_)
+            if (in.observations != current_.observations && current_.observations - in.observations <= window) add(in);
+        add(current_);
+        const double total = std::accumulate(pooled.begin(), pooled.end(), 0.0);
+        const double error = marginal_relative_error(pooled, k_);
+        if (!std::isfinite(total) || total < 1.0 || !(error > 0.0)) return {};
+        return {error, uint64_t(std::llround(total))};
+    }
 private:
     struct Interval { std::vector<double> counts; uint64_t observations = 0; };
     size_t k_, capacity_;
@@ -193,30 +229,6 @@ private:
     uint64_t last_observation_ = 0, sampled_observation_ = 0;
     uint64_t spacing_observations_ = 0;
 };
-
-// Relative standard error of an expert's share of the heat, from its own count: the multinomial estimate
-// sqrt((1 - p) / count) with p = count / total. 0 for no information (zero count or total).
-inline double relative_share_error(double count, double total) {
-    if (!(count > 0.0) || !(total >= count)) return 0.0;
-    return std::sqrt((1.0 - count / total) / count);
-}
-
-// The relative sampling error of the marginal expert, the k-th hottest: the one whose placement the policy is
-// least sure of. 0 when there are fewer than k experts or no heat.
-inline double marginal_relative_error(const std::vector<double>& counts, size_t k) {
-    if (!k || k > counts.size()) return 0.0;
-    std::vector<double> sorted = counts;
-    std::nth_element(sorted.begin(), sorted.begin() + std::ptrdiff_t(k - 1), sorted.end(), std::greater<double>());
-    const double total = std::accumulate(counts.begin(), counts.end(), 0.0);
-    return relative_share_error(sorted[k - 1], total);
-}
-
-// The observations the decayed heat counts represent: every consumed delta adds exactly its observation count to the counts (consume_heat
-// checks the sum), and tick() decays them, so the sum is the effective sample size behind marginal_relative_error of the same counts.
-inline uint64_t heat_effective_observations(const std::vector<double>& counts) {
-    const double total = std::accumulate(counts.begin(), counts.end(), 0.0);
-    return std::isfinite(total) && total >= 1.0 ? uint64_t(std::llround(total)) : 0;
-}
 
 // Tail-share gain is measured only from plans that actually commit.
 // Between-window changes reflect real workload shifts, not sampling noise.
@@ -383,9 +395,9 @@ struct Measured {
     double drift_overlap_nearest = 0, drift_overlap_farthest = 0;   // hot-set overlap of the newest interval with the adjacent / the oldest retained one
     double marginal_error = 0;
     size_t hot_set_k = 0, drift_intervals = 0, drift_capacity = 0;
-    // marginal_observations is the population marginal_error is computed from: the effective decayed weight of the heat counts (each
-    // accepted observation adds one, and the whole decays by the half-life). source_observations is the raw cumulative source counter
-    // at the newest accepted delta: provenance and progress only, never the sample size of an error.
+    // marginal_observations is the population marginal_error is computed from: the observations of the retained intervals within one
+    // drift half-life (DriftTracker::marginal), both from the same pooled counts. source_observations is the raw cumulative source
+    // counter at the newest accepted delta: provenance and progress only, never the sample size of an error.
     uint64_t marginal_observations = 0, source_observations = 0;
     double observation_rate_per_s = 0;
     // The window the drift-derived quantities belong to: reset_drift() starts a new generation, ring thinning does not;

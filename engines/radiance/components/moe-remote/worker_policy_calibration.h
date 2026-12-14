@@ -74,10 +74,10 @@ inline std::vector<MissingPlannerCondition> calibration_missing_planner(const Me
          "not enough consecutive accepted heat delta gaps", m.delta_gap_ns.total());
     need(m.hot_set_k>0, "hot_set_k", "no tail-helper expert capacity");
     need(std::isfinite(m.marginal_error) && m.marginal_error>0,
-         "marginal_error_ppm", "marginal relative error absent or zero",
+         "marginal_error_ppm", "marginal relative error absent or zero (measured over one observed drift half-life)",
          m.source_observations);
     need(m.marginal_observations>0, "marginal_observations",
-         "no positive accepted source observation count",m.accepted_heat_deltas);
+         "no positive observation count over one drift half-life",m.accepted_heat_deltas);
     need(std::isfinite(m.observation_rate_per_s) && m.observation_rate_per_s>0,
          "observation_rate_per_s", "no two accepted counter/time points establish a positive rate",
          m.accepted_heat_deltas);
