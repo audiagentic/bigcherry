@@ -446,8 +446,9 @@ static void test_calibrating_mode() {
 static std::string serving_revert_summary() {
     Fixture f;FakeService service;
     Driver d(measured_settings(),std::make_unique<HeatFake>(),{20,20},10,{0,0,0,0},f.clock,&service);
-    check(d.start()&&pump_effect(f,d,service),"golden: forward proposal");
+    check(d.start(),"golden: start");
     const auto before=f.owners();
+    check(pump_effect(f,d,service),"golden: forward proposal");
     f.commit();f.clock.advance(1001);d.observe(*f.controller,f.map,f.clock.now_ns());
     const auto degraded=f.owners();
     service.add(125,2);
@@ -474,7 +475,7 @@ static std::string serving_revert_summary() {
 }
 static void test_serving_revert_unchanged() {
     const std::string got=serving_revert_summary();
-    const char* expected="@@GOLDEN@@";
+    const char* expected="before 0,0,1,1,@1 degraded 1,0,0,1,@2 returned 0,0,1,1,@3 proposed 2 committed 2 aborted 0 bytes 40 transitions 2 judged 1 reverted 1 attempts 1 revert_aborts 0 negatives 2 txn 2 tail_commits 1 committed 2 gain 1 abort_samples 0 slowest_copy 1";
     if(got!=expected)std::fprintf(stderr,"serving revert summary changed:\n  got      %s\n  expected %s\n",got.c_str(),expected);
     check(got==expected,"the serving effect-gate revert is observably unchanged");
 }
