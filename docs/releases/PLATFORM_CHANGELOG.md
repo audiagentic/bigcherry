@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.73.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.1...bc-platform-2.73.2) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** IQR helper reads the int8 pair and states a_group to the registry ([#2874](https://github.com/audiagentic/bigcherry/issues/2874)) ([6f2a12a](https://github.com/audiagentic/bigcherry/commit/6f2a12aa3b56419aca51a5fd17adf602a2eebb47))
+
 ## [2.73.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.0...bc-platform-2.73.1) (2026-12-14)
 
 

@@ -503,6 +503,8 @@ int main() {
             self.assertNotIn("std::getenv(", core)
             block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_mailbox_publish", block)
+            # RUM38: IQ8R and IQR experts read the engine's rotated int8 pair, so both publish it, not the E4M3 materialization
+            self.assertIn("const bool native_i8 = (c.expert_i8 || c.expert_iqr) && c.expert_rot;", block)
             self.assertIn("moe_mailbox_add", block)
             self.assertIn('RAD_INT("gate_sigmoid", c.shared_ungated ? 0 : 1)', block)
             self.assertIn("moe_mailbox_inject", block)

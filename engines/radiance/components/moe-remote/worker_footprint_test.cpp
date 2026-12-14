@@ -92,6 +92,8 @@ int main() {
 
     /* the stride bound covers the worker's per-plane rounding */
     check(fp::stride_bound(kStride) >= kStride && fp::stride_bound(kStride) - kStride == 4 * 255, "stride bound");
+    /* an IQR layout smaller than its contract is covered by the bound of the contract */
+    check(fp::stride_bound(1716320) >= 1586688, "stride bound covers an IQR layout below its contract");
     /* power save off opens every protocol lane: a larger footprint, a smaller budget */
     fp::Lanes all = lanes;
     all.open = fp::served_lanes(2, 1, 2, 1, false);

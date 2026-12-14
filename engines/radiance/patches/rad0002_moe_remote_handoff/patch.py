@@ -765,7 +765,7 @@ struct BcMoeRemote {
     }
 
     /* Preserve the native group-128 activation pair. E4M3-only graphs materialize it
-     * beside publication; IQ8R publishes its existing rotated signed INT8 pair. */
+     * beside publication; IQ8R and IQR publish the existing rotated signed INT8 pair. */
     template <class Moe>
     int declare_publish(RadBuilder* b, const Moe& m, int layer, Names* materialize = nullptr) {
         const auto& c = m.c;
@@ -773,7 +773,7 @@ struct BcMoeRemote {
         const auto& w = m.w;
         gen = g.bc_remote;
         if (!bc_moe_remote_wanted_upto(gen, g.max_tok) || !bc_moe_remote_layer_needed(gen, layer)) return RAD_OK;
-        const bool native_i8 = c.expert_i8 && c.expert_rot;
+        const bool native_i8 = (c.expert_i8 || c.expert_iqr) && c.expert_rot;
         aq = native_i8 ? m.gin_q : (c.expert_rot ? w.hr.q : w.h.q);
         as = native_i8 ? m.gin_s : (c.expert_rot ? w.hr.s : w.h.s);
         if (m.act_bf16()) aq = as = w.h.x;
