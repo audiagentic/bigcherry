@@ -1,5 +1,6 @@
 #include "worker_policy_measure.h"
 #include "worker_policy_effect.h"
+#include "worker_heat.h"
 #include <cmath>
 #include <cassert>
 #ifdef NDEBUG
@@ -334,7 +335,27 @@ static void test_relative_ladder_and_calib9_observation() {
     }
 }
 
+// The sample size behind a marginal error is the effective decayed weight of the same counts, not the raw source counter.
+static void test_marginal_population() {
+    using namespace r3::policy;
+    heat::Heat h(1,4,10.0);                               // half-life of 10 observations
+    const int32_t hist[4]={40,30,20,10};                  // 100 observations
+    assert(heat_effective_observations(h.counts)==0);     // no heat, no population
+    assert(h.observe(0,hist,4));
+    assert(heat_effective_observations(h.counts)==100);
+    assert(h.tick(10) && heat_effective_observations(h.counts)==50);   // one half-life halves the population
+    const double err_before=marginal_relative_error(h.counts,2);
+    assert(h.observe(0,hist,4) && heat_effective_observations(h.counts)==150);
+    // the error is computed from exactly this population: with p unchanged, error*sqrt(count) is stable
+    const double e=marginal_relative_error(h.counts,2);
+    assert(e>0 && e<err_before);                          // more effective samples, smaller error
+    // steady arrival of w observations per half-life h converges to w/(1-2^-1): twice the per-half-life arrivals
+    heat::Heat g(1,4,10.0);
+    for(int i=0;i<60;++i){assert(g.tick(10));assert(g.observe(0,hist,4));}
+    assert(heat_effective_observations(g.counts)==200);
+}
 int main() {
+    test_marginal_population();
     test_relative_ladder_and_calib9_observation();
     test_series();
     test_throughput();

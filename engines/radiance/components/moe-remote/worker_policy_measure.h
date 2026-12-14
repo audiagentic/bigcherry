@@ -211,6 +211,13 @@ inline double marginal_relative_error(const std::vector<double>& counts, size_t 
     return relative_share_error(sorted[k - 1], total);
 }
 
+// The observations the decayed heat counts represent: every consumed delta adds exactly its observation count to the counts (consume_heat
+// checks the sum), and tick() decays them, so the sum is the effective sample size behind marginal_relative_error of the same counts.
+inline uint64_t heat_effective_observations(const std::vector<double>& counts) {
+    const double total = std::accumulate(counts.begin(), counts.end(), 0.0);
+    return std::isfinite(total) && total >= 1.0 ? uint64_t(std::llround(total)) : 0;
+}
+
 // Tail-share gain is measured only from plans that actually commit.
 // Between-window changes reflect real workload shifts, not sampling noise.
 struct TailSamples {
@@ -376,7 +383,10 @@ struct Measured {
     double drift_overlap_nearest = 0, drift_overlap_farthest = 0;   // hot-set overlap of the newest interval with the adjacent / the oldest retained one
     double marginal_error = 0;
     size_t hot_set_k = 0, drift_intervals = 0, drift_capacity = 0;
-    uint64_t marginal_observations = 0;
+    // marginal_observations is the population marginal_error is computed from: the effective decayed weight of the heat counts (each
+    // accepted observation adds one, and the whole decays by the half-life). source_observations is the raw cumulative source counter
+    // at the newest accepted delta: provenance and progress only, never the sample size of an error.
+    uint64_t marginal_observations = 0, source_observations = 0;
     double observation_rate_per_s = 0;
     // The window the drift-derived quantities belong to: reset_drift() starts a new generation, ring thinning does not;
     // rate_basis_observations is the source count at the first delta of the interval the rate was measured over.

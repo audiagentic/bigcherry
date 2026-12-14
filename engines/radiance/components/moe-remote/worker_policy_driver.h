@@ -225,7 +225,7 @@ private:
             if(last_delta_poll_ns_ && poll_now>last_delta_poll_ns_)
                 measured_.delta_gap_ns.add(double(poll_now-last_delta_poll_ns_));
             last_delta_poll_ns_=poll_now;
-            measured_.marginal_observations=delta.observation_count;
+            measured_.source_observations=delta.observation_count;
             if (!first_delta_poll_ns_) {
                 first_delta_poll_ns_=poll_now;
                 first_delta_observations_=delta.observation_count;
@@ -258,6 +258,7 @@ private:
             measured_.drift_intervals=drift_.intervals();
             measured_.drift_capacity=drift_.capacity();
             measured_.marginal_error=marginal_relative_error(heat_.counts,drift_.k());
+            measured_.marginal_observations=heat_effective_observations(heat_.counts); // the population that error is computed from
         }
         r.unwatermarked=unwatermarked;
         const size_t n=copy.owners.owner.size();
@@ -370,7 +371,7 @@ public:
         measured_.drift_half_life_observations=0;measured_.drift_horizon_observations=0;measured_.marginal_error=0;
         measured_.hot_set_k=hot_set_k();
         measured_.drift_intervals=0;measured_.drift_capacity=drift_.capacity();
-        measured_.marginal_observations=0;measured_.observation_rate_per_s=0;
+        measured_.marginal_observations=0;measured_.source_observations=0;measured_.observation_rate_per_s=0;
         ++measured_.drift_generation;measured_.rate_basis_observations=0;
         last_delta_poll_ns_=0;first_delta_poll_ns_=0;first_delta_observations_=0;
     }
