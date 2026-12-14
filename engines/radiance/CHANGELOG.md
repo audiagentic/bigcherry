@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.15.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.14.0...bc-radiance-2090.15.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** calibration settles when each drift-derived quantity has held, not all at one instant ([#2833](https://github.com/audiagentic/bigcherry/issues/2833)) ([c049365](https://github.com/audiagentic/bigcherry/commit/c04936559f5e1df2759144f0166080ee7ef9673e))
+
 ## [2090.14.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.13.1...bc-radiance-2090.14.0) (2026-12-14)
 
 
