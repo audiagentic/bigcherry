@@ -10,6 +10,7 @@
    hc_read_e4m3 row. The general row carries libr3's complete constraint set and priority."""
 import ctypes
 import itertools
+import json
 import os
 import re
 import subprocess
@@ -151,6 +152,20 @@ class Selection(unittest.TestCase):
         self.assertEqual(Resolver(list(reversed(self.bc))).pick("hc_read", base), "hc_read_e4m3_general_bc")
         self.assertNotEqual(Resolver([r for r in self.bc if r[0] != "hc_read_e4m3_bc"]).pick("hc_read", base), "hc_read_e4m3_bc")
         self.assertIsNone(Resolver([r for r in self.bc if r[0] not in ("hc_read_e4m3_bc", "hc_read_e4m3_general_bc")]).pick("hc_read", base))
+
+    def test_every_shipped_qwen4_hc_band_is_served_here(self):
+        """The Qwen4 graph's hc_read and hc_write_read bands (shipped_graph_selections.json) must each resolve to a row of this plugin. A band that falls to stock libr3d stores the
+        mixing weights in libr3d's own layout while the others store libr4d's, and declare refuses the weight as wanted in two stored forms (RUM32 D3-2 deleted
+        hc_write_read_e4m3_bc and broke Qwen4 this way)."""
+        fx = json.loads((Path(__file__).parent / "fixtures" / "shipped_graph_selections.json").read_text(encoding="utf-8"))["qwen4-tp2-xtx-iq4r"]
+        bands = [b for b in fx if b["op"] in ("hc_read", "hc_write_read")]
+        self.assertTrue({b["op"] for b in bands} == {"hc_read", "hc_write_read"}, bands)
+        for b in bands:
+            params = {k: v for k, v in (kv.split("=") for kv in b["geometry"].split())}
+            for m in (b["lo"], b["hi"]):
+                got = self.res.pick(b["op"], {**params, "M": str(m)})
+                self.assertIsNotNone(got, (b, m))
+                self.assertTrue(got.endswith("_bc"), (b, m, got))
 
 
 if __name__ == "__main__":
