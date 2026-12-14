@@ -148,6 +148,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.14.0 | 3f3b46a5 | 502 s | 21 s | PASS (decode tok/s: flashnext-4gpu 135.0, qwen27b-tp3-q8 214.1; prefill tok/s at about 1k tokens: 2761, 2406). Carries the bc-serve calibrate progress line. Production moved to this release. |
 | 2090.15.0 | 7eb3c568 | 444 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.3, qwen27b-tp3-q8 209.3; prefill tok/s at about 1k tokens: 2762, 2710). Carries the calibration latch. Production moved to this release. |
 | 2090.16.0 | e29ff5c4 | 481 s | 22 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 206.5; prefill tok/s at about 1k tokens: 2708, 2472). Carries the coherent calibration latch groups. Production moved to this release. |
+| 2090.17.0 | d2f16102 | 508 s | 22 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 210.3; prefill tok/s at about 1k tokens: 2749, 2413). Carries the calibrate-only probe cycle and cost-series gating. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
