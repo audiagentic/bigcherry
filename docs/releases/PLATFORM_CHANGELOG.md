@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.72.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.72.0...bc-platform-2.72.1) (2026-12-14)
+
+
+### Fixes
+
+* **serving:** calibrate seeds a zero-byte store with the empty-store header ([#2824](https://github.com/audiagentic/bigcherry/issues/2824)) ([b58fe38](https://github.com/audiagentic/bigcherry/commit/b58fe384b133a37b122714ec860ddca9ba1c6d6c))
+
 ## [2.72.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.5...bc-platform-2.72.0) (2026-12-14)
 
 
