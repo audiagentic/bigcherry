@@ -331,6 +331,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         if (!fs::is_regular_file(calibration_store))
             throw std::runtime_error("calibrate: --calibration-store " + calibration_store.string() +
                                      " must be an existing ordinary file (create it empty first)");
+        bc::serving::seed_empty_calibration_store(calibration_store);   // a zero-byte file is the documented start; the reader needs its header
         opts.calibration_cache = fs::absolute(calibration_store);
     } else if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
     if (cmd == "stop") {

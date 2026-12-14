@@ -282,7 +282,7 @@ void ingest_live_policy_marker(const std::string& payload, const fs::path& cache
         {
             std::ofstream out(temp, std::ios::binary | std::ios::trunc);
             if (!out) invalid("cannot create temporary calibration file");
-            if (current.empty()) out << "schema_version = 1\n";
+            if (current.empty()) out << kEmptyCalibrationStore;
             out << current;
             if (!current.empty() && current.back() != '\n') out << '\n';
             out << "\n[[live_policy_record]]\n";
@@ -384,4 +384,12 @@ std::vector<std::string> prune_live_policy_store(const fs::path& cache, bool app
     }
     return removed;
 }
+void seed_empty_calibration_store(const std::filesystem::path& store) {
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(store, ec) || std::filesystem::file_size(store, ec) != 0 || ec) return;
+    std::ofstream out(store, std::ios::binary | std::ios::trunc);
+    if (!out) throw std::runtime_error("cannot write the calibration store " + store.string());
+    out << kEmptyCalibrationStore;
+}
+
 } // namespace bc::serving

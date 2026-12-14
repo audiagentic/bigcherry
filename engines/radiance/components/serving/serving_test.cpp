@@ -1430,6 +1430,14 @@ void calibrate_takes_only_its_store() {
     refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run"}, "--calibration-store FILE is required");
     refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "no-such-store.toml"}, "must be an existing ordinary file");
     refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration", "a.toml", "--calibration-store", "b.toml"}, "--calibration is not taken");
+    {   // a zero-byte store, the documented way to begin, is seeded with the empty-store header before anything reads it
+        { std::ofstream("cal-seed-store.toml", std::ios::trunc).flush(); }
+        const auto result = run_bc_serve({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "cal-seed-store.toml"});
+        std::ifstream in("cal-seed-store.toml");
+        const std::string body((std::istreambuf_iterator<char>(in)), {});
+        if (body != "schema_version = 1\n" || result.output.find("schema_version must be 1") != std::string::npos)
+            throw std::runtime_error("calibrate did not seed a zero-byte store: [" + body + "] " + result.output);
+    }
     refused({"start", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "start: unknown option --calibration-store");
     refused({"quality", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "quality: unknown option --calibration-store");
 }
