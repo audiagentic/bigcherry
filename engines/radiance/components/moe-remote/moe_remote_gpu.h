@@ -1484,7 +1484,7 @@ private:
      * stored form, plain gate. */
     void apply_expert_form(rad::arch::MoeQ::Config& config) const {
         using namespace r3::moe_shm;
-        set_expert_form(config, form_adopted_ ? form_.format : stored_expert_form(weight_format_));
+        r3::set_expert_form(config, form_adopted_ ? form_.format : r3::stored_expert_form(weight_format_));
         if (!form_adopted_) return;
         config.swiglu_limit = form_.swiglu_limit;
         config.swiglu_step = (form_.flags & kExpertStep) ? 1 : 0;
