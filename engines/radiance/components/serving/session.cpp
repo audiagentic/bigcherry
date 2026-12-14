@@ -1886,7 +1886,9 @@ class Owner {
     void poll_calibration_watch() {
         if (!calibration_watch_) return;
         try {
-            if (!calibration_watch_->poll()) return;
+            const bool decided = calibration_watch_->poll();
+            if (const std::string line = calibration_watch_->take_status_line(); !line.empty()) std::cerr << "bc-serve: " << line << '\n';
+            if (!decided) return;
             const bool stored = calibration_watch_->state() == CalibrationWatch::State::stored;
             if (!stored) std::cerr << "bc-serve: " << calibration_watch_->detail() << '\n';
             event("calibration_ingest", {{"status", stored ? "stored" : "not_stored"},

@@ -58,6 +58,27 @@ int main() {
         assert(progress.at("accepted_gap_ns")==1000000000ull);
         assert(progress.at("accepted_heat_deltas")==0);
     }
+    // The status line: the record's own measured/absent split, the drift overlap, the transaction counts and the waiting words.
+    {
+        Measured settled=m;
+        settled.drift_overlap_nearest=0.93; settled.drift_overlap_farthest=0.41;
+        settled.committed_transactions=3; settled.tail_committed_transactions=2;
+        settled.abort_ns.add(5000.0);
+        const auto status=calibration_status(settled);
+        assert(status.at("measured").contains("txn_p50_ns"));
+        assert(!status.at("absent").contains("abort_quiescent_ns"));
+        assert(status.at("measured").contains("abort_quiescent_ns"));
+        assert(status.at("transactions").at("aborts")==1);
+        assert(status.at("transactions").at("committed")==3);
+        assert(status.at("drift").at("overlap_nearest")==0.93);
+        assert(status.at("drift").at("overlap_farthest")==0.41);
+        const auto unsettled=calibration_status(Measured{});
+        assert(unsettled.at("measured").empty() || !unsettled.at("measured").contains("txn_p50_ns"));
+        assert(unsettled.at("absent").contains("txn_p50_ns"));
+        assert(unsettled.at("absent").contains("abort_quiescent_ns"));
+        assert(unsettled.at("transactions").at("aborts")==0);
+        assert(unsettled.at("waiting").get<std::string>().rfind("calibration waiting: ",0)==0);
+    }
 
     // No input accepted => no watermark measurement or settled record.
     assert(!calibration_settled(m));

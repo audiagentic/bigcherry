@@ -328,4 +328,21 @@ inline nlohmann::json calibration_record(const Measured& m,
                     "accepted heat, closed journals, per-helper READY/RESERVED/CLEANED ACK timing, sampled lane service and committed planner gains"},
                 {"measurements", measured}, {"absent", absent}};
 }
+// The helper's progress as one JSON object, at the cadence of the drift progress line (calibration_drift_progress): the record
+// the helper would file now (measured values and absent reasons, built by calibration_record itself, so there is no second list of
+// quantities), the drift overlap that decides the half-life crossing, the transaction counts, and the words of the waiting line.
+inline nlohmann::json calibration_status(const Measured& m) {
+    using Json = nlohmann::json;
+    const Json now = calibration_record(m, CalibrationIdentity{}, "", false, "", true);
+    return Json{
+        {"measured", now.at("measurements")}, {"absent", now.at("absent")},
+        {"drift", {{"intervals", m.drift_intervals}, {"capacity", m.drift_capacity},
+                   {"horizon_observations", m.drift_horizon_observations},
+                   {"overlap_nearest", m.drift_overlap_nearest}, {"overlap_farthest", m.drift_overlap_farthest},
+                   {"half_life_observations", m.drift_half_life_observations}}},
+        {"transactions", {{"committed", m.committed_transactions}, {"tail_committed", m.tail_committed_transactions},
+                          {"aborts", m.abort_ns.count()}}},
+        {"accepted_heat_deltas", m.accepted_heat_deltas},
+        {"waiting", calibration_waiting_message(calibration_missing_planner(m))}};
+}
 } // namespace r3::policy
