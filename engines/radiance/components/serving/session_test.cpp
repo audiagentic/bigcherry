@@ -2107,9 +2107,9 @@ void engine_first_remeasure_is_derived_and_falls_back() {
         // the reserved measure's and the refined measure's are three, more than one measure's budget of changes.
         Arm arm = n == "pool-moves" ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"},
                                                   {"TEST_FAKE_EXPERT_ROOM_AFTER", "3"}, {"TEST_FAKE_EXPERT_ROOM_AFTER_FROM", after},
-                                                  {"TEST_FAKE_ENGINE_MIB_AFTER", "5000"}, {"TEST_FAKE_ENGINE_MIB_AFTER_FROM", after},
-                                                  {"TEST_FAKE_ENGINE_MIB_LATER", "7000"},
-                                                  {"TEST_FAKE_ENGINE_MIB_LATER_FROM", std::to_string(single_pass_measures + 3)}},
+                                                  {"TEST_FAKE_ARENA_BYTES_AFTER", "3145728"}, {"TEST_FAKE_ARENA_BYTES_AFTER_FROM", after},
+                                                  {"TEST_FAKE_ARENA_BYTES_LATER", "9437184"},
+                                                  {"TEST_FAKE_ARENA_BYTES_LATER_FROM", std::to_string(single_pass_measures + 3)}},
                                             4, 1}
                 : n == "holds-all"  ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "500"},
                                                   {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}

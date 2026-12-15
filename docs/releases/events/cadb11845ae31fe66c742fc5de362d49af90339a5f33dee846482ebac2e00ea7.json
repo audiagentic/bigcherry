@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_063829_a-fresh-start-no-longer-falls_5899",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A fresh Flash-Next start needs a host-pool change for the first measure, the engine-first measure and the refined one; the two-change budget was shared across them, so the third refused and the start fell back to the slower single-pass plan. Each measure with a new reservation now counts its pool changes from the pool in effect.",
+  "timestamp-utc": "2026-12-15T06:38:29.096803Z",
+  "user-summary-candidate": "A fresh start no longer falls back to the single-pass plan when the host pool moves in each engine-first measure."
+}
