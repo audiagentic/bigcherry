@@ -1,5 +1,5 @@
 {
-  "change-class": "performance",
+  "change-class": "code-fix",
   "event-id": "chg_20261210_020000_gdn-update-scalar-bound-only-in-spilling-variants_5531",
   "files": [
     "engines/radiance/patches/rad0108_gdn_update_scalar_bound_fused_norm/patch.py",

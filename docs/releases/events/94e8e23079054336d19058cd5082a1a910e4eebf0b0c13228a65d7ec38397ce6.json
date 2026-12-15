@@ -1,5 +1,5 @@
 {
-  "change-class": "performance",
+  "change-class": "code-fix",
   "event-id": "chg_20261209_123500_one-dispatch-prepares-the-fused-gather-in_4412",
   "files": [
     "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
