@@ -26,6 +26,9 @@
   "graphs": {
    "qwen4-tp2-xtx-iq4r": [
     "hc_read_e4m3"
+   ],
+   "qwen4-tp2-xtx-iq8r": [
+    "hc_read_e4m3_bc"
    ]
   },
   "helpers": []
@@ -34,6 +37,10 @@
   "graphs": {
    "qwen4-tp2-xtx-iq4r": [
     "hc_read_e4m3"
+   ],
+   "qwen4-tp2-xtx-iq8r": [
+    "hc_read_e4m3_bc",
+    "hc_read_e4m3_general_bc"
    ]
   },
   "helpers": []
@@ -66,6 +73,9 @@
    ],
    "qwen4-tp2-xtx-iq4r": [
     "logits_gemm_i8"
+   ],
+   "qwen4-tp2-xtx-iq8r": [
+    "logits_gemm_i8_bc"
    ]
   },
   "helpers": []

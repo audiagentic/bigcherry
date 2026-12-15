@@ -168,6 +168,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.24.0 | 1122cb07 | 464 s | 23 s | PASS (decode tok/s: flashnext-4gpu 131.2, qwen27b-tp3-q8 207.5; prefill tok/s at about 1k tokens: 3021, 2461). Fresh state; Flash-Next on the engine-first plan (decode about 4% under the single-pass plan, prefill about 9% over, as on 2090.23.2; the 2090.23.2 plan carried onto the single-pass plan gave 136.5 / 2725). Production moved to this release. |
 | 2090.25.0 | 1b021b96 | 453 s | 24 s | PASS (decode tok/s: flashnext-4gpu 101.7, qwen27b-tp3-q8 213.6; prefill tok/s at about 1k tokens: 2965, 2399). Fresh state; Flash-Next decode low on the first fresh run, as on 2090.22.1 to 2090.23.0. Repeat on the stored plans, 91 s: flashnext-4gpu 131.1, qwen27b-tp3-q8 215.4; prefill 2987, 2524. Production moved to this release. |
 | 2090.26.0 | 123013e4 | 363 s | 23 s | PASS (decode tok/s: flashnext-4gpu 126.0, qwen27b-tp3-q8 210.6; prefill tok/s at about 1k tokens: 3814, 2498). Fresh state; carries the derived tail-helper budget (no effect without a calibration record; the seeded share applies to the four-card Flash-Next layout only). |
+| 2090.27.0 | 49e5a2a6 | 396 s | 20 s | PASS (decode tok/s: flashnext-4gpu 134.6, qwen27b-tp3-q8 215.4; prefill tok/s at about 1k tokens: 3809, 2442). Fresh state; carries the mailbox merge kernel column split and the route-mark thread group per helper (Flash-Next decode +7% over 2090.26.0, one sample each). |
 
 ## How to read this, and when Gate E need not be run again
 

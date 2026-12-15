@@ -126,6 +126,25 @@ row-major rows with the nibbles permuted inside a row, so the same pitch problem
 Publish (hand-off) ablation, same day: of publish's 27-30 us, the three system fences take about 8, the Request field stores 5,
 the routes pass 3.5, activation staging 0.5-4 (grows with rows), about 10 fixed: no single piece is large; closed.
 
+**3a shipped (2026-12-16, PR "store Qwen4 IQ8R int8 expert weights in 64x128 tiles"):** `moe_gemm_i8a8_bc` reads the int8 expert codes in
+64-row x 128-byte tiles (layout hooks and kernel loads from one header, no flag, row-major replaced). `rad-kbench -m` on the container, same
+home, only `libr3d-bc.so` differing: 20 cases identical (verdict, rel_l2); gate+up 2.5-3.2x and down 1.5-1.7x faster at M 2-8, 0.69-0.92 of the
+time at prefill sizes (evidence `docs/evidence/2026-12-16-qwen4-tiled-expert-layout`). The engine step time is confirmed from the first release
+that carries it. Resources: decode instantiation 158 to 162 VGPRs, same occupancy, no spill.
+Closed: variants (a) narrower tiles and (b) deeper prefetch for the gate+up shape (no effect on the bench; deeper prefetch alone would also lift
+the down shape, not needed once tiled reaches the ceiling); split-K is not needed. Flash-Next's W4NL64 expert rows are not stride-limited: row-major
+1280-byte gate+up rows read 64 bytes a pass already run at about 90% of the streaming ceiling (823-893 GB/s against 817-1028), and the 320-byte
+down rows likewise, so tiling them gains little (902-1003 tiled). The 2 KB-class stride is specific to the int8 128-byte-pass layout. The 27B GEMMs
+and libr2d-bc's row (not in the Qwen4 kernel list) are untested for the same stride.
+
+**Parked: the hc read chain (2026-12-16).** `hc_read_g_down` (Qwen4 decode, n 2048, hc 4, lowrank 256) already runs 68 workgroups a row group
+(17 tiles x 4 sub-streams), and a stream bench of one 2.1 MB weight (`tools/lab/radiance/wg-stream-bench.hip`) shows 64 workgroups reach 4.7 us
+against a 4.5 us launch floor, so grid width is not the cost. The 14 us the engine stamps is a dependent chain after the chain wait: load h, sum of
+squares, wave reduce and an LDS round trip for the scale, normalise into LDS, WMMA dots, partials to scratch, a ticket counter, and the last block
+of a tile sums the four partials. Shortening it (statistics earlier, fewer barriers, a different finisher) risks the accumulation order, so each
+step needs its own identity check; worth 0.3 to 0.8 ms at most. `hc_up_w` (16 workgroups, 5.7 us at the stream bench against 13 us stamped) is
+the same kind of chain. Parked until a stamped per-phase timing exists.
+
 **3b. Collective.** 16 KB per layer per rank is under 1 us of bytes, so it is latency. About 43 us a layer measured against a
 two-hop host exchange bound of 10-15 us plus 7-10 us of fused gather and hc write: 0.6-0.8 ms recoverable (4-6%), not first.
 Dependency chain: the next layer's hc_read, router and norm all read this output, so there is no independent work to overlap (the
