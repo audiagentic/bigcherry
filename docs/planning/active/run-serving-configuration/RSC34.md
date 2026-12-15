@@ -15,11 +15,11 @@ work: M
 
 ## Description
 
-Ship the Qwen4-35B-A3B IQ8R + DFlash2 layout that the 2026-12-16 window showed fastest: whole-expert tp2 on the two 7900 XTX with no helper (13.65 ms/step, 141 tok/s one stream, 287 at four, 27k TTFT 4.85 s). The container exists (qwen4-35b-a3b-iq8r-df2.rad, 58.2 GB) and runs; no shipped config selects it. Owner decision 2026-12-04 named TP2 XTX plus R9700 and 6900 XT helpers as the preferred layout; the measurements overturn the helpers: R9700 helper at 1 GiB 13.71 ms, 4/8/16 GiB 14.21/14.80/15.39 ms, the 6900 XT cannot start as a Qwen4 helper (its activation quantiser kernel is group 128 only), tp3 14.35 ms, one R9700 36.1 ms.
+Ship the Qwen4-35B-A3B IQ8R + DFlash2 layout the 2026-12-16 windows showed fastest: whole-expert tp2 on the two 7900 XTX with no helper, 4 sessions of 262,144 tokens (1,048,712 tokens of KV): 13.56-13.67 ms a decode step, 140-144 tok/s one stream, 290-299 at four, cold 8K 1.42 s, 27K 4.83-4.89 s. Shipped as qwen4-tp2-xtx-iq8r (PR 2974): the leased start of the shipped file needed no heat seed. The owner decision of 2026-12-04 preferred helpers (R9700 and 6900 XT); measurements overturn it: R9700 helper 13.71 ms at 1 GiB and 15.39 ms at 16 GiB, the 6900 XT cannot start as a Qwen4 helper (its activation quantiser kernel is group 128 only), tp3 14.35 ms, one R9700 36.1 ms, draft depth 4 does not plan.
 
 ## Steps
 
-A Add engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml from the measured arm (whole-expert split 128,128, tp 2 exact, depth 3, int8 KV, ngram in RAM, no helper), host pool as the resolver derives it. B Offline resolver check and an installed-release explain. C One leased start with the canary and the decode-multiprompt workload, matching 13.65 ms. D Text check is not a gate (numerics differ by placement); quality gate is KL against the container's reference on the standard document set.
+A Config qwen4-tp2-xtx-iq8r.yaml shipped (PR 2974). B Remaining: KL against the container's reference on the standard document set (text identity is not the gate: numerics differ by placement), with a same-configuration repeat as the noise floor. C Decide whether a 65K variant is wanted (owner: one config).
 
 ## Detailed Solution & Technical Design
 
@@ -35,7 +35,7 @@ engines/radiance/configs/ candidate qwen35b-iq8r-tp2-2xtx.yaml and qwen35b-iq8r-
 
 ## Validation
 
-Not exercised as a shipped config yet. Evidence so far: Qwen4 IQ8R layout window of 2026-12-16 (docs/design/radiance-qwen4-iq8r-multicard-20261216.md section 4a and the window evidence record).
+Leased start of the shipped file on 2090.26.0 (13.67 ms at 65,536-token sessions; 13.56 ms at 262,144) and the layout windows; docs/design/radiance-qwen4-iq8r-multicard-20261216.md.
 
 ## Effort & Risk
 
@@ -47,7 +47,7 @@ Use existing bc-serve, native YAML and x-bigcherry schema; no second launcher/lo
 
 ## Acceptance Criteria
 
-A shipped qwen4 IQ8R tp2 config starts on the installed release, passes the canary, reproduces 13.65 ms/step within noise on the eight-prompt decode workload, and carries a KL result against the reference.
+The shipped config starts, passes the canary and reproduces about 13.6 ms a step (met); a KL result against the reference is recorded (open).
 
 ## Notes
 
@@ -122,3 +122,4 @@ Official Qwen/Qwen3.6-35B-A3B BF16 revision 345d467b117d1fd5eda9b879a5988de9ae5f
 - 2026-12-04T05:07:05.270263+00:00 (updated-by): Updated: section:Checkpoint acquisition and conversion receipt
 - 2026-12-04T05:07:52.034129+00:00 (updated-by): Updated (no visible changes)
 - 2026-12-15T20:04:46.227819+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-15T20:15:41.906897+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria

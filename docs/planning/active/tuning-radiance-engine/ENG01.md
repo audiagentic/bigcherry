@@ -67,6 +67,10 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 
 2026-12-15 rewrite: the attribution now exists for the trunk and the handoff (aql-stamp #2943, per-op reducer #2947, helper TRACE split #2952, docs/design/radiance-handoff-layer-cost.md). It shows the Flash-Next trunk (~15 ms, ~310 us a layer, ~25 small dispatches, about half ordered at ~3.2 us a gap; hc_read_g_down 3.2, hc_write 2.8, hc_up_w 1.9, quant and gemm_i8 8.6 ms a step) and Qwen4 (~266 us a layer) as the largest exposed cost. This item is carried by trunk slice 1 of the consolidated Radiance plan.
 
+## Programme note 2026-12-16 (speed slice list)
+
+Engine-speed programme order (docs/design/radiance-speed-slices-20261216.md): (1) prefill free measurements from /stats and step gaps (stager slack; the 2.1 s outside engine steps on the two-XTX layout stays open); (2) dispatch-stamp attribution over Flash-Next's real decode critical path, before any fusion or prefetch design; (3) Qwen4 tp2 collective (about 1.3 ms of 13.5 ms at IQ8R: collective latency per call, overlap with independent work); (4) Flash-Next hand-off split by stamps and helper route counters. This item owns the measurements; narrow its scope to attribution first.
+
 ## Change Log
 
 - 2026-11-10T13:11:33.523674+00:00 (created-by): Created by agent
@@ -84,3 +88,4 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 - 2026-11-30T04:14:35.071455+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:57:18.467413+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-15T12:52:44.077151+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T20:15:25.926941+00:00 (updated-by): Updated: section:notes
