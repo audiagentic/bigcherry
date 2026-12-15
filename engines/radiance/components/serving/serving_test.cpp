@@ -1509,6 +1509,19 @@ void quality_lab_experiment_file(Fixture& t) {
     refused("lab-array.json", "[]", "is not a JSON object");
     refused("lab-shape.json", R"({"shape":{"helper_common":{"gemv":{"mode":2}}}})", "must hold exactly `placement`");
     refused("lab-two.json", R"({"placement":{"mode":"observe"},"diagnostics":{}})", "must hold exactly `placement`");
+    // ENG05: the lane trace alone is the one diagnostic a lab serve takes; it needs a helper to trace.
+    const auto traced = read("lab-trace.json", R"({"diagnostics":{"lanes":{"trace_level":1}}})");
+    if (traced.trace_level != 1 || traced.transactions || traced.epoch_cycle_s || traced.helper_limit)
+        throw std::runtime_error("lab experiment: the lane trace was not read");
+    bc::serving::require_experiment_helpers(traced, 1);
+    try {
+        bc::serving::require_experiment_helpers(traced, 0);
+        throw std::runtime_error("lab experiment: a lane trace without a helper was accepted");
+    } catch (const std::runtime_error& e) {
+        if (std::string(e.what()).find("needs a layout with a helper") == std::string::npos) throw;
+    }
+    refused("lab-trace-zero.json", R"({"diagnostics":{"lanes":{"trace_level":0}}})", "trace_level");
+    refused("lab-trace-more.json", R"({"diagnostics":{"lanes":{"trace_level":1,"capture_max":1}}})", "trace_level");
     refused("lab-observe.json", R"({"placement":{"mode":"observe"}})", "forced_churn");
     refused("lab-cycle.json", R"({"placement":{"mode":"forced_churn","epoch_cycle_s":5,"forced":{"repeat":1,"steps":[
         {"kind":"auto_swap","a_layer":0,"a_expert":1}]}}})", "forced_churn");
@@ -2889,6 +2902,36 @@ void helper_vram_owner_graph(Fixture& t) {
             throw std::runtime_error("a lab serve did not run a lab manifest carrying the schedule");
         if (read_text(stored_before) != stored_bytes_before)
             throw std::runtime_error("a lab serve changed the stored plan");
+
+        // The lane trace under `serve --lab-experiment` (ENG05): a measured lab manifest carries it, nothing is stored,
+        // and a stop is clean with no placement report to check.
+        {
+            const auto scheduled = in.lab_experiment;
+            in.lab_experiment = bc::serving::read_lab_placement_experiment(
+                t.file("lab-trace-run.json", R"({"diagnostics":{"lanes":{"trace_level":1}}})"));
+            write(authored, yaml);
+            ss::Session trace = lab;
+            trace.run_dir = t.root / "lab-serve-trace";
+            fs::create_directories(trace.run_dir);
+            const auto [trace_code, trace_reply] = lab_stop(trace);
+            const auto trace_record = ss::read_record(trace.run_dir).value_or(Json::object());
+            const auto trace_events = trace_record.at("events").dump();
+            if (trace_code != 0 || !trace_reply || trace_record.value("state", "") != "stopped" ||
+                !ss::alive_recorded(trace_record).empty() || trace_events.find("\"trace_level\":1") == std::string::npos ||
+                trace_events.find("\"forced_placement\"") != std::string::npos)
+                throw std::runtime_error("a lab serve with the lane trace did not run and stop clean: " + trace_record.dump());
+            const auto trace_manifest = bc::serving::v2::load_manifest(
+                fs::path(trace_record.at("manifest").get<std::string>()), bc::serving::v2::PlanUse::serving);
+            if (!trace_manifest || trace_manifest.value().spec.intent.service.profile != bc::serving::v2::Profile::kLab ||
+                !trace_manifest.value().spec.experiment || !trace_manifest.value().spec.experiment->diagnostics ||
+                !trace_manifest.value().spec.experiment->diagnostics->lanes ||
+                trace_manifest.value().spec.experiment->diagnostics->lanes->trace_level.value_or(0) != 1 ||
+                trace_manifest.value().spec.experiment->placement)
+                throw std::runtime_error("a lab serve with the lane trace did not run a lab manifest carrying only the trace");
+            if (read_text(stored_before) != stored_bytes_before)
+                throw std::runtime_error("a traced lab serve changed the stored plan");
+            in.lab_experiment = scheduled;
+        }
 
         // One transaction short: the stop is answered as failed and the owner exits nonzero.
         write(authored, yaml);

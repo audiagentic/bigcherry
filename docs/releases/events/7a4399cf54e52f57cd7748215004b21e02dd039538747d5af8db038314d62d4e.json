@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_045858_the-remote-moe-mailbox-trace-c_1997",
+  "files": [
+    "engines/radiance/components/serving/lab_experiment.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/moe-remote/ENG05_MAILBOX_TRACE.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve serve --lab-experiment refused the helper lane trace (diagnostics.lanes.trace_level) since the experiment reader took only placement; the trace form is accepted again as a lab run (stock power, lab-profile plan measured afresh, never stored), and the ENG05 trace command matches the current CLI.",
+  "timestamp-utc": "2026-12-15T04:58:58.261172Z",
+  "user-summary-candidate": "The remote-MoE mailbox trace can be run again with bc-serve."
+}

@@ -153,6 +153,7 @@ struct EngineStart {
     // must have committed when scoring ends or serving stops (steps x repeat); 0 for every other start.
     std::uint64_t forced_transactions = 0;
     std::uint64_t epoch_cycle_s = 0;   /* a lab run of the same-placement epoch cycle (RHP11): its period, with no schedule */
+    std::uint64_t trace_level = 0;     /* a lab run of the helper lanes' request trace (ENG05): every Nth request */
     // Set only by a native preflight: the inspector's strict receipt for the admitted YAML (no child was started).
     nlohmann::json native_preflight_receipt = nlohmann::json::object();
     // The resolver's values after the admitted YAML is applied: what the serve path plans from.
