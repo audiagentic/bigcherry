@@ -1,0 +1,28 @@
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi0ELb1ELb0ELb0ELj128ELb1ELb0ELb1E12R4dUnchainedEEvPKhPKf 
+  base {'vgpr': 158, 'scratch': 0, 'occ': 9, 'spill': 0, 'lds': 13776} 
+  new  {'vgpr': 162, 'scratch': 0, 'occ': 9, 'spill': 0, 'lds': 13776}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi0ELb1ELb0ELb0ELj128ELb1ELb0ELb1E8r4dchainEEvPKhPKfNS_6M 
+  base {'vgpr': 160, 'scratch': 0, 'occ': 9, 'spill': 0, 'lds': 13776} 
+  new  {'vgpr': 164, 'scratch': 0, 'occ': 9, 'spill': 0, 'lds': 13776}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi0ELb1ELb0ELb0ELj128ELb1ELb1ELb1E12R4dUnchainedEEvPKhPKf 
+  base {'vgpr': 192, 'scratch': 0, 'occ': 8, 'spill': 0, 'lds': 13724} 
+  new  {'vgpr': 198, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 13724}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi0ELb1ELb0ELb0ELj128ELb1ELb1ELb1E8r4dchainEEvPKhPKfNS_6M 
+  base {'vgpr': 194, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 13724} 
+  new  {'vgpr': 200, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 13724}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj2ELj16ELj2ELj8ELi0ELb0ELb1ELb1ELj128ELb1ELb0ELb1E12R4dUnchainedEEvPKhPK 
+  base {'vgpr': 154, 'scratch': 0, 'occ': 8, 'spill': 0, 'lds': 45312} 
+  new  {'vgpr': 158, 'scratch': 0, 'occ': 8, 'spill': 0, 'lds': 45312}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj2ELj4ELj2ELj2ELi0ELb0ELb0ELb1ELj128ELb0ELb0ELb1E12R4dUnchainedEEvPKhPKf 
+  base {'vgpr': 194, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 18432} 
+  new  {'vgpr': 192, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 18432}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj2ELj4ELj2ELj2ELi0ELb0ELb1ELb1ELj128ELb1ELb0ELb1E12R4dUnchainedEEvPKhPKf 
+  base {'vgpr': 154, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 18432} 
+  new  {'vgpr': 158, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 18432}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj2ELj8ELj2ELj4ELi0ELb0ELb0ELb1ELj128ELb0ELb0ELb1E12R4dUnchainedEEvPKhPKf 
+  base {'vgpr': 193, 'scratch': 0, 'occ': 7, 'spill': 0, 'lds': 27392} 
+  new  {'vgpr': 192, 'scratch': 0, 'occ': 8, 'spill': 0, 'lds': 27392}
+_ZN12_GLOBAL__N_117moe_gemm_q_kernelILj2ELj8ELj2ELj4ELi0ELb0ELb1ELb1ELj128ELb1ELb0ELb1E12R4dUnchainedEEvPKhPKf 
+  base {'vgpr': 154, 'scratch': 0, 'occ': 8, 'spill': 0, 'lds': 27392} 
+  new  {'vgpr': 158, 'scratch': 0, 'occ': 8, 'spill': 0, 'lds': 27392}
+185 kernels, 176 identical
