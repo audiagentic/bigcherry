@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_204129_faster-hand-off-merge-for-help_3838",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/mailbox_add_rows_grid.h",
+    "engines/radiance/components/moe-remote/mailbox_add_rows_bench.hip",
+    "engines/radiance/components/moe-remote/CMakeLists.txt"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The mailbox merge kernel splits each token's columns over blocks (grid rows x chunks, chunks from hidden/threads and the card's compute units; one chunk at prefill). Each column keeps its code and sum order, so output is bit-identical; a card bench proves it against the pre-split kernel and times it.",
+  "timestamp-utc": "2026-12-16T11:00:00Z",
+  "user-summary-candidate": "Faster hand-off merge for helper layouts: about 20-40 us less per layer at decode."
+}

@@ -152,9 +152,8 @@ __global__ void add_rows_prefetch_kernel(
     }
 }
 
-/* The original kernel with its columns split over blockIdx.y: block (token, y) takes the columns y*256 + t + i*256*gridDim.y, so
- * each output column is computed by the same code in the same order; only which block does it changes. */
-__global__ void add_rows_split_kernel(
+/* The merge kernel as it was before the column split (one block a token), frozen here as the identity reference. */
+__global__ void add_rows_reference_kernel(
     uint8_t* base, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
     const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const void* ew, uint32_t ew_f32,
     const uint16_t* shared, const uint16_t* shared_gate, uint32_t gate_sigmoid, uint16_t* out,
@@ -218,7 +217,7 @@ __global__ void add_rows_split_kernel(
         const float v = bf16_to_f32(shared_gate[token]);
         gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;   /* ungated: the plane holds the factor itself */
     }
-    for (uint32_t col = blockIdx.y * blockDim.x + threadIdx.x; col < hidden; col += blockDim.x * gridDim.y) {
+    for (uint32_t col = threadIdx.x; col < hidden; col += blockDim.x) {
         float acc = 0.0f;
         for (uint32_t slot = 0; slot < top_k; ++slot) {
             const uint32_t flat = token * top_k + slot;
@@ -366,6 +365,7 @@ struct Rig {
 int main(int argc, char** argv) {
     int limit_s = 300, iters = 400, seeds = 4;
     Rig r{2560, 10};
+    r.max_rows = 2048;
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string a = argv[i];
         const int v = std::atoi(argv[i + 1]);
@@ -382,12 +382,12 @@ int main(int argc, char** argv) {
     const size_t smem = sizeof(uint32_t) * r.helpers;
 
     auto base_launch = [&](uint32_t rows) {
-        hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3(rows), dim3(256), smem, st, r.dev, r.published, 0u, 1u, r.helpers,
+        hipLaunchKernelGGL(add_rows_reference_kernel, dim3(rows), dim3(256), smem, st, r.dev, r.published, 0u, 1u, r.helpers,
                            r.inv, r.rmask, r.down, r.ew, 1u, r.shared, r.gate, 1u, r.out, (const uint16_t*)nullptr, 0u,
                            rows, r.hidden, r.top_k);
     };
     auto split_launch = [&](uint32_t rows, uint32_t chunks) {
-        hipLaunchKernelGGL(add_rows_split_kernel, dim3(rows, chunks), dim3(256), smem, st, r.dev, r.published, 0u, 1u, r.helpers,
+        hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3(rows, chunks), dim3(256), smem, st, r.dev, r.published, 0u, 1u, r.helpers,
                            r.inv, r.rmask, r.down, r.ew, 1u, r.shared, r.gate, 1u, r.out2, (const uint16_t*)nullptr, 0u,
                            rows, r.hidden, r.top_k);
     };
@@ -397,16 +397,20 @@ int main(int argc, char** argv) {
                            rows, r.hidden, r.top_k);
     };
     /* variants: 0 = host-read prefetch; otherwise the column split with that many chunks */
-    const std::vector<uint32_t> variants = {0u, 2u, 5u, 10u};
-    auto launch_v = [&](uint32_t v, uint32_t rows) { v == 0 ? pre_launch(rows) : split_launch(rows, v); };
+    const std::vector<uint32_t> variants = {0u, 1u, 2u, 5u, 10u, 100u};   /* 100: the rule (add_rows_chunks) at this card */
+    int cus = 0; CK(hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, 0));
+    auto launch_v = [&](uint32_t v, uint32_t rows) {
+        if (v == 0) pre_launch(rows);
+        else split_launch(rows, v == 100 ? add_rows_chunks(rows, r.hidden, 256u, (uint32_t)cus) : v);
+    };
 
     /* 1. identity: outputs word for word against the original kernel, several seeds, rows 1/4/8/16, live helpers 0-3,
      * combine off/on, every variant. */
     unsigned checked = 0, bad = 0;
-    for (uint32_t rows : {1u, 4u, 8u, 16u})
+    for (uint32_t rows : {1u, 4u, 8u, 16u, 64u, 512u, 2048u})
         for (uint32_t live = 0; live <= 3; ++live)
             for (int combine = 0; combine < 2; ++combine)
-                for (int s = 0; s < seeds; ++s) {
+                for (int s = 0; s < (rows >= 512u ? 1 : seeds); ++s) {
                     if (over()) { std::fprintf(stderr, "wall limit reached in the identity pass\n"); r.close(); return 3; }
                     const Case c{rows, live, combine != 0, (uint32_t)(1000 + s)};
                     r.fill(c);
@@ -433,7 +437,7 @@ int main(int argc, char** argv) {
 
     /* 2. timing: ABBA batches of `iters` back-to-back launches each, device time from events, per variant. */
     std::printf("%-5s %-5s %-7s %10s", "rows", "live", "combine", "base_us");
-    for (uint32_t v : variants) std::printf(" %9s%-2u", v ? "split" : "prefetch", v);
+    for (uint32_t v : variants) std::printf(" %9s%-3u", v ? "split" : "prefetch", v);
     std::printf("\n");
     for (uint32_t rows : {1u, 4u, 8u})
         for (uint32_t live : {0u, 1u, 3u})
