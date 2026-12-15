@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_213057_qwen4-iq8r-expert-gemms-read-t_3340",
+  "files": [
+    "engines/radiance/components/libr3d-bc/moe_i8_tile.h",
+    "engines/radiance/components/libr3d-bc/moe_i8_tile_layout.cpp",
+    "engines/radiance/components/libr3d-bc/native/r4d_moe.hip.rw",
+    "engines/radiance/components/libr3d-bc/moe_w4i8_rows.cpp",
+    "docs/evidence/2026-12-16-qwen4-tiled-expert-layout/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc's moe_gemm_i8a8_bc stores the int8 routed-expert codes in 64-row x 128-byte tiles (layout, relayout and unrelayout hooks over one shared tile header; the kernel's three int8 weight loads address the tiles through native rewrite blocks). Same bytes and arithmetic; rad-kbench -m on the Qwen4 IQ8R container: 20 cases identical (verdict, rel_l2), gate+up 2.5-3.2x and down 1.5-1.7x faster at decode sizes (M 2-8), 0.69-0.92 of the time at prefill sizes. Engine step time not yet measured.",
+  "timestamp-utc": "2026-12-16T08:40:00Z",
+  "user-summary-candidate": "Qwen4 IQ8R expert GEMMs read their weights in a layout the card streams about three times faster, with identical outputs."
+}
