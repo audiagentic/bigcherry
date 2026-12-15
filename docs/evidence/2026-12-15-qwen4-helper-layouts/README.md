@@ -113,3 +113,20 @@ tp 2 config with cards 0-2, tp 3 and a gfx1201 rank added.
 tp 3 starts and serves, but a step takes 2 ms longer: the model has about 3B active parameters, so the weight reads are a
 small part of the step and the extra rank adds an all-reduce to each of the 80 per step. The 27B dense model, where the weight
 reads dominate, is the case tp 3 pays for.
+
+## Two Qwen4 engines on separate cards, bc-radiance 2090.25.0
+
+One engine on the two gfx1100 cards (tp 2) and one on the gfx1201 card alone, each a full copy of the model with its own
+host pool, four sessions each, no helper and no shared state. Four streams per engine (900-token prompt, 128 generated,
+two reps; the figures include prompt reading), each engine alone and then both at once:
+
+| aggregate decode tok/s | gfx1100 pair (tp 2) | gfx1201 alone | total |
+|---|---|---|---|
+| alone, first pass | 362 | 337 | 698 |
+| alone, second pass | 331 | 390 | 721 |
+| both at once | 338 | 388 | 726 |
+
+Running both loses nothing against running each alone (the run-to-run spread is about 8%), so the host memory, the PCIe link
+and the CPU threads are not a limit at this load. The pair alone gave about 346 on average, so the second engine doubles the
+total. One stream is not faster; the gain is eight sessions served by two engines. A front end that places each session on one
+engine does not exist yet.
