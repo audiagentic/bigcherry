@@ -870,22 +870,22 @@ int main(int argc, char** argv) {
                 else throw std::runtime_error("calibration-migrate: unknown or incomplete option " + arg);
             }
             if (store.empty()) throw std::runtime_error("calibration-migrate: --store FILE is required");
-            std::map<std::string, std::string> names;   // container digest -> model name (the .rad file's stem)
+            bc::serving::MigrateEnv env;
             if (!model_root.empty())
                 for (const auto& e : fs::recursive_directory_iterator(model_root))
                     if (e.is_regular_file() && e.path().extension() == ".rad") {
-                        try { names.emplace(bc::serving::container_identity(e.path()), e.path().stem().string()); }
+                        try { env.model_names.emplace(bc::serving::container_identity(e.path()), e.path().stem().string()); }
                         catch (const std::exception& x) { std::cerr << "calibration-migrate: skipping " << e.path().string() << ": " << x.what() << "\n"; }
                     }
-            bc::serving::MigrateEnv env;
-            env.model_name = [&](const std::string& d) -> std::optional<std::string> {
-                const auto f = names.find(d);
-                return f == names.end() ? std::nullopt : std::optional<std::string>(f->second);
-            };
+            char day[16];
+            const std::time_t now = std::time(nullptr);
+            std::tm utc{};
+            gmtime_r(&now, &utc);
+            std::strftime(day, sizeof day, "%Y-%m-%d", &utc);
+            env.date = day;
             if (!layouts.empty()) {
                 // A layout's cards are its ranks then its helpers, in the listed order; "all" is every card of that arch on this
                 // host that no earlier role took.
-                auto found = std::make_shared<std::map<std::string, nlohmann::json>>();
                 std::map<std::string, int> on_host;
                 const auto host = bc::serving::detect("/");
                 for (const auto& g : host.at("gpus")) ++on_host[g.at("arch").get<std::string>()];
@@ -912,23 +912,13 @@ int main(int argc, char** argv) {
                         const auto helpers = cards("helpers");
                         fs::path model = y.at("models").begin().value().at("model").get<std::string>();
                         if (engines.empty()) continue;
-                        found->emplace(e.path().stem().string(), nlohmann::json{{"engine_cards", engines}, {"helper_cards", helpers},
+                        env.layout_identities.emplace(e.path().stem().string(), nlohmann::json{{"engine_cards", engines}, {"helper_cards", helpers},
                                                                                 {"model", model.stem().string()}});
                     } catch (const std::exception& x) {
                         std::cerr << "calibration-migrate: layout " << e.path().filename().string() << " not used: " << x.what() << "\n";
                     }
                 }
-                env.layout_identity = [found](const std::string& name) -> std::optional<nlohmann::json> {
-                    const auto f = found->find(name);
-                    return f == found->end() ? std::nullopt : std::optional<nlohmann::json>(f->second);
-                };
             }
-            char day[16];
-            const std::time_t now = std::time(nullptr);
-            std::tm utc{};
-            gmtime_r(&now, &utc);
-            std::strftime(day, sizeof day, "%Y-%m-%d", &utc);
-            env.date = day;
             for (const auto& line : bc::serving::migrate_live_policy_file(store.string(), env, dry)) std::cout << line << "\n";
             return 0;
         }

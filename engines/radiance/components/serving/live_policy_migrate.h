@@ -5,8 +5,7 @@
 // three old row forms by structure, not by version: rows with `calibration_inputs` (the key's inputs, the declared v2 form and
 // the earlier detailed one) and rows with only a `plan_cache_key` hash. It is run explicitly (bc-serve calibration-migrate);
 // serving never runs it.
-#include <functional>
-#include <optional>
+#include <map>
 #include <string>
 #include <vector>
 #include <nlohmann/json.hpp>
@@ -14,12 +13,10 @@
 namespace bc::serving {
 
 struct MigrateEnv {
-    // The configured model name of the container whose header digest (container_identity) is `digest`; none when no model
-    // known to the caller has it (the row is kept with the digest text as its model and reported).
-    std::function<std::optional<std::string>(const std::string& digest)> model_name;
-    // The identity {engine_cards, helper_cards, model} of a configured layout name, for rows that carry only a key hash; none when
-    // the caller knows no such layout.
-    std::function<std::optional<nlohmann::json>(const std::string& layout)> layout_identity;
+    // Container header digest (container_identity) -> model name. A digest that is not here keeps its text as the model and is reported.
+    std::map<std::string, std::string> model_names;
+    // Configured layout name -> its identity {engine_cards, helper_cards, model}, for rows that carry only a key hash.
+    std::map<std::string, nlohmann::json> layout_identities;
     std::string date;   // UTC date of the conversion, YYYY-MM-DD, for the provenance text
 };
 

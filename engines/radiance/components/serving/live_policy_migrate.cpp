@@ -186,10 +186,10 @@ Converted convert_old_row(const Json& row, int order, const MigrateEnv& env) {
         identity["engine_cards"] = arches(in.at("engine_cards"));
         identity["helper_cards"] = arches(in.at("helper_cards"));
         const std::string digest = in.at("model").get<std::string>();
-        const auto name = env.model_name ? env.model_name(digest) : std::nullopt;
-        identity["model"] = name ? *name : digest;
-        c.unmatched_model = !name;
-        if (!name) prov["notes"] = "unmatched model: no known model has the container digest " + digest + "; the digest text is kept as the model";
+        const auto name = env.model_names.find(digest);
+        c.unmatched_model = name == env.model_names.end();
+        identity["model"] = c.unmatched_model ? digest : name->second;
+        if (c.unmatched_model) prov["notes"] = "unmatched model: no known model has the container digest " + digest + "; the digest text is kept as the model";
         if (row.contains("measured_under")) under = parse_json_text(row.at("measured_under"), "measured_under");
         else { under = in; under.erase("model"); under.erase("policy_key_version"); }
         under["container_digest_text"] = digest;
@@ -268,9 +268,9 @@ MigrateResult migrate_live_policy_store(const std::string& text, const std::stri
     // A row with no identity of its own (only its key's hash) takes the identity of its layout name.
     for (Converted& c : items) {
         if (!c.unresolved) continue;
-        const auto found = env.layout_identity ? env.layout_identity(c.layout) : std::nullopt;
-        if (found) {
-            c.record["identity"] = *found;
+        const auto found = env.layout_identities.find(c.layout);
+        if (found != env.layout_identities.end()) {
+            c.record["identity"] = found->second;
             c.record["provenance"]["notes"] = "identity resolved from layout name " + c.layout + " at conversion";
             c.unresolved = false;
         } else {

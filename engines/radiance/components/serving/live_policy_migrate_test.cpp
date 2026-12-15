@@ -65,13 +65,15 @@ int main() {
     const fs::path fixtures = fs::path(BC_CALIBRATION_FIXTURES);
     MigrateEnv env;
     env.date = "2026-12-15";
-    env.model_name = [](const std::string&) -> std::optional<std::string> { return "test-model"; };
-    env.layout_identity = [](const std::string& layout) -> std::optional<Json> {
-        if (layout != "flashnext-4gpu") return std::nullopt;
-        return Json{{"engine_cards", Json::array({{{"arch", "gfx1201"}}})},
-                    {"helper_cards", Json::array({{{"arch", "gfx1100"}}, {{"arch", "gfx1100"}}, {{"arch", "gfx1030"}}})},
-                    {"model", "test-model"}};
-    };
+    const Json cards = {{"engine_cards", Json::array({{{"arch", "gfx1201"}}})},
+                        {"helper_cards", Json::array({{{"arch", "gfx1100"}}, {{"arch", "gfx1100"}}, {{"arch", "gfx1030"}}})}};
+    // The fixtures' stored model digests, all given one name.
+    for (const std::string name : {"production-2026-11-20.toml", "production-2026-11-19-with-hash-only.toml"})
+        for (const Json& row : toml_text_to_json(read(fixtures / name), name).at("live_policy_record"))
+            if (row.contains("calibration_inputs"))
+                env.model_names[Json::parse(row.at("calibration_inputs").get<std::string>()).at("model").get<std::string>()] = "test-model";
+    env.layout_identities["flashnext-4gpu"] = cards;
+    env.layout_identities["flashnext-4gpu"]["model"] = "test-model";
     for (const std::string name : {"production-2026-11-20.toml", "production-2026-11-19-with-hash-only.toml"}) {
         const std::string text = read(fixtures / name);
         const auto result = migrate_live_policy_store(text, name, env);
@@ -89,7 +91,7 @@ int main() {
                   rec.at("identity").at("model") == "test-model", "the November row's identity is its cards and model");
         check(rec.at("costs_absent").contains("abort_quiescent_ns"), "the absent abort cost stays a cost");
         MigrateEnv none = env;
-        none.model_name = nullptr;
+        none.model_names.clear();
         const auto u = migrate_live_policy_store(text, "unmatched", none);
         check(u.rows.size() == 1 && u.rows[0].unmatched_model && u.values_in == u.values_out, "an unknown model digest is kept and reported");
     }
