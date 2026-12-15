@@ -75,7 +75,7 @@ many routes per step land on host-pool (unowned) experts in arm B, and what they
 
 1. **Overflow placement (largest unknown, up to several ms).** The 17 GiB of experts neither on the XTX pair nor on the R9700 helper.
    Raise the R9700 head helper's budget stepwise (2, 4, 8, 16 GiB, hottest overflow first, engine keeping the hottest) and watch
-   ms/step: the 1 GiB floor against the derived 9,838 gave 13.5 against 33.6 ms, so the optimum sits between. One window,
+   ms/step: in RUM36 (one release) the derived 9,838-expert budget gave 33.6 ms against 19.9 ms at the 1 GiB floor, so the optimum sits at or below the floor side; try the points between. One window,
    ms/step at one and four streams per budget; also read the helper exit log's `service` lines (PR #2963) to fit the R9700.
 2. **Per-architecture derived budget.** The mechanism of #2964 works for any layout with a tail group (a share of the derived
    budget from fitted service times or a measured fraction). Qwen4 has no tail group, so no seed matches; to take the rule it
