@@ -6,6 +6,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -157,7 +158,7 @@ class StressTests(unittest.TestCase):
             build = self.fake_state(root)
             stamp = {"hash": "1111111111111111", "offset": 0}
             def runner(binary, plugin, argv, env, timeout, *, stop_event=None):
-                time.sleep(0.01)
+                clock.now += 25.0  # one run's length, on the clock the controller reads
                 return ("UNITDEVICE 0000:09:00.0 gfx1201\n"
                         "UNITHASH state " + stamp["hash"] + "\n")
             def sensors(bdf):
@@ -167,27 +168,31 @@ class StressTests(unittest.TestCase):
                     "device_identity": {"device": "mock"}, "default_cap_uw": 300000000,
                     "sensors": {"temp1_input": {"value": 50000, "unit": "mC", "status": "supported"}, "power1_average": {"value": 240000000, "unit": "uW", "status": "supported"}},
                 }
-            with patch.object(lease, "held_by_this_process", return_value=True), \
+            # Only a run moves this clock, so two runs fit the one-minute window on a runner of any speed.
+            clock = SimpleNamespace(now=0.0, time=time.time)
+            clock.monotonic = lambda: clock.now
+            with patch.object(us, "time", clock), \
+                 patch.object(lease, "held_by_this_process", return_value=True), \
                  patch.object(uh, "require_artifacts"), \
                  patch.object(uh, "device_index", return_value="2"), \
                  patch.object(uh, "run_selftest", side_effect=runner), \
                  patch.object(us, "read_telemetry", side_effect=sensors):
                 stock = us.stage_stress(
-                    root / "stock", bdf="0000:09:00.0", minutes=0.002,
+                    root / "stock", bdf="0000:09:00.0", minutes=1.0,
                     reference=None, build_dirs=[build], workers=1,
                     telemetry_seconds=0.01, uh=uh, min_mean_power_fraction=0.6)
-                self.assertEqual(stock["verdict"], "PASS")
-                self.assertGreaterEqual(stock["families"]["gdn_scan"]["cases"]["state"]["iterations"], 2)
+                self.assertEqual(stock["verdict"], "PASS", stock["failures"])
+                self.assertEqual(stock["families"]["gdn_scan"]["cases"]["state"]["iterations"], 2)
                 self.assertEqual(stock["power_state_first"]["controls"]["vddgfx_offset_mv"], 0)
                 stamp["offset"] = -100
                 stamp["hash"] = "2222222222222222"
                 bad = us.stage_stress(
-                    root / "bad", bdf="0000:09:00.0", minutes=0.002,
+                    root / "bad", bdf="0000:09:00.0", minutes=1.0,
                     reference=root / "stock" / "stress.json",
                     build_dirs=[build], workers=1, telemetry_seconds=0.01, uh=uh, min_mean_power_fraction=0.6)
-            self.assertEqual(bad["verdict"], "NONPASS")
+            self.assertEqual(bad["verdict"], "NONPASS", bad["failures"])
             self.assertEqual(bad["families"]["gdn_scan"]["cases"]["state"]["mismatches"], 1)
-            self.assertIn("stock=", " ".join(bad["failures"]))
+            self.assertIn("stock=", " ".join(bad["failures"]), bad["failures"])
             self.assertEqual(bad["power_state_first"]["controls"]["vddgfx_offset_mv"], -100)
 
     def test_changed_power_readback_cancels_stress(self):
