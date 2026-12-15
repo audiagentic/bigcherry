@@ -152,6 +152,108 @@ __global__ void add_rows_prefetch_kernel(
     }
 }
 
+/* The original kernel with its columns split over blockIdx.y: block (token, y) takes the columns y*256 + t + i*256*gridDim.y, so
+ * each output column is computed by the same code in the same order; only which block does it changes. */
+__global__ void add_rows_split_kernel(
+    uint8_t* base, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
+    const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const void* ew, uint32_t ew_f32,
+    const uint16_t* shared, const uint16_t* shared_gate, uint32_t gate_sigmoid, uint16_t* out,
+    const uint16_t* mask_ref, uint32_t mask_only,
+    uint32_t rows, uint32_t hidden, uint32_t top_k) {
+    const uint32_t token = blockIdx.x;
+    if (token >= rows) return;
+    Header* h = reinterpret_cast<Header*>(base);
+    const uint32_t combined = published[h->slot_count];   /* R3_MOE_WORKER_COMBINE generation, 0 when not combined */
+    __shared__ int32_t local_index[kMaxTopK];
+    __shared__ uint8_t remote_slot[kMaxTopK];
+    extern __shared__ uint32_t from[];
+    __shared__ uint32_t use_combined;
+    const uint16_t* combined_row = reinterpret_cast<const uint16_t*>(base + h->result_offset[combine_index(rank, h->slot_count)]) +
+                                   (uint64_t)token * hidden;
+    if (threadIdx.x == 0) {
+        bool live = false;
+        for (uint32_t k = 0; k < helpers; ++k) live |= published[slot_of(k, rank, world)] != 0u;
+        for (uint32_t k = 0; k < helpers; ++k) from[k] = 0;
+        for (uint32_t slot = 0; slot < top_k; ++slot) {
+            const uint32_t flat = token * top_k + slot;
+            local_index[slot] = inv[flat];
+            const uint32_t m = live ? rmask[flat] : 0u;
+            remote_slot[slot] = (uint8_t)m;
+            if (m) from[m - 1u] = 1;
+            if (mask_only && m && local_index[slot] >= 0) __builtin_trap();
+        }
+        /* R3_MOE_WORKER_COMBINE: the combined row is fp16; a row the combiner could not hold in fp16 range carries
+         * kCombineFallback in its first element and is read from the helpers' own planes instead (worker_combine.h). */
+        bool any = false;
+        for (uint32_t k = 0; k < helpers && k < helpers; ++k) any |= from[k] != 0u;
+        const CombineChunkWait wait = combine_chunk_wait(combined != 0u, token, any);
+        if (wait != CombineChunkWait::None) {   /* RAD42: this token's chunk is combined (so every helper's rows of it are written too) */
+            /* Only a chunk's first block polls the host word (over the engine's link, gently), whatever its own token's
+             * routing, and mirrors it into device memory, where the chunk's routed blocks wait (combine_chunk_wait). A
+             * chunk's first block has the lowest index of the chunk, so it is dispatched before any of them. */
+            const uint32_t c = token / kCombineChunkRows;
+            uint32_t* mirror = const_cast<uint32_t*>(published) + h->slot_count + 1u + c;
+            unsigned long long spins = 0;
+            if (wait == CombineChunkWait::Poll) {
+                while (load_sys_acq(&h->chunks[rank].done[c]) != combined) {
+                    if (load_sys_acq(&h->helper_fault)) __builtin_trap();
+                    __builtin_amdgcn_s_sleep(8);
+                    if (++spins > 4000000000ULL) __builtin_trap();
+                }
+                __hip_atomic_store(mirror, combined, __ATOMIC_RELEASE, __HIP_MEMORY_SCOPE_AGENT);
+            } else {
+                while (__hip_atomic_load(mirror, __ATOMIC_ACQUIRE, __HIP_MEMORY_SCOPE_AGENT) != combined) {
+                    __builtin_amdgcn_s_sleep(8);
+                    if (++spins > 4000000000ULL) __builtin_trap();
+                }
+            }
+        }
+        use_combined = combined && any &&
+                       __builtin_nontemporal_load(combined_row) != kCombineFallback;
+    }
+    __syncthreads();
+
+    float gate = 0.0f;
+    if (shared) {
+        const float v = bf16_to_f32(shared_gate[token]);
+        gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;   /* ungated: the plane holds the factor itself */
+    }
+    for (uint32_t col = blockIdx.y * blockDim.x + threadIdx.x; col < hidden; col += blockDim.x * gridDim.y) {
+        float acc = 0.0f;
+        for (uint32_t slot = 0; slot < top_k; ++slot) {
+            const uint32_t flat = token * top_k + slot;
+            const uint16_t* src = nullptr;
+            if (remote_slot[slot]) {
+                if (mask_only == 1u) src = mask_ref + (uint64_t)flat * hidden;
+            } else if (local_index[slot] >= 0) {
+                src = down + (uint64_t)(uint32_t)local_index[slot] * hidden;
+            }
+            /* fmaf as the engine's f32 gather does; a bf16 x bf16 product is exact in f32, so the bits do not change there */
+            if (src) acc = fmaf(router_weight(ew, ew_f32, flat), bf16_to_f32(src[col]), acc);
+        }
+        /* Host-mapped and rewritten every request by the helpers: read past the caches. */
+        if (use_combined) {
+            acc += f16_to_f32(__builtin_nontemporal_load(combined_row + col));
+        } else if (mask_only != 1u)
+            for (uint32_t k = 0; k < helpers; ++k) {
+                if (!from[k]) continue;
+                const uint32_t slot = slot_of(k, rank, world);
+                const uint16_t* result = reinterpret_cast<const uint16_t*>(
+                    base + h->result_offset[slot]) + (uint64_t)token * hidden;
+                acc += bf16_to_f32(__builtin_nontemporal_load(result + col));
+            }
+        const uint16_t gathered = f32_to_bf16_rn(acc);
+        if (!shared) {
+            out[(uint64_t)token * hidden + col] = gathered;
+            continue;
+        }
+        const uint16_t part = f32_to_bf16_rn(
+            bf16_to_f32(shared[(uint64_t)token * hidden + col]) * gate);
+        out[(uint64_t)token * hidden + col] =
+            f32_to_bf16_rn(bf16_to_f32(part) + bf16_to_f32(gathered));
+    }
+}
+
 #define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s: %s\n", __FILE__, __LINE__, #x, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
 struct Case {
@@ -284,13 +386,22 @@ int main(int argc, char** argv) {
                            r.inv, r.rmask, r.down, r.ew, 1u, r.shared, r.gate, 1u, r.out, (const uint16_t*)nullptr, 0u,
                            rows, r.hidden, r.top_k);
     };
-    auto var_launch = [&](uint32_t rows) {
+    auto split_launch = [&](uint32_t rows, uint32_t chunks) {
+        hipLaunchKernelGGL(add_rows_split_kernel, dim3(rows, chunks), dim3(256), smem, st, r.dev, r.published, 0u, 1u, r.helpers,
+                           r.inv, r.rmask, r.down, r.ew, 1u, r.shared, r.gate, 1u, r.out2, (const uint16_t*)nullptr, 0u,
+                           rows, r.hidden, r.top_k);
+    };
+    auto pre_launch = [&](uint32_t rows) {
         hipLaunchKernelGGL(add_rows_prefetch_kernel, dim3(rows), dim3(256), smem, st, r.dev, r.published, 0u, 1u, r.helpers,
                            r.inv, r.rmask, r.down, r.ew, 1u, r.shared, r.gate, 1u, r.out2,
                            rows, r.hidden, r.top_k);
     };
+    /* variants: 0 = host-read prefetch; otherwise the column split with that many chunks */
+    const std::vector<uint32_t> variants = {0u, 2u, 5u, 10u};
+    auto launch_v = [&](uint32_t v, uint32_t rows) { v == 0 ? pre_launch(rows) : split_launch(rows, v); };
 
-    /* 1. identity: outputs word for word, several seeds, rows 1/4/8/16, live helpers 0-3, combine off/on. */
+    /* 1. identity: outputs word for word against the original kernel, several seeds, rows 1/4/8/16, live helpers 0-3,
+     * combine off/on, every variant. */
     unsigned checked = 0, bad = 0;
     for (uint32_t rows : {1u, 4u, 8u, 16u})
         for (uint32_t live = 0; live <= 3; ++live)
@@ -300,43 +411,55 @@ int main(int argc, char** argv) {
                     const Case c{rows, live, combine != 0, (uint32_t)(1000 + s)};
                     r.fill(c);
                     CK(hipMemsetAsync(r.out, 0xAB, (size_t)rows * r.hidden * 2, st));
-                    CK(hipMemsetAsync(r.out2, 0xCD, (size_t)rows * r.hidden * 2, st));
-                    base_launch(rows); var_launch(rows);
+                    base_launch(rows);
                     CK(hipStreamSynchronize(st));
                     std::vector<uint16_t> a((size_t)rows * r.hidden), b(a.size());
                     CK(hipMemcpy(a.data(), r.out, a.size() * 2, hipMemcpyDeviceToHost));
-                    CK(hipMemcpy(b.data(), r.out2, b.size() * 2, hipMemcpyDeviceToHost));
-                    ++checked;
-                    if (std::memcmp(a.data(), b.data(), a.size() * 2) != 0) {
-                        ++bad;
-                        std::printf("MISMATCH rows %u live %u combine %d seed %d\n", rows, live, combine, s);
+                    for (uint32_t v : variants) {
+                        CK(hipMemsetAsync(r.out2, 0xCD, (size_t)rows * r.hidden * 2, st));
+                        launch_v(v, rows);
+                        CK(hipStreamSynchronize(st));
+                        CK(hipMemcpy(b.data(), r.out2, b.size() * 2, hipMemcpyDeviceToHost));
+                        ++checked;
+                        if (std::memcmp(a.data(), b.data(), a.size() * 2) != 0) {
+                            ++bad;
+                            std::printf("MISMATCH variant %u rows %u live %u combine %d seed %d\n", v, rows, live, combine, s);
+                        }
                     }
                 }
-    std::printf("identity: %u cases, %u mismatches (rows 1/4/8/16 x live helpers 0-3 x combine off/on x %d seeds)\n", checked, bad, seeds);
+    std::printf("identity: %u cases, %u mismatches (variants 0=prefetch, 2/5/10 column chunks; rows 1/4/8/16 x live helpers 0-3 x combine off/on x %d seeds)\n",
+                checked, bad, seeds);
     if (bad) { r.close(); return 1; }
 
-    /* 2. timing: ABBA batches of `iters` back-to-back launches each, device time from events. */
-    std::printf("%-5s %-5s %-7s %12s %12s %8s\n", "rows", "live", "combine", "baseline_us", "variant_us", "ratio");
+    /* 2. timing: ABBA batches of `iters` back-to-back launches each, device time from events, per variant. */
+    std::printf("%-5s %-5s %-7s %10s", "rows", "live", "combine", "base_us");
+    for (uint32_t v : variants) std::printf(" %9s%-2u", v ? "split" : "prefetch", v);
+    std::printf("\n");
     for (uint32_t rows : {1u, 4u, 8u})
         for (uint32_t live : {0u, 1u, 3u})
             for (int combine = 0; combine < 2; ++combine) {
                 if (live == 0 && combine) continue;
                 if (over()) { std::fprintf(stderr, "wall limit reached in the timing pass\n"); r.close(); return 3; }
                 r.fill(Case{rows, live, combine != 0, 77u});
-                auto time = [&](bool variant) {
-                    for (int w = 0; w < 20; ++w) variant ? var_launch(rows) : base_launch(rows);
+                auto time = [&](int v) {   /* v < 0: the original */
+                    auto go = [&] { v < 0 ? base_launch(rows) : launch_v((uint32_t)v, rows); };
+                    for (int w = 0; w < 20; ++w) go();
                     CK(hipStreamSynchronize(st));
                     CK(hipEventRecord(e0, st));
-                    for (int it = 0; it < iters; ++it) variant ? var_launch(rows) : base_launch(rows);
+                    for (int it = 0; it < iters; ++it) go();
                     CK(hipEventRecord(e1, st));
                     CK(hipEventSynchronize(e1));
                     float ms = 0; CK(hipEventElapsedTime(&ms, e0, e1));
                     return 1000.0 * ms / iters;
                 };
-                const double b1 = time(false), v1 = time(true), v2 = time(true), b2 = time(false);
-                const double b = (b1 + b2) / 2, v = (v1 + v2) / 2;
-                std::printf("%-5u %-5u %-7s %12.2f %12.2f %8.3f   (A %.2f/%.2f B %.2f/%.2f)\n", rows, live, combine ? "on" : "off", b, v,
-                            v / b, b1, b2, v1, v2);
+                std::printf("%-5u %-5u %-7s", rows, live, combine ? "on" : "off");
+                std::vector<double> col;
+                for (uint32_t v : variants) {
+                    const double b1 = time(-1), v1 = time((int)v), v2 = time((int)v), b2 = time(-1);
+                    if (col.empty()) { col.push_back((b1 + b2) / 2); std::printf(" %10.2f", col[0]); }
+                    std::printf(" %11.2f", (v1 + v2) / 2);
+                }
+                std::printf("\n");
             }
     std::printf("wall %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
     r.close();
