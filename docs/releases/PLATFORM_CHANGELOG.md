@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.75.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.75.0...bc-platform-2.75.1) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** refuse the helper keys that had no effect and remove the shelved queue warm-up ([#2927](https://github.com/audiagentic/bigcherry/issues/2927)) ([eb5a320](https://github.com/audiagentic/bigcherry/commit/eb5a3206f022415f7e0421cee957f2c9adde9b19))
+
+
+### Performance
+
+* **radiance:** upload the native helper's ids and weights from pinned memory ([#2929](https://github.com/audiagentic/bigcherry/issues/2929)) ([f8c90df](https://github.com/audiagentic/bigcherry/commit/f8c90dfb65625976fb0ba6987827d0c37e22ccc7))
+
 ## [2.75.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.74.2...bc-platform-2.75.0) (2026-12-15)
 
 
