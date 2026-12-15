@@ -158,6 +158,8 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.21.1 | aea3e7c0 | 473 s | 24 s | PASS (decode tok/s: flashnext-4gpu 135.7, qwen27b-tp3-q8 216.0; prefill tok/s at about 1k tokens: 2745, 2687). Carries the helper row-selection fix and calibration-migrate. Production moved to this release. |
 | 2090.21.4 | a9a0c642 | 583 s | 29 s | PASS (decode tok/s: flashnext-4gpu 136.0, qwen27b-tp3-q8 216.5; prefill tok/s at about 1k tokens: 2759, 2691). Carries the gfx1100 helper library list and the combine request race fix. Production moved to this release. |
 | 2090.22.0 | a610db46 | 495 s | 23 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 216.7; prefill tok/s at about 1k tokens: 2747, 2526). Carries the new calibration store form; the shared store was converted (18 of 18 measured values carried, read-only backup kept). Production moved to this release. |
+| 2090.22.1 | ebb54b99 | 496 s | 28 s | PASS (decode tok/s: flashnext-4gpu 115.2, qwen27b-tp3-q8 215.5; prefill tok/s at about 1k tokens: 2233, 2477). Flash-Next low on both; repeated below. |
+| 2090.22.1 | ebb54b99 | 82 s | 20 s | PASS, repeat on the stored plans (decode tok/s: flashnext-4gpu 136.2, qwen27b-tp3-q8 215.9; prefill tok/s at about 1k tokens: 2764, 2675). The low Flash-Next figures above did not repeat; cause not found. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
