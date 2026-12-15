@@ -165,6 +165,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.23.1 | b5511823 | 505 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.1, qwen27b-tp3-q8 215.9; prefill tok/s at about 1k tokens: 2740, 2695). Fresh state. |
 | 2090.23.2 | 663fc89e | 523 s | 25 s | PASS (decode tok/s: flashnext-4gpu 131.1, qwen27b-tp3-q8 216.7; prefill tok/s at about 1k tokens: 2953, 2607). Fresh state; no engine-first fallback (the host-pool budget fix). Carries the pinned upload of the native helper inputs. Production moved to this release. |
 | 2090.23.2 | 663fc89e | 419 s | 23 s | PASS, second fresh state (decode tok/s: flashnext-4gpu 131.0, qwen27b-tp3-q8 214.2; prefill tok/s at about 1k tokens: 3015, 2493). Flash-Next decode 3.7% under the 2090.23.1 figure and prefill 8-10% over it, both runs; cause under investigation. |
+| 2090.24.0 | 1122cb07 | 464 s | 23 s | PASS (decode tok/s: flashnext-4gpu 131.2, qwen27b-tp3-q8 207.5; prefill tok/s at about 1k tokens: 3021, 2461). Fresh state; Flash-Next on the engine-first plan (decode about 4% under the single-pass plan, prefill about 9% over, as on 2090.23.2; the 2090.23.2 plan carried onto the single-pass plan gave 136.5 / 2725). Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
