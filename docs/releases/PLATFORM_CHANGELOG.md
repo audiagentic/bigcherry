@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.80.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.1...bc-platform-2.80.2) (2026-12-15)
+
+
+### Performance
+
+* **libr3d-bc:** store Qwen4 IQ8R int8 expert weights in 64x128 tiles ([#2984](https://github.com/audiagentic/bigcherry/issues/2984)) ([db2ec42](https://github.com/audiagentic/bigcherry/commit/db2ec42cc94dcbd5e2083955fbb78cb053e1f08e))
+
 ## [2.80.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.0...bc-platform-2.80.1) (2026-12-15)
 
 
