@@ -2635,6 +2635,26 @@ pattern = "^[0-9]+$"
 doc = "The most checks the op oracle makes (`x-bigcherry.diagnostics.op-oracle-max`, engine `RADIANCE_OP_ORACLE_MAX`). Meaningful only with `op_oracle`."
 
 [[field]]
+path = "/spec/processes/engine/diagnostics/aql_stamp"
+optional = true
+env_setting = "RADIANCE_AQL_STAMP"
+kind = "string"
+min_length = 1
+max_length = 9
+pattern = "^[0-9]+$"
+doc = "Dispatch times: the engine times every dispatch of one pass in N on its first card with the command processor's timestamps, kernel plugins' launches included, and appends a line per dispatch (pass, sequence, queue, kernel, start and end in ns) to the file `aql_stamp_out` names. Stated as `x-bigcherry.diagnostics.aql-stamp` and exported to the engine process only as `RADIANCE_AQL_STAMP`. Nothing is synchronised, so the gaps between dispatches are the run's own. An absent member leaves the timing off."
+
+[[field]]
+path = "/spec/processes/engine/diagnostics/aql_stamp_out"
+optional = true
+env_setting = "RADIANCE_AQL_STAMP_OUT"
+kind = "string"
+min_length = 2
+max_length = 512
+pattern = "^/[A-Za-z0-9_./-]+$"
+doc = "The file the dispatch times are appended to (`x-bigcherry.diagnostics.aql-stamp-out`, engine `RADIANCE_AQL_STAMP_OUT`): an absolute path. Meaningful only with `aql_stamp`; without it the engine writes `/tmp/radiance-stamps-<pid>.csv`."
+
+[[field]]
 path = "/spec/processes/engine/kernels"
 optional = true
 kind = "object"

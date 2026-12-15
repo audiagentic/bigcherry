@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_081157_diagnostics-options-time-every_1874",
+  "files": [
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/components/serving/v2/native_config_manifest_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Two optional diagnostics fields, x-bigcherry.diagnostics.aql-stamp and aql-stamp-out, export RADIANCE_AQL_STAMP and RADIANCE_AQL_STAMP_OUT to the engine process, so the engine's own dispatch timing (command-processor timestamps of every dispatch of one pass in N, plugin launches included) is reachable from a native config.",
+  "timestamp-utc": "2026-12-15T08:11:57.765695Z",
+  "user-summary-candidate": "Diagnostics options time every engine dispatch of a run into a file."
+}

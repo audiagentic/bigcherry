@@ -271,6 +271,14 @@ int main(int argc, char** argv) {
                       with_oracle.value().env.at("RADIANCE_OP_ORACLE_FROM") == "120" &&
                       with_oracle.value().env.at("RADIANCE_OP_ORACLE_MAX") == "400",
                   "the op oracle did not reach the engine environment");
+            v3::Manifest stamped = measured;
+            if (!stamped.spec.processes.engine.diagnostics) stamped.spec.processes.engine.diagnostics = v3::EngineDiagnostics{};
+            stamped.spec.processes.engine.diagnostics->aql_stamp = "8";
+            stamped.spec.processes.engine.diagnostics->aql_stamp_out = "/run/stamps.csv";
+            const auto with_stamp = bc::serving::engine_admission_from_manifest(stamped, false);
+            check(with_stamp.ok() && with_stamp.value().env.at("RADIANCE_AQL_STAMP") == "8" &&
+                      with_stamp.value().env.at("RADIANCE_AQL_STAMP_OUT") == "/run/stamps.csv",
+                  "the dispatch timing did not reach the engine environment");
         }
         {   // RSC26: the tier's verify setting crosses the wire; anything but a known value is refused
             Json checked = wire; checked["host"]["kv_tier_verify"] = "sample";
