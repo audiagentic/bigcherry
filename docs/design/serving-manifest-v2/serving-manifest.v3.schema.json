@@ -1744,6 +1744,20 @@
                       "minLength": 1,
                       "maxLength": 9,
                       "pattern": "^[0-9]+$"
+                    },
+                    "aql_stamp": {
+                      "description": "Dispatch times: the engine times every dispatch of one pass in N on its first card with the command processor's timestamps, kernel plugins' launches included, and appends a line per dispatch (pass, sequence, queue, kernel, start and end in ns) to the file `aql_stamp_out` names. Stated as `x-bigcherry.diagnostics.aql-stamp` and exported to the engine process only as `RADIANCE_AQL_STAMP`. Nothing is synchronised, so the gaps between dispatches are the run's own. An absent member leaves the timing off.",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 9,
+                      "pattern": "^[0-9]+$"
+                    },
+                    "aql_stamp_out": {
+                      "description": "The file the dispatch times are appended to (`x-bigcherry.diagnostics.aql-stamp-out`, engine `RADIANCE_AQL_STAMP_OUT`): an absolute path. Meaningful only with `aql_stamp`; without it the engine writes `/tmp/radiance-stamps-<pid>.csv`.",
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 512,
+                      "pattern": "^/[A-Za-z0-9_./-]+$"
                     }
                   }
                 },
