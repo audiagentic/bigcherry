@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.79.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.78.0...bc-platform-2.79.0) (2026-12-15)
+
+
+### New and changed
+
+* **serving:** derive the tail helper's budget share from calibration records ([#2964](https://github.com/audiagentic/bigcherry/issues/2964)) ([e87bb2b](https://github.com/audiagentic/bigcherry/commit/e87bb2b04a663baca6543264d329f48ce946acae))
+
 ## [2.78.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.77.0...bc-platform-2.78.0) (2026-12-15)
 
 
