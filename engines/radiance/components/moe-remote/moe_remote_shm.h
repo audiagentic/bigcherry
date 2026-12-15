@@ -23,7 +23,7 @@ namespace r3::moe_shm {
 // ownership/combine masks, lane-class count and ring depth are representation
 // constants. The old v25 offsets and fixed-capacity header do not exist.
 constexpr uint64_t kMagic = 0x31454f4d33485253ull;
-constexpr uint32_t kVersion = 28;
+constexpr uint32_t kVersion = 29;
 constexpr uint32_t kPage = 4096;
 constexpr int kStartupWaitSeconds = 1800;
 constexpr uint16_t kCombineFallback = 0x7E01;
@@ -103,17 +103,21 @@ constexpr uint8_t kOwnerLocal = 0xff;
  * helper declares its own block from this and refuses by name what it cannot declare. */
 struct ExpertForm {
     double swiglu_limit; /* clamp of the gated product; 0: none */
-    uint32_t flags;      /* kExpertStep | kExpertSitu | kExpertUngated */
+    double swiglu_alpha; /* GPT-OSS SwiGLU gain; 0: none */
+    double situ_gate_cap, situ_up_cap; /* the situ product's caps; 0: the quantiser's defaults */
+    uint32_t flags;      /* kExpertStep | kExpertSitu | kExpertUngated | kExpertQuant */
     uint32_t format;     /* one bit per MoeQ::Config expert_* flag, in the order of kExpertFormat* */
 };
-static_assert(sizeof(ExpertForm) == 16);
-constexpr uint32_t kExpertStep = 1u, kExpertSitu = 2u, kExpertUngated = 4u;
+static_assert(sizeof(ExpertForm) == 40);
+constexpr uint32_t kExpertStep = 1u, kExpertSitu = 2u, kExpertUngated = 4u, kExpertQuant = 8u;
 enum ExpertFormat : uint32_t {
     kExpertW4, kExpertMx, kExpertRot, kExpertNl, kExpertG64, kExpertW5, kExpertW6, kExpertI8, kExpertIqr,
     kExpertBf16, kExpertGgml, kExpertF32Scale, kExpertMxfp4
 };
 /* Whether the experts' product is anything but the plain SiLU gate, which is all the non-native helper kernels compute. */
-constexpr bool expert_gate_special(const ExpertForm& f) { return f.swiglu_limit != 0.0 || f.flags != 0u; }
+constexpr bool expert_gate_special(const ExpertForm& f) {
+    return f.swiglu_limit != 0.0 || f.swiglu_alpha != 0.0 || f.situ_gate_cap != 0.0 || f.situ_up_cap != 0.0 || f.flags != 0u;
+}
 
 enum class PlacementState : uint32_t {
     ACTIVE=0, PROPOSED=1, RESERVING=2, COPYING=3,
