@@ -896,8 +896,8 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     const bool has_handoff = spec.contains("handoff");   // an engine-only manifest has no hand-off section
     const auto placement = has_handoff ? spec.at("handoff").at("placement") : Json::object();
     if (has_handoff && !placement.contains("live_policy")) {
-        outcome.notes += "WARNING live policy OFF: policy-calibration key " +
-                         policy_calibration_key(policy_calibration_inputs(spec)) + "; " +
+        outcome.notes += "WARNING live policy OFF: calibration identity " +
+                         policy_identity_text(policy_identity(spec)) + "; " +
                          placement.at("live_policy_state").at("reason_code").get<std::string>() + ": " +
                          placement.at("live_policy_state").at("reason_detail").get<std::string>() + '\n';
     } else if (has_handoff) {

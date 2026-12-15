@@ -21,10 +21,9 @@
       "key_fields": [
         "engine_cards",
         "helper_cards",
-        "model",
-        "policy_key_version"
+        "model"
       ],
-      "key_version": 3,
+      "key_version": 4,
       "quantity_fields": [
         "txn_p50_ns",
         "txn_p95_ns",

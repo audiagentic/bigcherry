@@ -1,5 +1,6 @@
 #include "live_policy_migrate.h"
 #include "calibration.h"
+#include "plan_cache.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -106,25 +107,7 @@ void emit_table(std::string& out, const std::string& path, const Json& table, co
             emit_table(out, path + ".history", h, {"seeded", "evidence"});
         }
 }
-std::string store_text(const std::vector<Json>& records) {
-    std::string out = "# live-policy calibration store\n";
-    for (const Json& r : records) {
-        out += "\n[[live_policy_record]]\n";
-        emit_table(out, "live_policy_record", r, {"kind", "layout", "objective", "seeded", "evidence"});
-    }
-    return out;
-}
-
 // --- conversion --------------------------------------------------------------------------------------------------------------
-std::string identity_text(const Json& id) {
-    auto join = [](const Json& cards) {
-        std::string s;
-        for (const Json& c : cards) s += (s.empty() ? "" : ",") + c.value("arch", std::string("?"));
-        return s;
-    };
-    if (id.contains("unresolved")) return "unresolved " + id.at("unresolved").get<std::string>();
-    return join(id.at("engine_cards")) + " / " + join(id.at("helper_cards")) + " / " + id.value("model", std::string("?"));
-}
 Json arches(const Json& cards) {
     Json out = Json::array();
     for (const Json& c : cards) {
@@ -212,7 +195,8 @@ Converted convert_old_row(const Json& row, int order, const MigrateEnv& env) {
     if (!text_of("source_plan_key").empty()) measured += "stored plan " + text_of("source_plan_key");
     if (!text_of("source_engine_build").empty()) measured += std::string(measured.empty() ? "" : ", ") + "engine build " + text_of("source_engine_build");
     if (!measured.empty()) prov["measured_with"] = measured;
-    if (!text_of("source_revision").empty()) prov["source_revision"] = text_of("source_revision");
+    for (const char* k : {"source_plan_key", "source_engine_build", "source_revision"})
+        if (!text_of(k).empty()) prov[k] = text_of(k);
     if (!text_of("run_id").empty()) prov["run_id"] = text_of("run_id");
     if (!text_of("host_facts_digest").empty()) prov["host_facts_digest_text"] = text_of("host_facts_digest");
     rec["identity"] = identity;
@@ -234,6 +218,17 @@ Json as_history(const Json& record) {
     return h;
 }
 }  // namespace
+
+bool live_policy_is_cost(const std::string& name) { return cost_names().count(name) != 0; }
+
+std::string live_policy_store_text(const std::vector<Json>& records) {
+    std::string out = "# live-policy calibration store\nschema_version = 1\n";
+    for (const Json& r : records) {
+        out += "\n[[live_policy_record]]\n";
+        emit_table(out, "live_policy_record", r, {"kind", "layout", "objective", "seeded", "evidence"});
+    }
+    return out;
+}
 
 MigrateResult migrate_live_policy_store(const std::string& text, const std::string& where, const MigrateEnv& env) {
     const Json root = toml_text_to_json(text, where);
@@ -309,7 +304,7 @@ MigrateResult migrate_live_policy_store(const std::string& text, const std::stri
         for (size_t i : members) {
             MigrateRow& row = report[i];
             row.old_key = items[i].old ? items[i].old_key : "(new form)";
-            row.identity = identity_text(items[i].record.at("identity"));
+            row.identity = policy_identity_text(items[i].record.at("identity"));
             row.placement = !items[i].old ? "unchanged" : i == active ? "active" : "history";
             row.unmatched_model = items[i].unmatched_model;
             row.unresolved = items[i].record.at("identity").contains("unresolved");
@@ -318,7 +313,7 @@ MigrateResult migrate_live_policy_store(const std::string& text, const std::stri
         out.push_back(std::move(record));
     }
     result.rows = std::move(report);
-    result.text = store_text(out);
+    result.text = live_policy_store_text(out);
     result.changed = true;
     for (const Json& r : out) result.values_out += value_count(r);
     // Read the result back and require it to be what was intended.

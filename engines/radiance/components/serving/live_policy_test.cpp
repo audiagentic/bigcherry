@@ -1,6 +1,9 @@
 #include "live_policy.h"
+#include "live_policy_migrate.h"
+#include "plan_cache.h"
 #include "manifest_writer.h"
 #include "experts.h"
+#include "calibration.h"
 
 #include <cassert>
 #include <algorithm>
@@ -22,6 +25,19 @@ namespace fs = std::filesystem;
 namespace sv = bc::serving;
 using Json = nlohmann::json;
 
+// The production store as the converter writes it.
+static fs::path converted_production() {
+    static const fs::path out = [] {
+        std::ifstream in(BC_CALIBRATION_PRODUCTION_FIXTURE);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        sv::MigrateEnv env;
+        env.date = "2026-12-15";
+        const fs::path file = fs::temp_directory_path() / "production-2026-11-20.migrated.toml";
+        std::ofstream(file) << sv::migrate_live_policy_store(text, "production", env).text;
+        return file;
+    }();
+    return out;
+}
 // PARITY: every derivation this test makes, policy and provenance, byte for byte, against the output the
 // pre-extraction serving implementation produced for the same recorded inputs (golden/live_policy_derive.golden).
 static std::string g_derive_trace;
@@ -37,10 +53,13 @@ static bool g_write_derive_golden = false; // --write-derive-golden regenerates 
 
 static void check_derive_parity() {
     {   // The verbatim native production record (2026-11-20 store) through the same derivation.
-        const char* prod_key = "c15852057f3e99622b2a56b47d6cb97e692b19b2c11132206b2effeacf5601e5";
-        const auto prod = sv::read_live_policy_record(BC_CALIBRATION_PRODUCTION_FIXTURE, prod_key);
+        const fs::path store = converted_production();
+        const auto converted = sv::toml_text_to_json([&] { std::ifstream in(store);
+            return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()); }(), "converted");
+        const Json identity = converted.at("live_policy_record")[0].at("identity");
+        const auto prod = sv::read_live_policy_record(store, identity);
         assert(prod);
-        derive_logged(*prod, sv::Calibration::standard(BC_CALIBRATION_PRODUCTION_FIXTURE),
+        derive_logged(*prod, sv::Calibration::standard(store),
                       {"", "flashnext-4gpu", "balanced"}, 2500000, {1000000000, 1000000000});
     }
     std::ifstream in(BC_LIVE_POLICY_DERIVE_GOLDEN);
@@ -57,50 +76,49 @@ static void check_derive_parity() {
 // Fixture writer for the future helper's step-4 calibration store. The transaction,
 // copy, heat gap, marginal error and hot-set readings are from policy-live-9;
 // the effect, lane and drift quantities NOT measured there are synthetic test data.
-// The declared narrow scope a stored record is keyed by; the tag changes one declared field, so each tag has its own key.
-static Json scope_for(char tag) {
-    return Json{{"policy_key_version", 3}, {"model", std::string("test-model-") + tag},
-                {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
+// The identity a stored record is found by; the tag changes the model, so each tag is its own record.
+static Json identity_for(char tag) {
+    return Json{{"model", std::string("test-model-") + tag}, {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
 }
-static std::string key_for(char tag) { return sv::policy_calibration_key(scope_for(tag)); }
+// One record written with dotted keys, so a line appended to it lands at the record's own level or names its table.
 static std::string fixture(char tag, bool malformed = false) {
     return "schema_version = 1\n"
            "[[live_policy_record]]\n"
-           "plan_cache_key = \"" + key_for(tag) + "\"\n"
-           "calibration_inputs = " + Json(scope_for(tag).dump()).dump() + "\n"
-           "source_plan_key = \"" + std::string(64, '1') + "\"\n"
-           "source_engine_build = \"" + std::string(64, '2') + "\"\n"
-           "record_schema_version = 2\n"
-           "measured_under = \"{\\\"histogram_period_s\\\":1,\\\"power_profile\\\":\\\"stock\\\"}\"\n"
-           "calibration_kind = \"radiance.live_policy\"\n"
-           "calibration_key_fields = " + sv::policy_calibration_key_fields().dump() + "\n"
-           "source_revision = \"revision-test\"\n"
-           "run_id = \"run-test\"\n"
-           "host_facts_digest = \"" + std::string(64, '3') + "\"\n"
+           "kind = \"radiance.live_policy\"\n"
            "layout = \"flashnext-4gpu\"\n"
            "objective = \"balanced\"\n"
            "seeded = \"2026-11-05\"\n"
            "evidence = \"policy-live-9 measured timings, copy, gap, marginal error; supplemental synthetic effect/lanes/drift\"\n"
-           "txn_p50_ns = 1770000000\n"
-           "txn_p95_ns = 2720000000\n"
-           "copy_bytes_per_s = 160000000\n"
-           "heat_gap_max_ns = 5040000000\n"
-           "heat_watermarked = 0\n"
-           "hot_set_k = 5931\n"
-           "marginal_error_ppm = 23000\n"
-           "marginal_observations = 3\n"
-           "drift_half_life_observations = 59000000\n"
-           "observation_rate_per_s = 10000000\n"
-           "tail_share_gain_ppm = 45000\n"
-           "tail_lane_service_ns_per_s = 750000000\n"
-           "tail_lane_row_ns = 22222222\n"
-           "lane_lost_ns = 100000000\n"
-           "effect_rows_per_s = 64\n"
-           "effect_noise_max_ns = 2500000\n"
-           "effect_row_noise_ns = 1550000\n"
-           "effect_window_noise_ladder = [[8, 80000], [16, 40000], [32, 16000], [64, 10000], [128, 8000]]\n"
-           "abort_quiescent_ns = 1500000000\n" +
+           "identity.model = \"test-model-" + std::string(1, tag) + "\"\n"
+           "identity.engine_cards = []\n"
+           "identity.helper_cards = []\n"
+           "measured_under.histogram_period_s = 1\n"
+           "measured_under.power_profile = \"stock\"\n"
+           "costs.txn_p50_ns = 1770000000\n"
+           "costs.txn_p95_ns = 2720000000\n"
+           "costs.copy_bytes_per_s = 160000000\n"
+           "costs.lane_lost_ns = 100000000\n"
+           "costs.abort_quiescent_ns = 1500000000\n"
+           "priors.heat_gap_max_ns = 5040000000\n"
+           "priors.heat_watermarked = 0\n"
+           "priors.hot_set_k = 5931\n"
+           "priors.marginal_error_ppm = 23000\n"
+           "priors.marginal_observations = 3\n"
+           "priors.drift_half_life_observations = 59000000\n"
+           "priors.observation_rate_per_s = 10000000\n"
+           "priors.tail_share_gain_ppm = 45000\n"
+           "priors.tail_lane_service_ns_per_s = 750000000\n"
+           "priors.tail_lane_row_ns = 22222222\n"
+           "priors.effect_rows_per_s = 64\n"
+           "priors.effect_noise_max_ns = 2500000\n"
+           "priors.effect_row_noise_ns = 1550000\n"
+           "priors.effect_window_noise_ladder = [[8, 80000], [16, 40000], [32, 16000], [64, 10000], [128, 8000]]\n" +
            (malformed ? "unexpected_guess = 42\n" : "");
+}
+// The fixture as a row of the form stored before the identity: keyed by a hash, its values at the top level.
+static std::string old_form_row() {
+    return "[[live_policy_record]]\nplan_cache_key = \"" + std::string(64, 'e') + "\"\nrecord_schema_version = 2\n"
+           "layout = \"flashnext-4gpu\"\nobjective = \"balanced\"\ntxn_p50_ns = 1\n";
 }
 static fs::path write_fixture(const std::string& data) {
     const fs::path file = fs::temp_directory_path() / "bc-live-policy-calibration-test.toml";
@@ -110,7 +128,7 @@ static fs::path write_fixture(const std::string& data) {
     out.close();
     return file;
 }
-static bool throws_with(const fs::path& file, const std::string& key, const std::string& part) {
+static bool throws_with(const fs::path& file, const Json& key, const std::string& part) {
     try { (void)sv::read_live_policy_record(file, key); }
     catch (const std::runtime_error& e) { return std::string(e.what()).find(part) != std::string::npos; }
     return false;
@@ -354,8 +372,8 @@ static void derive_says_why() {
     sv::MeasuredPlan measured;
     measured.key_inputs = Json{{"engine_build", "x"}, {"layout", "flashnext-4gpu"}};
     const Json policy_spec = {
-        {"plan", {{"engine_memory", {{"model_identity", std::string(64, 'a')}}}, {"power", {{"mode", "observe"}, {"devices", Json::array()}}}}},
-        {"intent", {{"layout", "flashnext-4gpu"},
+        {"plan", {{"power", {{"mode", "observe"}, {"devices", Json::array()}}}}},
+        {"intent", {{"layout", "flashnext-4gpu"}, {"model", "/models/flash-next.rad"},
                     {"service", {{"objective", "balanced"}}}, {"power", {{"profile", "stock"}}}}},
         {"facts", {{"gpus", Json::array({
             Json{{"bdf", "0000:03:00.0"}, {"arch", "gfx1100"}, {"vram", {{"total_mib", 24560}}}},
@@ -394,19 +412,18 @@ static void derive_says_why() {
     in.calibration_cache = store;
     why.clear();
     assert(!sv::derive_manifest_live_policy(in, container, policy_spec, &why));                   // store without this key
-    assert(why.find("no calibration record for key=") != std::string::npos);
-    assert(why.find(store.string()) != std::string::npos);
-    {   // An explicit store with a bad row, or not TOML at all, never throws: the start serves without a policy and says why.
-        std::string v1 = fixture('a');
-        v1.replace(v1.find("record_schema_version = 2"), 25, "record_schema_version = 1");
+    assert(why.find("no calibration record for gfx1201 / gfx1100,gfx1030 / flash-next") != std::string::npos);
+    assert(why.find(store.string()) != std::string::npos && why.find("calibration-migrate") == std::string::npos);
+    {   // An unconverted store, a bad row or a file that is not TOML never throws: the start serves without a policy and says why.
         for (const auto& [text, part] : std::vector<std::pair<std::string, std::string>>{
-                 {v1, "do not prune it"}, {"not toml [", "TOML parse error"}}) {
+                 {"schema_version = 1\n" + old_form_row(), "calibration-migrate --store "}, {fixture('a', true), "unknown key"},
+                 {"not toml [", "TOML"}}) {
             in.calibration_cache = write_fixture(text);
             why.clear();
             std::optional<sv::DerivedLivePolicy> got;
             try { got = sv::derive_manifest_live_policy(in, container, policy_spec, &why); }
             catch (const std::exception& e) { std::fprintf(stderr, "threw: %s\n", e.what()); assert(false); }
-            assert(!got && why.find(part) != std::string::npos);
+            assert(!got && why.find(part) != std::string::npos && why.find(in.calibration_cache.string()) != std::string::npos);
         }
         in.calibration_cache = store;
     }
@@ -438,19 +455,23 @@ static void derive_says_why() {
     no_store.calibration_cache.clear();
     why.clear();
     assert(!sv::derive_manifest_live_calibration(no_store, calibrating_spec, &why) && why.find("calibration store") != std::string::npos);
-    // The block is not a key input: the key fields are fixed and never name it.
-    assert(sv::policy_calibration_key_fields().dump().find("calibrat") == std::string::npos);
+    {   // Nothing can be written into an unconverted store, so no calibration is measured for it.
+        sv::ManifestInputs old = in;
+        old.calibration_cache = write_fixture("schema_version = 1\n" + old_form_row());
+        why.clear();
+        assert(!sv::derive_manifest_live_calibration(old, calibrating_spec, &why) && why.find("calibration-migrate") != std::string::npos);
+    }
     fs::remove(store);
 }
 
 int main(int argc, char** argv) {
     g_write_derive_golden = argc > 1 && std::string(argv[1]) == "--write-derive-golden";
     derive_says_why();
-    const std::string key = key_for('a');
+    const Json key = identity_for('a');
     const fs::path file = write_fixture("schema_version = 1\n");
     assert(!sv::read_live_policy_record(file, key));
     write_fixture(fixture('b'));
-    assert(!sv::read_live_policy_record(file, key)); // different plan: remeasure, no reuse
+    assert(!sv::read_live_policy_record(file, key)); // another model: remeasure, no reuse
     write_fixture(fixture('a'));
     auto rec = sv::read_live_policy_record(file, key);
     assert(rec && rec->measurements.at("hot_set_k") == 5931);
@@ -466,11 +487,9 @@ int main(int argc, char** argv) {
         const auto slurp = [&] { std::ifstream in(store); return std::string(std::istreambuf_iterator<char>(in), {}); };
         write(fixture('a'));
         assert(sv::work_root_calibration_store(root).path == store && sv::work_root_calibration_store(root).refusal.empty());
-        std::string v1 = fixture('a');
-        v1.replace(v1.find("record_schema_version = 2"), 25, "record_schema_version = 1");
+        const std::string old = "schema_version = 1\n" + old_form_row();
         for (const auto& [text, why, whole] : std::vector<std::tuple<std::string, std::string, bool>>{
-                 {v1, "do not prune it", false}, {"not toml [", "TOML parse error", true},
-                 {fixture('a', true), "unknown key", false}}) {
+                 {"not toml [", "TOML", true}, {fixture('a', true), "unknown key", false}}) {
             write(text);
             const auto kept = sv::work_root_calibration_store(root);
             assert(kept.path == store && kept.refusal.empty());       // still the store: nothing here refuses a start
@@ -481,17 +500,20 @@ int main(int argc, char** argv) {
             assert(whole ? read.skipped.empty() : read.store_problem.empty());
             assert(slurp() == text);                                  // and the file is left exactly as it was
         }
-        {   // One bad row beside a good one: the good one is found, the bad one reported with its reason.
-            std::string row = v1.substr(v1.find("[[live_policy_record]]"));
-            row.replace(row.find(key), key.size(), std::string(64, 'b'));
-            write(fixture('a') + "\n" + row);
+        {   // Rows in the old form are counted, never read, and the file is left alone; the strict reader names the command.
+            write(old);
             const sv::LivePolicyRead read = sv::read_live_policy_rows(store, key);
-            assert(read.found && read.found->key == key && read.store_problem.empty());
-            assert(read.skipped.size() == 1 && read.skipped.front().find("do not prune it") != std::string::npos);
-            assert(!sv::read_live_policy_rows(store, std::string(64, 'b')).found);   // the bad row's own key finds nothing
+            assert(!read.found && read.old_form_rows == 1 && read.skipped.empty() && read.store_problem.empty() && slurp() == old);
+            assert(throws_with(store, key, "bc-serve calibration-migrate --store " + store.string()));
         }
-        write(v1);   // the writer's reader stays strict
-        assert(throws_with(store, key, "live_policy_calibration.md"));
+        {   // A bad row and an old one beside a good one: the good one is found, the others reported.
+            std::string bad_row = fixture('b', true).substr(std::string("schema_version = 1\n").size());
+            write(fixture('a') + "\n" + bad_row + "\n" + old_form_row());
+            const sv::LivePolicyRead read = sv::read_live_policy_rows(store, key);
+            assert(read.found && read.found->identity == key && read.store_problem.empty() && read.old_form_rows == 1);
+            assert(read.skipped.size() == 1 && read.skipped.front().find("unknown key") != std::string::npos);
+            assert(!sv::read_live_policy_rows(store, identity_for('b')).found);   // the bad row's own identity finds nothing
+        }
         assert(!sv::read_live_policy_rows(root / "absent.toml", key).found &&
                !sv::read_live_policy_rows(root / "absent.toml", key).store_problem.empty());   // unreadable: reported, no throw
         fs::remove_all(root);
@@ -662,10 +684,10 @@ int main(int argc, char** argv) {
     // Partial evidence is accepted only with a named absence and cannot
     // silently become a policy with guessed numbers.
     std::string partial = fixture('a');
-    const std::string copy = "copy_bytes_per_s = 160000000\n";
+    const std::string copy = "costs.copy_bytes_per_s = 160000000\n";
     assert(partial.find(copy) != std::string::npos);
     partial.erase(partial.find(copy), copy.size());
-    partial += "absent = { copy_bytes_per_s = \"per-helper copy hook absent\" }\n";
+    partial += "costs_absent.copy_bytes_per_s = \"per-helper copy hook absent\"\n";
     write_fixture(partial);
     const auto incomplete = sv::read_live_policy_record(file, key);
     assert(incomplete && !sv::live_policy_record_complete(*incomplete));
@@ -677,14 +699,14 @@ int main(int argc, char** argv) {
 
     // The zero-valued reading is valid TOML, but a missing or nonbinary reading is not.
     std::string no_watermark = fixture('a');
-    const std::string zero_field = "heat_watermarked = 0\n";
+    const std::string zero_field = "priors.heat_watermarked = 0\n";
     no_watermark.erase(no_watermark.find(zero_field),zero_field.size());
     write_fixture(no_watermark);
     assert(throws_with(file,key,"heat_watermarked"));
-    write_fixture(fixture('a') + "heat_watermarked = 2\n");
+    write_fixture(fixture('a') + "priors.heat_watermarked = 2\n");
     assert(throws_with(file,key,"TOML") || throws_with(file,key,"duplicate"));
     auto bad_mark = fixture('a');
-    bad_mark.replace(bad_mark.find(zero_field),zero_field.size(),"heat_watermarked = 2\n");
+    bad_mark.replace(bad_mark.find(zero_field),zero_field.size(),"priors.heat_watermarked = 2\n");
     write_fixture(bad_mark);
     assert(throws_with(file,key,"heat_watermarked must be 0 or 1"));
     write_fixture(fixture('a', true));
@@ -698,15 +720,12 @@ int main(int argc, char** argv) {
         write_fixture(fixture('a') + std::string(obsolete) + " = 1\n");
         assert(throws_with(file, key, "unknown key"));
     }
-    write_fixture(fixture('a').substr(0, fixture('a').find("copy_bytes_per_s = ")));
+    write_fixture(fixture('a').substr(0, fixture('a').find("costs.copy_bytes_per_s = ")));
     assert(throws_with(file, key, "copy_bytes_per_s"));
-    // Two records for one plan key under a single header: refused as a duplicate, never first-one-wins.
+    // Two records of one identity: refused, never first-one-wins.
     const std::string header = "schema_version = 1\n";
     write_fixture(fixture('a') + fixture('a').substr(header.size()));
-    assert(throws_with(file, key, "duplicate"));
-    // A second header inside a record table is malformed TOML for this schema.
-    write_fixture(fixture('a') + fixture('a'));
-    assert(throws_with(file, key, "unknown key"));
+    assert(throws_with(file, key, "a second record of one identity"));
     fs::remove(file);
     check_derive_parity();
 }

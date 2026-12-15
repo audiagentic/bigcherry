@@ -1,11 +1,13 @@
 #include "live_policy_ingest.h"
 #include "live_policy.h"
+#include "live_policy_migrate.h"
+#include "calibration.h"
 #include "plan_cache.h"
 #include "sha256.h"
-#include "third_party/toml.hpp"
 #include "v2/manifest.h"
 
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <cerrno>
 #include <fcntl.h>
 #include <fstream>
@@ -92,10 +94,6 @@ void check_record(const Json& row, const std::string& key,
         if (!row.at("measurements").contains(field) && !row.at("absent").contains(field))
             invalid("quantity omitted without an absent reason: " + field);
 }
-std::string toml_string(const Json& value) {
-    // JSON string escapes are accepted by TOML basic strings.
-    return value.dump();
-}
 struct Lock {
     int fd = -1;
     explicit Lock(const fs::path& path) {
@@ -108,48 +106,20 @@ struct Lock {
     }
     ~Lock() { if (fd >= 0) { ::flock(fd, LOCK_UN); ::close(fd); } }
 };
-// The store is written by this file, one [[live_policy_record]] block each: the text before the first block and the blocks.
-struct StoreBlocks {
-    std::string header;
-    std::vector<std::string> blocks;
-};
-StoreBlocks split_store(const std::string& text) {
-    static const std::string kBlock = "[[live_policy_record]]";
-    std::vector<size_t> starts;
-    for (size_t at = text.find(kBlock); at != std::string::npos; at = text.find(kBlock, at + 1))
-        if (at == 0 || text[at - 1] == '\n') starts.push_back(at);
-    StoreBlocks out;
-    out.header = text.substr(0, starts.empty() ? text.size() : starts.front());
-    for (size_t i = 0; i < starts.size(); ++i) {
-        const size_t end = i + 1 < starts.size() ? starts[i + 1] : text.size();
-        out.blocks.push_back(text.substr(starts[i], end - starts[i]));
-    }
-    return out;
-}
-const toml::table* block_row(const toml::table& parsed) {
-    const auto* rows = parsed["live_policy_record"].as_array();
-    return rows && rows->size() == 1 ? (*rows)[0].as_table() : nullptr;
-}
-toml::table parse_block(const std::string& block) {
-    try { return toml::parse(block); }
-    catch (const toml::parse_error& e) { invalid(std::string("unparseable live_policy_record block: ") + e.what()); }
-}
-// `text` without the block stored under `store_key` (the partial row a complete one replaces).
-std::string without_record(const std::string& text, const std::string& store_key) {
-    const auto split = split_store(text);
-    std::string kept = split.header;
-    for (const auto& block : split.blocks) {
-        const toml::table parsed = parse_block(block);
-        const auto* row = block_row(parsed);
-        if (!row) invalid("unparseable live_policy_record block");
-        if ((*row)["plan_cache_key"].value_or(std::string_view()) != store_key) kept += block;
-    }
-    return kept;
-}
-bool all_planner_measured(const Json& measurements) {
+bool complete_record(const Json& record) {
     LivePolicyRecord probe;
-    probe.measurements = measurements;
+    for (const char* part : {"costs", "priors"})
+        if (record.contains(part)) probe.measurements.update(record.at(part));
     return live_policy_record_complete(probe);
+}
+// The parts of a record that one measurement owns: what moves into `history` when another takes its place.
+const char* const kMeasurementParts[] = {"seeded", "evidence", "measured_under", "provenance", "costs", "costs_absent", "priors",
+                                         "priors_absent"};
+Json measurement_of(const Json& record) {
+    Json out = Json::object();
+    for (const char* k : kMeasurementParts)
+        if (record.contains(k)) out[k] = record.at(k);
+    return out;
 }
 } // namespace
 
@@ -166,8 +136,7 @@ LivePolicyTarget live_policy_target_from_manifest(const fs::path& manifest) {
     target.objective = std::string(v2::kObjectiveNames[static_cast<size_t>(m.spec.intent.service.objective)]);
     if (target.plan_key.size() != 64) invalid("manifest has no measured plan-cache key");
     const Json raw = Json::parse(read_text(manifest));
-    const Json policy_inputs = policy_calibration_inputs(raw.at("spec"));
-    target.store_key = policy_calibration_key(policy_inputs);
+    target.identity = policy_identity(raw.at("spec"));
     if (!m.spec.plan.engine_memory)
         invalid("manifest has no measured engine plan provenance");
     // Prefer the build's immutable source-slice identity when available.
@@ -195,8 +164,7 @@ LivePolicyTarget live_policy_target_from_manifest(const fs::path& manifest) {
     } catch (const std::exception&) {
         revision = "unavailable";
     }
-    require_declared_policy_calibration_inputs(policy_inputs);
-    target.provenance = LivePolicyProvenance{policy_inputs, target.plan_key,
+    target.provenance = LivePolicyProvenance{target.plan_key,
                                              m.spec.plan.engine_memory->engine_identity,
                                              revision,
                                              raw.at("metadata").at("instance_id").get<std::string>(),
@@ -208,7 +176,7 @@ LivePolicyTarget live_policy_target_from_manifest(const fs::path& manifest) {
 void ingest_live_policy_record(const fs::path& log, const fs::path& cache,
                                const std::string& key, const std::string& layout,
                                 const std::string& objective,
-                               const std::string& target_store_key,
+                               const Json& identity,
                                const LivePolicyProvenance& provenance) {
     if (log.empty() || cache.empty()) invalid("log and calibration cache are required");
     std::istringstream lines(read_text(log));
@@ -220,61 +188,69 @@ void ingest_live_policy_record(const fs::path& log, const fs::path& cache,
         payload = line.substr(std::char_traits<char>::length(kMarker));
     }
     if (!payload) invalid("no settled calibration record in helper log");
-    ingest_live_policy_marker(*payload, cache, key, layout, objective, target_store_key, provenance);
+    ingest_live_policy_marker(*payload, cache, key, layout, objective, identity, provenance);
 }
 
 void ingest_live_policy_marker(const std::string& payload, const fs::path& cache,
                                const std::string& key, const std::string& layout,
                                const std::string& objective,
-                               const std::string& target_store_key,
+                               const Json& identity,
                                const LivePolicyProvenance& provenance) {
     if (cache.empty()) invalid("calibration cache is required");
-    Json record = Json::parse(payload, nullptr, false);
+    const Json record = Json::parse(payload, nullptr, false);
     if (record.is_discarded()) invalid("malformed JSON record");
     check_record(record, key, layout, objective);
-    // Store by the independently scoped policy key, never the helper's legacy plan key.
-    const std::string& store_key = target_store_key;
-    if (store_key.size() != 64 || store_key.find_first_not_of("0123456789abcdef") != std::string::npos)
-        invalid("invalid target policy-calibration key");
-    // Validate the helper's measured plan key first, then store the observation
-    // under the policy scope. The original full plan/build identities survive
-    // separately in provenance and never affect lookup.
-    record["plan_cache_key"] = store_key;
-    require_declared_policy_calibration_inputs(provenance.inputs);
+    if (!identity.is_object() || !identity.contains("engine_cards") || !identity.contains("helper_cards") || !identity.contains("model"))
+        invalid("missing layout identity");
     if (!provenance.measured_under.is_object()) invalid("missing measurement conditions");
-    if (policy_calibration_key(provenance.inputs) != store_key)
-        invalid("policy scope digest differs from requested store key");
-    if (provenance.source_revision.empty() || provenance.run_id.empty() ||
-        provenance.host_facts_digest.size() != 64 ||
-        provenance.host_facts_digest.find_first_not_of("0123456789abcdef") != std::string::npos)
-        invalid("missing or invalid source revision, run or host-facts provenance");
-    for (const std::string& hex : {provenance.source_plan_key, provenance.source_engine_build})
-        if (hex.size() != 64 || hex.find_first_not_of("0123456789abcdef") != std::string::npos)
-            invalid("missing or invalid source plan/build provenance");
-    record["calibration_inputs"] = provenance.inputs.dump();
-    record["source_plan_key"] = provenance.source_plan_key;
-    record["source_engine_build"] = provenance.source_engine_build;
-    record["record_schema_version"] = 2;
-    record["measured_under"] = provenance.measured_under.dump();
-    record["calibration_kind"] = "radiance.live_policy";
-    record["calibration_key_fields"] = policy_calibration_key_fields();
-    record["source_revision"] = provenance.source_revision;
-    record["run_id"] = provenance.run_id;
-    record["host_facts_digest"] = provenance.host_facts_digest;
+    if (provenance.source_revision.empty() || provenance.run_id.empty() || provenance.host_facts_digest.empty() ||
+        provenance.source_plan_key.empty() || provenance.source_engine_build.empty())
+        invalid("missing or invalid source plan, build, revision, run or host-facts provenance");
+
+    Json fresh = {{"kind", "radiance.live_policy"}, {"layout", layout}, {"objective", objective},
+                  {"seeded", record.at("seeded")}, {"evidence", record.at("evidence")}, {"identity", identity}};
+    Json under = provenance.measured_under;
+    fresh["measured_under"] = under;
+    fresh["provenance"] = {{"measured_with", "stored plan " + provenance.source_plan_key + ", engine build " + provenance.source_engine_build},
+                           {"source_plan_key", provenance.source_plan_key}, {"source_engine_build", provenance.source_engine_build},
+                           {"source_revision", provenance.source_revision}, {"run_id", provenance.run_id},
+                           {"host_facts_digest_text", provenance.host_facts_digest}};
+    fresh["costs"] = Json::object();
+    fresh["priors"] = Json::object();
+    for (auto it = record.at("measurements").begin(); it != record.at("measurements").end(); ++it)
+        fresh[live_policy_is_cost(it.key()) ? "costs" : "priors"][it.key()] = it.value();
+    for (auto it = record.at("absent").begin(); it != record.at("absent").end(); ++it)
+        fresh[live_policy_is_cost(it.key()) ? "costs_absent" : "priors_absent"][it.key()] = it.value();
+
     if (!cache.parent_path().empty() && !fs::exists(cache.parent_path()))
         invalid("calibration cache parent directory does not exist");
     Lock lock(cache.string() + ".lock");
-    std::string current;
+    std::vector<Json> rows;
     if (fs::exists(cache)) {
-        current = read_text(cache);
-        // Fail closed on any malformed or duplicate existing record. Only a partial row is ever replaced, and only by
-        // a complete one: a complete row is never replaced, and a partial row never displaces anything.
-        if (const auto existing = read_live_policy_record(cache, store_key)) {
-            if (live_policy_record_complete(*existing))
-                invalid("plan key already calibrated (refuse duplicate)");
-            if (!all_planner_measured(record.at("measurements")))
-                invalid("plan key already holds a partial record (refuse duplicate)");
-            current = without_record(current, store_key);
+        const std::string current = read_text(cache);
+        if (!current.empty()) {
+            // Fail closed on any malformed, duplicate or unconverted row: the store is rewritten whole.
+            (void)read_live_policy_record(cache, identity);
+            const Json root = toml_text_to_json(current, cache.string());
+            for (auto it = root.begin(); it != root.end(); ++it)
+                if (it.key() != "schema_version" && it.key() != "live_policy_record")
+                    invalid("the store holds " + it.key() + ", which is not a live-policy record");
+            if (root.contains("live_policy_record"))
+                for (const Json& row : root.at("live_policy_record")) rows.push_back(row);
+        }
+    }
+    const auto same = std::find_if(rows.begin(), rows.end(), [&](const Json& r) { return r.at("identity") == identity; });
+    if (same == rows.end()) {
+        rows.push_back(fresh);
+    } else {
+        Json history = same->contains("history") ? same->at("history") : Json::array();
+        if (complete_record(*same) && !complete_record(fresh)) {
+            history.push_back(measurement_of(fresh));
+            (*same)["history"] = history;
+        } else {
+            history.push_back(measurement_of(*same));
+            *same = fresh;
+            (*same)["history"] = history;
         }
     }
     fs::path temp = cache.string() + ".tmp." + std::to_string(::getpid());
@@ -282,38 +258,13 @@ void ingest_live_policy_marker(const std::string& payload, const fs::path& cache
         {
             std::ofstream out(temp, std::ios::binary | std::ios::trunc);
             if (!out) invalid("cannot create temporary calibration file");
-            if (current.empty()) out << kEmptyCalibrationStore;
-            out << current;
-            if (!current.empty() && current.back() != '\n') out << '\n';
-            out << "\n[[live_policy_record]]\n";
-            for (const auto& field : {"plan_cache_key", "layout", "objective", "seeded", "evidence"})
-                out << field << " = " << toml_string(record.at(field)) << '\n';
-            {
-                out << "record_schema_version = 2\n";
-                out << "calibration_kind = " << toml_string(record.at("calibration_kind")) << '\n';
-                out << "calibration_key_fields = " << record.at("calibration_key_fields").dump() << '\n';
-                for (const auto& field : {"calibration_inputs", "measured_under", "source_plan_key", "source_engine_build",
-                                          "source_revision", "run_id", "host_facts_digest"})
-                    out << field << " = " << toml_string(record.at(field)) << '\n';
-            }
-            for (auto it = record.at("measurements").begin();
-                 it != record.at("measurements").end(); ++it)
-                out << it.key() << " = " << it.value().dump() << '\n';
-            out << "absent = {";
-            bool first = true;
-            for (auto it = record.at("absent").begin(); it != record.at("absent").end(); ++it) {
-                if (!first) out << ", ";
-                first = false;
-                out << it.key() << " = " << toml_string(it.value());
-            }
-            out << "}\n";
+            out << live_policy_store_text(rows);
             out.flush();
             if (!out) invalid("cannot flush temporary calibration file");
         }
         // Validate the *whole* file using the same reader the next serving start uses.
-        const auto ingested = read_live_policy_record(temp, store_key);
-        if (!ingested || ingested->layout != layout || ingested->objective != objective)
-            invalid("read-back of ingested record failed");
+        const auto ingested = read_live_policy_record(temp, identity);
+        if (!ingested) invalid("read-back of ingested record failed");
         const int fd = ::open(temp.c_str(), O_RDONLY | O_CLOEXEC);
         if (fd < 0 || ::fsync(fd) != 0) {
             if (fd >= 0) ::close(fd);
@@ -334,55 +285,6 @@ void ingest_live_policy_marker(const std::string& payload, const fs::path& cache
         fs::remove(temp, ec);
         throw;
     }
-}
-std::vector<std::string> prune_live_policy_store(const fs::path& cache, bool apply) {
-    if (cache.empty() || !fs::is_regular_file(cache) || fs::is_symlink(cache))
-        invalid("missing or unsafe calibration store " + cache.string());
-    Lock lock(cache.string() + ".lock");
-    const std::string text = read_text(cache);
-    const auto split = split_store(text);
-    std::string kept = split.header;
-    std::vector<std::string> removed;
-    for (const auto& block : split.blocks) {
-        const toml::table parsed = parse_block(block);
-        const auto* row = block_row(parsed);
-        if (!row) invalid("unparseable live_policy_record block");
-        if (row->contains("calibration_inputs") && row->contains("record_schema_version")) kept += block;
-        else removed.push_back(std::string((*row)["plan_cache_key"].value_or(std::string_view("?"))));
-    }
-    if (!apply || removed.empty()) return removed;
-    const fs::path temp = cache.string() + ".tmp." + std::to_string(::getpid());
-    try {
-        {
-            std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-            if (!out) invalid("cannot create temporary calibration file");
-            out << kept;
-            out.flush();
-            if (!out) invalid("cannot flush temporary calibration file");
-        }
-        // The pruned file must read back through the strict reader (any key, the read validates every row).
-        (void)read_live_policy_record(temp, std::string(64, '0'));
-        const int fd = ::open(temp.c_str(), O_RDONLY | O_CLOEXEC);
-        if (fd < 0 || ::fsync(fd) != 0) {
-            if (fd >= 0) ::close(fd);
-            invalid("cannot sync calibration file");
-        }
-        ::close(fd);
-        fs::permissions(temp, fs::status(cache).permissions());
-        fs::rename(temp, cache);
-        const fs::path parent = cache.parent_path().empty() ? fs::path(".") : cache.parent_path();
-        const int directory = ::open(parent.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-        if (directory < 0 || ::fsync(directory) != 0) {
-            if (directory >= 0) ::close(directory);
-            invalid("cannot sync calibration cache directory");
-        }
-        ::close(directory);
-    } catch (...) {
-        std::error_code ec;
-        fs::remove(temp, ec);
-        throw;
-    }
-    return removed;
 }
 void seed_empty_calibration_store(const std::filesystem::path& store) {
     std::error_code ec;

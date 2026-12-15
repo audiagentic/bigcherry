@@ -3229,19 +3229,20 @@ void power_profile_selection() {
     site_refused(site_offset, "sclk_offset_mhz");
     Json site_no_evidence = site; site_no_evidence["devices"]["0000:03:00.0"].erase("evidence");
     site_refused(site_no_evidence, "0000:03:00.0");
-    // the calibration key is the model and each card's arch and VRAM in role order; the rest is provenance only
+    // a calibration record is found by the model's name and each card's arch in role order; the rest is provenance only
     Json spec = {{"facts", {{"gpus", Json::array({{{"bdf", "0000:03:00.0"}, {"arch", "gfx1100"}, {"vram", {{"total_mib", 24560}}}}})}}},
                  {"processes", {{"engine", {{"device", {{"gpus", Json::array({"0000:03:00.0"})}}}}},
                                 {"helpers", Json::array()}, {"helper_common", Json::object()}}},
-                 {"plan", {{"engine_memory", {{"model_identity", "m"}}},
-                           {"power", {{"mode", "observe"}, {"devices", Json::array()}}}}},
-                 {"intent", {{"layout", "l"}, {"service", {{"objective", "balanced"}}}, {"power", {{"profile", "cap"}}}}},
+                 {"plan", {{"power", {{"mode", "observe"}, {"devices", Json::array()}}}}},
+                 {"intent", {{"layout", "l"}, {"model", "/models/m.rad"}, {"service", {{"objective", "balanced"}}},
+                             {"power", {{"profile", "cap"}}}}},
                  {"handoff", {{"telemetry", {{"period_s", 1}}},
                               {"transport", {{"max_rows", 1}, {"small_rows", 1}, {"gemv_large_rows", 1}, {"skip_owned", true}}},
                               {"kernels", {{"moe_down_tile", 1}}}}}};
-    const auto key_of = [](const Json& s) { return bc::serving::policy_calibration_key(bc::serving::policy_calibration_inputs(s)); };
+    const auto id_of = [](const Json& s) { return bc::serving::policy_identity(s); };
     const auto under = [](const Json& s) { return bc::serving::policy_measurement_conditions(s); };
-    const std::string key = key_of(spec);
+    const Json id = id_of(spec);
+    assert((id == Json{{"engine_cards", Json::array({{{"arch", "gfx1100"}}})}, {"helper_cards", Json::array()}, {"model", "m"}}));
     assert(under(spec).at("power_profile") == "cap");
     spec["plan"]["power"] = {{"mode", "apply"}, {"devices", Json::array({{{"role", "engine"}, {"bdf", "0000:03:00.0"},
                                                                          {"settings", {{"power_cap_w", 200}}}}})}};
@@ -3253,24 +3254,25 @@ void power_profile_selection() {
     spec["intent"]["service"]["objective"] = "latency";
     spec["handoff"]["telemetry"]["period_s"] = 5;
     spec["handoff"]["transport"]["max_rows"] = 2;
-    assert(key_of(spec) == key && under(spec).at("layout") == "other");
+    assert(id_of(spec) == id && under(spec).at("layout") == "other");
     Json moved = spec;
     moved["facts"]["gpus"][0]["bdf"] = "0000:0a:00.0";
+    moved["facts"]["gpus"][0]["vram"]["total_mib"] = 16368;
     moved["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:0a:00.0"});
-    assert(key_of(moved) == key);
+    moved["intent"]["model"] = "/elsewhere/m.rad";
+    assert(id_of(moved) == id);   // address, VRAM and the model's directory are not part of it
     for (const auto& [pointer, value] : std::vector<std::pair<std::string, Json>>{
-             {"/plan/engine_memory/model_identity", "other-model"}, {"/facts/gpus/0/arch", "gfx1201"},
-             {"/facts/gpus/0/vram/total_mib", 16368}}) {
+             {"/intent/model", "/models/other-model.rad"}, {"/facts/gpus/0/arch", "gfx1201"}}) {
         Json changed = spec;
         changed[Json::json_pointer(pointer)] = value;
-        assert(key_of(changed) != key);
+        assert(id_of(changed) != id);
     }
     Json two = spec;
     two["facts"]["gpus"].push_back({{"bdf", "0000:09:00.0"}, {"arch", "gfx1201"}, {"vram", {{"total_mib", 32624}}}});
     two["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:03:00.0", "0000:09:00.0"});
-    const std::string ordered = key_of(two);
+    const Json ordered = id_of(two);
     two["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:09:00.0", "0000:03:00.0"});
-    assert(key_of(two) != ordered && ordered != key);
+    assert(id_of(two) != ordered && ordered != id);
     // --qualify-power is gone: an unknown option, refused before any config is read
     const auto qualify_alone = run_bc_serve({"serve", "any", "--run-dir", "/tmp/qualify-alone", "--qualify-power"});
     assert(qualify_alone.exit_code != 0 && qualify_alone.output.find("unknown option") != std::string::npos);

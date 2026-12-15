@@ -417,21 +417,23 @@ std::string gpu_inventory_digest(const Json& gpus) {
 }
 
 std::string plan_key(const Json& key_inputs) { return sha256_hex(key_inputs.dump()); }
-// A live-policy measurement is found by what cannot be recomputed for the current start: the model, and the architecture
-// and VRAM of each engine and helper card in role order. Everything else is derived from the current configuration;
-// what the record was measured under is kept beside it (policy_measurement_conditions) and never used to find it.
+// A live-policy measurement is found by the physical layout it was measured on, in plain text: the architecture of each engine
+// and helper card in role order, and the model's name (its container's file name). Everything else is derived from the current
+// configuration; what the record was measured under is kept beside it (policy_measurement_conditions) and never used to find it.
 namespace {
 Json policy_cards(const Json& spec, const bool detail) {
     const Json& gpufacts = spec.at("facts").at("gpus");
     const auto card = [&](const Json& bdf) {
         for (const Json& gpu : gpufacts)
             if (gpu.at("bdf") == bdf) {
-                Json one = {{"arch", gpu.at("arch")}, {"vram_total_mib", gpu.at("vram").at("total_mib")}};
-                if (detail) one["bdf"] = bdf;
+                Json one = {{"arch", gpu.at("arch")}};
+                if (detail) {
+                    one["vram_total_mib"] = gpu.at("vram").at("total_mib");
+                    one["bdf"] = bdf;
+                }
                 return one;
             }
-        throw std::runtime_error("policy calibration key: GPU " + bdf.get<std::string>() +
-                                 " is missing from detected facts");
+        throw std::runtime_error("policy identity: GPU " + bdf.get<std::string>() + " is missing from detected facts");
     };
     Json engines = Json::array(), helpers = Json::array();
     for (const Json& bdf : spec.at("processes").at("engine").at("device").at("gpus"))
@@ -445,11 +447,19 @@ Json policy_cards(const Json& spec, const bool detail) {
     return {{"engine_cards", engines}, {"helper_cards", helpers}};
 }
 } // namespace
-Json policy_calibration_inputs(const Json& spec) {
-    Json inputs = policy_cards(spec, false);
-    inputs["policy_key_version"] = 3;
-    inputs["model"] = spec.at("plan").at("engine_memory").at("model_identity");
-    return inputs;
+Json policy_identity(const Json& spec) {
+    Json identity = policy_cards(spec, false);
+    identity["model"] = fs::path(spec.at("intent").at("model").get<std::string>()).stem().string();
+    return identity;
+}
+std::string policy_identity_text(const Json& identity) {
+    if (identity.contains("unresolved")) return "unresolved " + identity.at("unresolved").get<std::string>();
+    const auto join = [](const Json& cards) {
+        std::string out;
+        for (const Json& c : cards) out += (out.empty() ? "" : ",") + c.at("arch").get<std::string>();
+        return out;
+    };
+    return join(identity.at("engine_cards")) + " / " + join(identity.at("helper_cards")) + " / " + identity.at("model").get<std::string>();
 }
 Json policy_measurement_conditions(const Json& spec) {
     const Json& transport = spec.at("handoff").at("transport");
@@ -476,25 +486,6 @@ Json policy_measurement_conditions(const Json& spec) {
     under["remote_service"] = service;
     return under;
 }
-Json policy_calibration_key_fields() {
-    return Json::array({"engine_cards", "helper_cards", "model", "policy_key_version"});
-}
-void require_declared_policy_calibration_inputs(const Json& inputs) {
-    const Json fields = policy_calibration_key_fields();
-    if (!inputs.is_object() || inputs.size() != fields.size())
-        throw std::runtime_error("policy calibration declaration: undeclared or absent key inputs");
-    for (const Json& field : fields)
-        if (!inputs.contains(field.get<std::string>()))
-            throw std::runtime_error("policy calibration declaration: missing " + field.get<std::string>());
-    if (inputs.at("policy_key_version") != 3)
-        throw std::runtime_error("policy calibration declaration: key version must be 3");
-}
-std::string policy_calibration_key(const Json& inputs) {
-    if (!inputs.is_object() || inputs.value("policy_key_version", 0) != 3)
-        throw std::runtime_error("policy calibration key: not version 3 inputs");
-    return sha256_hex(inputs.dump());
-}
-
 std::optional<CachedPlan> plan_cache_lookup(const fs::path& dir, const Json& key_inputs) {
     const int expected_version = plan_cache_version(key_inputs);
     const std::string key = plan_key(key_inputs);

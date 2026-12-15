@@ -550,22 +550,20 @@ def selected_calibration(path: Path, key: str) -> dict:
     return item["native"]
 
 
-def selected_calibration_key(launch: Path, state: dict) -> str:
-    """The calibration key the native owner selected for this launch.
+def selected_calibration_key(launch: Path) -> str:
+    """The identity of the calibration record the native owner selected for this launch.
 
-    The owner reports it in its session start record (calibration_record); the manifest's policy state may leave
-    its own key empty. When the manifest does carry one it must agree.
+    The owner reports it in its session start record (calibration_record).
     """
+    from bigcherry.core.calibration_records import identity_text
+
     selection = _load(launch / "native-session-start.json").get("calibration_record")
-    key = selection.get("key_sha256") if isinstance(selection, dict) else None
+    identity = selection.get("identity") if isinstance(selection, dict) else None
     if (not isinstance(selection, dict) or selection.get("status") != "selected"
             or selection.get("kind") != "radiance.live_policy"
-            or not isinstance(key, str) or not key):
-        raise ParityError("active policy lacks selected calibration store/key")
-    manifest_key = state.get("calibration_key")
-    if manifest_key not in (None, "") and manifest_key != key:
-        raise ParityError("manifest calibration key differs from the owner's selected key")
-    return key
+            or not isinstance(identity, dict)):
+        raise ParityError("active policy lacks selected calibration store/identity")
+    return identity_text(identity)
 
 
 def publish_launch_record(
@@ -655,7 +653,7 @@ def publish_launch_record(
         # carries none, and the record says so by omitting it. When a store is given the selected record is verified.
         cal = snapshot.get("calibration_store")
         if cal:
-            key = selected_calibration_key(launch, state)
+            key = selected_calibration_key(launch)
             inputs["calibration_record"] = measurement_producers.canonical_blob(
                 selected_calibration(Path(cal), key)
             )

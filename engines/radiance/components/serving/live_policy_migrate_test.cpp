@@ -92,6 +92,8 @@ int main() {
         check(rec.at("identity").at("engine_cards").size() == 1 && rec.at("identity").at("helper_cards").size() == 3 &&
                   rec.at("identity").at("model") == "test-model", "the November row's identity is its cards and model");
         check(rec.at("costs_absent").contains("abort_quiescent_ns"), "the absent abort cost stays a cost");
+        // The committed converted fixture (the platform reader's test input) is what the converter writes today.
+        check(r.text == read(fixtures / "production-2026-11-20.migrated.toml"), "the committed converted fixture is current");
         MigrateEnv none = env;
         none.model_names.clear();
         const auto u = migrate_live_policy_store(text, "unmatched", none);

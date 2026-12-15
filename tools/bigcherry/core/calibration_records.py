@@ -177,8 +177,6 @@ def validate_record(record: Any) -> dict[str, Any]:
         raise CalibrationError(
             "calibration key: declared fields/version/digest mismatch"
         )
-    if not key["inputs"].get("policy_key_version") == key["version"]:
-        raise CalibrationError("calibration key: policy key version mismatch")
     _validate_quantities(record["kind"], record["quantities"])
     try:
         from datetime import date
@@ -198,12 +196,43 @@ def _nonduplicate(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return value
 
 
+def identity_text(identity: dict[str, Any]) -> str:
+    """The readable form of a record's identity, as the native ``policy_identity_text`` writes it."""
+    if "unresolved" in identity:
+        return f"unresolved {identity['unresolved']}"
+    engines, helpers = (
+        ",".join(card["arch"] for card in identity[role])
+        for role in ("engine_cards", "helper_cards")
+    )
+    return f"{engines} / {helpers} / {identity['model']}"
+
+
+_NATIVE_FIELDS = {
+    "kind", "layout", "objective", "seeded", "evidence", "identity", "measured_under", "provenance",
+    "costs", "costs_absent", "priors", "priors_absent", "history",
+}
+
+
+def _native_quantities(entry: dict[str, Any], names: set[str]) -> dict[str, Any]:
+    tables = {}
+    for part in ("costs", "priors", "costs_absent", "priors_absent"):
+        value = entry.get(part, {})
+        if not isinstance(value, dict):
+            raise CalibrationError(f"{part} must be a table")
+        tables[part] = value
+    # The platform's declared quantities; a statistic outside them stays in the native row only.
+    return {
+        "measurements": {k: v for t in ("costs", "priors") for k, v in tables[t].items() if k in names},
+        "absent": {k: v for t in ("costs_absent", "priors_absent") for k, v in tables[t].items() if k in names},
+    }
+
+
 def read_native_toml(path: Path) -> list[dict[str, Any]]:
     """Translate the native TOML index to platform records.
 
-    Every row must carry calibration_inputs; a row without them is a format this reader does not know and the read
-    is refused (the native ``bc-serve calibration-prune`` removes such rows). Malformed rows that do carry them get an invalid verdict
-    rather than activating. No native cache is mutated by this read.
+    A row is found by its ``identity`` (card architectures in role order and the model's name). A row without one is in
+    an old form and the read is refused (``bc-serve calibration-migrate`` converts the store). Malformed rows get an
+    invalid verdict rather than activating. No native store is mutated by this read.
     """
     path = Path(path)
     if not path.is_file() or path.is_symlink():
@@ -217,47 +246,30 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
     entries = raw.get("live_policy_record", [])
     if not isinstance(entries, list):
         raise CalibrationError("live_policy_record must be a list")
+    kind = "radiance.live_policy"
+    names = set(key_declaration(kind)["quantity_fields"])
     seen: set[str] = set()
     rows: list[dict[str, Any]] = []
-    metadata = {
-        "plan_cache_key",
-        "record_schema_version",
-        "calibration_kind",
-        "calibration_key_fields",
-        "calibration_inputs",
-        "measured_under",
-        "source_plan_key",
-        "source_engine_build",
-        "source_revision",
-        "run_id",
-        "host_facts_digest",
-        "layout",
-        "objective",
-        "seeded",
-        "evidence",
-        "absent",
-    }
     for index, entry in enumerate(entries):
         if not isinstance(entry, dict):
             raise CalibrationError(f"live_policy_record[{index}]: expected a table")
-        digest = entry.get("plan_cache_key")
-        if not isinstance(digest, str) or not _SHA.fullmatch(digest):
+        identity = entry.get("identity")
+        if identity is None:
             raise CalibrationError(
-                f"live_policy_record[{index}]: invalid plan_cache_key"
+                f"live_policy_record[{index}]: unsupported record format (no identity); convert the store with "
+                f"`bc-serve calibration-migrate --store {path} --model-root DIR --layouts-from DIR`"
             )
-        if digest in seen:
-            raise CalibrationError(
-                f"live_policy_record[{index}]: duplicate plan_cache_key"
-            )
-        seen.add(digest)
-        if "calibration_inputs" not in entry or "record_schema_version" not in entry:
-            raise CalibrationError(
-                f"live_policy_record[{index}]: unsupported record format (needs calibration_inputs and "
-                "record_schema_version 2); remove it with `bc-serve calibration-prune`"
-            )
+        try:
+            digest_source = json.dumps(identity, sort_keys=True)
+            text = identity_text(identity)
+        except (KeyError, TypeError) as exc:
+            raise CalibrationError(f"live_policy_record[{index}]: invalid identity") from exc
+        if digest_source in seen:
+            raise CalibrationError(f"live_policy_record[{index}]: a second record of one identity")
+        seen.add(digest_source)
         info = {
-            "kind": "radiance.live_policy",
-            "key": digest,
+            "kind": kind,
+            "key": text,
             "index": index,
             "status": "invalid",
             "reason": "unchecked",
@@ -265,67 +277,36 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
             "native": dict(entry),
         }
         try:
-            kind = "radiance.live_policy"
-            if entry["record_schema_version"] == 1:
-                raise CalibrationError(
-                    "a version 1 record holds a measurement and can be migrated (live_policy_calibration.md, "
-                    "'Records written before key version 3'); do not prune it"
-                )
-            if type(entry["record_schema_version"]) is not int or entry["record_schema_version"] != 2:
-                raise CalibrationError("unsupported record_schema_version")
-            if entry["calibration_kind"] != kind:
+            if entry.get("kind") != kind:
                 raise CalibrationError("unexpected calibration kind")
-            if entry["calibration_key_fields"] != key_declaration(kind)["key_fields"]:
-                raise CalibrationError("calibration_key_fields differs from declaration")
-            inputs = json.loads(
-                entry["calibration_inputs"], object_pairs_hook=_nonduplicate
-            )
-            declared = key_declaration(kind)["key_fields"]
-            if not isinstance(inputs, dict) or set(inputs) != set(declared):
-                raise CalibrationError(
-                    "calibration_inputs differs from declared narrow scope"
-                )
-            key = key_of(kind, inputs)
-            if key["sha256"] != digest:
-                raise CalibrationError(
-                    "record digest differs from stored plan_cache_key"
-                )
-            under = json.loads(
-                entry["measured_under"], object_pairs_hook=_nonduplicate
-            )
-            period = under.get("histogram_period_s") if isinstance(under, dict) else None
+            unknown = set(entry) - _NATIVE_FIELDS
+            if unknown:
+                raise CalibrationError(f"unknown fields: {sorted(unknown)}")
+            if "unresolved" in identity:
+                raise CalibrationError("the identity was not resolved at conversion")
+            if set(identity) != set(key_declaration(kind)["key_fields"]):
+                raise CalibrationError("identity differs from the declared fields")
+            under = entry.get("measured_under", {})
+            period = under.get("histogram_period_s", 1) if isinstance(under, dict) else None
             if type(period) is not int or period <= 0:
-                raise CalibrationError("measured_under must be an object with a positive histogram_period_s")
-            source_plan = entry["source_plan_key"]
-            source_build = entry["source_engine_build"]
-            if (
-                not isinstance(source_plan, str)
-                or not _SHA.fullmatch(source_plan)
-                or not isinstance(source_build, str)
-                or not _SHA.fullmatch(source_build)
-            ):
-                raise CalibrationError("source plan/build identities must be SHA-256")
-            quantities = {
-                "measurements": {
-                    name: value for name, value in entry.items() if name not in metadata
-                },
-                "absent": entry.get("absent", {}),
-            }
+                raise CalibrationError("measured_under must be a table; its histogram_period_s positive")
+            quantities = _native_quantities(entry, names)
+            _validate_quantities(kind, quantities)
+            source = entry.get("provenance", {})
             provenance = {
-                "build_id": source_build,
-                "plan_key": source_plan,
-                "recorded_at": entry["seeded"],
+                "build_id": source.get("source_engine_build"),
+                "plan_key": source.get("source_plan_key"),
+                "source_revision": source.get("source_revision"),
+                "run_id": source.get("run_id"),
+                "host_facts_digest": source.get("host_facts_digest_text"),
+                "recorded_at": entry.get("seeded"),
             }
-            provenance.update(
-                source_revision=entry["source_revision"],
-                run_id=entry["run_id"],
-                host_facts_digest=entry["host_facts_digest"],
-            )
-            record = new_record(kind, inputs, quantities, provenance)
-            record_format = "native_v1"
-            info.update(
-                status="current", reason=None, record=record, format=record_format
-            )
+            missing = sorted(name for name, value in provenance.items() if not value)
+            if missing:
+                # Serving uses it; only a platform record cannot be made from it.
+                info.update(status="current", reason=f"no platform record: provenance lacks {missing}")
+            else:
+                info.update(status="current", reason=None, record=new_record(kind, identity, quantities, provenance))
         except (CalibrationError, KeyError, ValueError, TypeError) as exc:
             info.update(status="invalid", reason=str(exc))
         rows.append(info)
