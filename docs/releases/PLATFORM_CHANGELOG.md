@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.80.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.79.1...bc-platform-2.80.0) (2026-12-15)
+
+
+### New and changed
+
+* **configs:** ship qwen4-tp2-xtx-iq8r, the measured IQ8R layout without helpers ([#2974](https://github.com/audiagentic/bigcherry/issues/2974)) ([e5b3af8](https://github.com/audiagentic/bigcherry/commit/e5b3af811b4d03899effe6e9d4fa1d0c52ab31c0))
+
 ## [2.79.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.79.0...bc-platform-2.79.1) (2026-12-15)
 
 
