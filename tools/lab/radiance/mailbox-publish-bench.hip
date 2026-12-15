@@ -16,7 +16,10 @@
  * rmask word for word for route_mark.
  *
  * Usage: r3_mailbox_publish_bench [--limit-s N] [--iters N] [--helpers N]
- * Bounded: no kernel waits on anything the bench has not already set; a wall limit is checked between batches. */
+ * Bounded: no kernel waits on anything the bench has not already set; a wall limit is checked between batches. *
+ * Build: hipcc -std=c++17 -O2 --offload-arch=<gfx> -I engines/radiance/components/moe-remote -I <radiance>/abi -I <radiance> mailbox-publish-bench.hip -o mailbox-publish-bench
+ * Run:   mailbox-publish-bench --hidden N --top-k N --experts N --expert-width N [--helpers 1..4] [--limit-s S] [--iters N]   (no shape default)
+ */
 #include "moe_mailbox_ops.hip"
 #include "mailbox_inverse_kernel.hip"
 
@@ -932,7 +935,8 @@ __global__ void publish_abl_fence_kernel(
 
 #define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s: %s\n", __FILE__, __LINE__, #x, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
-constexpr uint32_t kHidden_ = 2560, kTopK_ = 10, kExperts_ = 512, kMaxRows_ = 64, kLayers_ = 48, kLayer = 0;
+uint32_t kHidden_ = 0, kTopK_ = 0, kExperts_ = 0, kExpertWidth_ = 0;   /* the model's decode shape, from the command line */
+constexpr uint32_t kMaxRows_ = 64, kLayers_ = 48, kLayer = 0;
 constexpr uint64_t kTicketId = 5;
 constexpr uint32_t kEpoch = 3, kCapacity = 8;
 
@@ -952,7 +956,7 @@ struct Rig {
     uint32_t* rmask = nullptr;
 
     void open() {
-        const LayoutShape shape{kHidden_, kTopK_, kExperts_, kMaxRows_, 128u, 640u};
+        const LayoutShape shape{kHidden_, kTopK_, kExperts_, kMaxRows_, 128u, kExpertWidth_};
         const Topology topo{helpers, 1u};
         Layout l{};
         if (layout_for(shape, kLayers_, topo, &l) != Refusal::None) { std::fprintf(stderr, "layout refused\n"); std::exit(2); }
@@ -1040,8 +1044,11 @@ int main(int argc, char** argv) {
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string a = argv[i]; const int v = std::atoi(argv[i + 1]);
         if (a == "--limit-s") limit_s = v; else if (a == "--iters") iters = v; else if (a == "--helpers") r.helpers = (uint32_t)v;
+        else if (a == "--hidden") kHidden_ = (uint32_t)v; else if (a == "--top-k") kTopK_ = (uint32_t)v;
+        else if (a == "--experts") kExperts_ = (uint32_t)v; else if (a == "--expert-width") kExpertWidth_ = (uint32_t)v;
         else { std::fprintf(stderr, "unknown arg %s\n", a.c_str()); return 2; }
     }
+    if (!kHidden_ || !kTopK_ || !kExperts_ || !kExpertWidth_) { std::fprintf(stderr, "give --hidden N --top-k N --experts N --expert-width N (the model's decode shape)\n"); return 2; }
     if (r.helpers < 1 || r.helpers > 4) { std::fprintf(stderr, "helpers 1..4\n"); return 2; }
     const auto t0 = std::chrono::steady_clock::now();
     auto over = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > limit_s; };

@@ -303,13 +303,6 @@ if(BUILD_TESTING)
   target_link_libraries(r3_ticket_replay_test PRIVATE ${RAD_HIP_RUNTIME})
   set_target_properties(r3_ticket_replay_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
   add_test(NAME r3_ticket_replay_test COMMAND r3_ticket_replay_test)
-  # Card bench (not a test, no CTest entry): the mailbox publish and route-mark kernels against a one-fence and a group-per-helper variant.
-  add_executable(r3_mailbox_publish_bench EXCLUDE_FROM_ALL ${CMAKE_CURRENT_LIST_DIR}/mailbox_publish_bench.hip)
-  set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/mailbox_publish_bench.hip PROPERTIES LANGUAGE HIP)
-  set_property(TARGET r3_mailbox_publish_bench PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
-  target_include_directories(r3_mailbox_publish_bench PRIVATE ${CMAKE_CURRENT_LIST_DIR})
-  target_link_libraries(r3_mailbox_publish_bench PRIVATE radiance::abi ${RAD_HIP_RUNTIME})
-  set_target_properties(r3_mailbox_publish_bench PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
   # Both need a GPU: labelled so the card-free run (bigcherry component-tests) knows they are deliberately not declared.
   set_tests_properties(r3_route_compact_test r3_ticket_replay_test r3_native_iq8r_worker_test PROPERTIES LABELS gpu)
   # Radiance's plugin module defaults CMAKE_BUILD_TYPE to RelWithDebInfo, which adds -DNDEBUG and turns every assert()
