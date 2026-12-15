@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A/B of two libr3d-bc plugins on a real container's expert GEMM cases (rad-kbench -m): checks both sides agree, then times them ABBA.
 
-  expert_layout_ab.py --home RELEASE_HOME --model MODEL.rad --kbench BIN --ref-plugin A.so --cand-plugin B.so --out DIR [--kernels A:B:...]
+  expert_layout_ab.py --home RELEASE_HOME --model CONTAINER --kbench BIN --ref-plugin A.so --cand-plugin B.so --out DIR [--kernels A:B:...]
                       [--op moe_gemm_q] [--rounds 2]
 
 Why not bc_plugin_ab.py: its cases come from a recorded fixture, and no recording reaches the Qwen4 IQ8R int8 expert row; with -m the cases
