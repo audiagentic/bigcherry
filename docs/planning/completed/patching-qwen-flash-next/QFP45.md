@@ -2,7 +2,7 @@
 id: QFP45
 order: 0
 plan: patching-qwen-flash-next
-state: pending
+state: superseded
 created-at: '2026-10-08T11:01:17.709872+00:00'
 breadth: ''
 skill: advanced
@@ -79,6 +79,8 @@ The report's llama.cpp comparison is not like-for-like (their words). Weights di
 
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "SUPERSEDED by MEN26/current radiance" was NOT applied; this item stays open. Why: docs/planning/active/patching-qwen-flash-next/QFP45.md:16-29 calls for a vLLM/radiance reference-lane A/B and independent ranking/porting of mechanisms into llama.cpp; :31-49 lists 8-bit KV, draft rerank/verify-head and other candidates still distinct from serving Radiance. docs/planning/active/run-multi-engine/MEN26.md:14-36 concerns promoting rad0002 and a validated Radiance release, not qualifying those llama ports; :62-69 documents only Radiance helper-offload identity. Active items that reference this one: QFP46, QFP47. Retain the separate llama.cpp reference comparison and portable-mechanism decisions, updating obsolete Radiance deployment assumptions rather than calling all results delivered.
 
+2026-12-15 superseded: the vLLM and llama.cpp reference lane for the 27B on one R9700 is dropped with the llama.cpp lane; the 27B now serves on the radiance engine (qwen27b-tp3-q8, Gate E 208 to 215 tok/s).
+
 ## Change Log
 
 - 2026-10-08T11:01:17.709872+00:00 (created-by): Created by agent
@@ -89,3 +91,5 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 - chg_20261008_212949_added-a-like-for-like-single-c_9270
 - 2026-10-08T21:29:55.909605+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-04T04:27:03.601152+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:21.144207+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:55.002718+00:00 (state-transition): State: pending → superseded

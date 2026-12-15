@@ -2,7 +2,7 @@
 id: RHP24
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: completed
 created-at: '2026-12-09T05:42:33.110627+00:00'
 breadth: ''
 skill: advanced
@@ -36,7 +36,6 @@ Design.
 
 Interim, no code: a layout that does not need live heat can set x-bigcherry.handoff.histogram: "off" and prune (with RHP23 for any helper count).
 
-
 ## Code Samples & Guidance
 
 
@@ -47,7 +46,7 @@ Interim, no code: a layout that does not need live heat can set x-bigcherry.hand
 
 ## Validation
 
-Card-free test comparing counts with a recorded routing trace; one hardware ABBA of histogram on and off on the Qwen4 helper setup. Gates are chosen token IDs and chosen-token logprobs only: the top-20 tail is not bit-stable across launches, even on one build (2026-12-09 canary: two base launches differ by up to 2.5 nats at logprob -15, chosen token at most 0.06).
+Closed 2026-12-15. Implemented as rad0106_moe_route_observer (extension point, #2547, promoted #2550 with docs/evidence/2026-12-09-rhp24-route-observer) plus the moe-remote moe_route_observe op; the telemetry gate is gone, a histogram run prunes and counts every layer (Qwen4 5 of 40 layers, ids identical, +8.6 percent decode with the histogram on). The unconsumed derived histogram is dropped from the manifest (#2556). rad0106 is a production extension point and stays in the patch set (reviewed in docs/design/radiance-patch-reduction-review-20261215.md).
 
 ## Effort & Risk
 
@@ -59,7 +58,7 @@ Card-free test comparing counts with a recorded routing trace; one hardware ABBA
 
 ## Acceptance Criteria
 
-Histogram counts for a fixed prompt set are identical with and without pruning; a histogram run prunes the same layers as a normal run; step time of a histogram run on the Qwen4 helper setup is within the previous build's histogram run.
+Histogram counts for a fixed prompt set are identical with and without pruning (met), a histogram run prunes the same layers as a normal run (met, Qwen4 5/40), and step time of a histogram run is within the previous build's (met, +8.6 percent decode against the all-layers gate).
 
 ## Notes
 
@@ -78,3 +77,5 @@ GPT review correction: histogram counting happens in mailbox_publish_kernel (moe
 Implemented as rad0106_moe_route_observer (the extension point, promoted with evidence docs/evidence/2026-12-09-rhp24-route-observer) plus the moe-remote `moe_route_observe` op, which counts the layers the graph drops into the same histogram. The telemetry gate is gone: a histogram run now prunes and counts every layer (Qwen4 5/40 layers, ids identical, +8.6% decode with the histogram on). The launcher's "a heat file implies a histogram file" coupling stays harmless but is to be replaced by a typed handoff setting for the histogram, as a follow-up; until then `handoff.histogram: "off"` still disables it. Open: counts of verified speculative rows only (all rows are counted, as the publish kernel does), and the live policy's changed input (compare placement decisions).
 
 Typed-setting follow-up, done: a histogram the session derived (no layout, profile or CLI value) is dropped from the written manifest when neither a live policy nor an auto-calibration consumes it (provenance "derived, dropped: no consumer"); an explicit path or "off" is untouched, and there is no new schema key. A layout that turns auto-calibration on after a start gets its histogram at the next start. Tests: manifest_writer_v3_test (drop_unconsumed_histogram, five cases); s8, stored manifest, manifest power and live policy component tests pass.
+- 2026-12-15T12:47:56.987388+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-12-15T12:48:16.975022+00:00 (state-transition): State: pending → completed

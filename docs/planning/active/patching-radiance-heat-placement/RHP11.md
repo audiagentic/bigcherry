@@ -7,7 +7,7 @@ created-at: '2026-10-31T00:00:00+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P0
+priority: P3
 work: L
 ---
 
@@ -99,6 +99,8 @@ RUM19 owns migration from custom execution to native graph/provider. Existing ti
 
 Helper-first sequencing: use sealed static ownership and native readiness/transport safety in RUM19 now; keep live moves disabled. Existing dynamic migration fault and latency resolution, all-plane moving reservation and churn follow static cutover, with existing owner holds. Do not gate static enablement on unrelated moving-policy implementation.
 
+2026-12-15 parked: helper-to-helper live migration exists and is disabled in every shipped config; engine-to-helper migration is not implemented. No layout names a gain that needs it. Reopen with a measured case.
+
 ## Current evidence reconciliation (2026-11-10)
 
 Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
@@ -162,3 +164,4 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-12-02T02:46:27.667874+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
 - 2026-12-02T05:07:49.757786+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:01:38.821392+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:48:57.916108+00:00 (updated-by): Updated: priority='P3', section:notes

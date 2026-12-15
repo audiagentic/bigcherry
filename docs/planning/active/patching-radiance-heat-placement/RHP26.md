@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: bigcherry-1
 work: L
-priority: P1
+priority: P3
 ---
 
 # Expert layout planner: choose per-layer precision and local experts together, to cut remote heat and layers with remote work
@@ -63,8 +63,11 @@ Step 1 (card-free, 2026-12-10): layer_tier_table.py and docs/evidence/2026-12-10
 
 Step 2 (card-free table plus one plan measure, 2026-12-10): docs/evidence/2026-12-10-rhp26-frontier-price. iq8r's own planner answer gives a 15.23 GiB experts plane (iq4r 7.62), so step 1's iq8r row was wrong: at its own budget iq8r holds 19/40 layers whole and heat-only leaves 1.36 % remote heat (iq4r 1.94 %). Each whole layer saves 45 us a pass; the first 8 cost 2-3 points of remote heat (iq8r 2.2, iq4r 3.2), past 16 it grows 4-10 points a layer. Context does not change at a fixed experts plane.
 
+2026-12-15 parked: steps 1 and 2 (card-free tier table, frontier priced) are done. The target layout (Qwen4 with helpers) is measured slower than no helper (95 against 229 tok/s, docs/evidence/2026-12-15-qwen4-helper-layouts), and Flash-Next has no layer without remote work. The measured handoff cost per layer (about 58 us fixed, docs/design/radiance-handoff-layer-cost.md) makes whole-layer placement worth about 45 us a layer only where a layer can hand off nothing; the held layer-aware placement (#2938) is the same idea and has no layout to measure on. Reopen if a layout appears where whole layers can stay local.
+
 ## Change Log
 
 - 2026-12-09T09:48:40.108487+00:00 (created-by): Created by bigcherry-1
 - 2026-12-09T09:48:52.613156+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-09T09:52:39.999051+00:00 (updated-by): Updated: section:description, section:steps, section:acceptance_criteria
+- 2026-12-15T12:49:08.579724+00:00 (updated-by): Updated: priority='P3', section:notes

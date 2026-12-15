@@ -2,7 +2,7 @@
 id: FMTP05
 order: 0
 plan: patching-flash-next-mtp-pipeline
-state: pending
+state: superseded
 created-at: '2026-10-04T00:48:00+00:00'
 breadth: ''
 skill: advanced
@@ -157,6 +157,8 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 
 2026-11-22 final BCOP authority reconciliation (BCOP36 BCOP41): One MTP front-ahead controller consumes measured acceptance, probe overhead, bridge/replay cost and effective tokens/s; do not add WHIRL/entropy or another runtime confidence mechanism. The past custom adaptive-depth 1255/1268 screen lost to fixed depth 3. Native spec-draft-p-min is only a pre-existing optional screen against fixed depth 3, and requires >=5% effective E2E at both depths with <=2% held-out regression before any implementation/activation claim. Original source and reviewed decisions: docs/evidence/2026-11-22-bcop-final-disposition/README.md
 
+2026-12-15 superseded: llama.cpp MTP patches (1321/1322/1268) are dropped with the llama.cpp lane (no llama.cpp work since 2026-12-05). Flash-Next speculation now runs in the radiance engine (DFlash2/MTP, depth set by ENG02 and the draft-depth test); the host-thread overlap design here has no owner or consumer.
+
 ## 2026-10-06 ownership note: WHIRL adaptive speculation
 
 WHIRL v0.1.3 independently validates the value of measured cost/acceptance economics, but its front-draft controller belongs to PRBE52/1255/1268, not FMTP05. FMTP05 must continue to consume `common_speculative_effective_n_max()` as an input and adapt only **future/ahead overlap work**. It must not add another front-depth controller or n-gram proposer selector.
@@ -181,3 +183,5 @@ WHIRL front-depth calibration data is not automatically valid FMTP05 training da
 - 2026-11-04T04:42:31.420798+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:42:35.379938+00:00 (state-transition): State: superseded → pending
 - 2026-11-22T06:46:34.185323+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:50:09.555279+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:50:49.235557+00:00 (state-transition): State: pending → superseded

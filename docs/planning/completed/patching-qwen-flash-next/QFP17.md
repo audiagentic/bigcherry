@@ -2,7 +2,7 @@
 id: QFP17
 order: 0
 plan: patching-qwen-flash-next
-state: pending
+state: superseded
 created-at: '2026-10-04T07:22:34.987044+00:00'
 breadth: ''
 skill: advanced
@@ -140,6 +140,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 CONSOLIDATION 2026-11-22 PRBE-QFP: receiving QFP48. Prior acceptance remains mandatory; this is a planning ownership consolidation, not an executed implementation or evidence/quality pass. Independent hardware routes and production-safe fallbacks remain conditional. Full original design, source/negative receipts and historical review survive in each archived source plan.
 
 2026-11-29: owns what superseded PNRO04 left unproven for the llama.cpp BF16 GDN patch 1253: the prelaunch guard for unsupported GQA, composition on the current pin, and fallback checks. None of these is recorded as passed.
+
+2026-12-15 superseded: llama.cpp prefill program (ubatch via upstream #29825, patches 1253/1332, b11xxx pins); no llama.cpp work since 2026-12-05. Flash-Next prefill on the radiance engine is level across pins 2.3 to 2.9 (docs/evidence/2026-12-11-flashnext-prefill-across-pins, #2804, #2806).
 
 ## 2026-10-18 BCOP293 — native HIP four-head lightning-indexer LDS/head-pass discriminator
 
@@ -287,3 +289,5 @@ Long-context per-unit-effort execution order after the provider diagnostic: **13
 - RV4486
 - 2026-11-22T09:45:28.947111+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-11-29T00:57:48.902507+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:05.323463+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:38.957338+00:00 (state-transition): State: pending → superseded

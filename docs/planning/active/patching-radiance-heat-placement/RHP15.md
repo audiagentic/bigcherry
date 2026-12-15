@@ -7,7 +7,7 @@ created-at: '2026-11-02T19:52:38.746266+00:00'
 breadth: ''
 skill: intermediate
 created-by: agent
-priority: P2
+priority: P3
 work: S
 ---
 
@@ -55,6 +55,9 @@ Card-free bridge test: an encoder pass with no ticket proceeds without touching 
 
 Do not allow arbitrary zero-ticket passes through a remote-capable model.
 
+2026-12-15 parked: media encoder passes are not served on any shipped layout; guard against zero-ticket passes stays as written when media returns.
+
 ## Change Log
 
 - 2026-11-02T19:52:38.746266+00:00 (created-by): Created by agent
+- 2026-12-15T12:49:03.278365+00:00 (updated-by): Updated: priority='P3', section:notes

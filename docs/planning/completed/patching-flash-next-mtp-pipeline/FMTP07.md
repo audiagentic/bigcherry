@@ -2,7 +2,7 @@
 id: FMTP07
 order: 0
 plan: patching-flash-next-mtp-pipeline
-state: pending
+state: superseded
 created-at: '2026-10-04T00:48:00+00:00'
 breadth: ''
 skill: advanced
@@ -139,6 +139,8 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 
 2026-11-22 final BCOP authority reconciliation (BCOP36): Whole-system MTP promotion must measure actual accepted/proposed tokens, draft/verify, rollback, KV/copy/sync and effective *target-authoritative* accepted tokens/s for same-device and topology-split controls, including long-context/multi-request fidelity. Require >=5% end-to-end TG benefit and <=2% unaffected regression before any overlap policy, no alternate speculative controller. Original source and reviewed decisions: docs/evidence/2026-11-22-bcop-final-disposition/README.md
 
+2026-12-15 superseded: llama.cpp MTP patches (1321/1322/1268) are dropped with the llama.cpp lane (no llama.cpp work since 2026-12-05). Flash-Next speculation now runs in the radiance engine (DFlash2/MTP, depth set by ENG02 and the draft-depth test); the host-thread overlap design here has no owner or consumer.
+
 ## 2026-10-15 current-pin gate: independent draft physical ubatch (upstream #30459)
 
 **Disposition:** FMTP07 owns *qualification* of the draft-context physical-ubatch/memory trade-off; no new BigCherry patch, scheduler, queue, placement selector, or default change is authorised. This is distinct from FMTP03's ahead/overlap policy, QFP16's target verification submit costs, QFP50/1359's NextN prefill pipeline, and QFP17's target/QSA ubatch. The older `patch-refactor`/`c061` baseline in this document is historical: `config/recipes.toml` currently pins llama.cpp **b11552**. No GPU performance or VRAM saving is claimed here.
@@ -170,3 +172,5 @@ New information since the last FMTP07 edit (2026-10-04) is merged post-pin #3045
 - 2026-11-04T04:42:43.364754+00:00 (state-transition): State: superseded → pending
 - 2026-11-22T05:24:44.363147+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T06:46:29.886055+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:50:14.928809+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:50:54.610052+00:00 (state-transition): State: pending → superseded

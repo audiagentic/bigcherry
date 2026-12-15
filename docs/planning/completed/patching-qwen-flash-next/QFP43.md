@@ -2,7 +2,7 @@
 id: QFP43
 order: 43
 plan: patching-qwen-flash-next
-state: pending
+state: superseded
 created-at: '2026-10-08T15:51:00+11:00'
 breadth: ''
 skill: advanced
@@ -76,9 +76,9 @@ A separate drafter-file comparison is pending and is evidence, not a prerequisit
 
 ## Notes
 
-
-
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "CLOSE from current campaign; retain llama 27B option" was NOT applied; this item stays open. Why: docs/planning/active/patching-qwen-flash-next/QFP43.md:14-36 (BCOP349) identifies an unresolved Flash-Next contracted hyper-connection DFlash feature-tap semantics/ownership defect, not merely the older 27B throughput tie; :354-395 describes further catch-up, controller and conversion gates. docs/planning/active/patching-bc-optimizations/BCOP349.md:12-22 keeps QFP43 as sole target-feature semantics owner under HOLD_SEMANTIC_ORACLE; no current-pin reference parity result closes it. Active items that reference this one: QFP45, RNX10, BCOP68, BCOP60, BCOP115, BCOP349, BCOP99, PNRO10, PEF07. Keep the Flash-Next HC-contracted DFlash tap oracle and conditional catch-up lane open independently of negative historical 27B short-prompt comparisons.
+
+2026-12-15 superseded: the llama.cpp DFlash/DSpark drafter path (b11474) is dropped with the llama.cpp lane. DFlash2 runs in the radiance engine; its draft depth is ENG02/ENG20 and the draft-depth test.
 
 ## 2026-10-21 BCOP349 — HC-contracted DFlash tap gate
 
@@ -426,3 +426,5 @@ accepted length, draft/verify time and output t/s.
 - chg_20261008_152202_dflash-and-dspark-drafters-wor_7298
 - 2026-10-08T21:29:28.565000+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-04T04:26:59.643796+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:15.913637+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:49.629374+00:00 (state-transition): State: pending → superseded

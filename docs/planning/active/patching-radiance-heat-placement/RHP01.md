@@ -7,7 +7,7 @@ created-at: '2026-10-15T01:35:00+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P0
+priority: P3
 work: M
 ---
 
@@ -91,6 +91,8 @@ RV4922: add Qwen35MoE IQ8R/FP8, qwen4exp Flash-Next and deepseek41 observation p
 RUM19: one native route/weight identity and observation source across local and helper execution; transport consumption remains separately accountable exactly once. Do not add a parallel helper routing or kernel observation registry. Preserve pre-mask route accounting and native credited reports.
 
 Helper-first: only minimum native route identity, pre-mask accounting and exactly-once checks needed for RUM19 static handoff now. Expanded observation consolidation, diagnostic replay and policy coverage follow as separate RUM16-B work; no full RHP01 closure prerequisite.
+
+2026-12-15 parked: the coverage question was answered on cards (docs: no loss through ring wrap, #869) and the route observer (rad0106, RHP24) now counts every layer; what is left is diagnostic consolidation with no measurable gain. Reopen only if wrong output is traced to heat or route accounting.
 
 ## Staged plan (GPT analysis 2026-11-13)
 
@@ -230,3 +232,4 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - 2026-12-02T02:46:47.980442+00:00 (updated-by): Updated: section:standards
 - 2026-12-02T05:11:05.242238+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:01:47.698888+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:48:47.183091+00:00 (updated-by): Updated: priority='P3', section:notes

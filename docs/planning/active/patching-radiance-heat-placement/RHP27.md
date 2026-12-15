@@ -17,7 +17,6 @@ work: M
 
 A whole-helper layout needs an owner map planned from a heat histogram, and `handoff.heat` is a required, site-supplied path with no default. The 2026-12-08 Qwen4 screen depended on a temporary heat file that was lost; the seed changes decode steps (209 vs 193) and so the rate (165 vs 191 tok/s at one prompt; see docs/evidence/2026-12-11-qwen4-seed-gap). A layout should instead derive its heat itself: `x-bigcherry.handoff.heat: derive`, measured on the first start and reused after.
 
-
 ## Steps
 
 1. Contract: `handoff.heat` accepts the literal `derive` (a typed mode, not a path); a path still means a fixed seed.
@@ -27,11 +26,9 @@ A whole-helper layout needs an owner map planned from a heat histogram, and `han
 5. First start: serves from the container's activation-profile map immediately and measures during the first idle window, so there is no long stall; the next start loads the derived heat. (Alternative if that cannot be made safe: one explicit `bc-serve calibrate` step.)
 6. Lab command now (RHP27a): `bigcherry` measures a heat for an arm on a card (~2 min) into the work root under that key, and arms / `workload measure` read it, so no baseline depends on a tmp file.
 
-
 ## Detailed Solution & Technical Design
 
 Builds when a Qwen4 whole-helper layout ships; today only experimental arms exist. Risks: the measured heat depends on the prompt family (outputs differ per owner map, acceptance moves 48% to 54%), so the key must include the calibration-set id even though it is not a version fingerprint; the engine's `RADIANCE_TUNE`-style once-per-process reads mean the map is fixed for the process.
-
 
 ## Code Samples & Guidance
 
@@ -41,11 +38,9 @@ Builds when a Qwen4 whole-helper layout ships; today only experimental arms exis
 
 engines/radiance/components/serving/contract/serving.toml, xbigcherry.cpp, engine_admission.cpp, tools/bigcherry (lab heat command), docs/design/serving-manifest-v2.
 
-
 ## Validation
 
 Card-free: contract/admission tests for `derive`, key stability across a rebuild, key change on split change. Card: ABBA of a derived heat vs a stored measured heat on the 459/512 stream (steps within 1, ms/step equal).
-
 
 ## Effort & Risk
 
@@ -59,9 +54,11 @@ Card-free: contract/admission tests for `derive`, key stability across a rebuild
 
 A layout declaring `heat: derive` starts, measures once, and restarts without re-measuring; no heat file path is written by hand; the rate matches a hand-measured heat within noise.
 
-
 ## Notes
+
+2026-12-15 parked: the seed gap (165 against 191 tok/s) was measured on a Qwen4 whole-helper layout, which is slower than no helper. The heat form is now declared (#2935) and measured seeds carry form counts (measure_heat.py), so a derive step has a clean input when a whole-helper layout matters.
 
 ## Change Log
 
 - 2026-12-10T13:35:19.468791+00:00 (created-by): Created by bigcherry-2
+- 2026-12-15T12:49:13.822593+00:00 (updated-by): Updated: section:notes
