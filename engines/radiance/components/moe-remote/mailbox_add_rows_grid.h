@@ -17,10 +17,10 @@ constexpr uint32_t add_rows_chunks(uint32_t rows, uint32_t hidden, uint32_t thre
     return c ? c : 1;
 }
 
-static_assert(add_rows_chunks(1, 2560, 256, 64) == 10, "one row: a column a thread");
-static_assert(add_rows_chunks(4, 2560, 256, 64) == 10, "four rows: 16 would fill, capped at a column a thread");
-static_assert(add_rows_chunks(8, 2560, 256, 64) == 8, "eight rows fill 64 units with 8 chunks");
-static_assert(add_rows_chunks(64, 2560, 256, 64) == 1, "a card's worth of rows keeps the original grid");
-static_assert(add_rows_chunks(2048, 2560, 256, 64) == 1, "prefill keeps the original grid");
-static_assert(add_rows_chunks(1, 2560, 256, 0) == 1, "an unknown card keeps the original grid");
+static_assert(add_rows_chunks(1, 2304, 256, 64) == 9, "one row: a column a thread");
+static_assert(add_rows_chunks(4, 2304, 256, 64) == 9, "four rows: 16 would fill, capped at a column a thread");
+static_assert(add_rows_chunks(8, 2304, 256, 64) == 8, "eight rows fill 64 units with 8 chunks");
+static_assert(add_rows_chunks(64, 2304, 256, 64) == 1, "a card's worth of rows keeps the original grid");
+static_assert(add_rows_chunks(2048, 2304, 256, 64) == 1, "prefill keeps the original grid");
+static_assert(add_rows_chunks(1, 2304, 256, 0) == 1, "an unknown card keeps the original grid");
 static_assert(add_rows_chunks(1, 2048, 256, 96) == 8, "hidden 2048: eight columns a thread at most");
