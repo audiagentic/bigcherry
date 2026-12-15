@@ -77,9 +77,32 @@ exist where the stage timing is complete (not for a native-format helper program
 no per-row fit there; a layer-class split is not kept because a helper's time depends on rows and routes, not on which
 layer they came from.
 
-(c) **One validation window** at the derived budget: text-hash identity against the shipped baseline, ms/step at one
-and eight streams, cold 27K TTFT, plus the other Flash-Next layouts that have a tail group (each from its own records).
-Decode with the draft depth fixed, since acceptance moves with the plan.
+(c) **One validation window** at the derived budget: ms/step at one and eight streams and cold 27K TTFT, plus the
+other Flash-Next layouts that have a tail group (each from its own records). Decode with the draft depth fixed, since
+acceptance moves with the plan.
+
+Result (release 2090.26.0, same build, seeded 25% share against an explicit full budget): cold 27K TTFT 7.36/7.28 s
+against 9.38/9.35 s (-22%); decode step 23.15 against 23.98 ms (-3.5%); eight streams 236 against 222 tok/s (+6%);
+tokens per step 3.09 against 2.83. A temperature-0 text check matched for the first ~40 tokens and then differed by one
+word.
+
+**Quality gate: KL divergence, not text identity.** A placement change is numerically different by design. In the
+engine's merge kernel (`mailbox_add_rows_kernel`) each helper returns one row per token: the router-weighted sum of the
+token's experts it owns, in slot order with an f32 accumulator, narrowed once to bf16 (fp16 when the combiner is on). The
+engine then adds its own local slots in slot order in f32, then each helper's row in helper order, and narrows to bf16.
+So which expert sits on the engine, a head or the tail decides which partial sums exist and where the single narrowing
+happens; moving experts changes the rounding, and a greedy decode can then diverge after some tokens. The gate for a
+placement change:
+
+- reference: the full-budget placement (an explicit `budget-mib`), scored on the standard KL document set with no
+  speculation (as in the placement-orientation evidence: mean, median, p99, max, top-1 agreement, non-finite count);
+- candidate: the derived share, same documents;
+- noise floor: the same placement started twice. The source gives no reason these differ (no atomics or races in the
+  merge, fixed loop orders), so the expectation is KL 0 and top-1 100%; the helper arms have not been repeated to show it,
+  so the repeat is part of the gate, not assumed;
+- pass: the candidate's KL and top-1 within the spread two different placements already show elsewhere (the full-budget
+  placement against an orientation-inverted one: mean 0.0185 to 0.0189, top-1 0.934), with no non-finite values.
+Text identity is not a gate for a placement change.
 
 ## Risks
 
