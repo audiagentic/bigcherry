@@ -59,6 +59,9 @@ jobs:
           python -m unittest discover -s tools/tests/core -p 'test_*.py'
           python -m unittest discover -s tools/tests/radiance -p 'test_*.py'
           python -m unittest discover -s tools/tests/bench -p 'test_*.py'
+      - name: Campaign suite dependencies
+        # test_campaign_workers_build runs the build workers' ccache setup.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache
       - name: Campaign and engine-adapter suite (card-free)
         # pytest: the suite holds plain pytest functions as well as unittest classes.
         env:
