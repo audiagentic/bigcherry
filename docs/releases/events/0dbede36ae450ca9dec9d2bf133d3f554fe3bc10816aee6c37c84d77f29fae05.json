@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_055937_helper-settings-that-had-no-ef_2360",
+  "files": [
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_queue_warm.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "x-bigcherry.helper admitted queue-warm, cpu, cpu-set-auto and index, none of which reached the manifest; they are now refused. The shelved queue warm-up (R3_MOE_WORKER_QUEUE_WARM: it reset both XTX) is removed with its resolver key and manifest field runtime.queue_warm; stored manifests carrying the field are measured again at the next start.",
+  "timestamp-utc": "2026-12-15T05:59:37.003929Z",
+  "user-summary-candidate": "Helper settings that had no effect are refused instead of silently dropped; the shelved queue warm-up is gone."
+}
