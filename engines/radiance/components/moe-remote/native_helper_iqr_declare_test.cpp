@@ -2,6 +2,8 @@
 // given IQR experts against the real built kernel libraries, and must select, at every band, the row the helper selects for the
 // same shapes (moe_gemm_iqr on gfx1201, moe_gemm_iqr_bc on gfx1100) with the activation pair the helper publishes. A helper that
 // stated different parameters from the engine's (the a_group omission of #2648) would select another row, or none.
+// Card-free on any host: libr3d, which a gfx11 card takes the block's other ops from, declines a machine without one, so the
+// gfx1100 case takes them from libr4d; libr3d-bc is listed first, so the moe_gemm_q row under test is its own.
 //   usage: native_helper_iqr_declare_test <radiance_home/kernels directory>
 #include "native_helper_executor.h"
 #include "moe_row_params.h"
@@ -88,7 +90,7 @@ int main(int argc, char** argv) {
     if (argc != 2) { std::fprintf(stderr, "usage: native_helper_iqr_declare_test <kernels directory>\n"); return 2; }
     const std::string dir = argv[1];
     run(dir, "gfx1201", {"libr4d.so", "libr3moe.so", "libref.so"}, "moe_gemm_iqr");
-    run(dir, "gfx1100", {"libr3d-bc.so", "libgeneric_gfx11.so", "libgeneric.so", "libr3d.so", "libr3moe.so", "libref.so"}, "moe_gemm_iqr_bc");
+    run(dir, "gfx1100", {"libr3d-bc.so", "libr4d.so", "libr3moe.so", "libref.so"}, "moe_gemm_iqr_bc");
     if (failures) return 1;
     std::puts("r3_native_helper_iqr_declare_test: ok");
     return 0;
