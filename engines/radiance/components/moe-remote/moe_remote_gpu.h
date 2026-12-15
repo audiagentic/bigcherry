@@ -313,12 +313,20 @@ public:
     /* The formats whose engine publishes its int8 activation pair (codes and group scales) rather than BF16 rows. */
     bool int8_pair() const { return weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
     bool set_weight_format(uint32_t fmt) {
+        /* The row parameters depend on the format (int8_pair() adds `a_group`), so it is in force while its rows are
+         * selected; a refused format leaves the previous one. */
+        const uint32_t previous = weight_format_;
+        weight_format_ = fmt;
+        if (select_weight_format(fmt)) return true;
+        weight_format_ = previous;
+        return false;
+    }
+    bool select_weight_format(uint32_t fmt) {
         if (fmt == MOE_FMT_IQ2_XXS) {
             if (!moe_ggml_) {
                 std::fprintf(stderr, "r3_moe_worker: no IQ2 layout provider: %s\n", moe_ggml_why_.c_str());
                 return false;
             }
-            weight_format_ = fmt;
             gemv_ = false;
             return true;
         }
@@ -339,7 +347,6 @@ public:
                 return false;
             }
             moe_ = gu;
-            weight_format_ = fmt;
             return true;
         }
         if (fmt == MOE_FMT_IQR) return select_iqr_rows();
@@ -385,7 +392,6 @@ public:
             return false;
         }
         moe_ = gu;
-        weight_format_ = MOE_FMT_IQR;
         for (int which = 0; which < 2; ++which) {
             WeightPlan plan;
             if (!plan_weight(which ? dn_entry : gu_entry, which == 0, &plan) || plan.code.bytes <= 0 || plan.scale.bytes <= 0) {
