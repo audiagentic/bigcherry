@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.22.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.2...bc-radiance-2090.22.3) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** keep the helpers' experts when the engine ranks could hold every one (RUM36) ([#2920](https://github.com/audiagentic/bigcherry/issues/2920)) ([0f2bc85](https://github.com/audiagentic/bigcherry/commit/0f2bc850e8f6f03a3dbf45907f2875369b8107e7))
+
 ## [2090.22.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.1...bc-radiance-2090.22.2) (2026-12-15)
 
 
