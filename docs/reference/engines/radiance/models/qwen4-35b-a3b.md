@@ -2,7 +2,7 @@
 
 The [shipped IQ4R-V4 layout](../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml) uses two RX 7900 XTX GPUs with DFlash2 speculative decoding and four configured sessions of up to 65,536 tokens. See [GPU layouts](../LAYOUTS.md).
 
-The [IQ8R layout](../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml) runs the 8-bit container on the same pair with whole routed experts per rank (split 128,128) and no helper: 13.65 ms a decode step on 2090.26.0. A helper card measured slower (R9700 13.71 ms at 1 GiB, 15.39 ms at 16 GiB), the 6900 XT cannot start as a Qwen4 helper, tp3 is 14.35 ms and one R9700 is 36.1 ms.
+The [IQ8R layout](../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml) runs the 8-bit container on the same pair with whole routed experts per rank (split 128,128) and no helper, with four sessions of up to 262,144 tokens (1,048,712 tokens of KV in all): 13.56 ms a decode step on 2090.26.0, the same as at 65,536-token sessions to within noise. A helper card measured slower (R9700 13.71 ms at 1 GiB, 15.39 ms at 16 GiB), the 6900 XT cannot start as a Qwen4 helper, tp3 is 14.35 ms and one R9700 is 36.1 ms.
 
 ## Deployment configuration
 
