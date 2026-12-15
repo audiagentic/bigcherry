@@ -24,20 +24,22 @@ constexpr int kHidden = 2048, kMid = 512, kExperts = 256, kTopK = 8;
 RadEncoding iqr_encoding() {
     RadEncoding e;
     rad_enc_clear(&e);
-    rad_enc_copy_str(e.scheme, "tcq");
+    rad_enc_copy_str(e.scheme, "trellis");
     rad_enc_copy_str(e.transform, "fwht128");
     rad_enc_add_plane(&e, "codes", RAD_U4, 1, 1);
-    rad_enc_add_plane(&e, "scale", RAD_F32, 1, 0);
-    rad_enc_add_table(&e, "trellis", RAD_U8, 65536, 1);
+    const int table = rad_enc_add_table(&e, "trellis", RAD_I8, 65536, 1);
+    e.plane[table].block[0] = 128;
+    e.plane[table].block[1] = 1;
     rad_enc_add_table(&e, "trellis.mad", RAD_U32, 2, 1);
+    rad_enc_add_plane(&e, "scale", RAD_F32, 1, 0);
     rad_enc_add_plane(&e, "scale.col", RAD_F32, 0, 128);
     return e;
 }
 
-void run(const std::string& dir, const char* arch, const std::string& library, const std::string& want_row) {
+void run(const std::string& dir, const char* arch, const std::vector<std::string>& libraries, const std::string& want_row) {
     rad::Registry registry;
     registry.set_code_device(-1);
-    check(registry.load_dirs({dir}, {library}) == RAD_OK, std::string(arch) + ": the kernel library loads");
+    check(registry.load_dirs({dir}, libraries) == RAD_OK, std::string(arch) + ": the kernel library loads");
     rad::arch::Geom g{};
     g.n_layer = 1; g.n_embd = kHidden; g.n_ff = g.n_ff_all = kMid;
     g.max_tok = g.max_seqs = 16; g.max_ctx = 1;
@@ -85,8 +87,8 @@ void run(const std::string& dir, const char* arch, const std::string& library, c
 int main(int argc, char** argv) {
     if (argc != 2) { std::fprintf(stderr, "usage: native_helper_iqr_declare_test <kernels directory>\n"); return 2; }
     const std::string dir = argv[1];
-    run(dir, "gfx1201", "libr4d.so", "moe_gemm_iqr");
-    run(dir, "gfx1100", "libr3d-bc.so", "moe_gemm_iqr_bc");
+    run(dir, "gfx1201", {"libr4d.so", "libr3moe.so", "libref.so"}, "moe_gemm_iqr");
+    run(dir, "gfx1100", {"libr3d-bc.so", "libgeneric_gfx11.so", "libgeneric.so", "libr3d.so", "libr3moe.so", "libref.so"}, "moe_gemm_iqr_bc");
     if (failures) return 1;
     std::puts("r3_native_helper_iqr_declare_test: ok");
     return 0;
