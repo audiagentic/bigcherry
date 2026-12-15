@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.73.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.3...bc-platform-2.73.4) (2026-12-15)
+
+
+### Fixes
+
+* **moe-remote:** the helper selects IQ8R and IQR rows with their own format ([#2887](https://github.com/audiagentic/bigcherry/issues/2887)) ([df2de7c](https://github.com/audiagentic/bigcherry/commit/df2de7c21513d6790e354f899a865f6f54ad6ac4))
+
 ## [2.73.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.2...bc-platform-2.73.3) (2026-12-15)
 
 
