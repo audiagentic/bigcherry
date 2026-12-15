@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.20.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.3...bc-radiance-2090.20.4) (2026-12-15)
+
+
+### Fixes
+
+* **serving:** a start never refuses on a calibration store; bad rows and entries are skipped with their reason ([#2881](https://github.com/audiagentic/bigcherry/issues/2881)) ([ddbb182](https://github.com/audiagentic/bigcherry/commit/ddbb182cefc65329e7c85ee621f47fd49b917ab0))
+
 ## [2090.20.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.2...bc-radiance-2090.20.3) (2026-12-14)
 
 
