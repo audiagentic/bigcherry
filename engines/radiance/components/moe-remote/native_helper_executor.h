@@ -25,6 +25,18 @@ inline void set_expert_form(rad::arch::MoeQ::Config& config, uint32_t format) {
                            &config.expert_f32_scale, &config.allow_mxfp4 };
     for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
 }
+/* Set what the config computes per expert between its two GEMMs from the engine's declared form. */
+inline void set_expert_math(rad::arch::MoeQ::Config& config, const moe_shm::ExpertForm& form) {
+    using namespace r3::moe_shm;
+    config.swiglu_limit = form.swiglu_limit;
+    config.swiglu_alpha = form.swiglu_alpha;
+    config.situ_gate_cap = form.situ_gate_cap;
+    config.situ_up_cap = form.situ_up_cap;
+    config.swiglu_step = (form.flags & kExpertStep) ? 1 : 0;
+    config.situ = (form.flags & kExpertSitu) ? 1 : 0;
+    config.ungated = (form.flags & kExpertUngated) ? 1 : 0;
+    config.swiglu_quant = (form.flags & kExpertQuant) ? 1 : 0;
+}
 /* Whether a form reads the engine's int8 activation pair (codes and group scales) rather than BF16 rows: the int8 forms and IQR. */
 inline bool reads_int8_pair(const rad::arch::MoeQ::Config& config) { return config.expert_i8 != 0 || config.expert_iqr != 0; }
 
