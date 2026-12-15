@@ -78,6 +78,17 @@ the share is not the decode lever. Candidates, bit-identical by construction: is
 reads of a thread up front (the 10 column iterations are serial link round trips); move the memsets and `mailbox_inverse` ahead
 of the wait. Both are tested by a card microbench first; no component change before it shows 0.5 ms or more.
 
+**The Flash-Next decode lever found (2026-12-16): the engine's single-block, link-latency kernels.** The hand-off chain (route_mark,
+publish, add_wait, add_rows) is 9.0 ms of the 26.5 ms stamped step, and its kernels run as one block on a card of dozens of compute
+units, so their time is serial work and serial host-link round trips, not bytes or launch gaps. First measured case, the merge
+(`mailbox_add_rows_kernel`, bench `mailbox_add_rows_bench.hip`, gfx1201, mapped as the engine maps its segment): 31 us of its 33-52 us is the
+kernel's own serial column loop and about 19 us the link reads; issuing the link reads up front is no faster (refuted); splitting each
+token's columns over blocks (bit-identical, proved word for word over 512 cases) takes one row from 33.6 to 7.6 us with no helper rows,
+52.2 to 10.4 us with three helpers and 36.7 to 12.7 us combined, four rows 51.4 to 14.3 us, eight rows 50.0 to 23.2 us: expected
+1.2-1.9 ms a step on Flash-Next and the same order on Qwen4 rows 1-4. Shipped as PR 2977. Next in the same family (read from source,
+not yet benched): `route_mark` (about 3-4 serial link round trips per helper: one wave a helper) and `publish` (one system fence per
+helper: one fence for all headers, one routes pass), 0.5 and 0.7 ms a step expected, route_mark only on layouts with three helpers.
+
 ### 3. Qwen4 expert GEMM and the tensor-parallel collective (priority 1 for Qwen4)
 
 Measured 2026-12-16 (IQ8R, whole-expert tp2, 12 stamped decode passes, completion-advance attribution): experts 5.98 ms of a
