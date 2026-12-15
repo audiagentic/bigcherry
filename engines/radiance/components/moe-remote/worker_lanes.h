@@ -214,7 +214,7 @@ private:
             const Request* q = lane_request(map_, lane, next);
             const uint32_t rows = load(&q->rows);
             capture_request(map_, q, lane, next);
-            trace_dump(map_, lane, next - 1u);
+            trace_dump(map_, lane, next - 1u, gpu_.host_stages(lane, next - 1u));
             /* Every large request is timed by stage: they are few, and the engine cannot send the next one until it
              * has merged this one, so waiting here costs nothing. */
             if (const int rc = gpu_.enqueue_lane(map_, dev_map_, lane, next, rows, true); rc != 0) {
@@ -294,7 +294,7 @@ private:
                 }
                 if (!collect(lane, done)) { request_stop(); break; }
                 done_seen = done;
-                trace_dump(map_, lane, done - 1u);
+                trace_dump(map_, lane, done - 1u, gpu_.host_stages(lane, done - 1u));
                 if (!fill()) { request_stop(); break; }
             }
             if (stopping()) break;

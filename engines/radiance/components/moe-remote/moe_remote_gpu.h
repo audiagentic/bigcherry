@@ -15,6 +15,7 @@
 #include "worker_move_slots.h"
 #include "worker_generation_tables.h"
 #include "worker_bootstrap_timing.h"
+#include <chrono>
 #include <memory>
 #include <deque>
 #include "rad_abi_layout.h"
@@ -22,6 +23,15 @@
 #include "native_prequeue_contract.h"
 
 namespace r3_moe_gpu {
+
+/* R3_MOE_WORKER_TRACE: host time one native request spent in each part of its submission, in microseconds. prep:
+ * checks and the route tables; rebind: the lane's weight tables; stage: the activation staging launch; copy: the id and
+ * weight uploads; step: the expert program's encode and launch; tail: the result copy, counts copy and publish launch;
+ * drain: submission done until the lane's stream was synchronised (device work still running, and the CPU combine). */
+struct HostStages {
+    uint32_t sequence = 0;
+    double prep_us = 0, rebind_us = 0, stage_us = 0, copy_us = 0, step_us = 0, tail_us = 0, drain_us = 0;
+};
 
 class Runner : public r3::worker_moves::Operations {
 public:
@@ -1449,10 +1459,22 @@ public:
     bool sync_lane(uint32_t lane) {
         if (lane >= lane_.size() ||
             !hip_ok(hipStreamSynchronize(lane_[lane].stream), "lane stream sync")) return false;
+        if (lane < native_lanes_.size() && native_lanes_[lane].draining) {
+            auto& n = native_lanes_[lane];
+            n.host.drain_us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - n.submitted).count();
+            n.draining = false;
+        }
 #if R3MOE_NATIVE_PREQUEUE
         if (native_prequeue(lane)) native_lanes_[lane].prequeue->claim.stream_drained();
 #endif
         return true;
+    }
+
+    /* The host stages of this lane's request `sequence`, when it took the native path and is the lane's latest. */
+    const HostStages* host_stages(uint32_t lane, uint32_t sequence) const {
+        if (lane >= native_lanes_.size()) return nullptr;
+        const HostStages& s = native_lanes_[lane].host;
+        return sequence && s.sequence == sequence ? &s : nullptr;
     }
 
     /* RAD20: a sample recorded on a pre-queued wait released at burst end timed no request; forget it. */
@@ -1542,6 +1564,11 @@ private:
                 lane % lane_shape_.slots, lane_shape_.world, lane_shape_.slots) ||
             !q->placement_epoch || !r3::worker_tables::valid_generation(q->generation_slot) ||
             !q->route_count || q->route_count > q->rows * shape_.top_k) return -EINVAL;
+        using Clock = std::chrono::steady_clock;
+        const auto us = [](Clock::time_point a, Clock::time_point b) {
+            return std::chrono::duration<double, std::micro>(b - a).count();
+        };
+        const auto t_begin = Clock::now();
         rows = q->rows;
         const bool pair = int8_pair();   /* the engine publishes its int8 pair, else BF16 rows */
         const uint32_t slot = lane % lane_shape_.slots;
@@ -1568,6 +1595,7 @@ private:
             if (n.ids[j] != -1) return -EINVAL;
             n.ids[j] = route.expert; n.weights[j] = route.weight;
         }
+        const auto t_prep = Clock::now();
         // Native tables validate every entry, including experts with no route here: those borrow another expert's
         // views of the same geometry. The route check above forbids selecting them.
         const int bound = n.executor->rebind([&](const rad::WeightInfo& wi, int e, bool down, bool scale) -> void* {
@@ -1577,6 +1605,7 @@ private:
             return pair || wi.stored_bytes == weight.code_bytes ? weight.code : nullptr;
         });
         if (bound != RAD_OK) return -EIO;
+        const auto t_rebind = Clock::now();
         auto* output = ptr<uint16_t>(host_map,
             h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]);
         if (sample && !w.sample_pending) {
@@ -1602,7 +1631,12 @@ private:
         } else {
             request.activations = ptr<uint16_t>(host_map, q->activation_offset);
         }
-        if (n.executor->enqueue(request) != RAD_OK) return -EIO;
+        auto* dq = reinterpret_cast<Request*>(dev_at(q));
+        if (trace_) hipLaunchKernelGGL(lane_stage_stamp, dim3(1), dim3(1), 0, w.stream, dq, 0u);   /* activations ready */
+        const auto t_stage = Clock::now();
+        Clock::time_point marks[2];
+        if (n.executor->enqueue(request, marks) != RAD_OK) return -EIO;
+        if (trace_) hipLaunchKernelGGL(lane_stage_stamp, dim3(1), dim3(1), 0, w.stream, dq, 1u);   /* expert done */
         /* The lane kernels count on the device; here the request, its rows and routes are already on the CPU. */
         n.stats[0] += 1; n.stats[1] += rows; n.stats[2] += q->route_count;
         /* Per-expert row counts for the sampled-request report, as the lane kernels leave them. */
@@ -1613,11 +1647,15 @@ private:
         if (q->combine_generation && chunk_helper_ < kCombineMaskBits)
             hipLaunchKernelGGL(lane_native_chunks, dim3(1), dim3(1), 0, w.stream,
                 reinterpret_cast<uint32_t*>(dev_at(&h->chunks[q->consumer].seq[chunk_helper_][0])), rows, sequence);
-        auto* dq = reinterpret_cast<Request*>(dev_at(q));
         auto* done = reinterpret_cast<uint32_t*>(dev_at(&h->lane[lane].done_sequence));
         hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
             dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
-        return hip_ok(hipGetLastError(), "native completion") ? 0 : -EIO;
+        if (!hip_ok(hipGetLastError(), "native completion")) return -EIO;
+        n.submitted = Clock::now();
+        n.host = {sequence, us(t_begin, t_prep), us(t_prep, t_rebind), us(t_rebind, t_stage), us(t_stage, marks[0]),
+                  us(marks[0], marks[1]), us(marks[1], n.submitted), 0};
+        n.draining = true;
+        return 0;
     }
 #if R3MOE_NATIVE_PREQUEUE
     struct Prequeue {
@@ -1639,6 +1677,9 @@ private:
         std::vector<int32_t> ids;
         std::vector<float> weights;
         uint64_t stats[3]{};   /* requests, rows, routes: what lane_stats reports for a native lane */
+        HostStages host;
+        std::chrono::steady_clock::time_point submitted{};
+        bool draining = false;
     };
     rad::Registry native_registry_;
     std::vector<NativeLane> native_lanes_;
