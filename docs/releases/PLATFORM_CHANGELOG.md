@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.80.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.0...bc-platform-2.80.1) (2026-12-15)
+
+
+### Fixes
+
+* **release:** say why a tag older than the profile list cannot be bundled ([#2989](https://github.com/audiagentic/bigcherry/issues/2989)) ([8e26a59](https://github.com/audiagentic/bigcherry/commit/8e26a59ad5b03d758b44865ed2fef4225a6ab6b7))
+
 ## [2.80.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.79.1...bc-platform-2.80.0) (2026-12-15)
 
 
