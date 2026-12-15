@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.77.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.76.0...bc-platform-2.77.0) (2026-12-15)
+
+
+### New and changed
+
+* **radiance:** declare the heat file's form so a raw count file is never read as hot-first ([#2935](https://github.com/audiagentic/bigcherry/issues/2935)) ([ff5148b](https://github.com/audiagentic/bigcherry/commit/ff5148b3da5aea840f95ed8b14c15ad930ae49f3))
+
 ## [2.76.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.75.2...bc-platform-2.76.0) (2026-12-15)
 
 
