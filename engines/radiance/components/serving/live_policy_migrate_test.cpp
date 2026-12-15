@@ -39,8 +39,9 @@ Json measured(const Json& row) {
 const Json* entry_for(const Json& records, const std::string& key) {
     for (const Json& r : records) {
         if (r.at("provenance").at("previous_keys")[0] == key) return &r;
-        for (const Json& h : r.value("history", Json::array()))
-            if (h.at("provenance").at("previous_keys")[0] == key) return &h;
+        if (r.contains("history"))
+            for (const Json& h : r.at("history"))
+                if (h.at("provenance").at("previous_keys")[0] == key) return &h;
     }
     return nullptr;
 }
