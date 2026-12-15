@@ -13,6 +13,7 @@ on:
       - 'tools/tests/core/**'
       - 'tools/tests/radiance/**'
       - 'tools/tests/bench/**'
+      - 'tools/tests/campaign/**'
       - 'tools/tests/lab/**'
       - 'tools/tests/build/**'
       - 'tools/lab/radiance/**'
@@ -58,6 +59,11 @@ jobs:
           python -m unittest discover -s tools/tests/core -p 'test_*.py'
           python -m unittest discover -s tools/tests/radiance -p 'test_*.py'
           python -m unittest discover -s tools/tests/bench -p 'test_*.py'
+      - name: Campaign and engine-adapter suite (card-free)
+        # pytest: the suite holds plain pytest functions as well as unittest classes.
+        env:
+          PYTHONPATH: tools:.
+        run: python -m pytest -q -p no:cacheprovider tools/tests/campaign
       - name: Independent GPU AI screen (card-free)
         env:
           PYTHONPATH: tools

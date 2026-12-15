@@ -41,6 +41,7 @@ jobs:
           tools/tests/core/**
           tools/tests/radiance/**
           tools/tests/bench/**
+          tools/tests/campaign/**
           tools/lab/radiance/**
           engines/**
           config/**
