@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.78.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.77.0...bc-platform-2.78.0) (2026-12-15)
+
+
+### New and changed
+
+* **radiance:** diagnostics options time the engine's dispatches (aql-stamp, aql-stamp-out) ([#2943](https://github.com/audiagentic/bigcherry/issues/2943)) ([d1ba598](https://github.com/audiagentic/bigcherry/commit/d1ba598fc464accb8dc3e078605e7a07ca5fbc89))
+
 ## [2.77.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.76.0...bc-platform-2.77.0) (2026-12-15)
 
 
