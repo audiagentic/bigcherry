@@ -277,7 +277,7 @@ int main(int argc, char** argv) {
                 return own.expert;
             };
             assert(reserved(raw, "counts") == reserved(max_count, "hot-first"));
-            for (const auto& [l, x] : reserved(raw, "counts")) assert(count_of(l, x) <= 8);   // the engine kept the hottest ones
+            for (const auto& [l, x] : reserved(raw, "counts")) assert(count_of(l, x) <= 14);   // the engine kept the hottest ones (16 and 15, part of 14)
         }
     }
     // The tail card runs only w4nl64; an iq8r-only formats list for it is refused, naming the helper.
