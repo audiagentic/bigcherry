@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.74.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.74.1...bc-platform-2.74.2) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** keep the helpers' experts when the engine ranks could hold every one (RUM36) ([#2920](https://github.com/audiagentic/bigcherry/issues/2920)) ([0f2bc85](https://github.com/audiagentic/bigcherry/commit/0f2bc850e8f6f03a3dbf45907f2875369b8107e7))
+* **radiance:** take the helper lane trace in serve --lab-experiment again (ENG05) ([#2917](https://github.com/audiagentic/bigcherry/issues/2917)) ([1196664](https://github.com/audiagentic/bigcherry/commit/1196664b41a8bd9c1d2a56768cfbcc9ac0e36fff))
+
 ## [2.74.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.74.0...bc-platform-2.74.1) (2026-12-15)
 
 
