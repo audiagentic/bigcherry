@@ -125,6 +125,8 @@ const std::vector<Field>& schema_fields() {
             "RUM47: the helper's native IQ8R prequeue, auto where it qualifies or off; spec.processes.helper_common.runtime.prequeue",
             "policy", "startup-only", 0, 0, {"auto", "off"});
         add_optional("handoff.heat", "string", "required with helpers: config bundle seed or site override", 0, 0);
+        add_optional("handoff.heat_form", "string", "required with helpers, declared with the heat file: hot-first (max minus route count; the shipped seeds) or counts (raw route counts)", 0, 0,
+                     {"hot-first", "counts"});
         add_optional("handoff.histogram", "string", "required with helpers outside a session: run-dir/heat.live or off", 0, 0);
         add("handoff.histogram_period_s", "integer", 60,
             "launcher RECORD_PERIOD=60; RHP02", "policy", "live", 0);
@@ -1404,7 +1406,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             throw std::runtime_error("missing required key: " + field.key +
                                      " (" + field.origin + ")");
     // The handoff files belong to a configuration with helpers; an engine-only one has no use for them.
-    for (const char* key : {"handoff.heat", "handoff.histogram"})
+    for (const char* key : {"handoff.heat", "handoff.heat_form", "handoff.histogram"})
         if (!engine_only && !exists(values, key))
             throw std::runtime_error(std::string("missing required key: ") + key + " (" + field_for(key)->origin + ")");
     if (value_at(values, "engine.tp").get<size_t>() > 1 && !exists(values, "engine.tp_wire"))
@@ -1474,7 +1476,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     c.memory = {m.at("host_pool_mib"), m.at("host_kv_mib"), m.at("host_reserve_mib"),
                 m.at("helper_budgets_mib").get<std::vector<uint64_t>>()};
     const auto& a = values.at("handoff");
-    c.handoff = {a.at("shm"), a.value("heat", std::string()), a.value("histogram", std::string()),   // empty: an engine-only layout has none
+    c.handoff = {a.at("shm"), a.value("heat", std::string()), a.value("heat_form", std::string()), a.value("histogram", std::string()),   // empty: an engine-only layout has none
                 
                  a.at("placement"), a.at("max_rows"), a.at("small_rows"),
                  a.at("gemv_large_rows"), a.at("histogram_period_s"),

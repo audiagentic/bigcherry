@@ -294,7 +294,7 @@ Json handoff_of(const Json& v, const Json& live_policy, uint64_t engine_resident
     Json out = {{"transport",
              {{"shm", h.at("shm")}, {"max_rows", h.at("max_rows")}, {"small_rows", h.at("small_rows")},
               {"gemv_large_rows", h.at("gemv_large_rows")}, {"skip_owned", h.at("skip_owned")}}},
-            {"placement", {{"strategy", h.at("placement")}, {"heat_file", h.at("heat")}}},
+            {"placement", {{"strategy", h.at("placement")}, {"heat_file", h.at("heat")}, {"heat_form", h.at("heat_form")}}},
             {"telemetry",
              {{"histogram_file", telemetry_on ? Json(histogram) : Json(nullptr)},
               {"period_s", telemetry_on ? h.at("histogram_period_s") : Json(0)}}},

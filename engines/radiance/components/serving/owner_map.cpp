@@ -30,6 +30,7 @@ std::vector<bc::experts::OwnerPolicy> owner_policies(const v2::Manifest& m) {
         const v2::HelperProcess& h = helpers[i];
         bc::experts::OwnerPolicy p;
         p.heat = m.spec.handoff->placement.heat_file;
+        p.heat_form = std::string(v2::kHeatFormNames[static_cast<size_t>(m.spec.handoff->placement.heat_form)]);
         p.placement = std::string(v2::kPlacementStrategyNames[static_cast<size_t>(m.spec.handoff->placement.strategy)]);
         std::vector<std::string> formats;
         for (v2::ExpertFormat f : h.formats) formats.push_back(std::string(v2::kExpertFormatNames[static_cast<size_t>(f)]));

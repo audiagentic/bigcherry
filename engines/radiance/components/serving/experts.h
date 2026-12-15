@@ -179,7 +179,7 @@ struct Container {
  * split and the weight formats the card runs. The helper fills it from its manifest section; bc-serve from the resolved
  * helper sections. */
 struct OwnerPolicy {
-    std::string heat, placement, formats;
+    std::string heat, heat_form, placement, formats;   // heat_form: hot-first or counts, declared with the file
     std::string shares;                    // R3_MOE_WORKER_SHARES text ("w0,w1,.."; "" = equal), parsed where the worker parsed it
     bool balance = false;
     uint64_t engine_units = 0;             // RUM36: the hottest this many distinct units stay with the engine; helpers rank the rest

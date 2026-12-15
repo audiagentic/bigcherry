@@ -184,7 +184,7 @@ struct Fixture {
         opts.site = file("site.toml", "[engine]\nmodel = \"" + (root / "model.rad").string() +
                                           "\"\n"
                                           "radiance_home = \"/runtime\"\n"
-                                          "[handoff]\nheat = \"/heat.hot-first\"\n"
+                                          "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\n"
                                           "histogram = \"/heat.live\"\n"
                                           "[layout]\nname = \"flashnext-4gpu\"\n");
         return opts;
@@ -356,7 +356,7 @@ void precedence_and_caps(Fixture& t) {
     opts.site = t.file("precedence-site.toml",
                        "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                            "\"\nradiance_home = \"/runtime\"\nport = 4700\n"
-                           "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n" +
+                           "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n" +
                            std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     opts.profile = t.file("precedence-profile.toml", "[engine]\nport = 4800\n");
     opts.sets = {"engine.port=4900"};
@@ -378,7 +378,7 @@ void precedence_and_caps(Fixture& t) {
                                     "\"\nradiance_home = \"/runtime\"\n"
                                     "[memory]\nhost_pool_mib = 7000\n"
                                     "[hard_caps.memory]\nhost_pool_mib = 8000\n"
-                                    "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n" +
+                                    "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n" +
                                     std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     auto good = tresolve(opts, t.facts);
     assert(good.typed.memory.host_pool_mib == 7000);
@@ -394,7 +394,7 @@ void precedence_and_caps(Fixture& t) {
         t.file("overcap-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                         "\"\nradiance_home = \"/runtime\"\n"
                                         "[hard_caps.memory]\nhost_pool_mib = 999999\n"
-                                        "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n" +
+                                        "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n" +
                                         std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     fail(opts, t.facts, "exceeds detected RAM");
 }
@@ -568,7 +568,7 @@ void host_reserve(Fixture& t) {
     opts.site =
         t.file("floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                       "\"\nradiance_home = \"/runtime\"\n"
-                                      "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n"
+                                      "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n"
                                       "[hard_floors.memory]\nhost_reserve_mib = 32768\n" +
                                       std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     r = tresolve(opts, t.facts);
@@ -577,7 +577,7 @@ void host_reserve(Fixture& t) {
     opts.site =
         t.file("low-floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                           "\"\nradiance_home = \"/runtime\"\n"
-                                          "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n"
+                                          "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n"
                                           "[hard_floors.memory]\nhost_reserve_mib = 1024\n" +
                                           std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     r = tresolve(opts, t.facts);
@@ -585,7 +585,7 @@ void host_reserve(Fixture& t) {
     opts.site =
         t.file("bad-floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                           "\"\nradiance_home = \"/runtime\"\n"
-                                          "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n"
+                                          "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n"
                                           "[hard_floors.memory]\nhost_pool_mib = 1024\n" +
                                           std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     fail(opts, t.facts, "unknown floor hard_floors.memory.host_pool_mib");
@@ -2554,7 +2554,7 @@ void helper_vram_owner_graph(Fixture& t) {
     in.options.configs = {configs};
     in.options.model_root = t.root;
     in.options.sets = {"layout.name=\"flashnext-2xtx\"", "helper.combine_threads=1",
-                       "handoff.heat=\"" + (t.root / "writer.hot-first").string() + "\"",
+                       "handoff.heat=\"" + (t.root / "writer.hot-first").string() + "\"", "handoff.heat_form=\"hot-first\"",
                        "handoff.histogram=\"" + (t.root / "vram-histogram").string() + "\""};
     in.self = BC_SERVE_EXE;
     in.engine_binary = BC_FAKE_ENGINE;

@@ -85,7 +85,8 @@ def write_store(work_root: Path, key: str, data: bytes, receipt: dict) -> Path:
 def rewrite_arm(arm: Path, out: Path, seed: Path, histogram: Path) -> None:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import arm_yaml
-    arm_yaml.write_arm(arm, out, [f"x-bigcherry.handoff.heat={seed}", f"x-bigcherry.handoff.histogram={histogram}",
+    arm_yaml.write_arm(arm, out, [f"x-bigcherry.handoff.heat={seed}", "x-bigcherry.handoff.heat-form=counts",   # the engine's raw counts
+                                  f"x-bigcherry.handoff.histogram={histogram}",
                                   "x-bigcherry.handoff.histogram-period-s=1"])
 
 

@@ -765,6 +765,7 @@
               "required": [
                 "strategy",
                 "heat_file",
+                "heat_form",
                 "live_policy_state"
               ],
               "properties": {
@@ -779,6 +780,13 @@
                   "description": "Expert heat file the owner map is planned from.",
                   "type": "string",
                   "minLength": 1
+                },
+                "heat_form": {
+                  "description": "How `heat_file` ranks experts: `hot-first` keys are max minus the route count, so the hottest expert has the smallest key (the shipped seeds, made by heat-invert.py); `counts` keys are raw route counts, which the owner converts to the same order. Declared, never inferred.",
+                  "enum": [
+                    "hot-first",
+                    "counts"
+                  ]
                 },
                 "engine_resident_units": {
                   "description": "Routed experts the engine ranks keep resident, the hottest first; helpers own only the rest (0 = helpers rank every expert). Derived from the measured expert plane, never set by an operator.",
