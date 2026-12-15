@@ -114,6 +114,18 @@ First measurable piece: `rad-kbench --op moe_gemm_q --op moe_down` at M 1/2/4/8,
 `docs/evidence/2026-12-11-qwen4-kbench-rows/run.sh`), reporting GB/s with the corrected byte count and time against unique
 experts. Not yet known: the real unique-expert count (no counter exposes it; a per-step counter would be a small engine patch).
 
+**3a result (2026-12-16, load-pattern bench `tools/lab/radiance/expert-stream-bench.hip`, one XTX, cold random experts):** with the
+real kernel's load pattern (16 passes of 64 rows x 128 bytes at the weight's 2 KB row pitch, one pass of loads in flight, LDS store
+and two barriers) the bench reaches 300-350 GB/s at 8-32 experts, matching the real kernel's ~250 GB/s. Deeper prefetch (2 or 4
+passes) changes nothing, 32 columns a block is no better, and the same loads over a block-contiguous layout (each 64-row x
+128-byte pass contiguous) run at the streaming ceiling, 900-960 GB/s. So the limiter is the row-major weight layout, not
+prefetch depth or tile width; variants (a) and (b) above are closed. Slice 1 for Qwen4 is a tiled expert layout: the layout hook
+and a new row in our library (no vendor edit), the bytes and the math order unchanged, so output hashes must be equal. Potential
+about 3.9 ms of 13.65 ms if the gain carries to the engine (not yet measured there). Flash-Next's W4NL64 expert rows keep
+row-major rows with the nibbles permuted inside a row, so the same pitch problem may apply; to be sized from stamps.
+Publish (hand-off) ablation, same day: of publish's 27-30 us, the three system fences take about 8, the Request field stores 5,
+the routes pass 3.5, activation staging 0.5-4 (grows with rows), about 10 fixed: no single piece is large; closed.
+
 **3b. Collective.** 16 KB per layer per rank is under 1 us of bytes, so it is latency. About 43 us a layer measured against a
 two-hop host exchange bound of 10-15 us plus 7-10 us of fused gather and hc write: 0.6-0.8 ms recoverable (4-6%), not first.
 Dependency chain: the next layer's hc_read, router and norm all read this output, so there is no independent work to overlap (the
