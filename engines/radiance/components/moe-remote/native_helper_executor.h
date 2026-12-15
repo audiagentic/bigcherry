@@ -5,6 +5,7 @@
 #include <arch/rad_block_moe_q.h>
 #include "moe_backend.h"
 #include "moe_remote_shm.h"
+#include <chrono>
 
 namespace r3 {
 /* The expert form (one bit per MoeQ::Config expert_* flag, in the order of moe_shm::ExpertFormat) a helper runs a stored weight
@@ -193,7 +194,8 @@ public:
 #endif
     // Enqueue native copies and expert work on the native stream. Request
     // storage and borrowed weights live through the stream completion event.
-    int enqueue(const Request& request) {
+    // marks, when given, takes the host time after the input copies were queued and after the step was encoded.
+    int enqueue(const Request& request, std::chrono::steady_clock::time_point* marks = nullptr) {
         const int threaded = bind_thread();
         if (threaded != RAD_OK) return threaded;
         const auto& w = block_.w;
@@ -211,6 +213,7 @@ public:
             rc = copy(w.hr.s8, request.scales, m * (d / rad::arch::RAD_SCALE_GROUP) * sizeof(float));
         if (rc == RAD_OK && !pair_) rc = copy(w.h.x, request.activations, m * d * sizeof(uint16_t));
         if (rc != RAD_OK) return rc;
+        if (marks) marks[0] = std::chrono::steady_clock::now();
         RadBatch batch{};
         batch.n_tok = request.rows;
         batch.n_seq = 1;
@@ -218,6 +221,7 @@ public:
         batch.phase = request.rows == 1 ? RAD_PHASE_DECODE : RAD_PHASE_PREFILL;
         rc = run_step(&batch);
         if (rc != RAD_OK) return rc;
+        if (marks) marks[1] = std::chrono::steady_clock::now();
         return rad_memcpy_async(request.result, buf_ptr(w.h.x), m * d * sizeof(uint16_t), stream());
     }
     // Called only after this lane's preceding request completed. The native residency seam patches its existing
