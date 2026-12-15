@@ -26,3 +26,18 @@ wait.
 
 Reading: about 6.6 ms of the step (48 layers at about 137 µs) is spent handing a layer to the helpers and waiting.
 Shrinking the helpers' expert work per layer, or keeping more experts on the engine card, moves that directly.
+
+## More experts on the engine card does not shorten the step
+
+The engine card's KV cache for eight sessions of 256K tokens takes 22 of its 32 GB, which leaves 1,045 expert units on the
+engine. One arm with a 64K context and two sessions let the engine-first plan derive 9,659 units. Fresh plan on both arms, one stream:
+
+| | 256K, 8 sessions | 64K, 2 sessions |
+|---|---|---|
+| expert units on the engine card | 1,045 | 9,659 |
+| step time | 24.0 ms | 24.0 ms |
+| decode tok/s | 105.4 | 113.1 (3.28 tokens a step against 2.95) |
+
+The step time is the same; the decode difference is the number of tokens accepted per step. A layer's routes (four rows,
+several experts each) almost always include one expert the helpers hold, so every layer still waits for them. A shorter
+context is not a way to speed up Flash-Next decode.
