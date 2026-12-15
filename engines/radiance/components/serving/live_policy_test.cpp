@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <tuple>
 #include <string>
 
 namespace fs = std::filesystem;
@@ -395,6 +396,20 @@ static void derive_says_why() {
     assert(!sv::derive_manifest_live_policy(in, container, policy_spec, &why));                   // store without this key
     assert(why.find("no calibration record for key=") != std::string::npos);
     assert(why.find(store.string()) != std::string::npos);
+    {   // An explicit store with a bad row, or not TOML at all, never throws: the start serves without a policy and says why.
+        std::string v1 = fixture('a');
+        v1.replace(v1.find("record_schema_version = 2"), 25, "record_schema_version = 1");
+        for (const auto& [text, part] : std::vector<std::pair<std::string, std::string>>{
+                 {v1, "do not prune it"}, {"not toml [", "TOML parse error"}}) {
+            in.calibration_cache = write_fixture(text);
+            why.clear();
+            std::optional<sv::DerivedLivePolicy> got;
+            try { got = sv::derive_manifest_live_policy(in, container, policy_spec, &why); }
+            catch (const std::exception& e) { std::fprintf(stderr, "threw: %s\n", e.what()); assert(false); }
+            assert(!got && why.find(part) != std::string::npos);
+        }
+        in.calibration_cache = store;
+    }
 
     // RHP16: with auto-calibration asked for (default off), a start with no record gets the declared objectives and a
     // heat-age limit derived from the heat period; every other start gets nothing.
@@ -439,7 +454,8 @@ int main(int argc, char** argv) {
     write_fixture(fixture('a'));
     auto rec = sv::read_live_policy_record(file, key);
     assert(rec && rec->measurements.at("hot_set_k") == 5931);
-    {   // The default store is the work root's own. One that cannot be read is not used and says why; it never throws.
+    {   // The default store is the work root's own. A start never refuses on it: a bad row or an unreadable file is reported and
+        // the good rows still count, for the default store and for an explicit --calibration alike (RUM calibration slice A).
         const fs::path root = fs::temp_directory_path() / "bc-live-policy-work-root-test";
         const fs::path store = root / "live-policy-calibration.toml";
         fs::create_directories(root);
@@ -447,20 +463,37 @@ int main(int argc, char** argv) {
         const auto none = sv::work_root_calibration_store(root);
         assert(none.path.empty() && none.refusal.empty() && sv::work_root_calibration_store({}).path.empty());
         const auto write = [&](const std::string& text) { std::ofstream(store, std::ios::trunc) << text; };
+        const auto slurp = [&] { std::ifstream in(store); return std::string(std::istreambuf_iterator<char>(in), {}); };
         write(fixture('a'));
         assert(sv::work_root_calibration_store(root).path == store && sv::work_root_calibration_store(root).refusal.empty());
         std::string v1 = fixture('a');
         v1.replace(v1.find("record_schema_version = 2"), 25, "record_schema_version = 1");
-        for (const auto& [text, why] : std::vector<std::pair<std::string, std::string>>{
-                 {v1, "do not prune it"}, {"not toml [", "TOML parse error"},
-                 {fixture('a', true), "unknown key"}}) {
+        for (const auto& [text, why, whole] : std::vector<std::tuple<std::string, std::string, bool>>{
+                 {v1, "do not prune it", false}, {"not toml [", "TOML parse error", true},
+                 {fixture('a', true), "unknown key", false}}) {
             write(text);
-            const auto refused = sv::work_root_calibration_store(root);
-            assert(refused.path.empty() && refused.refusal.find(store.string()) != std::string::npos);
-            assert(refused.refusal.find(why) != std::string::npos);
+            const auto kept = sv::work_root_calibration_store(root);
+            assert(kept.path == store && kept.refusal.empty());       // still the store: nothing here refuses a start
+            const sv::LivePolicyRead read = sv::read_live_policy_rows(store, key);
+            assert(!read.found);
+            const std::string reported = whole ? read.store_problem : (read.skipped.empty() ? std::string() : read.skipped.front());
+            assert(reported.find(why) != std::string::npos);
+            assert(whole ? read.skipped.empty() : read.store_problem.empty());
+            assert(slurp() == text);                                  // and the file is left exactly as it was
         }
-        write(v1);   // an explicit --calibration stays strict
+        {   // One bad row beside a good one: the good one is found, the bad one reported with its reason.
+            std::string row = v1.substr(v1.find("[[live_policy_record]]"));
+            row.replace(row.find(key), key.size(), std::string(64, 'b'));
+            write(fixture('a') + "\n" + row);
+            const sv::LivePolicyRead read = sv::read_live_policy_rows(store, key);
+            assert(read.found && read.found->key == key && read.store_problem.empty());
+            assert(read.skipped.size() == 1 && read.skipped.front().find("do not prune it") != std::string::npos);
+            assert(!sv::read_live_policy_rows(store, std::string(64, 'b')).found);   // the bad row's own key finds nothing
+        }
+        write(v1);   // the writer's reader stays strict
         assert(throws_with(store, key, "live_policy_calibration.md"));
+        assert(!sv::read_live_policy_rows(root / "absent.toml", key).found &&
+               !sv::read_live_policy_rows(root / "absent.toml", key).store_problem.empty());   // unreadable: reported, no throw
         fs::remove_all(root);
     }
     {   // Only the heat gap follows the heat period, and only to a slower feed.
