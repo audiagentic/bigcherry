@@ -523,3 +523,9 @@ anchor = "CHECK(has(e, \"this engine is version 49\"));"
 category = "E"
 reason = "The upstream plugin ABI number (50 from Radiance 2.9.0), which equals a layer count by coincidence."
 
+
+[[allow]]
+path = "engines/radiance/components/serving/main.cpp"
+anchor = "if (e.is_regular_file() && e.path().extension() == \".rad\") {"
+category = "E"
+reason = "calibration-migrate matches stored container digests against the containers under --model-root"

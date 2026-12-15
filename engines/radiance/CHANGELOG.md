@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.21.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.4...bc-radiance-2090.21.0) (2026-12-15)
+
+
+### New and changed
+
+* **serving:** calibration-migrate converts a calibration store to the one new row form ([#2884](https://github.com/audiagentic/bigcherry/issues/2884)) ([a3ac6e4](https://github.com/audiagentic/bigcherry/commit/a3ac6e46955eb3c0fd6b9a76fe66fd1cc4488049))
+
 ## [2090.20.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.3...bc-radiance-2090.20.4) (2026-12-15)
 
 
