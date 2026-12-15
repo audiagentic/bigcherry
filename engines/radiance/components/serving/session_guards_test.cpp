@@ -68,7 +68,7 @@ void producer_contract_case(std::string_view which) {
     publish_like_engine(rank, counts, which == "foreign" ? std::string_view{} : kLaunchNonce);
 
     if (which == "layers") {
-        const HistogramExpectation model{4, 2, launch, {}, std::string(kLaunchNonce)};
+        const HistogramExpectation model{4, 2, launch, std::string(kLaunchNonce)};
         expect(histogram_verdict(rank, now, std::chrono::seconds(30), model) == HistogramVerdict::fresh,
                "real 128-layer producer record must pass for a four-layer model");
         // The unchanged worker reader must accept the producer's original
@@ -86,30 +86,8 @@ void producer_contract_case(std::string_view which) {
         publish_like_engine(rank, counts);
         expect(histogram_verdict(rank, now, std::chrono::seconds(30), model) == HistogramVerdict::unsafe,
                "counts in padded layers cannot qualify the authenticated model");
-    } else if (which == "rename") {
-        const HistogramExpectation model{kMaxLayers, 2, launch, {}, std::string(kLaunchNonce)};
-        HistogramIdentity first{};
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), model, &first) == HistogramVerdict::fresh,
-               "initial producer snapshot must pass");
-        counts[0] += 4;
-        publish_like_engine(rank, counts);
-        auto next = model;
-        next.identity = first;
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), next) == HistogramVerdict::fresh,
-               "atomic producer refresh must not fail due to changed inode");
-    } else if (which == "reset") {
-        const HistogramExpectation model{kMaxLayers, 2, launch, {}, std::string(kLaunchNonce)};
-        HistogramIdentity first{};
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), model, &first) == HistogramVerdict::fresh,
-               "initial counter snapshot must pass");
-        counts[0] = 1;
-        publish_like_engine(rank, counts);
-        auto next = model;
-        next.identity = first;
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), next) == HistogramVerdict::unsafe,
-               "counter reset/wrap must not qualify as a new monotonic sample");
     } else if (which == "foreign") {
-        const HistogramExpectation model{kMaxLayers, 2, launch, {}, std::string(kLaunchNonce)};
+        const HistogramExpectation model{kMaxLayers, 2, launch, std::string(kLaunchNonce)};
         expect(histogram_verdict(rank, now, std::chrono::seconds(30), model) == HistogramVerdict::unsafe,
                "post-launch histogram with no launch nonce must be refused");
         publish_like_engine(rank, counts);
@@ -133,23 +111,23 @@ void producer_contract_case(std::string_view which) {
         // them, and the padding check beyond it stays strict.
         counts[size_t(48) * 2U] = 300;
         publish_like_engine(rank, counts);
-        const HistogramExpectation container{49, 2, launch, {}, std::string(kLaunchNonce)};
+        const HistogramExpectation container{49, 2, launch, std::string(kLaunchNonce)};
         std::string why;
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), container, nullptr, &why) == HistogramVerdict::fresh,
+        expect(histogram_verdict(rank, now, std::chrono::seconds(30), container, &why) == HistogramVerdict::fresh,
                "counts in the last (MTP) layer of a 49-layer container are demand");
-        const HistogramExpectation short_by_one{48, 2, launch, {}, std::string(kLaunchNonce)};
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), short_by_one, nullptr, &why) == HistogramVerdict::unsafe &&
+        const HistogramExpectation short_by_one{48, 2, launch, std::string(kLaunchNonce)};
+        expect(histogram_verdict(rank, now, std::chrono::seconds(30), short_by_one, &why) == HistogramVerdict::unsafe &&
                    why.find("beyond the model's routed layers") != std::string::npos,
                "the same counts are padding to a 48-layer expectation, and the reason says so");
         counts[size_t(49) * 2U] = 1;
         publish_like_engine(rank, counts);
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), container, nullptr, &why) == HistogramVerdict::unsafe,
+        expect(histogram_verdict(rank, now, std::chrono::seconds(30), container, &why) == HistogramVerdict::unsafe,
                "a count beyond the 49th layer is still padding");
     } else if (which == "proof_lag") {
         // A heavily loaded disk stretches the gap between the producer's two renames (raw file, then its proof): a poll
         // inside the gap sees the new raw file beside the previous generation's proof. Within the grace it is re-read
         // and qualifies; past it the pair is unsafe and the reason names what differs.
-        HistogramExpectation model{49, 2, launch, {}, std::string(kLaunchNonce)};
+        HistogramExpectation model{49, 2, launch, std::string(kLaunchNonce)};
         counts[0] = 9;
         publish_like_engine(rank, counts);                       // generation 1: raw + matching proof
         counts[0] = 10;
@@ -161,18 +139,18 @@ void producer_contract_case(std::string_view which) {
         std::string why;
         model.proof_grace = std::chrono::seconds(5);
         // join before checking: a failed expect must report itself, not unwind past a joinable thread (std::terminate)
-        const bool caught_up = histogram_verdict(rank, now, std::chrono::seconds(30), model, nullptr, &why) == HistogramVerdict::fresh;
+        const bool caught_up = histogram_verdict(rank, now, std::chrono::seconds(30), model, &why) == HistogramVerdict::fresh;
         producer.join();
         expect(caught_up, "a proof that catches up within the grace qualifies");
         publish_like_engine(rank, counts, kOtherNonce);
         model.proof_grace = std::chrono::milliseconds(60);
         const auto t0 = std::chrono::steady_clock::now();
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), model, nullptr, &why) == HistogramVerdict::unsafe &&
+        expect(histogram_verdict(rank, now, std::chrono::seconds(30), model, &why) == HistogramVerdict::unsafe &&
                    why.find("launch nonce") != std::string::npos && why.find("grace") != std::string::npos &&
                    std::chrono::steady_clock::now() - t0 >= std::chrono::milliseconds(60),
                "a proof that never catches up is unsafe after the grace and the reason says which field differs");
     } else if (which == "startup_wait") {
-        const HistogramExpectation model{49, 2, launch, {}, std::string(kLaunchNonce)};
+        const HistogramExpectation model{49, 2, launch, std::string(kLaunchNonce)};
         // For the reads that race a republish: a loaded host can take longer than the default grace between the
         // producer's two renames, and a read in that gap must be re-read, not end the wait as unsafe.
         auto patient = model;
@@ -189,7 +167,7 @@ void producer_contract_case(std::string_view which) {
         const auto before = std::chrono::steady_clock::now();
         std::string why;
         const bool qualified = histogram_verdict_startup(rank, std::chrono::seconds(30), patient, std::chrono::seconds(5),
-                                                         nullptr, &why) == HistogramVerdict::fresh;
+                                                         &why) == HistogramVerdict::fresh;
         const bool within_bound = std::chrono::steady_clock::now() - before < std::chrono::seconds(4);
         engine.join();
         expect(qualified, "the startup check waits for the first counted snapshot and then qualifies it");
@@ -207,9 +185,9 @@ void producer_contract_case(std::string_view which) {
             });
             const HistogramVerdict seen =
                 startup ? histogram_verdict_startup(rank, std::chrono::seconds(30), patient, std::chrono::seconds(5),
-                                                    nullptr, &why)
+                                                    &why)
                         : histogram_verdict(rank, std::chrono::system_clock::now(), std::chrono::seconds(30), patient,
-                                            nullptr, &why);
+                                            &why);
             republisher.join();
             expect(seen == HistogramVerdict::fresh,
                    startup ? "a startup read qualifies a pair published while it was re-reading"
@@ -218,24 +196,23 @@ void producer_contract_case(std::string_view which) {
         // The caller's clock still counts: a file dated past it by more than the read took is from the future.
         publish_like_engine(rank, counted);
         expect(histogram_verdict(rank, std::chrono::system_clock::now() - std::chrono::seconds(10),
-                                 std::chrono::seconds(30), model, nullptr, &why) == HistogramVerdict::future,
+                                 std::chrono::seconds(30), model, &why) == HistogramVerdict::future,
                "a file dated after the caller's own time is still future");
         // still empty at the end of the wait: pending (the caller refuses, with the reason)
         publish_like_engine(rank, zero);
         const auto t0 = std::chrono::steady_clock::now();
-        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::milliseconds(200), nullptr,
-                                         &why) == HistogramVerdict::pending &&
+        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::milliseconds(200), &why) == HistogramVerdict::pending &&
                    std::chrono::steady_clock::now() - t0 >= std::chrono::milliseconds(200),
                "an all-zero file that stays empty is waited for exactly the bound, then pending");
         // no wait declared: decided at once
         const auto t1 = std::chrono::steady_clock::now();
-        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::nanoseconds{0}, nullptr) ==
+        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::nanoseconds{0}) ==
                    HistogramVerdict::pending && std::chrono::steady_clock::now() - t1 < std::chrono::milliseconds(150),
                "no declared wait means no wait");
         // every other failure is immediate, however long the bound
         publish_like_engine(rank, zero, kOtherNonce);
         const auto t2 = std::chrono::steady_clock::now();
-        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::seconds(5), nullptr, &why) ==
+        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::seconds(5), &why) ==
                        HistogramVerdict::unsafe &&
                    std::chrono::steady_clock::now() - t2 < std::chrono::seconds(1) &&
                    why.find("proof") != std::string::npos,
@@ -244,7 +221,7 @@ void producer_contract_case(std::string_view which) {
         padded[size_t(60) * 2U] = 1;
         publish_like_engine(rank, padded);
         const auto t3 = std::chrono::steady_clock::now();
-        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::seconds(5), nullptr) ==
+        expect(histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::seconds(5)) ==
                        HistogramVerdict::unsafe &&
                    std::chrono::steady_clock::now() - t3 < std::chrono::seconds(1),
                "padded counts are refused at once, never waited for");
@@ -252,7 +229,45 @@ void producer_contract_case(std::string_view which) {
         throw std::runtime_error("unknown heat regression case");
     }
 }
-} // namespace
+}  // namespace
+
+namespace bc::serving::session {
+// The state a passed startup leaves, with a transport name no worker owns.
+struct RuntimeGuardsProbe {
+    static void arm(RuntimeGuards& g, const std::filesystem::path& rank, const HistogramExpectation& expected) {
+        g.manifest_.emplace();
+        g.policy_enabled_ = true;
+        g.histogram_ = rank;
+        g.heat_expectation_ = expected;
+        g.segment_ = "/bc-guards-test-no-such-segment";
+    }
+};
+}  // namespace bc::serving::session
+
+namespace {
+// A serving session is not stopped by heat bookkeeping: with the raw histogram replaced and its proof left behind (which the
+// startup check refuses), a poll reaches the transport check and reports only that.
+void polling_never_reads_heat() {
+    Temporary tmp;
+    const fs::path rank = tmp.root / "serving.rank0";
+    const auto launch = std::chrono::system_clock::now() - std::chrono::seconds(20);
+    std::vector<uint32_t> counts(static_cast<size_t>(r3::moe_shm::kMaxLayers) * 2, 0);
+    counts[0] = 3;
+    publish_like_engine(rank, counts);
+    std::ofstream(rank.string() + ".next", std::ios::binary)
+        .write(reinterpret_cast<const char*>(counts.data()), static_cast<std::streamsize>(counts.size() * sizeof(uint32_t)));
+    fs::rename(rank.string() + ".next", rank);
+    const HistogramExpectation expected{4, 2, launch, std::string(kLaunchNonce)};
+    expect(histogram_verdict(rank, std::chrono::system_clock::now() + std::chrono::seconds(1), std::chrono::seconds(30),
+                             expected) == HistogramVerdict::unsafe,
+           "the fixture is a pair the startup check refuses");
+    RuntimeGuards guards;
+    bc::serving::session::RuntimeGuardsProbe::arm(guards, rank, expected);
+    const auto status = guards.poll();
+    expect(status.has_value() && bc::serving::v2::render_human("poll", *status).find("transport") != std::string::npos,
+           "the poll judges the live transport only, never the histogram");
+}
+}  // namespace
 
 int main(int argc, char** argv) {
     try {
@@ -261,7 +276,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         expect(argc == 1, "invalid test arguments");
-        for (const char* check : {"layers", "rename", "reset", "foreign", "mtp_layer", "startup_wait", "proof_lag"})
+        for (const char* check : {"layers", "foreign", "mtp_layer", "startup_wait", "proof_lag"})
             producer_contract_case(check);
         using bc::serving::v2::LivePolicy;
         expect(replay_verdict(1, false, "") == ReplayVerdict::disabled, "MTP depth <= 1 is exempt");
@@ -280,6 +295,7 @@ int main(int argc, char** argv) {
         expect(replay_verdict(4, false, "recorded pass: draft pass x token\n") == ReplayVerdict::absent,
                "nonnumeric pass cannot satisfy the gate");
 
+        polling_never_reads_heat();
         RuntimeGuards runtime;
         expect(runtime.poll().has_value(), "unbound live policy guard must fail closed");
         expect(runtime.startup({}, "missing-log", {}).has_value(),
@@ -291,11 +307,11 @@ int main(int argc, char** argv) {
         const auto now = std::chrono::system_clock::now() + std::chrono::seconds(1);
         const auto rank = tmp.root / "test.rank0";
         const auto launch = now - std::chrono::minutes(1);
-        const HistogramExpectation expected{4, 2, launch, {}, std::string(kLaunchNonce)};
+        const HistogramExpectation expected{4, 2, launch, std::string(kLaunchNonce)};
         std::vector<uint32_t> sample(size_t(r3::moe_shm::kMaxLayers) * 2, 0);
         publish_like_engine(rank, sample);
         std::string zero_reason;
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), expected, nullptr, &zero_reason) ==
+        expect(histogram_verdict(rank, now, std::chrono::seconds(30), expected, &zero_reason) ==
                        HistogramVerdict::pending &&
                    zero_reason.find("no route counts yet") != std::string::npos,
                "all-zero heat is authentic but no evidence yet: pending, never fresh");
@@ -303,17 +319,12 @@ int main(int argc, char** argv) {
         publish_like_engine(rank, sample);
         const std::string observed(reinterpret_cast<const char*>(sample.data()),
                                    sample.size() * sizeof(uint32_t));
-        HistogramIdentity identity{};
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), expected, &identity) ==
-                       HistogramVerdict::fresh &&
-                   identity.inode != 0,
+        expect(histogram_verdict(rank, now, std::chrono::seconds(30), expected) == HistogramVerdict::fresh,
                "a complete and nonzero current-engine histogram may qualify");
-        auto bound = expected;
-        bound.identity = identity;
-        expect(histogram_verdict(rank, now + std::chrono::minutes(5), std::chrono::seconds(30), bound) ==
+        expect(histogram_verdict(rank, now + std::chrono::minutes(5), std::chrono::seconds(30), expected) ==
                    HistogramVerdict::stale,
                "an unchanged heat file cannot remain live forever");
-        expect(histogram_verdict(rank, now - std::chrono::minutes(5), std::chrono::seconds(30), bound) ==
+        expect(histogram_verdict(rank, now - std::chrono::minutes(5), std::chrono::seconds(30), expected) ==
                    HistogramVerdict::future,
                "future-dated heat cannot be reported fresh");
         expect(histogram_verdict(tmp.root / "missing", now, std::chrono::seconds(30), expected) ==
@@ -338,7 +349,7 @@ int main(int argc, char** argv) {
                "prelaunch histogram cannot represent this engine run");
         tmp.write("replacement.rank0", observed);
         fs::rename(tmp.root / "replacement.rank0", rank);
-        expect(histogram_verdict(rank, now, std::chrono::seconds(30), bound) == HistogramVerdict::unsafe,
+        expect(histogram_verdict(rank, now, std::chrono::seconds(30), expected) == HistogramVerdict::unsafe,
                "a replacement raw record without matching versioned proof cannot hijack the stream");
         fs::create_symlink(rank, tmp.root / "symlink.rank0");
         expect(histogram_verdict(tmp.root / "symlink.rank0", now, std::chrono::seconds(30), expected) ==
