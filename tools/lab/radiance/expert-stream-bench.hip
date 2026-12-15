@@ -13,8 +13,8 @@
 // Each launch reads `nexp` experts drawn at random from a pool far larger than the caches, a different draw every launch, so every
 // weight read is cold, as in a decode step. Time is the events' span over many launches; GB/s = bytes read / time.
 //
-// Build: hipcc -O3 --offload-arch=gfx1100 expert-stream-bench.hip -o expert-stream-bench
-// Run (one XTX under an agent-lease; seconds):  expert-stream-bench [nexp list: 8 12 16 32]
+// Build: hipcc -O3 --offload-arch=gfx1100 -DROW_BYTES=<bytes of a weight row> -DPASS_BYTES=<bytes of a row a K pass reads> expert-stream-bench.hip -o expert-stream-bench
+// Run (one XTX under an agent-lease; seconds):  expert-stream-bench --rows <rows of one expert> [nexp list: 8 12 16 32]
 // Bounded: every kernel is a finite loop; no waits on memory it does not own.
 #include <hip/hip_runtime.h>
 #include <algorithm>
@@ -23,33 +23,40 @@
 #include <cstdio>
 #include <cstdlib>
 #include <random>
+#include <string>
 #include <vector>
 
 #define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s: %s\n", __FILE__, __LINE__, #x, hipGetErrorString(e_)); std::exit(1); } } while (0)
 
-constexpr uint32_t kN = 1024, kK = 2048, kPass = 128, kPasses = kK / kPass;   // gate+up of one expert: 1024 rows of 2048 bytes
-constexpr size_t kExpertBytes = (size_t)kN * kK;
-constexpr uint32_t kPool = 256;                                               // experts in the pool: 512 MB, past every cache
+// The weight's shape is given at build time (-DROW_BYTES=<bytes of a weight row> -DPASS_BYTES=<bytes of a row one K pass reads>) and the rows of one
+// expert at run time (--rows N): int8 gate+up of Qwen4 is 2048-byte rows read 128 bytes a pass; a 4-bit expert row is half its K, read 64 bytes a pass.
+#ifndef ROW_BYTES
+#error "build with -DROW_BYTES=<bytes of a weight row> -DPASS_BYTES=<bytes of a row a pass reads>"
+#endif
+constexpr uint32_t kK = ROW_BYTES, kPass = PASS_BYTES, kPasses = kK / kPass, kLanes = kPass / 16;   // 16-byte loads a row in a pass
+static_assert(kK % kPass == 0 && kPass % 16 == 0, "shape");
+size_t g_rows = 0, g_expert_bytes = 0;                                                              // rows of one expert (--rows), bytes of one
+constexpr uint32_t kPool = 256;                                                                     // experts in the pool, past every cache
 
 // grid (expert, column tile); blockDim = COLS * 2 threads (64 cols -> 128 threads, 32 -> 64); each thread loads COLS / (threads / 8) 16-byte pieces a pass
 template <uint32_t COLS, bool TILED>
-__device__ __forceinline__ const uint4* pat_addr(const uint8_t* w, uint32_t pass, uint32_t j, uint32_t row0, uint32_t lane8) {
+__device__ __forceinline__ const uint4* pat_addr(const uint8_t* w, uint32_t pass, uint32_t j, uint32_t row0, uint32_t lane) {
     constexpr uint32_t T = COLS * 2;
-    if (TILED) return reinterpret_cast<const uint4*>(w + (size_t)pass * COLS * kPass + (size_t)(j * (T / 8) + row0) * kPass + lane8 * 16);
-    return reinterpret_cast<const uint4*>(w + (size_t)(j * (T / 8) + row0) * kK + (size_t)pass * kPass + lane8 * 16);
+    if (TILED) return reinterpret_cast<const uint4*>(w + (size_t)pass * COLS * kPass + (size_t)(j * (T / kLanes) + row0) * kPass + lane * 16);
+    return reinterpret_cast<const uint4*>(w + (size_t)(j * (T / kLanes) + row0) * kK + (size_t)pass * kPass + lane * 16);
 }
 template <uint32_t COLS, uint32_t DEPTH, bool TILED>
 __global__ void gemm_pattern(const uint8_t* const* experts, float* sink) {
-    constexpr uint32_t T = COLS * 2, LD = COLS / (T / 8);   // loads a thread a pass
-    static_assert(T % 8 == 0 && COLS % (T / 8) == 0, "shape");
+    constexpr uint32_t T = COLS * 2, LD = COLS / (T / kLanes);   // loads a thread a pass
+    static_assert(T % kLanes == 0 && COLS % (T / kLanes) == 0, "shape");
     __shared__ uint4 s[T * LD];
     const uint8_t* w = experts[blockIdx.x] + (size_t)blockIdx.y * COLS * kK;
-    const uint32_t t = threadIdx.x, lane8 = t % 8, row0 = t / 8;
+    const uint32_t t = threadIdx.x, lane = t % kLanes, row0 = t / kLanes;
     uint4 ring[DEPTH * LD];
 #pragma unroll
     for (uint32_t d = 0; d < DEPTH; ++d)
 #pragma unroll
-        for (uint32_t j = 0; j < LD; ++j) ring[d * LD + j] = *pat_addr<COLS, TILED>(w, d, j, row0, lane8);
+        for (uint32_t j = 0; j < LD; ++j) ring[d * LD + j] = *pat_addr<COLS, TILED>(w, d, j, row0, lane);
     uint32_t acc = 0;
 #pragma unroll
     for (uint32_t p = 0; p < kPasses; ++p) {
@@ -62,7 +69,7 @@ __global__ void gemm_pattern(const uint8_t* const* experts, float* sink) {
         }
         if (p + DEPTH < kPasses) {
 #pragma unroll
-            for (uint32_t j = 0; j < LD; ++j) ring[(p % DEPTH) * LD + j] = *pat_addr<COLS, TILED>(w, p + DEPTH, j, row0, lane8);
+            for (uint32_t j = 0; j < LD; ++j) ring[(p % DEPTH) * LD + j] = *pat_addr<COLS, TILED>(w, p + DEPTH, j, row0, lane);
         }
         __syncthreads();
 #pragma unroll
@@ -89,11 +96,16 @@ __global__ void stream_ceiling(const uint8_t* const* experts, float* sink) {
 
 int main(int argc, char** argv) {
     std::vector<uint32_t> nexps;
-    for (int i = 1; i < argc; ++i) nexps.push_back((uint32_t)std::atoi(argv[i]));
+    for (int i = 1; i < argc; ++i) {
+        if (std::string(argv[i]) == "--rows" && i + 1 < argc) g_rows = (size_t)std::atoll(argv[++i]);
+        else nexps.push_back((uint32_t)std::atoi(argv[i]));
+    }
+    if (!g_rows || g_rows % 64) { std::fprintf(stderr, "give --rows N (rows of one expert, a multiple of 64)\n"); return 2; }
+    g_expert_bytes = g_rows * kK;
     if (nexps.empty()) nexps = {8, 12, 16, 32};
     uint8_t* pool = nullptr; float* sink = nullptr;
-    CK(hipMalloc(&pool, (size_t)kPool * kExpertBytes)); CK(hipMalloc(&sink, 64));
-    CK(hipMemset(pool, 0x5a, (size_t)kPool * kExpertBytes));
+    CK(hipMalloc(&pool, (size_t)kPool * g_expert_bytes)); CK(hipMalloc(&sink, 64));
+    CK(hipMemset(pool, 0x5a, (size_t)kPool * g_expert_bytes));
     constexpr int kDraws = 64, kLaunches = 512;
     std::mt19937 rng(7);
     hipEvent_t e0, e1; CK(hipEventCreate(&e0)); CK(hipEventCreate(&e1));
@@ -108,7 +120,7 @@ int main(int argc, char** argv) {
             for (int d = 0; d < kDraws; ++d) {
                 std::vector<uint32_t> ids(kPool); for (uint32_t i = 0; i < kPool; ++i) ids[i] = i;
                 std::shuffle(ids.begin(), ids.end(), rng);
-                for (uint32_t i = 0; i < n; ++i) host[(size_t)d * n + i] = pool + (size_t)ids[i] * kExpertBytes;
+                for (uint32_t i = 0; i < n; ++i) host[(size_t)d * n + i] = pool + (size_t)ids[i] * g_expert_bytes;
             }
             const uint8_t** dev = nullptr; CK(hipMalloc(&dev, host.size() * sizeof(void*)));
             CK(hipMemcpy(dev, host.data(), host.size() * sizeof(void*), hipMemcpyHostToDevice));
@@ -117,7 +129,7 @@ int main(int argc, char** argv) {
             for (int i = 0; i < kLaunches; ++i) launch(dev + (size_t)(i % kDraws) * n, n, st);
             CK(hipEventRecord(e1, st)); CK(hipEventSynchronize(e1));
             float ms = 0; CK(hipEventElapsedTime(&ms, e0, e1));
-            const double us = 1000.0 * ms / kLaunches, gbs = (double)n * kExpertBytes / (us * 1e3);
+            const double us = 1000.0 * ms / kLaunches, gbs = (double)n * g_expert_bytes / (us * 1e3);
             std::printf("  %8.1f %7.1f", us, gbs);
             CK(hipFree(dev));
         }
@@ -125,7 +137,7 @@ int main(int argc, char** argv) {
         (void)colsPerBlockTiles;
     };
     auto L = [&](auto kern, uint32_t cols) {
-        return [=](const uint8_t* const* e, uint32_t n, hipStream_t s) { hipLaunchKernelGGL(kern, dim3(n, kN / cols), dim3(cols * 2), 0, s, e, sink); };
+        return [=](const uint8_t* const* e, uint32_t n, hipStream_t s) { hipLaunchKernelGGL(kern, dim3(n, (uint32_t)(g_rows / cols)), dim3(cols * 2), 0, s, e, sink); };
     };
     run("ceiling (contiguous, 8 in flight)", L(stream_ceiling, 64), 0);   // blockDim 128
     run("pattern cols64 depth1 rowmajor", L(gemm_pattern<64, 1, false>, 64), 0);
