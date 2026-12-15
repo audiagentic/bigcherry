@@ -42,10 +42,27 @@ routes gives a ceiling near a quarter of today's tail routes, and the measured k
 
 ## Parts
 
-(a) **Card-free.** `plan_tail` takes a byte cap from the rule; calibration keys per architecture (the matcher keys on
-model, layout and objective today, so the architecture must enter the key name or the matcher); a seed record;
-tests: cap applied, missing record, scope invalidation, override wins, host admission refusal reported with the pool
-size.
+(a) **Card-free (done, see the derived-budget PR).** The resolver applies the share when it derives the budgets (no
+`budget-mib` on the tail group; an explicit value is untouched and wins). Records, scoped by the existing match (model,
+layout, objective) and keyed per card architecture where the cost belongs to a card:
+
+- `calibration.helper.<arch>.service_fixed_us` and `.service_ns_per_route`: a card's fit (what the helper prints as
+  `service large ...`), for the tail's architecture and each head architecture;
+- `calibration.helper_tail.window_tail_routes` and `.window_head_routes`: the routes per layer-chunk the tail and the
+  slowest head served at the tail's full budget when the fits were taken;
+- with all of those present the share is the rule: head time = fixed + ns x routes; ceiling routes = (head time - tail
+  fixed) / tail ns; share = ceiling / tail window routes, in parts per million, the larger head time of two head
+  architectures setting the ceiling; a tail whose fixed cost alone exceeds the head's time is refused with that reason;
+- otherwise `calibration.helper_tail.budget_fraction_ppm`, a measured share; the release carries one seed, 250,000 for
+  layout `flashnext-4gpu`, citing the curve above. No other layout has a seed: `flashnext-4gpu-bf16i8`, the two
+  `flashnext-2xtx-rdna2-tail` layouts and `flashnext-tp2xtx` keep the tail's full budget until their own records exist
+  (evidence, never a precondition). `flashnext-tp2xtx` stays out until it has its own curve;
+- neither: the full derived budget, as before. The provenance of `memory.helper_budgets_mib` names the records used.
+
+Fits and window values are integers (calibration values are integers, strings or booleans). Nothing writes the fit
+records yet: the helper prints them at exit, and a cache file carries them by hand or by a later tool.
+Tests: the rule's arithmetic and refusals, record precedence, head-architecture ceiling, scope (a layout other than
+the seeded one gets nothing), the release seed, a cache record over a seed.
 
 (b) **Service-time totals in the helper (done, see the helper PR).** What already existed: every large-lane request
 is sampled with device events and one small-lane request in 64; the exit report prints per-lane stage means; the
@@ -88,5 +105,4 @@ Decode with the draft depth fixed, since acceptance moves with the plan.
 
 ## Not exercised by this document
 
-Everything above comes from the measured curve and a source read. The rule, the keys and the accumulator are not
-written; the derived budget has not been run; no multi-rank layout has been tried with any tail budget.
+Everything above comes from the measured curve and a source read. The rule, the keys and the seed are card-free code and tests; the derived budget has not been run on a card; no multi-rank layout has been tried with any tail budget.

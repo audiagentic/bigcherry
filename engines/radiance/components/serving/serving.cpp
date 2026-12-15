@@ -2,6 +2,7 @@
 #include "host_kv_setting.h"
 #include "native_tuning_fields.h"
 #include "calibration.h"
+#include "tail_budget.h"
 #include "config_loader.h"
 #include "moe_remote_shm.h"
 #include "manifest_writer.h"
@@ -1211,6 +1212,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         const fp::SmallClasses classes =
             fp::small_classes(small_lanes, uint32_t(value_at(values, "handoff.small_rows").get<uint64_t>()), max_rows);
         Json derived_budgets = value_at(values, "memory.helper_budgets_mib");
+        std::string tail_note;
         Json inputs = Json::array({"layout.name", "facts.gpus", "engine.model", "handoff.max_rows", "handoff.small_rows",
                                    "helper.power_save", "helper_profile.yaml lanes/small_lanes"});
         for (size_t i = 0; i < selected.size(); ++i) {
@@ -1227,10 +1229,27 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                                          selected[i].at("arch").get<std::string>() + " card's VRAM less its reserve does not "
                                          "hold the helper's own lanes, pointer banks and slot map");
             derived_budgets[i] = budget;
+            // The tail group's share (no budget-mib on it): what the calibration records say it can serve without
+            // outrunning the slowest head (tail_budget.h). No record: the full derived budget, as before.
+            if (layout.tail && group_of[i].get<size_t>() + 1 == layout.groups.size()) {
+                std::vector<std::string> head_archs;
+                for (size_t j = 0; j < selected.size(); ++j)
+                    if (group_of[j].get<size_t>() + 1 != layout.groups.size() &&
+                        std::find(head_archs.begin(), head_archs.end(), selected[j].at("arch").get<std::string>()) == head_archs.end())
+                        head_archs.push_back(selected[j].at("arch").get<std::string>());
+                const Calibration calibration = Calibration::standard(options.calibration_cache);
+                const CalibrationMatch at{"", name, value_at(values, "service.objective").get<std::string>()};
+                if (const auto share = tail_share(calibration, at, selected[i].at("arch").get<std::string>(), head_archs)) {
+                    derived_budgets[i] = scale_budget_mib(budget, share->ppm);
+                    for (const auto& in : share->inputs) inputs.push_back(in);
+                    tail_note += "; tail helper " + std::to_string(i) + " keeps " + std::to_string(share->ppm) + " ppm of " +
+                                 std::to_string(budget) + " MiB (" + share->detail + ")";
+                }
+            }
         }
         put(values, provenance, *field_for("memory.helper_budgets_mib"), derived_budgets, "derived",
             "card VRAM less archs.yaml reserve-mib less the helper's lanes, pointer banks, slot map and incoming slot "
-            "(worker_footprint.h)", inputs);
+            "(worker_footprint.h)" + tail_note, inputs);
     }
     {
         // The host RAM reserve: calibrated rule parameters for this layout and objective, then the site's floor.
