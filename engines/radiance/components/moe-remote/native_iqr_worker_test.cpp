@@ -72,11 +72,11 @@ Matrix read_matrix(const Container& model, uint32_t layer, uint32_t expert, int 
     require(rad_enc_is(&m.enc, "trellis"), "not a trellis-coded expert");
     rad_enc_view(m.entry->rank, m.entry->shape, &m.rows, &m.cols);
     m.planes.resize(m.enc.n_planes);
-    for (uint32_t i = 0; i < m.enc.n_planes; ++i) {
-        const RadFilePlane* plane = model.plane(m.entry, int(i));
+    for (int i = 0; i < int(m.enc.n_planes); ++i) {
+        const RadFilePlane* plane = model.plane(m.entry, i);
         require(plane != nullptr, "missing plane");
         m.planes[i].resize(size_t(plane->bytes));
-        require(model.pread_full(plane->off, m.planes[i].data(), m.planes[i].size()), "plane read");
+        require(model.pread_full(plane->offset, m.planes[i].data(), m.planes[i].size()), "plane read");
     }
     const int row_ix = m.find("scale"), col_ix = m.find("scale.col");
     require(m.enc.plane[row_ix].dtype == RAD_F32 && m.enc.plane[col_ix].dtype == RAD_F32 &&
@@ -298,7 +298,7 @@ bool run_case(const Column& column, const Shapes& shape, const Matrix& m, int do
         if (!(ratio <= max_ratio)) { max_ratio = ratio; worst = i; }   /* a NaN is the worst */
         err2 += err * err;
         ref2 += ref.y[i] * ref.y[i];
-        rounded += out[i] == r3_moe_gpu::to_bf16(float(ref.y[i])) ? 1 : 0;
+        rounded += out[i] == ::to_bf16(float(ref.y[i])) ? 1 : 0;
     }
     for (size_t i = ref.y.size(); i < out.size(); ++i) dirty += out[i] != 0 ? 1 : 0;
     const bool ok = max_ratio <= 1 && dirty == 0;
@@ -390,7 +390,10 @@ int run(int argc, char** argv) {
     require(runner.prepare_lanes(classes.rows, classes.count, 512, plan.open, 512 * shape.top_k), "prepare lanes");
     Owned owned;
     owned.expert = {{layer, expert}};
-    require(runner.allocate(owned.expert, 256ull * 1024 * 1024, true), "the helper's upload of the expert");
+    require(runner.allocate(owned.expert, 256ull * 1024 * 1024, true), "the helper's expert arena");
+    std::vector<int32_t> slots(model.experts);
+    for (uint32_t e = 0; e < model.experts; ++e) slots[e] = int32_t(e);
+    require(runner.load_layer(layer, owned.expert, slots.data()), "the helper's upload of the expert");
     const auto* held = runner.resident(layer, expert);
     require(held != nullptr, "the expert is not resident");
 
