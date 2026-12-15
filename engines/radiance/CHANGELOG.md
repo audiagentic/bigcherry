@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.27.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.0...bc-radiance-2090.27.1) (2026-12-15)
+
+
+### Performance
+
+* **libr3d-bc:** store Qwen4 IQ8R int8 expert weights in 64x128 tiles ([#2984](https://github.com/audiagentic/bigcherry/issues/2984)) ([db2ec42](https://github.com/audiagentic/bigcherry/commit/db2ec42cc94dcbd5e2083955fbb78cb053e1f08e))
+
 ## [2090.27.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.26.1...bc-radiance-2090.27.0) (2026-12-15)
 
 
