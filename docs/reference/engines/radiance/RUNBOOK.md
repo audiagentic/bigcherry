@@ -50,6 +50,20 @@ before starting the server.
   `libr2_generic.so`. Use the new shipped helper layout, which selects
   `libr2d-bc.so` and `libr2d.so`, rather than carrying forward the old library list.
 
+### Upgrade a custom Flash-Next config
+
+From `bc-radiance-2090.24.0`, a file named by `x-bigcherry.handoff.heat`
+also needs `x-bigcherry.handoff.heat-form`. Start with the matching YAML
+from the new bundle and reapply your local overrides. Use `hot-first` for
+the shipped heat files, which store inverted counts, or `counts` for raw
+route counts from profiling. If you don't know how an old file was written,
+use the shipped file or regenerate it rather than guessing.
+
+Remove `queue-warm`, `cpu`, `cpu-set-auto` and `index` if they appear
+under `x-bigcherry.helper`. These keys were previously ignored in native
+YAML and now fail validation. Before starting the server, check the revised
+file offline with `bc-serve explain --native-config /path/to/config.yaml`.
+
 ## Start, inspect and stop
 
 Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `configs/`, `bin/radiance` and runtime home unless overridden; it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed site/model settings):
