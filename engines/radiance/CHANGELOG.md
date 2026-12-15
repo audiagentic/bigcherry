@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.22.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.4...bc-radiance-2090.22.0) (2026-12-15)
+
+
+### New and changed
+
+* **serving:** find calibration records by card layout and model name ([#2900](https://github.com/audiagentic/bigcherry/issues/2900)) ([5e0686d](https://github.com/audiagentic/bigcherry/commit/5e0686d615a78daefae0d7be0e96f24aeaa01d02))
+
 ## [2090.21.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.3...bc-radiance-2090.21.4) (2026-12-15)
 
 
