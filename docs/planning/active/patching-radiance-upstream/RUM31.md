@@ -67,7 +67,10 @@ HISTORY: a host library and model were built 2026-12-03/04 and wired into servin
 
 Related: RUM26. The route cells of the Qwen4 lab probe (routes.cpp) were removed: they included a header already gone from the tree.
 
+2026-12-15 review. Unchanged in intent, waits on RUM26's final path; no slice before then. Parked, not dropped: not known to have gone wrong in serving, so there is no measurable gain to name. If wrong output is ever traced to a helper, this comes forward.
+
 ## Change Log
 
 - 2026-12-05T23:30:44.964996+00:00 (created-by): Created by agent
 - 2026-12-05T23:31:01.479744+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-15T12:46:31.240098+00:00 (updated-by): Updated: section:notes

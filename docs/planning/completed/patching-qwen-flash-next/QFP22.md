@@ -2,7 +2,7 @@
 id: QFP22
 order: 0
 plan: patching-qwen-flash-next
-state: pending
+state: superseded
 created-at: '2026-10-04T21:08:00.115435+00:00'
 breadth: ''
 skill: advanced
@@ -144,6 +144,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 2026-11-22 owner handoff from decision-only BCOP27: Actions. Source-bounded action/stop rule: 1. Do not create a broad revert. Build one b11402+1333 diagnostic variant that restores only the pre-#29612 AMD WMMA/MFMA load/address helper path under `AMD_WMMA_AVAILABLE || AMD_MFMA_AVAILABLE`; NVIDIA/Turing swizzle behavior must remain current upstream. 2. Keep tile geometry, `nbatch_K2/V2`, stage count and non-AMD code identical. The diagnostic must change only shared-memory address/load formulation so the A/B identifies the mechanism rather than the whole PR. 3. Add compile-time/static checks for the tested DKQ/DV/ncols configurations proving old and new helpers address the same logical K/V tile elements and stay within `stride_tile_{K,V}`. Remove the diagnostic if this equivalence cannot be stated cleanly. 4. Build HIP for gfx1100 and gfx1201. Run existing correctness first: `test-backend-ops` FA coverage plus greedy 27B/Flash-Next text/logit control. No performance claim is valid after any correctness difference. 5. ABBA on dual-XTX 27B at 10K and 32K prefill, >=4 samples/arm, same ubatch/context/patch set. Add one long-context Flash-Next prefill lane because QFP22 predicts an FA load-path cost should scale there. Record FA kernel time with rocprof where available. 6. Promo See docs/planning/completed/patching-bc-optimizations/BCOP27.md for the complete source/shape/negative case and evidence. QFP22 is the only active implementation owner; this handoff does not qualify a kernel, change a source pin or authorize extra dispatch code.
 
+2026-12-15 superseded: llama.cpp patches 1321/1322/1332 are dropped with the llama.cpp lane (no llama.cpp work since 2026-12-05).
+
 ## Change Log
 
 - 2026-10-04T21:08:00.115435+00:00 (created-by): Created by agent
@@ -249,3 +251,5 @@ Promotion/pin decision: keep b11402 correctness only if required by an upstream 
 - 2026-10-05T10:17:44.499217+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:26:40.098381+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T05:33:17.939109+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:10.622895+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:51:44.327266+00:00 (state-transition): State: pending → superseded

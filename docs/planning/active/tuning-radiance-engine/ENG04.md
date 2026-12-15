@@ -63,6 +63,8 @@ Dense streaming is separate conditional research in ENG10, consuming ENG04 resid
 
 2026-11-30 RV4861: absorbs VTP45 steps4/7: helper-free R9700 supported KV variants via native YAML, short serve, exact model/format and ngram admission; previous io_uring/seccomp blocker explicit, never disable security automatically. Use existing named config and supported native ngram placement if available, record blocked cell otherwise. Quiet matched layout smoke R9700/7900/6900 where actual supported consumer, repeated arms and ngram residency; compare earlier evidence, retired packed formats refusal only. No unnecessary repeat of compatible ENG09/current baseline.
 
+2026-12-15 parked: KV format and capacity decisions do not move single-stream speed; shipped formats stay.
+
 ## Change Log
 
 - 2026-11-10T13:12:01.542345+00:00 (created-by): Created by agent
@@ -85,3 +87,4 @@ Dense streaming is separate conditional research in ENG10, consuming ENG04 resid
 - 2026-11-30T00:26:52.475010+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:30:11.784607+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria
 - 2026-11-30T03:50:27.719772+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:52:49.342054+00:00 (updated-by): Updated: section:notes

@@ -2,7 +2,7 @@
 id: RHP12
 order: 5
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-11-01T22:51:55.015234+00:00'
 breadth: ''
 skill: intermediate
@@ -88,6 +88,8 @@ F5 GPU-free preparation: freeze exact same-checkpoint prompt/token/route/offered
 
 F0/F5 provenance: REL02 2.4.1 Flash-Next parity used candidate slice d63324372ee4746a3f51c8795350292f and 4gpu stock/policy-off config, not necessarily current 2041.3.0 matched static candidate. Reuse only exact compatible checkpoint/config/build/row/power evidence. Historical 27B quality is not MoE parity; RHP22 four-card quality and #1855 dynamic failures remain. REL02 efficient R9700 -100 mV later caused silent reply deviation; use current qualified stock or verified shipped setting (-75 mV) with recorded receipts. Do not use unsafe power or four-card requirement to recreate baseline. Mark mismatched baseline pending leased same-session A/B after F5, not an offline blocker or PASS.
 
+2026-12-15 superseded: the per-layout baselines and no-regression gate are now Gate E (tools/lab/radiance/gate-e.sh, run on every published release against the stored plans), the per-bump OLD/NEW regression script (bump-sweep, docs/evidence/2026-12-11-bump-sweep-2080.3.1-2090.0.0), the Flash-Next parity script and the evidence rows kept in docs/evidence. RHP stage owners cite those, not this item.
+
 ## Change Log
 
 - 2026-11-01T22:51:55.015234+00:00 (created-by): Created by agent
@@ -123,3 +125,5 @@ F0/F5 provenance: REL02 2.4.1 Flash-Next parity used candidate slice d63324372ee
 - 2026-12-02T06:23:30.951843+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:49:08.095176+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:24:04.063204+00:00 (updated-by): Updated: section:validation
+- 2026-12-15T12:48:41.891764+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:49:21.795877+00:00 (state-transition): State: pending → superseded

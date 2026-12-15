@@ -7,7 +7,7 @@ created-at: '2026-10-08T20:36:28.043533+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P1
+priority: P3
 work: M
 ---
 
@@ -62,6 +62,8 @@ Independent of MEN03: can start as a plain lab script using the two existing lau
 
 2026-11-30 RV4862: historical Strata external comparison BCOP37 deprecated (bad output and unmatched coherent model), MEN29 completed metric schema not engine adoption. Only if supported external current engine is separately authorized, reuse exact native artifact/tokenizer/quant/workload and independent quality/evidence rules here; no inference from RAD49 topology. Preserve license/source provenance for any adopted technique. No new Strata qualification obligation.
 
+2026-12-15 parked (owner direction 2026-12-15): multi-engine is not part of the programme; cross-engine quality comparison needs a second engine in service.
+
 ## Change Log
 
 - 2026-10-08T20:36:28.043533+00:00 (created-by): Created by agent
@@ -73,3 +75,4 @@ Independent of MEN03: can start as a plain lab script using the two existing lau
 - RV4800
 - 2026-11-30T01:02:48.238668+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:51:20.792921+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:52:38.818433+00:00 (updated-by): Updated: priority='P3', section:notes

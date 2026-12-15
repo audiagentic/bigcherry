@@ -2,7 +2,7 @@
 id: FMTP04
 order: 0
 plan: patching-flash-next-mtp-pipeline
-state: pending
+state: superseded
 created-at: '2026-10-04T00:48:00+00:00'
 breadth: ''
 skill: advanced
@@ -141,6 +141,8 @@ BACKLOG TRIAGE 2026-11-04 (MERGE into FMTP03; revalidated against main 6eb31a708
 
 REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) rejected the closure recorded above, which had been based on a lighter check. It stays open. Why: docs/planning/active/patching-flash-next-mtp-pipeline/FMTP04.md:122-134 explicitly says 1322 lacks verified parent metadata/child epoch fencing and offline state tests. engines/llamacpp/patches/1322_mtp_ahead_overlap/patch.py:60-92 stores bc_promoted token state without the specified epoch/base/front metadata, while FMTP03.md:182 remains paused.
 
+2026-12-15 superseded: llama.cpp MTP patches (1321/1322/1268) are dropped with the llama.cpp lane (no llama.cpp work since 2026-12-05). Flash-Next speculation now runs in the radiance engine (DFlash2/MTP, depth set by ENG02 and the draft-depth test); the host-thread overlap design here has no owner or consumer.
+
 ## Change Log
 
 - 2026-10-04T06:32:31.159768+00:00 (updated-by): Updated: section:notes
@@ -149,3 +151,5 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 - 2026-11-04T03:45:05.970741+00:00 (state-transition): State: pending → superseded
 - 2026-11-04T04:42:23.396765+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:42:27.440775+00:00 (state-transition): State: superseded → pending
+- 2026-12-15T12:50:04.162249+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:50:43.905528+00:00 (state-transition): State: pending → superseded

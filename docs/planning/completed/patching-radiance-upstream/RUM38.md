@@ -2,7 +2,7 @@
 id: RUM38
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-06T21:56:07.332353+00:00'
 breadth: ''
 skill: advanced
@@ -81,7 +81,7 @@ None yet.
 
 ## Validation
 
-Step 4 above.
+Closed 2026-12-15 against main. Delivered: the helper gives IQR experts all of the engine's expert math (#2914); a card check of the helper's IQR output against a host decode (#2909); the first start and comparison of Qwen4 IQ4R-V4 with helpers on release 2090.21.4 (docs/evidence/2026-12-15-qwen4-helper-layouts): both helper layouts start and serve, and after the comparison script's text-keyed table bug was fixed (#2911) helper-against-control KL is at the no-helper floor (6.5e-3 and 1.0e-2 mean against 6.6e-3 between two no-helper engine cards, top-1 98.0 to 98.6 percent). Result recorded: the helper layout is slower than no helper on every measure (95 against 229 tok/s on the XTX pair, 96 against 154 on the R9700), so IQR on a helper is a capacity feature and the layout 'tp2 on the XTX pair plus the R9700 holding the cold experts' is open but not faster. Remaining engine-first and placement work is RUM36, helper unification is RUM26.
 
 ## Effort & Risk
 
@@ -136,3 +136,21 @@ Qwen4 IQ4R-V4 experts (gfx1030 refuses at (0,0), no `iqr` row yet); 1,716,320 by
 in all; `bc-serve explain` of the R9700-engine + two-XTX-helper layout and of the XTX-pair + R9700-helper layout passes the native preflight offline with
 derived helper budgets of 23,235 MiB (x2) and 29,978 MiB. Evidence: `docs/evidence/2026-12-15-rum38-slices-1-2/README.md`. The footprint test needs no IQR
 case (the footprint does not depend on the weight format). A shipped Qwen4 helper config needs a Qwen4 heat seed in the bundle, which does not exist yet (slice 4).
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+The remote-MoE helper accepts Qwen4 IQR-V4 expert weights on gfx1201 and gfx1100, runs the engine's own expert math, and a Qwen4 IQ4R helper layout starts, serves and matches its no-helper control within rounding (met: #2914, #2909, docs/evidence/2026-12-15-qwen4-helper-layouts). Speed was not an acceptance condition and the helper layout is slower than no helper.
+
+## Notes
+
+2026-12-15 closed by the patch-reduction review (docs/design/radiance-patch-reduction-review-20261215.md); steps 1 to 4 of the original text are done or overtaken by #2873, #2909, #2914 and the 2026-12-15 evidence.
+
+## Change Log
+
+- 2026-12-15T12:45:33.493163+00:00 (updated-by): Updated: section:validation, section:notes
+- 2026-12-15T12:45:47.591308+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-15T12:45:55.449601+00:00 (state-transition): State: pending → completed

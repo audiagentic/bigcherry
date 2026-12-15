@@ -2,7 +2,7 @@
 id: FMTP02
 order: 0
 plan: patching-flash-next-mtp-pipeline
-state: pending
+state: superseded
 created-at: '2026-10-04T00:48:00+00:00'
 breadth: ''
 skill: advanced
@@ -131,6 +131,8 @@ BACKLOG TRIAGE 2026-11-04 (MERGE into FMTP03; revalidated against main 6eb31a708
 
 REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) rejected the closure recorded above, which had been based on a lighter check. It stays open. Why: engines/llamacpp/patches/1321_mtp_ahead_primitives/SUMMARY.md:8-19 implements forced replay/live tail, but FMTP02.md:98-102 demands lease/reset, N=1..max, p-min and decode-failure validation. FMTP03.md:120-145 covers overlap ordering and some forced-path tests, not the full primitive matrix; active FMTP03/FMTP04/FMTP05 still reference FMTP02.
 
+2026-12-15 superseded: llama.cpp MTP patches (1321/1322/1268) are dropped with the llama.cpp lane (no llama.cpp work since 2026-12-05). Flash-Next speculation now runs in the radiance engine (DFlash2/MTP, depth set by ENG02 and the draft-depth test); the host-thread overlap design here has no owner or consumer.
+
 ## Key review finding
 
 A copied `(id, h_row, pos)` is not a self-contained durable seed. Continuation also depends on the live `ctx_dft` KV frontier and draft sampler state. Treat a fresh-front continuation record as an **ephemeral lease**: any rollback, process, reset, state restore, other draft mutation or sampler reset invalidates it.
@@ -152,3 +154,5 @@ Promoted tails cannot use that old lease on the next round because authoritative
 - 2026-11-04T03:44:57.598861+00:00 (state-transition): State: pending → superseded
 - 2026-11-04T04:42:15.345264+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:42:19.373139+00:00 (state-transition): State: superseded → pending
+- 2026-12-15T12:49:52.386906+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:50:33.260775+00:00 (state-transition): State: pending → superseded

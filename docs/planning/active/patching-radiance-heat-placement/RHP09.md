@@ -7,7 +7,7 @@ created-at: '2026-10-31T00:00:00+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P0
+priority: P3
 work: L
 ---
 
@@ -113,6 +113,8 @@ Use shared native execution/provider receipts from RUM19 for model-role capabili
 
 Helper-first: offline replay may continue independently without delaying RUM19/RUM17; calibrated live policy and adaptive placement later after native static cutover and RHP11/12 approval. No migration policy work in helper compute PRs.
 
+2026-12-15 parked: live adaptive policy is off in every shipped layout (disabled_by_request), live moves are disabled, and this week's findings (helper time is weight reads, the handoff cost per layer is fixed, more engine experts and tp3 do not help) leave no harness-measurable gain for a placement cost model beyond the static engine-first rule (RUM36). Calibration records stay as shipped (calibration-kinds). Reopen only with a layout where heat-driven placement is measured to matter.
+
 ## Change Log
 
 - 2026-11-01T22:51:30.189099+00:00 (updated-by): Updated: section:title, order=20, section:description, section:validation, section:acceptance_criteria, section:notes
@@ -153,3 +155,4 @@ Helper-first: offline replay may continue independently without delaying RUM19/R
 - 2026-12-02T02:48:55.734646+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T05:08:05.136792+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:01:56.216286+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:48:52.552374+00:00 (updated-by): Updated: priority='P3', section:notes

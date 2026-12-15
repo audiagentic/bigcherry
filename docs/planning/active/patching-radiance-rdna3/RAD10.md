@@ -7,7 +7,7 @@ created-at: '2026-10-18T13:15:19.382833+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P0
+priority: P3
 work: L
 ---
 
@@ -75,9 +75,12 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 RUM19 native shared expert execution migration: retain multistream transport, lane, queue and completion tests; qualify native contexts and shared provider scheduling under concurrent requests, no duplicate expert execution implementation or helper-only compute optimisations. Existing concurrency and quality gates remain.
 
+2026-12-15 parked (owner direction 2026-12-15): the programme is single-engine speed and performance. Multi-session helper correctness and throughput, a session router, a front end and a multi-batch pipeline scheduler are not opened. The two-engine Qwen4 result (726 against 346 tok/s, no front end) stays as evidence only.
+
 ## Change Log
 
 - 2026-10-18T13:15:19.382833+00:00 (created-by): Created by agent
 - 2026-10-18T14:07:22.367325+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:23:46.501600+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T05:08:59.169010+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:52:33.529594+00:00 (updated-by): Updated: priority='P3', section:notes

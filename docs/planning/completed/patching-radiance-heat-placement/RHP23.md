@@ -2,7 +2,7 @@
 id: RHP23
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: completed
 created-at: '2026-12-09T05:42:27.982286+00:00'
 breadth: ''
 skill: advanced
@@ -35,7 +35,7 @@ Whether a layer gets remote-MoE mailbox nodes (publish, add, inject) is decided 
 
 ## Validation
 
-Card-free: layer-set derivation tests (single, several helpers, heterogeneous helpers, plan with and without live moves, invalid slot stays conservative). Hardware, one short window each: Qwen4 helper setup ABBA against the current build (decode and prefill reported separately, identical chosen IDs and chosen-token logprobs); Flash-Next multi-helper parity on output text. Gates are chosen token IDs and chosen-token logprobs only: the top-20 tail is not bit-stable across launches, even on one build (2026-12-09 canary: two base launches differ by up to 2.5 nats at logprob -15, chosen token at most 0.06).
+Closed 2026-12-15. Merged: the layer-set rule from published helper ownership for any helper count (#2530 removed the compile-time option, #2537 stage 1), card-free tests for 1, 2 and 3 helpers, heterogeneous owners and an unknown owner id; canary on Flash-Next 4gpu (3 helpers) with the histogram off: remote graph layers 49/49, chosen ids identical in 8 of 8 launches (docs/planning note of #2541). Qwen4 helper setup kept 13.2 ms a step with identical output. The histogram gate that kept every layer is gone through RHP24 (#2550).
 
 ## Effort & Risk
 
@@ -47,7 +47,7 @@ Card-free: layer-set derivation tests (single, several helpers, heterogeneous he
 
 ## Acceptance Criteria
 
-Pruning applies with any number of helpers and is decided by the placement plan; with live moves enabled no layer is wrongly pruned; Qwen4 helper setup keeps 13.2 ms/step and identical output; a multi-helper Flash-Next config produces identical output to the previous build; no new legacy path or compatibility reader; option documented in the config schema.
+Pruning applies with any number of helpers and is decided by the placement plan (met, #2537); a multi-helper Flash-Next config produces identical chosen ids to the previous build (met, 8 of 8); Qwen4 helper setup keeps 13.2 ms a step and identical output (met); no new legacy path. Live helper-to-helper moves keep the envelope; engine-to-helper migration is not implemented and stays with the parked RHP11.
 
 ## Notes
 
@@ -62,3 +62,5 @@ Status 2026-12-09 (stage 1, PR 2537): the envelope comes from the published help
 - 2026-12-09T05:42:27.982286+00:00 (created-by): Created by bigcherry-1
 - 2026-12-09T05:43:29.846874+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-09T05:49:20.098767+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:47:51.634888+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-12-15T12:48:11.706990+00:00 (state-transition): State: pending → completed

@@ -91,6 +91,8 @@ F3 integration must extend selected host materialisation into actual native dest
 
 2026-12-06 re-plan: matters for shared helper execution, not only line count. Scope is the native planner, relayout pool and sweep used for helper weights, plus the smallest generic selection or destination boundary for externally owned weights; then remove the helper's own source reading, layout planning and upload orchestration. Historical LTX qualification and fingerprint requirements do not bind this work; they stay with their own plan.
 
+2026-12-15 review. Rewrite: only one deliverable survives, the selected-weight loader the helper will use (host half shipped as experimental rad0092, #2079, not composed); it is a step of RUM26 and has no slice of its own until RUM26 reaches the loader. The C06/LTX acceptance text is historical (LTX TP3 is not enabled) and no longer gates anything; LTX03 to LTX05 own that line if it returns. Priority P2.
+
 ## Change Log
 
 - 2026-11-22T08:21:43.996915+00:00 (created-by): Created by gpt-6
@@ -122,3 +124,4 @@ F3 integration must extend selected host materialisation into actual native dest
 - 2026-12-02T20:56:02.077496+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:25:14.713757+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:43:26.905772+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:46:25.945706+00:00 (updated-by): Updated: section:notes

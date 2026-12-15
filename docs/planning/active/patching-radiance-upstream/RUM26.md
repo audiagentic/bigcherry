@@ -104,6 +104,8 @@ Outside extension points today (starting list for the inventory, checked against
 
 What the helper still implements itself, with file and line and the native replacement for each: docs/evidence/2026-12-06-radiance-extension-review, table B1; the engine-side seams that give the most shared benefit are in B2. Test of success: after the migration, an improvement to an eligible Radiance MoE kernel, activation operation, weight layout or loading path needs no separate helper change.
 
+2026-12-15 review (docs/design/radiance-patch-reduction-review-20261215.md section 5). Scope restated: RUM26 is a maintenance and duplication project, not a speed project. The 108 to 117 us a handed-off layer costs the helper is 75 to 83 us of matrix multiply at near memory bandwidth on the XTX cards (the XTX helpers already run the engine's row) plus 10 to 18 us pickup and small kernels; moving the helper onto the native block is expected to change that by no more than about 10 us either way (unmeasured), so acceptance gates on no regression, never on speed. Size: delete about 2,000 to 2,500 lines of private helper code (moe_lane_*, the W4/FP8 runner part of moe_remote_gpu.h, format tables) and let rad0012 and rad0102 go. Work L, five to eight slices each needing a gfx1100 and gfx1030 window. First blocker unchanged: the private W4 many-row kernels are 3.3 to 5.2 times faster than libr2d's row at 64 rows and up on gfx1030, so the row is ported first (RUM25). Stale wording to ignore: any step that promises per-step speed from unification.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -120,3 +122,4 @@ What the helper still implements itself, with file and line and the native repla
 - 2026-12-05T23:51:14.738398+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T13:23:35.528665+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-14T14:11:23.070376+00:00 (updated-by): Updated: section:steps
+- 2026-12-15T12:46:15.319150+00:00 (updated-by): Updated: section:notes
