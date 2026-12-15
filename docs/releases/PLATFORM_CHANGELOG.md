@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.79.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.79.0...bc-platform-2.79.1) (2026-12-15)
+
+
+### Performance
+
+* **moe-remote:** mark a step's routes with one thread group per helper ([#2979](https://github.com/audiagentic/bigcherry/issues/2979)) ([de0be9b](https://github.com/audiagentic/bigcherry/commit/de0be9b7e06b24d4182e1afa897aeecad0cc866b))
+
 ## [2.79.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.78.0...bc-platform-2.79.0) (2026-12-15)
 
 
