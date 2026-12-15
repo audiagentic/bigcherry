@@ -157,6 +157,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.20.4 | 9e03ed07 | 538 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 206.5; prefill tok/s at about 1k tokens: 2768, 2433). Carries the IQR helper fixes and nonfatal calibration loading. Production moved to this release. |
 | 2090.21.1 | aea3e7c0 | 473 s | 24 s | PASS (decode tok/s: flashnext-4gpu 135.7, qwen27b-tp3-q8 216.0; prefill tok/s at about 1k tokens: 2745, 2687). Carries the helper row-selection fix and calibration-migrate. Production moved to this release. |
 | 2090.21.4 | a9a0c642 | 583 s | 29 s | PASS (decode tok/s: flashnext-4gpu 136.0, qwen27b-tp3-q8 216.5; prefill tok/s at about 1k tokens: 2759, 2691). Carries the gfx1100 helper library list and the combine request race fix. Production moved to this release. |
+| 2090.22.0 | a610db46 | 495 s | 23 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 216.7; prefill tok/s at about 1k tokens: 2747, 2526). Carries the new calibration store form; the shared store was converted (18 of 18 measured values carried, read-only backup kept). Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
