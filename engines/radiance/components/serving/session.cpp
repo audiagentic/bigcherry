@@ -4196,7 +4196,13 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                           std::to_string(engine_units) + " it reserved");
         } else if (!carried && !engine_first_done && !handoff.empty()) {
             engine_first_done = true;
-            const EngineFirstDerivation first = derive_engine_first(decoded_ranks);
+            const EngineFirstDerivation room = derive_engine_first(decoded_ranks);
+            const EngineFirstDerivation first =
+                bound_engine_first(room, finished.built.routed_experts, finished.built.helper_experts);
+            if (room.units != first.units)
+                std::cerr << "plan: engine-first: the engine ranks have room for " << room.units << " experts and the model routes "
+                          << finished.built.routed_experts << "; the helpers keep the " << finished.built.helper_experts
+                          << " they held\n";
             std::cerr << "plan: engine-first " << engine_first_reason_name(first.reason) << " engine_units=" << first.units
                       << (first.reason == EngineFirstReason::derived ? "; measuring once more with them reserved\n"
                                                                     : "; this measure is the plan\n");

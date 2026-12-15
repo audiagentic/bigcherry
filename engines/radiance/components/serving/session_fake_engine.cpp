@@ -523,6 +523,8 @@ int main(int argc, char** argv) {
             return 42;
         }
         const json cards = m.value("engine_cards", json::array({"0000:01:00.0"}));
+        // The fake card's claimable room (TEST_FAKE_CARD_BYTES): a case whose expert plane holds the whole model needs more.
+        const int64_t card = fake_env("TEST_FAKE_CARD_BYTES", 10);
         json plan_doc = {
             {"plan_version", 1}, {"producer", "radiance --plan-memory (rad0011)"},
             {"host", json::array()},
@@ -532,14 +534,14 @@ int main(int argc, char** argv) {
                                   {"from", "engine plan (fake measurement)"}}},
             {"host_kv_tier", {{"slot_bytes", 262144}, {"block_tokens", 16}, {"pool_tokens", fake_env("TEST_FAKE_TIER_POOL_TOKENS", 4096)},
                                 {"from", "engine plan (fake measurement)"}}},
-            {"vram", {{"claimable", 10}, {"statics", 1}, {"elastic", 9}, {"experts", 0}, {"kv", 9},
-                       {"stage", 0}, {"kv_resolved", 9}, {"expert_floor", 0}, {"kv_ceiling", 9},
+            {"vram", {{"claimable", card}, {"statics", 1}, {"elastic", card - 1}, {"experts", 0}, {"kv", card - 1},
+                       {"stage", 0}, {"kv_resolved", card - 1}, {"expert_floor", 0}, {"kv_ceiling", card - 1},
                        {"expert_ceiling", 0}, {"from", "engine plan (fake measurement)"},
                        {"cards", json::array()}}},
             {"host_pool_mib", m.value("host_pool_mib", 9216)}};
         for (size_t i = 0; i < cards.size(); ++i)
             plan_doc["vram"]["cards"].push_back(
-                {{"capacity", 10}, {"free", 10}, {"engine_expert_plane", 0}, {"expert_unit_max", 1}});
+                {{"capacity", card}, {"free", card}, {"engine_expert_plane", 0}, {"expert_unit_max", 1}});
         // As the engine does for an "auto" tier: it resolves one (RAM here) and its rank receipt names the choice.
         const std::string requested_ngram = m.value("ngram_placement", std::string());
         const std::string ngram = requested_ngram == "auto" ? "ram" : requested_ngram;
@@ -559,7 +561,7 @@ int main(int argc, char** argv) {
             ranks["ngram_placement"] = ngram;
         {
             json rank = {{"bdf", "?"}, {"required_bytes", 10}, {"fixed_bytes", 1},
-                         {"claimable_bytes", 10}, {"evidence", "rad0011 fake measurement"}};
+                         {"claimable_bytes", card}, {"evidence", "rad0011 fake measurement"}};
             // The expert-plane facts of the rank receipt, only when a case asks (the unit is TEST_FAKE_EXPERT_UNIT bytes, the
             // plane TEST_FAKE_EXPERT_ROOM, or TEST_FAKE_EXPERT_ROOM_AFTER from measure TEST_FAKE_EXPERT_ROOM_AFTER_FROM on).
             const bool plane = std::getenv("TEST_FAKE_EXPERT_UNIT") && !std::getenv("TEST_FAKE_OMIT_EXPERT_ROOM");

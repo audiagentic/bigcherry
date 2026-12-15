@@ -2098,10 +2098,14 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     };
     int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
     std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
-    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again"}) {
+    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all"}) {
         const std::string n = name;
         const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
-        Arm arm = n == "no-facts"   ? Arm{name, {}, 0, 0}
+        // The ranks could hold far more than the model routes: the helpers keep their first-measure count and the engine
+        // reserves the rest (nothing to reserve when the helpers held every one), never the whole model.
+        Arm arm = n == "holds-all"  ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "500"},
+                                                  {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}
+                : n == "no-facts"   ? Arm{name, {}, 0, 0}
                 : n == "no-room"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "1"}}, 0, 0}
                 : n == "derived"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
                 : n == "remeasure-fails"
