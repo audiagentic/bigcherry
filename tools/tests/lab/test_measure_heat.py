@@ -87,7 +87,7 @@ def test_rewrite_arm_points_the_arm_at_an_empty_seed_and_a_histogram(tmp_path):
     measure_heat.rewrite_arm(arm, out, tmp_path / "seed", tmp_path / "live.hist")
     text = out.read_text()
     assert f'heat: "{tmp_path / "seed"}"' in text and f'histogram: "{tmp_path / "live.hist"}"' in text
-    assert "heat-form: counts" in text
+    assert ('heat-form: "counts"') in text
     assert "histogram-period-s: 1" in text and "small-rows: 16" in text and 'histogram: "off"' not in text
 
 

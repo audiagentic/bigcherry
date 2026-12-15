@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_072420_heat-files-declare-their-form_7748",
+  "files": [
+    "engines/radiance/components/serving/experts.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/configs/flashnext-4gpu.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A heat file now declares how it ranks experts (x-bigcherry.handoff.heat-form, manifest spec.handoff.placement.heat_form: hot-first or counts), required whenever a heat file is named. The owner converts a counts file to the hot-first order, so engine-first reserves the hottest experts for the engine whichever form the file is in; an undeclared or unknown form is refused. Shipped configs declare hot-first; measured-heat arm tools declare counts.",
+  "timestamp-utc": "2026-12-15T07:24:20.039845Z",
+  "user-summary-candidate": "Heat files declare their form, so a raw route-count file can no longer be read silently as hot-first."
+}
