@@ -96,3 +96,20 @@ five ordered dispatches (16 µs), about 44 µs of the measured 58 µs. No single
 
 The helper's own input copy (host to card from pageable memory) was 179 µs a call with the helper busy and 582 µs after
 idle; pinned buffers took it to 2 µs, and helper-holds-all decode went from 93 to 118 tok/s.
+
+## Qwen4 on three cards (tp 3) against two (tp 2), bc-radiance 2090.25.0
+
+Same prompts (900 tokens, 128 generated, three runs) and an 8K prompt, no helper, one stream, one window. The tp 3 arm is the
+tp 2 config with cards 0-2, tp 3 and a gfx1201 rank added.
+
+| | tp 2 (two gfx1100) | tp 3 (two gfx1100 + gfx1201) |
+|---|---|---|
+| step | 10.8 ms | 12.7 ms |
+| decode tok/s | 175-197 | 125-140 |
+| tokens accepted per step | 2.5-2.8 | 2.0-2.2 |
+| 8K time to first token | 1.46 s | 1.67 s |
+| host pool the plan needs | 10.4 GiB | 7.6 GiB |
+
+tp 3 starts and serves, but a step takes 2 ms longer: the model has about 3B active parameters, so the weight reads are a
+small part of the step and the extra rank adds an all-reduce to each of the 80 per step. The 27B dense model, where the weight
+reads dominate, is the case tp 3 pays for.
