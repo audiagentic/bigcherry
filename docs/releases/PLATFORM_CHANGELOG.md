@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.73.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.2...bc-platform-2.73.3) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** publish the native int8 pair for IQR experts as for IQ8R ([#2878](https://github.com/audiagentic/bigcherry/issues/2878)) ([a339a89](https://github.com/audiagentic/bigcherry/commit/a339a892124ee641a844fd2419cdac6d71280a75))
+
 ## [2.73.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.1...bc-platform-2.73.2) (2026-12-14)
 
 
