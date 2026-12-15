@@ -155,6 +155,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.19.2 | 105bf53f | 463 s | 23 s | PASS (decode tok/s: flashnext-4gpu 136.4, qwen27b-tp3-q8 208.0; prefill tok/s at about 1k tokens: 2605, 2459). Carries the quiet-window effect measurement in calibrate mode. Production moved to this release. |
 | 2090.19.3 | 32105067 | 474 s | 25 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 206.1; prefill tok/s at about 1k tokens: 2788, 2416). Carries the marginal error measured over one drift half-life. Production moved to this release. |
 | 2090.20.4 | 9e03ed07 | 538 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.5, qwen27b-tp3-q8 206.5; prefill tok/s at about 1k tokens: 2768, 2433). Carries the IQR helper fixes and nonfatal calibration loading. Production moved to this release. |
+| 2090.21.1 | aea3e7c0 | 473 s | 24 s | PASS (decode tok/s: flashnext-4gpu 135.7, qwen27b-tp3-q8 216.0; prefill tok/s at about 1k tokens: 2745, 2687). Carries the helper row-selection fix and calibration-migrate. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
