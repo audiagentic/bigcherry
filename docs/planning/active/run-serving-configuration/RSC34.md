@@ -15,13 +15,11 @@ work: M
 
 ## Description
 
-Prepare and qualify Qwen 35B INT8 RAD on existing matched Radiance without waiting for full MoE migration. Working identity Qwen3.6-35B-A3B; confirm owner wording Qwen4 35B before converting a different checkpoint. RUM17 retains model admission; RUM19/RUM14 retain shared execution/materialisation. No legacy Runner IQ8R extensions.
-
-Owner decision 2026-12-04: preferred final high-capacity layout is TP2 2x7900 XTX engines + R9700 and 6900 XT native whole-expert helpers + host prefix retention. R9700-only helper intermediate; TP3 optional feasibility, not critical path. Prepare local IQ8R first without waiting for RUM19.
+Ship the Qwen4-35B-A3B IQ8R + DFlash2 layout that the 2026-12-16 window showed fastest: whole-expert tp2 on the two 7900 XTX with no helper (13.65 ms/step, 141 tok/s one stream, 287 at four, 27k TTFT 4.85 s). The container exists (qwen4-35b-a3b-iq8r-df2.rad, 58.2 GB) and runs; no shipped config selects it. Owner decision 2026-12-04 named TP2 XTX plus R9700 and 6900 XT helpers as the preferred layout; the measurements overturn the helpers: R9700 helper at 1 GiB 13.71 ms, 4/8/16 GiB 14.21/14.80/15.39 ms, the 6900 XT cannot start as a Qwen4 helper (its activation quantiser kernel is group 128 only), tp3 14.35 ms, one R9700 36.1 ms.
 
 ## Steps
 
-A Verify actual local container and exact model identity; use existing artifact first. B Reproduce BF16 conversion with pinned upstream recipe, bounded subset, space and provenance checks; not a gate to first serving. C Matched native-local TP1 R9700 and TP2 2x XTX declaration/fit (TP2 preferred if eligible), helpers off. D Native YAML, offline parser/resolver, leased actual graph/issue/memory/smoke/quality. E Independently qualify MTP, context, concurrency and KV, then promote only passed layouts. F Same-container native helper A/B after applicable RUM19/RUM14/RUM17 gates; RUM16 retains retirement, RHP13 owner hold.
+A Add engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml from the measured arm (whole-expert split 128,128, tp 2 exact, depth 3, int8 KV, ngram in RAM, no helper), host pool as the resolver derives it. B Offline resolver check and an installed-release explain. C One leased start with the canary and the decode-multiprompt workload, matching 13.65 ms. D Text check is not a gate (numerics differ by placement); quality gate is KL against the container's reference on the standard document set.
 
 ## Detailed Solution & Technical Design
 
@@ -37,7 +35,7 @@ engines/radiance/configs/ candidate qwen35b-iq8r-tp2-2xtx.yaml and qwen35b-iq8r-
 
 ## Validation
 
-Verify actual RAD hash and rad-info, converter subset, matched native declaration, per-projection provider/shape/layout/activation, and per-rank projected memory. On leased hardware verify actual BDF and kernel issue, startup, generation, chat and streaming, same-source quality via MEN17/RCS27/RAD08/RHP12, no remote routes, peak VRAM/RAM and throughput receipts. Expand MTP and context only after text baseline. Use existing parser/roster tests and installed Gate E; record unsupported cells explicitly.
+Not exercised as a shipped config yet. Evidence so far: Qwen4 IQ8R layout window of 2026-12-16 (docs/design/radiance-qwen4-iq8r-multicard-20261216.md section 4a and the window evidence record).
 
 ## Effort & Risk
 
@@ -49,11 +47,7 @@ Use existing bc-serve, native YAML and x-bigcherry schema; no second launcher/lo
 
 ## Acceptance Criteria
 
-Pinned verified RAD and reproducible conversion receipt; at least one native-local text layout passes real device issue, bounded memory, generation and existing quality gates or remains pending with precise blocker. Qualified native YAML and baseline evidence for H4a, no production promotion before installed gates; MTP and long contexts separately qualified. Same container for later native helper cutover.
-
-Capacity is a first-class gate: publish per-rank measured native plans and actual inference for 262144 session and 2/4/8 sequence targets where eligible, with output allowance, safe pinned host retention, same-checkpoint restore and no new swap. If desired active capacity or retained history is not achieved, record blocker and next eligible topology; do not mark untested formats or TP3 passed.
-
-Preferred final dual-helper target: demonstrated real native selected and issued IQ8R rows on both engine ranks and eligible helpers, exactly-once TP merge and full selected-weight materialisation, measured per-rank KV capacity benefit at equal load, static owner map and rollback, 262144 session capacity plus retained context pressure evidence. If RDNA2 is not qualified or harms measured objective, record explicit exclusion and retain R9700-only layout. Reproduced RAD remains candidate until independent numerical and serving qualification; download/conversion job launch is not evidence of completion.
+A shipped qwen4 IQ8R tp2 config starts on the installed release, passes the canary, reproduces 13.65 ms/step within noise on the eight-prompt decode workload, and carries a KL result against the reference.
 
 ## Notes
 
@@ -127,3 +121,4 @@ After H4a eligible cells, propose candidate qwen35b-iq8r-tp2-2xtx-r9700.yaml the
 Official Qwen/Qwen3.6-35B-A3B BF16 revision 345d467b117d1fd5eda9b879a5988de9ae5f47a7 (26 shards; repository 71926859142 bytes). Source config confirms 262144 native context, 40 trunk, 16Q/2KV H256, 16/32 GDN, 256 top8, width512, one MTP. Download job-11 PID2017602 to model store qwen3.6-35B-A3B/safetensors/<revision> uses size and upstream LFS SHA256 per shard, partial atomic rename, DOWNLOAD_VERIFIED marker; no overwrite existing RAD. Conversion job-12 PID2061339 waits marker and current measurement lease, bounded CPU OMP2, no GPU, plan-only then full conversion to task candidate partial, rad-info and output SHA before rename. Relative to configured work root, work/rsc34-q36-iq8r-345d467b holds script/receipt/logs. Converter build plan 2e7367ddc9e584ed0c8c84021eb98019 source slice 0f1438dc763c1b404af4b7a05baeddba upstream fe12b49a610b6b7f57f747a84369441a258fabe3; executable SHA256 070f3413829d088cc19da15df241c880726be8cfd43cccf589ab1e9980417540; recipe SHA256 4788f129c8452145305b979d776a40cad873453ec5530d6cebb056b29957e7e5 matches existing RAD published recipe. Installed runtime now 2041.15.1 different slice; qualify candidate on matched runtime, no claim binary equality. Initial job observation download active, conversion waiting; not completion. Source/index checks, independent tensor/codec sample, rad-info descriptor/planes and same-source BF16 KLD + real role gates before registration; MTP/vision separately. Do not overwrite existing pinned StillDeadcode file.
 - 2026-12-04T05:07:05.270263+00:00 (updated-by): Updated: section:Checkpoint acquisition and conversion receipt
 - 2026-12-04T05:07:52.034129+00:00 (updated-by): Updated (no visible changes)
+- 2026-12-15T20:04:46.227819+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
