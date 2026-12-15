@@ -781,7 +781,6 @@ int main(int argc, char** argv) {
         if (epoch_cycle.enabled() && helper_index == 0)
             std::fprintf(stderr, "r3_moe_worker: placement epoch cycles completed %llu (every %u s of burst)\n",
                          (unsigned long long)epoch_cycle.completed(), cfg.epoch_cycle_s);
-        warm.stop();
         if (combine.pool) {
             for (uint32_t r = 0; r < engine_ranks; ++r) store(&h->combine[r].enabled, 0u);
             combine.pool.reset();
