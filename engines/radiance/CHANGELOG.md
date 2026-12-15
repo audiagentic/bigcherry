@@ -1,5 +1,17 @@
 # Changelog
 
+## [2090.23.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.23.1...bc-radiance-2090.23.2) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** count each engine-first measure's host pool changes on its own (RUM36) ([#2933](https://github.com/audiagentic/bigcherry/issues/2933)) ([d926f20](https://github.com/audiagentic/bigcherry/commit/d926f20b347819e8b47a23674745e977b5313e74))
+
+
+### Performance
+
+* **radiance:** upload the native helper's ids and weights from pinned memory ([#2929](https://github.com/audiagentic/bigcherry/issues/2929)) ([f8c90df](https://github.com/audiagentic/bigcherry/commit/f8c90dfb65625976fb0ba6987827d0c37e22ccc7))
+
 ## [2090.23.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.23.0...bc-radiance-2090.23.1) (2026-12-15)
 
 
