@@ -5,6 +5,12 @@
 #include "rad_abi.h"
 #include "r4d_plugin.h"
 
+extern "C" {
+int bc_rad_layout_moe_i8_tile(const RadParam*, int, int, const RadEncoding*, const int*, const RadTensor*, int, RadLayout*);
+int bc_rad_relayout_moe_i8_tile(const RadParam*, int, int, const RadEncoding*, const int*, const RadTensor*, int, void*, int64_t);
+int bc_rad_unrelayout_moe_i8_tile(const RadParam*, int, int, const RadEncoding*, const int*, const void*, int64_t, const RadTensor*, int);
+}
+
 namespace {
 
 const RadConstraint kMoeW4I8[] = {
@@ -32,8 +38,8 @@ const RadKernelInfo kRows[] = {
      "N a multiple of 64, K a multiple of 128, group 128; the down projection's 256-column tile where every class is whole ones",
      "i8 activation with an f32 scale per (row, 128 of K), i8 weight row-major with a bf16 scale per (row, 128 of K), bf16 out. dtype i8a8h: the weight rotated by a 128-wide Hadamard along K, the 1/128 in its scale, against had_quant_act_i8g's activation",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeI8, (int)(sizeof(kMoeI8) / sizeof(kMoeI8[0])), nullptr, 0, nullptr,
-     nullptr, nullptr, r4d_rad_moe_gemm_i8a8, r4d_rad_moe_gemm_q_scratch, r4d_rad_layout_moe_i8, nullptr,
-     r4d_shape_moe_gemm_i8, nullptr, nullptr, 0},
+     nullptr, nullptr, r4d_rad_moe_gemm_i8a8, r4d_rad_moe_gemm_q_scratch, bc_rad_layout_moe_i8_tile, bc_rad_relayout_moe_i8_tile,
+     r4d_shape_moe_gemm_i8, bc_rad_unrelayout_moe_i8_tile, nullptr, 0},
     {"moe_gemm_w4a8i8_bc", "moe_gemm_q", "moe",
      "moe_gemm_w4a8 against an INT8 activation: the same stored planes, the nibbles expanded to int8 levels for the iu8 WMMA and each scale group's int32 "
      "sum folded to f32",
