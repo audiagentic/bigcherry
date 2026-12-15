@@ -38,7 +38,13 @@ inline bool combine_ticket_valid(const CombineIdentity& t,uint32_t helpers) {
         (t.participants&1u) &&
         !(t.participants & ~((1u<<helpers)-1u));
 }
-inline bool combine_request_valid(const r3::moe_shm::Request& first,
+// The first field of a helper's request that does not match the step, with what was read and what the step requires; `field`
+// is null when the request matches.
+struct CombineMismatch {
+    const char* field = nullptr;
+    uint64_t got = 0, want = 0;
+};
+inline CombineMismatch combine_request_mismatch(const r3::moe_shm::Request& first,
                                   const r3::moe_shm::Request& other,
                                   const r3::moe_shm::PlacementControl& active,
                                   uint32_t rows,uint32_t sequence,uint32_t helper,uint32_t segment_world,uint32_t segment_slots) {
@@ -46,17 +52,35 @@ inline bool combine_request_valid(const r3::moe_shm::Request& first,
     // request of the step stamped with the same world and consumer (RAD49).
     // row_base comes from the same activation pointer for every helper in a pass.
     using namespace r3::moe_shm;
-    return sequence && other.sequence==sequence &&
-        request_slot_valid(first.slot,first.world,first.consumer,first.layer,
-                           slot_of(0,first.consumer,first.world),segment_world,segment_slots) &&
-        other.slot==slot_of(helper,first.consumer,first.world) &&
-        other.world==first.world && other.consumer==first.consumer &&
-        other.rows==rows && other.layer==first.layer &&
-        other.row_base==first.row_base &&
-        other.hidden==first.hidden && other.placement_epoch==first.placement_epoch &&
-        other.generation_slot==first.generation_slot &&
-        first.placement_epoch==active.active_epoch &&
-        first.generation_slot==active.active_slot;
+    if (!sequence) return {"published sequence", 0, 1};
+    const uint32_t own = slot_of(0,first.consumer,first.world);
+    if (!segment_world || first.world != segment_world) return {"helper 0 world", first.world, segment_world};
+    if (first.slot != own || first.slot >= segment_slots) return {"helper 0 slot", first.slot, own};
+    if (slot_consumer(first.slot,first.world) != consumer_of(first.layer,first.world))
+        return {"helper 0 layer's consumer", consumer_of(first.layer,first.world), slot_consumer(first.slot,first.world)};
+    if (first.consumer != slot_consumer(first.slot,first.world))
+        return {"helper 0 consumer", first.consumer, slot_consumer(first.slot,first.world)};
+    const struct { const char* field; uint64_t got, want; } same[] = {
+        {"sequence", other.sequence, sequence},
+        {"slot", other.slot, slot_of(helper,first.consumer,first.world)},
+        {"world", other.world, first.world},
+        {"consumer", other.consumer, first.consumer},
+        {"rows", other.rows, rows},
+        {"layer", other.layer, first.layer},
+        {"row base", other.row_base, first.row_base},
+        {"hidden", other.hidden, first.hidden},
+        {"placement epoch", other.placement_epoch, first.placement_epoch},
+        {"generation slot", other.generation_slot, first.generation_slot},
+        {"active epoch", first.placement_epoch, active.active_epoch},
+        {"active generation slot", first.generation_slot, active.active_slot},
+    };
+    for (const auto& f : same)
+        if (f.got != f.want) return {f.field, f.got, f.want};
+    return {};
+}
+inline void combine_report_mismatch(uint32_t helper, const CombineMismatch& m) {
+    std::fprintf(stderr, "r3_moe_worker: combine stopped: helper %u's request does not match: %s is %llu, the step requires %llu\n",
+                 helper, m.field, (unsigned long long)m.got, (unsigned long long)m.want);
 }
 
 /* The calling thread plus persistent workers; a job is split into token chunks taken from a counter. Workers sleep on
@@ -162,13 +186,29 @@ inline bool combine_step(void* map, const r3::moe_shm::Request* q0, uint32_t hel
     for (uint32_t i=0;i<helpers && i<kCombineMaskBits;++i)
         if (cs.seq[i]) participants|=1u<<i;
     const CombineIdentity ticket{q0->placement_epoch,q0->generation_slot,g,participants};
-    if (!combine_ticket_valid(ticket,helpers) ||
-        !combine_request_valid(*q0,*q0,active,rows,q0->sequence,0,h->rank_count,h->slot_count) ||
-        load(&cs.request)!=g ||
-        cs.lane[0]!=lane_of(slot_of(0,consumer,world),kSmallClasses,h->slot_count)) return false;
+    if (!combine_ticket_valid(ticket,helpers)) {
+        std::fprintf(stderr, "r3_moe_worker: combine stopped: no valid ticket: epoch %llu, generation slot %u, participants 0x%x of %u helpers\n",
+                     (unsigned long long)ticket.epoch, ticket.slot, ticket.participants, helpers);
+        return false;
+    }
+    /* Helper 0 against itself (its rows are compared with the signal's below) and against the active placement. */
+    if (const CombineMismatch m = combine_request_mismatch(*q0,*q0,active,q0->rows,q0->sequence,0,h->rank_count,h->slot_count); m.field) {
+        combine_report_mismatch(0, m);
+        return false;
+    }
+    if (const uint32_t asked = load(&cs.request); asked != g) {
+        std::fprintf(stderr, "r3_moe_worker: combine stopped: the signal asks for generation %u, helper 0's request is generation %u\n", asked, g);
+        return false;
+    }
+    if (cs.lane[0]!=lane_of(slot_of(0,consumer,world),kSmallClasses,h->slot_count)) {
+        std::fprintf(stderr, "r3_moe_worker: combine stopped: the signal names lane %u for helper 0\n", cs.lane[0]);
+        return false;
+    }
     if (helpers < 2 || helpers > kCombineMaskBits || rows == 0 || rows > h->max_rows || q0->rows != rows ||
         cs.seq[0] != q0->sequence) {
-        std::fprintf(stderr, "r3_moe_worker: combine stopped: the combine request does not match helper 0's request\n");
+        std::fprintf(stderr, "r3_moe_worker: combine stopped: the combine request does not match helper 0's request: "
+                             "rows %u (request %u, at most %u), sequence %u (request %u), %u helpers\n",
+                     rows, q0->rows, h->max_rows, cs.seq[0], q0->sequence, helpers);
         return false;
     }
     const Request* q[kCombineMaskBits] = {q0};
@@ -188,9 +228,8 @@ inline bool combine_step(void* map, const r3::moe_shm::Request* q0, uint32_t hel
             if (stopping() || load(&h->helper_fault)) return false;
             std::this_thread::yield();
         }
-        if (lane_class(lanek,h->slot_count)!=kSmallClasses ||
-            !combine_request_valid(*q0,*qk,active,rows,seqk,k,h->rank_count,h->slot_count)) {
-            std::fprintf(stderr, "r3_moe_worker: combine stopped: helper %u's request does not match\n", k);
+        if (const CombineMismatch m = combine_request_mismatch(*q0,*qk,active,rows,seqk,k,h->rank_count,h->slot_count); m.field) {
+            combine_report_mismatch(k, m);
             return false;
         }
         q[k] = qk;
