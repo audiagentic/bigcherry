@@ -2,7 +2,7 @@
 id: RSC35
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-12-04T06:22:51.347579+00:00'
 breadth: ''
 skill: ''
@@ -96,6 +96,10 @@ Pass34 production IQ8R helper integration: promoted native Ctx/MoeQ executor (13
 Pass34 final READY(partial): production IQ8R integration built and validated. Additional real converted Qwen4 payload test on6900XT loads experts0/1 from actual layers0/40 through existing worker loader; rows1/8/512 all pass scalar join gate, max rel_l2=0.00075475889, max_abs=0.001953125. Full requested four-GPU experiment startup attempted with neutral unmeasured initial heat (not model cold-first data); owner accepts IQ8R and chooses9838 R9700/658 6900XT experts but R9700 lane preparation fails: unrelated installed-release Radiance process holds31.47GiB; lease service shows other session's GPUs0–2 reservation. Owner97, stop0, elapsed4.481659s, no engine running or text canary. All task-started children exited, other actor untouched. Next: uncontested four-GPU lease; repeat measured start and fix/run temperature0 canaries/clean stop; record genuine Qwen4 heat and qualify ownership/residency/MTP/model quality. Preserve pending acceptance; no serving qualification, no push. Evidence docs/evidence/RUM19-native-helper-iq8r-start.
 2026-12-05 status: Qwen4-35B serves natively from the experiment-composed bundle (current release plus the converter bridge) with coherent temperature-0 text on the R9700 alone (docs/evidence/2026-12-05-qwen4-diagnostic-canary) and on the XTX pair for TP2 and for MTP with int8 KV (docs/evidence/2026-12-05-qwen4-xtx-canary). Not claimed: BF16 numerical parity, long context, helper targets, production. Helper targets (R9700 and 6900 XT) depend on the native IQ8R helper executor (format-keyed dispatch) and the gfx1030 helper role; the converter bridge stays an experiment until an upstream release carries Qwen4.
 
+## Closure 2026-12-16
+
+Superseded. The bridge existed to run Qwen4-35B-A3B until upstream supported it. The pinned Radiance (2.9.0) now carries the native qwen4exp_fp8 architecture, the community IQR-V4 and IQ8R containers load natively, and shipped configs run them (qwen4-r9700-iq4r, qwen4-r9700-iq4r-ram, qwen4-tp2-xtx-iq4r); IQ8R tp2 measured 13.65 ms/step on 2026-12-16. Nothing of the fork bridge was carried into serving. Remaining IQ8R shipping work is RSC34. Closed without a bridge build; no result claimed.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -129,3 +133,5 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 - 2026-12-04T20:48:25.545531+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:55:55.815381+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:16:29.148491+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T20:04:58.270072+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T20:05:03.430447+00:00 (state-transition): State: pending → superseded
