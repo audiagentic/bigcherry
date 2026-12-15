@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_204826_faster-hand-off-route-marking_6947",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/mailbox_publish_bench.hip",
+    "engines/radiance/components/moe-remote/CMakeLists.txt"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Route-mark runs one 64-thread group a helper in a one-block step with two or more helpers (checks and rmask CAS unchanged), with a card bench that proves identity against the frozen previous kernel and times it; the bench also carries a single-pass publish candidate.",
+  "timestamp-utc": "2026-12-16T12:00:00Z",
+  "user-summary-candidate": "Faster hand-off route marking on layouts with several helpers."
+}
