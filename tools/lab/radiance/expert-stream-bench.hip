@@ -94,7 +94,7 @@ int main(int argc, char** argv) {
     uint8_t* pool = nullptr; float* sink = nullptr;
     CK(hipMalloc(&pool, (size_t)kPool * kExpertBytes)); CK(hipMalloc(&sink, 64));
     CK(hipMemset(pool, 0x5a, (size_t)kPool * kExpertBytes));
-    constexpr int kDraws = 64, kLaunches = 640;
+    constexpr int kDraws = 64, kLaunches = 512;
     std::mt19937 rng(7);
     hipEvent_t e0, e1; CK(hipEventCreate(&e0)); CK(hipEventCreate(&e1));
     hipStream_t st; CK(hipStreamCreate(&st));
