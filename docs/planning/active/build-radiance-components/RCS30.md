@@ -57,9 +57,12 @@ Canonical 2.4.1 candidate confirms all six retained components build, retired ng
 
 the REL02 carry review: actual candidate archive packed/restored, isolated bc-release upgrade from published 2031.5.0 to local 2041.0.0 and rollback verified, no ngram helper outputs; 108 members. Scope of retirement and rollback now evidenced on e8da9db38. #1970 requires refreshed final inventory. Eight original files preserved; historical missing raw driver/logs remain documented, owner disposition not inferred. bc-gfx12 retained and RCS29 owns future parity. No dedicated GPU run for disabled helper.
 
+2026-12-15 review. Technically done: ngram-helper archived, bc-gfx12 kept, installed upgrade and rollback verified, Gate E has passed on every release since. The only open condition is the owner's word on the historical raw runs that were never recovered; close on that statement.
+
 ## Change Log
 
 - 2026-11-30T04:23:09.091030+00:00 (created-by): Created by agent
 - 2026-11-30T07:23:12.302963+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T09:32:59.543197+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:39:49.268282+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:46:41.766802+00:00 (updated-by): Updated: section:notes

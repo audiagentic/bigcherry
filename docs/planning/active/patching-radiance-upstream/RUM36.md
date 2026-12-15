@@ -80,9 +80,12 @@ Medium-high. The provisional pass adds one measuring cycle to a cold start (the 
 
 Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a read of vram_budget.cpp, session.cpp measuring flow and the rad0011 rank record. Open points to settle before delegating: the provisional minimum owner map, and where unit bytes per rank are first known (provider init) so the report can carry them.
 
+2026-12-15 review. Merged: facts seam rad0011 (#2788), engine-first derivation from measured ranks (#2801), helpers keep their experts when the ranks could hold every one (#2920), per-reservation host-pool budget (#2933), heat form declared (#2935). Flash-Next now converges to engine-first (engine_units 1045, host pool 4773 MiB). Remaining acceptance must be rewritten: the Qwen4 numbers (166 tok/s) assumed a helper layout that is now measured slower than no helper (95 against 229 tok/s, docs/evidence/2026-12-15-qwen4-helper-layouts), and the open question is the Flash-Next step that went 136.1 to 131.0 tok/s when release 23.2 switched from single-pass fallback to engine-first. Next slice: a 23.2 engine on the 23.1 stored plan, or 23.2 with the fallback restored, one window, decides if engine-first costs 4 percent on Flash-Next. Close the item when that is answered.
+
 ## Change Log
 
 - 2026-12-06T18:52:44.231513+00:00 (created-by): Created by bigcherry-1
 - 2026-12-06T18:53:08.582845+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-06T19:09:20.545481+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-06T19:33:54.435368+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:notes
+- 2026-12-15T12:46:20.601211+00:00 (updated-by): Updated: section:notes
