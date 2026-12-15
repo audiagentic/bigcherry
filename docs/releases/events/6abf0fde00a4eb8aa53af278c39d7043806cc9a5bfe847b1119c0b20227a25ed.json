@@ -1,0 +1,13 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261215_160834_helper-log-gains-per-card-serv_4088",
+  "files": [
+    "engines/radiance/components/moe-remote/worker_service_stats.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/worker_service_stats_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Helper keeps service-time totals for every sampled request, with or without the placement policy: a least-squares fit input (fixed cost and cost per routed row) for large lanes and a mean per small lane class, printed at helper exit. Host-side accumulators only; no device work, no kernel or output change.",
+  "timestamp-utc": "2026-12-15T16:08:34.500436Z",
+  "user-summary-candidate": "Helper log gains per-card service-time lines; no behaviour change."
+}

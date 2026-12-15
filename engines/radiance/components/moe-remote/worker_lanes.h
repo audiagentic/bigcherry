@@ -12,6 +12,7 @@
 // stop_and_join() publishes the stop (fault word, burst stop bit, park flags, wakes) before joining, so no thread can
 // stay blocked on a futex or a drain.
 #include "worker_policy_effect.h"
+#include "worker_service_stats.h"
 #include <array>
 #include <cerrno>
 #include <cstdio>
@@ -57,7 +58,8 @@ public:
     Lanes(r3::moe_shm::Header* h, void* map, void* dev_map, r3_moe_gpu::Runner& gpu, const SmallClasses& classes,
           const WorkerConfig& cfg, const std::vector<bool>& served, Combine& combine)
         : h_(h), map_(map), dev_map_(dev_map), gpu_(gpu), classes_(classes), cfg_(cfg), served_(served),
-          combine_(combine), threads_(h->counts.lanes), stats_(h->counts.lanes) {}
+          combine_(combine), threads_(h->counts.lanes), stats_(h->counts.lanes),
+          service_(h->counts.lanes, h->slot_count, r3::moe_shm::kSmallClasses) {}
     Lanes(const Lanes&) = delete;
     Lanes& operator=(const Lanes&) = delete;
     /* Any path out of the serving scope stops the lanes first: a plain join could wait on a lane still serving. */
@@ -117,6 +119,7 @@ public:
         for (uint32_t k = 0; k < h_->slot_count; ++k) { lr += stats_[lane_of(k, kSmallClasses, h_->slot_count)].req; ln += stats_[lane_of(k, kSmallClasses, h_->slot_count)].rows; }
         std::fprintf(stderr, "r3_moe_worker: large-lane requests %llu (%llu rows)\n", (unsigned long long)lr,
                      (unsigned long long)ln);
+        service_.report(stderr, classes_.rows.data());
         if (samples && *req) *us = (sampled_us / (double)samples) * (double)*req;
         std::fprintf(stderr, "r3_moe_worker: GPU timing samples=%llu sampled=%.1f ms avg=%.1f us\n",
                      (unsigned long long)samples, sampled_us / 1000.0, samples ? sampled_us / (double)samples : 0.0);
@@ -143,8 +146,18 @@ private:
     bool collect(uint32_t lane, uint32_t done) {
         double stage_us=0;
         uint64_t routed_rows=0;
+        const uint64_t samples_before=stats_[lane].samples;
+        const double sampled_before=stats_[lane].sample_us;
         const bool ok=gpu_.collect_lane_timing(lane, done, &stats_[lane].sample_us,
                                                &stats_[lane].samples,&stage_us,&routed_rows);
+        // Service totals for every sampled request, with or without the placement policy (worker_service_stats.h):
+        // only a request this call just read adds to them, and nothing here touches the device.
+        if(ok && stats_[lane].samples>samples_before) {
+            if(r3::moe_shm::lane_is_small(lane, h_->slot_count))
+                service_.record_small(lane, stats_[lane].sample_us-sampled_before);
+            else if(routed_rows)
+                service_.record_large(lane, routed_rows, stage_us);
+        }
         // Large lanes are synced before collect(), with no later request
         // queued: d_counts and sampled HIP events describe the SAME request.
         // Small lanes prequeue four requests; their reused d_counts may already
@@ -354,4 +367,5 @@ private:
     r3::policy::LaneServiceSource* service_signal_=nullptr;
     std::vector<std::thread> threads_;
     std::vector<Stats> stats_;
+    r3::service::Stats service_;
 };

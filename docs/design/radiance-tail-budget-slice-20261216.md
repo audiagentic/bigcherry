@@ -47,22 +47,36 @@ model, layout and objective today, so the architecture must enter the key name o
 tests: cap applied, missing record, scope invalidation, override wins, host admission refusal reported with the pool
 size.
 
-(b) **Always-on collection.** The helper's device stamps for a request's start and end (`trace[3]`, `trace[4]`) and the
-request's route and row counts are written on every request; only the stage stamps and the printing depend on
-`R3_MOE_WORKER_TRACE`. A small host-side accumulator in the helper process (sum of device time and routes per row class
-and layer class, reported through the existing stats path) is enough for a cache refit; no kernel change. Helper-side
-work is within the engine component; it needs the lead's go before it is edited and is not yet started.
+(b) **Service-time totals in the helper (done, see the helper PR).** What already existed: every large-lane request
+is sampled with device events and one small-lane request in 64; the exit report prints per-lane stage means; the
+routed-rows-against-time pairs reached only the placement policy's source, and only when the policy is enabled, large
+lanes only. What the change adds: totals kept for every sampled request whether or not the policy is on, in plain
+per-lane accumulators (single writer, no allocation, no device work), merged after the lanes join: for the large lanes
+the sums for a least-squares fit of service time = fixed + per-routed-row cost, and for each small lane class the mean
+service time. They are printed at helper exit as `service large ...` and `service small class=...` lines.
+Limits, stated plainly: the numbers leave the process only through the helper's log at exit (a live read by the engine
+would need a change to the shared-memory protocol, which the 64-byte service slot cannot take); the routed-row pairs
+exist where the stage timing is complete (not for a native-format helper program); small lanes carry no routed rows, so
+no per-row fit there; a layer-class split is not kept because a helper's time depends on rows and routes, not on which
+layer they came from.
 
 (c) **One validation window** at the derived budget: text-hash identity against the shipped baseline, ms/step at one
-and eight streams, cold 27K TTFT, plus the Qwen4 and 27B layouts that have a tail group (each from its own records).
+and eight streams, cold 27K TTFT, plus the other Flash-Next layouts that have a tail group (each from its own records).
 Decode with the draft depth fixed, since acceptance moves with the plan.
 
 ## Risks
 
+- **Which layouts have a tail group.** In the shipped release only the Flash-Next layouts: `flashnext-4gpu`,
+  `flashnext-4gpu-bf16i8`, `flashnext-2xtx-rdna2-tail` (and its combine variant) and `flashnext-tp2xtx`. No Qwen4 and
+  no 27B layout has a tail group, so they take nothing from this rule (the earlier draft said they would; that was
+  wrong). The one multi-rank case is `flashnext-tp2xtx`: two engine ranks, so resource admission multiplies the unowned
+  expert bytes by two, and its `host-pool-mib: 2048` is an explicit setting, so a smaller tail there needs that
+  setting raised or removed or the plan is refused. At the 25% point the tail gives up about 8.7 GiB, which would be
+  about 17.5 GiB of pinned memory for two ranks (an estimate from the one-rank layout; its own plan decides).
 - **Host memory.** The engine's pinned host pool absorbs every unowned expert. Measured pool on one engine card: 5.85 GiB
   today, 8.77 GiB at 75%, 14.59 GiB at 25%, 16.34 GiB at 10% (+10.5 GiB). Resource admission multiplies the unowned
-  bytes by the engine rank count (resources.cpp), so a multi-rank engine layout pays that per rank; the Qwen4 and 27B
-  layouts must be checked for refusal before they get the rule. The host had about 118 GiB available of 188 when read;
+  bytes by the engine rank count (resources.cpp), so a multi-rank engine layout pays that per rank (see above for the one layout
+  this affects). The host had about 118 GiB available of 188 when read;
   other residents (the n-gram table 47.7 GiB, checkpoint slots 7.9 GiB, the production server) set the real headroom, and
   the resolver's own admission is the authority.
 - **Slab shrinks as the pool grows** (1,049 slab slots at today's plan, 575 at 10%): engine VRAM goes to the loan, so
@@ -75,4 +89,4 @@ Decode with the draft depth fixed, since acceptance moves with the plan.
 ## Not exercised by this document
 
 Everything above comes from the measured curve and a source read. The rule, the keys and the accumulator are not
-written; the derived budget has not been run; Qwen4 and 27B layouts have not been tried with any tail budget.
+written; the derived budget has not been run; no multi-rank layout has been tried with any tail budget.
