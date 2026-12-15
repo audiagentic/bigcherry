@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.74.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.5...bc-platform-2.74.0) (2026-12-15)
+
+
+### New and changed
+
+* **serving:** find calibration records by card layout and model name ([#2900](https://github.com/audiagentic/bigcherry/issues/2900)) ([5e0686d](https://github.com/audiagentic/bigcherry/commit/5e0686d615a78daefae0d7be0e96f24aeaa01d02))
+
 ## [2.73.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.4...bc-platform-2.73.5) (2026-12-15)
 
 
