@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.21.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.1...bc-radiance-2090.21.2) (2026-12-15)
+
+
+### Fixes
+
+* **serving:** qualify the heat histogram at startup only, so it cannot stop a serving session ([#2888](https://github.com/audiagentic/bigcherry/issues/2888)) ([8adb381](https://github.com/audiagentic/bigcherry/commit/8adb381cd6d326a0e474e4363579c5f7d2bac242))
+
 ## [2090.21.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.0...bc-radiance-2090.21.1) (2026-12-15)
 
 
