@@ -341,6 +341,20 @@ int main(int argc, char** argv) {
                     check(sv::derive_engine_first(sv::decode_engine_rank_demand(rank_demand, bdfs, "plain")).reason ==
                               sv::EngineFirstReason::facts_missing,
                           "a receipt without plane facts did not derive facts_missing");
+                    // The measured case: room for 24973 experts, 10240 routed, a capped helper holding 2502 of them.
+                    const sv::EngineFirstDerivation roomy{sv::EngineFirstReason::derived, 24973};
+                    const auto capped = sv::bound_engine_first(roomy, 10240, 2502);
+                    check(capped.reason == sv::EngineFirstReason::derived && capped.units == 7738,
+                          "ranks that hold every expert did not leave the helpers what they held");
+                    check(sv::bound_engine_first(roomy, 24973, 2502).units == 22471 &&
+                              sv::bound_engine_first(roomy, 24974, 2502).units == 24973,
+                          "the bound applies exactly when the reservation would take every routed expert");
+                    const auto all = sv::bound_engine_first(roomy, 10240, 10240);
+                    check(all.reason == sv::EngineFirstReason::helpers_hold_all && all.units == 0,
+                          "helpers holding every expert must leave the first measure as the plan");
+                    check(sv::bound_engine_first({sv::EngineFirstReason::no_room, 0}, 10240, 2502).reason ==
+                              sv::EngineFirstReason::no_room,
+                          "a reason without a reservation is kept");
                     check(std::string(sv::engine_first_reason_name(sv::EngineFirstReason::no_room)) == "no_room",
                           "the reason's name changed");
                 }

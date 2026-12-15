@@ -653,6 +653,7 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
                   {"contract_version", v2::kContractVersion}, {"content_digest", "sha256:" + sha_hex_of_zero()}}},
                 {"spec", std::move(spec)}, {"provenance", std::move(provenance)}};
 
+    uint64_t routed_experts = 0, helper_experts = 0;
     // The owner map is the planner's answer for the placement this very document declares: decode a draft with an empty
     // map, ask the shared planner (the policies come from the draft), write its sets and digests into the document.
     if (engine_only) {
@@ -681,6 +682,8 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
         std::string why;
         if (!bc::experts::plan_owners(container, owner_policies(m), helper_archs(m), helper_budgets(m), &planned, &why))
             fail("the declared placement cannot be planned for this model: " + why);
+        routed_experts = planned.routed;
+        helper_experts = planned.routed - planned.unowned.size();
         Json helpers = Json::array();
         std::string all;
         for (std::size_t i = 0; i < planned.helpers.size(); ++i) {
@@ -723,6 +726,8 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
     BuiltManifest out;
     out.document = Json::parse(written.value());
     out.text = out.document.dump(2) + "\n";
+    out.routed_experts = routed_experts;
+    out.helper_experts = helper_experts;
     out.digest = out.document.at("metadata").at("content_digest").get<std::string>();
     // The gate: what a consumer will do with these bytes.
     v2::Result<v2::Manifest> back = v2::read_manifest(out.text, "the manifest bc-serve built",

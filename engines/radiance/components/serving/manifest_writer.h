@@ -61,6 +61,7 @@ struct BuiltManifest {
     nlohmann::json document;
     std::string text;    // the document as written: two-space indent, trailing newline
     std::string digest;  // "sha256:" + hex, also in document.metadata.content_digest
+    uint64_t routed_experts = 0, helper_experts = 0;  // the owner planner's counts; 0 for an engine-only layout
 };
 
 /* Throws std::runtime_error with the failing step's message. */
