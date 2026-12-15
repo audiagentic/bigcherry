@@ -522,12 +522,13 @@ class RunRecordsTests(unittest.TestCase):
 
         # MRC04's production snapshot includes the complete narrow key and
         # all quantities. Synthetic partial keys are correctly invalid.
-        fixture = ROOT / "tools/tests/fixtures/calibration/production-2026-11-20.toml"
+        fixture = ROOT / "tools/tests/fixtures/calibration/production-2026-11-20.migrated.toml"
         self.calibration.write_bytes(fixture.read_bytes())
         current = [item for item in calibration_records.read_native_toml(self.calibration)
                    if item["status"] == "current"]
         self.assertEqual(len(current), 1)
         key = current[0]["key"]
+        identity = current[0]["record"]["key"]["inputs"]
         manifest = json.loads((launch / "manifest.json").read_text())
         manifest["spec"]["handoff"]["placement"]["live_policy_state"] = {
             "configured": True, "requested": "on",
@@ -545,7 +546,7 @@ class RunRecordsTests(unittest.TestCase):
         session_path = launch / "native-session-start.json"
         session = json.loads(session_path.read_text())
         session["calibration_record"] = {
-            "key_sha256": key, "kind": "radiance.live_policy", "status": "selected"}
+            "identity": identity, "kind": "radiance.live_policy", "status": "selected"}
         session_path.write_text(json.dumps(session))
         states = json.loads((launch / "feature-states.v1.json").read_text())
         states[0]["state"] = "active"
@@ -559,15 +560,12 @@ class RunRecordsTests(unittest.TestCase):
             self.assertEqual(rec["feature_states"][0]["state"], "active")
             inputs = {v["role"]: store.get_blob(v["blob"])
                       for v in rec["provenance"]["inputs"]}
-            self.assertEqual(json.loads(inputs["calibration_record"])["plan_cache_key"], key)
+            self.assertEqual(json.loads(inputs["calibration_record"])["identity"], identity)
             self.assertEqual(json.loads(inputs["warmup"])["warmup_s"], 3.0)
 
-            # Valid data under the wrong key must never become live evidence.
-            # A changed scoped quantity is not silently accepted.
+            # A record of another model must never become this launch's evidence.
             original = self.calibration.read_text()
-            self.calibration.write_text(original.replace(
-                'plan_cache_key = "' + key + '"', 'plan_cache_key = "' + "e" * 64 + '"'
-            ))
+            self.calibration.write_text(original.replace('model = "test-model"', 'model = "other-model"'))
             with self.assertRaises((fp.ParityError, ValueError)):
                 fp.publish_launch_record(out, launch)
             self.assertEqual(len(store.query()), 1)
@@ -576,7 +574,7 @@ class RunRecordsTests(unittest.TestCase):
             # A run whose owner reported no selected calibration, or a different one, is refused.
             for change in (lambda c: c.pop("calibration_record"),
                            lambda c: c.update(calibration_record={**c["calibration_record"], "status": "none"}),
-                           lambda c: c["calibration_record"].update(key_sha256="e" * 64)):
+                           lambda c: c["calibration_record"].update(identity={**identity, "model": "e"})):
                 bad = json.loads(session_path.read_text())
                 change(bad)
                 session_path.write_text(json.dumps(bad))

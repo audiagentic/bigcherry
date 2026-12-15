@@ -1,20 +1,44 @@
 # RHP16 per-plan live-policy calibration
 
-The optional TOML supplied to `bc-serve --calibration FILE` supports normal
-resource `[[entry]]` parameters and `[[live_policy_record]]` with
-`schema_version = 1`. Each live record is identified by a lowercase 64-character
-SHA-256 plan-cache key plus required layout, objective, seeded date and evidence
-description. Unknown fields, duplicate keys and malformed or unsupported old
-records are refused row by row (see below: a start never fails on them); a missing key means uncalibrated.
+The calibration store is a TOML file with `schema_version = 1`, supplied with `bc-serve --calibration FILE` or found as
+`live-policy-calibration.toml` in the work root. It holds resource `[[entry]]` parameters and `[[live_policy_record]]`
+rows. A record holds `kind = "radiance.live_policy"`, `layout`, `objective`, `seeded`, `evidence`, its `identity`, what it
+was `measured_under`, its `provenance`, the measured `costs` and `priors` (and `costs_absent`, `priors_absent`), and the
+earlier measurements of the same identity in `history`:
+
+```toml
+[[live_policy_record]]
+kind = "radiance.live_policy"
+layout = "flashnext-4gpu"
+objective = "balanced"
+seeded = "2026-12-15"
+evidence = "bc-serve calibrate"
+
+[live_policy_record.identity]
+engine_cards = [{arch = "gfx1201"}]
+helper_cards = [{arch = "gfx1100"}, {arch = "gfx1100"}, {arch = "gfx1030"}]
+model = "flash-next"
+
+[live_policy_record.costs]
+txn_p50_ns = 1593403198
+# ... txn_p95_ns, copy_bytes_per_s, lane_lost_ns, abort_quiescent_ns
+
+[live_policy_record.priors]
+hot_set_k = 5931
+# ... the other measured quantities in the table below
+```
+
+`costs` are what one transaction costs on this layout (`txn_p50_ns`, `txn_p95_ns`, `copy_bytes_per_s`, `lane_lost_ns`,
+`abort_quiescent_ns`); `priors` are every other measured quantity.
 
 All measurements are integers. Only `lane_lost_ns` and `heat_watermarked` can be zero. An unobserved
-quantity must have an explicit `absent = { quantity = "reason" }` entry;
+quantity must have an explicit reason in `costs_absent` or `priors_absent`;
 partial records are preserved but cannot derive a production live policy.
 A valid but incomplete or non-derivable record (including an unresolvable
 noise window or out-of-range budget) **never blocks production serving**:
-`bc-serve` omits `live_policy`, writes the record key and specific reason on
-stderr and under the existing `/spec/handoff/placement` manifest provenance
-record. A malformed TOML file or schema violation remains a hard error.
+`bc-serve` omits `live_policy`, writes the record identity and specific reason
+on stderr and under the existing `/spec/handoff/placement` manifest provenance
+record. A malformed file or row is reported the same way (see Store identity).
 
 | Required measured field | Meaning and units |
 |---|---|
@@ -168,54 +192,62 @@ judged, and that margin, residency and move caps bound churn.
 The policy derives `accept_unwatermarked_heat`
 from the measured `heat_watermarked` (zero means allow the authenticated
 histogram-file feed; one means refuse unwatermarked deltas). RHP02's
-watermarked engine producer changes the engine build identity included in
-the plan-store key, forcing a new calibration rather than reusing the old
-histogram-file record (or RHP02 must explicitly version the feed in the key
-if its engine build fingerprint does not change). It leaves
+watermarked engine producer changes the feed, so a record measured on the
+histogram-file feed should be measured again. It leaves
 protected_layers empty until model metadata supplies globally protected IDs
 (the helper separately guards missing weights).
 
 The synthetic quiet-window, drift and lane-service fixture measurements in
 `live_policy_test.cpp` are test inputs, not production hardware evidence.
 
-## Store key
+## Store identity
 
-A record is found by what cannot be recomputed for the current start: the model identity, and the architecture and
-VRAM of each engine card and each helper card in role order (`policy_calibration_inputs`, key version 3). Layout name,
-service objective, power profile and applied settings, PCI addresses, heat period, helper and remote-service settings,
-and engine build are not part of it. The policy is derived from the record's measurements with the **current**
+A record is found by plain equality of its `identity`: the architecture of each engine card and each helper card in role
+order, and the model's name (the file name of the model container, without its extension). Layout name, service objective,
+power profile and applied settings, card VRAM and PCI addresses, heat period, helper and remote-service settings, and
+engine build are not part of it. The policy is derived from the record's measurements with the **current**
 configuration's objective, budgets and expert stride.
 
-What a record was measured under is kept as provenance and never matched: `measured_under` (JSON: layout, objective,
-power profile with a digest of applied settings, cards with addresses and helper roles, heat period, helper and
-remote-service settings), `source_plan_key` and `source_engine_build`. A start that uses a record logs one line naming
+There is one record an identity. A later measurement becomes the active one and the earlier one moves whole to `history`;
+a partial measurement beside a complete one goes to `history` without displacing it. Nothing stored is dropped. `history`
+is not read by serving; to go back to an earlier measurement, exchange its tables with the active ones.
+
+What a record was measured under is kept as provenance and never matched: `measured_under` (layout, objective, power
+profile with a digest of applied settings, cards with addresses and helper roles, heat period, helper and remote-service
+settings) and `provenance` (source plan, engine build, revision, run). A start that uses a record logs one line naming
 it, what it was measured under, what it is derived for, and whether those conditions differ. A measurement taken under
 other conditions can be less accurate for this start; the line is how that is seen.
 
 `bc-serve serve`, `start`, `quality` and `explain` read `live-policy-calibration.toml` in `--work-root` when it exists.
 `--calibration FILE` overrides it. There is no other location. Calibration is optional and never fails a start, whichever
-store is used: a `[[live_policy_record]]` row that is refused (an old form, an unknown key, a duplicate) is skipped with its
-reason and the other rows still count; a `[[entry]]` that is invalid is skipped with its reason and the release's seeds and the
-other entries apply; a file that cannot be read or is not TOML is reported and the start serves on the seeds without a live
-policy. The reasons are on stderr and are the manifest's policy skip reason. A store file is never rewritten by a start.
-Only a path that is not a regular file is not used. The writer's own check of a record it just wrote (`calibrate`, ingest)
-stays strict. Memory-safety refusals do not depend on the store.
+store is used: a `[[live_policy_record]]` row that is refused (an unknown key, a second record of one identity) is skipped
+with its reason and the other rows still count; a `[[entry]]` that is invalid is skipped with its reason and the release's
+seeds and the other entries apply; a file that cannot be read or is not TOML is reported and the start serves on the seeds
+without a live policy. The reasons are on stderr and are the manifest's policy skip reason. A store file is never
+rewritten by a start. Only a path that is not a regular file is not used. The writer's own check of a record it just wrote
+(`calibrate`, ingest) stays strict. Memory-safety refusals do not depend on the store.
 
 The one stored measurement that depends on the heat period is `heat_gap_max_ns` (the largest gap between accepted heat
 deltas). When the current period is longer than `measured_under.histogram_period_s`, the derivation adds the difference;
-a shorter one keeps the measured gap. The other measurements are times, sizes, counts of routed observations and rates
-per second.
+a shorter one (or a record that does not state its period) keeps the measured gap. The other measurements are times,
+sizes, counts of routed observations and rates per second.
 
-### Records written before key version 3
+## Converting an older store
 
-The reader accepts `record_schema_version = 2` only. A version 1 row is migrated once, by hand: move its
-`calibration_inputs` string unchanged to `measured_under`; write the new `calibration_inputs` (the model and each
-card's `arch` and `vram_total_mib` from the old string, `policy_key_version` 3, as sorted compact JSON); set
-`plan_cache_key` to that string's SHA-256, `calibration_key_fields` to
-`["engine_cards","helper_cards","model","policy_key_version"]` and `record_schema_version` to 2. Measurements and the
-other fields stay. Do not run `calibration-prune` on a version 1 row: it holds the measurement. If two old rows give one key, keep one whole row and archive the other; do not merge measurements.
-`bigcherry calibration validate --store FILE` checks the result.
+Stores written before the identity form keyed each row by a hash. Serving does not read such rows: a start says so once,
+naming the store and this command, and serves without a live policy.
 
+```sh
+bc-serve calibration-migrate --store FILE --model-root DIR --layouts-from DIR --dry-run
+bc-serve calibration-migrate --store FILE --model-root DIR --layouts-from DIR
+```
+
+`--model-root` is the directory of the `.rad` models (a stored model digest becomes the file's name) and `--layouts-from`
+the config directory (a row that stored no cards takes those of its layout). Every earlier row is kept whole, the newest
+complete one of an identity active and the others in its `history`; a row whose identity cannot be resolved keeps an
+`unresolved` identity that nothing matches until it is edited. The command writes a read-only backup first, checks that
+the converted store carries every measured value, and changes nothing on a second run. A release older than this one does
+not read the converted store; restore the backup to go back.
 
 ### Calibration bounds and drift retention (RHP16 step 5 follow-ups 13-14)
 
@@ -237,7 +269,7 @@ Effect-only missing evidence follows the same basis and tracks its own
 quiet/ladder progress; the relative publisher timeout also cannot arm
 before the accepted heat feed. On expiry, a partial record contains actual
 observations and explicit absent entries. Valid partial planner records
-serve without live policy; malformed records remain hard errors. Effect-only
+serve without live policy; malformed records are reported and skipped. Effect-only
 absences can instead derive an effect-gate-off policy when planner inputs
 are present.
 
@@ -253,8 +285,8 @@ determines subsequent coarsening, independent of evaluation cadence.
 A session given a calibration store path (`Session::calibration_ingest_store`; empty is off, and no start sets it yet)
 watches helper 0's log for the single `RHP16_CALIBRATION_JSON` line and stores it with provenance taken from its own
 running manifest (`live_policy_target_from_manifest`, `CalibrationWatch`). The first complete marker line decides, once.
-A complete row replaces only a partial row for the same key; a complete row is never replaced and a partial row never
-displaces another. A store that cannot be written, or a record that is refused, is a warning on stderr and a
+The writer keeps one record an identity and moves the earlier measurement to its `history` (Store identity). A store with
+rows in an old form is not written. A store that cannot be written, or a record that is refused, is a warning on stderr and a
 `calibration_ingest` event in the session record, never a serving failure.
 
 A record that settled through a timeout is not filed. The helper separates settling from qualifying: a record is qualified
@@ -262,9 +294,5 @@ only when the planner evidence did not stall and any absent effect judgement is 
 a timed-out or non-converging effect signal. Otherwise it prints `RHP16_CALIBRATION_UNQUALIFIED_JSON` (the reasons and the row
 it would have filed) in place of `RHP16_CALIBRATION_JSON`, adopts no derived policy, and the owner writes the row and reasons
 to the sidecar `<store>.unqualified.toml` (overwritten each run), prints its path with the reasons, records a
-`calibration_ingest` event with status `unqualified`, and ingests nothing. Serving finds no record for the key and behaves as
-for an uncalibrated key; the stored record format and its reader are unchanged.
+`calibration_ingest` event with status `unqualified`, and ingests nothing. The store is unchanged.
 
-## Converting an older store
-
-`bc-serve calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]` rewrites a store in the one new row form: identity is the engine and helper card architectures plus the model, measured values are `costs` and `priors`, and every earlier row of the same identity is kept whole in `history`. It writes a read-only backup first. Serving does not read the new form yet, so do not convert a store a server uses.

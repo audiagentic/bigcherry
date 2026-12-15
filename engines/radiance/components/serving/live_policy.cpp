@@ -220,7 +220,7 @@ LivePolicyRead read_live_policy_rows(const std::filesystem::path& cache, const J
 std::string live_policy_migrate_command(const std::filesystem::path& store, const std::filesystem::path& model_root,
                                         const std::filesystem::path& layouts) {
     return "bc-serve calibration-migrate --store " + store.string() + " --model-root " +
-           (model_root.empty() ? std::string("<directory of the .rad models>") : model_root.string()) + " --layouts-from " +
+           (model_root.empty() ? std::string("<model directory>") : model_root.string()) + " --layouts-from " +
            (layouts.empty() ? std::string("<the release's configs directory>") : layouts.string());
 }
 

@@ -85,15 +85,12 @@ generate a policy. MRC01 v1 now supports typed selected-calibration and quantity
 Radiance **continues to read and write TOML natively**, without Python at
 runtime: a running `bc-serve` session writes `[[live_policy_record]]` entries
 into `live-policy-calibration.toml` under its native flock/atomic-rename
-contract. Rows declare `record_schema_version = 2`,
-`calibration_kind = "radiance.live_policy"`, `calibration_key_fields`
-and `calibration_inputs` (canonical JSON: model and card architecture and VRAM in
-role order), with `measured_under`, source build identity, plan key, run ID,
-host-facts digest, source-slice identity (or explicitly `unavailable`), date,
-evidence, and measured/absent quantities. Rows in an older format are refused;
-the one-off migration is described in
-`engines/radiance/components/serving/live_policy_calibration.md`. The key is
-`sha256` over Radiance's sorted `policy_calibration_inputs` JSON.
+contract. A row is found by its `identity` (card architectures in role order and
+the model's name); what it was measured under and where it came from are
+provenance. A store in the earlier hash-keyed form is converted once with
+`bc-serve calibration-migrate`; see
+`engines/radiance/components/serving/live_policy_calibration.md`. The platform
+reader computes its own record digest from the identity for its JSON records.
 
 The operator commands are read-only (no hardware lease, no activation):
 
@@ -105,16 +102,12 @@ bigcherry calibration validate --store /path/to/live-policy-calibration.toml
 
 An omitted `--store` defaults to `$BC_WORK_ROOT/live-policy-calibration.toml`
 when `BC_WORK_ROOT` is set. A JSON-store directory can be supplied instead.
-`list` and `show` mark both native v1 and verified post-#1169 rows as
-`current`; genuinely hash-only entries are `legacy` with their explicit refusal
-reason. `validate` accepts current rows, and returns nonzero when any legacy or
-malformed row is unusable. Source facts for newly written v1 rows are hashed
-from the **verified source manifest's
-`spec.facts`**, not guessed from the machine at query time; source revision
-comes from installed build metadata's `source_slice_id` when present,
-otherwise is explicitly `unavailable`. A rebuild changes provenance, not
-the key. Changes to model, card identities, layout, objective, power
-profile, histogram cadence, helper execution or remote service do change it.
+For a native store, `list` shows each record under its identity (for example
+`gfx1201 / gfx1100,gfx1100,gfx1030 / flash-next`), and `show --key` takes that
+text. A record whose identity and quantities are good is `current`; one whose
+provenance is too old to make a platform record from says so and stays
+`current`, since serving uses it. `validate` returns nonzero when a row is
+unusable, and a store in an old form is refused with the conversion command.
 
 ### Immutable selected calibration in run records (MRC04)
 
