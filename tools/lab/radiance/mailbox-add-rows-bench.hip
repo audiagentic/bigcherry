@@ -15,7 +15,10 @@
  * run checks a wall limit between launches and stops at it; each launch batch is synchronised before the next.
  *
  * Usage: r3_mailbox_add_rows_bench [--limit-s N] [--iters N] [--seeds N] [--hidden N --top-k N]
- * It needs a GPU (the host-mapped read latency is the point); the identity pass is seconds, the timing a few minutes. */
+ * It needs a GPU (the host-mapped read latency is the point); the identity pass is seconds, the timing a few minutes. *
+ * Build: hipcc -std=c++17 -O2 --offload-arch=<gfx> -I engines/radiance/components/moe-remote -I <radiance>/abi -I <radiance> mailbox-add-rows-bench.hip -o mailbox-add-rows-bench
+ * Run:   mailbox-add-rows-bench --hidden N --top-k N [--limit-s S] [--iters N] [--seeds N]   (the model's decode shape; no default)
+ */
 #include "moe_mailbox_ops.hip"
 
 #include <fcntl.h>
@@ -364,7 +367,7 @@ struct Rig {
 
 int main(int argc, char** argv) {
     int limit_s = 300, iters = 400, seeds = 4;
-    Rig r{2560, 10};
+    Rig r{0, 0};
     r.max_rows = 2048;
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string a = argv[i];
@@ -373,6 +376,7 @@ int main(int argc, char** argv) {
         else if (a == "--hidden") r.hidden = (uint32_t)v; else if (a == "--top-k") r.top_k = (uint32_t)v;
         else { std::fprintf(stderr, "unknown arg %s\n", a.c_str()); return 2; }
     }
+    if (!r.hidden || !r.top_k) { std::fprintf(stderr, "give --hidden N --top-k N (the model's decode shape)\n"); return 2; }
     if (r.hidden > 256u * kMaxColsV || r.hidden % 128u) { std::fprintf(stderr, "hidden %u unsupported\n", r.hidden); return 2; }
     const auto t0 = std::chrono::steady_clock::now();
     auto over = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > limit_s; };
