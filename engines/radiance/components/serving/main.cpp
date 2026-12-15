@@ -20,6 +20,7 @@
 #include "runtime_guards.h"
 #include "sdk_check.h"
 #include "session.h"
+#include "yaml_reader.h"
 #include "v2/manifest.h"
 #include "v2/p1_producer.h"
 #include "v2/s8_rules.h"
@@ -68,7 +69,7 @@ void usage() {
            "  --calibration FILE  calibration cache over seeds, including RHP16 per-plan measurement records\n"
            "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
            "  calibration-prune --calibration FILE [--apply]   (drop rows the strict reader refuses)\n"
-           "  calibration-migrate --store FILE [--model-root DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
+           "  calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
            "No process is started by these commands.\n"
            "\n"
            "Serving sessions (RSC02; engine-only configs for now):\n"
@@ -858,13 +859,14 @@ int main(int argc, char** argv) {
                 return session_command(cmd, argc, argv);
         }
         if (argc > 1 && std::string(argv[1]) == "calibration-migrate") {
-            fs::path store, model_root;
+            fs::path store, model_root, layouts;
             bool dry = false;
             for (int i = 2; i < argc; ++i) {
                 const std::string arg(argv[i]);
                 if (arg == "--dry-run") dry = true;
                 else if (arg == "--store" && i + 1 < argc) store = argv[++i];
                 else if (arg == "--model-root" && i + 1 < argc) model_root = argv[++i];
+                else if (arg == "--layouts-from" && i + 1 < argc) layouts = argv[++i];
                 else throw std::runtime_error("calibration-migrate: unknown or incomplete option " + arg);
             }
             if (store.empty()) throw std::runtime_error("calibration-migrate: --store FILE is required");
@@ -880,6 +882,47 @@ int main(int argc, char** argv) {
                 const auto f = names.find(d);
                 return f == names.end() ? std::nullopt : std::optional<std::string>(f->second);
             };
+            if (!layouts.empty()) {
+                // A layout's cards are its ranks then its helpers, in the listed order; "all" is every card of that arch on this
+                // host that no earlier role took.
+                auto found = std::make_shared<std::map<std::string, nlohmann::json>>();
+                std::map<std::string, int> on_host;
+                const auto host = bc::serving::detect("/");
+                for (const auto& g : host.at("gpus")) ++on_host[g.at("arch").get<std::string>()];
+                for (const auto& e : fs::directory_iterator(layouts)) {
+                    if (e.path().extension() != ".yaml") continue;
+                    try {
+                        std::ifstream in(e.path(), std::ios::binary);
+                        std::ostringstream text;
+                        text << in.rdbuf();
+                        const auto y = bc::serving::parse_yaml(text.str(), e.path().string());
+                        std::map<std::string, int> left = on_host;
+                        auto cards = [&](const char* role) {
+                            nlohmann::json out = nlohmann::json::array();
+                            for (const auto& r : y.at("x-bigcherry").value(role, nlohmann::json::array())) {
+                                const std::string arch = r.at("arch").get<std::string>();
+                                const int n = r.at("count").is_string() ? left[arch] : r.at("count").get<int>();
+                                if (n <= 0) throw std::runtime_error("no " + arch + " card left for its " + role);
+                                left[arch] -= n;
+                                for (int i = 0; i < n; ++i) out.push_back({{"arch", arch}});
+                            }
+                            return out;
+                        };
+                        const auto engines = cards("ranks");
+                        const auto helpers = cards("helpers");
+                        fs::path model = y.at("models").begin().value().at("model").get<std::string>();
+                        if (engines.empty()) continue;
+                        found->emplace(e.path().stem().string(), nlohmann::json{{"engine_cards", engines}, {"helper_cards", helpers},
+                                                                                {"model", model.stem().string()}});
+                    } catch (const std::exception& x) {
+                        std::cerr << "calibration-migrate: layout " << e.path().filename().string() << " not used: " << x.what() << "\n";
+                    }
+                }
+                env.layout_identity = [found](const std::string& name) -> std::optional<nlohmann::json> {
+                    const auto f = found->find(name);
+                    return f == found->end() ? std::nullopt : std::optional<nlohmann::json>(f->second);
+                };
+            }
             char day[16];
             const std::time_t now = std::time(nullptr);
             std::tm utc{};

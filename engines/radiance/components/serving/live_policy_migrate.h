@@ -17,6 +17,9 @@ struct MigrateEnv {
     // The configured model name of the container whose header digest (container_identity) is `digest`; none when no model
     // known to the caller has it (the row is kept with the digest text as its model and reported).
     std::function<std::optional<std::string>(const std::string& digest)> model_name;
+    // The identity {engine_cards, helper_cards, model} of a configured layout name, for rows that carry only a key hash; none when
+    // the caller knows no such layout.
+    std::function<std::optional<nlohmann::json>(const std::string& layout)> layout_identity;
     std::string date;   // UTC date of the conversion, YYYY-MM-DD, for the provenance text
 };
 

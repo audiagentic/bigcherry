@@ -265,24 +265,17 @@ MigrateResult migrate_live_policy_store(const std::string& text, const std::stri
         result.values_in = 0;
         return result;   // nothing to migrate: the store is already in the new form
     }
-    // A row with no identity of its own (only its key's hash) takes the identity another row of the store states for the same layout name.
-    std::map<std::string, std::pair<std::string, Json>> by_layout;   // layout -> (seeded, identity)
-    for (const Converted& c : items)
-        if (!c.unresolved && c.record.contains("identity") && !c.record.at("identity").contains("unresolved")) {
-            const std::string seeded = c.record.value("seeded", std::string());
-            auto& slot = by_layout[c.layout];
-            if (slot.first.empty() || seeded >= slot.first) slot = {seeded, c.record.at("identity")};
-        }
+    // A row with no identity of its own (only its key's hash) takes the identity of its layout name.
     for (Converted& c : items) {
         if (!c.unresolved) continue;
-        const auto learned = by_layout.find(c.layout);
-        if (learned != by_layout.end()) {
-            c.record["identity"] = learned->second.second;
-            c.record["provenance"]["notes"] = "identity resolved from the layout name " + c.layout + " at conversion, from another row of this store";
+        const auto found = env.layout_identity ? env.layout_identity(c.layout) : std::nullopt;
+        if (found) {
+            c.record["identity"] = *found;
+            c.record["provenance"]["notes"] = "identity resolved from layout name " + c.layout + " at conversion";
             c.unresolved = false;
         } else {
             c.record["identity"] = {{"unresolved", c.old_key}};
-            c.record["provenance"]["notes"] = "no identity: the layout name " + c.layout + " names no row of this store with one; bind it by editing identity";
+            c.record["provenance"]["notes"] = "no identity: the layout " + c.layout + " was not found at conversion; bind it by editing identity";
         }
     }
     // One record an identity: the newest complete measurement is the active one, the others are its history.
