@@ -137,6 +137,14 @@ the down shape, not needed once tiled reaches the ceiling); split-K is not neede
 down rows likewise, so tiling them gains little (902-1003 tiled). The 2 KB-class stride is specific to the int8 128-byte-pass layout. The 27B GEMMs
 and libr2d-bc's row (not in the Qwen4 kernel list) are untested for the same stride.
 
+**Parked: the hc read chain (2026-12-16).** `hc_read_g_down` (Qwen4 decode, n 2048, hc 4, lowrank 256) already runs 68 workgroups a row group
+(17 tiles x 4 sub-streams), and a stream bench of one 2.1 MB weight (`tools/lab/radiance/wg-stream-bench.hip`) shows 64 workgroups reach 4.7 us
+against a 4.5 us launch floor, so grid width is not the cost. The 14 us the engine stamps is a dependent chain after the chain wait: load h, sum of
+squares, wave reduce and an LDS round trip for the scale, normalise into LDS, WMMA dots, partials to scratch, a ticket counter, and the last block
+of a tile sums the four partials. Shortening it (statistics earlier, fewer barriers, a different finisher) risks the accumulation order, so each
+step needs its own identity check; worth 0.3 to 0.8 ms at most. `hc_up_w` (16 workgroups, 5.7 us at the stream bench against 13 us stamped) is
+the same kind of chain. Parked until a stamped per-phase timing exists.
+
 **3b. Collective.** 16 KB per layer per rank is under 1 us of bytes, so it is latency. About 43 us a layer measured against a
 two-hop host exchange bound of 10-15 us plus 7-10 us of fused gather and hc write: 0.6-0.8 ms recoverable (4-6%), not first.
 Dependency chain: the next layer's hc_read, router and norm all read this output, so there is no independent work to overlap (the
