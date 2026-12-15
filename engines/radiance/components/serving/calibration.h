@@ -40,6 +40,9 @@ public:
     Calibrated get(const std::string& key, const CalibrationMatch& at) const;
     // The selected entry's value, which must be an integer (the v1 contract has no fractional numbers).
     int64_t integer(const std::string& key, const CalibrationMatch& at) const;
+    // What the cache file held that was not used (an unreadable file, a parse error, an invalid entry), one line each; the
+    // release's seeds and the cache's good entries still apply. Empty for a clean cache.
+    const std::vector<std::string>& problems() const { return problems_; }
 
 private:
     struct Entry {
@@ -47,8 +50,10 @@ private:
         nlohmann::json match, value;
     };
     std::vector<Entry> entries_;
+    std::vector<std::string> problems_;
+    // With `skipped`, an invalid entry is recorded there and left out; without it the first problem throws.
     static void parse(const nlohmann::json& root, const std::string& where, const std::string& source,
-                      std::vector<Entry>& into);
+                      std::vector<Entry>& into, std::vector<std::string>* skipped = nullptr);
 };
 
 }  // namespace bc::serving

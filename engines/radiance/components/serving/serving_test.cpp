@@ -468,6 +468,29 @@ void calibration_store(Fixture& t) {
     assert(r.integer("calibration.x.v", {"m", "L", "throughput"}) == 20);
     assert(r.get("calibration.x.v", {"m", "L", "throughput"}).source == "cache");
     assert(r.integer("calibration.x.v", {"m", "L", "latency"}) == 3);
+    assert(r.problems().empty());
+    {   // The cache only refits the seeds: a bad entry, an unparseable file or a missing one is reported and the seeds still serve.
+        const auto kept = [&](const Calibration& cal) {   // the seeds, unchanged
+            return cal.integer("calibration.x.v", {"m", "other", "latency"}) == 1 &&
+                   cal.integer("calibration.x.v", {"m", "L", "latency"}) == 3;
+        };
+        const std::string good = "[[entry]]\nkey = \"calibration.x.v\"\nmatch = { layout = \"L\" }\nvalue = 20\n"
+                                 "seeded = \"2026-02-01\"\nevidence = \"refit\"\n";
+        const Calibration mixed = Calibration::load(yaml(seed), t.file("mixed.toml", "schema_version = 1\n" + good +
+            "[[entry]]\nkey = \"calibration.x.v\"\nvalue = 1.5\nseeded = \"d\"\nevidence = \"fraction\"\n"
+            "[[entry]]\nkey = \"not.calibration\"\nvalue = 1\nseeded = \"d\"\nevidence = \"key\"\n"));
+        assert(mixed.integer("calibration.x.v", {"m", "L", "throughput"}) == 20);   // the good entry still refits
+        assert(mixed.problems().size() == 2);
+        assert(mixed.problems()[0].find("non-integer number") != std::string::npos);
+        assert(mixed.problems()[1].find("must start with calibration.") != std::string::npos);
+        const Calibration broken = Calibration::load(yaml(seed), t.file("broken.toml", "schema_version = 1\n[[entry\n"));
+        assert(kept(broken) && broken.problems().size() == 1 && broken.problems()[0].find("TOML parse error") != std::string::npos);
+        const Calibration headerless = Calibration::load(yaml(seed), t.file("headerless.toml", good));
+        assert(kept(headerless) && headerless.problems().size() == 1 &&
+               headerless.problems()[0].find("schema_version must be 1") != std::string::npos);
+        const Calibration absent = Calibration::load(yaml(seed), t.root / "no-such-cache.toml");
+        assert(kept(absent) && absent.problems().size() == 1 && absent.problems()[0].find("cannot read") != std::string::npos);
+    }
     auto refused = [](const std::function<void()>& f, const std::string& needle) {
         try {
             f();

@@ -47,12 +47,11 @@ int main() {
     {   // `bc-serve calibrate` starts from a zero-byte store: the strict reader refuses it until the empty-store header is written, and a store with content is left alone.
         const fs::path fresh = dir / "fresh.toml";
         { std::ofstream(fresh).flush(); }
-        bool refused = false;
-        try { (void)sv::Calibration::standard(fresh); } catch (const std::exception&) { refused = true; }
-        assert(refused);
+        // Serving never refuses on it (the empty file is reported and the seeds apply); the writer's reader below is the strict one.
+        assert(!sv::Calibration::standard(fresh).problems().empty());
         sv::seed_empty_calibration_store(fresh);
         assert(!sv::read_live_policy_record(fresh, key));   // no record
-        (void)sv::Calibration::standard(fresh);              // and the strict reader accepts it now
+        assert(sv::Calibration::standard(fresh).problems().empty());   // and the cache reads clean now
         const std::string seeded = [&] { std::ifstream in(fresh); return std::string(std::istreambuf_iterator<char>(in), {}); }();
         assert(seeded == sv::kEmptyCalibrationStore);
         sv::seed_empty_calibration_store(fresh);            // a second call changes nothing

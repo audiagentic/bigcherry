@@ -149,8 +149,12 @@ Residence residence_of(v2::Residence r) {
     return Residence::pageable;
 }
 
-Json calibration_entries(const Resolved& r, const fs::path& cache) {
+Json calibration_entries(const Resolved& r, const fs::path& cache, bool report = false) {
     const Calibration cal = Calibration::standard(cache);
+    // The cache only refits the release's seeds: a start never refuses on it, it says what it left out.
+    if (report)
+        for (const std::string& problem : cal.problems())
+            std::fprintf(stderr, "calibration cache: %s (not used; the release seeds and the cache's other entries apply)\n", problem.c_str());
     const CalibrationMatch at{"", r.values.at("layout").at("name").get<std::string>(),
                               r.values.at("service").at("objective").get<std::string>()};
     Json out = Json::array();
@@ -530,7 +534,7 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
     }
 
     const Json& values = in.resolved.values;
-    const Json calibration = calibration_entries(in.resolved, in.calibration_cache);
+    const Json calibration = calibration_entries(in.resolved, in.calibration_cache, true);
     const std::string model = values.at("engine").at("model");
     if (!in.live_policy.is_null() && in.profile != "lab")
         fail("--live-policy is an explicit lab-only override; production derives from calibration");
