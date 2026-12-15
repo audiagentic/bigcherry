@@ -37,11 +37,6 @@ row:
     basis: "component_default"
     from: "helper.power_save"
 
-  - leaf: "runtime/queue_warm"
-    setting: "R3_MOE_WORKER_QUEUE_WARM"
-    value: false
-    basis: "unset_means"
-
   - leaf: "runtime/prequeue"
     setting: "R3_MOE_WORKER_PREQUEUE"
     value: "auto"

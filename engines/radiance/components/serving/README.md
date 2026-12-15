@@ -263,7 +263,7 @@ Schema:
   skip_owned, heat, histogram, histogram_period_s, placement; these are
   the launcher's COMMON mailbox settings, not WorkerConfig fields
 - `helper`: **exactly** the ten WorkerConfig fields: count, index,
-  engine_ranks, cpu, power_save, queue_warm, combine, combine_min_rows,
+  engine_ranks, cpu, power_save, combine, combine_min_rows,
   combine_threads, cpu_set_auto
 - `engine`: model, radiance_home, port, kernels, placement,
   ngram_placement, host_pool_mib, prefix_cache_mib, tp, max_num_seqs,

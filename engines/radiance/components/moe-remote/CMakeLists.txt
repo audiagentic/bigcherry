@@ -49,10 +49,6 @@ else()
 endif()
 
 target_include_directories(r3_moe_worker PRIVATE ${RADIANCE_SRC}/libquant)
-# The helper's queue warm-up (worker_queue_warm.h) creates its placeholder queues through the HSA runtime.
-if(NOT RAD_HSA_RUNTIME)
-  find_library(RAD_HSA_RUNTIME hsa-runtime64 HINTS /opt/rocm/lib ENV ROCM_PATH PATH_SUFFIXES lib REQUIRED)
-endif()
 # The helper reads its manifest section through the shared strict v1 reader (bc_serving_v2, the one the engine and bc-serve
 # link): no second parser, no environment settings.
 include("${CMAKE_CURRENT_LIST_DIR}/../serving/bc_serving_v2.cmake")
