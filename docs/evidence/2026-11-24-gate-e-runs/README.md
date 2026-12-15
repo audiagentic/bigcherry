@@ -169,6 +169,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.25.0 | 1b021b96 | 453 s | 24 s | PASS (decode tok/s: flashnext-4gpu 101.7, qwen27b-tp3-q8 213.6; prefill tok/s at about 1k tokens: 2965, 2399). Fresh state; Flash-Next decode low on the first fresh run, as on 2090.22.1 to 2090.23.0. Repeat on the stored plans, 91 s: flashnext-4gpu 131.1, qwen27b-tp3-q8 215.4; prefill 2987, 2524. Production moved to this release. |
 | 2090.26.0 | 123013e4 | 363 s | 23 s | PASS (decode tok/s: flashnext-4gpu 126.0, qwen27b-tp3-q8 210.6; prefill tok/s at about 1k tokens: 3814, 2498). Fresh state; carries the derived tail-helper budget (no effect without a calibration record; the seeded share applies to the four-card Flash-Next layout only). |
 | 2090.27.0 | 49e5a2a6 | 396 s | 20 s | PASS (decode tok/s: flashnext-4gpu 134.6, qwen27b-tp3-q8 215.4; prefill tok/s at about 1k tokens: 3809, 2442). Fresh state; carries the mailbox merge kernel column split and the route-mark thread group per helper (Flash-Next decode +7% over 2090.26.0, one sample each). |
+| 2090.27.1 | b37c2c04 | 92 s | 20 s | PASS (decode tok/s: flashnext-4gpu 134.5, qwen27b-tp3-q8 210.8; prefill tok/s at about 1k tokens: 3812, 2507). Carries the Qwen4 IQ8R expert weights in 64x128 tiles; no Flash-Next path changed. |
 
 ## How to read this, and when Gate E need not be run again
 
