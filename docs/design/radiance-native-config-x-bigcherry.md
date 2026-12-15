@@ -72,7 +72,7 @@ Top level: `schema` (required, 1), `description` (required), `variant-of`, `diff
 `helpers`, `service` {objective, quality, retention}, `memory` {host-pool-mib, host-kv-mib, host-reserve-mib,
 helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, histogram, histogram-period-s,
 moe-down-tile, skip-owned, gemv-large-rows, small-rows, max-rows, placement, shm}, `helper` {combine,
-combine-min-rows, combine-threads, cpu, cpu-set-auto, power-save, queue-warm, count, engine-ranks, index},
+combine-min-rows, combine-threads, power-save, count, engine-ranks},
 `kernels` {all-reduce-wire4, attn-native, dec11, fuse-stage, gemv, gfx12-moe-gemv, moe-ahalf, moe-fp16,
 moe-native}, `tuning` {tune-pin}, `diagnostics` {probe-buffers, log-level, op-oracle, op-oracle-from, op-oracle-max}. `diagnostics.probe-buffers` (comma-separated
 buffer names, each optionally `name:rows`) and `diagnostics.log-level` (`error|warn|info|debug|trace`) are the engine
@@ -173,12 +173,9 @@ description`; `model` -> `models.<id>.model`; `ranks` -> `x-bigcherry.ranks`; `t
 | `helper.combine_min_rows` | tuned | x-bigcherry `helper.combine-min-rows` |
 | `helper.combine_threads` | policy | x-bigcherry `helper.combine-threads` |
 | `helper.count` | discovered | x-bigcherry `helper.count` |
-| `helper.cpu` | policy | x-bigcherry `helper.cpu` |
-| `helper.cpu_set_auto` | policy | x-bigcherry `helper.cpu-set-auto` |
 | `helper.engine_ranks` | derived | x-bigcherry `helper.engine-ranks` |
 | `helper.index` | derived | x-bigcherry `helper.index` |
 | `helper.power_save` | policy | x-bigcherry `helper.power-save` |
-| `helper.queue_warm` | policy | x-bigcherry `helper.queue-warm` |
 | `kernels.all_reduce_wire4` | policy | x-bigcherry `kernels.all-reduce-wire4` |
 | `kernels.attn_native` | policy | x-bigcherry `kernels.attn-native` |
 | `kernels.dec11` | policy | x-bigcherry `kernels.dec11` |

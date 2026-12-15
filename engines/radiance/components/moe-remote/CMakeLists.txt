@@ -49,17 +49,13 @@ else()
 endif()
 
 target_include_directories(r3_moe_worker PRIVATE ${RADIANCE_SRC}/libquant)
-# The helper's queue warm-up (worker_queue_warm.h) creates its placeholder queues through the HSA runtime.
-if(NOT RAD_HSA_RUNTIME)
-  find_library(RAD_HSA_RUNTIME hsa-runtime64 HINTS /opt/rocm/lib ENV ROCM_PATH PATH_SUFFIXES lib REQUIRED)
-endif()
 # The helper reads its manifest section through the shared strict v1 reader (bc_serving_v2, the one the engine and bc-serve
 # link): no second parser, no environment settings.
 include("${CMAKE_CURRENT_LIST_DIR}/../serving/bc_serving_v2.cmake")
 # Expert ownership and the container reader are bc_experts, the one implementation (the serving component builds and tests
 # it; bc-serve's planning will use it in a later slice).
 include("${CMAKE_CURRENT_LIST_DIR}/../serving/bc_experts.cmake")
-target_link_libraries(r3_moe_worker PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} ${RAD_HSA_RUNTIME} Threads::Threads)
+target_link_libraries(r3_moe_worker PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
 # Whole rad_core is linked above, so bc_experts must not add it again (CMake 3.28 refuses the mix).
 set_property(TARGET r3_moe_worker PROPERTY BC_WHOLE_RAD_CORE ON)
 set_target_properties(r3_moe_worker PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
@@ -233,7 +229,7 @@ if(BUILD_TESTING)
   helper_mock(mock_reject "gfx1100" MOCK_NO_CONFIGURE MOCK_REJECT_CONFIGURE)
   add_executable(r3_helper_plugin_set_test EXCLUDE_FROM_ALL ${CMAKE_CURRENT_LIST_DIR}/helper_plugin_set_test.cpp)
   target_include_directories(r3_helper_plugin_set_test PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${RADIANCE_SRC}/core ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/libr4d)
-  target_link_libraries(r3_helper_plugin_set_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} ${RAD_HSA_RUNTIME} Threads::Threads)
+  target_link_libraries(r3_helper_plugin_set_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
   set_target_properties(r3_helper_plugin_set_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
   add_dependencies(r3_helper_plugin_set_test ${helper_mock_targets})
   add_test(NAME r3_helper_plugin_set_test COMMAND r3_helper_plugin_set_test ${helper_mock_dir})
@@ -275,7 +271,7 @@ if(BUILD_TESTING)
   set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/native_iq8r_worker_test.cpp PROPERTIES LANGUAGE HIP)
   set_property(TARGET r3_native_iq8r_worker_test PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
   target_include_directories(r3_native_iq8r_worker_test PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${RADIANCE_SRC}/libr4d)
-  target_link_libraries(r3_native_iq8r_worker_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} ${RAD_HSA_RUNTIME} Threads::Threads)
+  target_link_libraries(r3_native_iq8r_worker_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
   set_target_properties(r3_native_iq8r_worker_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON ENABLE_EXPORTS ON)
   set_property(TARGET r3_native_iq8r_worker_test PROPERTY BC_WHOLE_RAD_CORE ON)
   add_test(NAME r3_native_iq8r_worker_test COMMAND r3_native_iq8r_worker_test
@@ -286,7 +282,7 @@ if(BUILD_TESTING)
   set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/native_iqr_worker_test.cpp PROPERTIES LANGUAGE HIP)
   set_property(TARGET r3_native_iqr_worker_test PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
   target_include_directories(r3_native_iqr_worker_test PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${RADIANCE_SRC}/libr4d)
-  target_link_libraries(r3_native_iqr_worker_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} ${RAD_HSA_RUNTIME} Threads::Threads)
+  target_link_libraries(r3_native_iqr_worker_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
   set_target_properties(r3_native_iqr_worker_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON ENABLE_EXPORTS ON)
   set_property(TARGET r3_native_iqr_worker_test PROPERTY BC_WHOLE_RAD_CORE ON)
   # The fixture runs only on a leased card matching the selected provider.

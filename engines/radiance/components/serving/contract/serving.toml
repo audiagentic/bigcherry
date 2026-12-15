@@ -322,11 +322,6 @@ default_source = "setting:R3_MOE_WORKER_POWER_SAVE"
 doc = "Let the helper idle its GPU between requests."
 
 [[field]]
-path = "$defs/helperCommon/runtime/queue_warm"
-kind = "boolean"
-doc = "Keep the helper's queues warm."
-
-[[field]]
 path = "$defs/helperCommon/runtime/prequeue"
 kind = "enum"
 values = ["auto", "off"]
