@@ -1,5 +1,13 @@
 # Changelog
 
+## [2090.21.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.3...bc-radiance-2090.21.4) (2026-12-15)
+
+
+### Fixes
+
+* **moe-remote:** helper 0 reads a peer's combine request only after its lane releases it ([#2894](https://github.com/audiagentic/bigcherry/issues/2894)) ([528378b](https://github.com/audiagentic/bigcherry/commit/528378b1824a1a3b766b814a5ba1c3ccae0abd0a))
+* **radiance:** a 7900 XTX helper loads libr3d after libr3d-bc ([#2896](https://github.com/audiagentic/bigcherry/issues/2896)) ([864b08b](https://github.com/audiagentic/bigcherry/commit/864b08bf88d6ac452ecb40f87d9222e49574afe4))
+
 ## [2090.21.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.2...bc-radiance-2090.21.3) (2026-12-15)
 
 
