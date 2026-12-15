@@ -243,7 +243,7 @@ int main() {
         unchanged("the prefill governor");
         s.effective_values["engine"]["rope_scaling"] = "linear";
         unchanged("an unlisted engine setting");
-        s.operator_sets = {"helper.cpu=3"};
+        s.operator_sets = {"helper.combine_min_rows=3"};
         unchanged("an operator --set of an unlisted setting");
         s.ordered_devices[0]["bdf"] = "0000:0e:00.0";
         unchanged("a card's bus address");

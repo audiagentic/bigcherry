@@ -45,7 +45,6 @@
 #include "worker_cpu.h"
 #include "worker_segment.h"
 #include "worker_lanes.h"
-#include "worker_queue_warm.h"
 #include "worker_epoch.h"
 #include "worker_forced_move.h"
 #include "worker_policy_driver.h"
@@ -529,7 +528,7 @@ int main(int argc, char** argv) {
     // configuration may use it, with epoch cycling but not yet the placement policy or forced moves (RHP11): runtime/
     // prequeue = auto takes the prequeue where the helper qualifies and the stock path otherwise; off never takes it.
     if (gpu && gpu->weight_format() == MOE_FMT_IQ8R && cfg.prequeue_auto) {
-        const bool qualifies = helper_count == 1 && cfg.power_save && !cfg.queue_warm && !cfg.combine &&
+        const bool qualifies = helper_count == 1 && cfg.power_save && !cfg.combine &&
                                !cfg.policy.enabled && !cfg.force_enabled;
         if (!qualifies) {
             std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue not used (needs one helper, no placement policy or forced moves, and dedicated small lanes)\n");
@@ -597,11 +596,6 @@ int main(int argc, char** argv) {
                              threads, cfg.combine_min_rows);
             }
         }
-        /* Power save: oversubscribe the GPU only inside bursts, for fast dispatch (worker_queue_warm.h). Started after
-         * the lane streams exist, so it counts their queues. Power save off is oversubscribed already. Declared before
-         * the lanes, so it is destroyed after they have published the stop. */
-        QueueWarm warm;
-        if (!warm.start(h, cfg.power_save && cfg.queue_warm)) return 1;
         r3::policy::LaneServiceSource lane_service_signal(h->slot_count); // process-private sampled service data for this helper
         Lanes lanes(h, map, dev_map, *gpu, lane_classes, cfg, lanes_served, combine);
         if(cfg.policy.enabled)
@@ -787,7 +781,6 @@ int main(int argc, char** argv) {
         if (epoch_cycle.enabled() && helper_index == 0)
             std::fprintf(stderr, "r3_moe_worker: placement epoch cycles completed %llu (every %u s of burst)\n",
                          (unsigned long long)epoch_cycle.completed(), cfg.epoch_cycle_s);
-        warm.stop();
         if (combine.pool) {
             for (uint32_t r = 0; r < engine_ranks; ++r) store(&h->combine[r].enabled, 0u);
             combine.pool.reset();

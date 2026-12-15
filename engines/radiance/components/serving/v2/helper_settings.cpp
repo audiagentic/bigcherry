@@ -48,7 +48,7 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     s.lab_profile = m.spec.intent.service.profile == v2::Profile::kLab;
     s.radiance_home = p.engine.runtime.radiance_home;
     s.helper = {u32(p.helpers.size()), u32(v.index), u32(p.engine.scheduler.tp), c.cpu.reference, c.runtime.power_save,
-                c.runtime.queue_warm, c.combine.enabled, u32(c.combine.min_rows), u32(c.combine.threads),
+                c.combine.enabled, u32(c.combine.min_rows), u32(c.combine.threads),
                 c.cpu.affinity == v2::Affinity::kAuto, !c.runtime.prequeue || *c.runtime.prequeue == v2::Prequeue::kAuto};
     s.handoff = {h.transport.shm,
                  h.placement.heat_file,
@@ -138,7 +138,7 @@ std::optional<T> nested(Wire& w, const char* key) {
 Json helper_settings_to_json(const HelperSettings& s) {
     Json o;
     o["helper"] = {{"count", s.helper.count}, {"index", s.helper.index}, {"engine_ranks", s.helper.engine_ranks},
-                   {"cpu", s.helper.cpu}, {"power_save", s.helper.power_save}, {"queue_warm", s.helper.queue_warm},
+                   {"cpu", s.helper.cpu}, {"power_save", s.helper.power_save},
                    {"combine", s.helper.combine}, {"combine_min_rows", s.helper.combine_min_rows},
                    {"combine_threads", s.helper.combine_threads}, {"cpu_set_auto", s.helper.cpu_set_auto},
                    {"prequeue_auto", s.helper.prequeue_auto}};
@@ -204,7 +204,6 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
             s.helper.engine_ranks = h.u32("engine_ranks");
             s.helper.cpu = h.boolean("cpu");
             s.helper.power_save = h.boolean("power_save");
-            s.helper.queue_warm = h.boolean("queue_warm");
             s.helper.combine = h.boolean("combine");
             s.helper.combine_min_rows = h.u32("combine_min_rows");
             s.helper.combine_threads = h.u32("combine_threads");

@@ -2775,18 +2775,13 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "power_save",
-            "queue_warm"
+            "power_save"
           ],
           "properties": {
             "power_save": {
               "description": "Let the helper idle its GPU between requests.",
               "type": "boolean",
               "default": true
-            },
-            "queue_warm": {
-              "description": "Keep the helper's queues warm.",
-              "type": "boolean"
             },
             "prequeue": {
               "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never.",
@@ -2973,10 +2968,6 @@
           "properties": {
             "power_save": {
               "description": "Let the helper idle its GPU between requests.",
-              "type": "boolean"
-            },
-            "queue_warm": {
-              "description": "Keep the helper's queues warm.",
               "type": "boolean"
             },
             "prequeue": {

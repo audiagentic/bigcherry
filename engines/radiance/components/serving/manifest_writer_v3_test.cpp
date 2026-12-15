@@ -216,6 +216,17 @@ int main(int argc, char** argv) {
         }
         inputs.native_config = sv::NativeConfigSnapshot::read(authored, temporary.path);
         fs::remove(authored);
+        {   // Every settable x-bigcherry.helper knob reaches the manifest's helper section.
+            Json set = values;
+            set["helper"]["combine"] = true;
+            set["helper"]["combine_min_rows"] = 7;
+            set["helper"]["combine_threads"] = 3;
+            set["helper"]["power_save"] = false;
+            const Json common = sv::helper_common_settings(set);
+            check(common.at("combine") == Json({{"enabled", true}, {"min_rows", 7}, {"threads", 3}}) &&
+                      common.at("runtime").at("power_save") == false,
+                  "x-bigcherry.helper knobs reach helper_common");
+        }
         const auto measuring = sv::build_manifest(inputs);
         check_snapshot(measuring, wire::PlanUse::measuring, *inputs.native_config, yaml, temporary.path);
         {   // The owner plan alone (what the P1 producer reads) is byte-for-byte the one in the full manifest, and so are the helper settings.

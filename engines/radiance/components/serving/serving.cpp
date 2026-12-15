@@ -140,9 +140,7 @@ const std::vector<Field>& schema_fields() {
         add("helper.engine_ranks", "integer", nullptr,
             "layout engine count: the engine's TP ranks the helpers serve (WorkerConfig default 0 = unset)", "derived",
             "startup-only", 1, 4);
-        add("helper.cpu", "boolean", false, "WorkerConfig cpu=false");
         add("helper.power_save", "boolean", true, "WorkerConfig power_save=true");
-        add("helper.queue_warm", "boolean", false, "WorkerConfig queue_warm=false");
         add("helper.combine", "boolean", false,
             "WorkerConfig combine=false, the layout may enable combine");
         add("helper.combine_min_rows", "integer", 256,
@@ -150,8 +148,6 @@ const std::vector<Field>& schema_fields() {
         add_optional("helper.combine_threads", "integer",
                      "derived unless set: min(calibration.combine_threads.max, discovered CPUs); an explicit value "
                      "above the CPU count is refused", 1, 1024);
-        add("helper.cpu_set_auto", "boolean", true,
-            "WorkerConfig cpu_set_auto=true (auto vs all)");
         add("engine.model", "string", nullptr,
             "required: no portable model-file default", "policy");
         add("engine.radiance_home", "string", nullptr,
@@ -1484,10 +1480,13 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                  a.at("gemv_large_rows"), a.at("histogram_period_s"),
                  a.at("moe_down_tile"), a.at("skip_owned")};
     const auto& h = values.at("helper");
-    c.helper = {h.at("count"), h.at("index"), h.at("engine_ranks"),
-                h.at("cpu"), h.at("power_save"), h.at("queue_warm"),
-                h.at("combine"), h.at("combine_min_rows"),
-                h.at("combine_threads"), h.at("cpu_set_auto")};
+    c.helper.count = h.at("count");
+    c.helper.index = h.at("index");
+    c.helper.engine_ranks = h.at("engine_ranks");
+    c.helper.power_save = h.at("power_save");
+    c.helper.combine = h.at("combine");
+    c.helper.combine_min_rows = h.at("combine_min_rows");
+    c.helper.combine_threads = h.at("combine_threads");
     const auto& e = values.at("engine");
     c.engine = {e.at("model"), e.at("radiance_home"), e.at("kernels"),
                 e.at("placement"), e.at("ngram_placement"), e.at("kv_cache_dtype"),

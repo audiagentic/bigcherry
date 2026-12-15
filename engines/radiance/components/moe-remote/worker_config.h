@@ -12,7 +12,7 @@
 
 struct WorkerConfig {
     uint32_t helper_count, helper_index, engine_ranks;
-    bool cpu, power_save, queue_warm, combine;
+    bool cpu, power_save, combine;
     uint32_t combine_min_rows, combine_threads;
     bool cpu_set_auto;
     bool prequeue_auto;   /* helper_common.runtime.prequeue = auto */
@@ -25,7 +25,7 @@ struct WorkerConfig {
 
     explicit WorkerConfig(const bc::serving::HelperSettings& s)
         : helper_count(s.helper.count), helper_index(s.helper.index), engine_ranks(s.helper.engine_ranks),
-          cpu(s.helper.cpu), power_save(s.helper.power_save), queue_warm(s.helper.queue_warm),
+          cpu(s.helper.cpu), power_save(s.helper.power_save),
           combine(s.helper.combine), combine_min_rows(s.helper.combine_min_rows),
           combine_threads(s.helper.combine_threads), cpu_set_auto(s.helper.cpu_set_auto),
           prequeue_auto(s.helper.prequeue_auto) {}

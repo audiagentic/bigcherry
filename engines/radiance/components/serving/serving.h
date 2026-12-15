@@ -48,7 +48,7 @@ struct Handoff {
 // Exact field set of moe-remote/worker_config.h::WorkerConfig.
 struct Helper {
     uint32_t count = 0, index = 0, engine_ranks = 0;
-    bool cpu = false, power_save = true, queue_warm = false, combine = false;
+    bool cpu = false, power_save = true, combine = false;
     uint32_t combine_min_rows = 256, combine_threads = 8;
     bool cpu_set_auto = true;
 };

@@ -421,7 +421,7 @@ void provenance_hash_and_parity(Fixture& t) {
     }
 
     const auto schema = bc::serving::json_schema();
-    assert(schema["properties"]["helper"]["properties"].size() == 10);
+    assert(schema["properties"]["helper"]["properties"].size() == 7);
     assert(schema["properties"]["engine"]["properties"]["port"]["maximum"] == 65535);
     assert(schema["properties"]["service"]["properties"]["objective"]["enum"].size() == 3);
     assert(schema["properties"]["memory"]["properties"]["host_pool_mib"].contains("x-origin"));
@@ -1758,6 +1758,10 @@ void session_engine_plan(Fixture& t) {
                 refused_for("x-bigcherry.bogus is not a key", section(with("bogus", 1)));
                 refused_for("x-bigcherry.helper.combine must be true or false", section(with("helper", {{"combine", "yes"}})));
                 refused_for("x-bigcherry.helper.nope is not a key", section(with("helper", {{"nope", true}})));
+                // Keys that never reached the manifest are refused, not dropped.
+                for (const char* gone : {"cpu", "cpu-set-auto", "queue-warm", "index"})
+                    refused_for(std::string("x-bigcherry.helper.") + gone + " is not a key",
+                                section(with("helper", {{gone, true}})));
                 refused_for("x-bigcherry.kernels.dec11 is not a key", section(with("kernels", {{"dec11", true}})));
                 refused_for("x-bigcherry.kernels.gemv is not a key", section(with("kernels", {{"gemv", true}})));
                 refused_for("x-bigcherry.schema is 2", section(with("schema", 2)));

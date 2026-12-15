@@ -1395,17 +1395,6 @@ default = "1"
 status = "experimental"
 
 [[setting]]
-key = "env.R3_MOE_WORKER_QUEUE_WARM"
-type = "str"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = ""
-status = "evaluated"
-
-[[setting]]
 key = "env.R3_MOE_SWEEP_FAST"
 type = "str"
 class = "experiment"
