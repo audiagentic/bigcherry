@@ -232,21 +232,20 @@ void producer_contract_case(std::string_view which) {
 }  // namespace
 
 namespace bc::serving::session {
-// The state a passed startup leaves, with a transport name no worker owns.
+// The state a passed startup leaves; the manifest is empty, so the policy check refuses for its own reason.
 struct RuntimeGuardsProbe {
     static void arm(RuntimeGuards& g, const std::filesystem::path& rank, const HistogramExpectation& expected) {
         g.manifest_.emplace();
         g.policy_enabled_ = true;
         g.histogram_ = rank;
         g.heat_expectation_ = expected;
-        g.segment_ = "/bc-guards-test-no-such-segment";
     }
 };
 }  // namespace bc::serving::session
 
 namespace {
 // A serving session is not stopped by heat bookkeeping: with the raw histogram replaced and its proof left behind (which the
-// startup check refuses), a poll reaches the transport check and reports only that.
+// startup check refuses), a poll reaches the policy check and reports only that.
 void polling_never_reads_heat() {
     Temporary tmp;
     const fs::path rank = tmp.root / "serving.rank0";
@@ -264,8 +263,8 @@ void polling_never_reads_heat() {
     RuntimeGuards guards;
     bc::serving::session::RuntimeGuardsProbe::arm(guards, rank, expected);
     const auto status = guards.poll();
-    expect(status.has_value() && bc::serving::v2::render_human("poll", *status).find("transport") != std::string::npos,
-           "the poll judges the live transport only, never the histogram");
+    expect(status.has_value() && bc::serving::v2::render_human("poll", *status).find("authenticated manifest") != std::string::npos,
+           "the poll judges the live policy only, never the histogram");
 }
 }  // namespace
 
