@@ -74,4 +74,49 @@ Reading it:
    holds head-helper captures, whose distribution is hot-expert-heavy: median 5 rows an expert, 94% of routes in experts
    above 32 rows) and the bit-identity hashes on three captures. Does not touch decode if gated above ~64 rows.
 4. **Tail removed.** The shipped two-XTX layout without the tail is the upper bound on what a faster tail can give; its
-   cold 27K TTFT (separate canary) bounds items 2 and 3.
+   cold 27K TTFT bounds items 2 and 3 (measured, below).
+5. **Time outside steps with a large engine pool.** See the canary below; it is a lever of its own and grows with the
+   pool that item 2 would enlarge.
+
+## Canary: the same prompt without the tail helper
+
+Shipped two-XTX layout (no tail), same cold 27K fill twice, step counters polled at 10 Hz:
+
+| | four-card (tail) | two-XTX (no tail) |
+|---|---|---|
+| cold 27K TTFT | 9.25 / 9.11 s | 8.04 / 7.93 s (-13%) |
+| median 2048-row step | 0.689 s | 0.497 s (-28%) |
+| step seconds over the fill | 9.3 s (TTFT 9.1 s) | 5.80 s (TTFT 7.9 s) |
+| time outside steps | ~0 | **~2.1 s** |
+| engine pool in host memory | 4.65 GiB a rank | 16.31 GiB a rank |
+
+- The tail costs ~0.19 s a chunk (~4 ms a layer-chunk), as the helper trace said: even with the pool-fed XTXs the
+  no-tail window is shorter. A faster tail therefore has up to ~13% of TTFT on offer, and the engine pool taking its share
+  is what the two-XTX layout already does.
+- The gain is cut by ~2.1 s that appears outside the engine's step time when the engine pool is large.
+
+## Open item: time outside steps with a large pool (not yet explained)
+
+What step time measures: the scheduler's step clock runs from the start of the batch build to the end of the step after
+the drafter (`step_start_` to `step_finished`); the host's planning, admission and commit between steps are outside it
+by definition, and so is everything before the first step and after the last. Candidates for ~2.1 s that grow with the
+pool, from source, none yet measured:
+
+1. **Loan reclaim and refill at admission.** The engine lends the part of the KV cache carve nothing holds to the expert
+   slab (6,909 slots, 16.31 GiB here against 1,970 slots, 4.65 GiB on four cards); "filled as it lends them". A request's
+   KV demand takes the loan back (`reclaim`: a host wait that drops the units to their host copies and drains both
+   streams), and refilling lent slots is a copy of the pooled experts over the engine card's link. 16.3 GiB at the
+   ~7 GB/s that link sustains is ~2.3 s, the size of the gap; 4.65 GiB would be ~0.7 s.
+2. **Link contention with the stager.** Refill copies compete with the prefill stager's ring copies on the same link; that
+   would stretch steps (inside the clock), not add outside time, but it matters for the slack measurement.
+3. **Between-step host work** (planning, commit, prefix-checkpoint writes every 4096 tokens: 72 slots of 112 MiB in
+   pinned host memory), independent of the pool but possibly slower when the link is busy.
+4. **Before the first step:** tokenising and templating 27K words, prefix-cache lookup. Identical in both layouts, so it
+   cannot explain the difference.
+
+Measurements that separate them without a new build: poll the engine's `/stats` beside `/metrics`: `experts.flex_bytes`
+and `experts.flex_capacity` (loan in use and offered), `link.h2d_bytes`, `link.prefetch_bytes`, `link.staged_bytes`,
+`experts.staged_bytes`, `experts.stage_copies`, `experts.stage_overflow`. Refill shows as `h2d_bytes` and `flex_bytes`
+rising outside the stager's `staged_bytes`; for per-step gaps run one arm with the engine's `--diagnose` mode, whose step
+ring records each step's duration and end time (gap = next end - next duration - this end). Compare both layouts back to
+back in one lease.
