@@ -1,5 +1,6 @@
 #include "calibration_watch.h"
 #include "calibration_status.h"
+#include "plan_cache.h"
 
 #include <filesystem>
 #include <fstream>
@@ -108,17 +109,12 @@ bool CalibrationWatch::decide_unqualified(const std::string& payload) {
 bool CalibrationWatch::decide(const std::string& payload) {
     try {
         ingest_live_policy_marker(payload, store_, target_.plan_key, target_.layout, target_.objective,
-                                  target_.store_key, target_.provenance);
+                                  target_.identity, target_.provenance);
         state_ = State::stored;
-        detail_ = "stored the helper's calibration record under " + target_.store_key;
+        detail_ = "stored the helper's calibration record for " + policy_identity_text(target_.identity);
     } catch (const std::exception& e) {
-        // A record the store already holds (complete, or partial against a partial) is settled, not an error;
-        // anything else, including an unwritable store, is only reported.
-        const std::string what = e.what();
-        const bool duplicate = what.find("refuse duplicate") != std::string::npos;
-        state_ = duplicate ? State::settled_elsewhere : State::refused;
-        detail_ = duplicate ? "the calibration store already holds this key: " + what
-                            : "calibration record not stored: " + what;
+        state_ = State::refused;
+        detail_ = std::string("calibration record not stored: ") + e.what();
     }
     pending_.clear();
     return true;

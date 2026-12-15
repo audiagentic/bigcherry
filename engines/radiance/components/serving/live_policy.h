@@ -11,16 +11,11 @@ namespace bc::experts { struct Container; }
 namespace bc::serving {
 struct ManifestInputs;
 struct LivePolicyRecord {
-    std::string key, layout, objective, seeded, evidence, source;
-    nlohmann::json measurements;
-    // Records bind source evidence to the narrow, typed hardware/service scope; a record without it is refused.
-    std::optional<nlohmann::json> calibration_inputs;
-    nlohmann::json measured_under;   // provenance only; never matched
-    std::string source_plan_key, source_engine_build;
-    // Always 2: the one supported record format.
-    uint32_t record_schema_version = 0;
-    std::string calibration_kind, source_revision, run_id, host_facts_digest;
-    nlohmann::json calibration_key_fields = nlohmann::json::array();
+    nlohmann::json identity;   // policy_identity: the only thing a record is found by
+    std::string layout, objective, seeded, evidence, source;
+    nlohmann::json measurements = nlohmann::json::object();   // costs and priors
+    nlohmann::json measured_under = nlohmann::json::object(); // provenance only; never matched
+    nlohmann::json provenance = nlohmann::json::object();
     // Partial evidence has explicit missing reasons; never derive from it.
     nlohmann::json absent = nlohmann::json::object();
 };
@@ -43,21 +38,24 @@ DefaultCalibrationStore work_root_calibration_store(const std::filesystem::path&
 // one (measured_under.histogram_period_s) widens the gap by the difference; a faster one keeps the measured gap.
 LivePolicyRecord at_heat_period(const LivePolicyRecord& record, int64_t period_s);
 
-// Reads [[live_policy_record]] from the existing --calibration TOML cache, strictly: the first bad row or file problem throws.
-// For the writer's check of what it wrote. Every record is validated, including nonmatching records; missing key means no
-// calibration.
-std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::path& cache,
-                                                       const std::string& plan_key);
+// The active record of this identity, strictly: the first bad row, old-form row or file problem throws. For the writer's check of
+// what it wrote. No record of the identity means no calibration.
+std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::path& cache, const nlohmann::json& identity);
 
-// What a serving start reads: it never throws. `found` is the row for the key when that row is good; `skipped` holds the reason
-// for each row that was refused (the other rows still count); `store_problem` is set when the file as a whole cannot be used
+// What a serving start reads: it never throws. `found` is the record of the identity when that row is good; `skipped` holds the
+// reason for each row that was refused (the other rows still count); `old_form_rows` counts rows stored before the identity form,
+// which are not read (bc-serve calibration-migrate converts them); `store_problem` is set when the file as a whole cannot be used
 // (unreadable or not TOML), and the file is left as it is.
 struct LivePolicyRead {
     std::optional<LivePolicyRecord> found;
     std::vector<std::string> skipped;
+    size_t old_form_rows = 0;
     std::string store_problem;
 };
-LivePolicyRead read_live_policy_rows(const std::filesystem::path& cache, const std::string& plan_key);
+LivePolicyRead read_live_policy_rows(const std::filesystem::path& cache, const nlohmann::json& identity);
+// The command that converts `store`; an empty directory is written as a placeholder for the operator to fill.
+std::string live_policy_migrate_command(const std::filesystem::path& store, const std::filesystem::path& model_root = {},
+                                        const std::filesystem::path& layouts = {});
 
 // Recompute all policy values when the expert stride, helper budgets or calibrated readings change.
 // Provenance is keyed by the full manifest JSON Pointer, one record per leaf.
@@ -76,8 +74,8 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(const ManifestInput
 // spec.handoff.placement.live_calibration block (the declared objectives only, nothing measured) when the start asked for
 // auto-calibration (ManifestInputs::auto_calibrate), the layout is one the planner supports (heads then one tail), a
 // calibration store that can be written is named, the heat feed is on, and the store holds no complete record for this
-// key. Otherwise nullopt, with the reason in *why when there is one. The block is not part of policy_calibration_inputs,
-// so the key is the same with or without it.
+// identity. Otherwise nullopt, with the reason in *why when there is one. The block is not part of policy_identity,
+// so the identity is the same with or without it.
 std::optional<nlohmann::json> derive_manifest_live_calibration(const ManifestInputs& in, const nlohmann::json& spec,
                                                                std::string* why = nullptr);
 } // namespace bc::serving

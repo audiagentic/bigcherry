@@ -1,6 +1,6 @@
 #include "live_policy.h"
+#include "live_policy_migrate.h"
 #include "plan_cache.h"
-#include "third_party/toml.hpp"
 #include "../moe-remote/worker_policy_derive.h"
 
 #include <algorithm>
@@ -23,17 +23,6 @@ using r3::policy::derive::number;
 [[noreturn]] void bad(const std::string& detail) {
     throw std::runtime_error("live policy calibration: " + detail);
 }
-uint64_t positive(const toml::table& t, const char* name, const std::string& where, bool zero_ok = false) {
-    const auto* v = t[name].as_integer();
-    if (!v || v->get() < (zero_ok ? 0 : 1) || uint64_t(v->get()) > kMaxJsonInteger)
-        bad(where + "." + name + " must be a " + (zero_ok ? "nonnegative" : "positive") + " integer");
-    return uint64_t(v->get());
-}
-std::string required(const toml::table& t, const char* name, const std::string& where) {
-    const auto* v = t[name].as_string();
-    if (!v || v->get().empty()) bad(where + "." + name + " must be a nonempty string");
-    return v->get();
-}
 Json provenance(const std::string& description, const Json& inputs) {
     return {{"origin", "derived"}, {"source", description}, {"class", "policy"},
             {"lifecycle", "startup_only"}, {"confidence", "measured"}, {"inputs", inputs}};
@@ -54,7 +43,8 @@ DefaultCalibrationStore work_root_calibration_store(const std::filesystem::path&
 
 LivePolicyRecord at_heat_period(const LivePolicyRecord& record, int64_t period_s) {
     LivePolicyRecord out = record;
-    const int64_t measured_s = record.measured_under.at("histogram_period_s").get<int64_t>();
+    // A converted record that never stated its heat period keeps its measured gap.
+    const int64_t measured_s = record.measured_under.value("histogram_period_s", period_s);
     if (period_s > measured_s && out.measurements.contains("heat_gap_max_ns"))
         out.measurements["heat_gap_max_ns"] = number(out.measurements, "heat_gap_max_ns") +
                                               static_cast<uint64_t>(period_s - measured_s) * 1000000000ull;
@@ -64,168 +54,121 @@ LivePolicyRecord at_heat_period(const LivePolicyRecord& record, int64_t period_s
 namespace {
 const std::set<std::string>& record_fields() {
     static const std::set<std::string> fields = {
-        "plan_cache_key", "calibration_inputs", "measured_under", "source_plan_key", "source_engine_build",
-        "record_schema_version", "calibration_kind", "calibration_key_fields",
-        "source_revision", "run_id", "host_facts_digest",
-        "layout", "objective", "seeded",
-        "evidence", "txn_p50_ns", "txn_p95_ns", "copy_bytes_per_s",
-        "heat_gap_max_ns", "heat_watermarked", "hot_set_k", "marginal_error_ppm", "marginal_observations",
-        "drift_half_life_observations", "observation_rate_per_s", "tail_share_gain_ppm",
-        "tail_lane_service_ns_per_s", "tail_lane_row_ns", "lane_lost_ns", "effect_rows_per_s",
-        "effect_noise_max_ns", "effect_row_noise_ns", "effect_window_noise_ladder", "abort_quiescent_ns", "absent"
-    };
+        "kind", "layout", "objective", "seeded", "evidence", "identity", "measured_under", "provenance",
+        "costs", "costs_absent", "priors", "priors_absent", "history"};
     return fields;
 }
-const std::set<std::string>& record_names() {
+const std::set<std::string>& measurement_names() {
     static const std::set<std::string> names = {
-        "txn_p50_ns", "txn_p95_ns", "copy_bytes_per_s", "heat_gap_max_ns", "heat_watermarked",
-        "hot_set_k", "marginal_error_ppm", "marginal_observations", "drift_half_life_observations",
-        "observation_rate_per_s", "tail_share_gain_ppm", "tail_lane_service_ns_per_s",
-        "tail_lane_row_ns", "lane_lost_ns", "effect_rows_per_s", "effect_noise_max_ns",
-        "effect_row_noise_ns", "effect_window_noise_ladder"
-    };
+        "txn_p50_ns", "txn_p95_ns", "copy_bytes_per_s", "lane_lost_ns", "abort_quiescent_ns", "heat_gap_max_ns",
+        "heat_watermarked", "hot_set_k", "marginal_error_ppm", "marginal_observations", "drift_half_life_observations",
+        "observation_rate_per_s", "observations_per_heat_delta", "tail_share_gain_ppm", "tail_lane_service_ns_per_s",
+        "tail_lane_row_ns", "effect_rows_per_s", "effect_noise_max_ns", "effect_row_noise_ns", "effect_window_noise_ladder"};
     return names;
 }
-// One [[live_policy_record]] row, validated; throws on the first problem. `seen` holds the keys of the rows before it.
-LivePolicyRecord parse_record(const toml::node& node, const std::string& where, const std::filesystem::path& cache, size_t i,
-                              std::set<std::string>& seen) {
-    const auto& fields = record_fields();
-    const auto& names = record_names();
-    const auto* t = node.as_table();
-    if (!t) bad(where + " must be a table");
-    for (const auto& [key, val] : *t)
-        if (!fields.count(std::string(key.str()))) bad(where + ": unknown key " + std::string(key.str()));
+std::string text_field(const Json& row, const char* name, const std::string& where) {
+    if (!row.contains(name) || !row.at(name).is_string() || row.at(name).get<std::string>().empty())
+        bad(where + "." + name + " must be a nonempty string");
+    return row.at(name).get<std::string>();
+}
+Json table_field(const Json& row, const char* name, const std::string& where) {
+    if (!row.contains(name)) return Json::object();
+    if (!row.at(name).is_object()) bad(where + "." + name + " must be a table");
+    return row.at(name);
+}
+void check_identity(const Json& id, const std::string& where) {
+    if (id.contains("unresolved")) {
+        if (id.size() != 1 || !id.at("unresolved").is_string()) bad(where + ".identity: an unresolved identity holds that key alone");
+        return;
+    }
+    if (id.size() != 3 || !id.contains("engine_cards") || !id.contains("helper_cards") || !id.contains("model") ||
+        !id.at("model").is_string() || id.at("model").get<std::string>().empty())
+        bad(where + ".identity must be engine_cards, helper_cards and model");
+    for (const char* role : {"engine_cards", "helper_cards"}) {
+        if (!id.at(role).is_array()) bad(where + ".identity." + role + " must be an array");
+        for (const Json& c : id.at(role))
+            if (!c.is_object() || c.size() != 1 || !c.contains("arch") || !c.at("arch").is_string())
+                bad(where + ".identity." + role + " holds {arch} entries");
+    }
+}
+// One [[live_policy_record]] row of the identity form, validated; throws on the first problem. `history` is kept, not read.
+LivePolicyRecord parse_record(const Json& t, const std::string& where, const std::filesystem::path& cache, size_t i) {
+    for (auto it = t.begin(); it != t.end(); ++it)
+        if (!record_fields().count(it.key())) bad(where + ": unknown key " + it.key());
     LivePolicyRecord row;
-    row.key = required(*t, "plan_cache_key", where);
-    if (row.key.size() != 64 || row.key.find_first_not_of("0123456789abcdef") != std::string::npos)
-        bad(where + ": plan_cache_key must be lowercase SHA-256 hex");
-    if (!seen.insert(row.key).second) bad(where + ": duplicate plan_cache_key " + row.key);
-    if (!t->contains("calibration_inputs") || !t->contains("record_schema_version"))
-        bad(where + ": unsupported record format (needs calibration_inputs and record_schema_version 2); "
-                    "remove it with bc-serve calibration-prune");
-    if (const auto* old = (*t)["record_schema_version"].as_integer(); old && old->get() == 1)
-        bad(where + ": a version 1 record holds a measurement and can be migrated: follow \"Records written before "
-                    "key version 3\" in live_policy_calibration.md; do not prune it");
-    {
-        const std::string json = required(*t, "calibration_inputs", where);
-        Json parsed = Json::parse(json, nullptr, false);
-        if (parsed.is_discarded()) bad(where + ": calibration_inputs is not strict JSON");
-        try {
-            require_declared_policy_calibration_inputs(parsed);
-            if (policy_calibration_key(parsed) != row.key)
-                bad(where + ": calibration_inputs digest disagrees with plan_cache_key");
-        } catch (const std::exception& e) {
-            bad(where + ": incompatible policy calibration inputs: " + e.what());
-        }
-        row.calibration_inputs = std::move(parsed);
-        row.source_plan_key = required(*t, "source_plan_key", where);
-        row.source_engine_build = required(*t, "source_engine_build", where);
-        for (const std::string& hex : {row.source_plan_key, row.source_engine_build})
-            if (hex.size() != 64 || hex.find_first_not_of("0123456789abcdef") != std::string::npos)
-                bad(where + ": source plan/build identities must be lowercase SHA-256");
-    }
-    {
-        const auto* version = (*t)["record_schema_version"].as_integer();
-        if (!version || version->get() != 2)
-            bad(where + ": unsupported record_schema_version (expected 2)");
-        row.record_schema_version = 2;
-        row.measured_under = Json::parse(required(*t, "measured_under", where), nullptr, false);
-        if (!row.measured_under.is_object() || !row.measured_under.contains("histogram_period_s") ||
-            !row.measured_under.at("histogram_period_s").is_number_integer() ||
-            row.measured_under.at("histogram_period_s").get<int64_t>() <= 0)
-            bad(where + ": measured_under must be a strict JSON object with a positive histogram_period_s");
-        row.calibration_kind = required(*t, "calibration_kind", where);
-        if (row.calibration_kind != "radiance.live_policy")
-            bad(where + ": unknown calibration_kind");
-        const auto* fields = (*t)["calibration_key_fields"].as_array();
-        if (!fields) bad(where + ": calibration_key_fields must be an array");
-        Json names = Json::array();
-        for (const auto& field : *fields) {
-            const auto* value = field.as_string();
-            if (!value) bad(where + ": calibration_key_fields must contain strings");
-            names.push_back(value->get());
-        }
-        if (names != policy_calibration_key_fields())
-            bad(where + ": calibration_key_fields differs from platform declaration");
-        row.calibration_key_fields = std::move(names);
-        if (!row.calibration_inputs)
-            bad(where + ": version 2 requires declared calibration inputs");
-        try { require_declared_policy_calibration_inputs(*row.calibration_inputs); }
-        catch (const std::exception& e) { bad(where + ": " + e.what()); }
-        row.source_revision = required(*t, "source_revision", where);
-        row.run_id = required(*t, "run_id", where);
-        row.host_facts_digest = required(*t, "host_facts_digest", where);
-        if (row.host_facts_digest.size() != 64 ||
-            row.host_facts_digest.find_first_not_of("0123456789abcdef") != std::string::npos)
-            bad(where + ": host_facts_digest must be lowercase SHA-256");
-    }
-    row.layout = required(*t, "layout", where);
-    row.objective = required(*t, "objective", where);
-    row.seeded = required(*t, "seeded", where);
-    row.evidence = required(*t, "evidence", where);
+    if (text_field(t, "kind", where) != "radiance.live_policy") bad(where + ": unknown kind");
+    row.identity = table_field(t, "identity", where);
+    check_identity(row.identity, where);
+    row.layout = text_field(t, "layout", where);
+    row.objective = text_field(t, "objective", where);
+    row.seeded = text_field(t, "seeded", where);
+    row.evidence = text_field(t, "evidence", where);
+    row.measured_under = table_field(t, "measured_under", where);
+    if (row.measured_under.contains("histogram_period_s") &&
+        (!row.measured_under.at("histogram_period_s").is_number_integer() ||
+         row.measured_under.at("histogram_period_s").get<int64_t>() <= 0))
+        bad(where + ": measured_under.histogram_period_s must be positive");
+    row.provenance = table_field(t, "provenance", where);
     row.source = cache.filename().string() + " live_policy_record[" + std::to_string(i) +
                  "] (" + row.seeded + "; " + row.evidence + ")";
-    row.measurements = Json::object();
-    row.absent = Json::object();
-    if (const auto* a = t->get("absent")) {
-        const toml::table* missing = a->as_table();
-        if (!missing) bad(where + ": absent must be a table of named reasons");
-        for (const auto& [name, reason] : *missing) {
-            const std::string field(name.str());
-            if (!names.count(field) && field != "abort_quiescent_ns")
-                bad(where + ": unknown absent field " + field);
-            if (!reason.as_string() || reason.as_string()->get().empty())
-                bad(where + ": absent." + field + " must have a reason");
-            if (t->contains(field)) bad(where + ": both measured and absent " + field);
-            row.absent[field] = reason.as_string()->get();
+    for (const char* part : {"costs", "priors"}) {
+        const Json values = table_field(t, part, where);
+        for (auto it = values.begin(); it != values.end(); ++it) {
+            const std::string name = it.key();
+            if (!measurement_names().count(name) || live_policy_is_cost(name) != (std::string(part) == "costs"))
+                bad(where + ": " + part + " does not hold " + name);
+            if (name == "effect_window_noise_ladder") {
+                if (!it.value().is_array() || it.value().size() < 3)
+                    bad(where + ": effect_window_noise_ladder requires at least three lengths");
+                Json pairs = Json::array();
+                int64_t last = 0;
+                for (const Json& pair : it.value()) {
+                    if (!pair.is_array() || pair.size() != 2 || !pair[0].is_number_integer() || !pair[1].is_number_integer())
+                        bad(where + ": invalid effect_window_noise_ladder pair");
+                    const int64_t rows = pair[0].get<int64_t>(), noise = pair[1].get<int64_t>();
+                    if (rows <= last || uint64_t(rows) > kMaxJsonInteger || noise < 0 || uint64_t(noise) > kMaxJsonInteger)
+                        bad(where + ": invalid effect_window_noise_ladder rows/noise");
+                    last = rows;
+                    pairs.push_back(Json::array({uint64_t(rows), uint64_t(noise)}));
+                }
+                row.measurements[name] = std::move(pairs);
+                continue;
+            }
+            const bool zero_ok = name == "lane_lost_ns" || name == "heat_watermarked";
+            if (!it.value().is_number_integer() || it.value().get<int64_t>() < (zero_ok ? 0 : 1) ||
+                uint64_t(it.value().get<int64_t>()) > kMaxJsonInteger)
+                bad(where + "." + name + " must be a " + (zero_ok ? "nonnegative" : "positive") + " integer");
+            row.measurements[name] = uint64_t(it.value().get<int64_t>());
         }
     }
-    for (const auto& n : names) {
-        if(n=="effect_window_noise_ladder") continue;
-        if (t->contains(n)) row.measurements[n] = positive(*t, n.c_str(), where, n == "lane_lost_ns" || n == "heat_watermarked");
-        else if (!row.absent.contains(n)) bad(where + ": " + n + " missing without absent reason");
-    }
-    if(const auto* node=t->get("effect_window_noise_ladder")) {
-        const auto* ladder=node->as_array();
-        if(!ladder || ladder->size()<3)
-            bad(where + ": effect_window_noise_ladder requires at least three lengths");
-        Json pairs=Json::array();
-        uint64_t last=0;
-        for(const auto& item:*ladder) {
-            const auto* pair=item.as_array();
-            if(!pair || pair->size()!=2 || !(*pair)[0].as_integer() || !(*pair)[1].as_integer())
-                bad(where + ": invalid effect_window_noise_ladder pair");
-            const auto rows=(*pair)[0].as_integer()->get();
-            const auto noise=(*pair)[1].as_integer()->get();
-            if(rows<=0 || uint64_t(rows)<=last || uint64_t(rows)>kMaxJsonInteger ||
-               noise<0 || uint64_t(noise)>kMaxJsonInteger)
-                bad(where + ": invalid effect_window_noise_ladder rows/noise");
-            last=uint64_t(rows);
-            pairs.push_back(Json::array({last,uint64_t(noise)}));
+    for (const char* part : {"costs_absent", "priors_absent"}) {
+        const Json reasons = table_field(t, part, where);
+        for (auto it = reasons.begin(); it != reasons.end(); ++it) {
+            if (!measurement_names().count(it.key())) bad(where + ": unknown absent field " + it.key());
+            if (!it.value().is_string() || it.value().get<std::string>().empty())
+                bad(where + ": absent " + it.key() + " must have a reason");
+            if (row.measurements.contains(it.key())) bad(where + ": both measured and absent " + it.key());
+            row.absent[it.key()] = it.value();
         }
-        row.measurements["effect_window_noise_ladder"]=std::move(pairs);
-    } else if(!row.absent.contains("effect_window_noise_ladder"))
-        bad(where + ": effect_window_noise_ladder missing without absent reason");
-    if (t->contains("abort_quiescent_ns"))
-        row.measurements["abort_quiescent_ns"] = positive(*t, "abort_quiescent_ns", where);
-    // Legacy complete records legitimately omit the optional abort duration.
-    if (row.measurements.contains("heat_watermarked") &&
-        number(row.measurements, "heat_watermarked", true) > 1)
+    }
+    // Every planner and effect quantity is measured or says why not (abort_quiescent_ns and the delta statistic are optional).
+    for (const std::string& name : measurement_names())
+        if (name != "abort_quiescent_ns" && name != "observations_per_heat_delta" && !row.measurements.contains(name) &&
+            !row.absent.contains(name))
+            bad(where + ": " + name + " missing without absent reason");
+    if (row.measurements.contains("heat_watermarked") && number(row.measurements, "heat_watermarked", true) > 1)
         bad(where + ": heat_watermarked must be 0 or 1");
     if (row.measurements.contains("txn_p50_ns") && row.measurements.contains("txn_p95_ns") &&
         number(row.measurements, "txn_p50_ns") > number(row.measurements, "txn_p95_ns"))
         bad(where + ": txn_p50_ns > txn_p95_ns");
-    const auto too_big = [&](const char* name) {
-        return row.measurements.contains(name) && number(row.measurements, name) >= kMillion;
-    };
-    if (too_big("marginal_error_ppm") ||
-        too_big("tail_share_gain_ppm"))
-        bad(where + ": invalid measured fraction");
+    for (const char* name : {"marginal_error_ppm", "tail_share_gain_ppm"})
+        if (row.measurements.contains(name) && number(row.measurements, name) >= kMillion)
+            bad(where + ": invalid measured fraction");
     return row;
 }
 // The file's rows: `strict` throws at the first problem anywhere (the writer's check of what it wrote); otherwise a bad row or
 // file is reported in `out` and the other rows still count.
-void read_rows(const std::filesystem::path& cache, const std::string& plan_key, bool strict, LivePolicyRead& out) {
+void read_rows(const std::filesystem::path& cache, const Json& identity, bool strict, LivePolicyRead& out) {
     const auto fail = [&](const std::string& why) {
         if (strict) bad(why);
         out.store_problem = "live policy calibration: " + why;
@@ -234,20 +177,25 @@ void read_rows(const std::filesystem::path& cache, const std::string& plan_key, 
     if (!in) return fail("cannot read " + cache.string());
     std::ostringstream contents;
     contents << in.rdbuf();
-    toml::table root;
-    try { root = toml::parse(contents.str(), cache.string()); }
-    catch (const toml::parse_error& e) { return fail("" + cache.string() + ": TOML parse error: " + e.what()); }
-    const auto* rows = root["live_policy_record"].as_array();
-    if (!rows) {
-        if (root.contains("live_policy_record")) return fail("live_policy_record must be an array of tables");
-        return;
-    }
+    Json root;
+    try { root = toml_text_to_json(contents.str(), cache.string()); }
+    catch (const std::exception& e) { return fail(e.what()); }
+    if (!root.contains("live_policy_record")) return;
+    const Json& rows = root.at("live_policy_record");
+    if (!rows.is_array()) return fail("live_policy_record must be an array of tables");
     std::set<std::string> seen;
-    for (size_t i = 0; i < rows->size(); ++i) {
+    for (size_t i = 0; i < rows.size(); ++i) {
         const std::string where = cache.string() + ": live_policy_record[" + std::to_string(i) + "]";
         try {
-            LivePolicyRecord row = parse_record((*rows)[i], where, cache, i, seen);
-            if (row.key == plan_key) out.found = std::move(row);
+            if (!rows[i].is_object()) bad(where + " must be a table");
+            if (!rows[i].contains("identity")) {
+                if (strict) bad(where + ": stored in an old form; run " + live_policy_migrate_command(cache));
+                ++out.old_form_rows;
+                continue;
+            }
+            LivePolicyRecord row = parse_record(rows[i], where, cache, i);
+            if (!seen.insert(row.identity.dump()).second) bad(where + ": a second record of one identity");
+            if (row.identity == identity) out.found = std::move(row);
         } catch (const std::exception& e) {
             if (strict) throw;
             out.skipped.push_back(e.what());
@@ -256,18 +204,24 @@ void read_rows(const std::filesystem::path& cache, const std::string& plan_key, 
 }
 }  // namespace
 
-std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::path& cache,
-                                                       const std::string& plan_key) {
+std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::path& cache, const Json& identity) {
     if (cache.empty()) return std::nullopt;
     LivePolicyRead out;
-    read_rows(cache, plan_key, true, out);
+    read_rows(cache, identity, true, out);
     return std::move(out.found);
 }
 
-LivePolicyRead read_live_policy_rows(const std::filesystem::path& cache, const std::string& plan_key) {
+LivePolicyRead read_live_policy_rows(const std::filesystem::path& cache, const Json& identity) {
     LivePolicyRead out;
-    if (!cache.empty()) read_rows(cache, plan_key, false, out);
+    if (!cache.empty()) read_rows(cache, identity, false, out);
     return out;
+}
+
+std::string live_policy_migrate_command(const std::filesystem::path& store, const std::filesystem::path& model_root,
+                                        const std::filesystem::path& layouts) {
+    return "bc-serve calibration-migrate --store " + store.string() + " --model-root " +
+           (model_root.empty() ? std::string("<model directory>") : model_root.string()) + " --layouts-from " +
+           (layouts.empty() ? std::string("<the release's configs directory>") : layouts.string());
 }
 
 const std::vector<std::string>& live_policy_required_measurements() {

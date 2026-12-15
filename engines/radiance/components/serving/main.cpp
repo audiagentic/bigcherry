@@ -68,7 +68,6 @@ void usage() {
            "  --model-root DIR    the directory a config's relative model path is under (none by default)\n"
            "  --calibration FILE  calibration cache over seeds, including RHP16 per-plan measurement records\n"
            "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
-           "  calibration-prune --calibration FILE [--apply]   (drop rows the strict reader refuses)\n"
            "  calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
            "No process is started by these commands.\n"
            "\n"
@@ -406,8 +405,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             const auto& selected = reply->at("calibration_record");
             std::cout << "calibration " << selected.at("status").get<std::string>();
             if (selected.value("status", std::string()) == "selected")
-                std::cout << " " << selected.value("kind", std::string())
-                          << " key=" << selected.value("key_sha256", std::string());
+                std::cout << " " << selected.value("kind", std::string()) << " for "
+                          << bc::serving::policy_identity_text(selected.at("identity"));
             else
                 std::cout << " " << selected.value("reason_code", std::string())
                           << ": " << selected.value("reason_detail", std::string());
@@ -483,6 +482,14 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             opts.configs.push_back(*prefix / "configs");
         }
     }
+    // A store from before the identity form is not read: say so once, with the command, and serve.
+    if (!opts.calibration_cache.empty())
+        if (const auto old = bc::serving::read_live_policy_rows(opts.calibration_cache, Json()).old_form_rows)
+            std::cerr << "bc-serve: WARNING calibration store " << opts.calibration_cache.string() << " holds " << old
+                      << " row(s) in an old form; they are not used and live policy starts uncalibrated. Run: "
+                      << bc::serving::live_policy_migrate_command(opts.calibration_cache, opts.model_root,
+                             prefix ? *prefix / "configs" : opts.configs.empty() ? fs::path() : opts.configs.front())
+                      << std::endl;
     if (cmd == "start") {
         std::vector<std::string> child = {self.string(), "serve"};
         child.insert(child.end(), passed.begin(), passed.end());
@@ -920,23 +927,6 @@ int main(int argc, char** argv) {
                 }
             }
             for (const auto& line : bc::serving::migrate_live_policy_file(store.string(), env, dry)) std::cout << line << "\n";
-            return 0;
-        }
-        if (argc > 1 && std::string(argv[1]) == "calibration-prune") {
-            // Remove the rows the strict reader refuses (hash-only, no calibration_inputs). Dry run unless --apply.
-            fs::path cache;
-            bool apply = false;
-            for (int i = 2; i < argc; ++i) {
-                const std::string arg(argv[i]);
-                if (arg == "--apply") apply = true;
-                else if (arg == "--calibration" && i + 1 < argc) cache = argv[++i];
-                else throw std::runtime_error("calibration-prune: unknown or incomplete option " + arg);
-            }
-            if (cache.empty()) throw std::runtime_error("calibration-prune: --calibration FILE is required");
-            const auto removed = bc::serving::prune_live_policy_store(cache, apply);
-            for (const auto& key : removed) std::cout << (apply ? "removed " : "would remove ") << key << "\n";
-            std::cout << "calibration-prune: " << removed.size() << (apply ? " removed" : " to remove (dry run; --apply removes)")
-                      << " from " << cache.string() << "\n";
             return 0;
         }
         Options opts;

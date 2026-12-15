@@ -16,8 +16,7 @@ namespace fs = std::filesystem;
 namespace sv = bc::serving;
 using Json = nlohmann::json;
 
-static const Json kScope = {{"policy_key_version", 3}, {"model", "test-model"},
-                            {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
+static const Json kIdentity = {{"engine_cards", Json::array()}, {"helper_cards", Json::array()}, {"model", "test-model"}};
 static const Json kUnder = {{"layout", "flashnext-4gpu"}, {"objective", "balanced"}, {"power_profile", "stock"},
                             {"histogram_period_s", 1}};
 
@@ -26,8 +25,8 @@ static sv::LivePolicyTarget target() {
     t.plan_key = std::string(64, 'a');
     t.layout = "flashnext-4gpu";
     t.objective = "balanced";
-    t.store_key = sv::policy_calibration_key(kScope);
-    t.provenance = sv::LivePolicyProvenance{kScope, std::string(64, '1'), std::string(64, '2'),
+    t.identity = kIdentity;
+    t.provenance = sv::LivePolicyProvenance{std::string(64, '1'), std::string(64, '2'),
                                             "revision-test", "run-abc", std::string(64, '3'), kUnder};
     return t;
 }
@@ -64,7 +63,6 @@ static std::string marker(const Json& r) { return "RHP16_CALIBRATION_JSON " + r.
 int main() {
     const fs::path dir = fs::temp_directory_path() / ("bc-calibration-watch-" + std::to_string(::getpid()));
     fs::create_directories(dir);
-    const std::string key = target().store_key;
     {   // Waits for the log, ignores noise, and decides only on a complete (newline-terminated) marker line.
         const fs::path log = dir / "a.log", store = dir / "a.toml";
         sv::CalibrationWatch w(log, store, target());
@@ -76,10 +74,10 @@ int main() {
         assert(!w.poll() && !fs::exists(store));
         append(log, line.substr(line.size() / 2));
         assert(w.poll() && w.state() == sv::CalibrationWatch::State::stored);
-        const auto rec = sv::read_live_policy_record(store, key);
+        const auto rec = sv::read_live_policy_record(store, kIdentity);
         assert(rec && sv::live_policy_record_complete(*rec));
-        assert(rec->run_id == "run-abc" && rec->source_plan_key == std::string(64, '1'));
-        assert(rec->calibration_inputs && *rec->calibration_inputs == kScope);
+        assert(rec->provenance.at("run_id") == "run-abc" && rec->provenance.at("source_plan_key") == std::string(64, '1'));
+        assert(rec->identity == kIdentity);
         // Decided once: later polls, and a second marker, change nothing.
         const std::string before = read(store);
         append(log, marker(row(false)));
@@ -109,28 +107,28 @@ int main() {
         sv::CalibrationWatch w3(bad, bstore, target());
         assert(w3.poll() && w3.state() == sv::CalibrationWatch::State::refused && !fs::exists(w3.unqualified_path()));
     }
-    {   // A partial record is kept as diagnostic evidence and never replaces a complete one; a complete one replaces it.
-        const fs::path log1 = dir / "b1.log", log2 = dir / "b2.log", log3 = dir / "b3.log", store = dir / "b.toml";
+    {   // One record an identity: a partial one is kept as diagnostic evidence, a complete one takes its place, and a later
+        // partial one goes to the history without displacing it.
+        const fs::path log1 = dir / "b1.log", log2 = dir / "b2.log", store = dir / "b.toml";
         append(log1, marker(row(true)));
         sv::CalibrationWatch w1(log1, store, target());
         assert(w1.poll() && w1.state() == sv::CalibrationWatch::State::stored);
-        auto rec = sv::read_live_policy_record(store, key);
+        auto rec = sv::read_live_policy_record(store, kIdentity);
         assert(rec && !sv::live_policy_record_complete(*rec));
-        append(log2, marker(row(true)));   // partial against partial: settled, store untouched
-        const std::string partial_store = read(store);
+        append(log2, marker(row(false)));
         sv::CalibrationWatch w2(log2, store, target());
-        assert(w2.poll() && w2.state() == sv::CalibrationWatch::State::settled_elsewhere && read(store) == partial_store);
-        append(log3, marker(row(false)));  // complete replaces the partial row, exactly one row remains
+        assert(w2.poll() && w2.state() == sv::CalibrationWatch::State::stored);
+        rec = sv::read_live_policy_record(store, kIdentity);
+        assert(rec && sv::live_policy_record_complete(*rec));
+        const fs::path log3 = dir / "b3.log";
+        append(log3, marker(row(true)));
         sv::CalibrationWatch w3(log3, store, target());
         assert(w3.poll() && w3.state() == sv::CalibrationWatch::State::stored);
-        rec = sv::read_live_policy_record(store, key);
+        rec = sv::read_live_policy_record(store, kIdentity);
         assert(rec && sv::live_policy_record_complete(*rec));
         const std::string complete_store = read(store);
         assert(complete_store.find("[[live_policy_record]]") == complete_store.rfind("[[live_policy_record]]"));
-        const fs::path log4 = dir / "b4.log";
-        append(log4, marker(row(true)));   // partial never replaces complete
-        sv::CalibrationWatch w4(log4, store, target());
-        assert(w4.poll() && w4.state() == sv::CalibrationWatch::State::settled_elsewhere && read(store) == complete_store);
+        assert(complete_store.find("[[live_policy_record.history]]") != std::string::npos);
     }
     {   // A store that cannot be written is a reported refusal, never an exception out of poll().
         const fs::path log = dir / "c.log";
@@ -155,7 +153,7 @@ int main() {
         // (a production profile, no experiment) yields the same identity the owner stores under.
         const sv::LivePolicyTarget t = sv::live_policy_target_from_manifest(BC_EXAMPLE_MANIFEST);
         assert(t.plan_key.size() == 64 && t.layout == "flashnext-4gpu" && !t.objective.empty());
-        assert(t.store_key == sv::policy_calibration_key(t.provenance.inputs));
+        assert(t.identity.at("model") == "flash-next" && t.identity.at("engine_cards").size() == 1);
         assert(t.provenance.source_plan_key == t.plan_key && !t.provenance.run_id.empty());
         const fs::path log = dir / "e.log", store = dir / "e.toml";
         Json r = row(false);
@@ -163,8 +161,8 @@ int main() {
         append(log, marker(r));
         sv::CalibrationWatch w(log, store, t);
         assert(w.poll() && w.state() == sv::CalibrationWatch::State::stored);
-        const auto rec = sv::read_live_policy_record(store, t.store_key);
-        assert(rec && sv::live_policy_record_complete(*rec) && rec->run_id == t.provenance.run_id);
+        const auto rec = sv::read_live_policy_record(store, t.identity);
+        assert(rec && sv::live_policy_record_complete(*rec) && rec->provenance.at("run_id") == t.provenance.run_id);
     }
     fs::remove_all(dir);
 }

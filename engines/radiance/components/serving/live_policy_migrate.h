@@ -36,6 +36,11 @@ struct MigrateResult {
     size_t values_in = 0, values_out = 0;   // every measured value of every stored row, and of the result (history included)
 };
 
+// The text of a store holding these records (the one form; the converter and the writer both use it).
+std::string live_policy_store_text(const std::vector<nlohmann::json>& records);
+// Whether a measured value is a cost of one transaction (`costs`) rather than a workload statistic (`priors`).
+bool live_policy_is_cost(const std::string& name);
+
 // Converts the store text. Throws std::runtime_error (the store is left alone by the caller) on text that is not a store, a field
 // the converter does not know how to carry, or a result that does not read back to what was intended.
 MigrateResult migrate_live_policy_store(const std::string& text, const std::string& where, const MigrateEnv& env);

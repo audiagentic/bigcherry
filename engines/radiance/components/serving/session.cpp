@@ -1419,10 +1419,10 @@ class Owner {
                 } else {
                     const auto& selected = spec.at("handoff").at("placement").at("live_policy_state");
                     if (selected.at("configured").get<bool>()) {
-                        const auto key = policy_calibration_key(policy_calibration_inputs(spec));
+                        const Json identity = policy_identity(spec);
                         record_["calibration_record"] = Json{
                             {"status", "selected"}, {"kind", "radiance.live_policy"},
-                            {"key_sha256", key}};
+                            {"identity", identity}};
                     } else {
                         record_["calibration_record"] = Json{
                             {"status", "none"},
@@ -1877,7 +1877,7 @@ class Owner {
             calibration_watch_.emplace(helper_logs_.front(), s_.calibration_ingest_store,
                                        live_policy_target_from_manifest(admitted));
             event("calibration_watch", {{"status", "watching"}, {"log", helper_logs_.front().string()},
-                                        {"key_sha256", calibration_watch_->store_key()}});
+                                        {"identity", calibration_watch_->identity()}});
         } catch (const std::exception& e) {
             std::cerr << "bc-serve: calibration ingest not watching: " << e.what() << '\n';
             calibration_watch_.reset();

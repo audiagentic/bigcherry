@@ -15,7 +15,7 @@ namespace bc::serving {
 
 class CalibrationWatch {
 public:
-    enum class State { waiting, stored, refused, settled_elsewhere, unqualified };
+    enum class State { waiting, stored, refused, unqualified };
     // `target` is the owner's running manifest's identity (live_policy_target_from_manifest).
     CalibrationWatch(std::filesystem::path helper_log, std::filesystem::path store, LivePolicyTarget target);
     // Read what the helper log gained since the last poll. At most one ingest ever happens: the first complete marker
@@ -24,7 +24,7 @@ public:
     State state() const { return state_; }
     // The sentence for the owner record or stderr: what was stored, or why not. Empty while waiting.
     const std::string& detail() const { return detail_; }
-    const std::string& store_key() const { return target_.store_key; }
+    const nlohmann::json& identity() const { return target_.identity; }
     // The sidecar for a record that is not stored because it is unqualified.
     std::filesystem::path unqualified_path() const { return std::filesystem::path(store_.string() + ".unqualified.toml"); }
     // The progress line for the owner log, or empty when none is due. The helper prints a status object at the cadence of its drift
