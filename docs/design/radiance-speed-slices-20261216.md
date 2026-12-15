@@ -35,7 +35,7 @@ Order is by what must be measured first, not by the size of the estimate: the es
 supported they are, and the cheapest measurements settle which later slices exist at all. Support is stated per slice.
 "Home" is the existing plan item it would belong to.
 
-Execution order: (1) free prefill measurements, (2) trunk dispatch attribution, (3) Qwen4 collective, (4) Flash-Next hand-off
+Execution order: (1) free prefill measurements, (2) trunk dispatch attribution, (3) Qwen4 expert GEMM and collective, (4) Flash-Next hand-off
 measurement, (5) row-budget experiment. Patch-dependence reduction is maintenance, not a speed slice, and is listed after.
 
 ### 1. Prefill: free measurements first, then the levers in the prefill note's order
@@ -69,20 +69,52 @@ Risk: gains may relocate (cache thrash); a fusion cannot cross a helper dependen
 of bandwidth) is closed.
 Home: ENG01 (critical-path attribution), the helper launch-chain part under VTP55.
 
-### 3. Qwen4 tensor-parallel collective (new, from review)
+Measured 2026-12-16 (Flash-Next decode, one stamped pass of 1,441 dispatches, 26.5 ms): `gemm_i8_kpar` 216 calls, 5.48 ms (20.7%):
+2.91 GB of weights a step (36 delta-net layers x 4 calls + 12 attention layers x 6) is about 530 GB/s on the R9700, whose peak is
+640 GB/s: 83%. The trunk gemms are at the ceiling; nothing is recoverable there. The hand-off chain (route_mark 17, publish 34,
+add_wait 100, add_rows 38 us) is 34% of the step and is slow kernels, not launch gaps (about 3.5 us between kernels, 0.7 ms of
+gaps in all). The helper wait is a floor: small-lane helper service is about 130 us on the XTX helpers and 142 us on the tail, so
+the share is not the decode lever. Candidates, bit-identical by construction: issue all of `mailbox_add_rows_kernel`'s host-plane
+reads of a thread up front (the 10 column iterations are serial link round trips); move the memsets and `mailbox_inverse` ahead
+of the wait. Both are tested by a card microbench first; no component change before it shows 0.5 ms or more.
 
-Input: on the unchanged two-XTX layout the all-reduce and its fused hyper-connection write are about 10-15% of the profiled step
-(IQ8R, about 1.3 ms of 13.5 ms; 15% of op time in the 2090.3.0 per-op profile; the ranks exchange through pinned host memory because the
-host has no peer-to-peer path, and rank 1 waits about 0.56 ms a step longer than rank 0). Two ways to take time: a faster collective
-implementation, and overlapping the collective with independent work (work that does not read its result).
-First measurable piece: collective latency per call in the step against the same call alone, then one overlap candidate in the
-step, with full-step ms and numerical agreement (the collective is exact now; a changed reduction order changes numerics, so it is
-gated by KL against the current placement with a same-configuration repeat as the noise floor).
-Support: the share is measured; the recoverable part is not. The earlier fewer-collectives pricing (candidate A, 40 `ar_hc_write`
-replaced by local writes) gave 0.5-0.65 ms for replicating the mixer, minus 0.4-1.0 ms of replicated compute: about zero net.
-Risk: the host path is bandwidth-light but latency-bound; overlap needs independent work, which the dependency chain of one token
-mostly lacks.
-Home: ENG01 and the tp collective items (VTP36/VTP38 are 27B TP3; Qwen4 tp2 has no owning item, to be proposed).
+### 3. Qwen4 expert GEMM and the tensor-parallel collective (priority 1 for Qwen4)
+
+Measured 2026-12-16 (IQ8R, whole-expert tp2, 12 stamped decode passes, completion-advance attribution): experts 5.98 ms of a
+13.65 ms step (41.5%): `moe_gemm_q` 4.24 ms (106 us a call), `moe_down_dec` 1.74 ms (43.6 us); the all-reduce lives in the fused
+`ar_gather_hc_write` 1.31 ms + `ar_hc_write` 0.41 ms = 1.72 ms (11.9%).
+
+**3a. Expert GEMM (the largest single item).** An expert has 3 x 2048 x 512 weights, about 3.2 MB at IQ8R (gate+up 2.1 MB, down
+1.07 MB). Per rank with 128 experts each, 4 verify rows touch about 12.6 unique experts (simulated from the stored heat with
+independent draws, so an upper bound; 4.0 / 7.3 / 12.6 / 20.1 at 1 / 2 / 4 / 8 rows). That is 26 MB for gate+up in 106 us:
+about 250 GB/s, against 700-760 GB/s for the dense GEMMs on the same card. `rad-kbench` (2026-12-11 evidence) gives the same
+per-expert time (7.4-8.8 us for 2.1 MB), so the engine adds nothing to the kernel's own speed. That evidence compared the byte
+count with a factor of two too many (N=1024 is already gate+up) and concluded 70-80% of the ceiling; corrected it is 30-40%.
+If the kernel reached 600 GB/s the two kernels would drop from 5.98 ms to about 2.6 ms; the realistic range is 2-3.4 ms (15-25%
+of the step). Hypothesis for the gap, untested: the decode instantiation is 16 rows x 64 columns with the whole K per
+workgroup, so 8 experts give 128 workgroups for 96 compute units and each streams 131 KB serially: latency-bound, not
+byte-bound. Variants: split-K, narrower column tiles. Upstream's notes measured other tiles slower, and a new instantiation is an
+engine patch on `r4d_moe.hip`; Decision 2026-12-16: the variants are built in our own kernel library
+(ahead of the native one; the upstream file is not edited), in this order: (a) narrower column tiles or more workgroups per expert
+(each output keeps its K order, so bit-identical by construction, proved with output hashes over the kbench cases), (b) more loads in
+flight per workgroup (same math order), (c) split-K only if a gap remains, as a numerics change under a KL gate. One window: baseline
+and variants interleaved (ABBA), M 1/2/4/8, GB/s with the corrected byte count.
+First measurable piece: `rad-kbench --op moe_gemm_q --op moe_down` at M 1/2/4/8, one XTX, about 5 minutes (command in
+`docs/evidence/2026-12-11-qwen4-kbench-rows/run.sh`), reporting GB/s with the corrected byte count and time against unique
+experts. Not yet known: the real unique-expert count (no counter exposes it; a per-step counter would be a small engine patch).
+
+**3b. Collective.** 16 KB per layer per rank is under 1 us of bytes, so it is latency. About 43 us a layer measured against a
+two-hop host exchange bound of 10-15 us plus 7-10 us of fused gather and hc write: 0.6-0.8 ms recoverable (4-6%), not first.
+Dependency chain: the next layer's hc_read, router and norm all read this output, so there is no independent work to overlap (the
+weight prefetch, 80 calls of 3.5 us, is the only independent work and is already issued). Overlap is closed on this argument.
+Rank skew: with both ranks drawn from the stored rank-0 heat, the larger rank has 12% more unique experts than the mean at 4
+rows (about 0.6 ms of the expert time); this is per-step random and no static placement removes it. The stored heat covers
+experts 0-127 only (recorded as rank 0), so any systematic skew is unknown until a rank-1 heat exists. A balanced assignment is
+not expressible today (`expert-split` takes contiguous per-rank counts), and would need an owner map in rad0101. Decision: rank skew is
+closed by sizing (per-step random, no static fix, rank-1 heat missing, no patch on this evidence); no unique-expert counter patch
+now, the simulated bound stands.
+Support: the share is measured; the recoverable part is an estimate.
+Home: ENG01 and a proposed Qwen4 expert-GEMM item (not opened).
 
 ### 4. The per-layer hand-off cost on Flash-Next
 
