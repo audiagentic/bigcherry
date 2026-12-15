@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.73.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.4...bc-platform-2.73.5) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** a 7900 XTX helper loads libr3d after libr3d-bc ([#2896](https://github.com/audiagentic/bigcherry/issues/2896)) ([864b08b](https://github.com/audiagentic/bigcherry/commit/864b08bf88d6ac452ecb40f87d9222e49574afe4))
+
 ## [2.73.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.3...bc-platform-2.73.4) (2026-12-15)
 
 
