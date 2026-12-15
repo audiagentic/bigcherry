@@ -543,7 +543,16 @@ __device__ __forceinline__ void route_mark_body(
      * This is the only Request identity gate before all add/shadow reads. */
     StepTicket ticket{};
     if (!r3::mailbox_completion::pass_ticket(published, published_ticket_offset(h->slot_count, h->max_rows), &ticket)) __builtin_trap();
-    for (uint32_t k = 0; k < helpers; ++k) {
+    /* A decode or verify step runs this in one block, and each helper's checks (done word, status, Request identity: host-memory reads, a
+     * link round trip each) and route loop are independent of the others': a group of 64 threads takes one helper, so a layer pays one
+     * helper's round trips and not one a helper in sequence (measured 18 -> 9.5 us at three helpers). The checks and the rmask CAS are
+     * the same either way; a larger grid, one helper, or a block too small for a group a helper keeps the one loop over all threads. */
+    const bool by_group = gridDim.x == 1u && helpers >= 2u && blockDim.x >= 64u * helpers;
+    const uint32_t kfirst = by_group ? threadIdx.x / 64u : 0u;
+    const uint32_t kstep = by_group ? helpers : 1u;   /* grouped: a thread serves only its own helper */
+    const uint32_t jfirst = by_group ? threadIdx.x % 64u : blockIdx.x * blockDim.x + threadIdx.x;
+    const uint32_t jstep = by_group ? 64u : gridDim.x * blockDim.x;
+    for (uint32_t k = kfirst; k < helpers; k += kstep) {
         const uint32_t slot = slot_of(k, rank, world);
         const Request* q = slot_request(base, sequence, published, slot);
         if (!q) continue;
@@ -561,8 +570,7 @@ __device__ __forceinline__ void route_mark_body(
             q->route_count == 0 || q->route_count > rows * top_k)
             __builtin_trap();
         const Route* route = reinterpret_cast<const Route*>(base + q->route_offset);
-        for (uint32_t j = blockIdx.x * blockDim.x + threadIdx.x; j < q->route_count;
-             j += gridDim.x * blockDim.x) {
+        for (uint32_t j = jfirst; j < q->route_count; j += jstep) {
             const Route r = route[j];
             if ((uint32_t)r.token >= rows || r.slot >= top_k) __builtin_trap();
             const uint32_t flat = (uint32_t)r.token * top_k + r.slot;

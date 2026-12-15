@@ -1,14 +1,13 @@
-/* Card bench for mailbox_publish_kernel and mailbox_route_mark_kernel against two variants:
+/* Card bench for the mailbox publish and route-mark kernels.
  *
- *  - publish_onefence_kernel: every helper's Request header is written first, then ONE __threadfence_system, then every release
- *    store. The original pays a system fence (a link round trip draining the posted stores) a helper. Each release store still
- *    follows the fence in thread 0's program order, so each still publishes a complete Request.
- *  - route_mark_groups_kernel: helper k's checks (done word, status, Request identity) and route loop run in their own group of 64
- *    threads, so a layer with three helpers pays one helper's link round trips, not three in sequence. The checks and the
- *    rmask CAS are the original's. Valid for the one-block grid of a decode or verify step (<= 25 rows).
+ *  - route_mark: the real mailbox_route_mark_kernel (one 64-thread group a helper in a one-block step with two or more helpers, so a
+ *    layer pays one helper's link round trips, not one a helper in sequence) against route_mark_ref_kernel, the kernel as it was
+ *    (one loop over every helper), frozen in this file.
+ *  - publish: the real mailbox_publish_kernel against publish_onepass_kernel, a candidate: one pass over the step's routes for all
+ *    helpers (the original makes a pass with three block barriers a helper and re-reads the layer map from host memory each pass).
  *
- * No helper process: the bench is the engine side only. A host step plays the helper's part where route_mark needs it (sets each
- * helper's done_sequence to the lane's sequence after a publish). The segment is mapped as the engine maps it (shm_open, mmap
+ * No helper process: the bench is the engine side only; a host step plays the helper's part where route_mark needs it (each
+ * helper's done_sequence set to the lane's sequence after a publish). The segment is mapped as the engine maps it (shm_open, mmap
  * MAP_SHARED, r3::moe_shm::init, hipHostRegister Portable|Mapped, hipHostGetDevicePointer).
  *
  * Identity (before any timing): outputs after one launch of each kernel from identical state compare equal: the masked ids, each
@@ -39,7 +38,7 @@ extern "C" int r3_moe_mailbox_device(uint64_t, int, int, R3MoeMailboxDevice**) {
 
 namespace {
 
-__global__ void publish_onefence_kernel(
+__global__ void publish_onepass_kernel(
     uint8_t* base, const uint8_t* owner0, const uint8_t* owner1, const R3MoeOwnerBinding* bindings,
     const StepTicket* ticket_cell, ConsumptionStamp* stamps, uint32_t capacity,
     uint32_t* sequence, uint32_t* published, uint32_t rank,
@@ -128,34 +127,33 @@ __global__ void publish_onefence_kernel(
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
         __syncthreads();
     }
-    for (uint32_t k = 0; k < helpers; ++k) {
-        const uint32_t slot = slot_of(k, rank, world);
-        const uint8_t* own = owner + (size_t)k * ((h->owner_map_bytes + 7u) / 8u);
-        if (threadIdx.x == 0) nr = 0;
-        __syncthreads();
-        Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot]);
-        for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
-            /* Routes, the layer map and ownership are in the model's expert numbering. The consumer publishes every
-             * helper-owned route of the step, whichever rank holds the expert (an expert split); a tensor-parallel width
-             * split holds them all on every rank, from expert 0. */
-            const int32_t le = ids[i];
-            const bool in_range = le >= 0 && (uint32_t)le < h->expert_count;
-            /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once (first
-             * slot), in LDS (route_role's count_heat: on every rank). */
-            if (heat && k == 0 && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
-            if (!in_range || slot_map[(uint32_t)le] < 0 || !r3_moe_owner_has(own, layer, (uint32_t)le, h->expert_count))
-                continue;
+    /* One pass over the step's routes for every helper (the original makes a pass, with three block barriers, a helper, and each pass
+     * re-reads the layer map from host memory). A route goes to the first helper whose bitmap holds its expert, as the original's
+     * passes do: the first owner masks the id (ids[i] = -1) and the later passes then skip it; in shadow mode nothing is masked and
+     * every owner publishes it. The per-helper counts are LDS words; route order within a helper's array was never defined (an
+     * atomicAdd hands out the positions). */
+    const uint32_t nexp = h->expert_count;
+    const uint32_t own_stride = (h->owner_map_bytes + 7u) / 8u;
+    Route* rp[4];
+    for (uint32_t k = 0; k < helpers && k < 4u; ++k) rp[k] = reinterpret_cast<Route*>(base + h->route_offset[slot_of(k, rank, world)]);
+    for (uint32_t k = threadIdx.x; k < helpers; k += blockDim.x) step_nr[k] = 0;
+    __syncthreads();
+    for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
+        const int32_t le = ids[i];
+        const bool in_range = le >= 0 && (uint32_t)le < nexp;
+        if (heat && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
+        if (!in_range || slot_map[(uint32_t)le] < 0) continue;
+        for (uint32_t k = 0; k < helpers; ++k) {
+            if (!r3_moe_owner_has(owner + (size_t)k * own_stride, layer, (uint32_t)le, nexp)) continue;
             const RouteRole role = route_role(consume, true, true, shadow != 0u);   /* an owned route's role */
             if (role.publish) {
-                const uint32_t p = atomicAdd(&nr, 1u);
-                route[p] = make_route(i / top_k, (uint32_t)le, router_weight(ew, ew_f32, i), i % top_k);
+                const uint32_t pos = atomicAdd(&step_nr[k], 1u);
+                rp[k][pos] = make_route(i / top_k, (uint32_t)le, router_weight(ew, ew_f32, i), i % top_k);
             }
-            if (role.mask_local) ids[i] = -1;
+            if (role.mask_local) { ids[i] = -1; break; }
         }
-        __syncthreads();
-        if (threadIdx.x == 0) step_nr[k] = nr;
-        __syncthreads();
     }
+    __syncthreads();
     if (heat)   /* the loop's last barrier ordered every LDS count before this */
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x)
             if (const uint32_t c = step_heat[e]) {
@@ -250,18 +248,8 @@ __global__ void publish_onefence_kernel(
             q->stage_trace[0] = 0; q->stage_trace[1] = 0; q->stage_trace[2] = 0;   /* RAD40 */
             q->combine_generation = k == 0 ? gen : 0u;
         }
-    }
-    /* One system fence for every helper's Request (and the routes and staging stored before them): each release store below comes
-     * after it in thread 0's program order, so each still publishes a complete Request. The original paid one fence a helper. */
-    __threadfence_system();
-    __syncthreads();
-    for (uint32_t k = 0; k < helpers; ++k) {
-        if (!step_nr[k]) continue;
-        const uint32_t slot = slot_of(k, rank, world);
-        const uint32_t lane = lane_of(slot, cls, h->slot_count);
-        const uint32_t seq = step_seq[k];
-        Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
-        Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
+        __threadfence_system();
+        __syncthreads();
         if (threadIdx.x == 0) {
             // After activation/route system fence, immediately before the
             // request's release store. This span includes the mandatory fence.
@@ -277,7 +265,7 @@ __global__ void publish_onefence_kernel(
 }
 
 
-__device__ __forceinline__ void route_mark_body_groups(
+__device__ __forceinline__ void route_mark_body_ref(
     uint8_t* base, const uint32_t* sequence,
     const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
     const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k) {
@@ -287,8 +275,7 @@ __device__ __forceinline__ void route_mark_body_groups(
      * This is the only Request identity gate before all add/shadow reads. */
     StepTicket ticket{};
     if (!r3::mailbox_completion::pass_ticket(published, published_ticket_offset(h->slot_count, h->max_rows), &ticket)) __builtin_trap();
-    const uint32_t groups = blockDim.x / 64u, grp = threadIdx.x / 64u, lt = threadIdx.x % 64u;   /* a group of 64 threads a helper */
-    for (uint32_t k = grp; k < helpers; k += groups) {
+    for (uint32_t k = 0; k < helpers; ++k) {
         const uint32_t slot = slot_of(k, rank, world);
         const Request* q = slot_request(base, sequence, published, slot);
         if (!q) continue;
@@ -306,7 +293,8 @@ __device__ __forceinline__ void route_mark_body_groups(
             q->route_count == 0 || q->route_count > rows * top_k)
             __builtin_trap();
         const Route* route = reinterpret_cast<const Route*>(base + q->route_offset);
-        for (uint32_t j = lt; j < q->route_count; j += 64u) {
+        for (uint32_t j = blockIdx.x * blockDim.x + threadIdx.x; j < q->route_count;
+             j += gridDim.x * blockDim.x) {
             const Route r = route[j];
             if ((uint32_t)r.token >= rows || r.slot >= top_k) __builtin_trap();
             const uint32_t flat = (uint32_t)r.token * top_k + r.slot;
@@ -318,11 +306,11 @@ __device__ __forceinline__ void route_mark_body_groups(
     }
 }
 
-__global__ void route_mark_groups_kernel(
+__global__ void route_mark_ref_kernel(
     uint8_t* base, const uint32_t* sequence,
     const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
     const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k) {
-    route_mark_body_groups(base, sequence, published, rank, world, helpers, ew, ew_f32, rmask, rows, hidden, top_k);
+    route_mark_body_ref(base, sequence, published, rank, world, helpers, ew, ew_f32, rmask, rows, hidden, top_k);
 }
 
 #define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s: %s\n", __FILE__, __LINE__, #x, hipGetErrorString(e_)); std::exit(2); } } while (0)
@@ -453,14 +441,14 @@ int main(int argc, char** argv) {
                                (const uint8_t*)r.aq, (const uint8_t*)r.aq, kLayer, rows, kHidden_, kTopK_, 0, kExperts_, kMaxRows_,
                                0u, 1u, (const uint8_t*)r.aq, (const float*)r.as, (const uint16_t*)nullptr, 0u, 0u, 0u);
         };
-        if (variant) args(publish_onefence_kernel); else args(mailbox_publish_kernel);
+        if (variant) args(publish_onepass_kernel); else args(mailbox_publish_kernel);
     };
     auto rmark = [&](bool variant, uint32_t rows) {
         auto args = [&](auto kernel) {
             hipLaunchKernelGGL(kernel, dim3(1), dim3(256), 0, st, r.dev, (const uint32_t*)r.sequence, (const uint32_t*)r.published, 0u, 1u,
                                r.helpers, (const void*)r.ew, 1u, r.rmask, rows, kHidden_, kTopK_);
         };
-        if (variant) args(route_mark_groups_kernel); else args(mailbox_route_mark_kernel);
+        if (variant) args(mailbox_route_mark_kernel); else args(route_mark_ref_kernel);
     };
     auto cls_of = [&](uint32_t rows) { uint32_t c = kSmallClasses; for (uint32_t k = 0; k < r.h->small_class_count && k < kSmallClasses; ++k) if (rows <= r.h->small_class_rows[k]) { c = k; break; } return c; };
 
