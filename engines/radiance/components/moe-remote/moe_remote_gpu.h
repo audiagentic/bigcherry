@@ -1530,6 +1530,15 @@ private:
         auto& n = native_lanes_[lane];
         auto& w = lane_[lane];
         n.executor = std::make_unique<r3::NativeHelperExecutor>();
+        /* The id and weight uploads read pinned memory: from pageable memory the copy blocks the lane thread until the
+         * work ahead of it on the stream has run, GPU wake-up included. */
+        const size_t entries = size_t(w.cap_rows) * shape_.top_k;
+        void* pinned = nullptr;
+        if (!hip_ok(hipHostMalloc(&pinned, entries * sizeof(int32_t), hipHostMallocDefault), "native lane ids")) return false;
+        n.ids.reset(static_cast<int32_t*>(pinned));
+        if (!hip_ok(hipHostMalloc(&pinned, entries * sizeof(float), hipHostMallocDefault), "native lane weights"))
+            return false;
+        n.weights.reset(static_cast<float*>(pinned));
         rad::arch::Geom g{};
         g.n_layer = 1; g.n_embd = shape_.hidden; g.n_ff = g.n_ff_all = shape_.intermediate;
         g.max_tok = g.max_seqs = w.cap_rows; g.max_ctx = 1;
@@ -1585,15 +1594,16 @@ private:
         if (!n.executor) return -EINVAL;
         const auto inert = std::find_if(views.begin(), views.end(), [](const Expert& e) { return e.live; });
         if (inert == views.end()) return -EINVAL;
-        n.ids.assign(size_t(rows) * shape_.top_k, -1);
-        n.weights.assign(n.ids.size(), 0);
+        /* The lane's previous request has drained, so its uploads are done with these. */
+        std::fill_n(n.ids.get(), size_t(rows) * shape_.top_k, -1);
+        std::fill_n(n.weights.get(), size_t(rows) * shape_.top_k, 0.0f);
         const auto* routes = ptr<Route>(host_map, q->route_offset);
         for (uint32_t i = 0; i < q->route_count; ++i) {
             const auto& route = routes[i];
             if (uint32_t(route.token) >= rows || route.slot >= shape_.top_k || uint32_t(route.expert) >= experts() || !views[size_t(route.expert)].live) return -EINVAL;
             const size_t j = size_t(route.token) * shape_.top_k + route.slot;
-            if (n.ids[j] != -1) return -EINVAL;
-            n.ids[j] = route.expert; n.weights[j] = route.weight;
+            if (n.ids.get()[j] != -1) return -EINVAL;
+            n.ids.get()[j] = route.expert; n.weights.get()[j] = route.weight;
         }
         const auto t_prep = Clock::now();
         // Native tables validate every entry, including experts with no route here: those borrow another expert's
@@ -1612,7 +1622,7 @@ private:
             if (!(rad_event_record(reinterpret_cast<RadEvent>(w.sample_start), n.executor->stream()) == RAD_OK)) return -EIO;
             w.sample_sequence = sequence; w.sample_pending = true;
         }
-        r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.data(), n.weights.data(), nullptr,
+        r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.get(), n.weights.get(), nullptr,
                                                   nullptr, output};
         auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
             (static_cast<const uint8_t*>(p) - static_cast<const uint8_t*>(host_map)); };
@@ -1674,8 +1684,9 @@ private:
         std::unique_ptr<Prequeue> prequeue;
 #endif
         std::unique_ptr<r3::NativeHelperExecutor> executor;
-        std::vector<int32_t> ids;
-        std::vector<float> weights;
+        struct PinnedFree { void operator()(void* p) const { (void)hipHostFree(p); } };
+        std::unique_ptr<int32_t, PinnedFree> ids;
+        std::unique_ptr<float, PinnedFree> weights;
         uint64_t stats[3]{};   /* requests, rows, routes: what lane_stats reports for a native lane */
         HostStages host;
         std::chrono::steady_clock::time_point submitted{};
