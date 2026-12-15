@@ -3946,6 +3946,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     };
     uint64_t engine_units = carried ? carried->engine_units : 0;
     bool engine_first_done = bool(carried), engine_first_round = false, engine_first_refined = false;
+    // A measure with another reservation has its own inputs, so its host pool is its own convergence problem: its changes
+    // are counted from the pool in effect, not against what the measures before it spent (a fresh Flash-Next start needs
+    // a pool change for the first measure, the reserved one and the refined one).
+    int64_t measuring_pool = initial_pool;
+    const auto new_reservation_budget = [&] {
+        measured_pools = {measuring_pool};
+        return -1;
+    };
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -4168,6 +4176,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             round_options.sets = in.options.sets;
             round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
             round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(pool));
+            measuring_pool = pool;
             std::cerr << "plan: native v3 measured inputs need a " << pool
                       << " MiB host pool; measuring with it\n";
             continue;
@@ -4188,7 +4197,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                           << " of the " << engine_units << " reserved); measuring once more with the held count reserved\n";
                 engine_units = again.units;
                 require_retired_transport();
-                --round;  // not a host-pool change
+                round = new_reservation_budget();
                 continue;
             }
             if (again.reason != EngineFirstReason::derived || again.units < engine_units)
@@ -4210,7 +4219,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 engine_units = first.units;
                 engine_first_round = true;
                 require_retired_transport();
-                --round;  // not a host-pool change
+                round = new_reservation_budget();
                 continue;
             }
         }

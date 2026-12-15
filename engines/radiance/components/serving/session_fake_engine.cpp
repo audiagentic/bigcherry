@@ -543,6 +543,15 @@ int main(int argc, char** argv) {
             plan_doc["vram"]["cards"].push_back(
                 {{"capacity", card}, {"free", card}, {"engine_expert_plane", 0}, {"expert_unit_max", 1}});
         // As the engine does for an "auto" tier: it resolves one (RAM here) and its rank receipt names the choice.
+        // The host arenas the engine plans can change from one measure to the next (TEST_FAKE_ARENA_BYTES_AFTER from measure
+        // TEST_FAKE_ARENA_BYTES_AFTER_FROM on, TEST_FAKE_ARENA_BYTES_LATER from TEST_FAKE_ARENA_BYTES_LATER_FROM on); the host
+        // pool the measured inputs need follows them.
+        if (measure_no >= fake_env("TEST_FAKE_ARENA_BYTES_LATER_FROM", INT64_MAX) && std::getenv("TEST_FAKE_ARENA_BYTES_LATER"))
+            plan_doc["host"].push_back({{"name", "host_arenas"}, {"bytes", fake_env("TEST_FAKE_ARENA_BYTES_LATER", 0)},
+                                        {"residence", "pinned"}, {"from", "engine plan (fake measurement)"}, {"remedy", ""}});
+        else if (measure_no >= fake_env("TEST_FAKE_ARENA_BYTES_AFTER_FROM", INT64_MAX) && std::getenv("TEST_FAKE_ARENA_BYTES_AFTER"))
+            plan_doc["host"].push_back({{"name", "host_arenas"}, {"bytes", fake_env("TEST_FAKE_ARENA_BYTES_AFTER", 0)},
+                                        {"residence", "pinned"}, {"from", "engine plan (fake measurement)"}, {"remedy", ""}});
         const std::string requested_ngram = m.value("ngram_placement", std::string());
         const std::string ngram = requested_ngram == "auto" ? "ram" : requested_ngram;
         if (ngram == "ram")
