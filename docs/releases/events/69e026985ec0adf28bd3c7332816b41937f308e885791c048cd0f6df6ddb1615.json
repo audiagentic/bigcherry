@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_221517_a-clearer-error-when-a-release_3451",
+  "files": [
+    "tools/bigcherry/release/runtime_assets.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The release bundler's 'missing or unsafe RSC12 config' error now says that a tag whose tree lacks a profile the tooling lists is older than the tooling's fixed profile allowlist and cannot be bundled by newer tooling.",
+  "timestamp-utc": "2026-12-16T09:10:00Z",
+  "user-summary-candidate": "A clearer error when a release bundle is attempted for a tag older than the shipped config list."
+}
