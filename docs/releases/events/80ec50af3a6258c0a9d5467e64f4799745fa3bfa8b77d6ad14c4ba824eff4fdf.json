@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_073115_a-builds-metadata-records-the_6755",
+  "files": [
+    "tools/bigcherry/build/build_commit.py",
+    "tools/bigcherry/campaign/workers.py",
+    "tools/tests/build/test_build_commit.py",
+    "tools/tests/campaign/test_campaign_workers_build.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The build tool now writes bigcherry_commit, bigcherry_dirty and bigcherry_dirty_paths into bigcherry-build-metadata-*.json for a fresh build, and python3 -m bigcherry.build.build_commit <build dir> prints the commit, the dirty flag and how many commits origin/main is ahead, exiting 1 when the build records no commit.",
+  "timestamp-utc": "2026-12-15T07:31:15.099698Z",
+  "user-summary-candidate": "A build's metadata records the source commit and dirty state, and a small command reads them back."
+}

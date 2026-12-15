@@ -90,6 +90,7 @@ from ..build.builds import (
 )
 from ..core import engines, paths
 from . import runtime_bundle
+from ..build import build_commit
 from ..core.context import ProjectContext
 from ..core.pipeline import ArtifactRef
 from ..source import identity as source_identity
@@ -687,6 +688,7 @@ def make_build_worker(
                 "generated_inputs_verification": "compiled-copy-v1" if has_generate_stage else None,
                 "runtime_artifacts": runtime_artifacts,
                 "runtime_bundle_hash": runtime_bundle_hash(runtime_artifacts),
+                **build_commit.capture_source_state(context.project_root),
             }
             if converter:
                 metadata["build_scope"] = "converter"
