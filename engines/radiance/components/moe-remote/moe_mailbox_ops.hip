@@ -6,6 +6,7 @@
 #include "mailbox_completion.h"
 #include "mailbox_inverse_kernel.h"
 #include "moe_remote_shm.h"
+#include "mailbox_add_rows_grid.h"
 #include "rad_abi.h"
 
 #include <hip/hip_runtime.h>
@@ -633,6 +634,10 @@ __global__ void mailbox_inject_prepare_kernel(
  * locally computed slots (f32, slot order) and the shared expert. Mask-only mode 1 merges the engine's own
  * captured rows for the helper's slots instead (the exact control); mode 2 merges the helpers' rows on the
  * late-publish schedule. */
+/* Grid (rows, chunks): block (token, y) takes the columns y * blockDim + t + i * blockDim * chunks, so every output column is
+ * computed by the same code in the same order whatever `chunks` is (1 reproduces the one-block-a-token form bit for bit). A decode
+ * or verify step has one to a few blocks; split by column they cover the card instead of one compute unit a token
+ * (add_rows_chunks, mailbox_add_rows_grid.h; measured 33-52 us -> 8-14 us at one row). */
 __global__ void mailbox_add_rows_kernel(
     uint8_t* base, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
     const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const void* ew, uint32_t ew_f32,
@@ -697,7 +702,7 @@ __global__ void mailbox_add_rows_kernel(
         const float v = bf16_to_f32(shared_gate[token]);
         gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;   /* ungated: the plane holds the factor itself */
     }
-    for (uint32_t col = threadIdx.x; col < hidden; col += blockDim.x) {
+    for (uint32_t col = blockIdx.y * blockDim.x + threadIdx.x; col < hidden; col += blockDim.x * gridDim.y) {
         float acc = 0.0f;
         for (uint32_t slot = 0; slot < top_k; ++slot) {
             const uint32_t flat = token * top_k + slot;
@@ -1141,6 +1146,14 @@ int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, 
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
+/* The column chunks of the merge for this step on the current device (mailbox_add_rows_grid.h). */
+uint32_t add_rows_chunks_for_device(uint32_t rows, uint32_t hidden, uint32_t threads) {
+    int dev = 0, cus = 0;
+    if (hipGetDevice(&dev) != hipSuccess || hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, dev) != hipSuccess || cus < 1)
+        cus = 1;   /* unknown card: one chunk, the original grid */
+    return add_rows_chunks(rows, hidden, threads, (uint32_t)cus);
+}
+
 int add_launch(const RadArgs* a, RadStream stream) {
     if (!a || !a->instance || !stream || a->n_t != 6) return RAD_E_INVAL;
     auto* d = static_cast<R3MoeMailboxDevice*>(a->instance);
@@ -1174,7 +1187,7 @@ int add_launch(const RadArgs* a, RadStream stream) {
     if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data), a->t[2],
                     (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k) != RAD_OK)
         return RAD_E_DEVICE;
-    hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows), dim3(256), sizeof(uint32_t) * d->helpers,
+    hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows, add_rows_chunks_for_device((uint32_t)rows, (uint32_t)hidden, 256u)), dim3(256), sizeof(uint32_t) * d->helpers,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
                        d->published, d->rank, d->world, d->helpers, d->inv, d->rmask,
                        static_cast<const uint16_t*>(a->t[1].data),
