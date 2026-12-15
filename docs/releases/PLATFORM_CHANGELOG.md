@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.75.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.75.1...bc-platform-2.75.2) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** count each engine-first measure's host pool changes on its own (RUM36) ([#2933](https://github.com/audiagentic/bigcherry/issues/2933)) ([d926f20](https://github.com/audiagentic/bigcherry/commit/d926f20b347819e8b47a23674745e977b5313e74))
+
 ## [2.75.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.75.0...bc-platform-2.75.1) (2026-12-15)
 
 
