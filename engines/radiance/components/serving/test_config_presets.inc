@@ -432,7 +432,7 @@
     if (name == "qwen4-tp2-xtx-iq4r") {
         Preset p;
         p.name = "qwen4-tp2-xtx-iq4r";
-        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Single stream 89 tok/s, 4 streams 236 tok/s";
+        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s";
         p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -447,5 +447,26 @@
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
         p.sets.push_back("tuning.p2p=\"off\"");
+        return p;
+    }
+    if (name == "qwen4-tp2-xtx-iq8r") {
+        Preset p;
+        p.name = "qwen4-tp2-xtx-iq8r";
+        p.description = "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 262,144 tokens (1,048,712 tokens of KV in all). Measured on 2090.26.0: 13.56 ms a decode step, about 144 tok/s one stream, about 299 tok/s at four streams, cold 8K prompt 1.43 s, 27K 4.89 s; the same at 65,536-token sessions to within noise, since the displaced experts stream about 1 MB a step. A helper card makes it slower: R9700 at 1 GiB 13.71 ms, 16 GiB 15.39 ms; draft depth 4 does not plan";
+        p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad";
+        p.tp_wire = "exact";
+        p.ranks.push_back({"gfx1100", 2});
+        p.memory["host-pool-mib"] = 45056;
+        p.memory["host-kv-mib"] = 0;
+        p.sets.push_back("service.max_context=262144");
+        p.sets.push_back("service.max_sessions=4");
+        p.sets.push_back("engine.placement=\"expert_tiered\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
+        p.sets.push_back("engine.num_speculative_tokens=3");
+        p.sets.push_back("engine.ngram_placement=\"ram\"");
+        p.sets.push_back("engine.prefix_resume=\"nearest\"");
+        p.sets.push_back("engine.rope_scaling=\"none\"");
+        p.sets.push_back("tuning.p2p=\"off\"");
+        p.sets.push_back("tuning.expert_split=\"128,128\"");
         return p;
     }
