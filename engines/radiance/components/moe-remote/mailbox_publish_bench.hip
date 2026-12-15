@@ -313,6 +313,623 @@ __global__ void route_mark_ref_kernel(
     route_mark_body_ref(base, sequence, published, rank, world, helpers, ew, ew_f32, rmask, rows, hidden, top_k);
 }
 
+/* ABLATIONS (not for shipping): the real publish with one part removed, to locate its cost. */
+__global__ void publish_abl_routes_kernel(
+    uint8_t* base, const uint8_t* owner0, const uint8_t* owner1, const R3MoeOwnerBinding* bindings,
+    const StepTicket* ticket_cell, ConsumptionStamp* stamps, uint32_t capacity,
+    uint32_t* sequence, uint32_t* published, uint32_t rank,
+    uint32_t helpers, int32_t* ids, const void* ew, uint32_t ew_f32, uint32_t* heat,
+    const uint8_t* aq, const uint8_t* aq_base,
+    uint32_t layer, uint32_t rows, uint32_t hidden, uint32_t top_k,
+    int32_t expert_base, uint32_t n_expert, uint32_t max_rows,
+    uint32_t shadow, uint32_t world,
+    const uint8_t* st_aq, const float* st_as, const uint16_t* st_x, uint32_t st_bf16, uint32_t combine,
+    uint32_t trace_every) {
+    __shared__ uint32_t nr;
+    __shared__ const uint8_t* selected_owner;
+    // Counted producer scratch, ahead of the optional per-expert heat table.
+    extern __shared__ uint32_t step_scratch[];
+    uint32_t* step_nr = step_scratch;
+    uint32_t* step_seq = step_nr + helpers;
+    uint32_t* step_heat = step_seq + helpers;
+    __shared__ uint32_t gen;
+    /* R3_MOE_WORKER_HISTOGRAM (RHP02): this step's routes are counted in LDS and added to the histogram (pinned host memory)
+     * once an expert. This kernel is one block and a rank's steps run in order, so the adds are plain loads and stores. */
+    /* step_heat is the optional per-expert tail of the counted LDS allocation. */
+
+    Header* h = reinterpret_cast<Header*>(base);
+    /* Every published request takes its immutable epoch/slot from this play's
+     * ticket. Later mailbox kernels refer to the Request, not this cell. */
+    StepTicket ticket{};
+    ConsumptionStamp* stamp = nullptr;
+    uint64_t trace_enter = 0;  // thread zero's engine GPU clock; only with trace enabled
+    /* One thread validates the ticket, device stamp and owner binding ONCE
+     * per pass, before the already-existing block barrier. Other threads
+     * neither load the ticket cell nor repeat device-stamp comparisons. */
+    if (threadIdx.x == 0) {
+        if (trace_every) trace_enter = wall_clock64();
+        ticket = *ticket_cell;
+        if (!stamps || !capacity) __builtin_trap();
+        stamp = stamps + ticket.ticket_id % capacity;
+        if (!r3::consumption::owns(*stamp, ticket.ticket_id, ticket.placement_epoch,
+                                   ticket.generation_slot)) __builtin_trap();
+        selected_owner=r3_moe_select_owner_bitmap(ticket,bindings,owner0,owner1);
+        if (!selected_owner) __builtin_trap();
+        published[published_ticket_offset(h->slot_count, h->max_rows)+0] = (uint32_t)ticket.ticket_id;
+        published[published_ticket_offset(h->slot_count, h->max_rows)+1] = (uint32_t)(ticket.ticket_id >> 32);
+        published[published_ticket_offset(h->slot_count, h->max_rows)+2] = ticket.placement_epoch;
+        published[published_ticket_offset(h->slot_count, h->max_rows)+3] = ticket.generation_slot;
+    }
+    if (threadIdx.x < h->slot_count) published[threadIdx.x] = 0;
+    if (threadIdx.x == 0) published[h->slot_count] = 0;   /* [slots]: the combine generation */
+    __syncthreads();
+    const uint8_t* owner=selected_owner;
+    if (rows == 0 || rows > max_rows || rows > h->max_rows ||
+        layer >= h->layer_count || !load_sys_acq(&h->layer_map_ready[layer])) return;
+    /* FULL WIDTH ONCE (RAD49): only the layer's consumer stages, writes routes and publishes; every rank masks the
+     * helper-owned routes out of its own GEMMs (the same owner bitmap, the same ids), so the helper rows enter the
+     * all-reduce once, from the consumer. */
+    const bool consume = consumer_of(layer, world) == rank;
+
+    const int32_t* slot_map = reinterpret_cast<const int32_t*>(
+        base + h->regions[v26::index(Region::LayerMap)].offset) + (uint64_t)layer * h->expert_count;
+    uint32_t cls = kSmallClasses;                    /* the large lane unless a small class fits the step */
+    for (uint32_t c = 0; c < h->small_class_count && c < kSmallClasses; ++c)
+        if (rows <= h->small_class_rows[c]) { cls = c; break; }
+    const uint32_t scale_cols = hidden / kActGroup;
+    const uintptr_t qptr = reinterpret_cast<uintptr_t>(aq);
+    const uintptr_t qbase = reinterpret_cast<uintptr_t>(aq_base);
+    if (qptr < qbase || ((qptr - qbase) % hidden) != 0) __builtin_trap();
+
+    /* R3_MOE_WORKER_FUSESTAGE: a small step's activation staging (what mailbox_stage_kernel does across a grid) done by
+     * this block, ahead of the routes: ~28 KB at a decode step, so a launch and its gap saved in front of every helper
+     * request. The system fence below orders these stores before the release of each request, as it does the routes'. */
+    if (st_aq && consume) {
+        const uint32_t slot0 = slot_of(0, rank, world);
+        uint8_t* staged_q = base + h->activation_offset[slot0] + seg_activation_q_off(h);
+        float* staged_s = reinterpret_cast<float*>(
+            base + h->activation_offset[slot0] + seg_activation_scale_off(h));
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * hidden / 16u; i += blockDim.x)
+            reinterpret_cast<uint4*>(staged_q)[i] = reinterpret_cast<const uint4*>(st_aq)[i];
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * scale_cols; i += blockDim.x) staged_s[i] = st_as[i];
+        if (st_bf16) {
+            uint16_t* staged_x = reinterpret_cast<uint16_t*>(base + h->activation_offset[slot0]);
+            for (uint32_t i = threadIdx.x; i < rows * hidden / 8u; i += blockDim.x)
+                reinterpret_cast<uint4*>(staged_x)[i] = reinterpret_cast<const uint4*>(st_x)[i];
+        }
+    }
+
+    if (heat) {
+        for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
+        __syncthreads();
+    }
+    if (threadIdx.x < helpers) step_nr[threadIdx.x] = (rows * top_k) / helpers;   /* ABLATION: no routes pass, counts fixed */
+    __syncthreads();
+    if (heat)   /* the loop's last barrier ordered every LDS count before this */
+        for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x)
+            if (const uint32_t c = step_heat[e]) {
+                uint32_t* p = heat + (size_t)layer * h->expert_count + e;
+                __hip_atomic_store(p, __hip_atomic_load(p, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM) + c,
+                                   __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM);
+            }
+
+    /* Every helper's sequence, and R3_MOE_WORKER_COMBINE's decision, before any request is released: helper 0 finds the
+     * generation in its own Request and the other helpers' lane/seq in combine, so no side polls for them. */
+    if (threadIdx.x == 0) {
+        gen = 0;
+        for (uint32_t k = 0; k < helpers; ++k) {
+            step_seq[k] = 0;
+            if (!step_nr[k]) continue;
+            const uint32_t s = atomicAdd(sequence + lane_of(slot_of(k, rank, world), cls, h->slot_count), 1u) + 1u;
+            if (s == 0) __builtin_trap();
+            step_seq[k] = s;
+        }
+        /* One device-scope add for every request this pass publishes, before any is released (L2, no link trip).
+         * Ordered before this parent's seal by the stream; the seal checks consumed <= published. */
+        uint32_t requests = 0;
+        for (uint32_t k = 0; k < helpers; ++k) requests += step_seq[k] != 0u;
+        if (requests)
+            (void)__hip_atomic_fetch_add(&stamp->published_count, requests, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
+        /* helper 0 combines, so it needs a request of its own, and at least one other helper must have one */
+        bool others = false;
+        for (uint32_t k = 1; k < helpers; ++k) others |= step_nr[k] != 0u;
+        CombineSignal& cs = h->combine[rank];   /* this rank's own: it is the only engine writer */
+        if (combine_shape_wanted(combine != 0u, helpers, cls, step_nr[0] != 0u, others) &&
+            load_sys_acq(&cs.enabled) && rows >= cs.min_rows) {
+            uint32_t g = cs.request + 1u;
+            if (g == 0) g = 1;
+            for (uint32_t k = 0; k < helpers; ++k) {
+                cs.lane[k] = lane_of(slot_of(k, rank, world), cls, h->slot_count);
+                cs.seq[k] = step_seq[k];
+            }
+            cs.rows = rows;
+            cs.request = g;
+            gen = g;
+        }
+    }
+    __syncthreads();
+
+    for (uint32_t k = 0; k < helpers; ++k) {
+        if (!step_nr[k]) continue;
+        const uint32_t slot = slot_of(k, rank, world);
+
+        const uint32_t lane = lane_of(slot, cls, h->slot_count);
+        const uint32_t seq = step_seq[k];
+        Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
+        Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
+        if (threadIdx.x == 0) {
+            q->completion_sequence = 0;
+            q->completion_epoch = 0;
+            q->completion_slot = 0;
+            q->consumer = rank;
+            q->generation_slot = ticket.generation_slot;
+            q->placement_epoch = ticket.placement_epoch;
+            q->status = 0;
+            q->layer = layer;
+            q->slot = slot;
+            q->world = world;
+            q->rows = rows;
+            q->hidden = hidden;
+            q->route_count = step_nr[k];
+            q->row_base = (uint32_t)((qptr - qbase) / hidden);
+            q->route_offset = h->route_offset[slot];
+            q->activation_offset = h->activation_offset[slot];
+            q->activation_q_offset = h->activation_offset[slot] + seg_activation_q_off(h);
+            q->activation_s_offset =
+                h->activation_offset[slot] + seg_activation_scale_off(h);
+            q->activation_stride = hidden * (uint32_t)sizeof(uint16_t);
+            q->activation_q_stride = hidden;
+            q->activation_s_stride = scale_cols * (uint32_t)sizeof(float);
+            q->result_offset = h->result_offset[slot];
+            q->result_stride = hidden * (uint32_t)sizeof(uint16_t);
+            q->helper = k;
+            q->lane = lane;
+            q->lane_slot = (seq - 1u) % kLaneSlots;
+            q->reserved = 0;
+            q->sequence = seq;
+            if (trace_every && seq % trace_every == 0) {
+                q->mailbox_trace[0] = trace_enter;   // start of publish kernel
+                for (unsigned t = 1; t < 6; ++t) q->mailbox_trace[t] = 0;
+            }
+            q->trace[0] = wall_clock64();
+            q->trace[1] = 0;
+            q->trace[2] = 0;
+            q->trace[3] = 0;
+            q->trace[4] = 0;
+            q->stage_trace[0] = 0; q->stage_trace[1] = 0; q->stage_trace[2] = 0;   /* RAD40 */
+            q->combine_generation = k == 0 ? gen : 0u;
+        }
+        __threadfence_system();
+        __syncthreads();
+        if (threadIdx.x == 0) {
+            // After activation/route system fence, immediately before the
+            // request's release store. This span includes the mandatory fence.
+            if (trace_every && seq % trace_every == 0)
+                q->mailbox_trace[1] = wall_clock64();
+            store_sys_rel(&h->lane[lane].request_sequence, seq);
+            published[slot] = 1u + cls;   /* 0: nothing published to this slot; else 1 + the lane class */
+        }
+        __syncthreads();
+    }
+
+    if (threadIdx.x == 0 && gen) published[h->slot_count] = gen;   /* the merge of this step waits for combine.done */
+}
+
+
+__global__ void publish_abl_headers_kernel(
+    uint8_t* base, const uint8_t* owner0, const uint8_t* owner1, const R3MoeOwnerBinding* bindings,
+    const StepTicket* ticket_cell, ConsumptionStamp* stamps, uint32_t capacity,
+    uint32_t* sequence, uint32_t* published, uint32_t rank,
+    uint32_t helpers, int32_t* ids, const void* ew, uint32_t ew_f32, uint32_t* heat,
+    const uint8_t* aq, const uint8_t* aq_base,
+    uint32_t layer, uint32_t rows, uint32_t hidden, uint32_t top_k,
+    int32_t expert_base, uint32_t n_expert, uint32_t max_rows,
+    uint32_t shadow, uint32_t world,
+    const uint8_t* st_aq, const float* st_as, const uint16_t* st_x, uint32_t st_bf16, uint32_t combine,
+    uint32_t trace_every) {
+    __shared__ uint32_t nr;
+    __shared__ const uint8_t* selected_owner;
+    // Counted producer scratch, ahead of the optional per-expert heat table.
+    extern __shared__ uint32_t step_scratch[];
+    uint32_t* step_nr = step_scratch;
+    uint32_t* step_seq = step_nr + helpers;
+    uint32_t* step_heat = step_seq + helpers;
+    __shared__ uint32_t gen;
+    /* R3_MOE_WORKER_HISTOGRAM (RHP02): this step's routes are counted in LDS and added to the histogram (pinned host memory)
+     * once an expert. This kernel is one block and a rank's steps run in order, so the adds are plain loads and stores. */
+    /* step_heat is the optional per-expert tail of the counted LDS allocation. */
+
+    Header* h = reinterpret_cast<Header*>(base);
+    /* Every published request takes its immutable epoch/slot from this play's
+     * ticket. Later mailbox kernels refer to the Request, not this cell. */
+    StepTicket ticket{};
+    ConsumptionStamp* stamp = nullptr;
+    uint64_t trace_enter = 0;  // thread zero's engine GPU clock; only with trace enabled
+    /* One thread validates the ticket, device stamp and owner binding ONCE
+     * per pass, before the already-existing block barrier. Other threads
+     * neither load the ticket cell nor repeat device-stamp comparisons. */
+    if (threadIdx.x == 0) {
+        if (trace_every) trace_enter = wall_clock64();
+        ticket = *ticket_cell;
+        if (!stamps || !capacity) __builtin_trap();
+        stamp = stamps + ticket.ticket_id % capacity;
+        if (!r3::consumption::owns(*stamp, ticket.ticket_id, ticket.placement_epoch,
+                                   ticket.generation_slot)) __builtin_trap();
+        selected_owner=r3_moe_select_owner_bitmap(ticket,bindings,owner0,owner1);
+        if (!selected_owner) __builtin_trap();
+        published[published_ticket_offset(h->slot_count, h->max_rows)+0] = (uint32_t)ticket.ticket_id;
+        published[published_ticket_offset(h->slot_count, h->max_rows)+1] = (uint32_t)(ticket.ticket_id >> 32);
+        published[published_ticket_offset(h->slot_count, h->max_rows)+2] = ticket.placement_epoch;
+        published[published_ticket_offset(h->slot_count, h->max_rows)+3] = ticket.generation_slot;
+    }
+    if (threadIdx.x < h->slot_count) published[threadIdx.x] = 0;
+    if (threadIdx.x == 0) published[h->slot_count] = 0;   /* [slots]: the combine generation */
+    __syncthreads();
+    const uint8_t* owner=selected_owner;
+    if (rows == 0 || rows > max_rows || rows > h->max_rows ||
+        layer >= h->layer_count || !load_sys_acq(&h->layer_map_ready[layer])) return;
+    /* FULL WIDTH ONCE (RAD49): only the layer's consumer stages, writes routes and publishes; every rank masks the
+     * helper-owned routes out of its own GEMMs (the same owner bitmap, the same ids), so the helper rows enter the
+     * all-reduce once, from the consumer. */
+    const bool consume = consumer_of(layer, world) == rank;
+
+    const int32_t* slot_map = reinterpret_cast<const int32_t*>(
+        base + h->regions[v26::index(Region::LayerMap)].offset) + (uint64_t)layer * h->expert_count;
+    uint32_t cls = kSmallClasses;                    /* the large lane unless a small class fits the step */
+    for (uint32_t c = 0; c < h->small_class_count && c < kSmallClasses; ++c)
+        if (rows <= h->small_class_rows[c]) { cls = c; break; }
+    const uint32_t scale_cols = hidden / kActGroup;
+    const uintptr_t qptr = reinterpret_cast<uintptr_t>(aq);
+    const uintptr_t qbase = reinterpret_cast<uintptr_t>(aq_base);
+    if (qptr < qbase || ((qptr - qbase) % hidden) != 0) __builtin_trap();
+
+    /* R3_MOE_WORKER_FUSESTAGE: a small step's activation staging (what mailbox_stage_kernel does across a grid) done by
+     * this block, ahead of the routes: ~28 KB at a decode step, so a launch and its gap saved in front of every helper
+     * request. The system fence below orders these stores before the release of each request, as it does the routes'. */
+    if (st_aq && consume) {
+        const uint32_t slot0 = slot_of(0, rank, world);
+        uint8_t* staged_q = base + h->activation_offset[slot0] + seg_activation_q_off(h);
+        float* staged_s = reinterpret_cast<float*>(
+            base + h->activation_offset[slot0] + seg_activation_scale_off(h));
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * hidden / 16u; i += blockDim.x)
+            reinterpret_cast<uint4*>(staged_q)[i] = reinterpret_cast<const uint4*>(st_aq)[i];
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * scale_cols; i += blockDim.x) staged_s[i] = st_as[i];
+        if (st_bf16) {
+            uint16_t* staged_x = reinterpret_cast<uint16_t*>(base + h->activation_offset[slot0]);
+            for (uint32_t i = threadIdx.x; i < rows * hidden / 8u; i += blockDim.x)
+                reinterpret_cast<uint4*>(staged_x)[i] = reinterpret_cast<const uint4*>(st_x)[i];
+        }
+    }
+
+    if (heat) {
+        for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
+        __syncthreads();
+    }
+    for (uint32_t k = 0; k < helpers; ++k) {
+        const uint32_t slot = slot_of(k, rank, world);
+        const uint8_t* own = owner + (size_t)k * ((h->owner_map_bytes + 7u) / 8u);
+        if (threadIdx.x == 0) nr = 0;
+        __syncthreads();
+        Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot]);
+        for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
+            /* Routes, the layer map and ownership are in the model's expert numbering. The consumer publishes every
+             * helper-owned route of the step, whichever rank holds the expert (an expert split); a tensor-parallel width
+             * split holds them all on every rank, from expert 0. */
+            const int32_t le = ids[i];
+            const bool in_range = le >= 0 && (uint32_t)le < h->expert_count;
+            /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once (first
+             * slot), in LDS (route_role's count_heat: on every rank). */
+            if (heat && k == 0 && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
+            if (!in_range || slot_map[(uint32_t)le] < 0 || !r3_moe_owner_has(own, layer, (uint32_t)le, h->expert_count))
+                continue;
+            const RouteRole role = route_role(consume, true, true, shadow != 0u);   /* an owned route's role */
+            if (role.publish) {
+                const uint32_t p = atomicAdd(&nr, 1u);
+                route[p] = make_route(i / top_k, (uint32_t)le, router_weight(ew, ew_f32, i), i % top_k);
+            }
+            if (role.mask_local) ids[i] = -1;
+        }
+        __syncthreads();
+        if (threadIdx.x == 0) step_nr[k] = nr;
+        __syncthreads();
+    }
+    if (heat)   /* the loop's last barrier ordered every LDS count before this */
+        for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x)
+            if (const uint32_t c = step_heat[e]) {
+                uint32_t* p = heat + (size_t)layer * h->expert_count + e;
+                __hip_atomic_store(p, __hip_atomic_load(p, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM) + c,
+                                   __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM);
+            }
+
+    /* Every helper's sequence, and R3_MOE_WORKER_COMBINE's decision, before any request is released: helper 0 finds the
+     * generation in its own Request and the other helpers' lane/seq in combine, so no side polls for them. */
+    if (threadIdx.x == 0) {
+        gen = 0;
+        for (uint32_t k = 0; k < helpers; ++k) {
+            step_seq[k] = 0;
+            if (!step_nr[k]) continue;
+            const uint32_t s = atomicAdd(sequence + lane_of(slot_of(k, rank, world), cls, h->slot_count), 1u) + 1u;
+            if (s == 0) __builtin_trap();
+            step_seq[k] = s;
+        }
+        /* One device-scope add for every request this pass publishes, before any is released (L2, no link trip).
+         * Ordered before this parent's seal by the stream; the seal checks consumed <= published. */
+        uint32_t requests = 0;
+        for (uint32_t k = 0; k < helpers; ++k) requests += step_seq[k] != 0u;
+        if (requests)
+            (void)__hip_atomic_fetch_add(&stamp->published_count, requests, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
+        /* helper 0 combines, so it needs a request of its own, and at least one other helper must have one */
+        bool others = false;
+        for (uint32_t k = 1; k < helpers; ++k) others |= step_nr[k] != 0u;
+        CombineSignal& cs = h->combine[rank];   /* this rank's own: it is the only engine writer */
+        if (combine_shape_wanted(combine != 0u, helpers, cls, step_nr[0] != 0u, others) &&
+            load_sys_acq(&cs.enabled) && rows >= cs.min_rows) {
+            uint32_t g = cs.request + 1u;
+            if (g == 0) g = 1;
+            for (uint32_t k = 0; k < helpers; ++k) {
+                cs.lane[k] = lane_of(slot_of(k, rank, world), cls, h->slot_count);
+                cs.seq[k] = step_seq[k];
+            }
+            cs.rows = rows;
+            cs.request = g;
+            gen = g;
+        }
+    }
+    __syncthreads();
+
+    for (uint32_t k = 0; k < helpers; ++k) {
+        if (!step_nr[k]) continue;
+        const uint32_t slot = slot_of(k, rank, world);
+
+        const uint32_t lane = lane_of(slot, cls, h->slot_count);
+        const uint32_t seq = step_seq[k];
+        Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
+        Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
+        /* ABLATION: no header field stores */
+        __threadfence_system();
+        __syncthreads();
+        if (threadIdx.x == 0) {
+            // After activation/route system fence, immediately before the
+            // request's release store. This span includes the mandatory fence.
+            if (trace_every && seq % trace_every == 0)
+                q->mailbox_trace[1] = wall_clock64();
+            store_sys_rel(&h->lane[lane].request_sequence, seq);
+            published[slot] = 1u + cls;   /* 0: nothing published to this slot; else 1 + the lane class */
+        }
+        __syncthreads();
+    }
+
+    if (threadIdx.x == 0 && gen) published[h->slot_count] = gen;   /* the merge of this step waits for combine.done */
+}
+
+
+__global__ void publish_abl_fence_kernel(
+    uint8_t* base, const uint8_t* owner0, const uint8_t* owner1, const R3MoeOwnerBinding* bindings,
+    const StepTicket* ticket_cell, ConsumptionStamp* stamps, uint32_t capacity,
+    uint32_t* sequence, uint32_t* published, uint32_t rank,
+    uint32_t helpers, int32_t* ids, const void* ew, uint32_t ew_f32, uint32_t* heat,
+    const uint8_t* aq, const uint8_t* aq_base,
+    uint32_t layer, uint32_t rows, uint32_t hidden, uint32_t top_k,
+    int32_t expert_base, uint32_t n_expert, uint32_t max_rows,
+    uint32_t shadow, uint32_t world,
+    const uint8_t* st_aq, const float* st_as, const uint16_t* st_x, uint32_t st_bf16, uint32_t combine,
+    uint32_t trace_every) {
+    __shared__ uint32_t nr;
+    __shared__ const uint8_t* selected_owner;
+    // Counted producer scratch, ahead of the optional per-expert heat table.
+    extern __shared__ uint32_t step_scratch[];
+    uint32_t* step_nr = step_scratch;
+    uint32_t* step_seq = step_nr + helpers;
+    uint32_t* step_heat = step_seq + helpers;
+    __shared__ uint32_t gen;
+    /* R3_MOE_WORKER_HISTOGRAM (RHP02): this step's routes are counted in LDS and added to the histogram (pinned host memory)
+     * once an expert. This kernel is one block and a rank's steps run in order, so the adds are plain loads and stores. */
+    /* step_heat is the optional per-expert tail of the counted LDS allocation. */
+
+    Header* h = reinterpret_cast<Header*>(base);
+    /* Every published request takes its immutable epoch/slot from this play's
+     * ticket. Later mailbox kernels refer to the Request, not this cell. */
+    StepTicket ticket{};
+    ConsumptionStamp* stamp = nullptr;
+    uint64_t trace_enter = 0;  // thread zero's engine GPU clock; only with trace enabled
+    /* One thread validates the ticket, device stamp and owner binding ONCE
+     * per pass, before the already-existing block barrier. Other threads
+     * neither load the ticket cell nor repeat device-stamp comparisons. */
+    if (threadIdx.x == 0) {
+        if (trace_every) trace_enter = wall_clock64();
+        ticket = *ticket_cell;
+        if (!stamps || !capacity) __builtin_trap();
+        stamp = stamps + ticket.ticket_id % capacity;
+        if (!r3::consumption::owns(*stamp, ticket.ticket_id, ticket.placement_epoch,
+                                   ticket.generation_slot)) __builtin_trap();
+        selected_owner=r3_moe_select_owner_bitmap(ticket,bindings,owner0,owner1);
+        if (!selected_owner) __builtin_trap();
+        published[published_ticket_offset(h->slot_count, h->max_rows)+0] = (uint32_t)ticket.ticket_id;
+        published[published_ticket_offset(h->slot_count, h->max_rows)+1] = (uint32_t)(ticket.ticket_id >> 32);
+        published[published_ticket_offset(h->slot_count, h->max_rows)+2] = ticket.placement_epoch;
+        published[published_ticket_offset(h->slot_count, h->max_rows)+3] = ticket.generation_slot;
+    }
+    if (threadIdx.x < h->slot_count) published[threadIdx.x] = 0;
+    if (threadIdx.x == 0) published[h->slot_count] = 0;   /* [slots]: the combine generation */
+    __syncthreads();
+    const uint8_t* owner=selected_owner;
+    if (rows == 0 || rows > max_rows || rows > h->max_rows ||
+        layer >= h->layer_count || !load_sys_acq(&h->layer_map_ready[layer])) return;
+    /* FULL WIDTH ONCE (RAD49): only the layer's consumer stages, writes routes and publishes; every rank masks the
+     * helper-owned routes out of its own GEMMs (the same owner bitmap, the same ids), so the helper rows enter the
+     * all-reduce once, from the consumer. */
+    const bool consume = consumer_of(layer, world) == rank;
+
+    const int32_t* slot_map = reinterpret_cast<const int32_t*>(
+        base + h->regions[v26::index(Region::LayerMap)].offset) + (uint64_t)layer * h->expert_count;
+    uint32_t cls = kSmallClasses;                    /* the large lane unless a small class fits the step */
+    for (uint32_t c = 0; c < h->small_class_count && c < kSmallClasses; ++c)
+        if (rows <= h->small_class_rows[c]) { cls = c; break; }
+    const uint32_t scale_cols = hidden / kActGroup;
+    const uintptr_t qptr = reinterpret_cast<uintptr_t>(aq);
+    const uintptr_t qbase = reinterpret_cast<uintptr_t>(aq_base);
+    if (qptr < qbase || ((qptr - qbase) % hidden) != 0) __builtin_trap();
+
+    /* R3_MOE_WORKER_FUSESTAGE: a small step's activation staging (what mailbox_stage_kernel does across a grid) done by
+     * this block, ahead of the routes: ~28 KB at a decode step, so a launch and its gap saved in front of every helper
+     * request. The system fence below orders these stores before the release of each request, as it does the routes'. */
+    if (st_aq && consume) {
+        const uint32_t slot0 = slot_of(0, rank, world);
+        uint8_t* staged_q = base + h->activation_offset[slot0] + seg_activation_q_off(h);
+        float* staged_s = reinterpret_cast<float*>(
+            base + h->activation_offset[slot0] + seg_activation_scale_off(h));
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * hidden / 16u; i += blockDim.x)
+            reinterpret_cast<uint4*>(staged_q)[i] = reinterpret_cast<const uint4*>(st_aq)[i];
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * scale_cols; i += blockDim.x) staged_s[i] = st_as[i];
+        if (st_bf16) {
+            uint16_t* staged_x = reinterpret_cast<uint16_t*>(base + h->activation_offset[slot0]);
+            for (uint32_t i = threadIdx.x; i < rows * hidden / 8u; i += blockDim.x)
+                reinterpret_cast<uint4*>(staged_x)[i] = reinterpret_cast<const uint4*>(st_x)[i];
+        }
+    }
+
+    if (heat) {
+        for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
+        __syncthreads();
+    }
+    for (uint32_t k = 0; k < helpers; ++k) {
+        const uint32_t slot = slot_of(k, rank, world);
+        const uint8_t* own = owner + (size_t)k * ((h->owner_map_bytes + 7u) / 8u);
+        if (threadIdx.x == 0) nr = 0;
+        __syncthreads();
+        Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot]);
+        for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
+            /* Routes, the layer map and ownership are in the model's expert numbering. The consumer publishes every
+             * helper-owned route of the step, whichever rank holds the expert (an expert split); a tensor-parallel width
+             * split holds them all on every rank, from expert 0. */
+            const int32_t le = ids[i];
+            const bool in_range = le >= 0 && (uint32_t)le < h->expert_count;
+            /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once (first
+             * slot), in LDS (route_role's count_heat: on every rank). */
+            if (heat && k == 0 && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
+            if (!in_range || slot_map[(uint32_t)le] < 0 || !r3_moe_owner_has(own, layer, (uint32_t)le, h->expert_count))
+                continue;
+            const RouteRole role = route_role(consume, true, true, shadow != 0u);   /* an owned route's role */
+            if (role.publish) {
+                const uint32_t p = atomicAdd(&nr, 1u);
+                route[p] = make_route(i / top_k, (uint32_t)le, router_weight(ew, ew_f32, i), i % top_k);
+            }
+            if (role.mask_local) ids[i] = -1;
+        }
+        __syncthreads();
+        if (threadIdx.x == 0) step_nr[k] = nr;
+        __syncthreads();
+    }
+    if (heat)   /* the loop's last barrier ordered every LDS count before this */
+        for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x)
+            if (const uint32_t c = step_heat[e]) {
+                uint32_t* p = heat + (size_t)layer * h->expert_count + e;
+                __hip_atomic_store(p, __hip_atomic_load(p, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM) + c,
+                                   __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM);
+            }
+
+    /* Every helper's sequence, and R3_MOE_WORKER_COMBINE's decision, before any request is released: helper 0 finds the
+     * generation in its own Request and the other helpers' lane/seq in combine, so no side polls for them. */
+    if (threadIdx.x == 0) {
+        gen = 0;
+        for (uint32_t k = 0; k < helpers; ++k) {
+            step_seq[k] = 0;
+            if (!step_nr[k]) continue;
+            const uint32_t s = atomicAdd(sequence + lane_of(slot_of(k, rank, world), cls, h->slot_count), 1u) + 1u;
+            if (s == 0) __builtin_trap();
+            step_seq[k] = s;
+        }
+        /* One device-scope add for every request this pass publishes, before any is released (L2, no link trip).
+         * Ordered before this parent's seal by the stream; the seal checks consumed <= published. */
+        uint32_t requests = 0;
+        for (uint32_t k = 0; k < helpers; ++k) requests += step_seq[k] != 0u;
+        if (requests)
+            (void)__hip_atomic_fetch_add(&stamp->published_count, requests, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
+        /* helper 0 combines, so it needs a request of its own, and at least one other helper must have one */
+        bool others = false;
+        for (uint32_t k = 1; k < helpers; ++k) others |= step_nr[k] != 0u;
+        CombineSignal& cs = h->combine[rank];   /* this rank's own: it is the only engine writer */
+        if (combine_shape_wanted(combine != 0u, helpers, cls, step_nr[0] != 0u, others) &&
+            load_sys_acq(&cs.enabled) && rows >= cs.min_rows) {
+            uint32_t g = cs.request + 1u;
+            if (g == 0) g = 1;
+            for (uint32_t k = 0; k < helpers; ++k) {
+                cs.lane[k] = lane_of(slot_of(k, rank, world), cls, h->slot_count);
+                cs.seq[k] = step_seq[k];
+            }
+            cs.rows = rows;
+            cs.request = g;
+            gen = g;
+        }
+    }
+    __syncthreads();
+
+    for (uint32_t k = 0; k < helpers; ++k) {
+        if (!step_nr[k]) continue;
+        const uint32_t slot = slot_of(k, rank, world);
+
+        const uint32_t lane = lane_of(slot, cls, h->slot_count);
+        const uint32_t seq = step_seq[k];
+        Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
+        Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
+        if (threadIdx.x == 0) {
+            q->completion_sequence = 0;
+            q->completion_epoch = 0;
+            q->completion_slot = 0;
+            q->consumer = rank;
+            q->generation_slot = ticket.generation_slot;
+            q->placement_epoch = ticket.placement_epoch;
+            q->status = 0;
+            q->layer = layer;
+            q->slot = slot;
+            q->world = world;
+            q->rows = rows;
+            q->hidden = hidden;
+            q->route_count = step_nr[k];
+            q->row_base = (uint32_t)((qptr - qbase) / hidden);
+            q->route_offset = h->route_offset[slot];
+            q->activation_offset = h->activation_offset[slot];
+            q->activation_q_offset = h->activation_offset[slot] + seg_activation_q_off(h);
+            q->activation_s_offset =
+                h->activation_offset[slot] + seg_activation_scale_off(h);
+            q->activation_stride = hidden * (uint32_t)sizeof(uint16_t);
+            q->activation_q_stride = hidden;
+            q->activation_s_stride = scale_cols * (uint32_t)sizeof(float);
+            q->result_offset = h->result_offset[slot];
+            q->result_stride = hidden * (uint32_t)sizeof(uint16_t);
+            q->helper = k;
+            q->lane = lane;
+            q->lane_slot = (seq - 1u) % kLaneSlots;
+            q->reserved = 0;
+            q->sequence = seq;
+            if (trace_every && seq % trace_every == 0) {
+                q->mailbox_trace[0] = trace_enter;   // start of publish kernel
+                for (unsigned t = 1; t < 6; ++t) q->mailbox_trace[t] = 0;
+            }
+            q->trace[0] = wall_clock64();
+            q->trace[1] = 0;
+            q->trace[2] = 0;
+            q->trace[3] = 0;
+            q->trace[4] = 0;
+            q->stage_trace[0] = 0; q->stage_trace[1] = 0; q->stage_trace[2] = 0;   /* RAD40 */
+            q->combine_generation = k == 0 ? gen : 0u;
+        }
+        __syncthreads();   /* ABLATION: no system fence */
+        if (threadIdx.x == 0) {
+            // After activation/route system fence, immediately before the
+            // request's release store. This span includes the mandatory fence.
+            if (trace_every && seq % trace_every == 0)
+                q->mailbox_trace[1] = wall_clock64();
+            store_sys_rel(&h->lane[lane].request_sequence, seq);
+            published[slot] = 1u + cls;   /* 0: nothing published to this slot; else 1 + the lane class */
+        }
+        __syncthreads();
+    }
+
+    if (threadIdx.x == 0 && gen) published[h->slot_count] = gen;   /* the merge of this step waits for combine.done */
+}
+
+
 #define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s: %s\n", __FILE__, __LINE__, #x, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
 constexpr uint32_t kHidden_ = 2560, kTopK_ = 10, kExperts_ = 512, kMaxRows_ = 64, kLayers_ = 48, kLayer = 0;
@@ -547,6 +1164,34 @@ int main(int argc, char** argv) {
         const double c1 = rb(false), d1 = rb(true), d2 = rb(true), c2 = rb(false);
         const double rbase = (c1 + c2) / 2 - ov2, rvar = (d1 + d2) / 2 - ov2;
         std::printf("%-5u %-12s %10.2f %10.2f %8.2f\n", rows, "route_mark", rbase, rvar, rbase - rvar);
+    }
+    /* ablations: where does publish's time go? (the bench state is a valid step; these kernels publish nothing meaningful) */
+    std::printf("\nablations of publish (us per call, restore overhead subtracted)\n%-5s %9s %12s %11s %11s %11s\n", "rows", "real", "no_staging", "no_routes", "no_headers", "no_fence");
+    for (uint32_t rows : {1u, 4u, 8u}) {
+        if (over()) break;
+        r.reset(rows, 77);
+        const size_t nb = (size_t)rows * kTopK_ * 4;
+        auto restore = [&] { CK(hipMemcpyAsync(r.ids, r.ids_ref, nb, hipMemcpyDeviceToDevice, st)); };
+        const double ov = (batch(restore) + batch(restore)) / 2;
+        auto run = [&](int kind) {
+            auto go = [&](auto kernel, bool stage) {
+                restore();
+                hipLaunchKernelGGL(kernel, dim3(1), dim3(256), lds, st, r.dev, (const uint8_t*)r.owner0, (const uint8_t*)r.owner1,
+                                   (const R3MoeOwnerBinding*)r.binding, (const StepTicket*)r.ticket, r.stamps, kCapacity, r.sequence,
+                                   r.published, 0u, r.helpers, r.ids, (const void*)r.ew, 1u, (uint32_t*)nullptr,
+                                   (const uint8_t*)r.aq, (const uint8_t*)r.aq, kLayer, rows, kHidden_, kTopK_, 0, kExperts_, kMaxRows_,
+                                   0u, 1u, stage ? (const uint8_t*)r.aq : (const uint8_t*)nullptr, (const float*)r.as, (const uint16_t*)nullptr, 0u, 0u, 0u);
+            };
+            return batch([&] {
+                switch (kind) { case 0: go(mailbox_publish_kernel, true); break; case 1: go(mailbox_publish_kernel, false); break;
+                                case 2: go(publish_abl_routes_kernel, true); break; case 3: go(publish_abl_headers_kernel, true); break;
+                                default: go(publish_abl_fence_kernel, true); }
+            }) - ov;
+        };
+        double v[5];
+        for (int kd = 0; kd < 5; ++kd) v[kd] = (run(kd) + 0.0);
+        for (int kd = 4; kd >= 0; --kd) v[kd] = (v[kd] + run(kd)) / 2;   /* ABBA-ish: second pass in reverse order */
+        std::printf("%-5u %9.2f %12.2f %11.2f %11.2f %11.2f\n", rows, v[0], v[1], v[2], v[3], v[4]);
     }
     std::printf("wall %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
     r.close();
