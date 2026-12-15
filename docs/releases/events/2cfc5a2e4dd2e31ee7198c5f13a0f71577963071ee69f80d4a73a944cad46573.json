@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_035627_decode-kl-comparisons-no-longe_1525",
+  "files": [
+    "tools/lab/radiance/decode_logprobs.py",
+    "tools/tests/lab/test_decode_logprobs.py",
+    "docs/evidence/2026-12-15-qwen4-helper-layouts/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "decode_logprobs.py keyed each top list by token text, so a second vocabulary id printing alike replaced the chosen token's probability; the probabilities are now added. The Qwen4 helper-layout evidence carries the correction: its KL 9.2 outlier was this.",
+  "timestamp-utc": "2026-12-15T03:56:27.706659Z",
+  "user-summary-candidate": "Decode KL comparisons no longer report false outliers for tokens that print alike."
+}
