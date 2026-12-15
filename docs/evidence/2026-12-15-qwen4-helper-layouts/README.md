@@ -42,3 +42,17 @@ first row is the yardstick: two no-helper runs on different engine cards, which 
 The helper arms differ from their controls about as much as the two engines differ from each other. This does not show the
 hand-off exact: a fault smaller than cross-card rounding would not be visible here, and each helper arm ran once.
 
+
+## Engine-first split (layout a, bc-radiance 2090.22.0)
+
+The helper capped at 4096 MiB of experts (`budget-mib`): it owns 2,502 experts, each engine card holds 5.76 GiB of the rest.
+Flat heat seed, one run; the control is the run above on 2090.21.4.
+
+| arm | decode 1 stream tok/s | ms/step | decode 4 streams tok/s | TTFT 8k ms | TTFT 27k ms |
+|---|---|---|---|---|---|
+| no helper | 218.6 | 10.76 | 591 | 1105 | 2712 |
+| helper owns all | 92.5 | 26.55 | 254 | 1535 | 3730 |
+| engine-first | 165.7 | 14.38 | 389 | 1294 | 3158 |
+
+Medians over the decode runs. Logprobs against the control: 661 shared tokens, top-1 98.8%, KL mean 8.9e-3, max 1.03.
+The two-pass plan was refused for this cap (`owned-expert selection refused`) and the start used the single-pass plan.
