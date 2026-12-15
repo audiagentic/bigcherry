@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.74.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.74.0...bc-platform-2.74.1) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** give a remote-MoE helper all of the engine's expert math (RUM38) ([#2914](https://github.com/audiagentic/bigcherry/issues/2914)) ([942b9c7](https://github.com/audiagentic/bigcherry/commit/942b9c7d595928a3e38481b1c73fc7f468c76d6d))
+
 ## [2.74.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.73.5...bc-platform-2.74.0) (2026-12-15)
 
 
