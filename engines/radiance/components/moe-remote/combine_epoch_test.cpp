@@ -148,6 +148,28 @@ static void publisher_shaped_combine(uint32_t helpers, uint32_t world, uint32_t 
     reject(q[0]->row_base, q[0]->row_base + 1, "helper zero pass row_base");
     if (q[2]) reject(q[2]->slot, slot_of(1, consumer, world), "third helper's request must be in its own slot");
 
+    // The publish kernel writes a request's sequence before its fence, and releases the request with the lane's
+    // request_sequence after it; helper 0 is released by its own lane while the other requests are still being written. So it
+    // can find a peer's sequence in place beside the ring slot's previous contents, which must not be judged yet.
+    {
+        const uint32_t lane = cs.lane[1], seq = cs.seq[1], row_base = q[1]->row_base;
+        store(&h->lane[lane].request_sequence, seq - 1u);
+        q[1]->row_base = row_base + 1;
+        cs.done = 0;
+        for (uint32_t c = 0; c < ch.done.count; ++c) ch.done[c] = 0;
+        std::thread engine([&] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            __atomic_store_n(&q[1]->row_base, row_base, __ATOMIC_RELAXED);
+            store(&h->lane[lane].request_sequence, seq);
+        });
+        const bool ran = run();
+        engine.join();
+        check(ran && cs.done == generation, "a peer's request is judged only once its lane has released it");
+        cs.done = 0;
+        for (uint32_t c = 0; c < ch.done.count; ++c) ch.done[c] = 0;
+        stats = CombineStats{};
+    }
+
     // The real lane completion is required even when all chunks are present.
     // A full three-helper step exercises the second peer's terminal word.
     if (helpers == 3 && !empty_tail) {
@@ -380,6 +402,7 @@ int main() {
     cs.seq[0]=cs.seq[1]=1;
     cs.lane[0]=lane0; cs.lane[1]=lane1;
     ch.seq[0][0]=ch.seq[1][0]=1;
+    h->lane[lane0].request_sequence=h->lane[lane1].request_sequence=1;
     h->lane[lane1].done_sequence=1;
     CombinePool pool(2);
     std::vector<uint8_t> mask(h->max_rows);

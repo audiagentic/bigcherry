@@ -222,9 +222,10 @@ inline bool combine_step(void* map, const r3::moe_shm::Request* q0, uint32_t hel
             std::fprintf(stderr, "r3_moe_worker: combine stopped: helper %u's lane does not match\n", k);
             return false;
         }
-        /* This step's requests were all written before any was released, but helper 0 reads helper k's from another
-         * card's writes: wait until they are visible here, then check them. */
-        while (load(&qk->sequence) != seqk) {
+        /* Helper 0 is released by its own lane while the engine is still writing the other helpers' requests, and a
+         * request's sequence is written before the publish fence. Only the lane's request_sequence says the request is
+         * whole, the word helper k itself waits on: read nothing of it before that. */
+        while (load(&h->lane[lanek].request_sequence) != seqk) {
             if (stopping() || load(&h->helper_fault)) return false;
             std::this_thread::yield();
         }
