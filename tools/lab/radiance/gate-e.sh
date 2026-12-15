@@ -10,7 +10,11 @@
 #                    detached before the release is published. Without it, missing assets are an error.
 #   --wait-timeout   minutes to wait for the assets (default 240; only with --wait)
 #   --result FILE    also append the one-line result to FILE (the only thing kept; keep it next to the evidence)
-#   --keep           keep the temp directory and install root (default: deleted at the end when the run passes; a failed run always keeps them)
+#   --keep           keep the temp directory and install root (the default; accepted for old callers' scripts)
+#   --discard        delete the temp directory and install root at the end when the run passes (a failed run always keeps them)
+#
+# Each layout's start also leaves out-LAYOUT/host-load.txt: the load average and the busiest processes just before the start
+# and again after the decode sample, so a slow start can be told from a busy host.
 #
 # Steps: wait for assets; download to a temp directory; check the archive's sha256; `bc-release install` into a fresh
 # root with the ROCm SDK; `bc-release verify`; then per layout, under `agent-lease acquire gpu`, a native
@@ -35,7 +39,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
 REPO=${GATE_E_REPO:-audiagentic/bigcherry}
 LAYOUTS=(flashnext-4gpu qwen27b-tp3-q8)
-TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=0
+TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=1
 
 usage() {
   sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2
@@ -48,6 +52,7 @@ while [ $# -gt 0 ]; do
     --wait-timeout) [ $# -ge 2 ] || usage; WAIT_MIN=$2; shift 2 ;;
     --result) [ $# -ge 2 ] || usage; RESULT=$2; shift 2 ;;
     --keep) KEEP=1; shift ;;
+    --discard) KEEP=0; shift ;;
     -h|--help) usage ;;
     -*) echo "gate-e: unknown option: $1" >&2; usage ;;
     *) [ -z "$TAG" ] || usage; TAG=$1; shift ;;
@@ -115,6 +120,11 @@ cat >"$TMP/start-one.sh" <<'EOF'
 #!/bin/bash
 # start-one.sh LAYOUT OUTDIR: start, wait for running, canary, stop; writes OUTDIR/result (key=value lines)
 cfg=$1; o=$2; mkdir -p "$o" "$STATE/$cfg"
+host_load() {
+  { printf '== %s %s\nloadavg %s\n' "$1" "$(date -u +%FT%TZ)" "$(cat /proc/loadavg)"
+    ps -eo pid,pcpu,comm --sort=-pcpu 2>/dev/null | head -12; } >>"$o/host-load.txt"
+}
+host_load before-start
 t0=$(date +%s); state=down
 python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
   --set x-bigcherry.power.profile=stock >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
@@ -143,6 +153,7 @@ if [ "$state" = running ] && [ -n "$port" ]; then
     -d '{"model":"'"$model"'","prompt":"The capital of France is","max_tokens":128,"temperature":0,"ignore_eos":true}' \
     | grep -o '"completion_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
   d1=$(date +%s.%N)
+  host_load after-decode
   [ -z "$ntok" ] || tps=$(awk -v n="$ntok" -v a="$d0" -v b="$d1" 'BEGIN { if (b > a) printf "%.1f", n / (b - a) }')
   # and a prefill sample: a prompt of about a thousand tokens (a sentence repeated), one generated token, prompt tokens over wall seconds
   pr=$(awk 'BEGIN { for (i = 0; i < 90; i++) printf "The quick brown fox %d jumps over the lazy dog near the old river bank. ", i }')
