@@ -5,6 +5,7 @@
 #include "serving_codec.h"
 #include "live_policy.h"
 #include "live_policy_ingest.h"
+#include "live_policy_migrate.h"
 #include "manifest_power.h"
 #include "lab_experiment.h"
 #include "manifest_writer.h"
@@ -37,6 +38,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -66,6 +68,7 @@ void usage() {
            "  --calibration FILE  calibration cache over seeds, including RHP16 per-plan measurement records\n"
            "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
            "  calibration-prune --calibration FILE [--apply]   (drop rows the strict reader refuses)\n"
+           "  calibration-migrate --store FILE [--model-root DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
            "No process is started by these commands.\n"
            "\n"
            "Serving sessions (RSC02; engine-only configs for now):\n"
@@ -853,6 +856,38 @@ int main(int argc, char** argv) {
                 return bc::serving::session::helper_exec_command(argc, argv);
             if (cmd == "serve" || cmd == "start" || cmd == "calibrate" || cmd == "quality" || cmd == "stop" || cmd == "status")
                 return session_command(cmd, argc, argv);
+        }
+        if (argc > 1 && std::string(argv[1]) == "calibration-migrate") {
+            fs::path store, model_root;
+            bool dry = false;
+            for (int i = 2; i < argc; ++i) {
+                const std::string arg(argv[i]);
+                if (arg == "--dry-run") dry = true;
+                else if (arg == "--store" && i + 1 < argc) store = argv[++i];
+                else if (arg == "--model-root" && i + 1 < argc) model_root = argv[++i];
+                else throw std::runtime_error("calibration-migrate: unknown or incomplete option " + arg);
+            }
+            if (store.empty()) throw std::runtime_error("calibration-migrate: --store FILE is required");
+            std::map<std::string, std::string> names;   // container digest -> model name (the .rad file's stem)
+            if (!model_root.empty())
+                for (const auto& e : fs::recursive_directory_iterator(model_root))
+                    if (e.is_regular_file() && e.path().extension() == ".rad") {
+                        try { names.emplace(bc::serving::container_identity(e.path()), e.path().stem().string()); }
+                        catch (const std::exception& x) { std::cerr << "calibration-migrate: skipping " << e.path().string() << ": " << x.what() << "\n"; }
+                    }
+            bc::serving::MigrateEnv env;
+            env.model_name = [&](const std::string& d) -> std::optional<std::string> {
+                const auto f = names.find(d);
+                return f == names.end() ? std::nullopt : std::optional<std::string>(f->second);
+            };
+            char day[16];
+            const std::time_t now = std::time(nullptr);
+            std::tm utc{};
+            gmtime_r(&now, &utc);
+            std::strftime(day, sizeof day, "%Y-%m-%d", &utc);
+            env.date = day;
+            for (const auto& line : bc::serving::migrate_live_policy_file(store.string(), env, dry)) std::cout << line << "\n";
+            return 0;
         }
         if (argc > 1 && std::string(argv[1]) == "calibration-prune") {
             // Remove the rows the strict reader refuses (hash-only, no calibration_inputs). Dry run unless --apply.
