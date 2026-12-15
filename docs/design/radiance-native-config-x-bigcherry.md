@@ -70,7 +70,7 @@ Closed and typed: unknown keys, wrong types, duplicate keys, an unsupported `sch
 exist, and a model id that is not the file's one model are refusals naming the file and the YAML path.
 Top level: `schema` (required, 1), `description` (required), `variant-of`, `differs`, `ranks` (required),
 `helpers`, `service` {objective, quality, retention}, `memory` {host-pool-mib, host-kv-mib, host-reserve-mib,
-helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, histogram, histogram-period-s,
+helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, heat-form, histogram, histogram-period-s,
 moe-down-tile, skip-owned, gemv-large-rows, small-rows, max-rows, placement, shm}, `helper` {combine,
 combine-min-rows, combine-threads, power-save, count, engine-ranks},
 `kernels` {all-reduce-wire4, attn-native, dec11, fuse-stage, gemv, gfx12-moe-gemv, moe-ahalf, moe-fp16,
@@ -159,6 +159,7 @@ description`; `model` -> `models.<id>.model`; `ranks` -> `x-bigcherry.ranks`; `t
 | `engine.tp_wire` | policy | native `models.<id>.tp-wire` |
 | `handoff.gemv_large_rows` | tuned | x-bigcherry `handoff.gemv-large-rows` |
 | `handoff.heat` | policy | x-bigcherry `handoff.heat` |
+| `handoff.heat_form` | policy | x-bigcherry `handoff.heat-form` (hot-first or counts; required with the heat file) |
 | `handoff.histogram` | policy | x-bigcherry `handoff.histogram` |
 | `handoff.histogram_period_s` | policy | x-bigcherry `handoff.histogram-period-s` |
 | `handoff.max_rows` | derived | x-bigcherry `handoff.max-rows` |

@@ -1266,6 +1266,13 @@ min_length = 1
 doc = "Expert heat file the owner map is planned from."
 
 [[field]]
+path = "/spec/handoff/placement/heat_form"
+kind = "enum"
+values = ["hot-first", "counts"]
+cpp_type = "HeatForm"
+doc = "How `heat_file` ranks experts: `hot-first` keys are max minus the route count, so the hottest expert has the smallest key (the shipped seeds, made by heat-invert.py); `counts` keys are raw route counts, which the owner converts to the same order. Declared, never inferred."
+
+[[field]]
 path = "/spec/handoff/placement/engine_resident_units"
 kind = "ref"
 ref = "uint"

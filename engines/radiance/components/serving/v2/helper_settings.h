@@ -25,7 +25,7 @@ struct WorkerHelper {
     bool prequeue_auto = true;   /* helper_common.runtime.prequeue: auto (use the native prequeue where it qualifies) or off */
 };
 struct WorkerHandoff {
-    std::string shm, heat, histogram, placement;
+    std::string shm, heat, heat_form, histogram, placement;
     uint32_t max_rows = 0, small_rows = 0, gemv_large_rows = 0;
     uint32_t histogram_period_s = 0;
     uint32_t moe_down_tile = 0;

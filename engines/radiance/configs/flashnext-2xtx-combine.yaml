@@ -28,5 +28,5 @@ x-bigcherry:
     - {arch: "gfx1201", count: 1}
   helpers:
     - {arch: "gfx1100", count: "all", placement: "head"}
-  handoff: {heat: "@bundle/heat/perf51.rank0.hot-first", histogram-period-s: 1}
+  handoff: {heat: "@bundle/heat/perf51.rank0.hot-first", heat-form: hot-first, histogram-period-s: 1}
   helper: {combine: true}

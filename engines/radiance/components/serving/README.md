@@ -271,8 +271,10 @@ Schema:
   num_speculative_tokens, max_model_len, rope_scaling, prefix_resume
 
 WorkerConfig's index is expanded per helper in `process_helpers`.
-The `engine.model`, `engine.radiance_home`, `handoff.heat`, and
+The `engine.model`, `engine.radiance_home`, `handoff.heat`, `handoff.heat_form` and
 `handoff.histogram` fields have no portable defaults and are required.
+`handoff.heat_form` declares how the heat file ranks experts: `hot-first` (max minus the route count; the shipped seeds)
+or `counts` (raw route counts, as a profiling run writes them). A file is never read in a form it did not declare.
 Use `handoff.histogram = "off"` to disable recording. Values for heat
 and histogram should be supplied as paths from the site/profile.
 For example, for a read-only explanation:
@@ -281,6 +283,7 @@ For example, for a read-only explanation:
 bc-serve --explain --set engine.model=/models/model.rad \
   --set engine.radiance_home=/runtime \
   --set handoff.heat=/data/heat.hot-first \
+  --set handoff.heat_form=hot-first \
   --set handoff.histogram=/data/heat.live
 ```
 

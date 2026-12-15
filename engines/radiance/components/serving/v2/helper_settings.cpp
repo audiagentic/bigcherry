@@ -52,6 +52,7 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
                 c.cpu.affinity == v2::Affinity::kAuto, !c.runtime.prequeue || *c.runtime.prequeue == v2::Prequeue::kAuto};
     s.handoff = {h.transport.shm,
                  h.placement.heat_file,
+                 std::string(v2::kHeatFormNames[static_cast<size_t>(h.placement.heat_form)]),
                  h.telemetry.histogram_file.value_or(""),
                  std::string(v2::kPlacementStrategyNames[static_cast<size_t>(h.placement.strategy)]),
                  u32(h.transport.max_rows),
@@ -142,7 +143,7 @@ Json helper_settings_to_json(const HelperSettings& s) {
                    {"combine", s.helper.combine}, {"combine_min_rows", s.helper.combine_min_rows},
                    {"combine_threads", s.helper.combine_threads}, {"cpu_set_auto", s.helper.cpu_set_auto},
                    {"prequeue_auto", s.helper.prequeue_auto}};
-    o["handoff"] = {{"shm", s.handoff.shm}, {"heat", s.handoff.heat}, {"histogram", s.handoff.histogram},
+    o["handoff"] = {{"shm", s.handoff.shm}, {"heat", s.handoff.heat}, {"heat_form", s.handoff.heat_form}, {"histogram", s.handoff.histogram},
                     {"placement", s.handoff.placement}, {"max_rows", s.handoff.max_rows},
                     {"small_rows", s.handoff.small_rows}, {"gemv_large_rows", s.handoff.gemv_large_rows},
                     {"histogram_period_s", s.handoff.histogram_period_s}, {"moe_down_tile", s.handoff.moe_down_tile},
@@ -215,6 +216,7 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
             Wire h(w.at("handoff"), "helper_settings.handoff");
             s.handoff.shm = h.text("shm");
             s.handoff.heat = h.text("heat");
+            s.handoff.heat_form = h.text("heat_form");
             s.handoff.histogram = h.text("histogram");
             s.handoff.placement = h.text("placement");
             s.handoff.max_rows = h.u32("max_rows");

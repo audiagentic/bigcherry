@@ -98,7 +98,7 @@ manifest = "/spec/processes/helpers"
 [setting.R3_MOE_WORKER_HEAT]
 default = ""
 status = "experimental"
-summary = "a R3_MOE_WORKER_HISTOGRAM file: the helper owns the coldest experts first, so the engine keeps the hot ones and decode hands off less"
+summary = "the expert heat file the owner map is planned from, with its declared form (handoff.heat_form): hot-first keys (max minus count) or raw counts. The hottest experts rank first for the helpers, or go to the engine when it reserves experts (RUM36)"
 manifest = "/spec/handoff/placement/heat_file"
 
 [setting.R3_MOE_WORKER_GEMV]

@@ -37,7 +37,7 @@ HelperSettings populated() {
     HelperSettings s = load("example.flashnext-4gpu.json", "helper1");   // a real live_policy and real budgets
     s.measuring = true;
     s.helper = {4, 1, 2, true, false, true, 77, 5, false, false};
-    s.handoff = {"/r3-serve-roundtrip", "/h/heat", "/h/hist", "tail", 123, 9, 33, 17, 2, false, 6};
+    s.handoff = {"/r3-serve-roundtrip", "/h/heat", "counts", "/h/hist", "tail", 123, 9, 33, 17, 2, false, 6};
     s.model = "/m/model.rad";
     s.radiance_home = "/runtime";
     s.plan_cache_key = "key-1";

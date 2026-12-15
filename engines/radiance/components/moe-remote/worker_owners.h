@@ -28,6 +28,7 @@ bool select_owned(const Container& f, r3_moe_gpu::Runner* gpu, const uint64_t* b
     const auto& s = r3_serving::settings();
     bc::experts::OwnerPolicy policy;
     policy.heat = s.handoff.heat;
+    policy.heat_form = s.handoff.heat_form;
     policy.placement = s.handoff.placement;
     policy.formats = s.formats;
     for (size_t i = 0; i < s.shares.size(); ++i) policy.shares += (i ? "," : "") + std::to_string(s.shares[i]);

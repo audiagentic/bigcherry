@@ -7,6 +7,7 @@
         p.ranks.push_back({"gfx1201", 1});
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
         p.handoff["heat"] = "@bundle/heat/perf51.rank0.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
         p.sets.push_back("service.max_context=262144");
@@ -29,6 +30,7 @@
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::optional<std::int64_t>(5)});
         p.helpers.push_back({"gfx1030", 1, "head", std::nullopt, std::optional<std::int64_t>(1)});
         p.handoff["heat"] = "@bundle/heat/perf51.rank0.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
@@ -50,6 +52,7 @@
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
         p.helpers.push_back({"gfx1030", 1, "tail", std::nullopt, std::nullopt});
         p.handoff["heat"] = "@bundle/heat/flashnext-mixed.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
         p.sets.push_back("service.max_context=262144");
@@ -73,6 +76,7 @@
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
         p.helpers.push_back({"gfx1030", 1, "tail", std::nullopt, std::nullopt});
         p.handoff["heat"] = "@bundle/heat/perf51.rank0.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
@@ -93,6 +97,7 @@
         p.ranks.push_back({"gfx1201", 1});
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
         p.handoff["heat"] = "@bundle/heat/perf51.rank0.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
@@ -114,6 +119,7 @@
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
         p.helpers.push_back({"gfx1030", 1, "tail", std::nullopt, std::nullopt});
         p.handoff["heat"] = "@bundle/heat/flashnext-mixed.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
         p.sets.push_back("service.max_context=262144");
@@ -137,6 +143,7 @@
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
         p.helpers.push_back({"gfx1030", 1, "tail", std::nullopt, std::nullopt});
         p.handoff["heat"] = "@bundle/heat/flashnext-mixed.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
         p.sets.push_back("service.max_context=262144");
@@ -181,6 +188,7 @@
         p.helpers.push_back({"gfx1201", 1, "head", std::nullopt, std::nullopt});
         p.memory["host-pool-mib"] = 4096;
         p.handoff["heat"] = "@bundle/heat/flashnext-mixed.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.sets.push_back("service.max_context=65536");
         p.sets.push_back("service.max_sessions=6");
@@ -205,6 +213,7 @@
         p.helpers.push_back({"gfx1030", 1, "tail", std::nullopt, std::nullopt});
         p.memory["host-pool-mib"] = 2048;
         p.handoff["heat"] = "@bundle/heat/flashnext-mixed.hot-first";
+        p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
         p.sets.push_back("service.max_context=131072");

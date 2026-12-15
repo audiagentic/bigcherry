@@ -24,7 +24,7 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
                     {"kv-tier-verify", Kind::text},
                     {"host-reserve-mib", Kind::integer},
                     {"helper-budgets-mib", Kind::integers}}},
-        {"handoff", {{"heat", Kind::text}, {"histogram", Kind::text}, {"histogram-period-s", Kind::integer},
+        {"handoff", {{"heat", Kind::text}, {"heat-form", Kind::text}, {"histogram", Kind::text}, {"histogram-period-s", Kind::integer},
                      {"moe-down-tile", Kind::boolean}, {"skip-owned", Kind::boolean},
                      {"gemv-large-rows", Kind::integer}, {"small-rows", Kind::integer},
                      {"max-rows", Kind::integer}, {"placement", Kind::text}, {"shm", Kind::text},

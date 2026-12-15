@@ -144,6 +144,7 @@ int main(int argc, char** argv) {
     auto policy = [&](const char* formats) {
         bc::experts::OwnerPolicy p;
         p.heat = heat_path.string();
+        p.heat_form = "hot-first";
         p.placement = "tail";
         p.formats = formats;
         p.shares = "1,1,1";
@@ -238,21 +239,46 @@ int main(int argc, char** argv) {
             h.write(reinterpret_cast<const char*>(keys.data()), static_cast<std::streamsize>(keys.size() * 4));
             return path;
         };
-        auto owned_counts = [&](const fs::path& path) {
+        // The same file read in each declared form: raw route counts declared as counts own the hottest, exactly as the
+        // max-count file does; a raw file is never read as max-count unless it is declared so.
+        auto declared = [&](const fs::path& path, const char* form) {
             bc::experts::OwnerPolicy p = policy("w4nl64,iq2_xxs");
             p.heat = path.string();
+            p.heat_form = form;
             p.placement = "roundrobin";
             p.shares.clear();
             const uint64_t b1[1] = {16 * e};
             bc::experts::Owned own;
-            assert(bc::experts::select_owned(f, p, "gfx1100", true, {}, b1, 0, 1, &own));
-            assert(own.expert.size() == 16);
-            std::vector<uint32_t> counts;
-            for (const auto& [l, x] : own.expert) counts.push_back(count_of(l, x));
-            return counts;
+            const bool ok = bc::experts::select_owned(f, p, "gfx1100", true, {}, b1, 0, 1, &own);
+            return std::make_pair(ok, own);
         };
-        for (uint32_t c : owned_counts(write_keys("owners.max-count", true))) assert(c >= 13);
-        for (uint32_t c : owned_counts(write_keys("owners.raw", false))) assert(c <= 4);
+        const auto max_count = write_keys("owners.max-count", true), raw = write_keys("owners.raw", false);
+        for (const auto* form : {"hot-first"})
+            for (uint32_t c : [&] { std::vector<uint32_t> v; for (const auto& [l, x] : declared(max_count, form).second.expert) v.push_back(count_of(l, x)); return v; }())
+                assert(c >= 13);
+        const auto from_counts = declared(raw, "counts");
+        assert(from_counts.first && from_counts.second.expert == declared(max_count, "hot-first").second.expert);
+        // Declared the other way round it is the documented misreading, now by declaration and not by accident.
+        for (const auto& [l, x] : declared(raw, "hot-first").second.expert) assert(count_of(l, x) <= 4);
+        // No declaration, or an unknown one, is refused.
+        assert(!declared(raw, "").first && !declared(raw, "max-count").first);
+        // Engine-first reserves the hottest of a counts file as it does of its hot-first twin.
+        {
+            auto reserved = [&](const fs::path& path, const char* form) {
+                bc::experts::OwnerPolicy p = policy("w4nl64,iq2_xxs");
+                p.heat = path.string();
+                p.heat_form = form;
+                p.placement = "roundrobin";
+                p.shares.clear();
+                p.engine_units = 10;
+                const uint64_t b1[1] = {16 * e};
+                bc::experts::Owned own;
+                assert(bc::experts::select_owned(f, p, "gfx1100", true, {}, b1, 0, 1, &own));
+                return own.expert;
+            };
+            assert(reserved(raw, "counts") == reserved(max_count, "hot-first"));
+            for (const auto& [l, x] : reserved(raw, "counts")) assert(count_of(l, x) <= 8);   // the engine kept the hottest ones
+        }
     }
     // The tail card runs only w4nl64; an iq8r-only formats list for it is refused, naming the helper.
     auto refused = pols;
@@ -270,7 +296,7 @@ int main(int argc, char** argv) {
             p.balance_speeds = {1.0, 1.0};
             for (const auto& [k, v] : c.env) {
                 const std::string key = k;
-                if (key == "HEAT") p.heat = v == "@heat" ? heat_path.string() : v;
+                if (key == "HEAT") { p.heat = v == "@heat" ? heat_path.string() : v; p.heat_form = "hot-first"; }
                 else if (key == "PLACEMENT") p.placement = v;
                 else if (key == "FORMATS") p.formats = v;
                 else if (key == "SHARES") p.shares = v;
