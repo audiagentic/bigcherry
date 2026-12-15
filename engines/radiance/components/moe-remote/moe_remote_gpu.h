@@ -828,8 +828,9 @@ public:
         if (!native_format()) {
             if (!special) return true;
             std::fprintf(stderr, "r3_moe_worker: refused: the engine's experts clamp or reshape their gated product "
-                         "(limit %g, flags %u); this helper's kernels for the format compute only the plain SiLU gate\n",
-                         form.swiglu_limit, form.flags);
+                         "(limit %g, alpha %g, caps %g/%g, flags %u); this helper's kernels for the format compute only "
+                         "the plain SiLU gate\n", form.swiglu_limit, form.swiglu_alpha, form.situ_gate_cap,
+                         form.situ_up_cap, form.flags);
             return false;
         }
         if (forms != 1u) {
@@ -841,7 +842,8 @@ public:
         form_ = form;
         form_adopted_ = true;
         std::fprintf(stderr, "r3_moe_worker: native experts as the engine declares them: format 0x%x, clamp %g, "
-                     "flags %u\n", form.format, form.swiglu_limit, form.flags);
+                     "alpha %g, caps %g/%g, flags %u\n", form.format, form.swiglu_limit, form.swiglu_alpha,
+                     form.situ_gate_cap, form.situ_up_cap, form.flags);
         for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
             if (!native_lanes_[lane].executor) continue;
             if (!sync_lane(lane)) return false;
@@ -1500,10 +1502,7 @@ private:
         using namespace r3::moe_shm;
         r3::set_expert_form(config, form_adopted_ ? form_.format : r3::stored_expert_form(weight_format_));
         if (!form_adopted_) return;
-        config.swiglu_limit = form_.swiglu_limit;
-        config.swiglu_step = (form_.flags & kExpertStep) ? 1 : 0;
-        config.situ = (form_.flags & kExpertSitu) ? 1 : 0;
-        config.ungated = (form_.flags & kExpertUngated) ? 1 : 0;
+        r3::set_expert_math(config, form_);
     }
     bool prepare_native_lane(uint32_t lane) {
         auto& n = native_lanes_[lane];

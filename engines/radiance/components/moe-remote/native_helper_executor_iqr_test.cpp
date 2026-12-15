@@ -32,6 +32,19 @@ int main() {
     r3::set_expert_form(c, 1u << kExpertW4);
     check(!r3::reads_int8_pair(c), "W4 reads BF16 rows");
 
+    // The engine's per-expert math reaches the helper's config whole (RUM38): every setting between the two GEMMs.
+    const ExpertForm full{ 10.0, 1.702, 4.0, 25.0, kExpertStep | kExpertSitu | kExpertUngated | kExpertQuant, iqr };
+    r3::set_expert_math(c, full);
+    check(c.swiglu_limit == 10.0 && c.swiglu_alpha == 1.702 && c.situ_gate_cap == 4.0 && c.situ_up_cap == 25.0,
+          "the clamp, gain and caps are the engine's");
+    check(c.swiglu_step == 1 && c.situ == 1 && c.ungated == 1 && c.swiglu_quant == 1, "the gate switches are the engine's");
+    r3::set_expert_math(c, ExpertForm{});
+    check(c.swiglu_limit == 0.0 && c.swiglu_alpha == 0.0 && c.situ_gate_cap == 0.0 && c.situ_up_cap == 0.0 &&
+          c.swiglu_step == 0 && c.situ == 0 && c.ungated == 0 && c.swiglu_quant == 0, "a plain form clears them");
+    check(!expert_gate_special(ExpertForm{}), "a plain gate is plain");
+    check(expert_gate_special(ExpertForm{ 0.0, 1.702 }) && expert_gate_special(ExpertForm{ 0.0, 0.0, 4.0 }) &&
+          expert_gate_special(ExpertForm{ 0.0, 0.0, 0.0, 25.0 }), "a gain or a cap alone is not a plain gate");
+
     if (failures) return 1;
     std::puts("r3_native_helper_executor_iqr_test: ok");
     return 0;

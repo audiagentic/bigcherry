@@ -63,7 +63,9 @@ typedef struct BcMoeRemoteOpenArgs {
 /* What the block's experts compute, taken from its declare, for the helper to declare its own from. */
 typedef struct BcMoeRemoteExpert {
     double swiglu_limit; /* clamp of the gated product; 0: none */
-    uint32_t flags;      /* 1 swiglu_step, 2 situ, 4 ungated */
+    double swiglu_alpha; /* GPT-OSS SwiGLU gain; 0: none */
+    double situ_gate_cap, situ_up_cap; /* the situ product's caps; 0: the quantiser's defaults */
+    uint32_t flags;      /* 1 swiglu_step, 2 situ, 4 ungated, 8 swiglu_quant */
     uint32_t format;     /* bits: w4 mx rot nl g64 w5 w6 i8 iqr bf16 ggml f32_scale mxfp4 */
 } BcMoeRemoteExpert;
 
@@ -823,13 +825,22 @@ struct BcMoeRemote {
                          "numbered by a list, not as one range of the model's\n", layer);
             return RAD_E_UNSUPPORTED;
         }
+        if ((m.w_gu_bias || m.w_dn_bias) && bc_moe_remote_wanted_upto(gen, g.max_tok)) {
+            std::fprintf(stderr, "radiance: the MoE remote hand-off cannot serve this layout: layer %d's experts have "
+                         "biases, which a helper does not apply\n", layer);
+            return RAD_E_UNSUPPORTED;
+        }
         const int64_t all = c.n_expert_all > 0 ? c.n_expert_all : c.expert_base + ne;
         const int bits[] = { c.expert_w4, c.expert_mx, c.expert_rot, c.expert_nl, c.expert_g64, c.expert_w5, c.expert_w6,
                              c.expert_i8, c.expert_iqr, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
                              c.allow_mxfp4 };
         BcMoeRemoteExpert expert{};
         expert.swiglu_limit = c.swiglu_limit;
-        expert.flags = (c.swiglu_step ? 1u : 0u) | (c.situ ? 2u : 0u) | (c.ungated ? 4u : 0u);
+        expert.swiglu_alpha = c.swiglu_alpha;
+        expert.situ_gate_cap = c.situ_gate_cap;
+        expert.situ_up_cap = c.situ_up_cap;
+        expert.flags = (c.swiglu_step ? 1u : 0u) | (c.situ ? 2u : 0u) | (c.ungated ? 4u : 0u)
+                     | (c.swiglu_quant ? 8u : 0u);
         for (int i = 0; i < (int)(sizeof(bits) / sizeof(bits[0])); ++i)
             if (bits[i]) expert.format |= 1u << i;
         if (bc_moe_remote_layer_map(gen, g.rank, layer, (int)all, (int)c.expert_base, (int)ne, slot.data(), &expert) < 0)
