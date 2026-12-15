@@ -100,8 +100,12 @@ placement change:
 - noise floor: the same placement started twice. The source gives no reason these differ (no atomics or races in the
   merge, fixed loop orders), so the expectation is KL 0 and top-1 100%; the helper arms have not been repeated to show it,
   so the repeat is part of the gate, not assumed;
-- pass: the candidate's KL and top-1 within the spread two different placements already show elsewhere (the full-budget
-  placement against an orientation-inverted one: mean 0.0185 to 0.0189, top-1 0.934), with no non-finite values.
+- pass criteria are not borrowed from another placement's spread. They are: a repeated same-placement noise floor; KL and top-1
+  stratified (by position in the document and by whether the token's routes touch the moved experts); no non-finite values; the
+  actual route distribution compared with the seed's prediction (the seed predicted about 1.2% of routes on the tail; about 10% was
+  observed, so the tail share is judged on measured routes, not the prediction); prefill and decode ms; the eight-stream result for
+  regression; staging overflow zero; pinned-memory admission; stored-plan reuse; and a revalidation of the seed after any release
+  change that touches placement or the helper.
 Text identity is not a gate for a placement change.
 
 ## Risks

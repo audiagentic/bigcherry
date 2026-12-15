@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261215_203453_design-record-updated-no-beha_6129",
+  "files": [
+    "docs/design/radiance-speed-slices-20261216.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record measured Flash-Next trunk and hand-off sizing, Qwen4 expert GEMM and collective sizing, rank skew closed by sizing.",
+  "timestamp-utc": "2026-12-16T10:30:00Z",
+  "user-summary-candidate": "Design record updated; no behaviour change."
+}
