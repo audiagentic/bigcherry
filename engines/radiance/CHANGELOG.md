@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.23.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.23.0...bc-radiance-2090.23.1) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** refuse the helper keys that had no effect and remove the shelved queue warm-up ([#2927](https://github.com/audiagentic/bigcherry/issues/2927)) ([eb5a320](https://github.com/audiagentic/bigcherry/commit/eb5a3206f022415f7e0421cee957f2c9adde9b19))
+
 ## [2090.23.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.3...bc-radiance-2090.23.0) (2026-12-15)
 
 
