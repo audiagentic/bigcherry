@@ -8,7 +8,7 @@ time and the median idle gap before it on its queue, so the sum is the per-layer
 visible: kernel work against dispatch gap.
 
 Use it on a run where the helper gets no calls (a helper budget that owns few experts), so every handed-off layer is an
-empty one. Usage: handoff_layer_cost.py TRACE.csv [--agent AGENT_ID] [--json]
+empty one. Usage: handoff_layer_cost.py TRACE.csv (a rocprofv3 trace or the engine's aql-stamp file) [--agent AGENT_ID] [--json]
 """
 from __future__ import annotations
 
@@ -20,20 +20,24 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-PUBLISH = "mailbox_publish_kernel"
-OPS = (("publish", PUBLISH), ("scatter", None), ("inject_prepare", "mailbox_inject_prepare_kernel"),
-       ("inject", "mailbox_inject_kernel"), ("finish", "mailbox_add_finish_kernel"))
+PUBLISH = "mailbox_publish"
+OPS = (("publish", PUBLISH), ("scatter", None), ("inject_prepare", "mailbox_inject_prepare"),
+       ("inject", "mailbox_inject"), ("finish", "mailbox_add_finish"))
 
 
 def load(path: Path, agent: str | None) -> dict[tuple[str, str], list[tuple[int, int, str]]]:
-    """Dispatches by (agent, queue), each (start, end, name), in start order."""
+    """Dispatches by (agent, queue), each (start, end, name), in start order. Reads a rocprofv3 kernel trace, or the engine's
+    own dispatch times (x-bigcherry.diagnostics.aql-stamp: pass,seq,queue,kernel,...,start_ns,end_ns), told apart by the header."""
     queues: dict[tuple[str, str], list[tuple[int, int, str]]] = defaultdict(list)
     with path.open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
-            if row.get("Kind") != "KERNEL_DISPATCH" or (agent and row["Agent_Id"] != agent):
-                continue
-            queues[(row["Agent_Id"], row["Queue_Id"])].append(
-                (int(row["Start_Timestamp"]), int(row["End_Timestamp"]), row["Kernel_Name"]))
+            if "Kind" in row:
+                if row.get("Kind") != "KERNEL_DISPATCH" or (agent and row["Agent_Id"] != agent):
+                    continue
+                queues[(row["Agent_Id"], row["Queue_Id"])].append(
+                    (int(row["Start_Timestamp"]), int(row["End_Timestamp"]), row["Kernel_Name"]))
+            elif row.get("start_ns") and row.get("end_ns"):   # a stamp line without times is a dispatch that was not timed
+                queues[("card0", row["queue"])].append((int(row["start_ns"]), int(row["end_ns"]), row["kernel"]))
     for rows in queues.values():
         rows.sort()
     return queues
@@ -80,7 +84,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     result = reduce(load(args.trace, args.agent))
     if "publish" not in result:
-        print("handoff_layer_cost: no mailbox_publish_kernel in the trace (wrong process or agent?)", file=sys.stderr)
+        print("handoff_layer_cost: no mailbox_publish dispatch in the trace (wrong process or agent?)", file=sys.stderr)
         return 1
     if args.json:
         print(json.dumps(result, sort_keys=True))

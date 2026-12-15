@@ -45,4 +45,18 @@ def test_the_agent_filter_and_the_wrong_process(tmp_path, capsys):
     assert mod.reduce(mod.load(write(tmp_path, rows), "2"))["publish"]["n"] == 1
     path = write(tmp_path, [row("1", "7", "grouped_gemm", 0, 5)])
     assert mod.main([str(path)]) == 1
-    assert "no mailbox_publish_kernel" in capsys.readouterr().err
+    assert "no mailbox_publish" in capsys.readouterr().err
+
+
+def test_reads_the_engines_own_dispatch_times(tmp_path):
+    head = "pass,seq,queue,kernel,ordered,chained,start_ns,end_ns,play,records\n"
+    lines = [("mailbox_publish_kernel", 0, 10000), ("scatter_kernel", 13000, 17000), ("grouped_gemm", 20000, 90000),
+             ("mailbox_inject_prepare_kernel", 93000, 101000), ("mailbox_inject_kernel", 104000, 107000),
+             ("mailbox_add_finish_kernel", 110000, 112000), ("untimed_kernel", None, None)]
+    body = "".join(f"1,{i},3,{n},1,0,{'' if a is None else a},{'' if b is None else b},0,9\n"
+                   for i, (n, a, b) in enumerate(lines))
+    path = tmp_path / "stamps.csv"
+    path.write_text(head + body)
+    got = mod.reduce(mod.load(path, None))
+    assert got["publish"]["dur_us_p50"] == 10.0 and got["inject_prepare"]["gap_before_us_p50"] == 3.0
+    assert got["finish"]["n"] == 1
