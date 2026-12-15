@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_014004_fixes-7900-xtx-remote-expert-h_1350",
+  "files": [
+    "engines/radiance/archs.yaml",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/lab/radiance/native-arms/helper-kld/reference.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM38"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The gfx1100 helper loaded only libr3d-bc, which lacks the other ops of the engine's expert block (moe_scatter), so a gfx1100 helper with IQ4R experts failed lane preparation. libr3d is now listed after libr3d-bc, whose rows still win.",
+  "timestamp-utc": "2026-12-15T01:40:04.648866Z",
+  "user-summary-candidate": "Fixes 7900 XTX remote expert helpers failing to start with IQ4R experts."
+}
