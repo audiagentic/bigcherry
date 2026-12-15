@@ -60,3 +60,21 @@ def test_reads_the_engines_own_dispatch_times(tmp_path):
     got = mod.reduce(mod.load(path, None))
     assert got["publish"]["dur_us_p50"] == 10.0 and got["inject_prepare"]["gap_before_us_p50"] == 3.0
     assert got["finish"]["n"] == 1
+
+
+def test_matches_the_mangled_kernel_names_of_a_real_stamp_file(tmp_path):
+    head = "pass,seq,queue,kernel,ordered,chained,start_ns,end_ns,play,records\n"
+    names = ["_ZN12_GLOBAL__N_122mailbox_publish_kernelEPhPKhS2_PK17R3MoeOwnerBinding",
+             "_ZN12halo_moesort12_GLOBAL__N_120scatter_small_kernelILb0EEEvPKiPiS4_S4_",
+             "_Z33r4d_grouped_gemm_kernelIvEvv",
+             "_ZN12_GLOBAL__N_129mailbox_inject_prepare_kernelEPhPKjS2_jjj",
+             "_ZN12_GLOBAL__N_121mailbox_inject_kernelEPhPKjjjjjS2_PiPtPvj",
+             "_ZN12_GLOBAL__N_125mailbox_add_finish_kernelEPKjPjP16Consump"]
+    spans = [(0, 13000), (16000, 18000), (21000, 90000), (93000, 98000), (101000, 102000), (105000, 107000)]
+    body = "".join(f"8,{i},2050,{n},1,0,{a},{b},0,894\n" for i, (n, (a, b)) in enumerate(zip(names, spans)))
+    path = tmp_path / "stamps.csv"
+    path.write_text(head + body)
+    got = mod.reduce(mod.load(path, None))
+    assert [got[k]["n"] for k in ("publish", "scatter", "inject_prepare", "inject", "finish")] == [1] * 5
+    assert got["scatter"]["dur_us_p50"] == 2.0 and got["inject"]["dur_us_p50"] == 1.0
+    assert mod.main([str(path)]) == 0
