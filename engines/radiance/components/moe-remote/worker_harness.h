@@ -43,7 +43,7 @@ void capture_request(void* map, const Request* q, uint32_t lane, uint32_t seq) {
  * wait stamps right after it sees the helper's done word, so a request is read once the lane has moved on to the next
  * one. Engine stamps (0-2) and helper stamps (3-4) come from different devices' clocks and are only ever subtracted
  * within their own group; wall_clock64 runs at hipDeviceAttributeWallClockRate (100 MHz on these cards). */
-void trace_dump(void* map, uint32_t lane, uint32_t seq) {
+void trace_dump(void* map, uint32_t lane, uint32_t seq, const r3_moe_gpu::HostStages* host) {
     const uint32_t every = r3_serving::settings().trace;
     if (!every || seq == 0 || seq % every != 0) return;
     const Request* q = lane_request(map, lane, seq);
@@ -61,16 +61,21 @@ void trace_dump(void* map, uint32_t lane, uint32_t seq) {
     const uint64_t s0 = q->stage_trace[0], s1 = q->stage_trace[1], cb = q->stage_trace[2];
     const auto mailbox = r3::moe_trace::compute(q->mailbox_trace, t[2], us);
     const bool st_ok = s0 >= t[3] && s1 >= s0 && t[4] >= s1 && s0;
+    const r3_moe_gpu::HostStages none;
+    const auto& hs = host ? *host : none;
     std::fprintf(stderr, "TRACE,lane,%u,seq,%u,layer,%u,rows,%u,routes,%u,local_us,%.2f,wait_us,%.2f,helper_gpu_us,%.2f,enter,%llu,wall_ns,%llu,"
                  "act_us,%.2f,gemm_us,%.2f,write_us,%.2f,combine_wait_us,%u,combine_us,%u,"
-                 "mailbox_stamp_ok,%u,publish_us,%.2f,wait_bookkeeping_us,%.2f,finish_us,%.2f,combine_engine_wait_us,%.2f\n",
+                 "mailbox_stamp_ok,%u,publish_us,%.2f,wait_bookkeeping_us,%.2f,finish_us,%.2f,combine_engine_wait_us,%.2f,"
+                 "host_ok,%u,host_prep_us,%.2f,host_rebind_us,%.2f,host_stage_us,%.2f,host_copy_us,%.2f,host_step_us,%.2f,"
+                 "host_tail_us,%.2f,host_drain_us,%.2f\n",
                  lane, seq, q->layer, q->rows, q->route_count,
                  (double)(int64_t)(t[1] - t[0]) * us, (double)(int64_t)(t[2] - t[1]) * us,
                  (double)(int64_t)(t[4] - t[3]) * us, (unsigned long long)t[1], wall_ns,
                  st_ok ? (double)(s0 - t[3]) * us : 0.0, st_ok ? (double)(s1 - s0) * us : 0.0, st_ok ? (double)(t[4] - s1) * us : 0.0,
                  (unsigned)(cb & 0xffffffffu), (unsigned)(cb >> 32),
                  mailbox.valid ? 1u : 0u, mailbox.publish_us, mailbox.wait_bookkeeping_us,
-                 mailbox.finish_us, mailbox.combine_engine_wait_us);
+                 mailbox.finish_us, mailbox.combine_engine_wait_us,
+                 host ? 1u : 0u, hs.prep_us, hs.rebind_us, hs.stage_us, hs.copy_us, hs.step_us, hs.tail_us, hs.drain_us);
 }
 
 struct ReplayInput {
