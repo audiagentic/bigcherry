@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_200703_new-shipped-config-qwen4-tp2-x_9639",
+  "files": [
+    "engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml",
+    "engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml",
+    "engines/radiance/components/serving/release_archive.cpp",
+    "engines/radiance/components/serving/test_config_presets.inc",
+    "tools/bigcherry/release/runtime_assets.py",
+    "docs/reference/engines/radiance/models/qwen4-35b-a3b.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Ship the Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tp2 layout on the two 7900 XTX without helpers (qwen4-tp2-xtx-iq8r), the fastest measured IQ8R layout; replace the stale throughput figures in the IQ4R tp2 description with measured ones.",
+  "timestamp-utc": "2026-12-16T08:00:00Z",
+  "user-summary-candidate": "New shipped config qwen4-tp2-xtx-iq8r: Qwen4 35B at 8-bit on the two 7900 XTX cards."
+}

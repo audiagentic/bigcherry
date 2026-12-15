@@ -21,7 +21,7 @@ models:
     p2p: "off"
 x-bigcherry:
   schema: 1
-  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Single stream 89 tok/s, 4 streams 236 tok/s"
+  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s"
   ranks:
     - {arch: "gfx1100", count: 2}
   memory: {host-pool-mib: 45056, host-kv-mib: 0}

@@ -1,0 +1,29 @@
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 36080
+  # The same kernel order as the IQ4R pair: libr4d-bc, the IQR overlay, stays first.
+  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
+models:
+  qwen4:
+    model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad
+    tp: 2
+    tp-wire: exact
+    max-model-len: 65536
+    max-num-seqs: 4
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    num-speculative-tokens: 3
+    ngram-placement: ram
+    prefix-resume: nearest
+    rope-scaling: none
+    reasoning-effort-map: high=xhigh,max=xhigh
+    p2p: "off"
+    # Whole routed experts per rank (128 + 128 of 256), as in the measured arm.
+    expert-split: "128,128"
+x-bigcherry:
+  schema: 1
+  description: "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Measured on 2090.26.0: 13.65 ms a decode step, about 141 tok/s one stream, about 287 tok/s at four streams, cold 27K prompt 4.85 s, 8K 1.43 s. A helper card makes it slower: R9700 at 1 GiB 13.71 ms, 16 GiB 15.39 ms"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+  memory: {host-pool-mib: 45056, host-kv-mib: 0}

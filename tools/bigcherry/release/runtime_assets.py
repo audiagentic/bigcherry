@@ -95,6 +95,7 @@ NATIVE_RELEASE_PROFILES = (
     "qwen4-r9700-iq4r-ram.yaml",
     "qwen4-r9700-iq4r.yaml",
     "qwen4-tp2-xtx-iq4r.yaml",
+    "qwen4-tp2-xtx-iq8r.yaml",
 )
 OPTIONAL_NATIVE_PROFILES = NATIVE_RELEASE_PROFILES
 NATIVE_PROFILE_MEMBERS = frozenset(f"configs/{name}" for name in OPTIONAL_NATIVE_PROFILES)
