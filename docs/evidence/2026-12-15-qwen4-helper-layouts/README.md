@@ -76,3 +76,23 @@ Lane build of main with the lane-trace lab experiment (PR #2917). Tracing change
   the same session's baseline. The helper card's sampled core clock still dropped to zero between calls in both runs.
 - Not known: how much is clock ramp and how much host-side work; the native IQR path has no stage stamps.
 - `queue-warm` in `x-bigcherry.helper` was accepted but did not reach the manifest; that run was discarded.
+
+## Cost of a handed-off layer (layout a, bc-radiance 2090.23.2 and 2090.24.0)
+
+Decode step time against the number of layers where the helper owns an expert (hot-first heat file, so the helper holds the
+rarely used experts and almost never receives a route):
+
+| helper cap | experts owned | layers with a helper expert | decode tok/s | ms/step |
+|---|---|---|---|---|
+| none | 0 | 0 | 219 | 10.76 |
+| 256 MiB | 156 | 6 | 210 | 11.11 |
+| 4096 MiB | 2,502 | 40 | 171 | 13.28 |
+
+That is about 58-64 µs per handed-off layer per step, independent of helper calls.
+
+Dispatch timestamps (one pass in eight, 156 chains, 256 MiB arm), median per layer: publish 13 µs, re-scatter 3 µs,
+inject-prepare 5 µs, inject 1.3 µs, finish 1.8 µs, about 25-28 µs of kernel time, plus about 3.2 µs of gap before each of the
+five ordered dispatches (16 µs), about 44 µs of the measured 58 µs. No single operation dominates.
+
+The helper's own input copy (host to card from pageable memory) was 179 µs a call with the helper busy and 582 µs after
+idle; pinned buffers took it to 2 µs, and helper-holds-all decode went from 93 to 118 tok/s.
