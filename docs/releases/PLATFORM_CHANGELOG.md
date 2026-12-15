@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.75.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.74.2...bc-platform-2.75.0) (2026-12-15)
+
+
+### New and changed
+
+* **radiance:** time the native helper's submission stages in the lane trace (RAD40) ([#2924](https://github.com/audiagentic/bigcherry/issues/2924)) ([0959305](https://github.com/audiagentic/bigcherry/commit/09593050a8f70ce288a8c94c598802d541637a7c))
+
 ## [2.74.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.74.1...bc-platform-2.74.2) (2026-12-15)
 
 
