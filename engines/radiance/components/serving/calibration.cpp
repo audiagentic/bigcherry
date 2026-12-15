@@ -28,6 +28,14 @@ Json toml_node_to_json(const toml::node& node) {
     if (auto b = node.as_boolean()) return b->get();
     return Json(nullptr);   // dates and times: not a calibration type, refused where used
 }
+}  // namespace
+
+Json toml_text_to_json(const std::string& text, const std::string& where) {
+    try { return toml_node_to_json(toml::parse(text, where)); }
+    catch (const toml::parse_error& e) { throw std::runtime_error(where + ": TOML parse error: " + e.what()); }
+}
+
+namespace {
 
 Json value_of(const Json& v, const std::string& where) {
     if (v.is_string() || v.is_boolean() || v.is_number_integer()) return v;

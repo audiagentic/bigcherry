@@ -264,3 +264,7 @@ it would have filed) in place of `RHP16_CALIBRATION_JSON`, adopts no derived pol
 to the sidecar `<store>.unqualified.toml` (overwritten each run), prints its path with the reasons, records a
 `calibration_ingest` event with status `unqualified`, and ingests nothing. Serving finds no record for the key and behaves as
 for an uncalibrated key; the stored record format and its reader are unchanged.
+
+## Converting an older store
+
+`bc-serve calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]` rewrites a store in the one new row form: identity is the engine and helper card architectures plus the model, measured values are `costs` and `priors`, and every earlier row of the same identity is kept whole in `history`. It writes a read-only backup first. Serving does not read the new form yet, so do not convert a store a server uses.

@@ -27,6 +27,9 @@ struct Calibrated {
     std::string describe(const std::string& key) const;
 };
 
+// A TOML document as JSON (dates and times become null). Throws std::runtime_error with `where` on a parse error.
+nlohmann::json toml_text_to_json(const std::string& text, const std::string& where);
+
 class Calibration {
 public:
     // `seed` is calibration.yaml (the release's data file); `cache` an optional refit file (TOML, written by the engine).
