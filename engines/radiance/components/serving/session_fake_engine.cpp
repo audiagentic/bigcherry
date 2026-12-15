@@ -549,7 +549,14 @@ int main(int argc, char** argv) {
             plan_doc["host"].push_back({{"name", "ngram_table"}, {"bytes", 1048576},
                                         {"residence", "pinned"}, {"from", "engine plan (fake measurement)"},
                                         {"remedy", ""}});
-        const int64_t engine_resident_mib = m.value("engine_mib", int64_t{1234});
+        int64_t engine_resident_mib = m.value("engine_mib", int64_t{1234});
+        // What the engine holds can change with what a measure reserves: TEST_FAKE_ENGINE_MIB_AFTER from measure
+        // TEST_FAKE_ENGINE_MIB_AFTER_FROM on, TEST_FAKE_ENGINE_MIB_LATER from TEST_FAKE_ENGINE_MIB_LATER_FROM on. The host
+        // pool the measured inputs need follows it.
+        if (measure_no >= fake_env("TEST_FAKE_ENGINE_MIB_LATER_FROM", INT64_MAX) && std::getenv("TEST_FAKE_ENGINE_MIB_LATER"))
+            engine_resident_mib = fake_env("TEST_FAKE_ENGINE_MIB_LATER", 0);
+        else if (measure_no >= fake_env("TEST_FAKE_ENGINE_MIB_AFTER_FROM", INT64_MAX) && std::getenv("TEST_FAKE_ENGINE_MIB_AFTER"))
+            engine_resident_mib = fake_env("TEST_FAKE_ENGINE_MIB_AFTER", 0);
         if (engine_resident_mib <= 0 || engine_resident_mib > ((int64_t{1} << 53) - 1) / (int64_t{1} << 20))
             throw std::runtime_error("fake engine_mib is outside the measured wire range");
         // A non-integral MiB sidecar exercises rad0011's ceiling-to-MiB resident receipt.
