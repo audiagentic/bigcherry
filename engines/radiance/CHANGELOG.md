@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.25.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.24.0...bc-radiance-2090.25.0) (2026-12-15)
+
+
+### New and changed
+
+* **radiance:** diagnostics options time the engine's dispatches (aql-stamp, aql-stamp-out) ([#2943](https://github.com/audiagentic/bigcherry/issues/2943)) ([d1ba598](https://github.com/audiagentic/bigcherry/commit/d1ba598fc464accb8dc3e078605e7a07ca5fbc89))
+
 ## [2090.24.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.23.2...bc-radiance-2090.24.0) (2026-12-15)
 
 
