@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.21.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.2...bc-radiance-2090.21.3) (2026-12-15)
+
+
+### Fixes
+
+* **moe-remote:** a refused combine names the mismatched field and both values ([#2892](https://github.com/audiagentic/bigcherry/issues/2892)) ([e71369e](https://github.com/audiagentic/bigcherry/commit/e71369e4e1bfc74b508c9fc91ccc944043612818))
+
 ## [2090.21.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.1...bc-radiance-2090.21.2) (2026-12-15)
 
 
