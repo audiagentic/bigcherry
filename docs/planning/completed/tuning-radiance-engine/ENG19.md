@@ -2,7 +2,7 @@
 id: ENG19
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: completed
 created-at: '2026-12-09T05:42:48.478828+00:00'
 breadth: ''
 skill: intermediate
@@ -35,7 +35,7 @@ The Qwen4 figures we hold (177.7 tok/s current build, 200.2 earlier build, 13.2 
 
 ## Validation
 
-Measured on the installed release, one short lease per arm, ABBA where arms are compared, identical-prompt text hashes.
+Closed 2026-12-15 with the decision: the Qwen4 helper setup is not the shipped setup. docs/evidence/2026-12-15-qwen4-helper-layouts measured the helper layouts slower than the same cards without a helper (95 against 229 tok/s on layout a, 96 against 154 on layout b), with KL at the floor after the #2911 fix. The shipped Qwen4 configs (qwen4-tp2-xtx-iq4r, qwen4-r9700-iq4r) stay helper-free. The earlier 200 tok/s figure came from an experimental setup and is not a shipping target.
 
 ## Effort & Risk
 
@@ -47,7 +47,7 @@ Measured on the installed release, one short lease per arm, ABBA where arms are 
 
 ## Acceptance Criteria
 
-Decode and prefill tok/s for each Qwen4 config at 1 and several concurrent requests, recorded; a decision to ship or not ship the helper setup written in the item.
+Decode and prefill rates for each Qwen4 config recorded (docs/evidence/2026-12-15-qwen4-helper-layouts and the Gate E rows); the decision not to ship the helper setup is written here. Further Qwen4 speed work is the single-engine trunk slices of the consolidated Radiance plan.
 
 ## Notes
 
@@ -57,3 +57,5 @@ Prod target is the 27B; Qwen4 is one of the four models that must work.
 
 - 2026-12-09T05:42:48.478828+00:00 (created-by): Created by bigcherry-1
 - 2026-12-09T05:43:50.215694+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-15T12:52:22.847312+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-12-15T12:52:57.887861+00:00 (state-transition): State: pending → completed

@@ -2,7 +2,7 @@
 id: ENG17
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: superseded
 created-at: '2026-12-08T11:38:55.677443+00:00'
 breadth: ''
 skill: basic
@@ -53,8 +53,12 @@ Programme: ENG11–ENG17 / RSC37. Prerequisites: ENG13 matched-context tracing; 
 
 Parked 2026-12-09: tree speculation showed +2% on the 27B at a fixed 1.5 ms step cost, and ENG12-16 and RSC37 are deprecated. Reopen only with a harness-measurable expected gain.
 
+2026-12-15 superseded: already parked 2026-12-09 (tree speculation +2% on the 27B at a fixed 1.5 ms step cost); no harness-measurable gain named. Reopen only with one.
+
 ## Change Log
 
 - 2026-12-08T11:38:55.677443+00:00 (created-by): Created by agent
 - 2026-12-08T11:45:29.468220+00:00 (updated-by): Updated: section:notes
 - 2026-12-09T05:54:49.160901+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:52:28.211453+00:00 (updated-by): Updated: section:notes
+- 2026-12-15T12:53:03.120782+00:00 (state-transition): State: pending → superseded

@@ -65,6 +65,8 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 
 2026-11-30 RV4862: absorbs RAD49 topology attribution and provenance gap. Historical XTX-engine TP2 + R9700 helper negative 1945 vs3100 pp and72 vs46ms six streams, capacity 6x65K vs8x262K confounds; no promotion/retest. Preserve archived RAD49 compact table and linked run names; original rad49-findings/3card-split/tp-prefill-prof/4gpu-regress raw paths not located in inspected tree/work root; verify exact receipts if later cited, do not treat as current proof. Actual reach/phase shares diagnostic only. Current primary configs TP1 R9700. Remaining mechanism owners RAD43/VTP37, RAD23, RHP09/16, VTP55; external Strata only MEN05 if qualified.
 
+2026-12-15 rewrite: the attribution now exists for the trunk and the handoff (aql-stamp #2943, per-op reducer #2947, helper TRACE split #2952, docs/design/radiance-handoff-layer-cost.md). It shows the Flash-Next trunk (~15 ms, ~310 us a layer, ~25 small dispatches, about half ordered at ~3.2 us a gap; hc_read_g_down 3.2, hc_write 2.8, hc_up_w 1.9, quant and gemm_i8 8.6 ms a step) and Qwen4 (~266 us a layer) as the largest exposed cost. This item is carried by trunk slice 1 of the consolidated Radiance plan.
+
 ## Change Log
 
 - 2026-11-10T13:11:33.523674+00:00 (created-by): Created by agent
@@ -81,3 +83,4 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 - 2026-11-30T03:50:43.257856+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:14:35.071455+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:57:18.467413+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-15T12:52:44.077151+00:00 (updated-by): Updated: section:notes
