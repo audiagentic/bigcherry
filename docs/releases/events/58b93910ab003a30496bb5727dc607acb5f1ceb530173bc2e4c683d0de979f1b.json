@@ -1,0 +1,11 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261215_040339_a-timing-dependent-ci-test-is_6680",
+  "files": [
+    "tools/tests/lab/test_unit_stress.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The stock-comparison unit-stress test ran against a 120 ms real window and could overrun it on a loaded CI runner; it now moves the controller's clock only when a selftest run completes, and its asserts print the report's failures.",
+  "timestamp-utc": "2026-12-15T04:03:39.853121Z",
+  "user-summary-candidate": "A timing-dependent CI test is deterministic."
+}

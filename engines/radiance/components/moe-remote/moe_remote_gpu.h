@@ -703,6 +703,14 @@ public:
         return false;
     }
 
+    /* What the helper launches its expert GEMMs with, for the row check (native_iqr_worker_test): the row selected for the
+     * stored format, the loaded libraries, and an uploaded expert's buffers (null when this helper does not hold it). */
+    const RadKernelInfo* gemm_row() const { return moe_; }
+    const rad::Registry& kernel_registry() const { return native_registry_; }
+    const Expert* resident(uint32_t layer, uint32_t expert) const {
+        return owns(layer, expert) ? &experts_[size_t(layer) * experts() + expert] : nullptr;
+    }
+
     r3::residency::Ledger* move_ledger() {
         return slots_ ? &slots_->ledger() : nullptr;
     }
