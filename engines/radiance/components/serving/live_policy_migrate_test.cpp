@@ -68,10 +68,12 @@ int main() {
     const Json cards = {{"engine_cards", Json::array({{{"arch", "gfx1201"}}})},
                         {"helper_cards", Json::array({{{"arch", "gfx1100"}}, {{"arch", "gfx1100"}}, {{"arch", "gfx1030"}}})}};
     // The fixtures' stored model digests, all given one name.
-    for (const std::string name : {"production-2026-11-20.toml", "production-2026-11-19-with-hash-only.toml"})
-        for (const Json& row : toml_text_to_json(read(fixtures / name), name).at("live_policy_record"))
+    for (const std::string name : {"production-2026-11-20.toml", "production-2026-11-19-with-hash-only.toml"}) {
+        const Json store = toml_text_to_json(read(fixtures / name), name);
+        for (const Json& row : store.at("live_policy_record"))
             if (row.contains("calibration_inputs"))
                 env.model_names[Json::parse(row.at("calibration_inputs").get<std::string>()).at("model").get<std::string>()] = "test-model";
+    }
     env.layout_identities["flashnext-4gpu"] = cards;
     env.layout_identities["flashnext-4gpu"]["model"] = "test-model";
     for (const std::string name : {"production-2026-11-20.toml", "production-2026-11-19-with-hash-only.toml"}) {
