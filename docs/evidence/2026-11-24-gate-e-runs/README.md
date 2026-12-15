@@ -162,6 +162,9 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.22.1 | ebb54b99 | 82 s | 20 s | PASS, repeat on the stored plans (decode tok/s: flashnext-4gpu 136.2, qwen27b-tp3-q8 215.9; prefill tok/s at about 1k tokens: 2764, 2675). The low Flash-Next figures above did not repeat; cause not found. Production moved to this release. |
 | 2090.22.3 | c4b4a88d | 446 s | 23 s | PASS (decode tok/s: flashnext-4gpu 123.0, qwen27b-tp3-q8 210.1; prefill tok/s at about 1k tokens: 2738, 2363). Fresh state; Flash-Next decode low (log not kept). Production moved to this release. |
 | 2090.23.0 | 2824697a | 601 s | 26 s | PASS (decode tok/s: flashnext-4gpu 107.0, qwen27b-tp3-q8 216.6; prefill tok/s at about 1k tokens: 2668, 2690). Fresh state; Flash-Next decode low: the first start fell back from the engine-first plan (the native v3 host pool did not converge: 9216, 2247, 5015, 4773 MiB), serving the single-pass plan. Same pattern on 2090.22.1 and 22.3 against 135-137 before; a repeat on stored plans of 22.1 gave 136.2. Production moved to this release. |
+| 2090.23.1 | b5511823 | 505 s | 24 s | PASS (decode tok/s: flashnext-4gpu 136.1, qwen27b-tp3-q8 215.9; prefill tok/s at about 1k tokens: 2740, 2695). Fresh state. |
+| 2090.23.2 | 663fc89e | 523 s | 25 s | PASS (decode tok/s: flashnext-4gpu 131.1, qwen27b-tp3-q8 216.7; prefill tok/s at about 1k tokens: 2953, 2607). Fresh state; no engine-first fallback (the host-pool budget fix). Carries the pinned upload of the native helper inputs. Production moved to this release. |
+| 2090.23.2 | 663fc89e | 419 s | 23 s | PASS, second fresh state (decode tok/s: flashnext-4gpu 131.0, qwen27b-tp3-q8 214.2; prefill tok/s at about 1k tokens: 3015, 2493). Flash-Next decode 3.7% under the 2090.23.1 figure and prefill 8-10% over it, both runs; cause under investigation. |
 
 ## How to read this, and when Gate E need not be run again
 
