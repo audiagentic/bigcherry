@@ -1,5 +1,13 @@
 # Changelog
 
+## [2090.26.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.26.0...bc-radiance-2090.26.1) (2026-12-15)
+
+
+### Performance
+
+* **moe-remote:** mark a step's routes with one thread group per helper ([#2979](https://github.com/audiagentic/bigcherry/issues/2979)) ([de0be9b](https://github.com/audiagentic/bigcherry/commit/de0be9b7e06b24d4182e1afa897aeecad0cc866b))
+* **moe-remote:** split the mailbox merge kernel's columns across blocks ([#2977](https://github.com/audiagentic/bigcherry/issues/2977)) ([83cee48](https://github.com/audiagentic/bigcherry/commit/83cee48838ea67b6959756e8cecac62ee54635bc))
+
 ## [2090.26.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.25.0...bc-radiance-2090.26.0) (2026-12-15)
 
 
