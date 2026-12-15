@@ -421,6 +421,23 @@ int main() {
     check(!run() && !cs.done && !ch.done[0],
           "non-active epoch never publishes an early chunk");
     q0->placement_epoch=q1->placement_epoch=epoch;
+    // A refusal names the field that differs and both values.
+    {
+        PlacementControl active{};
+        check(placement_snapshot(map,&active),"snapshot");
+        auto field=[&](const char* name,uint64_t got,uint64_t want,uint32_t sequence) {
+            const CombineMismatch m=combine_request_mismatch(*q0,*q1,active,1,sequence,1,h->rank_count,h->slot_count);
+            check(m.field && std::strcmp(m.field,name)==0 && m.got==got && m.want==want,name);
+        };
+        check(!combine_request_mismatch(*q0,*q1,active,1,1,1,h->rank_count,h->slot_count).field,"matching request");
+        field("sequence",1,2,2);
+        q1->row_base=5; field("row base",5,0,1); q1->row_base=0;
+        q1->layer=1; field("layer",1,0,1); q1->layer=0;
+        q1->placement_epoch=epoch+1; field("placement epoch",epoch+1,epoch,1); q1->placement_epoch=epoch;
+        q1->generation_slot=1; field("generation slot",1,0,1); q1->generation_slot=0;
+        q0->placement_epoch=q1->placement_epoch=epoch+1; field("active epoch",epoch+1,epoch,1);
+        q0->placement_epoch=q1->placement_epoch=epoch;
+    }
     // This single-row fixture tests rejected protocol states only. Positive
     // combine cases above use publisher-shaped routes, lanes and real chunks.
     check(!cs.done && !ch.done[0], "negative-only fixture stays uncompleted");
