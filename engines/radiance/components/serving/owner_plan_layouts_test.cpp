@@ -44,7 +44,27 @@ int main() {
             .write(reinterpret_cast<const char*>(counts.data()), static_cast<std::streamsize>(counts.size() * sizeof counts[0]));
     }
     size_t compared = 0, refused = 0, helpers_seen = 0;
+    // A layout that states an explicit whole-expert split names its model's expert count (the counts sum to it): the fixture model of that layout has
+    // as many routed experts as the split's sum, so the same split is validated and planned as shipped, with no count typed here.
+    const auto fixture_experts = [&](const std::string& layout) {
+        std::ifstream in(fs::path(BC_CONFIGS_DIR) / (layout + ".yaml"));
+        std::string line;
+        while (std::getline(in, line)) {
+            const size_t at = line.find("expert-split:");
+            if (at == std::string::npos || line.find('#') < at) continue;
+            uint32_t sum = 0;
+            for (const char* p = line.c_str() + at + 13; *p; ++p)
+                if (*p >= '0' && *p <= '9') {
+                    char* end = nullptr;
+                    sum += static_cast<uint32_t>(std::strtoul(p, &end, 10));
+                    p = end - 1;
+                }
+            return sum;
+        }
+        return uint32_t{16};   // the fixture model's own count
+    };
     for (const std::string& layout : layouts) {
+        bc::test::write_rad(host / "model.rad", 4, fixture_experts(layout), 128, 128, {});
         check(sv::fixture::has_preset(layout), layout + ": a generated preset exists for every shipped YAML");
         const auto resolve_with = [&](bool helpers_outside_session) {
             sv::Options options;
