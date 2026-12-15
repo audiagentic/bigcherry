@@ -60,3 +60,49 @@ In `experts_test.cpp`, on a built container fixture and a synthetic heat file:
 If the cost is in the kernels themselves (host-mapped header reads in publish and inject-prepare, four dispatch gaps), fewer
 layers lower the total but each handed-off layer stays as dear. Device-resident header fields and fewer dispatches per
 layer are separate changes, each needing a kernel edit and a kernel benchmark first.
+
+## Measured (Qwen4, 256 MiB helper arm: 6 handed-off layers, no helper calls)
+
+Step time 11.11 ms against 10.76 ms with no helper, so about 58 us per handed-off layer per step; the 4096 MiB arm (40
+layers, 13.28 ms) gives 64 us a layer. The cost does not depend on calls. The engine's own dispatch times
+(`x-bigcherry.diagnostics.aql-stamp`, read by `tools/lab/radiance/handoff_layer_cost.py`), median per layer per decode
+step, in us:
+
+| op | kernel time | gap before it |
+|---|---|---|
+| publish | 13.4 | 3.2 |
+| re-scatter (`scatter_small`) | 2.3 | 3.2 |
+| inject-prepare | 5.3 | 3.2 |
+| inject | 1.3 | 3.2 |
+| add-finish | 1.8 | 3.2 |
+
+That is about 24 us of kernel time and 16 us of ordered-dispatch gaps; about 14-18 us of the 58 remain unexplained by these
+ops. The cost falls on every layer the helper owns an expert in, which is why the placement rule above would hand off
+almost nothing on Qwen4 (the helper's cold experts carry about 0.04% of routes), and why it matters most for Flash-Next,
+which hands off in all its layers.
+
+## Closed candidate: issue the hand-off ops as chained dispatches
+
+Not built. Recorded so it can be picked up if the owner wants the gain.
+
+What the engine requires of a chained launch (`vendor/radiance/core/device/aql.cpp`, `libr4d/r4d_chain.h`): the kernel's
+symbol carries `r4dchain`; its body is bracketed by `r4d_chain_wait` and `r4d_chain_done`, every block calling done
+exactly once (so an early-return kernel moves its body into a `__device__` function behind a chained wrapper); arguments
+within 768 bytes; no system-release fence flag on the launch (the mailbox ops have none). All five ops are plain today:
+each keeps its barrier bit, and a plain kernel in flight also makes the next chained kernel keep its bit.
+
+Expected gain: a chained launch spaces about 1.2-2.1 us against about 3.2 us ordered, so about 5-10 us per layer, about
+3-6% of a Flash-Next decode step (about 0.25-0.5 ms at its layer count). Not measured.
+
+Risks: the mailbox kernels' own system-scope fences are unaffected (the helper does not wait on the chain counter), but
+every read of `published[]`, `rmask` and the inject counter behind a chained wait needs checking; `inject_prepare` spins for
+the helper while later chained blocks spin on the counter; `inject` and `add_finish` return early, and a missed done stalls
+the queue for good; `scatter_small` is the engine's own kernel, so the chain breaks at it unless it is converted too. No
+card-free harness exists: the engine's `chain_probe` and `chain_marks` time plain against chained pairs on a card, and the
+mailbox kernels need a real header.
+
+First step if picked up: convert `inject_prepare`, `inject` and `finish` only (the three behind the grouped GEMMs, none
+vendored), then repeat the stamp arm and read the gap before each. Continue only if it falls.
+
+The other two levers, device-resident header fields for publish (about 5-8 us) and merging prepare, inject and finish into
+one kernel (about 8-10 us), also need a real-header replay or a kbench and are closed on the same grounds.
