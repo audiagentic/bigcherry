@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.22.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.1...bc-radiance-2090.22.2) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** take the helper lane trace in serve --lab-experiment again (ENG05) ([#2917](https://github.com/audiagentic/bigcherry/issues/2917)) ([1196664](https://github.com/audiagentic/bigcherry/commit/1196664b41a8bd9c1d2a56768cfbcc9ac0e36fff))
+
 ## [2090.22.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.0...bc-radiance-2090.22.1) (2026-12-15)
 
 
