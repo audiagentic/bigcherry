@@ -401,7 +401,8 @@ def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] =
     for name in native_profiles:
         source = config_dir / name
         if not source.is_file() or source.is_symlink():
-            raise BundleError(f"missing or unsafe RSC12 config: {name}")
+            raise BundleError(f"missing or unsafe RSC12 config: {name} (if the tag's tree has no such file, the tag is older than the tooling's profile list: "
+                              "the list is a fixed allowlist, so a tag cut before a profile was added cannot be bundled by newer tooling)")
         if name in native_profiles:
             if source.stat().st_mode & 0o111:
                 raise BundleError(f"native profile must be non-executable: {name}")
