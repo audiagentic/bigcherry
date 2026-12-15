@@ -56,3 +56,23 @@ Flat heat seed, one run; the control is the run above on 2090.21.4.
 
 Medians over the decode runs. Logprobs against the control: 661 shared tokens, top-1 98.8%, KL mean 8.9e-3, max 1.03.
 The two-pass plan was refused for this cap (`owned-expert selection refused`) and the start used the single-pass plan.
+
+## Handoff trace (layout a, per layer, decode steps of 4 rows, medians)
+
+Lane build of main with the lane-trace lab experiment (PR #2917). Tracing changed decode by under 1% (167.8 vs 168.3 tok/s).
+
+| | helper owns all | engine-first |
+|---|---|---|
+| layers that call the helper | all 40 | about 3% of layer steps |
+| experts routed to the helper per call | 32 | 1 |
+| helper request time (µs) | 362 | 719 |
+| engine wait per call (µs) | 396 | 906 |
+| engine local work between publish and wait (µs) | 24 | 77 |
+
+- Helper owns all: 40 x 396 µs is 16 ms, the whole slowdown against no helper (10.8 to 26.9 ms a step).
+- A sparse request is slower than a dense one, and slower the longer the helper sat idle before it (about 520 µs after a
+  1-2 ms gap, 930 µs after 5-20 ms).
+- `power-save: false` on the helper (confirmed in the manifest) did not change it: helper request 731 µs against 684 µs in
+  the same session's baseline. The helper card's sampled core clock still dropped to zero between calls in both runs.
+- Not known: how much is clock ramp and how much host-side work; the native IQR path has no stage stamps.
+- `queue-warm` in `x-bigcherry.helper` was accepted but did not reach the manifest; that run was discarded.
