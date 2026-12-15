@@ -1,5 +1,6 @@
 #include "lab_experiment.h"
 
+#include "lab_trace_experiment.h"
 #include "serving_codec.h"
 #include "v2/manifest.h"
 
@@ -20,10 +21,14 @@ LabPlacementExperiment read_lab_placement_experiment(const std::filesystem::path
     out.document = nlohmann::json::parse(text.str(), nullptr, false);
     if (!out.document.is_object())
         throw std::runtime_error("--lab-experiment: " + name + " is not a JSON object");
+    if (lab_lane_trace_only(out.document)) {
+        out.trace_level = out.document.at("diagnostics").at("lanes").at("trace_level").get<uint64_t>();
+        return out;
+    }
     if (out.document.size() != 1 || !out.document.contains("placement"))
         throw std::runtime_error("--lab-experiment: " + name +
-                                 " must hold exactly `placement` (a forced placement schedule); other experiment "
-                                 "kinds change the measured plan");
+                                 " must hold exactly `placement` (a forced placement schedule) or only a positive "
+                                 "diagnostics.lanes.trace_level; other experiment kinds change the measured plan");
     v2::ExperimentPlacement placement;
     if (const auto e = v2::decode(out.document.at("placement"), "placement", &placement))
         throw std::runtime_error("--lab-experiment: " + name + ": " + e->path + ": " + e->message);
@@ -54,6 +59,10 @@ LabPlacementExperiment read_lab_placement_experiment(const std::filesystem::path
 }
 
 void require_experiment_helpers(const LabPlacementExperiment& experiment, size_t helper_count) {
+    if (experiment.trace_level) {
+        if (!helper_count) throw std::runtime_error("--lab-experiment: the lane trace needs a layout with a helper");
+        return;
+    }
     if (experiment.epoch_cycle_s) return;   // a same-placement cycle needs no second helper
     if (helper_count < 2)
         throw std::runtime_error("--lab-experiment: a forced placement schedule needs a layout with at least two helpers");
