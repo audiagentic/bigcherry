@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.76.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.75.2...bc-platform-2.76.0) (2026-12-15)
+
+
+### New and changed
+
+* **tools:** record the source commit and dirty state in build metadata; add build-commit reader ([#2936](https://github.com/audiagentic/bigcherry/issues/2936)) ([c31ddd2](https://github.com/audiagentic/bigcherry/commit/c31ddd261de85d00afd7f9ef062c840da230a41d))
+
 ## [2.75.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.75.1...bc-platform-2.75.2) (2026-12-15)
 
 
