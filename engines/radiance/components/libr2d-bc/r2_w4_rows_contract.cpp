@@ -126,8 +126,11 @@ const OperandSpec* operand_at(int i) { return (i >= 0 && i < n_operands()) ? &kO
 
 long long gemv_lds_bytes(long long K) { return 2 * K + (K / kGroup) * 4; }
 
-W4Form form_for(W4Class cls, long long M, long long K) {
-    if (M <= kGemvMaxM && gemv_lds_bytes(K) <= kGemvLdsBudget) return W4Form::Gemv;
+W4Form form_for(W4Class cls, long long M, long long K, const w4_gemv::ArchBands* bands) {
+    if (bands) {
+        const w4_gemv::Band& b = cls == W4Class::Gu ? bands->gu : bands->dn;
+        if (M >= b.lo && M <= b.hi && gemv_lds_bytes(K) <= kGemvLdsBudget) return W4Form::Gemv;
+    }
     const long long edge = (cls == W4Class::Gu) ? kGuCrossover : kDnCrossover;
     return M <= edge ? W4Form::OutputLane : W4Form::Quad16;
 }
@@ -172,7 +175,7 @@ long long part_pad(long long Nmax, long long Nclass, int parts, bool* ok) {
     return Nmax / parts - Nclass / parts;
 }
 
-int geometry(const RadParam* p, int n_p, Geometry* out) {
+int geometry(const RadParam* p, int n_p, const w4_gemv::ArchBands* bands, Geometry* out) {
     if (!out) return RAD_E_INVAL;
     Geometry g{};
     int rc;
@@ -225,15 +228,15 @@ int geometry(const RadParam* p, int n_p, Geometry* out) {
     if (g.M > kInt32Max / g.top_k) return RAD_E_SHAPE;
     g.T = g.M * g.top_k;
     g.Arows = (g.cls == W4Class::Gu) ? g.M : g.T;
-    g.form = form_for(g.cls, g.M, g.Kmax);
+    g.form = form_for(g.cls, g.M, g.Kmax, bands);
     *out = g;
     return RAD_OK;
 }
 
-int validate(const RadArgs* a, Geometry* out) {
+int validate(const RadArgs* a, const w4_gemv::ArchBands* bands, Geometry* out) {
     if (!a || !out) return RAD_E_INVAL;
     Geometry g;
-    const int rc0 = geometry(a->p, a->n_p, &g);
+    const int rc0 = geometry(a->p, a->n_p, bands, &g);
     if (rc0) return rc0;
     // The op's operand positions. The ten-entry schema ends in the optional split operand, which a
     // caller may leave off (the ABI reads a missing trailing entry as absent; the helper passes nine).
