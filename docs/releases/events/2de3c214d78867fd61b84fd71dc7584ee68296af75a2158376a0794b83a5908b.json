@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_060802_adds-a-lab-benchmark-comparing_3534",
+  "files": [
+    "tools/lab/radiance/w4_small_rows_ab.hip",
+    "tools/lab/radiance/w4_small_rows_ab.sh"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Lab harness for RUM26 S3a: launches the helper's private W4 small-row GEMV and libr2d-bc's owned OutputLane row kernel on identical synthetic operands at M=1,2,4,8,9 (GU and DN), prints us per call, ratio, A/A spread, bit equality, rel_l2 and max_abs. Builds for gfx1030/gfx1100/gfx1201; not yet run on a card.",
+  "timestamp-utc": "2026-12-16T12:00:00Z",
+  "user-summary-candidate": "Adds a lab benchmark comparing two W4 small-row kernels."
+}

@@ -1,0 +1,147 @@
+// RUM26 S3a: the helper's private W4 small-row GEMV against libr2d-bc's owned W4 OutputLane row kernel, on identical operands.
+//
+// One card, no container: the operands are synthetic (random W4NL64 codes, E4M3 scales and activations), the routing is M tokens
+// over E experts at top_k. Both kernels take the same argument list and read the same stored weights, so each M is launched
+// through both and the outputs compared on the host (bit equality; the two orders of summation are not claimed equal, so the
+// relative L2 and the largest absolute difference are reported as well). Timing is device time over event-bracketed batches; the
+// private kernel is run twice as arms A and A2, and the A/A2 ratio is the spread any other ratio must clear.
+//
+//   w4_small_rows_ab [--experts E] [--top-k T] [--n N] [--k K] [--batches B] [--reps R] [--ms 1,2,4,8,9]
+// Both forms are run per M: GU (token rows, two stacked parts, N = gate+up) and DN (routed rows, one part).
+// Output: one line per (form, M): us/call for A, A2 and the row, row/A, A2/A, bit-equal, rel_l2, max_abs.
+#include "moe_remote_shm.h"
+#include "moe_lane_common.h"
+#include "moe_lane_gemm.h"
+#include "../../../engines/radiance/components/libr2d-bc/r2_w4_rows.hip"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <random>
+#include <string>
+#include <vector>
+
+#define HIP(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, hipGetErrorString(e_)); std::exit(2); } } while (0)
+
+struct Cfg { int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9}; };
+
+static uint8_t e4m3_small(std::mt19937& g) {   // finite, magnitude within about 2^-2..2^2
+    const uint32_t e = 5 + g() % 4, m = g() % 8, s = g() & 1u;
+    return uint8_t((s << 7) | (e << 3) | m);
+}
+
+struct Bufs {
+    uint8_t* aq; float* as; int32_t *sorted, *off; void **c0, **s0, **c1, **s1; uint16_t* out; std::vector<void*> owned;
+};
+
+template <bool TOKEN>
+static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uint32_t out_rows, bool row, int a_stride, uint32_t out_stride,
+                      uint32_t part_pitch, uint32_t routed, std::vector<uint16_t>* result) {
+    const uint32_t n = c.n, k = c.k, E = c.experts;
+    const uint32_t nmax = n;
+    auto launch = [&]() {
+        if (row) {
+            hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>), dim3(E, nmax / r3_moe_gpu::kOutputLaneN),
+                dim3(r3_moe_gpu::kOutputLaneN), 0, nullptr, b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k,
+                (uint32_t)a_stride, out_stride, b.out, part_pitch);
+        } else {
+            const r3_moe_gpu::LaneShape shape{TOKEN ? k : n, (uint32_t)c.top_k, 128, E, 0, 0};
+            const uint32_t lds = k * 2u + (k / 128u) * 4u;
+            hipLaunchKernelGGL((r3_moe_gpu::lane_moe_gemv_w4h2<TOKEN>), dim3(routed, (n + 63) / 64), dim3(256), lds, nullptr, b.aq, b.as, b.sorted,
+                b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, shape);
+        }
+    };
+    (void)which; (void)out_rows;
+    HIP(hipMemset(b.out, 0, size_t(out_rows) * out_stride * 2));
+    launch(); HIP(hipGetLastError()); HIP(hipDeviceSynchronize());
+    if (result) { result->resize(size_t(out_rows) * out_stride); HIP(hipMemcpy(result->data(), b.out, result->size() * 2, hipMemcpyDeviceToHost)); }
+    for (int i = 0; i < 3; ++i) launch();
+    HIP(hipDeviceSynchronize());
+    hipEvent_t t0, t1; HIP(hipEventCreate(&t0)); HIP(hipEventCreate(&t1));
+    std::vector<float> us;
+    for (int bt = 0; bt < c.batches; ++bt) {
+        HIP(hipEventRecord(t0, nullptr));
+        for (int r = 0; r < c.reps; ++r) launch();
+        HIP(hipEventRecord(t1, nullptr)); HIP(hipEventSynchronize(t1));
+        float ms = 0; HIP(hipEventElapsedTime(&ms, t0, t1)); us.push_back(ms * 1000.f / c.reps);
+    }
+    HIP(hipEventDestroy(t0)); HIP(hipEventDestroy(t1));
+    std::sort(us.begin(), us.end());
+    return us[us.size() / 2];
+}
+
+static float bf16(uint16_t v) { uint32_t u = uint32_t(v) << 16; float f; std::memcpy(&f, &u, 4); return f; }
+
+template <bool TOKEN>
+static void run_form(const Cfg& c, const char* name, std::mt19937& g) {
+    const int E = c.experts, n = c.n, k = c.k;
+    // Weights: one table of E experts (class = e & 1 -> code0/code1 at e >> 1; both classes share the geometry).
+    std::vector<void*> code[2], scale[2], owned;
+    for (int cl = 0; cl < 2; ++cl) { code[cl].assign((E + 1) / 2, nullptr); scale[cl].assign((E + 1) / 2, nullptr); }
+    const size_t cb = size_t(n) * k / 2, sb = size_t(n) * k / 64;
+    std::vector<uint8_t> hc(cb), hs(sb);
+    for (int e = 0; e < E; ++e) {
+        for (auto& v : hc) v = uint8_t(g()); for (auto& v : hs) v = e4m3_small(g);
+        void *dc, *ds; HIP(hipMalloc(&dc, cb)); HIP(hipMalloc(&ds, sb));
+        HIP(hipMemcpy(dc, hc.data(), cb, hipMemcpyHostToDevice)); HIP(hipMemcpy(ds, hs.data(), sb, hipMemcpyHostToDevice));
+        code[e & 1][e >> 1] = dc; scale[e & 1][e >> 1] = ds; owned.push_back(dc); owned.push_back(ds);
+    }
+    auto table = [&](std::vector<void*>& v) { void* d; HIP(hipMalloc(&d, v.size() * sizeof(void*))); HIP(hipMemcpy(d, v.data(), v.size() * sizeof(void*), hipMemcpyHostToDevice)); owned.push_back(d); return (void**)d; };
+    Bufs b{}; b.c0 = table(code[0]); b.c1 = table(code[1]); b.s0 = table(scale[0]); b.s1 = table(scale[1]);
+    const uint32_t part_pitch = TOKEN ? n / 2 : 0, out_stride = n;
+    std::printf("%s experts=%d top_k=%d N=%d K=%d (us per call, median of %d batches x %d)\n", name, E, c.top_k, n, k, c.batches, c.reps);
+    std::printf("%-3s %7s %9s %9s %9s %8s %8s %5s %10s %10s\n", "M", "routed", "A us", "A2 us", "row us", "row/A", "A2/A", "equal", "rel_l2", "max_abs");
+    for (int M : c.ms) {
+        const uint32_t routed = uint32_t(M) * c.top_k;
+        // Routing: each token picks top_k distinct experts; rows are grouped by expert (sorted holds token*top_k+slot, off the prefix).
+        std::vector<std::vector<int32_t>> per(E);
+        for (int t = 0; t < M; ++t) {
+            std::vector<int> pool(E); for (int i = 0; i < E; ++i) pool[i] = i; std::shuffle(pool.begin(), pool.end(), g);
+            for (int s = 0; s < c.top_k; ++s) per[pool[s]].push_back(t * c.top_k + s);
+        }
+        std::vector<int32_t> sorted, off(E + 1, 0);
+        for (int e = 0; e < E; ++e) { for (auto r : per[e]) sorted.push_back(r); off[e + 1] = int32_t(sorted.size()); }
+        const int arows = TOKEN ? M : int(routed), a_stride = k;
+        std::vector<uint8_t> aq(size_t(arows) * a_stride); std::vector<float> as(size_t(arows) * (k / 128));
+        for (auto& v : aq) v = e4m3_small(g); for (auto& v : as) v = 0.25f + float(g() % 100) / 100.f;
+        HIP(hipMalloc(&b.aq, aq.size())); HIP(hipMalloc(&b.as, as.size() * 4)); HIP(hipMalloc(&b.sorted, sorted.size() * 4)); HIP(hipMalloc(&b.off, off.size() * 4));
+        HIP(hipMemcpy(b.aq, aq.data(), aq.size(), hipMemcpyHostToDevice)); HIP(hipMemcpy(b.as, as.data(), as.size() * 4, hipMemcpyHostToDevice));
+        HIP(hipMemcpy(b.sorted, sorted.data(), sorted.size() * 4, hipMemcpyHostToDevice)); HIP(hipMemcpy(b.off, off.data(), off.size() * 4, hipMemcpyHostToDevice));
+        HIP(hipMalloc(&b.out, size_t(routed) * out_stride * 2));
+        std::vector<uint16_t> ya, ya2, yr;
+        const float ta = time_one<TOKEN>("A", c, M, b, routed, false, a_stride, out_stride, part_pitch, routed, &ya);
+        const float tr = time_one<TOKEN>("row", c, M, b, routed, true, a_stride, out_stride, part_pitch, routed, &yr);
+        const float ta2 = time_one<TOKEN>("A2", c, M, b, routed, false, a_stride, out_stride, part_pitch, routed, &ya2);
+        const bool equal = ya.size() == yr.size() && std::memcmp(ya.data(), yr.data(), ya.size() * 2) == 0 && std::memcmp(ya.data(), ya2.data(), ya.size() * 2) == 0;
+        double d2 = 0, r2 = 0, mx = 0;
+        for (size_t i = 0; i < ya.size(); ++i) { const double x = bf16(ya[i]), y = bf16(yr[i]); d2 += (x - y) * (x - y); r2 += x * x; mx = std::max(mx, std::fabs(x - y)); }
+        std::printf("%-3d %7u %9.2f %9.2f %9.2f %8.3f %8.3f %5s %10.3e %10.3e\n", M, routed, ta, ta2, tr, tr / ta, ta2 / ta, equal ? "yes" : "no",
+                    r2 > 0 ? std::sqrt(d2 / r2) : 0.0, mx);
+        for (void* p : {(void*)b.aq, (void*)b.as, (void*)b.sorted, (void*)b.off, (void*)b.out}) HIP(hipFree(p));
+    }
+    for (void* p : owned) HIP(hipFree(p));
+}
+
+int main(int argc, char** argv) {
+    Cfg c;
+    for (int i = 1; i + 1 < argc; i += 2) {
+        const std::string a = argv[i];
+        if (a == "--experts") c.experts = std::atoi(argv[i + 1]);
+        else if (a == "--top-k") c.top_k = std::atoi(argv[i + 1]);
+        else if (a == "--n") c.n = std::atoi(argv[i + 1]);
+        else if (a == "--k") c.k = std::atoi(argv[i + 1]);
+        else if (a == "--batches") c.batches = std::atoi(argv[i + 1]);
+        else if (a == "--reps") c.reps = std::atoi(argv[i + 1]);
+        else if (a == "--ms") { c.ms.clear(); std::string s = argv[i + 1]; size_t p = 0; while (p < s.size()) { size_t q = s.find(',', p); if (q == std::string::npos) q = s.size(); c.ms.push_back(std::atoi(s.substr(p, q - p).c_str())); p = q + 1; } }
+        else { std::fprintf(stderr, "unknown %s\n", a.c_str()); return 2; }
+    }
+    if (c.n % 256 || c.k % 128 || c.experts % 2 || c.top_k > c.experts) { std::fprintf(stderr, "N %% 256, K %% 128, even experts, top_k <= experts\n"); return 2; }
+    hipDeviceProp_t prop{}; HIP(hipGetDeviceProperties(&prop, 0));
+    std::printf("device %s\n", prop.gcnArchName);
+    std::mt19937 g(12345);
+    run_form<true>(c, "GU", g);
+    run_form<false>(c, "DN", g);
+    return 0;
+}
