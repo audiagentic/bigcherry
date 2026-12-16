@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.3...bc-radiance-2090.30.4) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** a combining helper watches its own stream while it waits for chunks ([#3115](https://github.com/audiagentic/bigcherry/issues/3115)) ([3ed0215](https://github.com/audiagentic/bigcherry/commit/3ed0215e2aab3da33323f18f9ade84075eca6ddc))
+
 ## [2090.30.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.2...bc-radiance-2090.30.3) (2026-12-16)
 
 
