@@ -5,15 +5,11 @@ first, the five IQR rows, then the Gemv row, with their priorities, constraints 
 """
 import ctypes
 import os
-import re
 import unittest
 from pathlib import Path
 
+from tools.tests.release.built_rows import helper_w4_selection
 from tools.tests.release.test_libr4d_bc_iqr_rows import rows
-
-BANDS = Path(__file__).resolve().parents[3] / "engines/radiance/components/moe-remote/w4_gemv_bands.h"
-# the widest Gemv band any card has (the generated header's largest hi): the Gemv row is not selected above it
-WIDEST_BAND = max(int(n) for pair in re.findall(r"\{(\d+), (\d+)\}", BANDS.read_text()) for n in pair[1:])
 
 SO = os.environ.get("BC_LIBR4D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
@@ -38,9 +34,9 @@ EXPECTED = [
      hooks("launch", "scratch", "layout", "relayout", "unrelayout", "replaces"), 0),
     ("bc_gemm_iqr_tiled", "gemm_nt_q", 70, [("K", 3, 256, ""), ("N", 3, 128, ""), ("dtype", 4, 0, "i8a8 i8a8h"), ("group", 0, 128, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 0),
-    # the owned W4 Gemv row over libr4d's moe_gemm_w4a8 (RUM26 S3c): priority one above the base's, M up to the widest Gemv band of moe-remote/w4_gemv_bands.h
+    # the owned W4 Gemv row over libr4d's moe_gemm_w4a8 (RUM26 S3c): priority one above the base's, any M (launch() takes the band per call)
     ("moe_gemm_w4a8_gemv_bc", "moe_gemm_q", 51,
-     [("K", 3, 128, ""), ("M", 1, WIDEST_BAND, ""), ("M", 2, 1, ""), ("N", 3, 256, ""), ("dtype", 4, 0, "w4nl64a8h"), ("group", 0, 128, ""), ("n_expert", 1, 512, ""),
+     [("K", 3, 128, ""), ("M", 2, 1, ""), ("N", 3, 256, ""), ("dtype", 4, 0, "w4nl64a8h"), ("group", 0, 128, ""), ("n_expert", 1, 512, ""),
       ("n_expert", 2, 1, ""), ("top_k", 1, 16, ""), ("top_k", 2, 1, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 1),
 ]
@@ -70,9 +66,14 @@ class BuiltRowTests(unittest.TestCase):
                                  (op, priority, constraints, on, concurrent, chain))
                 self.assertEqual((got["domain"], got["n_tunables"], got["capabilities"]), (0, 0, 0))
 
+    def test_the_helpers_w4_selection_takes_the_gemv_row(self):
+        rows_ = [(r["name"], r["priority"], r["constraints"]) for r in self.rows if r["op"] == "moe_gemm_q"]
+        self.assertEqual(helper_w4_selection(rows_), {"gu": "moe_gemm_w4a8_gemv_bc", "dn": "moe_gemm_w4a8_gemv_bc"})
+
     def test_exports_keep_the_keyed_cleanup_and_hide_upstream_symbols(self):
         lib = ctypes.CDLL(str(need_so()), mode=ctypes.RTLD_LOCAL)
-        for required in ("rad_plugin_freed", "rad_kernel_count", "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_chain", "rad_plugin_info"):
+        for required in ("rad_plugin_freed", "rad_kernel_count", "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_chain", "rad_plugin_info",
+                         "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"):
             self.assertTrue(hasattr(lib, required), required)
         for hidden in ("r4d_quant_act_fp8_bc", "r4d_shape_quant_act_fp8", "r4d_dispatch_log"):
             self.assertFalse(hasattr(lib, hidden), f"{hidden} must not be exported")

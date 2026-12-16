@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_123938_fixes-a-flash-next-decode-spee_2936",
+  "files": [
+    "engines/radiance/components/libr3d-bc/w4_gemv_row.hip",
+    "engines/radiance/components/libr4d-bc/w4_gemv_row.hip",
+    "engines/radiance/components/libr4d-bc/exports.map",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The gfx1100 and gfx1201 owned W4 Gemv rows declared M no larger than their widest band. The remote-MoE helper selects its moe_gemm_q row once at its row capacity, so it never got the Gemv row and small decode batches ran the base row (Flash-Next decode regression in bc-radiance 2090.28.2). The rows now admit any M and choose the band in launch. libr4d-bc exports the grouped unit's form and down-tile pins and the helper applies pins to every library that exports them.",
+  "timestamp-utc": "2026-12-16T13:00:00Z",
+  "user-summary-candidate": "Fixes a Flash-Next decode speed regression in the previous release on gfx1100 helpers."
+}

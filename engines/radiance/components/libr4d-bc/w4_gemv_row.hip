@@ -25,20 +25,12 @@ int launch(const RadArgs* a, RadStream stream) {
 
 }  // namespace
 
-// The largest M any card's band reaches: the row is not worth selecting above it.
-constexpr int max_band_m() {
-    int m = 0;
-    for (const w4_gemv::ArchBands& e : w4_gemv::kArchBands) {
-        if (e.gu.hi > m) m = e.gu.hi;
-        if (e.dn.hi > m) m = e.dn.hi;
-    }
-    return m;
-}
-
 const RadKernelInfo* row(const RadKernelInfo* base) {
     grouped = base;
+    /* No ceiling on M: the remote-MoE helper selects its moe_gemm_q row once, at its row capacity, and launches it at every row count, so a row
+     * that declined large M would never serve a small lane. launch() takes the band per call. */
     static const RadConstraint constraints[] = {
-        RAD_CGE("M", 1), RAD_CLE("M", max_band_m()), RAD_CDIV("N", r2_w4::kNDiv), RAD_CDIV("K", r2_w4::kKDiv), RAD_CGE("n_expert", 1),
+        RAD_CGE("M", 1), RAD_CDIV("N", r2_w4::kNDiv), RAD_CDIV("K", r2_w4::kKDiv), RAD_CGE("n_expert", 1),
         RAD_CLE("n_expert", r2_w4::kMaxExpert), RAD_CGE("top_k", 1), RAD_CLE("top_k", r2_w4::kMaxTopK), RAD_CEQ("group", r2_w4::kGroup),
         RAD_CIN("dtype", "w4nl64a8h"),
     };
@@ -46,7 +38,7 @@ const RadKernelInfo* row(const RadKernelInfo* base) {
     info = *base;
     info.name = "moe_gemm_w4a8_gemv_bc";
     info.computes = "w4nl64a8h small-M decode: the streaming Gemv inside the card's measured band of M, libr4d's moe_gemm_w4a8 outside it";
-    info.shape = "N a multiple of 256, K of 128, group 128, M up to the widest band; other operand forms and the M the band excludes go to moe_gemm_w4a8";
+    info.shape = "N a multiple of 256, K of 128, group 128, any M; other operand forms and the M the band excludes go to moe_gemm_w4a8";
     info.dtypes = "w4nl64a8h";
     info.priority = base->priority + 1;
     info.constraints = constraints;
