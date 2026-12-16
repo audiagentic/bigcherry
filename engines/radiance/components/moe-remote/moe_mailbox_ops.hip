@@ -342,7 +342,8 @@ __global__ void mailbox_publish_kernel(
 
     /* Every helper's header, then ONE system fence, then the sequence words. The fence is the release for all of them: it
      * orders the staged activation, the routes, combine and every header before any of the relaxed stores after it. A release
-     * store each would wait for the link again behind the one before it. */
+     * store each would wait for the link again behind the one before it. Every wave wrote some of those, so thread 0 stores
+     * only once all of them have passed their fence. */
     Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
     if (threadIdx.x == 0)
         for (uint32_t k = 0; k < helpers; ++k) {
@@ -393,6 +394,7 @@ __global__ void mailbox_publish_kernel(
             q->combine_generation = k == 0 ? gen : 0u;
         }
     __threadfence_system();
+    __syncthreads();
     if (threadIdx.x == 0)
         for (uint32_t k = 0; k < helpers; ++k) {
             if (!step_nr[k]) continue;
