@@ -858,11 +858,9 @@ public:
         std::vector<RadParam> aqp = {
             pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16")
         };
-        const RadKernelInfo* compare_quant = had_quant_;
-        if (int8_pair())
-            for (const auto& row : native_registry_.rows())
-                if (std::strcmp(row.info->name, "had_quant_act_i8g") == 0) compare_quant = row.info;
-        if (launch_on(compare_quant,
+        /* By op, as every row is: the row's name differs per card. */
+        const RadKernelInfo* compare_quant = int8_pair() ? select_row("had_quant_act_i8g", aqp) : had_quant_;
+        if (!compare_quant || launch_on(compare_quant,
                       { tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}),
                         tensor(w.d_aq.p, int8_pair() ? RAD_I8 : RAD_F8E4M3, {rows, shape_.hidden}),
                         tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}) },
