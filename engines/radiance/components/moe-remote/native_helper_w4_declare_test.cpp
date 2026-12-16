@@ -75,9 +75,10 @@ void run(const std::string& dir, const char* arch, const std::vector<std::string
 int main(int argc, char** argv) {
     if (argc != 2) { std::fprintf(stderr, "usage: native_helper_w4_declare_test <kernels directory>\n"); return 2; }
     const std::string dir = argv[1];
+    // libr2d and libr3d load only where their card is present, so those arms take the other operators from libr4d.
     run(dir, "gfx1201", {"libr4d-bc.so", "libr4d.so", "libr3moe.so", "libref.so"}, "moe_gemm_w4a8_gemv_bc");
     run(dir, "gfx1100", {"libr3d-bc.so", "libr4d.so", "libr3moe.so", "libref.so"}, "moe_gemm_w4a8_gemv_bc");
-    run(dir, "gfx1030", {"libr2d-bc.so", "libr2d.so", "libr3moe.so", "libref.so"}, "moe_gemm_w4a8_rows_bc");
+    run(dir, "gfx1030", {"libr2d-bc.so", "libr2d.so", "libr4d.so", "libr3moe.so", "libref.so"}, "moe_gemm_w4a8_rows_bc");
     if (failures) return 1;
     std::puts("r3_native_helper_w4_declare_test: ok");
     return 0;
