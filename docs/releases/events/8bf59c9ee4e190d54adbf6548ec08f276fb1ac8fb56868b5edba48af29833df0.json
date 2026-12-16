@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_005308_qwen4-decode-and-prefill-use-s_1243",
+  "files": [
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/libr3d-bc/hc_rows.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc drops its E4M3 hc rows (hc_read_e4m3_bc, hc_read_e4m3_general_bc, hc_write_read_e4m3_bc), the capped hc_read.hip copy and bc_e4m3.h; stock libr3d serves them. kbench on 2090.27.1: stock was faster at M 1-4, 64, 512 for inject=1 and at every M for inject=0; ours won only at M=128.",
+  "timestamp-utc": "2026-12-16T12:00:00Z",
+  "user-summary-candidate": "Qwen4 decode and prefill use stock hyper-connection read kernels, which are faster than the previous custom ones."
+}
