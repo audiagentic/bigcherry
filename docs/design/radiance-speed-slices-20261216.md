@@ -220,6 +220,7 @@ Home: RUM26, RUM32, RUM42 (patching-radiance-upstream).
 - The drafter on an idle card: the next draft needs the previous step's verified tokens and hidden states, so it does not overlap and adds a hop.
 - Decode pipeline stage on the R9700: a hand-off of at least 60 us a layer (2.4 ms a step) exceeds any single piece it could take.
 - Qwen4 IQ8R draft depth 4: does not plan (measuring engine failure). Draft depth 7 and above: slower than 3 at IQ4R (12.19 against 10.76 ms for +0.10 tokens).
+- Qwen4 hc_read/hc_write_read from stock libr3d instead of libr3d-bc's rows (PR 3004, closed): kbench on 2090.27.1 had stock faster at decode M 1-4 (3-6 us a call), M 64 and M 512, ours faster at M 128. The wire-exact KL gate against the shipped-kernel reference (8,240 positions, 2090.27.2, same engine and yaml, candidate = stock rows through a multi-home overlay) failed: KL mean 0.0191, top-1 0.938 (-6.2 points), ppl +0.13%, repeatable run to run. Both row families sit at rel_l2 1.3e-2 from the reference kernel, so the test cannot say which is closer to the truth, and no unquantised end-to-end reference exists for this model. A 0.019 shift is not worth a 0.3-0.5 ms decode gain; the rows stay.
 - Prefill: chunk size (4096 equals 2048; 8192 cannot start), hc_read/hc_write retune (ceiling 0.2-0.6 s of 9.2), skipping rows with no route (already shipped), dot4 tail kernel (not bit-identical).
 
 ## Plan consolidation, as proposed (no item changed here)
