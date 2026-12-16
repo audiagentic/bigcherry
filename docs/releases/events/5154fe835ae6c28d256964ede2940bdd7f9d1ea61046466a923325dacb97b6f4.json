@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_070617_lab-harness-fix-no-product-ch_9686",
+  "files": [
+    "tools/lab/radiance/w4_small_rows_ab.hip",
+    "tools/lab/radiance/w4_small_rows_ab.sh"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The W4 small-row A/B's stock arm restarts with only the card under test visible (a plugin library carries code for its own cards, and HIP loads it for every visible card at the first launch), and the script picks the stock library from the bundle by the card's code object and the moe_gemm_w4a8 row (libr3d.so on gfx1100, libr4d.so on gfx1201).",
+  "timestamp-utc": "2026-12-16T21:10:00Z",
+  "user-summary-candidate": "Lab harness fix; no product change."
+}

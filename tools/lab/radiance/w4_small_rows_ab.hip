@@ -21,6 +21,7 @@
 #include "../../../engines/radiance/components/libr2d-bc/r2_w4_rows.hip"
 
 #include <dlfcn.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cmath>
@@ -211,6 +212,16 @@ int main(int argc, char** argv) {
         if (std::string(q.gcnArchName).rfind(c.arch, 0) == 0) { dev = d; prop = q; }
     }
     if (dev < 0) { std::fprintf(stderr, "no visible card is %s (%d visible): nothing to run\n", c.arch.c_str(), count); return 2; }
+    // A plugin library carries code objects for its own cards only (libr4d.so: gfx1201; libr3d.so: gfx1100), and HIP loads a library's
+    // code for every visible card at its first launch, so with the stock arm the process re-executes seeing only the card under test.
+    if (!c.stock_lib.empty() && count > 1 && !std::getenv("W4AB_ONE_CARD")) {
+        setenv("HIP_VISIBLE_DEVICES", std::to_string(dev).c_str(), 1);
+        setenv("W4AB_ONE_CARD", "1", 1);
+        std::printf("stock arm: %d cards visible, restarting with only device %d (%s)\n", count, dev, prop.gcnArchName);
+        execv("/proc/self/exe", argv);
+        std::fprintf(stderr, "cannot restart with one card visible\n");
+        return 2;
+    }
     HIP(hipSetDevice(dev));
     g_wgp = prop.multiProcessorCount;
     if (!c.stock_lib.empty()) setenv("RAD_R4D_TRACE", "1", 0);
