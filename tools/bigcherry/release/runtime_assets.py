@@ -73,29 +73,17 @@ RUN_SCOPE = "engine-runtime"
 ELF_DEBUG_POLICY = "gnu-objcopy-split-debug-strip-all-v1"
 # Deliberately explicit: unknown RSC12 configurations must be reviewed and
 # added to the engine payload contract, not silently copied from a checkout.
-# Native profiles are selected by exact name: one per named serving config (engines/radiance/configs/NAME.yaml, the
-# single authority of that config's engine settings). A checkout's other YAML is local input.
-NATIVE_RELEASE_PROFILES = (
-    "flashnext-2xtx-combine.yaml",
-    "flashnext-2xtx-rdna2-head.yaml",
-    "flashnext-2xtx-rdna2-tail-combine.yaml",
-    "flashnext-2xtx-rdna2-tail.yaml",
-    "flashnext-2xtx.yaml",
-    "flashnext-4gpu-bf16i8.yaml",
-    "flashnext-4gpu.yaml",
-    "flashnext-r9700.yaml",
-    "flashnext-tp2xtx-r9700.yaml",
-    "flashnext-tp2xtx.yaml",
-    "qwen27b-2xtx.yaml",
-    "qwen27b-tp3-long-q8-bf16.yaml",
-    "qwen27b-tp3-long-q8-fp8.yaml",
-    "qwen27b-tp3-long-q8.yaml",
-    "qwen27b-tp3-q8-capacity.yaml",
-    "qwen27b-tp3-q8.yaml",
-    "qwen4-r9700-iq4r.yaml",
-    "qwen4-tp2-xtx-iq4r.yaml",
-    "qwen4-tp2-xtx-iq8r.yaml",
-)
+# Native profiles are one per named serving config: every engines/radiance/configs/NAME.yaml of the checkout is the released
+# set (the single authority of that config's engine settings), so adding or removing a config changes the release without a
+# code edit. A checkout's other YAML is local input.
+CONFIGS_DIR = "engines/radiance/configs"
+
+
+def native_release_profiles(root: Path) -> tuple[str, ...]:
+    return tuple(sorted(path.name for path in (root / CONFIGS_DIR).glob("*.yaml")))
+
+
+NATIVE_RELEASE_PROFILES = native_release_profiles(Path(__file__).resolve().parents[3])
 OPTIONAL_NATIVE_PROFILES = NATIVE_RELEASE_PROFILES
 NATIVE_PROFILE_MEMBERS = frozenset(f"configs/{name}" for name in OPTIONAL_NATIVE_PROFILES)
 NATIVE_PROFILE_LIMIT = 16 * 1024 * 1024

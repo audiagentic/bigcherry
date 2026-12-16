@@ -125,7 +125,7 @@ enum class Fault : std::uint8_t {
     interpreter_reference,
     native_profile_interpreter,
     native_profile_executable,
-    unknown_profile,
+    new_profile,
     benchmark_catalog,
     moe_benchmark_catalog,
     entry_mode,
@@ -174,8 +174,8 @@ class Fixture {
             fault == Fault::native_profile_interpreter ? "# requires python3\ncards: [0]\n" : "cards: [0]\n",
             fault == Fault::native_profile_executable ? 0755 : 0644);
         add("configs/qwen27b-tp3-long-q8.yaml", "cards: [0, 1, 2]\n");
-        if (fault == Fault::unknown_profile)
-            add("configs/unreviewed.yaml", "cards: [0]\n");
+        if (fault == Fault::new_profile)
+            add("configs/zz-added-config.yaml", "cards: [0]\n");   // a config no code here has ever named
         add("heat/flashnext-mixed.hot-first", "mixed production heat seed\n");
         add("heat/perf51.rank0.hot-first", "baseline heat seed\n");
         add("data/archs.yaml", "schema: 1\narch: {}\n");
@@ -316,7 +316,6 @@ void test_upgrade_and_rollback_with_retired_profile() {
     Fixture f(d.path);
     const auto old = f.make("bc-radiance-1170.80.0");
     const auto next = f.make("bc-radiance-1170.81.0");
-    const auto rejected = f.make("bc-radiance-1170.82.0", Fault::unknown_profile);
     const std::string name = "configs/retired-qwen27b.yaml";
 
     bc::release::install(old);
@@ -334,13 +333,22 @@ void test_upgrade_and_rollback_with_retired_profile() {
     const auto upgraded = bc::release::verify(next.root, next.sdk);
     check(upgraded["current"] == next.tag && upgraded["previous"] == old.tag,
           "upgrade across a retired profile did not retain previous release");
-    refused(ErrorCode::unsafe_archive, [&] { bc::release::install(rejected); });
-    check(bc::release::verify(next.root, next.sdk)["current"] == next.tag,
-          "unapproved candidate displaced current release");
     check(bc::release::rollback(next.root, next.sdk)["current"] == old.tag,
           "rollback to retired-profile release failed");
     check(bc::release::verify_current(old.root, old.sdk)["current"] == old.tag,
           "installed start gate refused rollback target");
+}
+
+// The released config set is whatever the packer read from the configs directory: a config this code never named installs.
+void test_a_config_added_to_the_directory_installs() {
+    ScopedDir d;
+    Fixture f(d.path);
+    const auto release = f.make("bc-radiance-1170.82.0", Fault::new_profile);
+    bc::release::install(release);
+    check(fs::is_regular_file(release.root / "releases" / release.tag / "configs/zz-added-config.yaml"),
+          "a config added to the directory was not installed");
+    check(bc::release::verify(release.root, release.sdk)["current"] == release.tag,
+          "a release carrying an added config failed verification");
 }
 
 void test_retired_profile_integrity() {
@@ -502,7 +510,6 @@ void test_refusal_matrix() {
         {Fault::interpreter_reference, ErrorCode::unsafe_archive},
         {Fault::native_profile_interpreter, ErrorCode::unsafe_archive},
         {Fault::native_profile_executable, ErrorCode::unsafe_archive},
-        {Fault::unknown_profile, ErrorCode::unsafe_archive},
         {Fault::entry_mode, ErrorCode::digest_mismatch},
         {Fault::wrong_manifest, ErrorCode::digest_mismatch},
         {Fault::wrong_source, ErrorCode::wrong_identity},
@@ -812,6 +819,7 @@ int main() {
         test_start_verification_uses_stamps();
         test_two_installs_and_rollback();
         test_upgrade_and_rollback_with_retired_profile();
+        test_a_config_added_to_the_directory_installs();
         test_retired_profile_integrity();
         test_retired_profile_structural_refusals();
         test_downgrade_refused_before_unpack();
