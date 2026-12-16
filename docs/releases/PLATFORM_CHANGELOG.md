@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.80.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.3...bc-platform-2.80.4) (2026-12-16)
+
+
+### Performance
+
+* **configs:** drop the libr4d-bc overlay from the single-card Qwen4 IQ4R kernel list ([#3000](https://github.com/audiagentic/bigcherry/issues/3000)) ([5b3b964](https://github.com/audiagentic/bigcherry/commit/5b3b9642726bebf08525fd138206d0b9077f9460))
+
 ## [2.80.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.2...bc-platform-2.80.3) (2026-12-16)
 
 
