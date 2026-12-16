@@ -1239,6 +1239,10 @@ public:
                          (double)w.run_hist[6] / samples, (double)w.run_hist[7] / samples);
     }
 
+    /* The lane's stream without waiting for it: hipSuccess (drained), hipErrorNotReady (running) or its error. */
+    hipError_t query_lane(uint32_t lane) const {
+        return lane < lane_.size() ? hipStreamQuery(lane_[lane].stream) : hipErrorInvalidValue;
+    }
     bool sync_lane(uint32_t lane) {
         if (lane >= lane_.size() ||
             !hip_ok(hipStreamSynchronize(lane_[lane].stream), "lane stream sync")) return false;

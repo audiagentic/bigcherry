@@ -508,6 +508,19 @@ int main() {
     // not infer RETIRED from the other helper's last completion word or an
     // unrelated/stale ACK. Inject a fault to release the stalled combiner.
     ch.seq[1][0]=0;
+    /* helper 0's own stream is the only watch on its kernels while it combines: a failed one ends the wait for any
+     * helper's chunk, a drained one only the wait for a chunk helper 0 itself should have marked. */
+    OwnStream own_state=OwnStream::Failed;
+    uint32_t own_asked=0;
+    auto run_own = [&] {
+        return combine_step(map,q0,2,&pool,&mask,&stats,[&] { ++own_asked; return own_state; });
+    };
+    check(!run_own() && own_asked==1 && !cs.done, "a failed own stream ends the combine wait");
+    const uint32_t own_mark=ch.seq[0][0];
+    ch.seq[0][0]=0;
+    own_state=OwnStream::Drained;
+    check(!run_own() && !cs.done, "a drained own stream without its chunk ends the combine wait");
+    ch.seq[0][0]=own_mark;
     std::atomic<bool> finished{false};
     bool success=true;
     std::thread blocked([&] {success=run();finished.store(true,std::memory_order_release);});
