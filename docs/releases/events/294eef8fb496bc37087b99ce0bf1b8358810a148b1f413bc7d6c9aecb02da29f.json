@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_210214_fix-a-possible-ordering-gap-wh_3086",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "mailbox publish: restore the block barrier between every wave's system fence and thread 0's request sequence stores, removed by #3079",
+  "timestamp-utc": "2026-12-16T21:02:14.444613Z",
+  "user-summary-candidate": "Fix a possible ordering gap where a helper could read a request before all of its data was visible."
+}
