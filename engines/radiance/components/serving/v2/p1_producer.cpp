@@ -1,3 +1,4 @@
+#include "v2/admission.h"
 #include "v2/p1_producer.h"
 
 #include "experts.h"
@@ -64,7 +65,7 @@ void check_margin_and_run(const json& request) {
 json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& facts,
                 const fs::path& sys_root, const json& request) {
   fields(request, {"engine_plan", "rank_demand", "engine_binary",
-                   "helper_binary", "retention_target_tokens", "margin", "run_id"}, "sources");
+                   "helper_binary", "retention_target_tokens", "margin", "run_id", "kv_backing_floor_ppm"}, "sources");
   const auto& margin = request.at("margin");
   check_margin_and_run(request);
   const std::string evidence = margin.at("evidence").get<std::string>();
@@ -163,7 +164,10 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
         unowned_bytes += count;
       }
     }
-  native.unowned_expert_bytes = unowned_bytes;
+  // What the host pool has to hold: nothing when the engine card keeps every expert beside the preferred KV.
+  native.unowned_expert_bytes = unowned_experts_beyond_vram(
+      native.engine_plan, unowned_bytes, static_cast<int64_t>(native.engine_plan.vram.cards.size()),
+      integral(request.at("kv_backing_floor_ppm"), "kv_backing_floor_ppm"));
   namespace fp = r3::worker_footprint;
   const fp::Shape shape{model.layers, model.experts, model.hidden, model.intermediate,
                         (model.top_k ? model.top_k : r3::moe_shm::kTopK), r3::moe_shm::kActGroup};
