@@ -12,7 +12,7 @@ from bigcherry.core import paths
 
 ARCHS = paths.REPO_ROOT / "engines" / "radiance" / "archs.yaml"
 HELPER = paths.REPO_ROOT / "engines" / "radiance" / "components" / "moe-remote" / "moe_remote_gpu.h"
-HELPER_OPS = ("moe_gemm_q", "had_quant_act_fp8", "gated_had_quant_fp8", "moe_gather")
+HELPER_OPS = ("moe_gemm_q", "had_quant_act_fp8", "gated_had_quant_fp8")
 
 
 def listed(arch):
