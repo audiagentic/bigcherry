@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.82.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.5...bc-platform-2.82.6) (2026-12-16)
+
+
+### Fixes
+
+* **configs:** list libr4d-bc in the single-card Qwen4 IQ4R config, which admission requires ([#3086](https://github.com/audiagentic/bigcherry/issues/3086)) ([b69a07a](https://github.com/audiagentic/bigcherry/commit/b69a07aeed3554f2fc6e8c6113f90c668194650e))
+
 ## [2.82.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.4...bc-platform-2.82.5) (2026-12-16)
 
 
