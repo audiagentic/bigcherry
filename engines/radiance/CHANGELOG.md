@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.28.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.1...bc-radiance-2090.28.2) (2026-12-16)
+
+
+### Fixes
+
+* **radiance:** bc-serve records-migrate refuses a --root that is not a directory ([#3063](https://github.com/audiagentic/bigcherry/issues/3063)) ([50746b0](https://github.com/audiagentic/bigcherry/commit/50746b0396d2b12b2bb9433ea948a6656a73a8de))
+
 ## [2090.28.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.0...bc-radiance-2090.28.1) (2026-12-16)
 
 
