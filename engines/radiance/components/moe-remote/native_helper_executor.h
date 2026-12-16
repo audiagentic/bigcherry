@@ -211,7 +211,7 @@ public:
     }
 #endif
     /* The program's output rows, device memory. */
-    const uint4* result_rows() { return static_cast<const uint4*>(buf_ptr(block_.w.h.x)); }
+    const uint16_t* result_rows() { return static_cast<const uint16_t*>(buf_ptr(block_.w.h.x)); }
     // Enqueue native copies and expert work on the native stream. Request
     // storage and borrowed weights live through the stream completion event.
     // marks, when given, takes the host time after the input copies were queued and after the step was encoded.

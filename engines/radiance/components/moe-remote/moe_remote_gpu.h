@@ -221,7 +221,7 @@ public:
             return -EIO;
         hipLaunchKernelGGL(native_dynamic_finish, dim3(1), dim3(256), 0, w.stream, dq,
                            reinterpret_cast<uint32_t *>(dev_at(&h->lane[lane].done_sequence)),
-                           static_cast<const uint32_t *>(q.state.p), n.executor->result_rows(),
+                           static_cast<const uint32_t *>(q.state.p), reinterpret_cast<const uint4*>(n.executor->result_rows()),
                            reinterpret_cast<uint4 *>(dev_at(out)), seq, shape_.hidden);
         return hip_ok(hipGetLastError(), "native prequeue done") ? 0 : -EIO;
     }
@@ -1472,7 +1472,7 @@ private:
                     reinterpret_cast<uint32_t*>(dev_at(&h->chunks[slot_consumer(slot, h->rank_count)].seq[chunk_helper_][0])),
                     sequence};
             }
-            hipLaunchKernelGGL(lane_native_rows, dim3(rows), dim3(256), 0, w.stream, n.executor->result_rows(),
+            hipLaunchKernelGGL(lane_native_rows, dim3(rows), dim3(256), 0, w.stream, reinterpret_cast<const uint4*>(n.executor->result_rows()),
                 static_cast<const uint8_t*>(w.d_rowmask.p), reinterpret_cast<uint4*>(dev_at(output)), rows,
                 shape_.hidden / 8, chunks);
         }
