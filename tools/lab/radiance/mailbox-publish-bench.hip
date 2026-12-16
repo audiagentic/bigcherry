@@ -4,18 +4,21 @@
  *    layer pays one helper's link round trips, not one a helper in sequence) against route_mark_ref_kernel, the kernel as it was
  *    (one loop over every helper), frozen in this file.
  *  - publish: the real mailbox_publish_kernel against publish_onepass_kernel, a candidate: one pass over the step's routes for all
- *    helpers (the original makes a pass with three block barriers a helper and re-reads the layer map from host memory each pass).
+ *    helpers (the original makes a pass with three block barriers a helper and re-reads the layer map from host memory each pass),
+ *    with a system fence a helper as today (<false>, "onepass") or one system fence for all headers (<true>, "onefence").
  *
  * No helper process: the bench is the engine side only; a host step plays the helper's part where route_mark needs it (each
  * helper's done_sequence set to the lane's sequence after a publish). The segment is mapped as the engine maps it (shm_open, mmap
  * MAP_SHARED, r3::moe_shm::init, hipHostRegister Portable|Mapped, hipHostGetDevicePointer).
  *
  * Identity (before any timing): outputs after one launch of each kernel from identical state compare equal: the masked ids, each
- * helper's Request fields (not the engine-clock trace words) and request_sequence word, the set of its routes (their order comes
+ * helper's Request word for word (the engine-clock trace words zeroed) and request_sequence word, the combine signal (half the
+ * seeds ask for a combined step), the set of its routes (their order comes
  * from an atomicAdd and is not defined), the staged activation bytes, published words, sequence counters and the stamp's count;
  * rmask word for word for route_mark.
  *
  * Usage: r3_mailbox_publish_bench [--limit-s N] [--iters N] [--helpers N]
+ * No helper reads the segment, so the bench compares what was written, not the order in which another processor sees it.
  * Bounded: no kernel waits on anything the bench has not already set; a wall limit is checked between batches. *
  * Build: hipcc -std=c++17 -O2 --offload-arch=<gfx> -I engines/radiance/components/moe-remote -I <radiance>/abi -I <radiance> mailbox-publish-bench.hip -o mailbox-publish-bench
  * Run:   mailbox-publish-bench --hidden N --top-k N --experts N --expert-width N [--helpers 1..4] [--limit-s S] [--iters N]   (no shape default)
@@ -41,6 +44,7 @@ extern "C" int r3_moe_mailbox_device(uint64_t, int, int, R3MoeMailboxDevice**) {
 
 namespace {
 
+template <bool kOneFence>
 __global__ void publish_onepass_kernel(
     uint8_t* base, const uint8_t* owner0, const uint8_t* owner1, const R3MoeOwnerBinding* bindings,
     const StepTicket* ticket_cell, ConsumptionStamp* stamps, uint32_t capacity,
@@ -201,6 +205,76 @@ __global__ void publish_onepass_kernel(
     }
     __syncthreads();
 
+    if constexpr (kOneFence) {
+        /* Every helper's header, then ONE system fence, then the sequence words. The fence is the release for all of them (the
+         * stores after it are relaxed): a release store each would wait for the link again behind the one before it. */
+        if (threadIdx.x == 0)
+            for (uint32_t k = 0; k < helpers; ++k) {
+                if (!step_nr[k]) continue;
+                const uint32_t slot = slot_of(k, rank, world);
+
+                const uint32_t lane = lane_of(slot, cls, h->slot_count);
+                const uint32_t seq = step_seq[k];
+                Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
+                Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
+                {
+                    q->completion_sequence = 0;
+                    q->completion_epoch = 0;
+                    q->completion_slot = 0;
+                    q->consumer = rank;
+                    q->generation_slot = ticket.generation_slot;
+                    q->placement_epoch = ticket.placement_epoch;
+                    q->status = 0;
+                    q->layer = layer;
+                    q->slot = slot;
+                    q->world = world;
+                    q->rows = rows;
+                    q->hidden = hidden;
+                    q->route_count = step_nr[k];
+                    q->row_base = (uint32_t)((qptr - qbase) / hidden);
+                    q->route_offset = h->route_offset[slot];
+                    q->activation_offset = h->activation_offset[slot];
+                    q->activation_q_offset = h->activation_offset[slot] + seg_activation_q_off(h);
+                    q->activation_s_offset =
+                        h->activation_offset[slot] + seg_activation_scale_off(h);
+                    q->activation_stride = hidden * (uint32_t)sizeof(uint16_t);
+                    q->activation_q_stride = hidden;
+                    q->activation_s_stride = scale_cols * (uint32_t)sizeof(float);
+                    q->result_offset = h->result_offset[slot];
+                    q->result_stride = hidden * (uint32_t)sizeof(uint16_t);
+                    q->helper = k;
+                    q->lane = lane;
+                    q->lane_slot = (seq - 1u) % kLaneSlots;
+                    q->reserved = 0;
+                    q->sequence = seq;
+                    if (trace_every && seq % trace_every == 0) {
+                        q->mailbox_trace[0] = trace_enter;   // start of publish kernel
+                        for (unsigned t = 1; t < 6; ++t) q->mailbox_trace[t] = 0;
+                    }
+                    q->trace[0] = wall_clock64();
+                    q->trace[1] = 0;
+                    q->trace[2] = 0;
+                    q->trace[3] = 0;
+                    q->trace[4] = 0;
+                    q->stage_trace[0] = 0; q->stage_trace[1] = 0; q->stage_trace[2] = 0;   /* RAD40 */
+                    q->combine_generation = k == 0 ? gen : 0u;
+                }
+            }
+        __threadfence_system();
+        if (threadIdx.x == 0)
+            for (uint32_t k = 0; k < helpers; ++k) {
+                if (!step_nr[k]) continue;
+                const uint32_t slot = slot_of(k, rank, world);
+                const uint32_t lane = lane_of(slot, cls, h->slot_count);
+                const uint32_t seq = step_seq[k];
+                Request* q = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset) +
+                             lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
+                if (trace_every && seq % trace_every == 0) q->mailbox_trace[1] = wall_clock64();
+                __hip_atomic_store(&h->lane[lane].request_sequence, seq, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM);
+                published[slot] = 1u + cls;
+            }
+        __syncthreads();
+    } else {
     for (uint32_t k = 0; k < helpers; ++k) {
         if (!step_nr[k]) continue;
         const uint32_t slot = slot_of(k, rank, world);
@@ -262,6 +336,8 @@ __global__ void publish_onepass_kernel(
             published[slot] = 1u + cls;   /* 0: nothing published to this slot; else 1 + the lane class */
         }
         __syncthreads();
+    }
+
     }
 
     if (threadIdx.x == 0 && gen) published[h->slot_count] = gen;   /* the merge of this step waits for combine.done */
@@ -1010,6 +1086,7 @@ struct Rig {
         CK(hipMemset(sequence, 0, 64 * 4)); CK(hipMemset(published, 0, sizeof(uint32_t) * (slot_count + 1 + 64 + 8)));
         auto clear = [&](Region r) { const auto& s = h->regions[v26::index(r)]; std::memset(static_cast<uint8_t*>(map) + s.offset, 0, (size_t)s.bytes); };
         clear(Region::Requests); clear(Region::Routes);
+        std::memset(&h->combine[0], 0, sizeof(h->combine[0]));
         for (uint32_t l = 0; l < h->lane.count; ++l) { h->lane[l].request_sequence = 0; h->lane[l].done_sequence = 0; }
         const uint32_t n = rows * kTopK_;
         std::vector<int32_t> vid(n); std::vector<float> vew(n);
@@ -1034,6 +1111,7 @@ struct Snap {
     std::vector<std::vector<uint64_t>> routes;    /* per helper: sorted route words */
     std::vector<uint8_t> staged;
     std::vector<uint32_t> reqseq;
+    std::vector<uint8_t> combine;
 };
 
 }  // namespace
@@ -1057,15 +1135,16 @@ int main(int argc, char** argv) {
     hipEvent_t e0, e1; CK(hipEventCreate(&e0)); CK(hipEventCreate(&e1));
     const size_t lds = 2u * sizeof(uint32_t) * r.helpers;
 
-    auto publish = [&](bool variant, uint32_t rows) {
+    uint32_t combine = 0;
+    auto publish = [&](int form, uint32_t rows) {   /* 0 the real kernel, 1 onepass, 2 onefence */
         auto args = [&](auto kernel) {
             hipLaunchKernelGGL(kernel, dim3(1), dim3(256), lds, st, r.dev, (const uint8_t*)r.owner0, (const uint8_t*)r.owner1,
                                (const R3MoeOwnerBinding*)r.binding, (const StepTicket*)r.ticket, r.stamps, kCapacity, r.sequence,
                                r.published, 0u, r.helpers, r.ids, (const void*)r.ew, 1u, (uint32_t*)nullptr,
                                (const uint8_t*)r.aq, (const uint8_t*)r.aq, kLayer, rows, kHidden_, kTopK_, 0, kExperts_, kMaxRows_,
-                               0u, 1u, (const uint8_t*)r.aq, (const float*)r.as, (const uint16_t*)nullptr, 0u, 0u, 0u);
+                               0u, 1u, (const uint8_t*)r.aq, (const float*)r.as, (const uint16_t*)nullptr, 0u, combine, 0u);
         };
-        if (variant) args(publish_onepass_kernel); else args(mailbox_publish_kernel);
+        if (form == 2) args(publish_onepass_kernel<true>); else if (form == 1) args(publish_onepass_kernel<false>); else args(mailbox_publish_kernel);
     };
     auto rmark = [&](bool variant, uint32_t rows) {
         auto args = [&](auto kernel) {
@@ -1093,18 +1172,20 @@ int main(int argc, char** argv) {
             std::vector<uint64_t> f, rt;
             if (seq) {
                 const Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
-                for (uint64_t x : {(uint64_t)q->sequence, (uint64_t)q->route_count, (uint64_t)q->rows, (uint64_t)q->hidden, (uint64_t)q->layer,
-                                   (uint64_t)q->slot, (uint64_t)q->world, (uint64_t)q->consumer, (uint64_t)q->generation_slot,
-                                   (uint64_t)q->placement_epoch, (uint64_t)q->row_base, (uint64_t)q->combine_generation, (uint64_t)q->helper,
-                                   (uint64_t)q->lane, (uint64_t)q->lane_slot, (uint64_t)q->status, q->route_offset, q->activation_offset,
-                                   q->activation_q_offset, q->activation_s_offset, q->result_offset})
-                    f.push_back(x);
+                Request c; std::memcpy(&c, q, sizeof c);
+                std::memset(c.mailbox_trace, 0, sizeof c.mailbox_trace);
+                std::memset(c.trace, 0, sizeof c.trace);
+                std::memset(c.stage_trace, 0, sizeof c.stage_trace);
+                f.resize((sizeof c + 7u) / 8u);
+                std::memcpy(f.data(), &c, sizeof c);
                 const auto* route = reinterpret_cast<const uint64_t*>(static_cast<uint8_t*>(r.map) + q->route_offset);
                 for (uint32_t j = 0; j < q->route_count; ++j) rt.push_back(route[j]);
                 std::sort(rt.begin(), rt.end());
             }
             s.req.push_back(f); s.routes.push_back(rt);
         }
+        const auto* cs = reinterpret_cast<const uint8_t*>(&r.h->combine[0]);
+        s.combine.assign(cs, cs + sizeof(r.h->combine[0]));
         const uint32_t slot0 = slot_of(0, 0u, 1u);
         const uint8_t* act = static_cast<uint8_t*>(r.map) + r.h->activation_offset[slot0];
         s.staged.assign(act + seg_activation_q_off(r.h), act + seg_activation_q_off(r.h) + (size_t)rows * kHidden_);
@@ -1114,7 +1195,7 @@ int main(int argc, char** argv) {
     };
     auto same = [](const Snap& a, const Snap& b) {
         return a.ids == b.ids && a.published == b.published && a.sequence == b.sequence && std::memcmp(&a.st, &b.st, sizeof(a.st)) == 0 &&
-               a.req == b.req && a.routes == b.routes && a.staged == b.staged && a.reqseq == b.reqseq;
+               a.req == b.req && a.routes == b.routes && a.staged == b.staged && a.reqseq == b.reqseq && a.combine == b.combine;
     };
     auto set_done = [&](uint32_t rows) {   /* the helper's part: done_sequence = the lane's sequence, status already 0 */
         std::vector<uint32_t> seq(64);
@@ -1127,12 +1208,22 @@ int main(int argc, char** argv) {
     for (uint32_t rows : {1u, 2u, 4u, 8u, 16u})
         for (uint32_t seed = 0; seed < 16; ++seed) {
             if (over()) { std::fprintf(stderr, "wall limit in the identity pass\n"); r.close(); return 3; }
-            r.reset(rows, seed); publish(false, rows); const Snap a = take(rows);
-            r.reset(rows, seed); publish(true, rows);  const Snap b = take(rows);
-            ++checked; if (!same(a, b)) { ++bad; std::printf("PUBLISH MISMATCH rows %u seed %u\n", rows, seed); }
+            combine = seed & 1u;
+            const auto run_form = [&](int form) {
+                r.reset(rows, seed);
+                r.h->combine[0].enabled = combine; r.h->combine[0].min_rows = 0;
+                publish(form, rows);
+                return take(rows);
+            };
+            const Snap a = run_form(0);
+            for (int form : {1, 2}) {
+                ++checked;
+                if (!same(a, run_form(form))) { ++bad; std::printf("PUBLISH MISMATCH form %d rows %u seed %u\n", form, rows, seed); }
+            }
+            combine = 0;
             if (a.sequence == std::vector<uint32_t>(64, 0)) { std::printf("publish published nothing at rows %u seed %u (bench state wrong)\n", rows, seed); r.close(); return 4; }
             /* route_mark from the baseline's published state */
-            r.reset(rows, seed); publish(false, rows); CK(hipStreamSynchronize(st)); set_done(rows);
+            r.reset(rows, seed); publish(0, rows); CK(hipStreamSynchronize(st)); set_done(rows);
             std::vector<uint32_t> ma(rows * kTopK_), mb(rows * kTopK_);
             CK(hipMemsetAsync(r.rmask, 0, ma.size() * 4, st)); rmark(false, rows); CK(hipStreamSynchronize(st));
             CK(hipMemcpy(ma.data(), r.rmask, ma.size() * 4, hipMemcpyDeviceToHost));
@@ -1153,18 +1244,19 @@ int main(int argc, char** argv) {
         CK(hipEventRecord(e1, st)); CK(hipEventSynchronize(e1));
         float ms = 0; CK(hipEventElapsedTime(&ms, e0, e1)); return 1000.0 * ms / iters;
     };
-    std::printf("%-5s %-12s %10s %10s %8s\n", "rows", "kernel", "base_us", "variant_us", "saved_us");
+    std::printf("%-5s %-12s %10s %10s %8s\n", "rows", "kernel/form", "base_us", "variant_us", "saved_us");
     for (uint32_t rows : {1u, 4u, 8u}) {
         if (over()) { std::fprintf(stderr, "wall limit in the timing pass\n"); r.close(); return 3; }
         r.reset(rows, 77);
         const size_t nb = (size_t)rows * kTopK_ * 4;
         auto restore = [&] { CK(hipMemcpyAsync(r.ids, r.ids_ref, nb, hipMemcpyDeviceToDevice, st)); };
         const double ov = (batch(restore) + batch(restore)) / 2;
-        auto pb = [&](bool v) { return batch([&] { restore(); publish(v, rows); }); };
-        const double b1 = pb(false), v1 = pb(true), v2 = pb(true), b2 = pb(false);
-        const double pbase = (b1 + b2) / 2 - ov, pvar = (v1 + v2) / 2 - ov;
-        std::printf("%-5u %-12s %10.2f %10.2f %8.2f\n", rows, "publish", pbase, pvar, pbase - pvar);
-        r.reset(rows, 77); publish(false, rows); CK(hipStreamSynchronize(st)); set_done(rows);
+        auto pb = [&](int form) { return batch([&] { restore(); publish(form, rows); }); };
+        double t[3] = {};
+        for (int form : {0, 1, 2, 2, 1, 0}) t[form] += pb(form) / 2;
+        for (int form : {1, 2})
+            std::printf("%-5u %-12s %10.2f %10.2f %8.2f\n", rows, form == 1 ? "onepass" : "onefence", t[0] - ov, t[form] - ov, t[0] - t[form]);
+        r.reset(rows, 77); publish(0, rows); CK(hipStreamSynchronize(st)); set_done(rows);
         auto clr = [&] { CK(hipMemsetAsync(r.rmask, 0, nb, st)); };
         const double ov2 = (batch(clr) + batch(clr)) / 2;
         auto rb = [&](bool v) { return batch([&] { clr(); rmark(v, rows); }); };
