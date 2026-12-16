@@ -124,7 +124,10 @@ const ParamSpec* param_at(int i) { return (i >= 0 && i < n_params()) ? &kParams[
 int n_operands() { return (int)(sizeof kOperands / sizeof kOperands[0]); }
 const OperandSpec* operand_at(int i) { return (i >= 0 && i < n_operands()) ? &kOperands[i] : 0; }
 
-W4Form form_for(W4Class cls, long long M) {
+long long gemv_lds_bytes(long long K) { return 2 * K + (K / kGroup) * 4; }
+
+W4Form form_for(W4Class cls, long long M, long long K) {
+    if (M <= kGemvMaxM && gemv_lds_bytes(K) <= kGemvLdsBudget) return W4Form::Gemv;
     const long long edge = (cls == W4Class::Gu) ? kGuCrossover : kDnCrossover;
     return M <= edge ? W4Form::OutputLane : W4Form::Quad16;
 }
@@ -222,7 +225,7 @@ int geometry(const RadParam* p, int n_p, Geometry* out) {
     if (g.M > kInt32Max / g.top_k) return RAD_E_SHAPE;
     g.T = g.M * g.top_k;
     g.Arows = (g.cls == W4Class::Gu) ? g.M : g.T;
-    g.form = form_for(g.cls, g.M);
+    g.form = form_for(g.cls, g.M, g.Kmax);
     *out = g;
     return RAD_OK;
 }

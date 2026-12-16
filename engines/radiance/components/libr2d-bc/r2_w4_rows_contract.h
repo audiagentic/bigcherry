@@ -4,8 +4,11 @@
 // by M. What validate() admits runs on the rows kernels; the row sends everything else to libr4d's moe_gemm_w4a8 row.
 //   - envelope: dtype w4nl64a8h, group 128, 1 <= M <= 4096, 1 <= n_expert <= 512, 1 <= top_k <= 16, a_order token|sorted,
 //     explicit parts / N_odd / K_odd, N and N_odd multiples of 256, K and K_odd of 128;
-//   - forms: GU (token, parts 2) OutputLane 1-309, Quad16 above; DN (sorted, parts 1) OutputLane 1-922, Quad16 above.
-// The crossovers are the RAD46 measured kernel latencies on gfx1030, interpolated between 64 and 2048 rows.
+//   - forms: Gemv for M up to kGemvMaxM (both classes), then GU (token, parts 2) OutputLane up to 309, Quad16 above; DN (sorted,
+//     parts 1) OutputLane up to 922, Quad16 above.
+// The OutputLane/Quad16 crossovers are the RAD46 measured kernel latencies on gfx1030, interpolated between 64 and 2048 rows. The
+// Gemv edge is the largest M the S3a A/B has measured (the streaming GEMV 1.7-2.4 times faster than OutputLane at M = 1, 2, 4, 8, 9
+// on gfx1030); tools/lab/radiance/w4_small_rows_ab.sh reads M up to 64 and the edge moves with it.
 #pragma once
 
 #include "rad_abi.h"  // RadParam, RadArgs, RadTensor, the RAD_* status codes
@@ -22,12 +25,16 @@ constexpr int kKDiv = 128;     // "K,K_odd positive and divisible by 128"
 constexpr int kGuParts = 2;    // the GU rows hold two stacked parts (fused gate/up)
 constexpr int kDnParts = 1;    // the DN rows hold one
 
-// The band edges: the last M that takes OutputLane.
+// The band edges: the last M that takes Gemv, and the last M that takes OutputLane.
+constexpr int kGemvMaxM = 9;
+// The Gemv form stages one activation row in LDS as f16 plus its group scales: 2 K + 4 K / 128 bytes. It is taken only while that
+// fits in kGemvLdsBudget, the 32 KiB every target arch offers a block without an opt-in.
+constexpr int kGemvLdsBudget = 32 * 1024;
 constexpr int kGuCrossover = 309;
 constexpr int kDnCrossover = 922;
 
 enum class W4Class { Gu, Dn };  // GU: fused gate/up over token rows. DN: down over routed rows.
-enum class W4Form { OutputLane, Quad16 };
+enum class W4Form { Gemv, OutputLane, Quad16 };
 
 struct Geometry {
     // The admitted parameters, checked. long long: the schema's parameters are long long, and the
@@ -71,8 +78,11 @@ int geometry(const RadParam* p, int n_p, Geometry* out);
 // RAD_E_DTYPE / RAD_E_SHAPE / RAD_E_STRIDE / RAD_E_ALIGN as named in the checks below). Nothing is enqueued.
 int validate(const RadArgs* a, Geometry* out);
 
-// The form for M rows: OutputLane at and below the crossover, Quad16 above it.
-W4Form form_for(W4Class cls, long long M);
+// The dynamic LDS bytes the Gemv form needs for K.
+long long gemv_lds_bytes(long long K);
+
+// The form for M rows over K columns: Gemv up to kGemvMaxM while its LDS row fits, OutputLane up to the class crossover, Quad16 above.
+W4Form form_for(W4Class cls, long long M, long long K);
 
 // The GU part mapping: weight row p * (Nclass / parts) + j writes output column
 // p * (Nmax / parts) + j; a narrower class fills the leading columns of each part and the rows
