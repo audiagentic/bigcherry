@@ -173,7 +173,7 @@ public:
         const float* weights;
         const void* activations;   /* BF16 rows, or a pair's codes */
         const float* scales;       /* a pair's scales; otherwise null */
-        uint16_t* result;
+        uint16_t* result;          /* null: the caller takes result_rows() itself */
     };
 #if R3MOE_NATIVE_PREQUEUE
     // Device-side mailbox staging writes the native MoeQ inputs directly;
@@ -197,7 +197,6 @@ public:
         batch.phase = rows == 1 ? RAD_PHASE_DECODE : RAD_PHASE_PREFILL;
         return run_step(&batch);
     }
-    const uint4* queued_result() { return static_cast<const uint4*>(buf_ptr(block_.w.h.x)); }
     bool expert_plane(rad_weight handle, uint32_t& expert, uint32_t& plane) const {
         for (int i = 0; i < block_.c.n_expert; ++i) {
             const rad_weight weights[] = {block_.w_gu[i], block_.w_gus[i], block_.w_dn[i], block_.w_dns[i]};
@@ -211,6 +210,8 @@ public:
         return false;
     }
 #endif
+    /* The program's output rows, device memory. */
+    const uint4* result_rows() { return static_cast<const uint4*>(buf_ptr(block_.w.h.x)); }
     // Enqueue native copies and expert work on the native stream. Request
     // storage and borrowed weights live through the stream completion event.
     // marks, when given, takes the host time after the input copies were queued and after the step was encoded.
@@ -220,7 +221,7 @@ public:
         const auto& w = block_.w;
         if (request.rows <= 0 || request.rows > block_.g.max_tok ||
             !request.ids || !request.weights || !request.activations ||
-            ((pair_ || coded_) && !request.scales) || !request.result) return RAD_E_INVAL;
+            ((pair_ || coded_) && !request.scales)) return RAD_E_INVAL;
         auto copy = [&](rad_buf b, const void* src, int64_t bytes) {
             return rad_memcpy_async(buf_ptr(b), src, bytes, stream());
         };
@@ -244,7 +245,7 @@ public:
         rc = run_step(&batch);
         if (rc != RAD_OK) return rc;
         if (marks) marks[1] = std::chrono::steady_clock::now();
-        return rad_memcpy_async(request.result, buf_ptr(w.h.x), m * d * sizeof(uint16_t), stream());
+        return request.result ? rad_memcpy_async(request.result, buf_ptr(w.h.x), m * d * sizeof(uint16_t), stream()) : RAD_OK;
     }
     // Called only after this lane's preceding request completed. The native residency seam patches its existing
     // tables; it never reloads a weight. view(info, expert, down, scale) is each declared expert weight's data.

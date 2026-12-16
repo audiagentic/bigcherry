@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_210305_native-helper-lanes-no-longer_9988",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/moe_lane_reduce.h",
+    "engines/radiance/components/moe-remote/native_helper_executor.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "native helper large lanes copy only routed rows in and out, publishing combine chunks while writing results",
+  "timestamp-utc": "2026-12-16T21:03:05.849765Z",
+  "user-summary-candidate": "Native helper lanes no longer move rows they have no experts for, which had slowed long prompts."
+}
