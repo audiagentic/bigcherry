@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.82.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.0...bc-platform-2.82.1) (2026-12-16)
+
+
+### Fixes
+
+* owned W4 Gemv kernel keeps the private kernel's FMA contraction under -ffp-contract=off ([#3057](https://github.com/audiagentic/bigcherry/issues/3057)) ([fc866dd](https://github.com/audiagentic/bigcherry/commit/fc866ddd8e368432f899429f048832b41be21325))
+
 ## [2.82.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.81.0...bc-platform-2.82.0) (2026-12-16)
 
 
