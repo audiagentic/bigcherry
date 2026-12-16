@@ -221,7 +221,7 @@ public:
             return -EIO;
         hipLaunchKernelGGL(native_dynamic_finish, dim3(1), dim3(256), 0, w.stream, dq,
                            reinterpret_cast<uint32_t *>(dev_at(&h->lane[lane].done_sequence)),
-                           static_cast<const uint32_t *>(q.state.p), n.executor->queued_result(),
+                           static_cast<const uint32_t *>(q.state.p), n.executor->result_rows(),
                            reinterpret_cast<uint4 *>(dev_at(out)), seq, shape_.hidden);
         return hip_ok(hipGetLastError(), "native prequeue done") ? 0 : -EIO;
     }
@@ -1408,19 +1408,40 @@ private:
             if (!(rad_event_record(reinterpret_cast<RadEvent>(w.sample_start), n.executor->stream()) == RAD_OK)) return -EIO;
             w.sample_sequence = sequence; w.sample_pending = true;
         }
+        /* A large lane moves only the rows the request's routes name, in and out, as the private lanes do: a helper with few
+         * of the step's experts has no route in most rows, and copying them all over its link was most of its time. */
+        const bool large = !lane_is_small(lane, lane_shape_.slots);
+        const bool sparse = large && r3_serving::settings().sparse_act;
         r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.get(), n.weights.get(), nullptr,
-                                                  nullptr, output};
+                                                  nullptr, large ? nullptr : output};
         auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
             (static_cast<const uint8_t*>(p) - static_cast<const uint8_t*>(host_map)); };
-        if (pair) {
+        if (large) {
+            if (!hip_ok(hipMemsetAsync(w.d_rowmask.p, sparse ? 0 : 1, rows, w.stream), "native row mask")) return -EIO;
+            if (sparse)
+                hipLaunchKernelGGL(lane_mark_rows, dim3((rows * shape_.top_k + 255) / 256), dim3(256), 0, w.stream,
+                    reinterpret_cast<const Route*>(dev_at(routes)), reinterpret_cast<Request*>(dev_at(q)),
+                    static_cast<uint8_t*>(w.d_rowmask.p), slot, sequence, rows, model_.layers, lane_shape_);
+        }
+        const dim3 pair_grid((uint64_t(rows) * shape_.hidden / 16 + 255) / 256);
+        if (pair && sparse) {
+            hipLaunchKernelGGL(lane_prepare_activation_sparse, pair_grid, dim3(256), 0, w.stream,
+                reinterpret_cast<Request*>(dev_at(q)), static_cast<const uint8_t*>(w.d_rowmask.p),
+                reinterpret_cast<const uint4*>(dev_at(ptr<uint8_t>(host_map, h->activation_offset[slot] + seg_activation_q_off(h)))),
+                reinterpret_cast<const uint4*>(dev_at(ptr<float>(host_map, h->activation_offset[slot] + seg_activation_scale_off(h)))),
+                static_cast<uint4*>(w.d_aq.p), static_cast<uint4*>(w.d_as.p),
+                slot, sequence, rows, model_.layers, static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
+        } else if (pair) {
             /* The pair is staged into device memory by the lanes' copy-and-account kernel; the program reads it there. */
             hipLaunchKernelGGL(lane_prepare_activation_v,
-                dim3((uint64_t(rows) * shape_.hidden / 16 + 255) / 256), dim3(256), 0, w.stream,
+                pair_grid, dim3(256), 0, w.stream,
                 reinterpret_cast<Request*>(dev_at(q)),
                 reinterpret_cast<const uint4*>(dev_at(ptr<uint8_t>(host_map, h->activation_offset[slot] + seg_activation_q_off(h)))),
                 reinterpret_cast<const uint4*>(dev_at(ptr<float>(host_map, h->activation_offset[slot] + seg_activation_scale_off(h)))),
                 static_cast<uint4*>(w.d_aq.p), static_cast<uint4*>(w.d_as.p),
                 slot, sequence, rows, model_.layers, static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
+        }
+        if (pair) {
             if (!hip_ok(hipGetLastError(), "native lane input")) return -EIO;
             request.activations = w.d_aq.p;
             request.scales = static_cast<const float*>(w.d_as.p);
@@ -1440,12 +1461,21 @@ private:
                                    hipMemcpyDeviceToDevice, w.stream), "native counts")) return -EIO;
         if (sample && w.sample_pending && w.sample_sequence == sequence &&
             !(rad_event_record(reinterpret_cast<RadEvent>(w.sample_stop), n.executor->stream()) == RAD_OK)) return -EIO;
-        /* Every large request marks its chunks, as the lane kernels' reduce does: the engine sets combine_generation
+        /* Every large request publishes its chunks, as the lane kernels' reduce does: the engine sets combine_generation
          * on helper 0's request only, and helper 0 waits for the others' marks. */
-        if (chunk_helper_ < kCombineMaskBits && !lane_is_small(lane, lane_shape_.slots))
-            hipLaunchKernelGGL(lane_native_chunks, dim3(1), dim3(1), 0, w.stream,
-                reinterpret_cast<uint32_t*>(dev_at(&h->chunks[slot_consumer(slot, h->rank_count)].seq[chunk_helper_][0])),
-                rows, sequence);
+        if (large) {
+            LaneChunks chunks{nullptr, nullptr, 0u};
+            if (chunk_helper_ < kCombineMaskBits) {
+                if (!hip_ok(hipMemsetAsync(w.d_chunk_cnt.p, 0, r3::worker_footprint::chunk_counter_bytes(w.cap_rows), w.stream),
+                            "native chunk counters")) return -EIO;
+                chunks = LaneChunks{static_cast<uint32_t*>(w.d_chunk_cnt.p),
+                    reinterpret_cast<uint32_t*>(dev_at(&h->chunks[slot_consumer(slot, h->rank_count)].seq[chunk_helper_][0])),
+                    sequence};
+            }
+            hipLaunchKernelGGL(lane_native_rows, dim3(rows), dim3(256), 0, w.stream, n.executor->result_rows(),
+                static_cast<const uint8_t*>(w.d_rowmask.p), reinterpret_cast<uint4*>(dev_at(output)), rows,
+                shape_.hidden / 8, chunks);
+        }
         auto* done = reinterpret_cast<uint32_t*>(dev_at(&h->lane[lane].done_sequence));
         hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
             dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
