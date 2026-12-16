@@ -186,6 +186,22 @@ int main() {
   assert(s8::derived_host_pool_mib(sharded, 1).value() == 18); // 8+6+2+2
   assert(s8::derived_host_pool_mib(sharded, 2).value() == 15); // 8+3+2+2
   assert(!s8::derived_host_pool_mib(sharded, 0));
+  {
+    // The card keeps every unowned expert: an engine-only layout's pool holds none (the embedding sits beside it);
+    // helpers, or experts the card cannot keep, leave the pool as it was.
+    auto fits = sharded;
+    fits.unowned_expert_resident_bytes = fits.unowned_expert_bytes;
+    auto engine_only = fits;
+    engine_only.helper_footprints.clear();
+    assert(s8::derived_host_pool_mib(engine_only, 1).value() == 0);
+    assert(s8::derived_host_pool_mib(fits, 1).value() == 18);
+    auto partial = engine_only;
+    partial.unowned_expert_resident_bytes = 3 * MiB;
+    assert(s8::derived_host_pool_mib(partial, 1).value() == 18);
+    auto none = engine_only;
+    none.unowned_expert_resident_bytes.reset();
+    assert(s8::derived_host_pool_mib(none, 1).value() == 18);
+  }
 
   auto multirank = fixture_input;
   multirank.engine_ranks = 3;

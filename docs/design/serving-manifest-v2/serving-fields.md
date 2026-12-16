@@ -280,6 +280,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/plan/resource_inputs` | object `MeasuredResourceInputs` |  | derived |  | S8/S10 engine-measured resource ledger input; each value must carry origin evidence. Present exactly when `plan.state` is `measured`: the measuring start has no engine measurement yet. |
 | `/spec/plan/resource_inputs/host_embedding_bytes` | `uint` | yes | derived |  | Engine-measured host embedding footprint. |
 | `/spec/plan/resource_inputs/unowned_expert_bytes` | `uint` | yes | derived |  | Engine-measured unowned expert footprint. |
+| `/spec/plan/resource_inputs/unowned_expert_resident_bytes` | `uint` |  | derived |  | Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none). |
 | `/spec/plan/resource_inputs/staging_bytes` | `uint` | yes | derived |  | Measured staging allocation. |
 | `/spec/plan/resource_inputs/ngram_bytes` | `uint` | yes | derived |  | Measured n-gram allocation. |
 | `/spec/plan/resource_inputs/checkpoint_bytes` | `uint` | yes | derived |  | Measured checkpoint allocation. |

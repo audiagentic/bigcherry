@@ -164,8 +164,9 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
         unowned_bytes += count;
       }
     }
-  // What the host pool has to hold: nothing when the engine card keeps every expert beside the preferred KV.
-  native.unowned_expert_bytes = unowned_experts_beyond_vram(
+  native.unowned_expert_bytes = unowned_bytes;
+  // What the engine card keeps of them beside the preferred KV: all or none (the host pool then holds none of them).
+  native.unowned_expert_resident_bytes = unowned_bytes - unowned_experts_beyond_vram(
       native.engine_plan, unowned_bytes, static_cast<int64_t>(native.engine_plan.vram.cards.size()),
       integral(request.at("kv_backing_floor_ppm"), "kv_backing_floor_ppm"));
   namespace fp = r3::worker_footprint;
