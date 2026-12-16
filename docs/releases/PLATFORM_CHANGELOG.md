@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.80.7](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.6...bc-platform-2.80.7) (2026-12-16)
+
+
+### Performance
+
+* **serving:** derive a zero host pool where the engine card keeps every unowned expert ([#3012](https://github.com/audiagentic/bigcherry/issues/3012)) ([6760145](https://github.com/audiagentic/bigcherry/commit/67601456f879f873277f95585eb960094a159102))
+
 ## [2.80.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.5...bc-platform-2.80.6) (2026-12-16)
 
 
