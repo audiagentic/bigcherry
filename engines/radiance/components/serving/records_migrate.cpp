@@ -138,13 +138,14 @@ std::vector<RecordsMigrateRoot> records_migrate(const std::vector<fs::path>& roo
         std::set<fs::path> manifests;
         std::vector<fs::path> top_indexes;
         std::error_code ec;
-        if (fs::is_directory(root, ec))
-            for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
-                 !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
-                if (!it->is_regular_file(ec)) continue;
-                if (is_manifest_name(it->path())) manifests.insert(it->path());
-                else if (it->path().parent_path() == root && it->path().extension() == ".json") top_indexes.push_back(it->path());
-            }
+        // A root that is not a directory is a mistyped path, not an empty store: say so instead of reporting zero records.
+        if (!fs::is_directory(root, ec)) throw std::runtime_error("records-migrate: --root " + root.string() + " is not a directory");
+        for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
+             !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            if (!it->is_regular_file(ec)) continue;
+            if (is_manifest_name(it->path())) manifests.insert(it->path());
+            else if (it->path().parent_path() == root && it->path().extension() == ".json") top_indexes.push_back(it->path());
+        }
         for (const fs::path& index : top_indexes) {
             try {
                 const StoredManifestIndex entry = read_stored_index(index);

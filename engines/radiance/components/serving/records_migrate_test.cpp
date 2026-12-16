@@ -134,6 +134,12 @@ int main() {
                 "a record that cannot be converted was not reported");
         require(load(broken) == bad.dump(2) + "\n", "a failed record was rewritten");
 
+        // a mistyped root is an error, not an empty store
+        bool refused = false;
+        try { (void)bc::serving::records_migrate({root / "no-such-dir"}, false); }
+        catch (const std::exception& x) { refused = std::string(x.what()).find("is not a directory") != std::string::npos; }
+        require(refused, "a root that is not a directory was accepted");
+
         fs::remove_all(root);
         std::cout << "records_migrate_test: ok\n";
         return 0;
