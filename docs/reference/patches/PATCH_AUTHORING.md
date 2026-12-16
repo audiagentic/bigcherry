@@ -108,6 +108,10 @@ Rules that the registry enforces:
   scientific thresholds, hypotheses, or workload acceptance in this file.
 - `tags` is optional and sparse -- see `## Tags` below. Never required to be
   non-empty; a patch with nothing genuinely specific to assert carries none.
+- `architectures` (radiance) lists the upstream model-architecture plugin directories (`arch/<id>/...`) the patch's edits
+  touch; `bigcherry patch-lint` requires it to equal what the edits touch. A patch that declares an architecture may name it
+  in its package (the model-constant guard reads this field); a patch that names a model without editing its plugin needs a
+  reasoned `name_allow` entry in `engines/radiance/model_constant_guard.toml`.
 
 For a packaged patch, `patch.toml` is the metadata authority. Do not duplicate
 its state, order, or dependency fields in `engines/llamacpp/patches/catalog.toml` or in
