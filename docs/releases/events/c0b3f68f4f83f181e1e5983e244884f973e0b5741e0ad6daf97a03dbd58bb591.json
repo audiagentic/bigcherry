@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_224651_a-combining-helper-whose-own-k_5349",
+  "files": [
+    "engines/radiance/components/moe-remote/worker_combine.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/combine_epoch_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "the combining helper queries its own lane stream while waiting for chunk marks and stops on a stream error, or on a drained stream that never marked its chunk",
+  "timestamp-utc": "2026-12-16T22:46:51.568526Z",
+  "user-summary-candidate": "A combining helper whose own kernels fail now stops with a message instead of waiting forever."
+}

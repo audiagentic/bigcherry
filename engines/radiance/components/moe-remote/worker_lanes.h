@@ -239,7 +239,12 @@ private:
             if (combine_.on && cfg_.helper_index == 0 && !lane_is_small(lane, h_->slot_count) &&
                 ![&] {
                     std::lock_guard<std::mutex> lock(combine_.mu);
-                    return combine_step(map_, q, cfg_.helper_count, combine_.pool.get(), &combine_.mask, &combine_.stats);
+                    return combine_step(map_, q, cfg_.helper_count, combine_.pool.get(), &combine_.mask, &combine_.stats,
+                                        [&] {
+                                            const hipError_t e = gpu_.query_lane(lane);
+                                            return e == hipSuccess ? OwnStream::Drained
+                                                 : e == hipErrorNotReady ? OwnStream::Running : OwnStream::Failed;
+                                        });
                 }()) {
                 raise_fault(h_);   /* the engine's waits for the chunks and combine.done fail now */
                 request_stop();
