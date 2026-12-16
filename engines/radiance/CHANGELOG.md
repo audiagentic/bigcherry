@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.29.0...bc-radiance-2090.30.0) (2026-12-16)
+
+
+### New and changed
+
+* **moe-remote:** the native pre-queue serves several helpers and combine ([#3092](https://github.com/audiagentic/bigcherry/issues/3092)) ([fb08ed6](https://github.com/audiagentic/bigcherry/commit/fb08ed6d092d418d89e594c611cec751c11859b9))
+
 ## [2090.29.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.6...bc-radiance-2090.29.0) (2026-12-16)
 
 
