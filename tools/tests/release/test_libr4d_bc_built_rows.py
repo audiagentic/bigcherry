@@ -1,14 +1,19 @@
 """The built libr4d-bc.so's row table and hook contract (read from the library, no card; BC_LIBR4D_BC_SO).
 
-Pinned from the previous IQR overlay plugin's own table (the migration qualification compared the two) plus the quantiser row: six rows, the quantiser first, the five IQR rows
-with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
+Pinned from the previous IQR overlay plugin's own table (the migration qualification compared the two) plus the quantiser row and the owned W4 Gemv row: seven rows, the quantiser
+first, the five IQR rows, then the Gemv row, with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
 """
 import ctypes
 import os
+import re
 import unittest
 from pathlib import Path
 
 from tools.tests.release.test_libr4d_bc_iqr_rows import rows
+
+BANDS = Path(__file__).resolve().parents[3] / "engines/radiance/components/moe-remote/w4_gemv_bands.h"
+# the widest Gemv band any card has (the generated header's largest hi): the Gemv row is not selected above it
+WIDEST_BAND = max(int(n) for pair in re.findall(r"\{(\d+), (\d+)\}", BANDS.read_text()) for n in pair[1:])
 
 SO = os.environ.get("BC_LIBR4D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
@@ -33,6 +38,11 @@ EXPECTED = [
      hooks("launch", "scratch", "layout", "relayout", "unrelayout", "replaces"), 0),
     ("bc_gemm_iqr_tiled", "gemm_nt_q", 70, [("K", 3, 256, ""), ("N", 3, 128, ""), ("dtype", 4, 0, "i8a8 i8a8h"), ("group", 0, 128, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 0),
+    # the owned W4 Gemv row over libr4d's moe_gemm_w4a8 (RUM26 S3c): priority one above the base's, M up to the widest Gemv band of moe-remote/w4_gemv_bands.h
+    ("moe_gemm_w4a8_gemv_bc", "moe_gemm_q", 51,
+     [("K", 3, 128, ""), ("M", 1, WIDEST_BAND, ""), ("M", 2, 1, ""), ("N", 3, 256, ""), ("dtype", 4, 0, "w4nl64a8h"), ("group", 0, 128, ""), ("n_expert", 1, 512, ""),
+      ("n_expert", 2, 1, ""), ("top_k", 1, 16, ""), ("top_k", 2, 1, "")],
+     hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 1),
 ]
 
 
@@ -49,14 +59,15 @@ class BuiltRowTests(unittest.TestCase):
     def setUpClass(cls):
         cls.rows = rows(need_so())
 
-    def test_six_rows_in_order(self):
+    def test_seven_rows_in_order(self):
         self.assertEqual([r["name"] for r in self.rows], [e[0] for e in EXPECTED])
 
     def test_each_row_is_pinned(self):
         for got, (name, op, priority, constraints, on, concurrent) in zip(self.rows, EXPECTED):
             with self.subTest(row=name):
+                chain = 2 if name == "moe_gemm_w4a8_gemv_bc" else 0   # libr4d's answer for moe_gemm_w4a8 (r4d_rows.cpp kChained)
                 self.assertEqual((got["op"], got["priority"], got["constraints"], got["hooks"], got["concurrent"], got["chain"]),
-                                 (op, priority, constraints, on, concurrent, 0))
+                                 (op, priority, constraints, on, concurrent, chain))
                 self.assertEqual((got["domain"], got["n_tunables"], got["capabilities"]), (0, 0, 0))
 
     def test_exports_keep_the_keyed_cleanup_and_hide_upstream_symbols(self):

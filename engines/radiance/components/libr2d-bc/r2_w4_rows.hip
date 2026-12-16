@@ -3,12 +3,11 @@
 // fill around them and takes libr4d's moe_gemm_w4a8 row's layout, relayout and scratch, so its stored weights are the same.
 #include <atomic>
 #include <cstdio>
-#include <map>
-#include <mutex>
 
 #include "r2_w4_rows.h"
 
 #include "r2_w4_rows_contract.h"
+#include "r2_w4_gemv_launch.h"
 #include "../moe-remote/moe_w4_decode.h"
 #include "../moe-remote/moe_w4_gemv_rows.h"
 #include "rad_row_macros.h"
@@ -338,51 +337,11 @@ __global__ __launch_bounds__(128) void lane_moe_rows_w4_quaddpp(
 /* The op's zero rows around the two kernels, which write only the routed rows' own class columns: every column of a row past
  * off[n_expert] (a dropped slot), and in a routed row of the narrower class the columns after each part's. A block takes
  * kZeroRows rows: most rows have nothing to zero, and a block a row costs 1% of the GEMM in dispatch. */
-constexpr uint32_t kZeroRows = 16;
-
-__global__ __launch_bounds__(256) void r2_w4_zero_fill(const int32_t* off, uint32_t n_expert, uint32_t n0, uint32_t n1,
-                                                       uint32_t parts, uint32_t out_stride, uint32_t out_rows, uint16_t* out) {
-    const uint32_t nmax = n0 > n1 ? n0 : n1, routed = (uint32_t)off[n_expert];
-    const uint32_t first = blockIdx.x * kZeroRows, end = first + kZeroRows < out_rows ? first + kZeroRows : out_rows;
-    for (uint32_t r = first; r < end; ++r) {
-        uint32_t pitch = nmax, from = 0u;   /* zero [p * pitch + from, (p + 1) * pitch) of every part p */
-        if (r < routed) {
-            if (n0 == n1) continue;
-            uint32_t lo = 0, hi = n_expert;
-            while (hi - lo > 1u) {
-                const uint32_t mid = (lo + hi) / 2u;
-                if ((uint32_t)off[mid] <= r) lo = mid; else hi = mid;
-            }
-            pitch = nmax / parts;
-            from = ((lo & 1u) ? n1 : n0) / parts;
-        }
-        uint16_t* row = out + (uint64_t)r * out_stride;
-        for (uint32_t base = from; base < nmax; base += pitch)
-            for (uint32_t col = base + threadIdx.x; col < base + pitch - from; col += blockDim.x) row[col] = 0u;
-    }
-}
-
 }  // namespace r3_moe_gpu
 
 namespace r2_w4 {
 
 namespace {
-
-/* The Gemv bands of the card this call runs on (moe-remote/w4_gemv_bands.h, by the device's arch name); null for a card with no entry. */
-const w4_gemv::ArchBands* device_bands() {
-    int dev = 0;
-    if (hipGetDevice(&dev) != hipSuccess) return nullptr;
-    static std::mutex m;
-    static std::map<int, const w4_gemv::ArchBands*> known;
-    std::lock_guard<std::mutex> lock(m);
-    auto it = known.find(dev);
-    if (it == known.end()) {
-        hipDeviceProp_t p;
-        if (hipGetDeviceProperties(&p, dev) != hipSuccess) return nullptr;
-        it = known.emplace(dev, w4_gemv::bands_for(p.gcnArchName)).first;
-    }
-    return it->second;
-}
 
 const RadKernelInfo* grouped = nullptr;   /* libr4d's moe_gemm_w4a8: what this row does not take goes to it */
 
@@ -402,17 +361,9 @@ void launch_rows(const RadArgs* a, const Geometry& g, hipStream_t stream) {
                            (uint32_t)g.N, (uint32_t)g.N_odd, (uint32_t)g.K, (uint32_t)g.K_odd,
                            (uint32_t)g.a_pitch, (uint32_t)g.y_pitch, static_cast<uint16_t*>(t[8].data), part_pitch);
     };
-    if (g.form == W4Form::Gemv) {
-        hipLaunchKernelGGL(lane_moe_rows_w4_gemv<TOKEN>, dim3((uint32_t)g.y_rows, (nmax + kRowsGemvTile - 1) / kRowsGemvTile), dim3(256),
-                           (uint32_t)gemv_lds_bytes(g.Kmax), stream,
-                           static_cast<const uint8_t*>(t[0].data), static_cast<const float*>(t[1].data),
-                           static_cast<const int32_t*>(t[4].data), static_cast<const int32_t*>(t[5].data), (uint32_t)g.top_k,
-                           static_cast<void* const*>(t[2].data), static_cast<void* const*>(t[3].data),
-                           static_cast<void* const*>(t[6].data), static_cast<void* const*>(t[7].data),
-                           (uint32_t)g.N, (uint32_t)g.N_odd, (uint32_t)g.K, (uint32_t)g.K_odd,
-                           (uint32_t)g.a_pitch, (uint32_t)g.y_pitch, static_cast<uint16_t*>(t[8].data), part_pitch,
-                           (uint32_t)g.n_expert);
-    } else if (g.form == W4Form::OutputLane)
+    if (g.form == W4Form::Gemv)
+        launch_gemv_form<TOKEN>(a, g, stream);
+    else if (g.form == W4Form::OutputLane)
         run(lane_moe_rows_w4_outputlane<TOKEN, kOutputLaneRB>, kOutputLaneN, kOutputLaneN);
     else
         run(lane_moe_rows_w4_quaddpp<TOKEN, kQuadDppRB>, kQuadDppN, 128u);
@@ -420,18 +371,9 @@ void launch_rows(const RadArgs* a, const Geometry& g, hipStream_t stream) {
 
 }  // namespace
 
-bool takes(const RadArgs* a, Geometry* g) {
-    if (validate(a, device_bands(), g) != RAD_OK) return false;
-    /* the kernels read the weights through pointer tables and the activation's scales at the activation's own pitch */
-    for (int i : {2, 3, 6, 7})
-        if (a->t[i].stride[0] != 0) return false;
-    const RadTensor& as = a->t[1];
-    return as.stride[as.rank - 2] * kGroup == g->a_pitch;
-}
-
 int launch(const RadArgs* a, RadStream stream) {
     Geometry g;
-    if (!takes(a, &g)) {
+    if (!takes(a, device_bands(), &g)) {
         static std::atomic_flag told = ATOMIC_FLAG_INIT;
         if (!told.test_and_set()) {
             Geometry why;
@@ -443,10 +385,7 @@ int launch(const RadArgs* a, RadStream stream) {
     auto s = reinterpret_cast<hipStream_t>(stream);
     if (g.cls == W4Class::Gu) launch_rows<true>(a, g, s);
     else launch_rows<false>(a, g, s);
-    hipLaunchKernelGGL(r3_moe_gpu::r2_w4_zero_fill, dim3(((uint32_t)g.y_rows + r3_moe_gpu::kZeroRows - 1) / r3_moe_gpu::kZeroRows), dim3(256), 0, s,
-                       static_cast<const int32_t*>(a->t[5].data), (uint32_t)g.n_expert, (uint32_t)g.N, (uint32_t)g.N_odd,
-                       (uint32_t)g.parts, (uint32_t)g.y_pitch, (uint32_t)g.y_rows, static_cast<uint16_t*>(a->t[8].data));
-    return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+    return finish_zero_fill(a, g, s);
 }
 
 const RadKernelInfo* row(const RadKernelInfo* base) {

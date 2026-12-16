@@ -77,6 +77,9 @@ int geometry(const RadParam* p, int n_p, const w4_gemv::ArchBands* bands, Geomet
 // RAD_E_DTYPE / RAD_E_SHAPE / RAD_E_STRIDE / RAD_E_ALIGN as named in the checks below). Nothing is enqueued.
 int validate(const RadArgs* a, const w4_gemv::ArchBands* bands, Geometry* out);
 
+// The operand forms the kernels read: validate() plus pointer-table weights and the activation scales at the activation's own pitch.
+bool takes(const RadArgs* a, const w4_gemv::ArchBands* bands, Geometry* out);
+
 // The dynamic LDS bytes the Gemv form needs for K.
 long long gemv_lds_bytes(long long K);
 

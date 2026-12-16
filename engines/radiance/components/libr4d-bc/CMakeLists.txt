@@ -19,10 +19,31 @@ set(r4d ${RADIANCE_SRC}/libr4d)
 include("${RADIANCE_SRC}/cmake/RadSimdLevels.cmake")
 rad_simd_level_objects(r4d_hsimd "${r4d}/r4d_hsimd_kernels.cpp" r4d_simd_objects
   DEFINE R4D_HSIMD_LEVEL INCLUDES "${r4d}")
+# libr4d's grouped routed-expert unit, the base of the owned W4 Gemv row (w4_gemv_row.hip), included from the pinned source with its own flags from libr4d's build
+# file. It is built for gfx1201 only: the gfx1100 device pass of this plugin skips it (that card's helper library is libr3d-bc, whose unit carries the native gfx11
+# rewrite), so the plugin's gfx1100 code object holds no kernel of it and the row is never launched there.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../shim/r3_groups.cmake)
+r3_read_unit_lines("${RADIANCE_SRC}" unit_lines)
+set(moe_flags "")
+foreach(line ${unit_lines})
+  r3_unit_fields("${line}" unit flags)
+  if(unit STREQUAL "r4d_moe")
+    set(moe_flags "${flags}")
+    set(moe_found ON)
+  endif()
+endforeach()
+if(NOT moe_found)
+  message(FATAL_ERROR "libr4d-bc: libr4d at this revision does not build r4d_moe")
+endif()
+set(moe_unit ${CMAKE_CURRENT_BINARY_DIR}/units/moe_unit.hip)
+# The unit defines the form and down-tile pins the remote-MoE helper resolves; this library builds hidden, so the declarations ahead of the include give them default
+# visibility (libr2d-bc and libr3d-bc do the same).
+file(GENERATE OUTPUT ${moe_unit} CONTENT "extern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_prefill(int);\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_down_tile(int);\n#if !defined(__HIP_DEVICE_COMPILE__) || defined(__gfx1201__)\n#include <r4d_moe.hip>\n#endif\n")
+set_source_files_properties(${moe_unit} PROPERTIES COMPILE_OPTIONS "${moe_flags}")
 rad_add_plugin(libr4d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/bc_8a8_host.cpp" ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_fuse.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
-  HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
+              "${CMAKE_CURRENT_SOURCE_DIR}/bc_8a8_host.cpp" ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_fuse.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
+  HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip" ${moe_unit} "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip"
               ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_embed.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_vocab.hip
               ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p1.hip
               ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p2.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p3.hip
