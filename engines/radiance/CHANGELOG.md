@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.28.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.4...bc-radiance-2090.28.5) (2026-12-16)
+
+
+### Performance
+
+* **moe-remote:** publish a step's helper requests with one routes pass and one system fence ([#3079](https://github.com/audiagentic/bigcherry/issues/3079)) ([4346544](https://github.com/audiagentic/bigcherry/commit/4346544fe14e49ee0e005b6ffbd55987ca98bcd2))
+
 ## [2090.28.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.3...bc-radiance-2090.28.4) (2026-12-16)
 
 
