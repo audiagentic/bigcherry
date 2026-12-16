@@ -146,12 +146,15 @@ public:
         live.clear();
         for (uint32_t l = 0; l < model_.layers; ++l) {
             const auto &views = native_views_[r3::worker_tables::table_index(bank, l, model_.layers)];
-            if (views.size() != experts())
+            /* A layer the engine never declared (a draft layer with speculation off) has no views and gets no request:
+             * nothing of it is live, and its entries borrow the inert expert like any unrouted one. */
+            const bool undeclared = views.empty() && !layer_loaded_[l];
+            if (!undeclared && views.size() != experts())
                 return false;
-            for (const auto &v : views)
-                live.push_back(v.live);
+            for (uint32_t e = 0; e < experts(); ++e)
+                live.push_back(!undeclared && views[e].live);
             for (auto [e, p] : indices) {
-                const auto &v = views[e].live ? views[e] : *inert;
+                const auto &v = !undeclared && views[e].live ? views[e] : *inert;
                 void *data = p == 0 ? v.gu.code : p == 1 ? v.gu.scale : p == 2 ? v.dn.code : v.dn.scale;
                 if (!data)
                     return false;

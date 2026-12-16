@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_223026_native-helpers-no-longer-stop_9841",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "native prequeue accepts a layer the engine never declared (draft layer with speculation off) instead of refusing and faulting the helper; each refusal names its check",
+  "timestamp-utc": "2026-12-16T22:30:26.685332Z",
+  "user-summary-candidate": "Native helpers no longer stop at start when speculative decoding is off."
+}
