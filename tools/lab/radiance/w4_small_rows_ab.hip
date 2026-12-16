@@ -42,6 +42,7 @@ struct Bufs {
     uint8_t* aq; float* as; int32_t *sorted, *off; void **c0, **s0, **c1, **s1; uint16_t* out; std::vector<void*> owned;
 };
 
+static int g_wgp = 0;
 struct Stock { const RadKernelInfo* info = nullptr; RadArgs args{}; void* scratch = nullptr; };
 
 template <bool TOKEN>
@@ -51,7 +52,8 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
     const uint32_t nmax = n;
     auto launch = [&]() {
         if (row == 2) {
-            if (stock->info->launch(&stock->args, (RadStream) nullptr) != RAD_OK) { std::fprintf(stderr, "stock row refused the launch\n"); std::exit(2); }
+            const int rc = stock->info->launch(&stock->args, (RadStream) nullptr);
+            if (rc != RAD_OK) { std::fprintf(stderr, "stock row %s refused the launch: %d (%s); RAD_R4D_TRACE names the check\n", stock->info->name, rc, rad_strerror(rc)); std::exit(2); }
         } else if (row == 1) {
             hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>), dim3(E, nmax / r3_moe_gpu::kOutputLaneN),
                 dim3(r3_moe_gpu::kOutputLaneN), 0, nullptr, b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k,
@@ -63,9 +65,11 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
                 b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, shape);
         }
     };
-    (void)which; (void)out_rows;
+    (void)out_rows;
+    std::printf("  arm %s M=%d: first launch\n", which, M);
     HIP(hipMemset(b.out, 0, size_t(out_rows) * out_stride * 2));
     launch(); HIP(hipGetLastError()); HIP(hipDeviceSynchronize());
+    std::printf("  arm %s M=%d: first launch done, timing\n", which, M);
     if (result) { result->resize(size_t(out_rows) * out_stride); HIP(hipMemcpy(result->data(), b.out, result->size() * 2, hipMemcpyDeviceToHost)); }
     for (int i = 0; i < 300; ++i) launch();   // clocks ramp on the first launches: the batches below start warm
     HIP(hipDeviceSynchronize());
@@ -74,6 +78,7 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
     for (int bt = 0; bt < c.batches; ++bt) {
         HIP(hipEventRecord(t0, nullptr));
         for (int r = 0; r < c.reps; ++r) launch();
+        HIP(hipGetLastError());
         HIP(hipEventRecord(t1, nullptr)); HIP(hipEventSynchronize(t1));
         float ms = 0; HIP(hipEventElapsedTime(&ms, t0, t1)); us.push_back(ms * 1000.f / c.reps);
     }
@@ -145,7 +150,7 @@ static void run_form(const Cfg& c, const char* name, std::mt19937& g, const RadK
             mat(t[6], b.c1, RAD_U4, 3, odd, n, k, 0, k, 1);
             mat(t[7], b.s1, RAD_F8E4M3, 3, odd, n, k / 64, 0, k / 64, 1);
             mat(t[8], b.out, RAD_BF16, 2, (int64_t)routed, n, 0, n, 1, 0);
-            st.args = RadArgs{t, 10, plist, np, nullptr, 0, nullptr, 0, 1, -1, 0};
+            st.args = RadArgs{t, 10, plist, np, nullptr, 0, nullptr, 0, 1, -1, g_wgp};
             const int64_t sb = st.info->scratch ? st.info->scratch(&st.args) : 0;
             if (sb > 0) { HIP(hipMalloc(&st.scratch, (size_t)sb)); st.args.scratch = st.scratch; st.args.scratch_bytes = sb; }
         }
@@ -196,6 +201,8 @@ int main(int argc, char** argv) {
     }
     if (dev < 0) { std::fprintf(stderr, "no visible card is %s (%d visible): nothing to run\n", c.arch.c_str(), count); return 2; }
     HIP(hipSetDevice(dev));
+    g_wgp = prop.multiProcessorCount;
+    if (!c.stock_lib.empty()) setenv("RAD_R4D_TRACE", "1", 0);
     std::printf("device %d %s\n", dev, prop.gcnArchName);
     const RadKernelInfo* stock = nullptr;
     if (!c.stock_lib.empty()) {

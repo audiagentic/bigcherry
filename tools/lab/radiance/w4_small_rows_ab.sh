@@ -14,7 +14,9 @@ C=$REPO/engines/radiance/components
 SRC=${RADIANCE_SRC:?set RADIANCE_SRC to the matched Radiance source tree (abi/, kernelcommon/)}
 mkdir -p "$OUT"
 BIN=$OUT/w4_small_rows_ab-$ARCH
-hipcc -O2 -std=c++17 --offload-arch="$ARCH" -D__HIP_PLATFORM_AMD__ \
+# every card of the machine gets a code object: a binary without one for a visible card crashes at the first launch, even when
+# that card is not the one used
+hipcc -O2 -std=c++17 --offload-arch=gfx1030 --offload-arch=gfx1100 --offload-arch=gfx1201 -D__HIP_PLATFORM_AMD__ \
   -I"$HERE" -I"$C/moe-remote" -I"$C/libr2d-bc" -I"$SRC/abi" -I"$SRC/kernelcommon" -I"$SRC" \
   "$HERE/w4_small_rows_ab.hip" "$C/libr2d-bc/r2_w4_rows_contract.cpp" -ldl -o "$BIN"
 STOCK=()
