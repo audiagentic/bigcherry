@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.27.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.5...bc-radiance-2090.27.6) (2026-12-16)
+
+
+### Performance
+
+* **configs:** drop the authored host pool seed from the tp2 Qwen4 and single-card Flash-Next configs ([#3016](https://github.com/audiagentic/bigcherry/issues/3016)) ([e1a4a2d](https://github.com/audiagentic/bigcherry/commit/e1a4a2d6a567d307ed2aef490ba2e8b259782db5))
+
 ## [2090.27.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.4...bc-radiance-2090.27.5) (2026-12-16)
 
 
