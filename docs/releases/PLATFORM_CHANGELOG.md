@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.80.9](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.8...bc-platform-2.80.9) (2026-12-16)
+
+
+### Performance
+
+* owned W4 row gets a streaming Gemv form for M up to 9 ([#3040](https://github.com/audiagentic/bigcherry/issues/3040)) ([2524c8b](https://github.com/audiagentic/bigcherry/commit/2524c8b63f86434575972426c6ed40474cdf059b))
+* owned W4 row takes the Gemv form up to M=24 ([#3043](https://github.com/audiagentic/bigcherry/issues/3043)) ([5446af8](https://github.com/audiagentic/bigcherry/commit/5446af8871255959f2d35760ddf1c80511822e2d))
+
 ## [2.80.8](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.7...bc-platform-2.80.8) (2026-12-16)
 
 
