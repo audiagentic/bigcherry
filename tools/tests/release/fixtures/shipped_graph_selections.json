@@ -8983,33 +8983,6 @@
    "var": "M"
   },
   {
-   "geometry": "n=2048 hc=4 lowrank=256 eps=1e-06 dtype=bf16 wadd=1 inject=0 group=0 rotate=0 mix=e4m3",
-   "hi": 2048,
-   "kernel": "hc_read_e4m3_general_bc",
-   "lo": 1,
-   "op": "hc_read",
-   "span": "M <= 2048",
-   "var": "M"
-  },
-  {
-   "geometry": "n=2048 hc=4 lowrank=256 eps=1e-06 dtype=bf16 wadd=1 inject=1 group=128 rotate=1 mix=e4m3",
-   "hi": 2048,
-   "kernel": "hc_read_e4m3_bc",
-   "lo": 1,
-   "op": "hc_read",
-   "span": "M <= 2048",
-   "var": "M"
-  },
-  {
-   "geometry": "n=2048 hc=4 lowrank=256 eps=1e-06 dtype=bf16 wadd=1 inject=1 group=128 rotate=1 mix=e4m3",
-   "hi": 16,
-   "kernel": "hc_write_read_e4m3_bc",
-   "lo": 1,
-   "op": "hc_write_read",
-   "span": "M <= 16",
-   "var": "M"
-  },
-  {
    "geometry": "n_vocab=124160 n_embd=2048 dtype=bf16",
    "hi": 16,
    "kernel": "logits_gemm_i8_bc",

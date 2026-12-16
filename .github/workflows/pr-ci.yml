@@ -226,7 +226,6 @@ jobs:
           tools/tests/release/run_libr3d_bc_built_plugin_tests.py
           tools/tests/release/test_attn_prefill_built_so.py
           tools/tests/release/test_libr3d_bc_reference_rows.py
-          tools/tests/release/test_libr3d_bc_hc_read_chain.py
           tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py
           tools/tests/release/test_attn_gqa8_bs4_in_libr3d_bc.py
           tools/tests/release/test_attn_gqa12_in_libr3d_bc.py

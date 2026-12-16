@@ -44,12 +44,6 @@
     65
    ]
   },
-  "hc_read_e4m3_bc": {
-   "min_cases": 240
-  },
-  "hc_read_e4m3_general_bc": {
-   "min_cases": 10
-  },
   "logits_gemm_i8_bc": {
    "min_cases": 8
   }

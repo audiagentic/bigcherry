@@ -27,7 +27,7 @@ manifest = "/spec/processes/engine/kernels/moe_native"
 targets = ["libr3d_bc_built_plugin_tests"]
 
 [coupling]
-upstream-headers = ["rad_op_schemas.h", "rad_abi.h", "rad_builder.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_hc_bf16.hip", "r4d_shapes.cpp", "r4d_fp8_layout.cpp", "r4d_ds41_elem.inc", "r4d_ds41_sparse.inc", "r4d_ds41_ggml.inc", "rad_row_macros.h"]
+upstream-headers = ["rad_op_schemas.h", "rad_abi.h", "rad_builder.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_shapes.cpp", "r4d_fp8_layout.cpp", "r4d_ds41_elem.inc", "r4d_ds41_sparse.inc", "r4d_ds41_ggml.inc", "rad_row_macros.h"]
 upstream-files = [
   "abi/rad_abi.h", "abi/rad_abi_layout.h", "abi/rad_builder.h",
   "abi/rad_op_schemas.h", "libr4d/r4d_rows.cpp",

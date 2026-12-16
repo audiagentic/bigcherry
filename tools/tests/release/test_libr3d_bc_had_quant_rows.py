@@ -55,7 +55,7 @@ class DeclarationTests(unittest.TestCase):
         body = re.search(r"rad_kernel_count\(void\) \{ return kOwnRows((?: \+ bc_\w+_row_count\(\))+); \}", registry)
         self.assertIsNotNone(body)
         self.assertEqual(sorted(re.findall(r"bc_\w+_row_count", body.group(1))), sorted(tables))
-        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
 
 
 if __name__ == "__main__":

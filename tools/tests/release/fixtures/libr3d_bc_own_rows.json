@@ -22,29 +22,6 @@
   },
   "helpers": []
  },
- "hc_read_e4m3_bc": {
-  "graphs": {
-   "qwen4-tp2-xtx-iq4r": [
-    "hc_read_e4m3"
-   ],
-   "qwen4-tp2-xtx-iq8r": [
-    "hc_read_e4m3_bc"
-   ]
-  },
-  "helpers": []
- },
- "hc_read_e4m3_general_bc": {
-  "graphs": {
-   "qwen4-tp2-xtx-iq4r": [
-    "hc_read_e4m3"
-   ],
-   "qwen4-tp2-xtx-iq8r": [
-    "hc_read_e4m3_bc",
-    "hc_read_e4m3_general_bc"
-   ]
-  },
-  "helpers": []
- },
  "logits_gemm_i8_bc": {
   "graphs": {
    "flashnext-tp2xtx": [

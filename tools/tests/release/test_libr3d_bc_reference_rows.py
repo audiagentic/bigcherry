@@ -21,7 +21,7 @@ ANSWERS = Path(__file__).parent / "fixtures" / "libr3d_bc_row_answers.json"
 
 # Every row the plugin registers, by name: the "exactly these rows" gate. A row added to or dropped from libr3d-bc is an edit of this list in the same change.
 EXPECTED_ROWS = frozenset({
-    "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
+    "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
     "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc",
     "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_fp8kv_bc",
@@ -37,7 +37,7 @@ EXPECTED_ROWS = frozenset({
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
     "ar_gather_2rank_host", "ar_oneshot_2rank_exact_host", "ar_oneshot_2rank_wht6_host", "ar_oneshot_2rank_wht6_lane_host", "ar_rmsnorm_had_quant_iq8r_host", "ar_hc_write_host", "ar_gather_hc_write_host", "ar_gather_3rank_host", "ar_oneshot_3rank_exact_host", "ar_twoshot_3rank_exact_host", "ar_twoshot_8rank_exact_host",
     "gate_had_quant_i8g_bc", "gate_had_quant_iq8r_bc", "gate_quant_fp8_bc", "gated_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
-    "hc_read_bf16_bc", "hc_read_e4m3_general_bc", "hc_write_read_e4m3_bc",
+    "hc_read_bf16_bc"
     "router_gemm_topk_scatter_bf16_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
     "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_m16_bc", "gemm_w2a8_nt_bc", "prefetch_bc",
     # RUM22: libr4d's DeepSeek rows (ds41_rows.cpp), under their "_bc" names.
@@ -52,7 +52,7 @@ EXPECTED_ROWS = frozenset({
 })
 NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
-TWIN_OF = {"hc_read_e4m3_general_bc": "hc_read_e4m3"}
+TWIN_OF = {}
 
 
 def twin_name(name):

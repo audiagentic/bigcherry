@@ -26,8 +26,8 @@ from tools.tests.release import built_rows as cov
 
 FIXTURE = Path(__file__).parent / "fixtures" / "libr3d_bc_own_rows.json"
 COMP = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
-# Every row with code of this component's own. The rows of registry.cpp, and the general E4M3 hc_read of hc_rows.cpp (a second build of the own unit).
-OWN = ("gemm_nt_q_iq8r_halo_tiled_bc", "hc_read_e4m3_bc", "hc_read_e4m3_general_bc", "logits_gemm_i8_bc")
+# Every row with code of this component's own: the rows of registry.cpp.
+OWN = ("gemm_nt_q_iq8r_halo_tiled_bc", "logits_gemm_i8_bc")
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 
 
@@ -50,7 +50,7 @@ class OwnRowReach(unittest.TestCase):
         """registry.cpp's rows are the own ones: a new one must be added to OWN (and gets its reach derived)."""
         registry = (COMP / "registry.cpp").read_text(encoding="utf-8")
         count = int(re.search(r"constexpr int kOwnRows = (\d+);", registry).group(1))
-        self.assertEqual(count, len([n for n in OWN if n != "hc_read_e4m3_general_bc"]))
+        self.assertEqual(count, len(OWN))
         self.assertEqual(set(json.loads(FIXTURE.read_text(encoding="utf-8"))), set(OWN))
 
     def test_no_comment_claims_a_row_is_unselected(self):
