@@ -85,3 +85,10 @@ The three `attn_*_h256_gqa8_bs4_i8_bc` rows (`attn_gqa8_bs4_rows.cpp`) retain in
 The seven rows of `attn_decode_rows.cpp` retain gqa-6 page-16 prefill/decode, gqa-6 and gqa-4 E4M3 decode, gqa-6 and gqa-4 bf16 decode and windowed gqa-8 int8 decode. The shared scratch dispatcher still references all four geometry units, so their wrappers remain linked.
 
 RUM32 D3-2b retires the rows no shipped graph or helper reaches; see `docs/design/radiance-libr3-row-disposition.md` for the exact list and restore point.
+
+## Owned W4 Gemv row (RUM26 S3c)
+
+`moe_gemm_w4a8_gemv_bc` (`w4_gemv_row.hip`) is the owned W4NL64 Gemv row for gfx1100, selected ahead of `moe_gemm_w4a8_bc` (priority one above). Inside the card's measured
+band of M (`moe-remote/w4_gemv_bands.h`, derived from the recorded harness table `gfx1100.table` by `tools/lab/radiance/w4_gemv_bands.py`: GU and DN M 1-32, where the Gemv
+beat the stock row, which is 3.7-6.5x slower at M <= 24) it runs the streaming Gemv kernel of `moe-remote/moe_w4_gemv_rows.h`; every other M, class or operand form launches
+`moe_gemm_w4a8_bc`. The launch is shared with libr2d-bc and libr4d-bc (`libr2d-bc/r2_w4_gemv_launch.h`).

@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_080725_the-gfx1100-helper-gets-a-fast_9810",
+  "files": [
+    "engines/radiance/components/libr3d-bc/w4_gemv_row.hip",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/w4_gemv_bands/bands.toml",
+    "engines/radiance/components/moe-remote/w4_gemv_bands.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc gains an owned W4NL64 Gemv row for gfx1100 over moe_gemm_w4a8_bc; the gfx1100 band (M 1-32 for both classes) is derived from the recorded harness table.",
+  "timestamp-utc": "2026-12-17T03:00:00Z",
+  "user-summary-candidate": "The gfx1100 helper gets a faster small-batch expert row."
+}
