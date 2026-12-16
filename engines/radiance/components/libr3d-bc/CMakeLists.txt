@@ -191,12 +191,12 @@ file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#inclu
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/helper_config.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_quant_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa12_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/dense_gdn_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
-              "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp"
+              "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/ds41_rows.cpp" ${ds41_ggml_layout} "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
               "${logits_i8_wrapper}"
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${ds41_wrappers} ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${ds41_wrappers} ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
