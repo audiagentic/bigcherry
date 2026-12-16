@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_091750_the-owned-expert-rows-now-matc_1250",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_w4_gemv_rows.h",
+    "tools/tests/release/test_w4_gemv_contract_isa.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The owned W4 Gemv rows (libr2d-bc, libr3d-bc, libr4d-bc) are built with the plugins' -ffp-contract=off, so they rounded the epilogue differently from the helper's private kernel (4 FMAs contracted there): a bf16 output differed in the last place on a few elements. The kernel now carries a contract(fast) pragma so its code is the private kernel's whatever the library flag; a device-free ISA test compiles it both ways for gfx1030, gfx1100 and gfx1201 and compares.",
+  "timestamp-utc": "2026-12-17T05:00:00Z",
+  "user-summary-candidate": "The owned expert rows now match the helper's own kernel bit for bit."
+}
