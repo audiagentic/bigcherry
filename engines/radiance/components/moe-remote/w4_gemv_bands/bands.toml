@@ -11,3 +11,7 @@ against = ["row"]
 [gfx1201]
 run = "gfx1201.table"
 against = ["stock"]
+
+[gfx1100]
+run = "gfx1100.table"
+against = ["stock"]

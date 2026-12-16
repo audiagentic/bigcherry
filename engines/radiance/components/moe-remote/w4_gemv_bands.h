@@ -15,6 +15,7 @@ struct ArchBands { const char* arch; Band gu, dn; };
 inline constexpr ArchBands kArchBands[] = {
     {"gfx1030", {1, 28}, {1, 28}},   // gfx1030.table
     {"gfx1201", {12, 24}, {2, 24}},   // gfx1201.table
+    {"gfx1100", {1, 32}, {1, 32}},   // gfx1100.table
 };
 
 // The bands of the card whose gcnArchName ("gfx1030", "gfx1201:sramecc+:xnack-") starts with an entry's arch; null when none.
