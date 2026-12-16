@@ -262,30 +262,16 @@ public:
             if (!select_w4_rows()) return false;
             return true;
         }
-        if (fmt == MOE_FMT_IQ8R) {
-            /* The row the registry's ordinary selection picks at the IQ8R geometry (dtype i8a8h, group 128), as W4 does, for
-             * the gate/up and the down shapes: libraries in order, never a row found by its name. */
-            dtype_ = "i8a8h";
-            const uint32_t rows = r3::moe_shm::kMaxRows;
-            const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
-            const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
-            if (!gu || gu != dn || !gu->launch) {
-                std::fprintf(stderr, "r3_moe_worker: the IQ8R gate/up and down shapes do not resolve to one launchable row\n");
-                return false;
-            }
-            moe_ = gu;
-            return true;
-        }
-        if (fmt == MOE_FMT_IQR) return select_iqr_rows();
+        if (fmt == MOE_FMT_IQ8R) return select_int8_pair_rows("IQ8R");
+        if (fmt == MOE_FMT_IQR) return select_int8_pair_rows("IQR");
         std::fprintf(stderr, "r3_moe_worker: no kernels for weight format %u\n", fmt);
         return false;
     }
-    /* IQR-V4: the same activation geometry as IQ8R (dtype i8a8h, group 128), but the registry's ordinary selection alone is not
-     * enough: on a library that lists the IQ8R row first (libr4d) it picks that row, whose layout hook refuses the IQR planes. The
-     * selection therefore skips a row whose layout hook refuses the container's own expert encoding (the filter the engine's own
-     * selection takes), for the gate/up and the down shapes, which must resolve to one launchable row.
- */
-    bool select_iqr_rows() {
+    /* IQ8R and IQR read the same activation pair (dtype i8a8h, group 128), and libraries list their rows in different orders
+     * (libr4d the IQ8R row first, libr3d-bc the IQR row first), so the registry's order alone is not enough: a row is taken only
+     * if the weight planner accepts the container's own experts with its layout hook, for the gate/up and the down shapes,
+     * which must resolve to one launchable row. */
+    bool select_int8_pair_rows(const char* form) {
         const RadFileEntry* gu_entry = nullptr; const RadFileEntry* dn_entry = nullptr;
         for (uint32_t l = 0; l < model_.layers && !gu_entry; ++l)
             for (uint32_t e = 0; e < experts(); ++e) {
@@ -294,28 +280,26 @@ public:
                 gu_entry = dn_entry = nullptr;
             }
         if (!gu_entry || !dn_entry) {
-            std::fprintf(stderr, "r3_moe_worker: the IQR container has no expert to select kernels for\n");
+            std::fprintf(stderr, "r3_moe_worker: the %s container has no expert to select kernels for\n", form);
             return false;
         }
         dtype_ = "i8a8h";
         const uint32_t rows = r3::moe_shm::kMaxRows;
         auto accept_for = [&](const RadFileEntry* entry, bool gate_up) {
             return rad::Registry::RowFilter([this, entry, gate_up](const rad::KernelRow& row, const rad::Geometry&) -> std::string {
-                if (!row.info->layout) return std::string();
+                const RadKernelInfo* const selected = moe_;
+                moe_ = row.info;
                 WeightPlan probe;
-                if (!iqr_planes(entry, &probe)) return "the expert has no IQR planes";
-                const auto params = layout_params(entry, gate_up);
-                RadLayout out{};
-                const int rc = row.info->layout(params.data(), int(params.size()), 2, model_.encoding(entry),
-                                                probe.native_sel.data(), probe.native_planes.data(), int(probe.native_sel.size()), &out);
-                return rc == RAD_OK ? std::string() : "layout hook refused the encoding (" + std::to_string(rc) + ")";
+                const bool ok = row.info->layout && plan_weight(entry, gate_up, &probe);
+                moe_ = selected;
+                return ok ? std::string() : "its layout hook does not take the expert's planes";
             });
         };
         const auto gu_accept = accept_for(gu_entry, true), dn_accept = accept_for(dn_entry, false);
         const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"), &gu_accept);
         const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"), &dn_accept);
         if (!gu || gu != dn || !gu->launch) {
-            std::fprintf(stderr, "r3_moe_worker: the IQR gate/up and down shapes do not resolve to one launchable row\n");
+            std::fprintf(stderr, "r3_moe_worker: the %s gate/up and down shapes do not resolve to one launchable row\n", form);
             return false;
         }
         moe_ = gu;
@@ -700,8 +684,10 @@ public:
                 const auto* dn_entry = model_.weight(l, e, 1);
                 if (!gu_entry || !dn_entry) continue;
                 WeightPlan gu{}, dn{};
-                if (!plan_weight(gu_entry, true, &gu) ||
-                    !plan_weight(dn_entry, false, &dn)) return false;
+                if (!plan_weight(gu_entry, true, &gu) || !plan_weight(dn_entry, false, &dn)) {
+                    std::fprintf(stderr, "r3_moe_worker: the selected row does not take the planes of expert (%u,%u)\n", l, e);
+                    return false;
+                }
                 gu_code_dtype_ = gu.code.dtype; gu_scale_dtype_ = gu.scale.dtype;
                 dn_code_dtype_ = dn.code.dtype; dn_scale_dtype_ = dn.scale.dtype;
                 /* The resident sizes are the selected row's layout answers for the container's one expert shape (the row the
@@ -1919,12 +1905,23 @@ private:
             return true;
         }
         if (weight_format_ == MOE_FMT_IQ8R) {
-            /* the container's planes ARE the kernel's layout (the hook is the checkpoint's own row-major bytes): no relayout */
+            /* The scales are uploaded as stored. So are the codes where the row's hook answers row-major (no layout tag); a row
+             * with a stored form of its own (libr3d-bc's tiled codes) places them first. */
             std::vector<uint8_t> code, scale;
             RadTensor ct = p.code_planes[0], st = p.scale_planes[0];
             if (!load_plane_data(e, p.code_sel[0], &ct, &code) || !load_plane_data(e, p.scale_sel[0], &st, &scale)) {
                 std::fprintf(stderr, "r3_moe_worker: pread expert plane failed\n");
                 return false;
+            }
+            if (p.code.tag) {
+                std::vector<uint8_t> placed((size_t)p.code.bytes);
+                if (!moe_->relayout ||
+                    moe_->relayout(p.params.data(), (int)p.params.size(), 2, model_.encoding(e), p.code_sel.data(), &ct, 1,
+                                   placed.data(), p.code.bytes) != RAD_OK) {
+                    std::fprintf(stderr, "r3_moe_worker: the IQ8R row refused expert relayout\n");
+                    return false;
+                }
+                code.swap(placed);
             }
             int64_t cb = 0, sb = 0;
             if (!stored_bytes(e, gate_up, &cb, &sb) || (int64_t)code.size() != cb || (int64_t)scale.size() != sb ||
