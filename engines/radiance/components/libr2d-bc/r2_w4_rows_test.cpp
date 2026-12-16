@@ -16,11 +16,15 @@
 #include <cstring>
 #include <cstdlib>
 #include <limits>
+#include <string>
 #include <initializer_list>
 
 using r2_w4::Geometry;
 using r2_w4::W4Class;
 using r2_w4::W4Form;
+
+// A synthetic card: GU Gemv over M 3..24, DN over 2..9 (the real bands are derived data, moe-remote/w4_gemv_bands.h).
+static const w4_gemv::ArchBands kBands{"test", {3, 24}, {2, 9}};
 
 static int g_failed = 0;
 static void check(bool ok, const char* name) {
@@ -64,7 +68,7 @@ static int param_list(const P& p, RadParam* out) {
 
 static int geom(const P& p, Geometry* g) {
     static RadParam plist[16];
-    return r2_w4::geometry(plist, param_list(p, plist), g);
+    return r2_w4::geometry(plist, param_list(p, plist), &kBands, g);
 }
 
 // ---------------------------------------------------------------- the launch fixtures
@@ -124,9 +128,9 @@ static RadArgs make_args(const P& p, const Spec& s) {
     static RadArgs a;
     const int n_p = param_list(p, plist);
     Geometry g;
-    if (r2_w4::geometry(plist, n_p, &g) != 0) {
+    if (r2_w4::geometry(plist, n_p, &kBands, &g) != 0) {
         std::fprintf(stderr, "r2_w4_rows_test: fixture profile not admitted: %s\n",
-                     rad_strerror(r2_w4::geometry(plist, n_p, &g)));
+                     rad_strerror(r2_w4::geometry(plist, n_p, &kBands, &g)));
         std::exit(2);
     }
     const long long even = (g.n_expert + 1) / 2, odd = g.n_expert / 2;
@@ -228,17 +232,17 @@ static void parameter_matrix() {
             int count = 0;
             for (int j = 0; j < n; ++j) if (j != i) q[count++] = good[j];
             std::snprintf(name, sizeof name, "parameter/%s/missing", good[i].key);
-            check(r2_w4::geometry(q, count, &g) == status, name);
+            check(r2_w4::geometry(q, count, &kBands, &g) == status, name);
         }
         std::memcpy(q, good, sizeof good);
         q[i].kind = good[i].kind == RAD_P_INT ? RAD_P_STR : RAD_P_INT;
         std::snprintf(name, sizeof name, "parameter/%s/mistyped", good[i].key);
-        check(r2_w4::geometry(q, n, &g) == status, name);
+        check(r2_w4::geometry(q, n, &kBands, &g) == status, name);
         if (good[i].kind == RAD_P_STR) {
             std::memcpy(q, good, sizeof good);
             q[i].sval = nullptr;
             std::snprintf(name, sizeof name, "parameter/%s/null", good[i].key);
-            check(r2_w4::geometry(q, n, &g) == RAD_E_INVAL, name);
+            check(r2_w4::geometry(q, n, &kBands, &g) == RAD_E_INVAL, name);
         }
     }
     struct Bound { const char* key; long long P::*field; long long low, high; };
@@ -324,9 +328,9 @@ int main() {
 
     RadArgs a9 = make_args(p, Spec{});
     a9.n_t = 9;
-    check(r2_w4::validate(&a9, &g) == RAD_OK, "schema: the trailing split operand may be left off");
+    check(r2_w4::validate(&a9, &kBands, &g) == RAD_OK, "schema: the trailing split operand may be left off");
     a9.n_t = 8;
-    check(r2_w4::validate(&a9, &g) == RAD_E_INVAL, "schema: a missing required operand is refused (RAD_E_INVAL)");
+    check(r2_w4::validate(&a9, &kBands, &g) == RAD_E_INVAL, "schema: a missing required operand is refused (RAD_E_INVAL)");
 
     // ---- dtype admission: exactly w4nl64a8h
     check(geom(p, &g) == RAD_OK, "dtype: w4nl64a8h admitted");
@@ -444,27 +448,36 @@ int main() {
     for (const auto& e : edges) {
         for (long long d = -2; d <= 2; ++d) {
             std::snprintf(nm, sizeof nm, "band %s: M=%lld is %s", e.who, e.edge + d,
-                          r2_w4::form_for(e.cls, e.edge + d, 256) == W4Form::OutputLane ? "OutputLane"
+                          r2_w4::form_for(e.cls, e.edge + d, 256, &kBands) == W4Form::OutputLane ? "OutputLane"
                                                                                    : "Quad16");
             const bool want = (e.edge + d) <= e.edge;
-            check(r2_w4::form_for(e.cls, e.edge + d, 256) ==
+            check(r2_w4::form_for(e.cls, e.edge + d, 256, &kBands) ==
                       (want ? W4Form::OutputLane : W4Form::Quad16),
                   nm);
         }
     }
-    check(r2_w4::form_for(W4Class::Gu, 1, 256) == W4Form::Gemv &&
-              r2_w4::form_for(W4Class::Dn, 1, 256) == W4Form::Gemv,
-          "band: M=1 is Gemv in both classes");
-    check(r2_w4::kGemvMaxM == 24 && r2_w4::form_for(W4Class::Gu, 24, 256) == W4Form::Gemv &&
-              r2_w4::form_for(W4Class::Gu, 25, 256) == W4Form::OutputLane &&
-              r2_w4::form_for(W4Class::Dn, 24, 256) == W4Form::Gemv && r2_w4::form_for(W4Class::Dn, 25, 256) == W4Form::OutputLane,
-          "band: Gemv takes M 1-24 and OutputLane starts at 25 in both classes");
+    check(r2_w4::form_for(W4Class::Gu, 3, 256, &kBands) == W4Form::Gemv && r2_w4::form_for(W4Class::Gu, 24, 256, &kBands) == W4Form::Gemv &&
+              r2_w4::form_for(W4Class::Gu, 2, 256, &kBands) == W4Form::OutputLane && r2_w4::form_for(W4Class::Gu, 25, 256, &kBands) == W4Form::OutputLane,
+          "band: the GU Gemv band is exactly [3, 24]");
+    check(r2_w4::form_for(W4Class::Dn, 2, 256, &kBands) == W4Form::Gemv && r2_w4::form_for(W4Class::Dn, 9, 256, &kBands) == W4Form::Gemv &&
+              r2_w4::form_for(W4Class::Dn, 1, 256, &kBands) == W4Form::OutputLane && r2_w4::form_for(W4Class::Dn, 10, 256, &kBands) == W4Form::OutputLane,
+          "band: the DN Gemv band is exactly [2, 9], a class of its own");
+    check(r2_w4::form_for(W4Class::Gu, 4, 256, nullptr) == W4Form::OutputLane && r2_w4::form_for(W4Class::Dn, 4, 256, nullptr) == W4Form::OutputLane,
+          "band: a card without bands takes no Gemv form");
+    const w4_gemv::ArchBands empty{"empty", {1, 0}, {1, 0}};
+    check(r2_w4::form_for(W4Class::Gu, 1, 256, &empty) == W4Form::OutputLane, "band: an empty band (hi < lo) takes no Gemv form");
     check(r2_w4::gemv_lds_bytes(2048) == 2 * 2048 + 16 * 4 && r2_w4::gemv_lds_bytes(128) == 256 + 4,
           "gemv: the LDS row is the f16 activation plus one f32 scale a 128 of K");
-    check(r2_w4::form_for(W4Class::Gu, 1, 16128) == W4Form::Gemv && r2_w4::form_for(W4Class::Gu, 1, 16256) == W4Form::OutputLane,
+    check(r2_w4::form_for(W4Class::Gu, 4, 16128, &kBands) == W4Form::Gemv && r2_w4::form_for(W4Class::Gu, 4, 16256, &kBands) == W4Form::OutputLane,
           "gemv: a K whose LDS row exceeds the 32 KiB budget takes OutputLane");
-    check(r2_w4::form_for(W4Class::Gu, 4096, 256) == W4Form::Quad16 &&
-              r2_w4::form_for(W4Class::Dn, 4096, 256) == W4Form::Quad16,
+    check(w4_gemv::bands_for("gfx1030") && std::string(w4_gemv::bands_for("gfx1030")->arch) == "gfx1030" &&
+              w4_gemv::bands_for("gfx1201:sramecc+:xnack-") && std::string(w4_gemv::bands_for("gfx1201:sramecc+:xnack-")->arch) == "gfx1201" &&
+              !w4_gemv::bands_for("gfx900") && !w4_gemv::bands_for(nullptr),
+          "bands: the arch name selects its entry by prefix, and an unknown card has none");
+    for (const w4_gemv::ArchBands& e : w4_gemv::kArchBands)
+        check(e.gu.lo >= 1 && e.dn.lo >= 1 && e.gu.hi <= 4096 && e.dn.hi <= 4096, "bands: every derived band lies inside 1..4096");
+    check(r2_w4::form_for(W4Class::Gu, 4096, 256, &kBands) == W4Form::Quad16 &&
+              r2_w4::form_for(W4Class::Dn, 4096, 256, &kBands) == W4Form::Quad16,
           "band: M=4096 is Quad16 in both classes");
     p = P{};
     p.M = 310;
@@ -496,7 +509,7 @@ int main() {
     p = P{};
     {
         RadArgs a = make_args(p, Spec{});
-        check(r2_w4::validate(&a, &g) == RAD_OK, "validate: the GU token launch is admitted");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK, "validate: the GU token launch is admitted");
         check(g.T == 8 && g.Arows == 4 && g.Nmax == 256 && g.Kmax == 256 && g.y_rows == 8 &&
                   g.a_rows == 4,
               "validate: the live extents are recorded (y 8 rows, a 4 rows, T=8)");
@@ -506,7 +519,7 @@ int main() {
     p.parts = 1;
     {
         RadArgs a = make_args(p, Spec{});
-        check(r2_w4::validate(&a, &g) == RAD_OK, "validate: the DN sorted launch is admitted");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK, "validate: the DN sorted launch is admitted");
         check(g.Arows == 8 && g.a_rows == 8, "validate: the DN activation carries the T routed rows");
     }
     p = P{};
@@ -516,72 +529,72 @@ int main() {
     p.K_odd = 256;
     {
         RadArgs a = make_args(p, Spec{});
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.Nmax == 512 && g.Kmax == 512 &&
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.Nmax == 512 && g.Kmax == 512 &&
                   g.Kmax_groups == 4,
               "validate: the mixed widths take the wider class (Nmax=512, Kmax=512)");
     }
     p = P{};
     {
         RadArgs a = make_args(p, Spec{.a_rows = 8, .as_rows = 8, .y_rows = 16, .st_n = 16});
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.y_rows == 16,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.y_rows == 16,
               "validate: a live y view with rows >= T is admitted (16 for T=8)");
         a = make_args(p, Spec{.a_width = 384});
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.a_width == 384,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.a_width == 384,
               "validate: a live a view with width >= Kmax is admitted (384 for 256)");
         a = make_args(p, Spec{.split_present = 1});
-        check(r2_w4::validate(&a, &g) == RAD_E_UNSUPPORTED,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_UNSUPPORTED,
               "validate: unsupported split is refused");
         // contiguous stacked planes: the codes in 4-bit elements (N*K per entry), the scales in
         // bytes (N*K/64 per entry)
         a = make_args(p, Spec{.stacked = 1, .stride0_code = 256 * 256, .stride0_scale = 256 * 4});
-        check(r2_w4::validate(&a, &g) == RAD_OK, "validate: stacked weight planes are admitted");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK, "validate: stacked weight planes are admitted");
     }
 
     // ---- validate: refusals
     p = P{};
     {
         RadArgs a = make_args(p, Spec{.y_rows = 4});
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.T == 4, "validate: live y may be smaller than nominal M*top_k");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.T == 4, "validate: live y may be smaller than nominal M*top_k");
         a = make_args(p, Spec{.y_width = 384});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE,
               "validate: the y live width is exactly Nmax (384 for 256 refused)");
         a = make_args(p, Spec{.a_rows = 2});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE,
               "validate: the GU activation is checked against the token rows (2 < 4 refused)");
         a = make_args(p, Spec{.as_rows = 2});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE, "validate: a_scale rows below Arows are refused (2 < 4)");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE, "validate: a_scale rows below Arows are refused (2 < 4)");
         a = make_args(p, Spec{.as_absent = 1});
-        check(r2_w4::validate(&a, &g) == RAD_E_INVAL,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_INVAL,
               "validate: an absent a_scale is refused (optional in the schema, required by the rows)");
         a = make_args(p, Spec{.a_dtype = RAD_BF16});
-        check(r2_w4::validate(&a, &g) == RAD_E_DTYPE, "validate: the activation dtype is E4M3 (BF16 refused)");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_DTYPE, "validate: the activation dtype is E4M3 (BF16 refused)");
         a = make_args(p, Spec{.st_dtype = RAD_F32});
-        check(r2_w4::validate(&a, &g) == RAD_E_DTYPE, "validate: sorted_tok is I32 (F32 refused)");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_DTYPE, "validate: sorted_tok is I32 (F32 refused)");
         a = make_args(p, Spec{.st_n = 7});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE, "validate: sorted_tok must hold T entries (7 < 8 refused)");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE, "validate: sorted_tok must hold T entries (7 < 8 refused)");
         a = make_args(p, Spec{.eo_n = 4});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE,
               "validate: expert_offset must hold n_expert+1 (4 < 5 refused)");
         a = make_args(p, Spec{.a_inner = 2});
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE, "validate: the activation keeps a unit inner stride (2 refused)");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE, "validate: the activation keeps a unit inner stride (2 refused)");
         a = make_args(p, Spec{.a_pitch = 24});
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE,
               "validate: a row pitch shorter than its width is refused");
         a = make_args(p, Spec{.a_off = 1});
-        check(r2_w4::validate(&a, &g) == RAD_E_ALIGN,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_ALIGN,
               "validate: the activation base is 16-byte aligned (misaligned refused)");
         a = make_args(p, Spec{.a_pitch = 0});
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE, "validate: a zero row pitch is refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE, "validate: a zero row pitch is refused");
         a = make_args(p, Spec{.w_rank2 = 1});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE, "validate: a weight table is rank 3 (rank 2 refused)");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE, "validate: a weight table is rank 3 (rank 2 refused)");
         a = make_args(p, Spec{.w_cnt = 1});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE,
               "validate: a weight table holds its class's experts (1 < 2 refused)");
         a = make_args(p, Spec{.stacked = 1, .stride0_code = 1, .stride0_scale = 1024});
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE,
               "validate: a stacked 4-bit leading stride stays even (1 refused)");
         a = make_args(p, Spec{.wsc_cols = 3});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE,
               "validate: a scale table holds K/64 per row (3 < 4 refused)");
     }
     // mutation-a: the sorted (routed) activation is checked against T, not against the token
@@ -591,7 +604,7 @@ int main() {
     p.parts = 1;
     {
         RadArgs a = make_args(p, Spec{.a_rows = 4});  // token rows, where T=8 routed rows are owed
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE,
               "mutation-a: the sorted activation is checked against the T routed rows (4 < 8 refused), not the token rows");
     }
 
@@ -603,51 +616,51 @@ int main() {
         std::memcpy(t, a.t, sizeof t);
         a.t = t;
         t[0].rank = RAD_MAX_RANK + 1;
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE, "bounds: rank beyond ABI capacity refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE, "bounds: rank beyond ABI capacity refused");
         t[0] = make_args(p, Spec{}).t[0];
         t[0].rank = 3;
         t[0].shape[0] = std::numeric_limits<long long>::max();
         t[0].shape[1] = 2;
         t[0].shape[2] = 256;
         t[0].stride[0] = 512; t[0].stride[1] = 256; t[0].stride[2] = 1;
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE, "overflow: leading row product refused before multiplication");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE, "overflow: leading row product refused before multiplication");
         t[0].shape[0] = 2;
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.a_rows == 4 && g.a_pitch == 256,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.a_rows == 4 && g.a_pitch == 256,
               "rows: rank-three consecutive pitched rows flatten correctly");
         t[0].stride[0] = 768;
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE, "rows: a gap between row groups refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE, "rows: a gap between row groups refused");
         std::memcpy(t, make_args(p, Spec{}).t, sizeof t);
         t[4].stride[0] = 2;
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE, "routes: nonunit sorted stride refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE, "routes: nonunit sorted stride refused");
         t[4].stride[0] = 1;
         t[5].rank = RAD_MAX_RANK + 1;
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE, "routes: malformed offset rank refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE, "routes: malformed offset rank refused");
         std::memcpy(t, make_args(p, Spec{}).t, sizeof t);
         t[2].stride[0] = std::numeric_limits<long long>::max() - 1;
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE, "overflow: huge packed table stride refused without signed overflow");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE, "overflow: huge packed table stride refused without signed overflow");
         t[2].stride[0] = 16;
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE, "weights: overlapping stacked planes refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE, "weights: overlapping stacked planes refused");
         t[2].stride[0] = 0; t[2].stride[1] = 2;
-        check(r2_w4::validate(&a, &g) == RAD_E_STRIDE, "weights: short weight row pitch refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_STRIDE, "weights: short weight row pitch refused");
         a = make_args(p, Spec{.a_pitch = 272});
-        check(r2_w4::validate(&a, &g) == RAD_OK, "rows: padded activation pitch admitted");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK, "rows: padded activation pitch admitted");
         a = make_args(p, Spec{.a_pitch = 264});
-        check(r2_w4::validate(&a, &g) == RAD_E_ALIGN, "rows: sufficient but unaligned activation pitch refused");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_ALIGN, "rows: sufficient but unaligned activation pitch refused");
         a = make_args(p, Spec{.y_rows = 16});
-        check(r2_w4::validate(&a, &g) == RAD_E_SHAPE, "live T: extended y requires matching activation and routes");
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_E_SHAPE, "live T: extended y requires matching activation and routes");
         a = make_args(p, Spec{.a_rows = 8, .as_rows = 8, .y_rows = 16, .st_n = 16});
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.T == 16 && g.Arows == 8,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.T == 16 && g.Arows == 8,
               "live T: launch bounds come from live y, not nominal M");
     }
     p = P{};
     p.M = 129;
     {
         RadArgs a = make_args(p, Spec{.a_rows = 1, .as_rows = 1, .y_rows = 1, .st_n = 1});
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.T == 1 && g.Arows == 1,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.T == 1 && g.Arows == 1,
               "M129: one-row live GU tail uses live bounds, preserving M for band choice");
         p.a_order = "sorted"; p.parts = 1;
         a = make_args(p, Spec{.a_rows = 1, .as_rows = 1, .y_rows = 1, .st_n = 1});
-        check(r2_w4::validate(&a, &g) == RAD_OK && g.T == 1 && g.Arows == 1,
+        check(r2_w4::validate(&a, &kBands, &g) == RAD_OK && g.T == 1 && g.Arows == 1,
               "M129: one-row live DN tail uses live bounds");
     }
     p = P{}; p.N = 1280; p.N_odd = 1024; p.K = p.K_odd = 2560;
@@ -657,8 +670,8 @@ int main() {
     check(geom(p, &g) == RAD_OK && g.Kmax == 640 && g.Kmax_groups == 5,
           "mixed: design DN parameter geometry admitted");
     check(r2_w4::part_pad(256, 512, 2, &ok) == 0 && !ok, "part: invalid padding reports failure");
-    check(r2_w4::geometry(nullptr, 0, &g) == RAD_E_INVAL, "params: null parameter array refused");
-    check(r2_w4::validate(nullptr, &g) == RAD_E_INVAL, "args: null arguments refused");
+    check(r2_w4::geometry(nullptr, 0, &kBands, &g) == RAD_E_INVAL, "params: null parameter array refused");
+    check(r2_w4::validate(nullptr, &kBands, &g) == RAD_E_INVAL, "args: null arguments refused");
 
     std::printf("r2_w4_rows_contract_test: %s (%d check(s) failed)\n",
                 g_failed ? "FAILED" : "ok", g_failed);

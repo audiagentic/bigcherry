@@ -3,11 +3,14 @@
 // fill around them and takes libr4d's moe_gemm_w4a8 row's layout, relayout and scratch, so its stored weights are the same.
 #include <atomic>
 #include <cstdio>
+#include <map>
+#include <mutex>
 
 #include "r2_w4_rows.h"
 
 #include "r2_w4_rows_contract.h"
 #include "../moe-remote/moe_w4_decode.h"
+#include "../moe-remote/moe_w4_gemv_rows.h"
 #include "rad_row_macros.h"
 
 #include <hip/hip_runtime.h>
@@ -335,104 +338,6 @@ __global__ __launch_bounds__(128) void lane_moe_rows_w4_quaddpp(
 /* The op's zero rows around the two kernels, which write only the routed rows' own class columns: every column of a row past
  * off[n_expert] (a dropped slot), and in a routed row of the narrower class the columns after each part's. A block takes
  * kZeroRows rows: most rows have nothing to zero, and a block a row costs 1% of the GEMM in dispatch. */
-/* The streaming small-M form (RUM26 S3a), the helper's lane_moe_gemv_w4h2 moved here with its arithmetic unchanged: the same operands and
- * stored weights as the row kernels below, one block a (routed row, 64 outputs), so its output is bit for bit the helper's. */
-/* E4M3 to f32 without a branch (RAD14): the seven magnitude bits placed in the float's exponent and mantissa fields read as 2^(e-127) (1+m/8) for a
- * normal code and as the denormal (m/8) 2^-126 for e = 0; times 2^120 both become the code's value (bias 7, subnormal m 2^-9). The sign moves to bit 31. */
-__device__ __forceinline__ float w4_gemv_e4m3_fast(uint32_t b) {
-    return __uint_as_float(((b << 20) & 0x07F00000u) | ((b << 24) & 0x80000000u)) * 0x1p120f;
-}
-constexpr uint32_t kRowsGemvTile = 64;        /* outputs a block */
-/* PACKED-FP16 W4 DECODE GEMV (RAD14, Flash-Next). lane_moe_gemv<TOKEN> rebuilt: one block a (routed
- * row, 64 outputs), one wave an output, sixteen-byte weight loads (32 codes) four in flight a lane, and the dot product on v_dot2_f32_f16.
- * A nonlinear level (1.125 .. 22) and an E4M3 activation are both exact in f16 and so is their product, so nothing rounds before the f32
- * accumulation; the per-64 E4M3 weight scale (times 2^-13) and the activation's per-128 scale are applied to each 32-element partial sum.
- * The level lookup is two byte permutes over the f16 table held in registers, not a per-lane load from a constant table.
- * The weight layout is the relayout's (moew4_permute): in a dword, byte b holds element b in its low nibble and element b+4 in its high
- * nibble, so a dword is elements 0..7 and the low nibbles are 0..3. The activation row is staged as f16 in element order, so a dword's
- * eight activations are one sixteen-byte LDS read. K must be a multiple of 64. */
-template <bool TOKEN>
-__global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
-    const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
-    void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
-    uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride, uint16_t* out,
-    uint32_t part_pitch, uint32_t n_expert) {
-    const uint32_t r = blockIdx.x;
-    if (r >= (uint32_t)off[n_expert]) return;
-    extern __shared__ __align__(16) unsigned char gemv_lds[];
-    __shared__ uint32_t sh_e;
-    if (threadIdx.x == 0) {
-        uint32_t lo = 0, hi = n_expert;
-        while (hi - lo > 1) { const uint32_t mid = (lo + hi) / 2; if ((uint32_t)off[mid] <= r) lo = mid; else hi = mid; }
-        sh_e = lo;
-    }
-    __syncthreads();
-    const uint32_t e = sh_e, cls = e & 1u, ix = e >> 1;
-    const uint32_t N = cls ? n1 : n0, K = cls ? k1 : k0;
-    const uint32_t n_base = blockIdx.y * kRowsGemvTile;
-    if (n_base >= N || (K & 63u)) return;
-    uint16_t* a = reinterpret_cast<uint16_t*>(gemv_lds);
-    float* asc = reinterpret_cast<float*>(gemv_lds + (uint64_t)K * sizeof(uint16_t));
-    const uint32_t arow = TOKEN ? (uint32_t)sorted[r] / top_k : r;
-    const uint8_t* ar = aq + (uint64_t)arow * a_stride;
-    const float* asr = as + (uint64_t)arow * (a_stride / 128u);
-    for (uint32_t k = threadIdx.x; k < K; k += blockDim.x) {
-        const uint32_t h = (((uint32_t)ar[k] & 0x7Fu) << 7) | (((uint32_t)ar[k] & 0x80u) << 8);
-        a[k] = __builtin_bit_cast(uint16_t, (_Float16)(__builtin_bit_cast(_Float16, (uint16_t)h) * (_Float16)256.0f));
-    }
-    for (uint32_t g = threadIdx.x; g < K / 128u; g += blockDim.x) asc[g] = asr[g];
-    __syncthreads();
-
-    const uint8_t* codes = static_cast<const uint8_t*>(cls ? code1[ix] : code0[ix]);
-    const uint8_t* scales = static_cast<const uint8_t*>(cls ? scale1[ix] : scale0[ix]);
-    if (!codes || !scales) return;
-    const uint32_t lane = threadIdx.x % warpSize, wave = threadIdx.x / warpSize, waves = blockDim.x / warpSize;
-    const uint32_t k32 = K / 32u;                 /* sixteen-byte groups of 32 codes in a row */
-    constexpr uint32_t U = 4;
-    const uint4* a4 = reinterpret_cast<const uint4*>(a);   /* eight f16 activations a uint4 */
-    for (uint32_t j = wave; j < kRowsGemvTile; j += waves) {
-        const uint32_t n = n_base + j;
-        if (n >= N) break;
-        const uint4* crow = reinterpret_cast<const uint4*>(codes + (uint64_t)n * (K / 2u));
-        const uint8_t* srow = scales + (uint64_t)n * (K / 64u);
-        float acc = 0.0f;
-        for (uint32_t d0 = lane; d0 < k32; d0 += U * warpSize) {
-            uint4 v[U];
-#pragma unroll
-            for (uint32_t u = 0; u < U; ++u) {
-                const uint32_t d = d0 + u * warpSize;
-                v[u] = d < k32 ? crow[d] : make_uint4(0u, 0u, 0u, 0u);
-            }
-#pragma unroll
-            for (uint32_t u = 0; u < U; ++u) {
-                const uint32_t d = d0 + u * warpSize;
-                if (d >= k32) break;
-                const uint32_t ws[4] = {v[u].x, v[u].y, v[u].z, v[u].w};
-                float part = 0.0f;
-#pragma unroll
-                for (uint32_t q = 0; q < 4; ++q) {        /* dword q: elements 32d + 8q .. +7 */
-                    const uint4 x = a4[4u * d + q];       /* activations e0..e7 as four half2 */
-                    h2v w01, w23, w45, w67;
-                    w4nl_to_h2x2(ws[q] & 0x0F0F0F0Fu, &w01, &w23);
-                    w4nl_to_h2x2((ws[q] >> 4) & 0x0F0F0F0Fu, &w45, &w67);
-                    part = __builtin_amdgcn_fdot2(w01, __builtin_bit_cast(h2v, x.x), part, false);
-                    part = __builtin_amdgcn_fdot2(w23, __builtin_bit_cast(h2v, x.y), part, false);
-                    part = __builtin_amdgcn_fdot2(w45, __builtin_bit_cast(h2v, x.z), part, false);
-                    part = __builtin_amdgcn_fdot2(w67, __builtin_bit_cast(h2v, x.w), part, false);
-                }
-                acc += part * (w4_gemv_e4m3_fast(srow[(32u * d) / 64u]) * asc[(32u * d) / 128u]);
-            }
-        }
-        for (uint32_t o = warpSize / 2; o; o >>= 1) acc += __shfl_down(acc, o);
-        if (lane == 0) {
-            uint32_t u = __float_as_uint(acc * 0x1p-13f);
-            u += 0x7fffu + ((u >> 16) & 1u);
-            const uint32_t col = TOKEN && part_pitch && n >= N / 2 ? n - N / 2 + part_pitch : n;
-            out[(uint64_t)r * out_stride + col] = (uint16_t)(u >> 16);
-        }
-    }
-}
-
 constexpr uint32_t kZeroRows = 16;
 
 __global__ __launch_bounds__(256) void r2_w4_zero_fill(const int32_t* off, uint32_t n_expert, uint32_t n0, uint32_t n1,
@@ -462,6 +367,22 @@ __global__ __launch_bounds__(256) void r2_w4_zero_fill(const int32_t* off, uint3
 namespace r2_w4 {
 
 namespace {
+
+/* The Gemv bands of the card this call runs on (moe-remote/w4_gemv_bands.h, by the device's arch name); null for a card with no entry. */
+const w4_gemv::ArchBands* device_bands() {
+    int dev = 0;
+    if (hipGetDevice(&dev) != hipSuccess) return nullptr;
+    static std::mutex m;
+    static std::map<int, const w4_gemv::ArchBands*> known;
+    std::lock_guard<std::mutex> lock(m);
+    auto it = known.find(dev);
+    if (it == known.end()) {
+        hipDeviceProp_t p;
+        if (hipGetDeviceProperties(&p, dev) != hipSuccess) return nullptr;
+        it = known.emplace(dev, w4_gemv::bands_for(p.gcnArchName)).first;
+    }
+    return it->second;
+}
 
 const RadKernelInfo* grouped = nullptr;   /* libr4d's moe_gemm_w4a8: what this row does not take goes to it */
 
@@ -500,7 +421,7 @@ void launch_rows(const RadArgs* a, const Geometry& g, hipStream_t stream) {
 }  // namespace
 
 bool takes(const RadArgs* a, Geometry* g) {
-    if (validate(a, g) != RAD_OK) return false;
+    if (validate(a, device_bands(), g) != RAD_OK) return false;
     /* the kernels read the weights through pointer tables and the activation's scales at the activation's own pitch */
     for (int i : {2, 3, 6, 7})
         if (a->t[i].stride[0] != 0) return false;
@@ -515,7 +436,7 @@ int launch(const RadArgs* a, RadStream stream) {
         if (!told.test_and_set()) {
             Geometry why;
             std::fprintf(stderr, "libr2: %s: operand form not taken (validate=%d), using %s\n", kRowName,
-                         validate(a, &why), grouped->name);
+                         validate(a, device_bands(), &why), grouped->name);
         }
         return grouped->launch(a, stream);
     }

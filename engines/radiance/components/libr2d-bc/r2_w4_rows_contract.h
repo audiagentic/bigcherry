@@ -4,15 +4,14 @@
 // by M. What validate() admits runs on the rows kernels; the row sends everything else to libr4d's moe_gemm_w4a8 row.
 //   - envelope: dtype w4nl64a8h, group 128, 1 <= M <= 4096, 1 <= n_expert <= 512, 1 <= top_k <= 16, a_order token|sorted,
 //     explicit parts / N_odd / K_odd, N and N_odd multiples of 256, K and K_odd of 128;
-//   - forms: Gemv for M up to kGemvMaxM (both classes), then GU (token, parts 2) OutputLane up to 309, Quad16 above; DN (sorted,
-//     parts 1) OutputLane up to 922, Quad16 above.
+//   - forms: Gemv inside the card's measured band of M (moe-remote/w4_gemv_bands.h, per class; none for a card without an entry), else GU
+//     (token, parts 2) OutputLane up to 309, Quad16 above; DN (sorted, parts 1) OutputLane up to 922, Quad16 above.
 // The OutputLane/Quad16 crossovers are the RAD46 measured kernel latencies on gfx1030, interpolated between 64 and 2048 rows. The
-// Gemv edge is the largest M at which the S3a A/B (gfx1030, GU and DN) measured the streaming GEMV ahead of OutputLane: 1.7-2.4 times
-// faster at M = 1..9, still ahead at 12, 16 and 24; OutputLane leads from M = 32 (GU 361 against 394 us, DN 370 against 393) and by
-// 1.4-1.7 times at 48 and 64. The crossover lies between 24 and 32; the harness also reads 28 and 30 and the edge moves with them.
+// The Gemv bands are derived from the harness tables by tools/lab/radiance/w4_gemv_bands.py, not typed here.
 #pragma once
 
 #include "rad_abi.h"  // RadParam, RadArgs, RadTensor, the RAD_* status codes
+#include "../moe-remote/w4_gemv_bands.h"
 
 namespace r2_w4 {
 
@@ -26,8 +25,7 @@ constexpr int kKDiv = 128;     // "K,K_odd positive and divisible by 128"
 constexpr int kGuParts = 2;    // the GU rows hold two stacked parts (fused gate/up)
 constexpr int kDnParts = 1;    // the DN rows hold one
 
-// The band edges: the last M that takes Gemv, and the last M that takes OutputLane.
-constexpr int kGemvMaxM = 24;
+// The last M that takes OutputLane; the Gemv band is the card's (w4_gemv::bands_for).
 // The Gemv form stages one activation row in LDS as f16 plus its group scales: 2 K + 4 K / 128 bytes. It is taken only while that
 // fits in kGemvLdsBudget, the 32 KiB every target arch offers a block without an opt-in.
 constexpr int kGemvLdsBudget = 32 * 1024;
@@ -73,17 +71,18 @@ const OperandSpec* operand_at(int i);
 // RAD_E_SCHEMA for a missing explicit N_odd / K_odd / parts, RAD_E_DTYPE for a dtype these rows
 // do not admit (the INT8 form included), RAD_E_UNSUPPORTED for an unknown a_order or a
 // non-128 a_group, RAD_E_SHAPE for an envelope violation.
-int geometry(const RadParam* p, int n_p, Geometry* out);
+int geometry(const RadParam* p, int n_p, const w4_gemv::ArchBands* bands, Geometry* out);
 
 // Structural host preflight: geometry, live extents, alignment and pitches. Returns RAD_OK or negative (RAD_E_INVAL /
 // RAD_E_DTYPE / RAD_E_SHAPE / RAD_E_STRIDE / RAD_E_ALIGN as named in the checks below). Nothing is enqueued.
-int validate(const RadArgs* a, Geometry* out);
+int validate(const RadArgs* a, const w4_gemv::ArchBands* bands, Geometry* out);
 
 // The dynamic LDS bytes the Gemv form needs for K.
 long long gemv_lds_bytes(long long K);
 
-// The form for M rows over K columns: Gemv up to kGemvMaxM while its LDS row fits, OutputLane up to the class crossover, Quad16 above.
-W4Form form_for(W4Class cls, long long M, long long K);
+// The form for M rows over K columns: Gemv inside the class's band of `bands` (none when null) while its LDS row fits, else OutputLane up to
+// the class crossover, Quad16 above.
+W4Form form_for(W4Class cls, long long M, long long K, const w4_gemv::ArchBands* bands);
 
 // The GU part mapping: weight row p * (Nclass / parts) + j writes output column
 // p * (Nmax / parts) + j; a narrower class fills the leading columns of each part and the rows
