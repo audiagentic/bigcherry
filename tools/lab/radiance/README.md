@@ -55,6 +55,13 @@ bash tools/lab/radiance/fetch-release-bundle.sh --tag bc-radiance-1160.0.0
 
 The command downloads the release's CI bundle and its receipt and verifies the archive digest, the receipt's source trees, the entire runtime file manifest, source/config tree identity, compiler platform version and the recorded engine executable. It extracts into a staging directory and atomically moves the validated files under `BC_WORK_ROOT/builds/<source-slice>/<plan>`; `rad_build` then reuses it without compiling. A missing asset, digest mismatch, SDK drift or branch changes means **no prebuilt binary is trusted**: the wrapper falls back to `rad_build` and logs the compile to `artifacts/logs/manual/bu01-fallback-build.log`. Unlike `rad_build` itself, the fetch command requires a network connection and GitHub CLI credentials. It never replaces an existing build-store directory.
 
+## Where a decode step goes: step-split.sh
+
+`step-split.sh BUILD LAYOUT.yaml OUT` starts one layout (a shipped config or a variant) as a lab run with the helpers'
+lane trace, drives one decode stream and prints the engine's step time and the split between the engine's wait and each
+helper's own time. Instrumented and at stock power: for finding where time goes, never for performance figures. Run it
+under the lease of the cards the layout uses.
+
 ## Launch and quality
 
 The retired shell launch path is not an entrypoint. Hold the exclusive GPU lease for the **entire** native session, including measurement and verified shutdown. Start a named production configuration from an installed and verified release; for a local developer build supply all required native inputs explicitly:
