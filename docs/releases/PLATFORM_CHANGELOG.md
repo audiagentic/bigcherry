@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.82.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.3...bc-platform-2.82.4) (2026-12-16)
+
+
+### Fixes
+
+* **radiance:** a port the engine cannot bind does not discard the stored plan ([#3071](https://github.com/audiagentic/bigcherry/issues/3071)) ([9c03527](https://github.com/audiagentic/bigcherry/commit/9c0352767a3ce101a75d6e09b84309ade5b535e4))
+* **tools:** Gate E serves on a free port, not the shipped config's ([#3074](https://github.com/audiagentic/bigcherry/issues/3074)) ([b23631f](https://github.com/audiagentic/bigcherry/commit/b23631f1a42583077c2df19e09f5d3937f242373))
+
 ## [2.82.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.2...bc-platform-2.82.3) (2026-12-16)
 
 
