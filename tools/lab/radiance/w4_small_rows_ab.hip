@@ -43,6 +43,8 @@ struct Bufs {
 };
 
 static int g_wgp = 0;
+// libr4d's plugin-private dtype of the four-bit expert code plane (R4D_DT_MOEW4 = RAD_DT_PLUGIN_BASE + 7, libr4d/r4d_args.h): the stock row refuses RAD_U4
+constexpr uint32_t kDtMoeW4 = RAD_DT_PLUGIN_BASE + 7;
 struct Stock { const RadKernelInfo* info = nullptr; RadArgs args{}; void* scratch = nullptr; };
 
 template <bool TOKEN>
@@ -143,11 +145,11 @@ static void run_form(const Cfg& c, const char* name, std::mt19937& g, const RadK
             const int64_t even = (E + 1) / 2, odd = E / 2;
             mat(t[0], b.aq, RAD_F8E4M3, 2, arows, k, 0, a_stride, 1, 0);
             mat(t[1], b.as, RAD_F32, 2, arows, k / 128, 0, k / 128, 1, 0);
-            mat(t[2], b.c0, RAD_U4, 3, even, n, k, 0, k, 1);
+            mat(t[2], b.c0, kDtMoeW4, 3, even, n, k, 0, k, 1);
             mat(t[3], b.s0, RAD_F8E4M3, 3, even, n, k / 64, 0, k / 64, 1);
             mat(t[4], b.sorted, RAD_I32, 1, (int64_t)routed, 0, 0, 1, 0, 0);
             mat(t[5], b.off, RAD_I32, 1, E + 1, 0, 0, 1, 0, 0);
-            mat(t[6], b.c1, RAD_U4, 3, odd, n, k, 0, k, 1);
+            mat(t[6], b.c1, kDtMoeW4, 3, odd, n, k, 0, k, 1);
             mat(t[7], b.s1, RAD_F8E4M3, 3, odd, n, k / 64, 0, k / 64, 1);
             mat(t[8], b.out, RAD_BF16, 2, (int64_t)routed, n, 0, n, 1, 0);
             st.args = RadArgs{t, 10, plist, np, nullptr, 0, nullptr, 0, 1, -1, g_wgp};
