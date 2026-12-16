@@ -1,0 +1,32 @@
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 36080
+  # libr4d-bc, the IQR overlay, stays first. libr3d-bc's tuned hc_read row (n 2048, hc 4, inject gains) has no register spills: -2.0 ms a decode step over the general form.
+  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
+models:
+  qwen4:
+    model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad
+    tp: 2
+    tp-wire: exact
+    max-model-len: 65536
+    max-num-seqs: 4
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    num-speculative-tokens: 3
+    ngram-placement: ram
+    prefix-resume: nearest
+    rope-scaling: none
+    reasoning-effort-map: high=xhigh,max=xhigh
+    p2p: "off"
+x-bigcherry:
+  schema: 1
+  description: "Lab: both 7900 XTX tensor-parallel with the R9700 as an expert helper"
+  variant-of: "qwen4-tp2-xtx-iq4r"
+  differs: ["x-bigcherry.helpers"]
+  ranks:
+    - {arch: "gfx1100", count: 2}
+  helpers:
+    - {arch: "gfx1201", count: 1, placement: "head"}
+  handoff: {heat-form: counts, histogram-period-s: 1}
+  memory: {host-kv-mib: 0}
