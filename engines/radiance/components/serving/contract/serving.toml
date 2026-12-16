@@ -2878,6 +2878,13 @@ ref = "uint"
 doc = "Engine-measured unowned expert footprint."
 
 [[field]]
+path = "/spec/plan/resource_inputs/unowned_expert_resident_bytes"
+optional = true
+kind = "ref"
+ref = "uint"
+doc = "Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none)."
+
+[[field]]
 path = "/spec/plan/resource_inputs/staging_bytes"
 kind = "ref"
 ref = "uint"

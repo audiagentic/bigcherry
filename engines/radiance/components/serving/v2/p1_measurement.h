@@ -39,6 +39,7 @@ struct P1Native {
   std::string model_digest, engine_build_digest, helper_build_digest;
   std::string layout_digest, inventory_digest;
   int64_t unowned_expert_bytes = -1; // actual model ownership accounting
+  int64_t unowned_expert_resident_bytes = 0; // of those, what the engine card keeps in VRAM (0: not published)
   int64_t resident_other_bytes = -1; // measuring-start resident host bytes
   int64_t context_target_tokens = 0;
   int64_t retention_target_tokens = 0;
