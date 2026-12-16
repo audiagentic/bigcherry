@@ -34,6 +34,7 @@
 # store ($BC_MODEL_ROOT) with the two layouts' models. It deletes only the temp directory it created.
 # The layouts keep their measured plans in $GATE_E_STATE (default $BC_WORK_ROOT/gate-e-state, one directory a layout), so only
 # the first run measures; delete that directory to force a measuring start.
+# Each start serves on the first free port of $GATE_E_PORTS (default 18400-18419, the agent container's published range).
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
@@ -126,8 +127,25 @@ host_load() {
 }
 host_load before-start
 t0=$(date +%s); state=down
+# serve on a free port of the gate's range, never the shipped config's: that one can be held by any outgoing connection
+port=$(python3 - "$GATE_E_PORTS" <<'PY'
+import socket, sys
+low, high = (int(part) for part in sys.argv[1].split("-"))
+for port in range(low, high + 1):
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("0.0.0.0", port))
+        except OSError:
+            continue
+    print(port)
+    break
+else:
+    sys.exit(1)
+PY
+) || { echo "gate-e: no free port in $GATE_E_PORTS" >"$o/serve.log"; echo state=down >"$o/result"; exit 0; }
 python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
-  --set x-bigcherry.power.profile=stock >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
+  --set x-bigcherry.power.profile=stock --set "server.port=$port" >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
 "$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
 sp=$!
@@ -177,7 +195,8 @@ if [ -x "$BS" ]; then
   # the layouts keep their measured plans between releases (one directory a layout), so a start after the first reuses the
   # last good plan and admission remains the safety net, instead of measuring again every run
   STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
-  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE
+  GATE_E_PORTS=${GATE_E_PORTS:-18400-18419}
+  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE GATE_E_PORTS
   for cfg in "${LAYOUTS[@]}"; do
     o=$TMP/out-$cfg
     agent-lease acquire gpu --ttl 15m --est 10m --wait --wait-timeout 4h \
