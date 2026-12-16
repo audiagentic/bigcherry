@@ -259,7 +259,7 @@ Schema:
 - `layout`: name, engine_card (PCI BDF), helper_cards (PCI BDFs)
 - `memory`: host_pool_mib, host_kv_mib,
   helper_budgets_mib (in helper order)
-- `handoff`: shm, max_rows, small_rows, gemv_large_rows, moe_down_tile,
+- `handoff`: shm, max_rows, small_rows, moe_down_tile,
   skip_owned, heat, histogram, histogram_period_s, placement; these are
   the launcher's COMMON mailbox settings, not WorkerConfig fields
 - `helper`: **exactly** the ten WorkerConfig fields: count, index,

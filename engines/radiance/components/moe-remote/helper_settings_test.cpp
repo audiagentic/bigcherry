@@ -37,7 +37,7 @@ HelperSettings populated() {
     HelperSettings s = load("example.flashnext-4gpu.json", "helper1");   // a real live_policy and real budgets
     s.measuring = true;
     s.helper = {4, 1, 2, true, false, true, 77, 5, false, false};
-    s.handoff = {"/r3-serve-roundtrip", "/h/heat", "counts", "/h/hist", "tail", 123, 9, 33, 17, 2, false, 6};
+    s.handoff = {"/r3-serve-roundtrip", "/h/heat", "counts", "/h/hist", "tail", 123, 9, 17, 2, false, 6};
     s.model = "/m/model.rad";
     s.radiance_home = "/runtime";
     s.plan_cache_key = "key-1";
@@ -52,8 +52,7 @@ HelperSettings populated() {
     s.budget_mib = 2;
     s.balance_speeds = {0.5, 2.25};
     s.small_lanes = {3, 6};
-    s.gemv = 2; s.moe_form = 3;
-    s.gemv_w4h2 = false;
+    s.moe_form = 3;
     s.fuseroute = false; s.vecio = false; s.sparse_act = false; s.lane_quant = false;
     s.native = false; s.fp16 = false; s.ahalf = false; s.balance = true;
     s.capture = "/c"; s.poison = "one"; s.test_stop_at = "stop";
@@ -83,7 +82,7 @@ void wire_tests() {
     const HelperSettings s = populated();
     // The size is a tripwire: a member added to HelperSettings changes it, and this test then asks for the wire
     // (helper_settings_to_json / helper_settings_from_json) and for populated() above to learn the new member.
-    static_assert(sizeof(HelperSettings) == 1024, "HelperSettings changed: extend the wire and populated()");
+    static_assert(sizeof(HelperSettings) == 1008, "HelperSettings changed: extend the wire and populated()");
     const Json j = bc::serving::helper_settings_to_json(s);
     const auto back = bc::serving::helper_settings_from_json(j);
     if (!back) std::cerr << bc::serving::v2::render_human("wire", back.error());
@@ -99,8 +98,8 @@ void wire_tests() {
     expect_refused(missing, ConfigErrorCode::missing_field, "budgets_mib");
     Json inner_missing = j; inner_missing["helper"].erase("index");
     expect_refused(inner_missing, ConfigErrorCode::missing_field, "helper.index");
-    Json wrong = j; wrong["gemv"] = "two";
-    expect_refused(wrong, ConfigErrorCode::invalid_type, "gemv");
+    Json wrong = j; wrong["moe_form"] = "two";
+    expect_refused(wrong, ConfigErrorCode::invalid_type, "moe_form");
     Json wrong_inner = j; wrong_inner["handoff"]["skip_owned"] = 1;
     expect_refused(wrong_inner, ConfigErrorCode::invalid_type, "handoff.skip_owned");
     Json negative = j; negative["capture_max"] = -1;
@@ -147,14 +146,13 @@ int main() {
         assert(h0.helper.combine && h0.helper.combine_min_rows == 256 && h0.helper.combine_threads == 8);
         assert(h0.helper.cpu_set_auto && h0.helper.power_save && h0.helper.prequeue_auto && !h0.helper.cpu);
         assert(h0.handoff.shm == "/r3-moe-helper-example-001" && h0.handoff.max_rows == 4096 && h0.handoff.small_rows == 8);
-        assert(h0.handoff.gemv_large_rows == 32 && h0.handoff.moe_down_tile == 1 && h0.handoff.skip_owned);
+        assert(h0.handoff.moe_down_tile == 1 && h0.handoff.skip_owned);
         assert(h0.handoff.placement == "tail" && h0.handoff.heat == "/models/flash-next.heat");
         assert(h0.handoff.histogram == "/models/flash-next.hist" && h0.handoff.histogram_period_s == 60);
         assert(h0.model == "/models/flash-next.rad");
         assert(h0.plugins == "libr3d-bc.so" && h0.formats == "w4nl64,iq2_xxs" && h0.plugin.empty());
         assert((h0.budgets_mib == std::vector<uint64_t>{22528, 22528, 14336}) && h0.budget_mib == 22528);
         assert((h0.shares == std::vector<uint64_t>{1, 1, 0}));
-        assert(h0.gemv == 1 && h0.gemv_w4h2);
         assert(!h0.balance && h0.small_lanes.empty());
         assert(h0.native && h0.fp16 && h0.ahalf && h0.lane_quant && h0.vecio && h0.sparse_act && h0.fuseroute);
         // a production manifest carries no diagnostics: all off
@@ -167,9 +165,9 @@ int main() {
     }
     {   // lab example: experiment shape overlays (common, then helper2) and typed diagnostics
         const HelperSettings h0 = load("example.lab-experiment.json", "helper0");
-        assert(!h0.lane_quant && h0.gemv == 1);
+        assert(!h0.lane_quant);
         const HelperSettings h2 = load("example.lab-experiment.json", "helper2");
-        assert(h2.gemv == 0 && (h2.small_lanes == std::vector<uint32_t>{4, 8}));
+        assert((h2.small_lanes == std::vector<uint32_t>{4, 8}));
         assert(h2.moe_probe == 1 && h2.refusal_trace && h2.trace == 2 && h2.sweep_fast);
         assert(h2.capture == "/tmp/bigcherry/capture.lab" && h2.capture_every == 37 && h2.capture_max == 16);
         assert(h2.poison == "0");

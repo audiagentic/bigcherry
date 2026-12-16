@@ -389,7 +389,7 @@ static void derive_says_why() {
                        })},
                        {"helper_common", Json::object()}}},
         {"handoff", {{"transport", {{"max_rows", 4096}, {"small_rows", 8},
-                                  {"gemv_large_rows", 32}, {"skip_owned", true}}},
+                                  {"skip_owned", true}}},
                      {"kernels", {{"moe_down_tile", 1}}},
                      {"telemetry", {{"period_s", 1}}}}}
     };

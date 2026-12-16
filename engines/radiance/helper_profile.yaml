@@ -43,16 +43,6 @@ row:
     basis: "resolved"
     from: "handoff.prequeue"
 
-  - leaf: "gemv/mode"
-    setting: "R3_MOE_WORKER_GEMV"
-    value: 1
-    basis: "component_default"
-
-  - leaf: "gemv/w4h2"
-    setting: "R3_MOE_WORKER_GEMV_W4H2"
-    value: true
-    basis: "component_default"
-
   - leaf: "lanes/small_lanes"
     setting: "R3_MOE_WORKER_SMALL_LANES"
     value: []

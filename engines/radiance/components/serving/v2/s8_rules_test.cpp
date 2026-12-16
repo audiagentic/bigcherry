@@ -57,7 +57,6 @@ s8::S8Measured fixture() {
   m.live_policy_requested = true;
   m.settings = {{"handoff.max_rows", {256, "site.toml:handoff.max_rows"}},
                 {"handoff.small_rows", {6, "site.toml:handoff.small_rows"}},
-                {"handoff.gemv_large_rows", {16, "site.toml:handoff.gemv_large_rows"}},
                 {"handoff.moe_down_tile", {1, "site.toml:handoff.moe_down_tile"}},
                 {"handoff.histogram_period_s", {60, "site.toml:handoff.histogram_period_s"}},
                 {"handoff.live_cadence_ns", {10000000000LL, "site.toml:handoff.live_cadence_ns"}}};
@@ -83,7 +82,6 @@ std::vector<s8::S8Calibration> records(const s8::S8Scope &scope) {
       row("host_ledger_margin.mib", 2, "margin-run"),
       row("handoff.max_rows", 512, "maxrows-run"),
       row("handoff.small_rows", 8, "smallrows-run"),
-      row("handoff.gemv_large_rows", 32, "gemv-run"),
       row("handoff.moe_down_tile", 1, "tile-run"),
       row("handoff.histogram_period_s", 30, "histogram-run"),
       row("handoff.live_cadence_ns", 5000000000LL, "cadence-run"),
@@ -165,8 +163,7 @@ int main() {
   assert(result.helpers.size() == 1 &&
          result.helpers[0].expert_budget_mib == 23548);
   assert(result.transport->max_rows == 512 && result.transport->skip_owned);
-  assert(result.transport->small_rows == 8 &&
-         result.transport->gemv_large_rows == 32);
+  assert(result.transport->small_rows == 8);
   assert(result.kernels->moe_down_tile == 1 &&
          result.telemetry->period_s == 30);
   assert(result.calibration_entries.size() == calibrated.size() - 1); // the margin arrives in resource_inputs
@@ -224,7 +221,7 @@ int main() {
   // Records of another scope are skipped, not refused: the given settings apply and say where they came from.
   solved = s8::resolve_s8(changed, calibrated, now);
   assert(solved && solved.value().transport->max_rows == 256 &&
-         solved.value().skipped_records.size() == 6 &&
+         solved.value().skipped_records.size() == 5 &&
          solved.value().calibration_entries.empty() &&
          solved.value().provenance_by_path.at("/spec/handoff/transport/max_rows").origin == s8::Origin::kProfile &&
          solved.value().evidence_by_path.at("/spec/handoff/transport/max_rows") == "site.toml:handoff.max_rows");
@@ -292,10 +289,10 @@ int main() {
   bad_cal[1].measured_candidates = {4000, 5000};
   assert(!s8::resolve_s8(fixture_input, bad_cal, now));
   bad_cal = calibrated;
-  bad_cal[2].value = 64;
-  bad_cal[2].measured_candidates = {64, 65};
+  bad_cal[2].value = 600;
+  bad_cal[2].measured_candidates = {600, 601};
   assert(
-      !s8::resolve_s8(fixture_input, bad_cal, now)); // small > GEMV threshold
+      !s8::resolve_s8(fixture_input, bad_cal, now)); // small > max_rows
 
   changed = fixture_input;
   changed.resource_inputs.helper_footprints[0].total_bytes -= 1;
@@ -311,14 +308,11 @@ int main() {
   bad_cal[1].measured_candidates = {256, 512};
   bad_cal[2].value = 6;
   bad_cal[2].measured_candidates = {6, 8};
-  bad_cal[3].value = 16;
-  bad_cal[3].measured_candidates = {16, 32};
-  bad_cal[4].value = 2;
-  bad_cal[4].measured_candidates = {1, 2};
+  bad_cal[3].value = 2;
+  bad_cal[3].measured_candidates = {1, 2};
   solved = s8::resolve_s8(fixture_input, bad_cal, now);
   assert(solved && solved.value().transport->max_rows == 256 &&
          solved.value().transport->small_rows == 6 &&
-         solved.value().transport->gemv_large_rows == 16 &&
          solved.value().kernels->moe_down_tile == 2);
   changed = fixture_input;
   changed.resource_inputs.host_pool_margin_calibration.mib = 4;

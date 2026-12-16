@@ -1,4 +1,7 @@
-// RUM26 S3a: the helper's private W4 small-row GEMV against libr2d-bc's owned W4 OutputLane row kernel, on identical operands.
+// RUM26 S3a: the owned W4 Gemv kernel against libr2d-bc's owned W4 OutputLane row kernel (and a library's own row, --stock-lib), on identical operands.
+// Since S3c the helper's private kernel (lane_moe_gemv_w4h2) is gone: arms A and A2 are the Gemv kernel itself (moe_w4_gemv_rows.h), the former private kernel moved unchanged,
+// so A2/A is the timing spread, the "gemv" arm repeats A, and "equal" against A is a check of the plugin's row (--stock-lib) against the kernel. Tables recorded before S3c
+// (moe-remote/w4_gemv_bands/*.table) carry the bit-equality of the moved kernel with the private one.
 //
 // One card, no container: the operands are synthetic (random W4NL64 codes, E4M3 scales and activations), the routing is M tokens
 // over E experts at top_k. Both kernels take the same argument list and read the same stored weights, so each M is launched
@@ -17,7 +20,6 @@
 // Output: one line per (form, M): us/call for A, A2 and the row, row/A, A2/A, bit-equal, rel_l2, max_abs.
 #include "moe_remote_shm.h"
 #include "moe_lane_common.h"
-#include "moe_lane_gemm.h"
 #include "../../../engines/radiance/components/libr2d-bc/r2_w4_rows.hip"
 
 #include <dlfcn.h>
@@ -67,11 +69,9 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
             hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>), dim3(E, nmax / r3_moe_gpu::kOutputLaneN),
                 dim3(r3_moe_gpu::kOutputLaneN), 0, nullptr, b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k,
                 (uint32_t)a_stride, out_stride, b.out, part_pitch);
-        } else {
-            const r3_moe_gpu::LaneShape shape{TOKEN ? k : n, (uint32_t)c.top_k, 128, E, 0, 0};
-            const uint32_t lds = k * 2u + (k / 128u) * 4u;
-            hipLaunchKernelGGL((r3_moe_gpu::lane_moe_gemv_w4h2<TOKEN>), dim3(routed, (n + 63) / 64), dim3(256), lds, nullptr, b.aq, b.as, b.sorted,
-                b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, shape);
+        } else {   // arms A and A2: the Gemv kernel, as the gemv arm
+            hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_gemv<TOKEN>), dim3(routed, (n + 63) / 64), dim3(256), k * 2u + (k / 128u) * 4u, nullptr,
+                b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, E);
         }
     };
     (void)out_rows;

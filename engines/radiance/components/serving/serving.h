@@ -41,7 +41,7 @@ struct Memory {
 // Shared launcher COMMON fields live outside the exact WorkerConfig struct.
 struct Handoff {
     std::string shm, heat, heat_form, histogram, placement;
-    uint32_t max_rows = 0, small_rows = 0, gemv_large_rows = 0;
+    uint32_t max_rows = 0, small_rows = 0;
     uint32_t histogram_period_s = 0;
     bool moe_down_tile = true, skip_owned = true;
 };

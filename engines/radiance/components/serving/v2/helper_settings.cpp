@@ -57,7 +57,6 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
                  std::string(v2::kPlacementStrategyNames[static_cast<size_t>(h.placement.strategy)]),
                  u32(h.transport.max_rows),
                  u32(h.transport.small_rows),
-                 u32(h.transport.gemv_large_rows),
                  u32(h.telemetry.period_s),
                  u32(h.kernels.moe_down_tile),
                  h.transport.skip_owned,
@@ -75,8 +74,6 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     else
         s.balance_speeds = {1.0, 1.0};
     for (int64_t lane : c.lanes.small_lanes) s.small_lanes.push_back(u32(lane));
-    s.gemv = u32(c.gemv.mode);
-    s.gemv_w4h2 = c.gemv.w4h2;
     s.fuseroute = c.kernels.fuseroute;
     s.vecio = c.kernels.vecio;
     s.sparse_act = c.kernels.sparse_act;
@@ -145,7 +142,7 @@ Json helper_settings_to_json(const HelperSettings& s) {
                    {"prequeue_auto", s.helper.prequeue_auto}};
     o["handoff"] = {{"shm", s.handoff.shm}, {"heat", s.handoff.heat}, {"heat_form", s.handoff.heat_form}, {"histogram", s.handoff.histogram},
                     {"placement", s.handoff.placement}, {"max_rows", s.handoff.max_rows},
-                    {"small_rows", s.handoff.small_rows}, {"gemv_large_rows", s.handoff.gemv_large_rows},
+                    {"small_rows", s.handoff.small_rows}, 
                     {"histogram_period_s", s.handoff.histogram_period_s}, {"moe_down_tile", s.handoff.moe_down_tile},
                     {"skip_owned", s.handoff.skip_owned}, {"engine_units", s.handoff.engine_units}};
     o["role"] = s.role;
@@ -167,9 +164,7 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["balance_speeds_milli"] = speeds;
     o["small_lanes"] = s.small_lanes;
     o["budget_mib"] = s.budget_mib;
-    o["gemv"] = s.gemv;
     o["moe_form"] = s.moe_form;
-    o["gemv_w4h2"] = s.gemv_w4h2;
     o["fuseroute"] = s.fuseroute;
     o["vecio"] = s.vecio;
     o["sparse_act"] = s.sparse_act;
@@ -221,7 +216,6 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
             s.handoff.placement = h.text("placement");
             s.handoff.max_rows = h.u32("max_rows");
             s.handoff.small_rows = h.u32("small_rows");
-            s.handoff.gemv_large_rows = h.u32("gemv_large_rows");
             s.handoff.histogram_period_s = h.u32("histogram_period_s");
             s.handoff.moe_down_tile = h.u32("moe_down_tile");
             s.handoff.skip_owned = h.boolean("skip_owned");
@@ -244,9 +238,7 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         for (uint64_t milli : w.list<uint64_t>("balance_speeds_milli")) s.balance_speeds.push_back(static_cast<double>(milli) / 1000.0);
         s.small_lanes = w.list<uint32_t>("small_lanes");
         s.budget_mib = w.u64("budget_mib");
-        s.gemv = w.u32("gemv");
         s.moe_form = w.u32("moe_form");
-        s.gemv_w4h2 = w.boolean("gemv_w4h2");
         s.fuseroute = w.boolean("fuseroute");
         s.vecio = w.boolean("vecio");
         s.sparse_act = w.boolean("sparse_act");

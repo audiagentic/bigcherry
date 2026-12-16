@@ -74,7 +74,6 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/handoff/transport/shm` | string, length ≤ 255, `^/[A-Za-z0-9][A-Za-z0-9._-]*$` | yes | derived |  | POSIX shared-memory name of the handoff segment. |
 | `/spec/handoff/transport/max_rows` | `positive` | yes | derived |  | Largest row batch a request carries. |
 | `/spec/handoff/transport/small_rows` | `positive` | yes | derived |  | Row count at or below which a request uses a small lane. |
-| `/spec/handoff/transport/gemv_large_rows` | `positive` | yes | derived |  | Row count from which helpers use the large GEMV path. |
 | `/spec/handoff/transport/skip_owned` | boolean | yes | derived |  | The engine skips experts a helper owns. |
 | `/spec/handoff/placement` | object `HandoffPlacement` | yes | derived |  | Expert placement policy. |
 | `/spec/handoff/placement/strategy` | one of `"tail"`, `"roundrobin"` | yes | derived |  | Owner assignment: `tail` (the tail helper takes the cold end) or `roundrobin`. |
@@ -415,9 +414,6 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/runtime` | object `HelperRuntime` | yes | policy |  | Helper runtime behaviour. |
 | `$defs/helperCommon/runtime/power_save` | boolean; default `true` (setting:R3_MOE_WORKER_POWER_SAVE) | yes | policy |  | Let the helper idle its GPU between requests. |
 | `$defs/helperCommon/runtime/prequeue` | one of `"auto"`, `"off"`; default `"auto"` (setting:R3_MOE_WORKER_PREQUEUE) |  | policy |  | Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never. |
-| `$defs/helperCommon/gemv` | object `HelperGemv` | yes | policy |  | GEMV kernels. |
-| `$defs/helperCommon/gemv/mode` | one of `0`, `1`, `2` | yes | policy |  | GEMV mode (0, 1 or 2). |
-| `$defs/helperCommon/gemv/w4h2` | boolean; default `true` (setting:R3_MOE_WORKER_GEMV_W4H2) | yes | policy |  | Use the W4 H2 kernel. |
 | `$defs/helperCommon/lanes` | object `HelperLanes` | yes | policy |  | Request lanes. |
 | `$defs/helperCommon/lanes/small_lanes` | array of `positive` (0–4) | yes | policy |  | Up to four sorted small-lane row thresholds. |
 | `$defs/helperCommon/combine` | object `HelperCombine` | yes | policy |  | Helper-side combine. |
@@ -525,7 +521,6 @@ Nonempty role override of power settings. Every member of `powerSettings`, each 
 | `host_ledger_margin.mib` | `uint` | Host memory the host ledger leaves unplanned beyond the reserve, for what the host loses between the manifest being written and the engine's own host-room check, MiB (amendment 11). |
 | `handoff.max_rows` | `positive` | Largest transport batch size, qualified against engine dispatch capacity and row-batch A/Bs. |
 | `handoff.small_rows` | `positive` | Small lane threshold, measured with workload-matched row shape A/Bs. |
-| `handoff.gemv_large_rows` | `positive` | Large GEMV crossover, measured with workload-matched row shape A/Bs. |
 | `handoff.moe_down_tile` | integer 0..2 | Chosen MoE downprojection tile mode, measured with correctness and speed A/Bs. |
 | `handoff.histogram_period_s` | `positive` | Histogram sample period, measured with coverage/overhead and heat-age evidence. |
 | `handoff.live_cadence_ns` | `positive` | Placement cadence, measured against histogram period, migration cost and settle windows. |

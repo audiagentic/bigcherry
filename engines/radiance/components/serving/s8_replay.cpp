@@ -82,7 +82,7 @@ v2::Status same_s8(const v2::Manifest& saved, const v2::S8Resolution& before, co
         const auto matches = [&](const v2::S8Resolution& r) {
             const auto& h = *r.transport;
             return h.shm == t.shm && h.max_rows == t.max_rows && h.small_rows == t.small_rows &&
-                   h.gemv_large_rows == t.gemv_large_rows && h.skip_owned == t.skip_owned && r.kernels &&
+                   h.skip_owned == t.skip_owned && r.kernels &&
                    r.kernels->moe_down_tile == saved.spec.handoff->kernels.moe_down_tile && r.telemetry &&
                    r.telemetry->period_s == saved.spec.handoff->telemetry.period_s;
         };

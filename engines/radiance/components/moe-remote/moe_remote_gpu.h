@@ -4,8 +4,6 @@
 
 #include "moe_lane_common.h"
 #include "moe_lane_front.h"
-#include "moe_lane_gemm.h"
-#include "gemv_geometry.h"
 #include "moe_lane_quant.h"
 #include "moe_lane_reduce.h"
 #include "moe_lane_host.h"
@@ -230,92 +228,12 @@ public:
 
 #endif
 
-    using GemvChoice = gemv_geometry::Choice;
-    using GemvVariant = gemv_geometry::Variant;
-    using GemvSelection = gemv_geometry::Gemv;
-
-    // Kernel identity and preference are resolved before touching the output.
-    // No fallback is attempted after a launch has been enqueued.
-    template <bool TOKEN>
-    static const void* gemv_function(GemvVariant variant) {
-        switch (variant) {
-            case GemvVariant::GenericW4: return (const void*)lane_moe_gemv<TOKEN>;
-            case GemvVariant::W4H2: return (const void*)lane_moe_gemv_w4h2<TOKEN>;
-            default: return nullptr;
-        }
-    }
-
-    template <bool TOKEN>
-    GemvChoice select_gemv(bool requested, uint32_t k0, uint32_t k1,
-                           uint32_t group, GemvVariant variant) const {
-        using namespace gemv_geometry;
-        Capabilities caps{block_lds_bytes_, 0u, 0u, 0u, false,
-                          moe_ && moe_->launch};
-        if (requested) {
-            const void* kernel = gemv_function<TOKEN>(variant);
-            const Geometry layout = required_lds_bytes(variant, std::max(k0, k1), group);
-            if (kernel && std::holds_alternative<LdsLayout>(layout)) {
-                const uint32_t dynamic_bytes = std::get<LdsLayout>(layout).dynamic_bytes;
-                hipFuncAttributes attrs{};
-                if (hipFuncGetAttributes(&attrs, kernel) == hipSuccess &&
-                    attrs.sharedSizeBytes <= std::numeric_limits<uint32_t>::max()) {
-                    // Opt-in is not assumed: only the reported normal block
-                    // reservation is offered to the geometry selector.
-                    caps.kernel_static_bytes = (uint32_t)attrs.sharedSizeBytes;
-                    caps.kernel_dynamic_lds_limit =
-                        attrs.maxDynamicSharedSizeBytes > 0
-                        ? (uint32_t)attrs.maxDynamicSharedSizeBytes : block_lds_bytes_;
-                    int active = 0;
-                    if (dynamic_bytes <= caps.kernel_dynamic_lds_limit &&
-                        (uint64_t)dynamic_bytes + attrs.sharedSizeBytes <= block_lds_bytes_ &&
-                        hipOccupancyMaxActiveBlocksPerMultiprocessor(
-                            &active, kernel, 256, dynamic_bytes) == hipSuccess) {
-                        caps.kernel_available = true;
-                        caps.active_blocks_per_cu = (uint32_t)std::max(active, 0);
-                    }
-                }
-            }
-        }
-        return choose_stage(requested, variant, k0, k1, group, caps);
-    }
-
-    template <bool TOKEN>
-    GemvChoice select_gemv(bool requested, uint32_t k0, uint32_t k1,
-                           uint32_t group) const {
-        const auto preferences = gemv_geometry::Preferences{r3_serving::settings().gemv_w4h2};
-        return select_gemv<TOKEN>(requested, k0, k1, group,
-            gemv_geometry::preferred_variant(preferences, k0, k1));
-    }
-
-    // The selected variant was checked for both parities, actual device LDS,
-    // compiled static LDS and occupancy before this function can be called.
-    template <bool TOKEN>
-    int launch_gemv(const GemvSelection& selected, dim3 grid, hipStream_t stream,
-                    const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off,
-                    uint32_t top_k, void* const* code0, void* const* scale0,
-                    void* const* code1, void* const* scale1, uint32_t n0,
-                    uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride,
-                    uint32_t out_stride, uint16_t* out, uint32_t part_pitch) {
-        const auto lds = selected.dynamic_lds;
-        switch (selected.variant) {
-            case GemvVariant::W4H2:
-                hipLaunchKernelGGL((lane_moe_gemv_w4h2<TOKEN>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            case GemvVariant::GenericW4:
-                hipLaunchKernelGGL((lane_moe_gemv<TOKEN>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            default: return -EINVAL;
-        }
-        return hip_ok(hipGetLastError(), "lane GEMV launch") ? 0 : -EIO;
-    }
     /* Routed experts per layer, from the container; and the thread count of the one-block routing kernels: a power of two, at least
      * kFuseMaxRoutes and the expert count (0 when the count is beyond what one block can scan). */
     uint32_t experts() const { return model_.experts; }
     uint32_t weight_format() const { return weight_format_; }
     /* The shape the kernels run with: hidden width, routes a token, activation group (RCS09-06). Checked against the capacities the
-     * kernels are built for (per-token scratch, the GEMV's LDS row, whole 16-byte activation pieces) and copied to the device. */
+     * kernels are built for (per-token scratch, whole 16-byte activation pieces) and copied to the device. */
     r3::moe_shm::LayoutShape shape_{};
     LaneShape lane_shape_{};              /* what the lane kernels are launched with (RCS05: an argument, not a device global) */
     /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared. */
@@ -338,12 +256,10 @@ public:
                 std::fprintf(stderr, "r3_moe_worker: no IQ2 layout provider: %s\n", moe_ggml_why_.c_str());
                 return false;
             }
-            gemv_ = false;
             return true;
         }
         if (fmt == MOE_FMT_W4NL64) {
             if (!select_w4_rows()) return false;
-            if (gemv_w4h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on - packed f16 W4 decode GEMV\n");
             return true;
         }
         if (fmt == MOE_FMT_IQ8R) {
@@ -441,26 +357,12 @@ public:
     bool set_shape(const r3::moe_shm::LayoutShape& s) {
         if (!s.hidden || !s.intermediate || !s.top_k ||
             s.top_k > r3::moe_shm::kMaxTopK ||
-            s.act_group != gemv_geometry::detail::kActivationScaleGroup ||
+            s.act_group != kGroup ||
             s.hidden % 16u || s.intermediate % 16u ||
             s.hidden % s.act_group || s.intermediate % s.act_group) {
             std::fprintf(stderr, "r3_moe_worker: invalid stage widths gate/up K=%u down K=%u group=%u\n",
                          s.hidden, s.intermediate, s.act_group);
             return false;
-        }
-        if (block_lds_bytes_ && !int8_pair()) {
-            const auto gu = select_gemv<true>(gemv_, s.hidden, s.hidden, s.act_group);
-            const auto dn = select_gemv<false>(gemv_, s.intermediate, s.intermediate, s.act_group);
-            if (const auto* failed = std::get_if<gemv_geometry::Refuse>(&gu)) {
-                std::fprintf(stderr, "r3_moe_worker: gate/up K=%u has no GEMV or grouped GEMM (reason=%u)\n",
-                             s.hidden, (unsigned)failed->reason);
-                return false;
-            }
-            if (const auto* failed = std::get_if<gemv_geometry::Refuse>(&dn)) {
-                std::fprintf(stderr, "r3_moe_worker: down K=%u has no GEMV or grouped GEMM (reason=%u)\n",
-                             s.intermediate, (unsigned)failed->reason);
-                return false;
-            }
         }
         shape_ = s;
         lane_shape_ = LaneShape{s.hidden, s.top_k, s.act_group, s.experts, lane_shape_.world, lane_shape_.slots};
@@ -505,23 +407,11 @@ public:
 
     bool open() {
         const auto& conf = r3_serving::settings();
-        gemv_w4h2_ = conf.gemv_w4h2;
-        gemv_debug_ = conf.gemv == 2;
-        gemv_ = conf.gemv == 1;
-        gemv_large_rows_ = conf.handoff.gemv_large_rows;
-        if (gemv_large_rows_)
-            std::fprintf(stderr, "r3_moe_worker: large-lane requests up to %u rows take the GEMV\n", gemv_large_rows_);
         // Former R3_MOE_WORKER_POISON: only experiment.helper.poison in the manifest.
         poison_ = conf.poison == "zero" ? 2u : conf.poison == "0" ? 0u : 1u;
         if (!hip_ok(hipSetDevice(0), "hipSetDevice(0)")) return false;
         hipDeviceProp_t prop{};
         if (!hip_ok(hipGetDeviceProperties(&prop, 0), "hipGetDeviceProperties")) return false;
-        if (!prop.sharedMemPerBlock ||
-            prop.sharedMemPerBlock > std::numeric_limits<uint32_t>::max()) {
-            std::fprintf(stderr, "r3_moe_worker: no representable device LDS limit\n");
-            return false;
-        }
-        block_lds_bytes_ = (uint32_t)prop.sharedMemPerBlock;
         arch_ = prop.gcnArchName;
         const size_t colon = arch_.find(':');
         if (colon != std::string::npos) arch_.resize(colon);
@@ -1195,41 +1085,9 @@ public:
                                static_cast<void**>(w.dn_scale[1].p), lane_shape_);
             const int64_t w0 = mid_w();
             const int64_t w1 = mid_w();
-            /* Small lane, decode GEMV (RAD05): the step's routes, one block a (row, 64 outputs). */
-            const bool gemv = gemv_ && (lane_is_small(lane, lane_shape_.slots) || rows <= gemv_large_rows_);
-            // Resolve BOTH projection stages before any output writer executes.
-            // A post-launch fallback could overwrite a partially written result.
-            GemvChoice gu_choice = gemv_geometry::GenericGemm{gemv_geometry::Reason::KernelUnavailable};
-            GemvChoice dn_choice = gemv_geometry::GenericGemm{gemv_geometry::Reason::KernelUnavailable};
-            gu_choice = select_gemv<true>(gemv, (uint32_t)shape_.hidden,
-                                          (uint32_t)shape_.hidden, (uint32_t)shape_.act_group);
-            dn_choice = select_gemv<false>(gemv, (uint32_t)w0, (uint32_t)w1,
-                                           (uint32_t)shape_.act_group);
-            if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&gu_choice)) {
-                std::fprintf(stderr, "r3_moe_worker: gate/up K=%u refused before launch (reason=%u)\n",
-                             shape_.hidden, (unsigned)failure->reason);
-                return -ENOTSUP;
-            }
-            if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&dn_choice)) {
-                std::fprintf(stderr, "r3_moe_worker: down K=%lld refused before launch (reason=%u)\n",
-                             (long long)mid_w(), (unsigned)failure->reason);
-                return -ENOTSUP;
-            }
-            const dim3 gemv_grid_gu(routes, (uint32_t)((2 * std::max(w0, w1) + kGemvTile - 1) / kGemvTile));
-            const dim3 gemv_grid_dn(routes, (uint32_t)((shape_.hidden + kGemvTile - 1) / kGemvTile));
             std::vector<RadParam> gp =
                 gemm_params(rows, 2 * w0, shape_.hidden, 2, "token", 2 * w1, shape_.hidden);
-            if (const auto* selected = std::get_if<GemvSelection>(&gu_choice)) {
-                if (launch_gemv<true>(*selected, gemv_grid_gu, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w()) < 0) return -EIO;
-            } else if (launch_on(moe_,
+            if (launch_on(moe_,
                           { tensor(w.d_aq.p, RAD_F8E4M3, {rows, shape_.hidden}),
                             tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}),
                             table_tensor(w.gu_code[0].p, gu_code_dtype_, 2 * w0, shape_.hidden),
@@ -1242,35 +1100,6 @@ public:
                           gp, w.stream, w.scratch) < 0)
                 return -EIO;
 
-            if (gemv_debug_ && weight_format_ == MOE_FMT_W4NL64 && lane_is_small(lane, lane_shape_.slots)) {
-                const auto debug_choice = select_gemv<true>(
-                    true, (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                    (uint32_t)shape_.act_group, GemvVariant::GenericW4);
-                if (const auto* selected = std::get_if<GemvSelection>(&debug_choice)) {
-                    hipLaunchKernelGGL((lane_moe_gemv<true>), gemv_grid_gu,
-                                       dim3(256), selected->dynamic_lds, w.stream,
-                                       static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                       static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                       (uint32_t)shape_.top_k,
-                                       static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                       static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                       (uint32_t)(2 * w0), (uint32_t)(2 * w1),
-                                       (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                       (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()),
-                                       static_cast<uint16_t*>(w.d_dbg.p), (uint32_t)mid_w(), lane_shape_);
-                    if (!hip_ok(hipGetLastError(), "lane debug GEMV")) return -EIO;
-                    w.dbg_routes = routes;
-                } else {
-                    // Compare mode promises a GEMV result. Refuse rather than
-                    // publish an unchecked or missing diagnostic output.
-                    std::fprintf(stderr, "r3_moe_worker: W4 debug GEMV K=%u cannot launch (reason=%u)\n",
-                                 shape_.hidden,
-                                 (unsigned)(std::get_if<gemv_geometry::GenericGemm>(&debug_choice)
-                                    ? std::get<gemv_geometry::GenericGemm>(debug_choice).gemv_ineligible
-                                    : std::get<gemv_geometry::Refuse>(debug_choice).reason));
-                    return -ENOTSUP;
-                }
-            }
             if (sampling && !hip_ok(hipEventRecord(w.stage[1], w.stream), "lane stage 1")) return -EIO;
             std::vector<RadParam> gqp = {
                 pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
@@ -1307,16 +1136,7 @@ public:
             if (sampling && !hip_ok(hipEventRecord(w.stage[2], w.stream), "lane stage 2")) return -EIO;
             std::vector<RadParam> dp =
                 gemm_params(rows, shape_.hidden, w0, 1, "sorted", shape_.hidden, w1);
-            if (const auto* selected = std::get_if<GemvSelection>(&dn_choice)) {
-                if (launch_gemv<false>(*selected, gemv_grid_dn, w.stream,
-                                   static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.dn_code[0].p), static_cast<void* const*>(w.dn_scale[0].p),
-                                   static_cast<void* const*>(w.dn_code[1].p), static_cast<void* const*>(w.dn_scale[1].p),
-                                   (uint32_t)shape_.hidden, (uint32_t)shape_.hidden, (uint32_t)w0, (uint32_t)w1,
-                                   (uint32_t)mid_w(), (uint32_t)shape_.hidden, static_cast<uint16_t*>(out_down), 0u) < 0) return -EIO;
-            } else if (launch_on(moe_,
+            if (launch_on(moe_,
                           { tensor(w.d_mid.p, RAD_F8E4M3, {routes, mid_w()}),
                             tensor(w.d_mid_s.p, RAD_F32, {routes, mid_w() / kGroup}),
                             table_tensor(w.dn_code[0].p, dn_code_dtype_, shape_.hidden, w0),
@@ -1433,37 +1253,6 @@ public:
                          (double)w.run_hist[0] / samples, (double)w.run_hist[1] / samples, (double)w.run_hist[2] / samples,
                          (double)w.run_hist[3] / samples, (double)w.run_hist[4] / samples, (double)w.run_hist[5] / samples,
                          (double)w.run_hist[6] / samples, (double)w.run_hist[7] / samples);
-    }
-
-    /* R3_MOE_WORKER_GEMV=2 (--compare): the grouped GEMM's gate/up beside the GEMV's, after the lane synced. */
-    void gemv_debug_report(uint32_t lane) {
-        using namespace r3::moe_shm;
-        LaneWork& w = lane_[lane];
-        const uint32_t routes = w.dbg_routes;
-        if (!gemv_debug_ || !routes) return;
-        std::vector<uint16_t> g((size_t)routes * 2 * mid_w()), v((size_t)routes * 2 * mid_w());
-        int32_t total = 0;
-        if (hip_ok(hipMemcpy(g.data(), w.d_gu.p, g.size() * 2, hipMemcpyDeviceToHost), "gemv debug read gemm") &&
-            hip_ok(hipMemcpy(v.data(), w.d_dbg.p, v.size() * 2, hipMemcpyDeviceToHost), "gemv debug read gemv") &&
-            hip_ok(hipMemcpy(&total, static_cast<int32_t*>(w.d_off.p) + experts(), 4, hipMemcpyDeviceToHost), "gemv debug off")) {
-            auto f = [](uint16_t b) { uint32_t u = (uint32_t)b << 16; float x; std::memcpy(&x, &u, 4); return x; };
-            double num = 0, den = 0;
-            for (int32_t r = 0; r < total; ++r)
-                for (int64_t n = 0; n < 2 * mid_w(); ++n) {
-                    const double a = f(g[(size_t)r * 2 * mid_w() + n]), b = f(v[(size_t)r * 2 * mid_w() + n]);
-                    num += (a - b) * (a - b); den += a * a;
-                }
-            std::fprintf(stderr, "gemv-debug routes %d rel_l2 %.5g\n  gemm row0:", total,
-                         std::sqrt(num / (den + 1e-30)));
-            for (int n = 0; n < 8; ++n) std::fprintf(stderr, " %.5g", f(g[n]));
-            std::fprintf(stderr, "\n  gemv row0:");
-            for (int n = 0; n < 8; ++n) std::fprintf(stderr, " %.5g", f(v[n]));
-            std::fprintf(stderr, "\n  gemm row0 n=%lld..:", (long long)mid_w());
-            for (int n = 0; n < 4; ++n) std::fprintf(stderr, " %.5g", f(g[mid_w() + n]));
-            std::fprintf(stderr, "\n  gemv row0 n=%lld..:", (long long)mid_w());
-            for (int n = 0; n < 4; ++n) std::fprintf(stderr, " %.5g", f(v[mid_w() + n]));
-            std::fprintf(stderr, "\n");
-        }
     }
 
     bool sync_lane(uint32_t lane) {
@@ -1711,7 +1500,6 @@ private:
     std::string moe_ggml_why_;
     const Container& model_;
     std::string arch_;
-    uint32_t block_lds_bytes_ = 0;
     std::deque<LaneWork> lane_;
     r3::weight_footprint::Footprint footprint_;   /* the resident expert sizes, primed from the selected row's layout */
     uint32_t gu_code_dtype_ = 0, gu_scale_dtype_ = 0;
@@ -1728,7 +1516,7 @@ private:
     std::vector<void*> persistent_;
     static uint64_t lane_bytes(const LaneWork& w) {
         const Buffer* b[] = {&w.d_counts, &w.d_cursor, &w.d_flat,
-            &w.d_sorted, &w.d_off, &w.d_ew, &w.d_inv, &w.d_dbg,
+            &w.d_sorted, &w.d_off, &w.d_ew, &w.d_inv,
             &w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_gu,
             &w.d_mid, &w.d_mid_s, &w.d_down, &w.d_stats,
             &w.scratch, &w.d_chunk_cnt, &w.d_publish_limit};
@@ -1771,12 +1559,8 @@ private:
     int64_t mid_w() const { return (int64_t)shape_.intermediate; }
     uint32_t large_rows_ = 0;   /* large-lane capacity */
     uint32_t poison_ = 0;
-    bool gemv_ = true;          /* R3_MOE_WORKER_GEMV: decode GEMV on the small lane (RAD05); 0 = off */
-    uint32_t gemv_large_rows_ = 0; /* R3_MOE_WORKER_GEMV_LARGE_ROWS: GEMV for large-lane requests this small */
-    bool gemv_w4h2_ = true;     /* R3_MOE_WORKER_GEMV_W4H2: packed f16 W4 decode GEMV (RAD14), default on */
     uint32_t chunk_helper_ = UINT32_MAX;   /* R3_MOE_WORKER_COMBINE: this helper's index for the chunk words (RAD42) */
     bool trace_ = r3_serving::settings().trace > 0;   /* RAD40 stage stamps */
-    bool gemv_debug_ = false;   /* R3_MOE_WORKER_GEMV=2: grouped GEMM AND GEMV gate/up, compared (--compare) */
 
     // Both the plugin files and installation root are manifest-validated. The kernel libraries in selection order: the first
     // with a matching row supplies it, so an override library is listed ahead of the card's own. A lab override names one path.

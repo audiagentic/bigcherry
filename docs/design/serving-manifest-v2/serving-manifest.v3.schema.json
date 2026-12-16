@@ -380,7 +380,6 @@
                   "host_ledger_margin.mib",
                   "handoff.max_rows",
                   "handoff.small_rows",
-                  "handoff.gemv_large_rows",
                   "handoff.moe_down_tile",
                   "handoff.histogram_period_s",
                   "handoff.live_cadence_ns"
@@ -585,25 +584,6 @@
                 "if": {
                   "properties": {
                     "key": {
-                      "const": "handoff.gemv_large_rows"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ]
-                },
-                "then": {
-                  "properties": {
-                    "value": {
-                      "$ref": "#/$defs/positive"
-                    }
-                  }
-                }
-              },
-              {
-                "if": {
-                  "properties": {
-                    "key": {
                       "const": "handoff.moe_down_tile"
                     }
                   },
@@ -730,7 +710,6 @@
                 "shm",
                 "max_rows",
                 "small_rows",
-                "gemv_large_rows",
                 "skip_owned"
               ],
               "properties": {
@@ -746,10 +725,6 @@
                 },
                 "small_rows": {
                   "description": "Row count at or below which a request uses a small lane.",
-                  "$ref": "#/$defs/positive"
-                },
-                "gemv_large_rows": {
-                  "description": "Row count from which helpers use the large GEMV path.",
                   "$ref": "#/$defs/positive"
                 },
                 "skip_owned": {
@@ -2767,7 +2742,6 @@
       "required": [
         "cpu",
         "runtime",
-        "gemv",
         "lanes",
         "combine",
         "kernels",
@@ -2816,30 +2790,6 @@
                 "off"
               ],
               "default": "auto"
-            }
-          }
-        },
-        "gemv": {
-          "description": "GEMV kernels.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "mode",
-            "w4h2"
-          ],
-          "properties": {
-            "mode": {
-              "description": "GEMV mode (0, 1 or 2).",
-              "enum": [
-                0,
-                1,
-                2
-              ]
-            },
-            "w4h2": {
-              "description": "Use the W4 H2 kernel.",
-              "type": "boolean",
-              "default": true
             }
           }
         },
@@ -3002,26 +2952,6 @@
                 "auto",
                 "off"
               ]
-            }
-          },
-          "minProperties": 1
-        },
-        "gemv": {
-          "description": "GEMV kernels.",
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "mode": {
-              "description": "GEMV mode (0, 1 or 2).",
-              "enum": [
-                0,
-                1,
-                2
-              ]
-            },
-            "w4h2": {
-              "description": "Use the W4 H2 kernel.",
-              "type": "boolean"
             }
           },
           "minProperties": 1
