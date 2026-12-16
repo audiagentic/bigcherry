@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_160832_a-7900-xtx-iq8r-helper-selects_8552",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The helper's IQ8R and IQR row selection share one filter (a row's layout hook must take the container's experts), and IQ8R codes are relaid out when the row stores them tiled. On gfx1100 the IQ8R selection picked the IQR row and priming failed without a message.",
+  "timestamp-utc": "2026-12-16T16:08:32.081296Z",
+  "user-summary-candidate": "A 7900 XTX IQ8R helper selects its own row and lays the expert codes out for it."
+}
