@@ -39,6 +39,16 @@ class HelperTraceSplitTests(unittest.TestCase):
         self.assertEqual(s["helpers"]["1"]["slowest_share"], 1.0)
         self.assertIn("round_trip_p50", h.render(s))
 
+    def test_one_helper_counts_every_step(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            a = Path(d, "h0.log")
+            a.write_text(line(5, 100, 20, 60, 50) + line(6, 200, 20, 40, 30))
+            s = h.summarise([h.read_helper(a)])
+        self.assertEqual(s["paired_steps"], 2)
+        self.assertEqual(s["engine_wait_us"]["p50"], 60)
+        self.assertEqual(s["helpers"]["0"]["round_trip_us_p50"], 30)
+        self.assertEqual(s["helper_spread_us"]["p50"], 0)
+
     def test_no_trace_lines_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             p = Path(d, "h.log")
