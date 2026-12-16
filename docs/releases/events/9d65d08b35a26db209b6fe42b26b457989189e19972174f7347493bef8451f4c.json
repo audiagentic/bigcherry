@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_071732_lab-harness-fix-no-product-ch_1541",
+  "files": [
+    "tools/lab/radiance/w4_small_rows_ab.hip",
+    "tools/lab/radiance/w4_small_rows_ab.sh"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The W4 small-row A/B's stock arm runs the row the engine selects for the W4NL64 planes (libr3d-bc's moe_gemm_w4a8_bc on gfx1100, libr4d's moe_gemm_w4a8 on gfx1201; libr3d.so's own moe_gemm_w4a8 is a different int4 form), and a refused stock launch prints 'stock refused' in the row instead of ending the run.",
+  "timestamp-utc": "2026-12-16T22:00:00Z",
+  "user-summary-candidate": "Lab harness fix; no product change."
+}

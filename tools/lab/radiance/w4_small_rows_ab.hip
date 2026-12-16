@@ -34,7 +34,7 @@
 
 #define HIP(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
-struct Cfg { std::string arch, stock_lib; int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9, 12, 16, 24, 28, 30, 32, 48, 64}; };
+struct Cfg { std::string arch, stock_lib, stock_row = "moe_gemm_w4a8"; int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9, 12, 16, 24, 28, 30, 32, 48, 64}; };
 
 static uint8_t e4m3_small(std::mt19937& g) {   // finite, magnitude within about 2^-2..2^2
     const uint32_t e = 5 + g() % 4, m = g() % 8, s = g() & 1u;
@@ -55,10 +55,11 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
                       uint32_t part_pitch, uint32_t routed, std::vector<uint16_t>* result) {
     const uint32_t n = c.n, k = c.k, E = c.experts;
     const uint32_t nmax = n;
+    int stock_rc = RAD_OK;
     auto launch = [&]() {
         if (row == 2) {
             const int rc = stock->info->launch(&stock->args, (RadStream) nullptr);
-            if (rc != RAD_OK) { std::fprintf(stderr, "stock row %s refused the launch: %d (%s); RAD_R4D_TRACE names the check\n", stock->info->name, rc, rad_strerror(rc)); std::exit(2); }
+            if (rc != RAD_OK) { stock_rc = rc; return; }
         } else if (row == 3) {
             hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_gemv<TOKEN>), dim3(routed, (n + 63) / 64), dim3(256), k * 2u + (k / 128u) * 4u, nullptr,
                 b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, E);
@@ -77,6 +78,10 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
     std::printf("  arm %s M=%d: first launch\n", which, M);
     HIP(hipMemset(b.out, 0, size_t(out_rows) * out_stride * 2));
     launch(); HIP(hipGetLastError()); HIP(hipDeviceSynchronize());
+    if (stock_rc != RAD_OK) {
+        std::printf("  arm %s M=%d: row %s refused the launch: %d (%s); RAD_R4D_TRACE names the check where the library has one\n", which, M, stock->info->name, stock_rc, rad_strerror(stock_rc));
+        return -1.f;
+    }
     std::printf("  arm %s M=%d: first launch done, timing\n", which, M);
     if (result) { result->resize(size_t(out_rows) * out_stride); HIP(hipMemcpy(result->data(), b.out, result->size() * 2, hipMemcpyDeviceToHost)); }
     for (int i = 0; i < 300; ++i) launch();   // clocks ramp on the first launches: the batches below start warm
@@ -177,7 +182,9 @@ static void run_form(const Cfg& c, const char* name, std::mt19937& g, const RadK
         std::printf("%-3d %7u %9.2f %9.2f %9.2f %8.3f %8.3f %5s %10.3e %10.3e", M, routed, ta, ta2, tr, tr / ta, ta2 / ta, equal ? "yes" : "no",
                     r2 > 0 ? std::sqrt(d2 / r2) : 0.0, mx);
         std::printf("   gemv %9.2f %8.3f %5s", tg, tg / ta, gemv_equal ? "yes" : "NO");
-        if (stock_lib) {
+        if (stock_lib && ts < 0) {
+            std::printf("   stock refused");
+        } else if (stock_lib) {
             double e2 = 0; for (size_t i = 0; i < ya.size(); ++i) { const double x = bf16(ya[i]), y = bf16(ys[i]); e2 += (x - y) * (x - y); }
             std::printf("   stock %9.2f %8.3f %5s %10.3e", ts, ts / ta, std::memcmp(ya.data(), ys.data(), ya.size() * 2) == 0 ? "yes" : "no", r2 > 0 ? std::sqrt(e2 / r2) : 0.0);
         }
@@ -193,6 +200,7 @@ int main(int argc, char** argv) {
         const std::string a = argv[i];
         if (a == "--arch") c.arch = argv[i + 1];
         else if (a == "--stock-lib") c.stock_lib = argv[i + 1];
+        else if (a == "--stock-row") c.stock_row = argv[i + 1];
         else if (a == "--experts") c.experts = std::atoi(argv[i + 1]);
         else if (a == "--top-k") c.top_k = std::atoi(argv[i + 1]);
         else if (a == "--n") c.n = std::atoi(argv[i + 1]);
@@ -233,8 +241,8 @@ int main(int argc, char** argv) {
         auto count_fn = (int (*)())dlsym(h, "rad_kernel_count"); auto at_fn = (const RadKernelInfo* (*)(int))dlsym(h, "rad_kernel_at");
         if (!count_fn || !at_fn) { std::fprintf(stderr, "%s exports no kernel rows\n", c.stock_lib.c_str()); return 2; }
         if (auto open_fn = (int (*)())dlsym(h, "rad_plugin_open")) open_fn();
-        for (int i = 0; i < count_fn() && !stock; ++i) if (std::string(at_fn(i)->name) == "moe_gemm_w4a8") stock = at_fn(i);
-        if (!stock) { std::fprintf(stderr, "no moe_gemm_w4a8 row in %s\n", c.stock_lib.c_str()); return 2; }
+        for (int i = 0; i < count_fn() && !stock; ++i) if (std::string(at_fn(i)->name) == c.stock_row) stock = at_fn(i);
+        if (!stock) { std::fprintf(stderr, "no %s row in %s\n", c.stock_row.c_str(), c.stock_lib.c_str()); return 2; }
     }
     std::mt19937 g(12345);
     run_form<true>(c, "GU", g, stock);
