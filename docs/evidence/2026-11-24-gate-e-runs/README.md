@@ -180,6 +180,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.28.2 | 4aa0b058 | 95 s | 21 s | Gate passes, but **Flash-Next decode regressed**: flashnext-4gpu 88.9, 109.8 and 109.9 tok/s (the last on a measuring start) against 134.4 for 2090.28.1 run in the same session; qwen27b-tp3-q8 209-216, unaffected. Prefill tok/s at about 1k tokens: 3909, 2433. Cause: the helper's small lane serves the base W4 row, not the owned Gemv row, after the private GEMV was deleted. Fix pending. |
 | 2090.28.3 | c27c611e | 101 s | 22 s | PASS (decode tok/s: flashnext-4gpu 132.7 on the stored plan and 133.2 on a measuring start, against 134.4 for 2090.28.1; qwen27b-tp3-q8 206.0-207.8; prefill tok/s at about 1k tokens: 3498-3836, 2413-2414). Fixes the 2090.28.2 decode regression: the gfx1100 helpers serve the owned Gemv row again. A first run did not start because a local port was already in use. |
 | 2090.28.4 | 6256beee | 95 s | 23 s | PASS (decode tok/s: flashnext-4gpu 132.6, qwen27b-tp3-q8 207.0; prefill tok/s at about 1k tokens: 3793, 2552). A port the engine cannot bind no longer discards the stored plan. |
+| 2090.28.5 | 0fbd0cfd | 100 s | 20 s | PASS (decode tok/s: flashnext-4gpu 134.0, qwen27b-tp3-q8 216.8; prefill tok/s at about 1k tokens: 3816, 2681). Carries the one-fence publish kernel. |
 
 ## How to read this, and when Gate E need not be run again
 
