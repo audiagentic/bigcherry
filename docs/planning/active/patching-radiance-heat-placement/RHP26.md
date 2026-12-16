@@ -65,6 +65,8 @@ Step 2 (card-free table plus one plan measure, 2026-12-10): docs/evidence/2026-1
 
 2026-12-15 parked: steps 1 and 2 (card-free tier table, frontier priced) are done. The target layout (Qwen4 with helpers) is measured slower than no helper (95 against 229 tok/s, docs/evidence/2026-12-15-qwen4-helper-layouts), and Flash-Next has no layer without remote work. The measured handoff cost per layer (about 58 us fixed, docs/design/radiance-handoff-layer-cost.md) makes whole-layer placement worth about 45 us a layer only where a layer can hand off nothing; the held layer-aware placement (#2938) is the same idea and has no layout to measure on. Reopen if a layout appears where whole layers can stay local.
 
+2026-12-17: ENG21 step 4 holds the reopen condition: a large fixed cost per handed-off layer in a fresh Flash-Next split, and a layout where whole layers can stay local.
+
 ## Programme note 2026-12-16
 
 Input from the Qwen4 IQ8R window: a layer in which a helper owns any expert paid about 52 us a step on average (13.71 to 15.39 ms as touched layers rose 3 to 35, helper routes near zero), but those arms also changed ownership, so the figure is a hint. Before a layer-aware planner is built, split Flash-Next's hand-off by stamps and helper route counters and measure net service-time displacement (docs/design/radiance-speed-slices-20261216.md slice 4). Qwen4 IQ8R ships no helper.
@@ -76,3 +78,4 @@ Input from the Qwen4 IQ8R window: a layer in which a helper owns any expert paid
 - 2026-12-09T09:52:39.999051+00:00 (updated-by): Updated: section:description, section:steps, section:acceptance_criteria
 - 2026-12-15T12:49:08.579724+00:00 (updated-by): Updated: priority='P3', section:notes
 - 2026-12-15T20:15:31.194815+00:00 (updated-by): Updated: section:notes
+- 2026-12-16T14:06:57.833723+00:00 (updated-by): Updated: section:notes
