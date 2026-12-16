@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.27.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.1...bc-radiance-2090.27.2) (2026-12-16)
+
+
+### Performance
+
+* **configs:** serve the single-card Qwen4 IQ4R config with the n-gram table in RAM and an adaptive window ([#2997](https://github.com/audiagentic/bigcherry/issues/2997)) ([8ab800e](https://github.com/audiagentic/bigcherry/commit/8ab800e4f4efd6dd022a033592e74cdf8a6a2cd6))
+
 ## [2090.27.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.0...bc-radiance-2090.27.1) (2026-12-15)
 
 
