@@ -173,6 +173,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.27.2 | 62f6976d | 98 s | 20 s | PASS (decode tok/s: flashnext-4gpu 134.1, qwen27b-tp3-q8 217.2; prefill tok/s at about 1k tokens: 3590, 2691). Carries the single-card Qwen4 IQ4R config with the n-gram table in RAM; no Flash-Next path changed. |
 | 2090.27.4 | ffd3110a | 93 s | 21 s | PASS (decode tok/s: flashnext-4gpu 134.4, qwen27b-tp3-q8 208.0; prefill tok/s at about 1k tokens: 3836, 2422). Carries the host-pool sizing that counts only experts the engine card cannot hold; no Flash-Next path changed. |
 | 2090.27.5 | d4548846 | 105 s | 21 s | PASS (decode tok/s: flashnext-4gpu 134.5, qwen27b-tp3-q8 214.8; prefill tok/s at about 1k tokens: 3749, 2435). Carries the zero host pool where the engine card keeps every expert; no Flash-Next path changed. |
+| 2090.27.6 | 1d24693e | 95 s | 21 s | PASS (decode tok/s: flashnext-4gpu 134.6, qwen27b-tp3-q8 210.4; prefill tok/s at about 1k tokens: 3771, 2426). Configuration cleanup (authored host pool seeds dropped); no Flash-Next path changed. |
 
 ## How to read this, and when Gate E need not be run again
 
