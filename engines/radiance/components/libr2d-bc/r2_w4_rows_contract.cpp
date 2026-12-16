@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <initializer_list>
 #include <limits>
 
 namespace r2_w4 {
@@ -294,6 +295,15 @@ int validate(const RadArgs* a, const w4_gemv::ArchBands* bands, Geometry* out) {
     g.Arows = live_arows;
     *out = g;
     return RAD_OK;
+}
+
+bool takes(const RadArgs* a, const w4_gemv::ArchBands* bands, Geometry* g) {
+    if (validate(a, bands, g) != RAD_OK) return false;
+    /* the kernels read the weights through pointer tables and the activation's scales at the activation's own pitch */
+    for (int i : {2, 3, 6, 7})
+        if (a->t[i].stride[0] != 0) return false;
+    const RadTensor& as = a->t[1];
+    return as.stride[as.rank - 2] * kGroup == g->a_pitch;
 }
 
 }  // namespace r2_w4
