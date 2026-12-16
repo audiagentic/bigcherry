@@ -76,6 +76,10 @@ ELF_DEBUG_POLICY = "gnu-objcopy-split-debug-strip-all-v1"
 # Native profiles are one per named serving config: every engines/radiance/configs/NAME.yaml of the checkout is the released
 # set (the single authority of that config's engine settings), so adding or removing a config changes the release without a
 # code edit. A checkout's other YAML is local input.
+class BundleError(RuntimeError):
+    pass
+
+
 CONFIGS_DIR = "engines/radiance/configs"
 
 

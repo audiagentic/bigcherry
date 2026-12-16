@@ -175,7 +175,9 @@ class Fixture {
             fault == Fault::native_profile_executable ? 0755 : 0644);
         add("configs/qwen27b-tp3-long-q8.yaml", "cards: [0, 1, 2]\n");
         if (fault == Fault::new_profile)
-            add("configs/zz-added-config.yaml", "cards: [0]\n");   // a config no code here has ever named
+            add("configs/zz-added-config.yaml", "cards: [0]\n");
+        if (fault == Fault::new_profile)
+            add("heat/zz-added.hot-first", "a heat seed no code names\n");   // a config no code here has ever named
         add("heat/flashnext-mixed.hot-first", "mixed production heat seed\n");
         add("heat/perf51.rank0.hot-first", "baseline heat seed\n");
         add("data/archs.yaml", "schema: 1\narch: {}\n");
@@ -347,6 +349,8 @@ void test_a_config_added_to_the_directory_installs() {
     bc::release::install(release);
     check(fs::is_regular_file(release.root / "releases" / release.tag / "configs/zz-added-config.yaml"),
           "a config added to the directory was not installed");
+    check(fs::is_regular_file(release.root / "releases" / release.tag / "heat/zz-added.hot-first"),
+          "a heat seed named only by a config was not installed");
     check(bc::release::verify(release.root, release.sdk)["current"] == release.tag,
           "a release carrying an added config failed verification");
 }
@@ -383,7 +387,7 @@ void test_retired_profile_structural_refusals() {
         const auto old = f.make("bc-radiance-1170." + std::to_string(93 + i) + ".0");
         bc::release::install(old);
         const std::string name = i == 0 ? "configs/retired-qwen27b.yaml" :
-                                 i == 1 ? "heat/retired-qwen27b.yaml" :
+                                 i == 1 ? "heat/nested/retired-qwen27b.yaml" :
                                           "configs/nested/retired-qwen27b.yaml";
         rebind_installed_profile(old, name, i == 0 ? 0755 : 0644);
         refused(ErrorCode::unsafe_archive, [&] { bc::release::verify(old.root, old.sdk); });

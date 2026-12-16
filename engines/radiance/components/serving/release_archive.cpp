@@ -39,6 +39,17 @@ constexpr size_t kBlock = 512;
 // (tools/bigcherry/release/runtime_assets.py SHIPPED_DATA).
 constexpr std::array<std::string_view, 3> kDataFiles = {"data/archs.yaml", "data/calibration.yaml",
                                                          "data/helper_profile.yaml"};
+// Heat seeds are named by the configs that use them (`@bundle/heat/NAME`); the packer ships exactly those, so the installer
+// checks only that a member is one bounded, plain filename under heat/.
+bool is_heat_seed(std::string_view name) {
+    constexpr std::string_view head = "heat/";
+    if (!name.starts_with(head) || name.size() <= head.size())
+        return false;
+    const std::string_view stem = name.substr(head.size());
+    return stem.size() <= 128 && stem.front() != '.' && std::ranges::all_of(stem, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+    });
+}
 bool is_data_file(std::string_view name) {
     return std::ranges::find(kDataFiles, name) != kDataFiles.end();
 }
@@ -82,10 +93,8 @@ bool runtime_member(const std::string& name) {
         "radiance_home/bin/bc-release",
         "radiance_home/helpers/r3_moe_worker",
         "bigcherry-build-metadata-radiance.json",
-        "heat/flashnext-mixed.hot-first",
-        "heat/perf51.rank0.hot-first",
     };
-    if (exact.contains(name) || is_data_file(name) || is_config_profile(name))
+    if (exact.contains(name) || is_data_file(name) || is_heat_seed(name) || is_config_profile(name))
         return true;
     if (prefix(name, "radiance_home/vectors/"))
         return name.size() > std::string("radiance_home/vectors/").size();
