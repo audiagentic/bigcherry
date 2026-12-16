@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.83.0...bc-platform-2.84.0) (2026-12-16)
+
+
+### New and changed
+
+* **moe-remote:** the native pre-queue serves several helpers and combine ([#3092](https://github.com/audiagentic/bigcherry/issues/3092)) ([fb08ed6](https://github.com/audiagentic/bigcherry/commit/fb08ed6d092d418d89e594c611cec751c11859b9))
+
 ## [2.83.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.6...bc-platform-2.83.0) (2026-12-16)
 
 
