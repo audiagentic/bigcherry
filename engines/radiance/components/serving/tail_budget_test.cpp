@@ -3,13 +3,13 @@
 #ifdef NDEBUG
 #error "assert-based test built with NDEBUG: its assertions would not run"
 #endif
-#include <functional>
 #include <string>
 
 namespace sv = bc::serving;
 using Json = nlohmann::json;
 
-static bool refused(const std::function<void()>& f, const char* part) {
+template <class F>
+static bool refused(F&& f, const char* part) {
     try { f(); }
     catch (const std::exception& e) { return std::string(e.what()).find(part) != std::string::npos; }
     return false;
