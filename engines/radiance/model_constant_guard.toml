@@ -16,6 +16,9 @@ extensions = [".h", ".hip", ".cpp", ".cc", ".py", ".sh", ".txt", ".toml", ".cmak
 tokens = ["qwen4", "qwen27", "qwen3\\.8", "qwen35", "flash-?next"]
 prose_keys = ["summary", "description", "reason", "why", "rationale", "notes", "title"]
 excluded = ["/golden/", "\\.inc$"]
+# A patch package that declares `architectures` in its patch.toml may name those architectures (arch/<id> is what it edits).
+patch_roots = ["engines/radiance/patches"]
+architecture_key = "architectures"
 
 [[allow]]
 path = "engines/radiance/components/moe-remote/moe_lane_common.h"
@@ -546,124 +549,28 @@ category = "T"
 reason = "patch ids in the layer lists name the upstream qwen4exp architecture directory the patches edit (patch id, one architecture); metadata field is the architectures follow-up"
 
 [[name_allow]]
-path = "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0019_vtp14_n2_tp_ownership_fp8/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0020_vtp14_tp3_pipelined_prefill/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0025_multiseq_pipelined_prefill/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0026_mixed_pipelined_prefill/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0027_mixed_one_pipelined_prefill/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0028_rank_consistent_block_drafts/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0030_int8_pipelined_prefill/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
 path = "engines/radiance/patches/rad0042_kv_b16_selftest/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
+match = 'Flash-Next'
+category = "E"
+reason = "the description string of a libr4d selftest edit names the model the packed KV cases come from"
 
 [[name_allow]]
 path = "engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/patch.toml"
-match = 'qwen4'
-category = "T"
-reason = "patch id (the directory name) of a patch that edits the upstream qwen4 architecture plugin, or a requires entry naming one"
+match = 'Flash-Next'
+category = "E"
+reason = "rationale and comment text naming the model whose page-4 geometries the patch restores"
 
 [[name_allow]]
 path = "engines/radiance/patches/rad0050_b16_kv_runtime_contract/patch.py"
-match = '(?i)qwen|flash-?next'
+match = 'arch_id = \"qwen4exp\"'
 category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
+reason = "the test fixture sets the architecture id of the arch/qwen4exp_fp8 plugin its contract test builds; this patch edits no arch/ file so it declares none"
 
 [[name_allow]]
 path = "engines/radiance/patches/rad0051_b16_kv_kernels/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0051_b16_kv_kernels/patch.toml"
-match = 'qwen4'
-category = "T"
-reason = "patch id (the directory name) of a patch that edits the upstream qwen4 architecture plugin, or a requires entry naming one"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0052_b16_kv_geometries/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0053_v4_kv_layouts/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0054_attn_prefill_fp8/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0064_owned_weighted_head/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0101_qwen4_whole_expert_split/patch.py"
-match = '(?i)qwen|flash-?next'
-category = "T"
-reason = "edits the upstream architecture plugin it names (qwen35_fp8 or qwen4exp_fp8, one per architecture): the architecture id is the edit target, its test names, messages and the prose kwargs of the edits"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0101_qwen4_whole_expert_split/patch.toml"
-match = 'qwen4'
-category = "T"
-reason = "patch id (the directory name) of a patch that edits the upstream qwen4 architecture plugin, or a requires entry naming one"
+match = 'Flash-Next'
+category = "E"
+reason = "a comment in the kernel text and edit prose naming the model whose page-4 geometry the packed cache serves"
 
 [[name_allow]]
 path = "engines/radiance/patches/unit-sharing.toml"

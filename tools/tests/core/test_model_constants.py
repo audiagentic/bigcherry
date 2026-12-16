@@ -200,6 +200,22 @@ class Names(Synthetic):
         self.assertEqual(len(found), 1)
         self.assertIn("b_y.py", found[0])
 
+    def test_a_patch_may_name_the_architectures_it_declares_and_no_other_model(self):
+        directory = self.root / "engines/radiance/patches/rad0001_x"
+        directory.mkdir(parents=True)
+        (directory / "patch.toml").write_text('architectures = ["qwen4exp_fp8"]\n')
+        (directory / "patch.py").write_text('A = "arch/qwen4exp_fp8/qwen4exp_fp8.cpp"\nB = "Qwen4-Exp norms"\nC = "qwen4 elsewhere"\n')
+        (self.root / guard.CONFIG).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / guard.CONFIG).write_text(CONFIG + NAMES.replace('excluded = []', 'excluded = []\npatch_roots = ["engines/radiance/patches"]\narchitecture_key = "architectures"')
+                                              .replace('roots = ["engines/radiance/components", "tools/bigcherry"]', 'roots = ["engines/radiance/patches"]')
+                                              .replace('tokens = ["qwen4"]', 'tokens = ["qwen4", "flash-?next"]'))
+        self.assertEqual(self.problems(), [])
+        (directory / "patch.py").write_text('A = "Flash-Next"\n')
+        self.assertEqual(len(self.problems()), 1)
+        (directory / "patch.toml").write_text('architectures = []\n')
+        (directory / "patch.py").write_text('A = "qwen4exp_fp8"\n')
+        self.assertEqual(len(self.problems()), 1)
+
     def test_a_debt_entry_needs_an_open_owner_like_the_constants(self):
         self.tool("m.py", 'A = "qwen4"\n')
         self.names(name_entry("tools/bigcherry/m.py", "qwen4", "D", owner="RCS00"))

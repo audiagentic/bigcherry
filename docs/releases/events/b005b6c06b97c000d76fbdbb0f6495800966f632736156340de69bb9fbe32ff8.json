@@ -1,0 +1,15 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261216_061634_patches-now-declare-the-model_4725",
+  "files": [
+    "tools/bigcherry/patch/registry.py",
+    "tools/bigcherry/patch/unit_ownership.py",
+    "tools/bigcherry/model_constants.py",
+    "engines/radiance/model_constant_guard.toml",
+    "docs/reference/patches/PATCH_AUTHORING.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "patch.toml gains an architectures field (the arch/<id> plugin directories a patch edits), checked equal to the edits like units; the model-name guard lets a patch package name the architectures it declares, replacing 16 per-patch allow entries.",
+  "timestamp-utc": "2026-12-16T13:00:00Z",
+  "user-summary-candidate": "Patches now declare the model architectures they edit."
+}

@@ -179,6 +179,25 @@ def name_pattern(root: Path, names: dict) -> re.Pattern:
     return re.compile("|".join(tokens), re.I)
 
 
+def _declared_architectures(root: Path, rel: str, names: dict, cache: dict) -> list[str]:
+    """The architecture stems (``qwen35`` of ``qwen35_fp8``) the patch package holding ``rel`` declares in its patch.toml."""
+    for base in names.get("patch_roots", []):
+        if rel.startswith(base + "/"):
+            package = rel[len(base) + 1:].split("/", 1)[0]
+            if package not in cache:
+                toml = root / base / package / "patch.toml"
+                data = tomllib.loads(toml.read_text(encoding="utf-8")) if toml.is_file() else {}
+                cache[package] = [a.split("_", 1)[0].lower() for a in data.get(names.get("architecture_key", "architectures"), [])]
+            return cache[package]
+    return []
+
+
+def _names_architecture(line: str, pattern: re.Pattern[str], stems: list[str]) -> bool:
+    """True when every name on the line is the start of a declared architecture's stem (Qwen4-Exp of qwen4exp_fp8)."""
+    found = [m.group(0).lower().replace("-", "") for m in pattern.finditer(line)]
+    return bool(found) and all(any(stem.startswith(f) for stem in stems) for f in found)
+
+
 def scan_names(root: Path, config: dict) -> list[Hit]:
     names = config.get("names")
     if not names:
@@ -187,6 +206,7 @@ def scan_names(root: Path, config: dict) -> list[Hit]:
     pattern = name_pattern(root, names)
     exts = tuple(names["extensions"])
     hits: list[Hit] = []
+    arch_cache: dict[str, list[str]] = {}
     for base in names["roots"]:
         for path in sorted((root / base).rglob("*")):
             rel = path.relative_to(root).as_posix()
@@ -197,8 +217,9 @@ def scan_names(root: Path, config: dict) -> list[Hit]:
             text = path.read_text(encoding="utf-8", errors="replace")
             code = _py_code_lines(text) if rel.endswith(".py") else _other_code_lines(text, rel, names.get("prose_keys", []))
             lines = text.splitlines()
+            stems = _declared_architectures(root, rel, names, arch_cache)
             for number, line in code.items():
-                if pattern.search(line):
+                if pattern.search(line) and not _names_architecture(line, pattern, stems):
                     hits.append(Hit(rel, number, lines[number - 1].strip()))
     return hits
 
