@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.82.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.81.0...bc-platform-2.82.0) (2026-12-16)
+
+
+### New and changed
+
+* libr3d-bc owned W4 Gemv row for gfx1100 ([#3052](https://github.com/audiagentic/bigcherry/issues/3052)) ([ea6a659](https://github.com/audiagentic/bigcherry/commit/ea6a659d4f998a8a511725af6274e3260f9838f5))
+
 ## [2.81.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.9...bc-platform-2.81.0) (2026-12-16)
 
 
