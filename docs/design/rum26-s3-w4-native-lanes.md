@@ -1,6 +1,6 @@
 # RUM26 S3: W4NL64 helper lanes on the engine's expert block
 
-Status: design, card-free (2026-12-16). Not implemented. Plan item: RUM26 (steps "W4, IQ8R and IQ2 use one native routed-expert block", "registry selection ... retire rad0012 and pins", "rad0102 exit"). Line numbers are `engines/radiance/components/moe-remote/moe_remote_gpu.h` unless named.
+Status: design written card-free (2026-12-16); the small-row GEMV part is delivered and measured (see "Delivered"). Plan item: RUM26 (steps "W4, IQ8R and IQ2 use one native routed-expert block", "registry selection ... retire rad0012 and pins", "rad0102 exit"). Line numbers are `engines/radiance/components/moe-remote/moe_remote_gpu.h` unless named.
 
 ## What runs today
 
@@ -55,6 +55,14 @@ Roofline (weights read once per distinct expert; 1.08 MB an expert at N 1024, K 
 The S3 fork, and the smallest owned form that closes it: add a third form to libr2d-bc's W4 row, Gemv, for M up to a crossover, and make it the private lane_moe_gemv_w4h2 moved into r2_w4_rows.hip unchanged (grid (routed rows, N/64), 256 threads, same arguments; LaneShape reduces to n_expert). The stored weights are already the row's (the relayout's permute), so the output is bit-identical to the private kernel, the harness's equal column proves it, and no tuning is needed for S3c. form_for(cls, M) then picks Gemv at small M and OutputLane/Quad16 above it; the crossover is read from the same harness at M = 9..64. The alternative, tuning OutputLane for few rows (K split across waves, direct fragment loads), would be a new kernel with a new summation order and no exactness argument; not recommended. If the move is not wanted, the private GEMV stays with the recorded reason above.
 
 Not yet measured: gfx1100 and gfx1201 against libr4d's stock moe_gemm_w4a8 (the owned row is not what selection picks there; the harness stock arm needed libr4d's private code-plane dtype, fixed in #3038).
+
+## Delivered (2026-12-16)
+
+The small-row fork above was taken: the private kernel moved unchanged into an owned Gemv form (`moe-remote/moe_w4_gemv_rows.h`) served by the libr2d-bc, libr3d-bc and libr4d-bc W4 rows, with per-card bands derived from the harness tables, and the private GEMV, its selection, settings and debug buffer were deleted (#3062, with `bc-serve records-migrate` for stored manifests). This is S3d's deletion without the pins. S3c as written above (the helper declaring W4 to `MoeQ`) is not done, and the two pins, rad0012 and rad0102 remain.
+
+One defect reached a release: the gfx1100 and gfx1201 rows declared a ceiling on M, and the helper selects its W4 row once, at its row capacity, so selection returned the base row (2090.28.2). A row the helper selects must admit the helper's row capacity and choose its form inside `launch` (#3067; the built-library tests hold this).
+
+Measured by Gate E, flashnext-4gpu: 134.4 tok/s on 2090.28.1 (before the deletion), 89-110 on 2090.28.2, 132.7 (stored plan) and 133.2 (measuring start) on 2090.28.3. S1a (#3028) and S2 (#3029) shipped in the releases these runs used.
 
 ## Not exercised
 

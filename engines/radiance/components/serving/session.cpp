@@ -1492,8 +1492,12 @@ class Owner {
                 } catch (...) {
                     // The engine did not come up on a plan this start took from the store: the engine's own
                     // admission is the safety net, so the entry goes and the next start measures afresh.
-                    // A room refusal says the host had less memory just now, not that the stored plan is wrong.
-                    if (!plan_.reused_store.empty() && !engine_refused_room_) {
+                    // A room refusal says the host had less memory just now, and a port that could not be bound says
+                    // someone else holds it: neither says the stored plan is wrong, so the entry stays.
+                    const std::string unbound = plan_.reused_store.empty() ? std::string() : bind_refusal_in(engine_log_);
+                    if (!unbound.empty())
+                        std::cerr << "bc-serve: the engine could not bind its port (" << unbound << "); the stored plan is kept\n";
+                    if (!plan_.reused_store.empty() && !engine_refused_room_ && unbound.empty()) {
                         std::error_code ignored;
                         fs::remove(plan_.reused_store, ignored);
                         if (engine_config_refused_)
@@ -2332,6 +2336,14 @@ class Owner {
                 const size_t at = what.find_first_not_of(' ');
                 return at == std::string::npos ? line : what.substr(at);
             }
+        return {};
+    }
+
+    // The engine's own line for a port it could not listen on ("server: cannot bind HOST:PORT"), else "".
+    static std::string bind_refusal_in(const fs::path& log) {
+        std::ifstream in(log);
+        for (std::string line; std::getline(in, line);)
+            if (const size_t at = line.find("server: cannot bind "); at != std::string::npos) return line.substr(at);
         return {};
     }
 

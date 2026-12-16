@@ -366,7 +366,8 @@ attempt and build are kept as `plan_carried_from` and in `carried-from.json`.
 A stored measurement that turns out wrong does not fail the start. If bc-serve
 cannot use it while planning (a short-of-room refusal included), it warns and
 measures in the same start; the stored entry stays until a new measurement
-replaces it, so a start that then fails leaves it as it was. If the **serving
+replaces it, so a start that then fails leaves it as it was. A serving engine that cannot bind its port
+(`server: cannot bind`) also keeps the entry: it says nothing about the plan. If the **serving
 engine's** plan check refuses it (`config: plan_mismatch`, which compares the
 plan's stable memory facts exactly; rank demand and helper resident memory are
 not compared there), the owner removes the entry, stops every child, restores
