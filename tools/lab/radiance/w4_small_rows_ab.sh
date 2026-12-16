@@ -20,6 +20,23 @@ hipcc -O2 -std=c++17 --offload-arch=gfx1030 --offload-arch=gfx1100 --offload-arc
   -I"$HERE" -I"$C/moe-remote" -I"$C/libr2d-bc" -I"$SRC/abi" -I"$SRC/kernelcommon" -I"$SRC" \
   "$HERE/w4_small_rows_ab.hip" "$C/libr2d-bc/r2_w4_rows_contract.cpp" -ldl -o "$BIN"
 STOCK=()
+# The stock arm is the row the engine selects for the W4NL64 expert planes on this card, from the bundle's libraries: the library that
+# carries ARCH's code object and exports a W4 row over libr4d's stored form, libr3d-bc's moe_gemm_w4a8_bc on gfx1100 and libr4d's
+# moe_gemm_w4a8 on gfx1201, libr2d-bc's moe_gemm_w4a8_bc on gfx1030. (libr3d.so's own moe_gemm_w4a8 is a different row: two's-complement int4 planes with bf16
+# scales, not this form.) STOCK_DIR is the bundle's kernels folder; STOCK_LIB and STOCK_ROW name one library and row instead.
+STOCK_ROW=${STOCK_ROW:-}
+if [ -z "${STOCK_LIB:-}" ] && [ -n "${STOCK_DIR:-}" ]; then
+  for row in moe_gemm_w4a8_bc moe_gemm_w4a8; do
+    for f in "$STOCK_DIR"/*.so; do
+      if grep -qa "amdhsa--$ARCH" "$f" && grep -qaP "\\x00$row\\x00" "$f"; then STOCK_LIB=$f; STOCK_ROW=$row; break 2; fi
+    done
+  done
+  [ -n "${STOCK_LIB:-}" ] && echo "stock arm: $STOCK_ROW in $STOCK_LIB" || echo "no library in $STOCK_DIR has a $ARCH W4 row: no stock arm"
+fi
+[ -n "${STOCK_LIB:-}" ] && STOCK=(--stock-lib "$STOCK_LIB")
+[ -n "$STOCK_ROW" ] && STOCK+=(--stock-row "$STOCK_ROW")
+"$BIN"
+STOCK=()
 # The stock arm is the moe_gemm_w4a8 row of the bundle's library that carries ARCH's code object and exports that row (libr3d.so on
 # gfx1100, libr4d.so on gfx1201, none on gfx1030). STOCK_DIR is the bundle's kernels folder; STOCK_LIB names one library instead.
 if [ -z "${STOCK_LIB:-}" ] && [ -n "${STOCK_DIR:-}" ]; then
