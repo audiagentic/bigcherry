@@ -99,6 +99,9 @@ __global__ void native_dynamic_front(
         released = lane_load_sys_acq(published) >= seq && !lane_load_sys_acq(fault) &&
                    !(lane_load_sys_acq(burst)&kBurstStop) &&
                    r3::lane_publish::permitted(seq,lane_load_sys_acq(publish_limit));
+        /* The request's start (R3_MOE_WORKER_TRACE), before the table update and the input staging, where the unqueued
+         * path stamps it too, so helper_gpu_us covers the same work either way. */
+        if (released) q->trace[3] = wall_clock64();
         valid = released && lane_request_valid(q, slot, seq, rows, layers, shape) &&
             q->lane == lane && q->generation_slot == bank &&
             q->placement_epoch == epoch && q->route_offset == route_off &&
@@ -135,7 +138,6 @@ __global__ void native_dynamic_front(
         dst_s[i]=valid&&i<actual*(shape.hidden/shape.act_group/4)?src_s[i]:make_uint4(0,0,0,0);
     if(threadIdx.x==0) {
         *state=valid?1u:released?2u:0u;
-        if(released)q->trace[3]=wall_clock64();
         if(valid){stats[0]++;stats[1]+=actual;stats[2]+=q->route_count;}
     }
 }
