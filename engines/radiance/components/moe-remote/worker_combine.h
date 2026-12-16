@@ -9,6 +9,7 @@
 // yield on the chunk words only inside a combined step; the pool's workers sleep on futex words between jobs.
 // Included only by r3_moe_worker.cpp, after worker_container.h (stopping()).
 
+#include <functional>
 #include <linux/futex.h>
 #include <sys/syscall.h>
 #include <ctime>
@@ -158,15 +159,22 @@ struct CombineStats {
     double combine_us = 0.0;
 };
 
+/* Helper 0's own large-lane stream as the combining thread sees it: still running, finished, or failed. */
+enum class OwnStream { Running, Drained, Failed };
+
 /* Helper 0, right after queueing its own large-lane request q0 (before its stream sync): if the engine asked for a combine
  * on this step, combine chunk by chunk (RAD42). For each chunk of kCombineChunkRows rows it waits until every helper with a
  * request this step, helper 0 included, has published the chunk (Header::chunks.seq, stored by their reduce kernels), sums
  * it into the consumer's combine plane (combine_index) and publishes chunks.done[c]; the engine's add kernel takes each chunk as it lands. Once every chunk
  * is out it checks the other helpers' requests completed and publishes combine.done. The waits spin with a yield: they last
- * only while this step's helpers run (helper 0's own GPU is busy then too), never between bursts. False on a protocol
- * mismatch, a helper fault or a stop. */
+ * only while this step's helpers run (helper 0's own GPU is busy then too), never between bursts. Nothing else watches
+ * helper 0's own kernels while this thread waits (its stream sync comes after), so it asks `own` every so often. False
+ * on a protocol mismatch, a helper fault, a failed own stream, a chunk its drained stream never marked, or a stop. */
+/* Yields between two looks at helper 0's own stream: a query takes the runtime's lock. */
+constexpr uint32_t kOwnStreamCheckSpins = 4096;
+
 inline bool combine_step(void* map, const r3::moe_shm::Request* q0, uint32_t helpers, CombinePool* pool,
-                         std::vector<uint8_t>* mask, CombineStats* st) {
+                         std::vector<uint8_t>* mask, CombineStats* st, const std::function<OwnStream()>& own = {}) {
     using namespace r3::moe_shm;
     auto* h = static_cast<Header*>(map);
     const uint32_t g = q0->combine_generation;
@@ -260,8 +268,18 @@ inline bool combine_step(void* map, const r3::moe_shm::Request* q0, uint32_t hel
         const auto tw = std::chrono::steady_clock::now();
         for (uint32_t k = 0; k < helpers; ++k) {
             if (!q[k]) continue;
-            while (load(&ch.seq[k][c]) != seq[k]) {
+            for (uint32_t spins = 1; load(&ch.seq[k][c]) != seq[k]; ++spins) {
                 if (stopping() || load(&h->helper_fault)) return false;
+                if (own && spins % kOwnStreamCheckSpins == 0) {
+                    const OwnStream state = own();
+                    /* Read the word again after a drained answer: the mark may have landed just before it. */
+                    if (state == OwnStream::Failed ||
+                        (state == OwnStream::Drained && k == 0 && load(&ch.seq[0][c]) != seq[0])) {
+                        std::fprintf(stderr, "r3_moe_worker: combine stopped: helper 0's own kernels %s before chunk %u\n",
+                                     state == OwnStream::Failed ? "failed" : "finished without marking", c);
+                        return false;
+                    }
+                }
                 std::this_thread::yield();
             }
         }
