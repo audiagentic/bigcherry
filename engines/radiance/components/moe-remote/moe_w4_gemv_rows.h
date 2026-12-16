@@ -32,6 +32,10 @@ __global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
     void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
     uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride, uint16_t* out,
     uint32_t part_pitch, uint32_t n_expert) {
+    // The helper's kernel this one replaces was built with the toolchain default, which contracts a multiply and an add into an FMA. The plugins that carry this kernel as an owned row build with
+    // -ffp-contract=off (rad_hipify), which would round the epilogue differently: a bf16 output a unit in the last place away on a few elements. The pragma keeps the kernel's own arithmetic what it
+    // was whatever the including library's flag is; tools/tests/release/test_w4_gemv_contract_isa.py compares the code with and without the flag.
+#pragma clang fp contract(fast)
     const uint32_t r = blockIdx.x;
     if (r >= (uint32_t)off[n_expert]) return;
     extern __shared__ __align__(16) unsigned char gemv_lds[];
