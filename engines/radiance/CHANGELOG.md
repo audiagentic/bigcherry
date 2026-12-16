@@ -1,5 +1,13 @@
 # Changelog
 
+## [2090.28.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.8...bc-radiance-2090.28.0) (2026-12-16)
+
+
+### New and changed
+
+* libr3d-bc owned W4 Gemv row for gfx1100 ([#3052](https://github.com/audiagentic/bigcherry/issues/3052)) ([ea6a659](https://github.com/audiagentic/bigcherry/commit/ea6a659d4f998a8a511725af6274e3260f9838f5))
+* libr4d-bc owned W4 Gemv row for gfx1201 ([#3049](https://github.com/audiagentic/bigcherry/issues/3049)) ([10c6a1e](https://github.com/audiagentic/bigcherry/commit/10c6a1e5ca2334c1dde66efc50488db34a9f0d57))
+
 ## [2090.27.8](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.7...bc-radiance-2090.27.8) (2026-12-16)
 
 
