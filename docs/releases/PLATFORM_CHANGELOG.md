@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.0...bc-platform-2.84.1) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** the pre-queued helper stamps a request's start when it is released ([#3100](https://github.com/audiagentic/bigcherry/issues/3100)) ([b250ace](https://github.com/audiagentic/bigcherry/commit/b250ace906a7025e348e3013128a7eb0ece07574))
+
 ## [2.84.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.83.0...bc-platform-2.84.0) (2026-12-16)
 
 

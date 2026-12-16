@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_175018_added-a-tool-that-compares-two_6523",
+  "files": [
+    "tools/lab/radiance/two_build_check.py"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "two_build_check.py: one layout on two builds, alternating, comparing greedy token IDs, decode step time and first-token time.",
+  "timestamp-utc": "2026-12-16T17:50:18.219928Z",
+  "user-summary-candidate": "Added a tool that compares two engine builds on one layout."
+}
