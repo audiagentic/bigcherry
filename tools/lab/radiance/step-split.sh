@@ -15,12 +15,11 @@ name=$(basename "$LAYOUT" .yaml)
 free_port() { python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
 port=$(free_port)
 printf '%s\n' '{"diagnostics":{"lanes":{"trace_level":1}}}' >"$OUT/trace.json"
-# The lane trace is the helpers' and a layout without one refuses it: the cards beyond the model's ranks are helpers.
+# The lane trace is the helpers' and a layout without one refuses it.
 trace=()
 python3 -c '
 import sys, yaml
-doc = yaml.safe_load(open(sys.argv[1]))
-sys.exit(0 if len(doc["cards"]) > sum(m.get("tp", 1) for m in doc["models"].values()) else 1)' "$LAYOUT" &&
+sys.exit(0 if yaml.safe_load(open(sys.argv[1])).get("x-bigcherry", {}).get("helpers") else 1)' "$LAYOUT" &&
   trace=(--lab-experiment "$OUT/trace.json")
 python3 tools/lab/radiance/arm_yaml.py --base "$LAYOUT" --out "$OUT/native-input.yaml" \
   --set x-bigcherry.power.profile=stock --set "server.port=$port"
