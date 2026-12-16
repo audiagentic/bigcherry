@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_132957_a-start-that-fails-only-becaus_1277",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve removed the stored plan entry when a serving engine started on it failed for any reason but a host-room refusal, including 'server: cannot bind HOST:PORT'. A bind refusal now keeps the entry and says so.",
+  "timestamp-utc": "2026-12-16T21:00:00Z",
+  "user-summary-candidate": "A start that fails only because its port is taken no longer discards the stored measurement."
+}

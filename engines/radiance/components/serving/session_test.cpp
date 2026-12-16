@@ -515,6 +515,16 @@ void engine_refuses_the_stored_plan() {
     room.prepared.reused_store = room_entry;
     assert(exit_code(room.owner()) == 97);
     assert(fs::exists(room_entry));
+    // So does a port somebody else holds: the engine never got as far as saying anything about the plan.
+    Case busy("bind-keeps-store");
+    const fs::path busy_entry = busy.run / "stored-entry.json";
+    std::ofstream(busy_entry) << "{}\n";
+    busy.behaviour["exit_at_start"] = 1;
+    busy.behaviour["stderr_at_start"] = "E server: cannot bind 127.0.0.1:36080\n";
+    busy.prepare();
+    busy.prepared.reused_store = busy_entry;
+    assert(exit_code(busy.owner()) == 1);
+    assert(fs::exists(busy_entry));
 }
 
 // A stored measurement the engine's plan check refuses does not fail the start: after a clean teardown the same command
