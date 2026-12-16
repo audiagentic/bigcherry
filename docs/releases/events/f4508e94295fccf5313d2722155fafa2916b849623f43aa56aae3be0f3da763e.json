@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261216_051913_design-for-running-w4-helpers_5559",
+  "files": [
+    "docs/design/rum26-s3-w4-native-lanes.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Design note for moving W4NL64 helper lanes onto the engine's expert block: required rows, claimed device tables, what each slice deletes, rad0012/rad0102 handling.",
+  "timestamp-utc": "2026-12-16T07:10:00Z",
+  "user-summary-candidate": "Design for running W4 helpers on the engine's own expert block."
+}
