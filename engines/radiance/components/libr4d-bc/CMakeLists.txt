@@ -42,7 +42,7 @@ file(GENERATE OUTPUT ${moe_unit} CONTENT "extern \"C\" __attribute__((visibility
 set_source_files_properties(${moe_unit} PROPERTIES COMPILE_OPTIONS "${moe_flags}")
 rad_add_plugin(libr4d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/bc_8a8_host.cpp" ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_fuse.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
+              "${CMAKE_CURRENT_SOURCE_DIR}/bc_8a8_host.cpp" ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_fuse.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg_gemm.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip" ${moe_unit} "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip"
               ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_embed.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_vocab.hip
               ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p1.hip

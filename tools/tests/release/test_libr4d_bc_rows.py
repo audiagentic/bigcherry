@@ -79,7 +79,7 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
         spec = tomllib.loads((comp / "component.toml").read_text())
         self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
-        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
         cmake = (comp / "CMakeLists.txt").read_text()
         for shared in ("registry.cpp", "shapes.cpp", "had_quant_act_fp8.hip"):
             self.assertIn("${shared}/" + shared, cmake)
@@ -96,12 +96,12 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 6)   # the quantiser row, then the five IQR rows of extra_rows.cpp
-        self.assertEqual(lib.rad_kernel_schema_count(), 0)
+        self.assertEqual(lib.rad_kernel_count(), 7)   # the quantiser row, the five IQR rows of extra_rows.cpp, then the owned W4 Gemv row
+        self.assertEqual(lib.rad_kernel_schema_count(), 1)   # moe_gemm_q, the Gemv row's op
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(6))
-        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 6)],
-                         [b"bc_embed_lookup_iqr", b"bc_logits_gemm_vocab_iqr", b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled"])
+        self.assertFalse(lib.rad_kernel_at(7))
+        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 7)],
+                         [b"bc_embed_lookup_iqr", b"bc_logits_gemm_vocab_iqr", b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc"])
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"had_quant_act_fp8_bc", b"had_quant_act_fp8", b"quant"))

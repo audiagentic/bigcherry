@@ -23,6 +23,13 @@ The FP8 quantiser row is built, not yet qualified on a card through a live engin
 compiled in. On gfx1100 the device pass reads the unit through the shim headers (`engines/radiance/shim`). Everything but the plugin ABI and what the
 IQR overlay exported (`exports.map`) is hidden. Settings and coupling are in [component.toml](component.toml).
 
+`moe_gemm_w4a8_gemv_bc` (`w4_gemv_row.hip`, RUM26 S3c) is the owned W4NL64 Gemv row for gfx1201, listed ahead of `libr4d.so` in `archs.yaml`: inside the card's measured
+band of M (`moe-remote/w4_gemv_bands.h`, derived from the harness tables by `tools/lab/radiance/w4_gemv_bands.py`) it runs the streaming Gemv kernel of
+`moe-remote/moe_w4_gemv_rows.h`, and for every other M, class or operand form it launches libr4d's `moe_gemm_w4a8`, whose unit (`r4d_moe.hip`, from the pinned
+source, never copied) and host layout code are compiled in as that base and are not a row of this library. The unit is built for the gfx1201 device pass only: the
+gfx1100 pass of this plugin skips it (that card's helper library is libr3d-bc), so no gfx1100 code object holds its kernels. Cost: the .so grows by about 3.2 MB
+(3.3 %), the full build time is unchanged within noise.
+
 The IQR rows (`extra_rows.cpp`, units in `origins.toml`):
 
 - `origins.toml` names each owned unit's upstream path, the commit it was taken from and the last commit integrated;
