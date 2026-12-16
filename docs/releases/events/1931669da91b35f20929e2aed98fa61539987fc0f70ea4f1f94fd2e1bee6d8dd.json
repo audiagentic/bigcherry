@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261216_221311_gate-e-result-for-bc-radiance_6806",
+  "files": [
+    "docs/evidence/2026-11-24-gate-e-runs/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded the Gate E row for bc-radiance 2090.30.3, including one unexplained low flashnext decode reading and the repeat that matched earlier releases.",
+  "timestamp-utc": "2026-12-16T22:13:11.452832Z",
+  "user-summary-candidate": "Gate E result for bc-radiance 2090.30.3."
+}
