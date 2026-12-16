@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_140902_card-bench-for-a-shorter-helpe_9813",
+  "files": [
+    "tools/lab/radiance/mailbox-publish-bench.hip"
+  ],
+  "plan-item-ids": [
+    "ENG21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The mailbox publish card bench gains a one-system-fence candidate (all helper headers, one fence, relaxed sequence stores) beside the existing one-routes-pass candidate, compares whole Request records and the combine signal, and times both against the shipped kernel.",
+  "timestamp-utc": "2026-12-16T14:30:00Z",
+  "user-summary-candidate": "Card bench for a shorter helper hand-off publish (no runtime change)."
+}
