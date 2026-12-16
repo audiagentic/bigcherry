@@ -76,6 +76,10 @@ ELF_DEBUG_POLICY = "gnu-objcopy-split-debug-strip-all-v1"
 # Native profiles are one per named serving config: every engines/radiance/configs/NAME.yaml of the checkout is the released
 # set (the single authority of that config's engine settings), so adding or removing a config changes the release without a
 # code edit. A checkout's other YAML is local input.
+class BundleError(RuntimeError):
+    pass
+
+
 CONFIGS_DIR = "engines/radiance/configs"
 
 
@@ -87,16 +91,34 @@ NATIVE_RELEASE_PROFILES = native_release_profiles(Path(__file__).resolve().paren
 OPTIONAL_NATIVE_PROFILES = NATIVE_RELEASE_PROFILES
 NATIVE_PROFILE_MEMBERS = frozenset(f"configs/{name}" for name in OPTIONAL_NATIVE_PROFILES)
 NATIVE_PROFILE_LIMIT = 16 * 1024 * 1024
-# Approved repo-owned heat seeds. Archive members live at prefix/heat; no
-# checkout, lab launcher, or host-specific seed path is shipped.
-SHIPPED_HEAT_SEEDS = ("flashnext-mixed.hot-first", "perf51.rank0.hot-first")
-# Reviewed digests bind sources outside engine_tree/config_tree to the payload
-# policy runtime key. Updating a seed requires changing this record and hence
-# forces CI to build a new asset, rather than reusing an earlier release bundle.
-SHIPPED_HEAT_DIGESTS = {
-    "flashnext-mixed.hot-first": "230398970a6f744723a90f4799e4885a664e06742d8a6f1224ee32f0bfd83b29",
-    "perf51.rank0.hot-first": "cbf8e17ad4e0e57470da2c000904d863621d5affcf8876c9b87960b9472ba06e",
-}
+# Heat seeds are the files the released configs name (`heat: "@bundle/heat/NAME"`), read from tools/lab/radiance/heat; a
+# config that names one ships it, one that stops naming it stops shipping it, and no list is kept here. Archive members live at
+# prefix/heat; no checkout, lab launcher, or host-specific seed path is shipped. The reuse key binds the seed contents.
+HEAT_DIR = "tools/lab/radiance/heat"
+_HEAT_REFERENCE = re.compile(r"@bundle/heat/([A-Za-z0-9._-]+)")
+
+
+def shipped_heat_seeds(root: Path) -> tuple[str, ...]:
+    names: set[str] = set()
+    for config in sorted((root / CONFIGS_DIR).glob("*.yaml")):
+        names.update(_HEAT_REFERENCE.findall(config.read_text(encoding="utf-8")))
+    return tuple(sorted(names))
+
+
+def shipped_heat_digests(root: Path) -> dict[str, str]:
+    """name -> sha256 of the seed source; a config naming a seed that is absent is an error, not a skipped file."""
+    digests = {}
+    for name in shipped_heat_seeds(root):
+        source = root / HEAT_DIR / name
+        if not source.is_file():
+            raise BundleError(f"a config names heat seed {name} but {HEAT_DIR}/{name} is absent")
+        digests[name] = hashlib.sha256(source.read_bytes()).hexdigest()
+    return digests
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+SHIPPED_HEAT_DIGESTS = shipped_heat_digests(_REPO_ROOT)
+SHIPPED_HEAT_SEEDS = tuple(SHIPPED_HEAT_DIGESTS)
 # Data files bc-serve reads at run time, shipped as data/NAME (sources under engines/radiance/); the C++ installer keeps the
 # same list (release_archive.cpp kDataFiles).
 SHIPPED_DATA = ("archs.yaml", "calibration.yaml", "helper_profile.yaml")
@@ -140,10 +162,6 @@ def payload_contract_key(*, native_profiles: tuple[str, ...] = ()) -> str:
         policy["native_profiles"] = sorted(native_profiles)
     return hashlib.sha256(json.dumps(policy, sort_keys=True,
                                       separators=(",", ":")).encode()).hexdigest()
-
-
-class BundleError(RuntimeError):
-    pass
 
 
 @dataclass(frozen=True)
@@ -338,8 +356,8 @@ def check_committed_config(root: Path, name: str, content: bytes) -> None:
 
 def check_committed_heat(root: Path, name: str, content: bytes) -> None:
     """Ship only the exact checked-in heat source, never mutable lab output."""
-    if name not in SHIPPED_HEAT_DIGESTS or hashlib.sha256(content).hexdigest() != SHIPPED_HEAT_DIGESTS[name]:
-        raise BundleError(f"unapproved heat seed digest: {name}")
+    if name not in SHIPPED_HEAT_DIGESTS:
+        raise BundleError(f"heat seed no config names: {name}")
     relative = f"tools/lab/radiance/heat/{name}"
     result = subprocess.run(
         ["git", "-C", str(root), "show", f"HEAD:{relative}"],
