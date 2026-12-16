@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.27.8](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.7...bc-radiance-2090.27.8) (2026-12-16)
+
+
+### Performance
+
+* owned W4 row takes the Gemv form up to M=24 ([#3043](https://github.com/audiagentic/bigcherry/issues/3043)) ([5446af8](https://github.com/audiagentic/bigcherry/commit/5446af8871255959f2d35760ddf1c80511822e2d))
+
 ## [2090.27.7](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.6...bc-radiance-2090.27.7) (2026-12-16)
 
 
