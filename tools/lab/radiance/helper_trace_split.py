@@ -5,7 +5,7 @@ Input: the helper logs of one lane trace run (`experiment.diagnostics.lanes.trac
 engines/radiance/components/moe-remote/ENG05_MAILBOX_TRACE.md), one file per helper, in helper order.
 Each helper prints a `TRACE,key,value,...` line per traced request. The engine writes the same wait-entry tick
 (`enter`, its own clock) into every request of one layer step, so the lines of the helpers that served that step
-are paired on it.
+are paired on it. With one helper every traced step counts and the spread is zero.
 
 Per request (all microseconds):
   total      = local_us + wait_us   engine publish until the engine saw this helper's done word
@@ -71,7 +71,7 @@ def summarise(logs: list[list[dict[str, float]]]) -> dict:
     layers: dict[int, list[float]] = defaultdict(list)
     paired = 0
     for group in steps.values():
-        if len(group) < 2:
+        if len(group) < min(2, len(logs)):   # several helpers: only steps at least two served; one: every step
             continue
         paired += 1
         totals = {h: r["local_us"] + r["wait_us"] for h, r in group.items()}
