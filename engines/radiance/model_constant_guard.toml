@@ -690,34 +690,6 @@ category = "E"
 reason = "provenance text of the interim literals; it is part of the manifest bytes whose hashes golden/layout_manifests.txt pins, so it is reworded with the next manifest revision"
 
 [[name_allow]]
-path = "engines/radiance/components/serving/power_records.cpp"
-match = 'flashnext/power/journals'
-category = "D"
-reason = "work-root state folder named after a model; renamed to a neutral path shared with the Python tools"
-owner = "RUM50"
-
-[[name_allow]]
-path = "tools/bigcherry/hardware/power_transaction.py"
-match = 'flashnext'
-category = "D"
-reason = "same state folder as power_records.cpp"
-owner = "RUM50"
-
-[[name_allow]]
-path = "tools/bigcherry/cli/power_cmds.py"
-match = 'flashnext'
-category = "D"
-reason = "same state folder as power_records.cpp"
-owner = "RUM50"
-
-[[name_allow]]
-path = "tools/bigcherry/bench/workloads.py"
-match = 'flashnext/pids/engine'
-category = "D"
-reason = "work-root pid folder named after a model"
-owner = "RUM50"
-
-[[name_allow]]
 path = "tools/bigcherry/patch/campaign/benchmark.py"
 match = 'tierL-qwen27b-q8'
 category = "B"

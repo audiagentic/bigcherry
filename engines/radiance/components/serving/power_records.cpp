@@ -504,7 +504,7 @@ v2::Result<bool> platform_journal_idle(const fs::path& path) {
     }
 }
 v2::Result<std::vector<fs::path>> platform_pending(const fs::path& root) {
-    const auto folder = root / "flashnext/power/journals";
+    const auto folder = root / "power/platform-journals";   // the platform tool's folder: tools/bigcherry/hardware/power_transaction.py PLATFORM_JOURNALS
     std::error_code ec;
     const auto stat = fs::symlink_status(folder, ec);
     if (ec == std::errc::no_such_file_or_directory) return std::vector<fs::path>{};

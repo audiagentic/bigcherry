@@ -20,8 +20,10 @@ Work-root state folders are named after one model (flashnext/power/journals, fla
 
 ## Steps
 
-- [ ] One neutral path constant shared by C++ and Python (<work-root>/serving/power/journals and .../serving/pids/engine); no reader of the old path, no shim. The old directories are checked for open power transactions and pid files and moved or deleted by hand when the release lands.
-- [ ] Remove the guard's RUM50 entries.
+- [x] The platform power journals move to <work-root>/power/platform-journals (beside the native power/journals); one spelling per language, a test compares them. No reader of the old <work-root>/flashnext/power/journals, no shim.
+- [x] The engine pid file reader (<work-root>/flashnext/pids/engine) is deleted: nothing writes the file any more.
+- [x] The guard's RUM50 entries are removed.
+- [ ] By hand when the release lands: confirm <work-root>/flashnext/power/journals holds no journal in an active state (applying, applied, rollback_failed, restore_failed), recover it with the previous build if it does, then delete <work-root>/flashnext.
 
 
 ## Detailed Solution & Technical Design
