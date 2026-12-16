@@ -83,6 +83,36 @@ int main() {
     refused = v2::check_engine_plan(expected, live);
     assert(refused && !refused->room_refusal);
 
+    // The pool holds an unowned expert only where the card cannot: room is claimable minus statics, staging and the
+    // preferred KV (one full session, or the calibrated backing, whichever is more).
+    {
+        auto card = expected;
+        card.vram.claimable = 100 * MiB;
+        card.vram.statics = 10 * MiB;
+        card.vram.stage = 5 * MiB;
+        card.vram.kv_ceiling = 40 * MiB;
+        card.kv_one_session.bytes = 5 * MiB;
+        card.vram.expert_ceiling = 60 * MiB;   // room: 100 - 10 - 5 - 5 = 80
+        constexpr int64_t unowned = 60 * MiB;
+        assert(v2::unowned_experts_beyond_vram(card, unowned, 1, 0) == 0);
+        // The calibrated backing raises the KV the experts leave room for: 50% of 40 = 20 -> room 65, still holds 60.
+        assert(v2::unowned_experts_beyond_vram(card, unowned, 1, 500000) == 0);
+        // 80% backing = 32 -> room 53 < 60: the card cannot hold them, the pool sizes as before.
+        assert(v2::unowned_experts_beyond_vram(card, unowned, 1, 800000) == unowned);
+        // An expert plane larger than the unowned count still has to fit.
+        card.vram.expert_ceiling = 90 * MiB;
+        assert(v2::unowned_experts_beyond_vram(card, unowned, 1, 0) == unowned);
+        // Helpers hold most experts: the engine card's ceiling is every expert, which it cannot hold -> unchanged.
+        card.vram.expert_ceiling = 400 * MiB;
+        assert(v2::unowned_experts_beyond_vram(card, 7 * MiB, 1, 0) == 7 * MiB);
+        // Unmeasured or out-of-range terms never invent room.
+        card.vram.expert_ceiling = 60 * MiB;
+        assert(v2::unowned_experts_beyond_vram(card, unowned, 1, 1000000) == unowned);
+        assert(v2::unowned_experts_beyond_vram(card, unowned, 0, 0) == unowned);
+        card.vram.statics = 200 * MiB;
+        assert(v2::unowned_experts_beyond_vram(card, unowned, 1, 0) == unowned);
+    }
+
     // The calibrated backing fraction applies when the engine allocates its
     // pools, not merely after it has committed a one-session GPU KV pool.
     // A measuring start and a serving start must derive the same floor from

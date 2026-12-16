@@ -16,7 +16,7 @@ int main() {
       {"helper_binary", ""},
       {"margin", {{"key", "host_ledger_margin.mib"}, {"source", "cache"},
                   {"evidence", "actual-P2-measurement"}, {"mib", 1}}},
-      {"run_id", "native-start"}, {"retention_target_tokens", 128}};
+      {"run_id", "native-start"}, {"retention_target_tokens", 128}, {"kv_backing_floor_ppm", 0}};
   auto rejected = [&](const nlohmann::json& j, const std::string& reason) {
     try {
       (void)bc::serving::v2::produce_p1(manifest_inputs,nlohmann::json::object(),"/",j);

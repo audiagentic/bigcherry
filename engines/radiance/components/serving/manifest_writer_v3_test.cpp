@@ -470,7 +470,7 @@ int main(int argc, char** argv) {
         const Json native_sources = {
             {"engine_plan", cached->plan_json}, {"rank_demand", cached->rank_demand},
             {"engine_binary", binary.string()}, {"helper_binary", ""},
-            {"retention_target_tokens", 0},
+            {"retention_target_tokens", 0}, {"kv_backing_floor_ppm", 0},
             {"margin", {{"key", "host_ledger_margin.mib"}, {"source", "cache"},
                         {"evidence", "v3 writer fixture measured room"}, {"mib", 1}}},
             {"run_id", "bc_serving_v3_writer_test"}};

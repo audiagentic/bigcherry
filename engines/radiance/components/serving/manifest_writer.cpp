@@ -172,6 +172,13 @@ const Json* calibrated(const Json& calibration, const char* key) {
     return nullptr;
 }
 
+/* The selected kv_backing_floor.fraction_ppm for this layout and objective; 0 where none applies (an engine-only layout). */
+int64_t kv_backing_floor_ppm_of(const Resolved& r, const fs::path& cache) {
+    const Json calibration = calibration_entries(r, cache);
+    const Json* ppm = calibrated(calibration, "kv_backing_floor.fraction_ppm");
+    return ppm && ppm->is_number_integer() ? ppm->get<int64_t>() : 0;
+}
+
 /* What the RSC03 host ledger plans from: the measured consumers and checkpoint store, the host pool the launcher runs
  * with, and the calibrated margin and checkpoint share. The tier's own fields are the caller's. */
 LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, const Json& calibration) {
@@ -870,6 +877,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             {"helper_binary", helpers ? (home / "helpers" / "r3_moe_worker").string() : std::string()},
             {"retention_target_tokens", retention},
             {"margin", host_ledger_margin(r, opts.calibration_cache)},
+            {"kv_backing_floor_ppm", kv_backing_floor_ppm_of(r, opts.calibration_cache)},
             {"run_id", "bc-serve " + request.manifest_name}};
         s10.p1_record = v2::produce_p1(in, facts, opts.sys_root, sources);
         // The plan echoes the host pool it was measured with; S8 derives the pool from what was measured. When they
