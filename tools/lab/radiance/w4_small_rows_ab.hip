@@ -33,7 +33,7 @@
 
 #define HIP(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
-struct Cfg { std::string arch, stock_lib; int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9, 12, 16, 24, 32, 48, 64}; };
+struct Cfg { std::string arch, stock_lib; int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9, 12, 16, 24, 28, 30, 32, 48, 64}; };
 
 static uint8_t e4m3_small(std::mt19937& g) {   // finite, magnitude within about 2^-2..2^2
     const uint32_t e = 5 + g() % 4, m = g() % 8, s = g() & 1u;

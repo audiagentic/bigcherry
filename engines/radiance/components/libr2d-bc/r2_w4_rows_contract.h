@@ -7,8 +7,9 @@
 //   - forms: Gemv for M up to kGemvMaxM (both classes), then GU (token, parts 2) OutputLane up to 309, Quad16 above; DN (sorted,
 //     parts 1) OutputLane up to 922, Quad16 above.
 // The OutputLane/Quad16 crossovers are the RAD46 measured kernel latencies on gfx1030, interpolated between 64 and 2048 rows. The
-// Gemv edge is the largest M the S3a A/B has measured (the streaming GEMV 1.7-2.4 times faster than OutputLane at M = 1, 2, 4, 8, 9
-// on gfx1030); tools/lab/radiance/w4_small_rows_ab.sh reads M up to 64 and the edge moves with it.
+// Gemv edge is the largest M at which the S3a A/B (gfx1030, GU and DN) measured the streaming GEMV ahead of OutputLane: 1.7-2.4 times
+// faster at M = 1..9, still ahead at 12, 16 and 24; OutputLane leads from M = 32 (GU 361 against 394 us, DN 370 against 393) and by
+// 1.4-1.7 times at 48 and 64. The crossover lies between 24 and 32; the harness also reads 28 and 30 and the edge moves with them.
 #pragma once
 
 #include "rad_abi.h"  // RadParam, RadArgs, RadTensor, the RAD_* status codes
@@ -26,7 +27,7 @@ constexpr int kGuParts = 2;    // the GU rows hold two stacked parts (fused gate
 constexpr int kDnParts = 1;    // the DN rows hold one
 
 // The band edges: the last M that takes Gemv, and the last M that takes OutputLane.
-constexpr int kGemvMaxM = 9;
+constexpr int kGemvMaxM = 24;
 // The Gemv form stages one activation row in LDS as f16 plus its group scales: 2 K + 4 K / 128 bytes. It is taken only while that
 // fits in kGemvLdsBudget, the 32 KiB every target arch offers a block without an opt-in.
 constexpr int kGemvLdsBudget = 32 * 1024;

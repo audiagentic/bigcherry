@@ -455,10 +455,10 @@ int main() {
     check(r2_w4::form_for(W4Class::Gu, 1, 256) == W4Form::Gemv &&
               r2_w4::form_for(W4Class::Dn, 1, 256) == W4Form::Gemv,
           "band: M=1 is Gemv in both classes");
-    check(r2_w4::kGemvMaxM == 9 && r2_w4::form_for(W4Class::Gu, 9, 256) == W4Form::Gemv &&
-              r2_w4::form_for(W4Class::Gu, 10, 256) == W4Form::OutputLane &&
-              r2_w4::form_for(W4Class::Dn, 9, 256) == W4Form::Gemv && r2_w4::form_for(W4Class::Dn, 10, 256) == W4Form::OutputLane,
-          "band: Gemv takes M 1-9 and OutputLane starts at 10 in both classes");
+    check(r2_w4::kGemvMaxM == 24 && r2_w4::form_for(W4Class::Gu, 24, 256) == W4Form::Gemv &&
+              r2_w4::form_for(W4Class::Gu, 25, 256) == W4Form::OutputLane &&
+              r2_w4::form_for(W4Class::Dn, 24, 256) == W4Form::Gemv && r2_w4::form_for(W4Class::Dn, 25, 256) == W4Form::OutputLane,
+          "band: Gemv takes M 1-24 and OutputLane starts at 25 in both classes");
     check(r2_w4::gemv_lds_bytes(2048) == 2 * 2048 + 16 * 4 && r2_w4::gemv_lds_bytes(128) == 256 + 4,
           "gemv: the LDS row is the f16 activation plus one f32 scale a 128 of K");
     check(r2_w4::form_for(W4Class::Gu, 1, 16128) == W4Form::Gemv && r2_w4::form_for(W4Class::Gu, 1, 16256) == W4Form::OutputLane,
