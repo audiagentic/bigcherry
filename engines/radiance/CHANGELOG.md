@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.1...bc-radiance-2090.30.2) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** a native helper marks its chunks on every large request ([#3107](https://github.com/audiagentic/bigcherry/issues/3107)) ([18b6ec8](https://github.com/audiagentic/bigcherry/commit/18b6ec87e497c3422d1201c756a1de3875498ebd))
+
 ## [2090.30.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.0...bc-radiance-2090.30.1) (2026-12-16)
 
 
