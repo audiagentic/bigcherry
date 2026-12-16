@@ -1576,14 +1576,18 @@ private:
         return out;
     }
 
-    // A private pin export (the grouped MoE unit's form and down-tile pins): the first loaded kernel library, in selection order, that exports it.
-    // A card's last-listed library is upstream's own and carries none (gfx1030's libr2d), the override library ahead of it does.
-    void* pin_export(const char* name) const {
+    /* Apply an int pin in every kernel library that exports it: more than one compiles the grouped MoE unit (a -bc library's row and
+     * libr4d's), each with its own copy of the pinned state, and whichever one a row launches from must see it. False when none has it. */
+    bool pin_all(const char* name, int value) const {
+        bool any = false;
         for (const rad::Plugin& p : native_registry_.plugins()) {
             if (p.kind != RAD_PLUGIN_KERNEL) continue;
-            if (void* sym = dlsym(p.handle, name)) return sym;
+            if (void* sym = dlsym(p.handle, name)) {
+                reinterpret_cast<void (*)(int)>(sym)(value);
+                any = true;
+            }
         }
-        return nullptr;
+        return any;
     }
 
     /* The row the registry's ordinary selection picks for `op` at this geometry: libraries in order, then priority,
@@ -1644,22 +1648,18 @@ private:
         const rad::KernelRow* ggml = r3_serving::first_layout_row(native_registry_, "moe_gemm_ggml", &moe_ggml_why_);
         moe_ggml_ = ggml ? ggml->info : nullptr;
         if (conf.moe_form) {
-            auto pin = reinterpret_cast<void (*)(int)>(pin_export("r4d_moe_gemm_pin_prefill"));
-            if (!pin) {
+            if (!pin_all("r4d_moe_gemm_pin_prefill", (int)conf.moe_form)) {
                 std::fprintf(stderr, "r3_moe_worker: plugin lacks r4d_moe_gemm_pin_prefill\n");
                 return false;
             }
-            pin((int)conf.moe_form);
             std::fprintf(stderr, "r3_moe_worker: grouped MoE GEMM pinned to the %s form\n",
                          conf.moe_form == 2 ? "16-row decode" : "32-row prefill");
         }
         {
-            auto fn = reinterpret_cast<void (*)(int)>(pin_export("r4d_moe_gemm_pin_down_tile"));
-            if (!fn) {
+            if (!pin_all("r4d_moe_gemm_pin_down_tile", (int)conf.handoff.moe_down_tile)) {
                 std::fprintf(stderr, "r3_moe_worker: plugin lacks r4d_moe_gemm_pin_down_tile\n");
                 return false;
             }
-            fn((int)conf.handoff.moe_down_tile);
             std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_MOE_DOWN_TILE=%u applied\n",
                          conf.handoff.moe_down_tile);
         }

@@ -29,6 +29,9 @@ band of M (`moe-remote/w4_gemv_bands.h`, derived from the harness tables by `too
 source, never copied) and host layout code are compiled in as that base and are not a row of this library. The unit is built for the gfx1201 device pass only: the
 gfx1100 pass of this plugin skips it (that card's helper library is libr3d-bc), so no gfx1100 code object holds its kernels. Cost: the .so grows by about 3.2 MB
 (3.3 %), the full build time is unchanged within noise.
+The row declares no ceiling on M (the remote-MoE helper selects once at its row capacity and launches that row at every row count), so this copy of
+the unit also serves the M outside the band; the library exports the unit's form and down-tile pins, and the helper applies them to every library
+that has them.
 
 The IQR rows (`extra_rows.cpp`, units in `origins.toml`):
 
