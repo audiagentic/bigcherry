@@ -34,6 +34,7 @@
 # store ($BC_MODEL_ROOT) with the two layouts' models. It deletes only the temp directory it created.
 # The layouts keep their measured plans in $GATE_E_STATE (default $BC_WORK_ROOT/gate-e-state, one directory a layout), so only
 # the first run measures; delete that directory to force a measuring start.
+# Each start serves on a free port: the first of $GATE_E_PORTS (LOW-HIGH) when the host limits them, else one the OS assigns.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
@@ -126,8 +127,26 @@ host_load() {
 }
 host_load before-start
 t0=$(date +%s); state=down
+# serve on a free port, never the shipped config's: an outgoing connection may hold that one. GATE_E_PORTS=LOW-HIGH names
+# the ports this host allows; without it the OS assigns one.
+port=$(python3 - "${GATE_E_PORTS:-}" <<'PY'
+import socket, sys
+low, _, high = sys.argv[1].partition("-")
+for port in range(int(low), int(high or low) + 1) if low else [0]:
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("0.0.0.0", port))
+        except OSError:
+            continue
+        print(probe.getsockname()[1])
+    break
+else:
+    sys.exit(1)
+PY
+) || { echo "gate-e: no free port in ${GATE_E_PORTS:-the OS range}" >"$o/serve.log"; echo state=down >"$o/result"; exit 0; }
 python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
-  --set x-bigcherry.power.profile=stock >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
+  --set x-bigcherry.power.profile=stock --set "server.port=$port" >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
 "$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
 sp=$!
