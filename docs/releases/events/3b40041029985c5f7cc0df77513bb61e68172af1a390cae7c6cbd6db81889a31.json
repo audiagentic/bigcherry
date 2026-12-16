@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_002538_the-single-r9700-qwen4-iq4r-co_2286",
+  "files": [
+    "engines/radiance/configs/qwen4-r9700-iq4r.yaml",
+    "tools/tests/release/test_libr4d_bc_iqr_kernel_order.py",
+    "docs/evidence/2026-12-16-qwen4-iq4r-single-card-adaptive/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The single-card Qwen4 IQ4R config no longer lists the libr4d-bc overlay (kernels libr4d,libref): an alternated pair on 2090.27.1 measured 191-193 tok/s one stream without it against 169-174 with it, four streams and cold prompts unchanged. The kernel-order test now requires the overlay only where a libr3d-bc rank runs.",
+  "timestamp-utc": "2026-12-16T12:30:00Z",
+  "user-summary-candidate": "The single R9700 Qwen4 IQ4R config runs about 10% faster on one stream by dropping an unneeded kernel library."
+}
