@@ -175,6 +175,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.27.5 | d4548846 | 105 s | 21 s | PASS (decode tok/s: flashnext-4gpu 134.5, qwen27b-tp3-q8 214.8; prefill tok/s at about 1k tokens: 3749, 2435). Carries the zero host pool where the engine card keeps every expert; no Flash-Next path changed. |
 | 2090.27.6 | 1d24693e | 95 s | 21 s | PASS (decode tok/s: flashnext-4gpu 134.6, qwen27b-tp3-q8 210.4; prefill tok/s at about 1k tokens: 3771, 2426). Configuration cleanup (authored host pool seeds dropped); no Flash-Next path changed. |
 | 2090.27.8 | 0d38f986 | 114 s | 20 s | PASS (decode tok/s: flashnext-4gpu 134.4, qwen27b-tp3-q8 209.2; prefill tok/s at about 1k tokens: 3794, 2535). Carries the owned W4 Gemv row (libr2d-bc), helper expert slot sizes from the selected row, derived heat seeds and the power-path change. A first run measured flashnext-4gpu 103.5 (qwen27b 208.6) with host load about 5; the repeat gave 134.4, so that run is recorded as a one-off, not a trend. |
+| 2090.28.0 | fed776fb | 99 s | 25 s | PASS (decode tok/s: flashnext-4gpu 131.8, qwen27b-tp3-q8 216.6; prefill tok/s at about 1k tokens: 3708, 2691). Adds the owned W4 Gemv rows for gfx1100 and gfx1201 (libr3d-bc, libr4d-bc) and the per-architecture bands; the helper does not select them yet. Flash-Next decode is about 2% under the previous row, inside the spread seen between runs of one release. |
 
 ## How to read this, and when Gate E need not be run again
 
