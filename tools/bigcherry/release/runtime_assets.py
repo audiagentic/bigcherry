@@ -92,7 +92,6 @@ NATIVE_RELEASE_PROFILES = (
     "qwen27b-tp3-long-q8.yaml",
     "qwen27b-tp3-q8-capacity.yaml",
     "qwen27b-tp3-q8.yaml",
-    "qwen4-r9700-iq4r-ram.yaml",
     "qwen4-r9700-iq4r.yaml",
     "qwen4-tp2-xtx-iq4r.yaml",
     "qwen4-tp2-xtx-iq8r.yaml",

@@ -10,16 +10,18 @@ models:
     max-model-len: 393216
     max-num-seqs: 4
     placement: expert_tiered
-    num-speculative-tokens: 3
+    num-speculative-tokens: 7
+    draft-window: adaptive
     kv-cache-dtype: i8
-    # The merged DFlash2 drafter at depth 3 (3 or 7 only): the same one-stream rate as 7, +9% at 4 streams, acceptance 0.59 vs 0.29.
-    ngram-placement: disk
+    # The merged DFlash2 drafter proposes a block of 7 (3 or 7 only); the adaptive window verifies only the first drafts that pay for their rows,
+    # which a fixed depth 7 did not (it cost 13.6 ms a step at acceptance 0.29). The n-gram table sits in host RAM: on disk it cost about 5 ms a step.
+    ngram-placement: ram
     prefix-resume: nearest
     rope-scaling: none
     reasoning-effort-map: high=xhigh,max=xhigh
 x-bigcherry:
   schema: 1
-  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, experts tiered to host memory, n-gram table on disk; 4 sessions of up to 393,216 tokens"
+  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, experts tiered to host memory, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens"
   ranks:
     - {arch: "gfx1201", count: 1}
-  memory: {host-pool-mib: 24576, host-kv-mib: 0}
+  memory: {host-pool-mib: 45056, host-kv-mib: 0}
