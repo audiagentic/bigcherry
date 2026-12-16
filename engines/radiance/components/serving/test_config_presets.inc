@@ -396,10 +396,9 @@
     if (name == "qwen4-r9700-iq4r") {
         Preset p;
         p.name = "qwen4-r9700-iq4r";
-        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, experts tiered to host memory, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens";
+        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens";
         p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
         p.ranks.push_back({"gfx1201", 1});
-        p.memory["host-pool-mib"] = 45056;
         p.memory["host-kv-mib"] = 0;
         p.sets.push_back("service.max_context=393216");
         p.sets.push_back("service.max_sessions=4");

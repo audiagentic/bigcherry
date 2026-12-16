@@ -21,7 +21,7 @@ models:
     reasoning-effort-map: high=xhigh,max=xhigh
 x-bigcherry:
   schema: 1
-  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, experts tiered to host memory, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens"
+  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens"
   ranks:
     - {arch: "gfx1201", count: 1}
-  memory: {host-pool-mib: 45056, host-kv-mib: 0}
+  memory: {host-kv-mib: 0}

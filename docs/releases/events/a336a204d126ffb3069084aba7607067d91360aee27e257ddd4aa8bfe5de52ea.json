@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_011503_the-single-r9700-qwen4-iq4r-co_6578",
+  "files": [
+    "engines/radiance/configs/qwen4-r9700-iq4r.yaml",
+    "engines/radiance/components/serving/test_config_presets.inc",
+    "docs/evidence/2026-12-16-qwen4-iq4r-host-pool/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The single-card Qwen4 IQ4R config no longer authors host-pool-mib 45056; the owner derives the pool from the measured plan. Direct-engine arms on 2090.27.3 showed the authored 44 GiB pool pushed about 40% of the experts to host memory (17.4 ms a step against 11.3 for the stock yaml's plan).",
+  "timestamp-utc": "2026-12-16T13:00:00Z",
+  "user-summary-candidate": "The single R9700 Qwen4 IQ4R config keeps its experts on the card, recovering about 6 ms a decode step."
+}
