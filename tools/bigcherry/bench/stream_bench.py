@@ -412,7 +412,7 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
     ap.add_argument("--prompt-tokens", type=int, default=512,
                     help="target prompt size in tokens, measured against the server's tokenizer (see --no-calibrate)")
     ap.add_argument("--no-calibrate", action="store_true",
-                    help="treat --prompt-tokens as a count of words (the old behaviour: about 1.66 tokens a word on Flash-Next)")
+                    help="treat --prompt-tokens as a count of words (the old behaviour: about 1.66 tokens a word on the measured model)")
     ap.add_argument("--max-tokens", type=int, default=256)
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--temperature", type=float, default=0.0)
