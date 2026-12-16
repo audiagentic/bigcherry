@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_072743_lab-harness-script-fix-no-pro_7915",
+  "files": [
+    "tools/lab/radiance/w4_small_rows_ab.sh",
+    "tools/tests/lab/test_w4_small_rows_ab_script.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Restores the W4 small-row A/B script's harness command line (the stock-arm edit had cut the exec line off the build step), with a stub-compiler test of the arguments it passes.",
+  "timestamp-utc": "2026-12-17T00:10:00Z",
+  "user-summary-candidate": "Lab harness script fix; no product change."
+}
