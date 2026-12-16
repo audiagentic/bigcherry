@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_103344_a-new-bc-serve-records-migrate_7512",
+  "files": [
+    "engines/radiance/components/serving/records_migrate.cpp",
+    "engines/radiance/components/serving/records_migrate.h",
+    "engines/radiance/components/serving/records_migrate_test.cpp",
+    "engines/radiance/components/serving/main.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve records-migrate: a tool-run, dry-run-by-default converter for stored measured manifests that carry the removed gemv_large_rows / helper_common.gemv fields. It drops them and rebuilds the manifest cache_key and content_digest, the S8 evidence manifest_digest and the replay indexes' digest and s8_digest, re-reading each result strictly; a second apply changes nothing. Serving gains no reader for the old form.",
+  "timestamp-utc": "2026-12-16T01:30:00Z",
+  "user-summary-candidate": "A new bc-serve records-migrate command converts stored plans written before the private GEMV was removed so they are still found and reused."
+}

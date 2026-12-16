@@ -430,3 +430,17 @@ explain` against a synthetic KFD/
 PCI/proc filesystem, real named configs, and producer-shaped route heat,
 checking provenance, manifest fields and typed refusal cases. The test's
 unmeasured manifest is not serving authorization. GPU parity remains S15.
+
+## Converting stored manifests (records-migrate)
+
+Stored measured manifests written before the helper's private GEMV was removed carry `spec.handoff.transport.gemv_large_rows`,
+`spec.processes.helper_common.gemv` (and a helper's `settings.gemv`); the strict reader refuses those fields and serving has no
+reader for the old form. `bc-serve records-migrate --root DIR [--root DIR ...] [--apply]` converts them once, by hand. Without
+`--apply` it writes nothing and prints, per root, how many stored manifests it found, how many are already current, how many it
+would convert and which would fail the strict re-read. With `--apply` it drops the fields and rebuilds what follows from the
+bytes: the manifest's plan `cache_key` and `content_digest`, the sibling `.s8-evidence.json` `manifest_digest`, and the `digest` and
+`s8_digest` of the `.replay-index.json` beside it and of any named-config index in the root that names the run directory. The
+measurement itself (plan cache entries, owner receipts, the static key) is not touched, so no plan is lost: the removed field
+leaves the static inputs, so the next start finds the stored plan `carried` (sealed again without a card measurement). A second
+`--apply` changes nothing. A manifest that fails for another reason (for example one written before `heat_form` became required)
+is reported and left as it is. The live-policy stores need no conversion: `measured_under` is provenance, never matched.

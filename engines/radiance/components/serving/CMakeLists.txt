@@ -43,7 +43,7 @@ target_include_directories(bc_yaml SYSTEM PRIVATE "${RADIANCE_SRC}/vendor/rapidy
 target_link_libraries(bc_yaml PUBLIC bc_json_dependency)
 target_compile_features(bc_yaml PUBLIC cxx_std_20)
 
-add_library(bc_serving STATIC data_files.cpp config_init.cpp ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp recorder_capture.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp live_policy_migrate.cpp calibration_watch.cpp calibration_status.cpp sdk_check.cpp lab_experiment.cpp)
+add_library(bc_serving STATIC data_files.cpp config_init.cpp ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp records_migrate.cpp recorder_capture.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp live_policy_migrate.cpp calibration_watch.cpp calibration_status.cpp sdk_check.cpp lab_experiment.cpp)
 
 target_link_libraries(bc_serving PUBLIC bc_yaml bc_jcs bc_serving_v2 bc_owner_map bc_serving_v2_runtime_receipt bc_feature_state)
 target_compile_features(bc_serving PUBLIC cxx_std_20)
@@ -196,6 +196,11 @@ if(BUILD_TESTING)
   add_executable(bc_stored_manifest_cache_test EXCLUDE_FROM_ALL stored_manifest_cache_test.cpp)
   target_link_libraries(bc_stored_manifest_cache_test PRIVATE bc_serving)
   add_test(NAME bc_stored_manifest_cache_test COMMAND bc_stored_manifest_cache_test)
+  add_executable(bc_records_migrate_test EXCLUDE_FROM_ALL records_migrate_test.cpp)
+  target_link_libraries(bc_records_migrate_test PRIVATE bc_serving)
+  target_compile_definitions(bc_records_migrate_test PRIVATE
+    BC_CONTRACT_V2_DOCS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../../../docs/design/serving-manifest-v2")
+  add_test(NAME bc_records_migrate_test COMMAND bc_records_migrate_test)
   add_executable(bc_stored_manifest_test EXCLUDE_FROM_ALL stored_manifest_test.cpp)
   target_link_libraries(bc_stored_manifest_test PRIVATE bc_serving)
   target_compile_definitions(bc_stored_manifest_test PRIVATE
