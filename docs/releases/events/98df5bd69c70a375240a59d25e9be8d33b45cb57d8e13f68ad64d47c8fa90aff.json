@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261216_065332_design-note-update_7008",
+  "files": [
+    "docs/design/rum26-s3-w4-native-lanes.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 S3 design: the gfx1030 measurement of the owned OutputLane row against the private W4 GEMV, why it is slower, a roofline, and the smallest owned form (move the GEMV into the row as a Gemv form).",
+  "timestamp-utc": "2026-12-16T19:00:00Z",
+  "user-summary-candidate": "Design note update."
+}
