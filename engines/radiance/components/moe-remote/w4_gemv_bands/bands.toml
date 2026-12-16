@@ -5,9 +5,9 @@
 # the shapes the owned row declines). gfx1201: libr4d's stock moe_gemm_w4a8 row.
 
 [gfx1030]
-run = "gfx1030.log"
+run = "gfx1030.table"
 against = ["row"]
 
 [gfx1201]
-run = "gfx1201.log"
+run = "gfx1201.table"
 against = ["stock"]
