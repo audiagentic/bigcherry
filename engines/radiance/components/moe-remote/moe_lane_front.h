@@ -134,8 +134,17 @@ __global__ void native_dynamic_front(
         *dst[i]=src[selected*entries+i];
     for(uint32_t i=threadIdx.x;i<rows*(shape.hidden/16);i+=blockDim.x)
         dst_q[i]=valid&&i<actual*(shape.hidden/16)?src_q[i]:make_uint4(0,0,0,0);
-    for(uint32_t i=threadIdx.x;i<rows*(shape.hidden/shape.act_group/4);i+=blockDim.x)
-        dst_s[i]=valid&&i<actual*(shape.hidden/shape.act_group/4)?src_s[i]:make_uint4(0,0,0,0);
+    /* One f32 scale a group: a row's groups need not be a multiple of four, so the last words go one at a time. */
+    const uint32_t scales=rows*(shape.hidden/shape.act_group), filled=valid?actual*(shape.hidden/shape.act_group):0;
+    for(uint32_t i=threadIdx.x;i<scales/4;i+=blockDim.x) {
+        uint4 v=4*i<filled?src_s[i]:make_uint4(0,0,0,0);
+        if(4*i+1>=filled)v.y=0;
+        if(4*i+2>=filled)v.z=0;
+        if(4*i+3>=filled)v.w=0;
+        dst_s[i]=v;
+    }
+    for(uint32_t i=(scales&~3u)+threadIdx.x;i<scales;i+=blockDim.x)
+        reinterpret_cast<uint32_t*>(dst_s)[i]=i<filled?reinterpret_cast<const uint32_t*>(src_s)[i]:0u;
     if(threadIdx.x==0) {
         *state=valid?1u:released?2u:0u;
         if(valid){stats[0]++;stats[1]+=actual;stats[2]+=q->route_count;}
