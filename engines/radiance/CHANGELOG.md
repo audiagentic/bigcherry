@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.28.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.3...bc-radiance-2090.28.4) (2026-12-16)
+
+
+### Fixes
+
+* **radiance:** a port the engine cannot bind does not discard the stored plan ([#3071](https://github.com/audiagentic/bigcherry/issues/3071)) ([9c03527](https://github.com/audiagentic/bigcherry/commit/9c0352767a3ce101a75d6e09b84309ade5b535e4))
+
 ## [2090.28.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.2...bc-radiance-2090.28.3) (2026-12-16)
 
 
