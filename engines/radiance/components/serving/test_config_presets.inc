@@ -164,7 +164,6 @@
         p.description = "Flash-Next on the R9700 alone: no helpers, the experts tiered to host memory";
         p.model = "radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad";
         p.ranks.push_back({"gfx1201", 1});
-        p.memory["host-pool-mib"] = 45056;
         p.memory["host-kv-mib"] = 0;
         p.sets.push_back("service.max_context=8192");
         p.sets.push_back("service.max_sessions=1");
@@ -417,7 +416,6 @@
         p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
-        p.memory["host-pool-mib"] = 45056;
         p.memory["host-kv-mib"] = 0;
         p.sets.push_back("service.max_context=65536");
         p.sets.push_back("service.max_sessions=4");
@@ -437,7 +435,6 @@
         p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
-        p.memory["host-pool-mib"] = 45056;
         p.memory["host-kv-mib"] = 0;
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=4");

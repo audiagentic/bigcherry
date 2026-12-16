@@ -1,0 +1,13 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261216_033607_config-cleanup-the-hand-picke_9433",
+  "files": [
+    "engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml",
+    "engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml",
+    "engines/radiance/configs/flashnext-r9700.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Drop the authored host-pool-mib 45056 from the tp2 Qwen4 IQ4R/IQ8R and single-card Flash-Next configs. The managed start re-measures with the pool the plan derives, so the literal was only the first-round seed (measured on 27.5: tp2 IQ4R resolves the same plan and 10.78 ms a step with and without it).",
+  "timestamp-utc": "2026-12-16T17:00:00Z",
+  "user-summary-candidate": "Config cleanup: the hand-picked host pool seed is gone from three layouts; the owner derives the pool."
+}
