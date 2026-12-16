@@ -59,9 +59,10 @@ Step 1 split recorded with the release, layout and load. Each change: bit-identi
 
 ## Notes
 
-
+2026-12-17, step 1 done (docs/evidence/2026-12-17-flashnext-handoff-split): wait 90.9 us a layer, mostly helper compute (115-122 us) with a 10-14 us round trip. Step 2: one publish fence saves 5.2-5.5 us a layer on the bench, bit-identical: about 0.25 ms a step (not the 0.7 ms first written); do it, it is small and proven. Step 5 (CPU push): closed for this cost, transfer is not the bound. Step 4: not reopened, every layer still waits. Next: step 3 design (publish the activation before the routes), and the helpers' own small-lane compute time.
 
 ## Change Log
 
 - 2026-12-16T14:06:30.588405+00:00 (created-by): Created by bigcherry-1
 - 2026-12-16T14:06:47.484035+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-16T14:20:58.799188+00:00 (updated-by): Updated: section:notes

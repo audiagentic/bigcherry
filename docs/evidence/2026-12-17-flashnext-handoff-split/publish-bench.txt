@@ -1,0 +1,18 @@
+identity: 240 cases, 0 mismatches (publish and route_mark; rows 1/2/4/8/16 x 16 seeds; helpers 3)
+rows  kernel/form     base_us variant_us saved_us
+1     onepass           26.84      25.14     1.70
+1     onefence          26.84      21.60     5.24
+1     route_mark        18.13       9.39     8.73
+4     onepass           28.43      27.02     1.41
+4     onefence          28.43      22.97     5.46
+4     route_mark        17.57       9.13     8.44
+8     onepass           30.23      28.65     1.58
+8     onefence          30.23      25.06     5.17
+8     route_mark        17.97       9.50     8.48
+
+ablations of publish (us per call, restore overhead subtracted)
+rows       real   no_staging   no_routes  no_headers    no_fence
+1         27.07        26.63       23.79       22.30       19.04
+4         28.87        26.71       25.14       23.38       20.03
+8         30.19        26.50       26.78       25.16       21.83
+wall 0.7 s
