@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.2...bc-platform-2.84.3) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** sync the publish block between its system fence and the sequence stores ([#3111](https://github.com/audiagentic/bigcherry/issues/3111)) ([adf4d63](https://github.com/audiagentic/bigcherry/commit/adf4d638df7c757faa2a17bc00dd65fde1a5f1d6))
+
 ## [2.84.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.1...bc-platform-2.84.2) (2026-12-16)
 
 
