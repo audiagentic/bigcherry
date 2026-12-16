@@ -1440,9 +1440,12 @@ private:
                                    hipMemcpyDeviceToDevice, w.stream), "native counts")) return -EIO;
         if (sample && w.sample_pending && w.sample_sequence == sequence &&
             !(rad_event_record(reinterpret_cast<RadEvent>(w.sample_stop), n.executor->stream()) == RAD_OK)) return -EIO;
-        if (q->combine_generation && chunk_helper_ < kCombineMaskBits)
+        /* Every large request marks its chunks, as the lane kernels' reduce does: the engine sets combine_generation
+         * on helper 0's request only, and helper 0 waits for the others' marks. */
+        if (chunk_helper_ < kCombineMaskBits && !lane_is_small(lane, lane_shape_.slots))
             hipLaunchKernelGGL(lane_native_chunks, dim3(1), dim3(1), 0, w.stream,
-                reinterpret_cast<uint32_t*>(dev_at(&h->chunks[q->consumer].seq[chunk_helper_][0])), rows, sequence);
+                reinterpret_cast<uint32_t*>(dev_at(&h->chunks[slot_consumer(slot, h->rank_count)].seq[chunk_helper_][0])),
+                rows, sequence);
         auto* done = reinterpret_cast<uint32_t*>(dev_at(&h->lane[lane].done_sequence));
         hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
             dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
