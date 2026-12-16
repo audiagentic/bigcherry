@@ -12,6 +12,8 @@
 // arch has no code object on another, which crashes at the first launch), and the run stops if no card matches.
 // --stock-lib adds a third arm: libr4d's own moe_gemm_w4a8 row (the one selection picks on gfx1100/gfx1201) launched through the
 // plugin ABI on the same operands; its columns are stock us, stock/A, and its bit equality and rel_l2 against A.
+// The fourth arm is the owned row's Gemv form (lane_moe_rows_w4_gemv, the private kernel moved into libr2d-bc): its columns are us,
+// gemv/A and whether its output is bit for bit A's, which is the gate for the move.
 // Output: one line per (form, M): us/call for A, A2 and the row, row/A, A2/A, bit-equal, rel_l2, max_abs.
 #include "moe_remote_shm.h"
 #include "moe_lane_common.h"
@@ -31,7 +33,7 @@
 
 #define HIP(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
-struct Cfg { std::string arch, stock_lib; int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9}; };
+struct Cfg { std::string arch, stock_lib; int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9, 12, 16, 24, 32, 48, 64}; };
 
 static uint8_t e4m3_small(std::mt19937& g) {   // finite, magnitude within about 2^-2..2^2
     const uint32_t e = 5 + g() % 4, m = g() % 8, s = g() & 1u;
@@ -56,6 +58,9 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
         if (row == 2) {
             const int rc = stock->info->launch(&stock->args, (RadStream) nullptr);
             if (rc != RAD_OK) { std::fprintf(stderr, "stock row %s refused the launch: %d (%s); RAD_R4D_TRACE names the check\n", stock->info->name, rc, rad_strerror(rc)); std::exit(2); }
+        } else if (row == 3) {
+            hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_gemv<TOKEN>), dim3(routed, (n + 63) / 64), dim3(256), k * 2u + (k / 128u) * 4u, nullptr,
+                b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, E);
         } else if (row == 1) {
             hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>), dim3(E, nmax / r3_moe_gpu::kOutputLaneN),
                 dim3(r3_moe_gpu::kOutputLaneN), 0, nullptr, b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k,
@@ -159,6 +164,9 @@ static void run_form(const Cfg& c, const char* name, std::mt19937& g, const RadK
         const float ta = time_one<TOKEN>("A", c, M, b, routed, 0, nullptr, a_stride, out_stride, part_pitch, routed, &ya);
         const float tr = time_one<TOKEN>("row", c, M, b, routed, 1, nullptr, a_stride, out_stride, part_pitch, routed, &yr);
         const float ta2 = time_one<TOKEN>("A2", c, M, b, routed, 0, nullptr, a_stride, out_stride, part_pitch, routed, &ya2);
+        std::vector<uint16_t> yg;
+        const float tg = time_one<TOKEN>("gemv", c, M, b, routed, 3, nullptr, a_stride, out_stride, part_pitch, routed, &yg);
+        const bool gemv_equal = yg.size() == ya.size() && std::memcmp(ya.data(), yg.data(), ya.size() * 2) == 0;
         float ts = 0; std::vector<uint16_t> ys;
         if (stock_lib) ts = time_one<TOKEN>("stock", c, M, b, routed, 2, &st, a_stride, out_stride, part_pitch, routed, &ys);
         if (st.scratch) HIP(hipFree(st.scratch));
@@ -167,6 +175,7 @@ static void run_form(const Cfg& c, const char* name, std::mt19937& g, const RadK
         for (size_t i = 0; i < ya.size(); ++i) { const double x = bf16(ya[i]), y = bf16(yr[i]); d2 += (x - y) * (x - y); r2 += x * x; mx = std::max(mx, std::fabs(x - y)); }
         std::printf("%-3d %7u %9.2f %9.2f %9.2f %8.3f %8.3f %5s %10.3e %10.3e", M, routed, ta, ta2, tr, tr / ta, ta2 / ta, equal ? "yes" : "no",
                     r2 > 0 ? std::sqrt(d2 / r2) : 0.0, mx);
+        std::printf("   gemv %9.2f %8.3f %5s", tg, tg / ta, gemv_equal ? "yes" : "NO");
         if (stock_lib) {
             double e2 = 0; for (size_t i = 0; i < ya.size(); ++i) { const double x = bf16(ya[i]), y = bf16(ys[i]); e2 += (x - y) * (x - y); }
             std::printf("   stock %9.2f %8.3f %5s %10.3e", ts, ts / ta, std::memcmp(ya.data(), ys.data(), ya.size() * 2) == 0 ? "yes" : "no", r2 > 0 ? std::sqrt(e2 / r2) : 0.0);

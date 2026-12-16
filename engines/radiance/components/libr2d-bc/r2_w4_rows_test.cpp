@@ -444,19 +444,27 @@ int main() {
     for (const auto& e : edges) {
         for (long long d = -2; d <= 2; ++d) {
             std::snprintf(nm, sizeof nm, "band %s: M=%lld is %s", e.who, e.edge + d,
-                          r2_w4::form_for(e.cls, e.edge + d) == W4Form::OutputLane ? "OutputLane"
+                          r2_w4::form_for(e.cls, e.edge + d, 256) == W4Form::OutputLane ? "OutputLane"
                                                                                    : "Quad16");
             const bool want = (e.edge + d) <= e.edge;
-            check(r2_w4::form_for(e.cls, e.edge + d) ==
+            check(r2_w4::form_for(e.cls, e.edge + d, 256) ==
                       (want ? W4Form::OutputLane : W4Form::Quad16),
                   nm);
         }
     }
-    check(r2_w4::form_for(W4Class::Gu, 1) == W4Form::OutputLane &&
-              r2_w4::form_for(W4Class::Dn, 1) == W4Form::OutputLane,
-          "band: M=1 is OutputLane in both classes");
-    check(r2_w4::form_for(W4Class::Gu, 4096) == W4Form::Quad16 &&
-              r2_w4::form_for(W4Class::Dn, 4096) == W4Form::Quad16,
+    check(r2_w4::form_for(W4Class::Gu, 1, 256) == W4Form::Gemv &&
+              r2_w4::form_for(W4Class::Dn, 1, 256) == W4Form::Gemv,
+          "band: M=1 is Gemv in both classes");
+    check(r2_w4::kGemvMaxM == 9 && r2_w4::form_for(W4Class::Gu, 9, 256) == W4Form::Gemv &&
+              r2_w4::form_for(W4Class::Gu, 10, 256) == W4Form::OutputLane &&
+              r2_w4::form_for(W4Class::Dn, 9, 256) == W4Form::Gemv && r2_w4::form_for(W4Class::Dn, 10, 256) == W4Form::OutputLane,
+          "band: Gemv takes M 1-9 and OutputLane starts at 10 in both classes");
+    check(r2_w4::gemv_lds_bytes(2048) == 2 * 2048 + 16 * 4 && r2_w4::gemv_lds_bytes(128) == 256 + 4,
+          "gemv: the LDS row is the f16 activation plus one f32 scale a 128 of K");
+    check(r2_w4::form_for(W4Class::Gu, 1, 16128) == W4Form::Gemv && r2_w4::form_for(W4Class::Gu, 1, 16256) == W4Form::OutputLane,
+          "gemv: a K whose LDS row exceeds the 32 KiB budget takes OutputLane");
+    check(r2_w4::form_for(W4Class::Gu, 4096, 256) == W4Form::Quad16 &&
+              r2_w4::form_for(W4Class::Dn, 4096, 256) == W4Form::Quad16,
           "band: M=4096 is Quad16 in both classes");
     p = P{};
     p.M = 310;
@@ -492,7 +500,7 @@ int main() {
         check(g.T == 8 && g.Arows == 4 && g.Nmax == 256 && g.Kmax == 256 && g.y_rows == 8 &&
                   g.a_rows == 4,
               "validate: the live extents are recorded (y 8 rows, a 4 rows, T=8)");
-        check(g.form == W4Form::OutputLane && g.cls == W4Class::Gu, "validate: the form and class are recorded");
+        check(g.form == W4Form::Gemv && g.cls == W4Class::Gu, "validate: the form and class are recorded (M=4 -> Gemv)");
     }
     p.a_order = "sorted";
     p.parts = 1;

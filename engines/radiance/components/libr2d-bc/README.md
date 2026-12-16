@@ -5,7 +5,7 @@
 BigCherry's RDNA2 library for gfx1030, listed ahead of upstream's `libr2d` in a helper's libraries (RUM32 D2-4; the gfx1030 helper's only own library, `libr2` is gone): the rotated FP8 activation quantiser
 (`had_quant_act_fp8`, libr4d-bc's row built for the other card), the gated Hadamard E4M3 quantiser `gated_had_quant_fp8_bc` (unit `r4d_fused_quant.hip`), the gather `moe_gather_bf16_bc` and the routed-expert GEMM rows `moe_gemm_{w4a8,i8a8}_bc`
 (`extra_rows.cpp`; libr4d's descriptors, unit `r4d_moe.hip` read from the Radiance tree unchanged and compiled through the compatibility header with
-the owned int8 tile `r2_i8_tile.h`), and the owned many-row W4 row `moe_gemm_w4a8_rows_bc` (`r2_w4_rows.hip`). No unit is copied or rewritten.
+the owned int8 tile `r2_i8_tile.h`), and the owned W4 row `moe_gemm_w4a8_rows_bc` (`r2_w4_rows.hip`): a streaming Gemv form for M up to 9 (the helper's lane_moe_gemv_w4h2 moved in with its arithmetic unchanged, RUM26 S3a), then the OutputLane and Quad16 many-row forms. No unit is copied or rewritten.
 
 ## Outcome
 
