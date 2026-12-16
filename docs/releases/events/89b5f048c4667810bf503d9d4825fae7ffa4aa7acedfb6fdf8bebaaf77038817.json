@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_063126_lab-harness-fix_2903",
+  "files": [
+    "tools/lab/radiance/w4_small_rows_ab.hip",
+    "tools/lab/radiance/w4_small_rows_ab.sh"
+  ],
+  "status": "unreleased",
+  "technical-summary": "W4 small-row A/B harness: selects the card by --arch (a whole-machine lease exposed a gfx1100 card first and the binary built for another arch crashed), unbuffered output, 300 warm launches per arm, and an optional stock libr4d moe_gemm_w4a8 arm through the plugin ABI.",
+  "timestamp-utc": "2026-12-16T16:00:00Z",
+  "user-summary-candidate": "Lab harness fix."
+}

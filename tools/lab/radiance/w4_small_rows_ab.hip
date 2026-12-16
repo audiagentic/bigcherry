@@ -6,13 +6,19 @@
 // relative L2 and the largest absolute difference are reported as well). Timing is device time over event-bracketed batches; the
 // private kernel is run twice as arms A and A2, and the A/A2 ratio is the spread any other ratio must clear.
 //
-//   w4_small_rows_ab [--experts E] [--top-k T] [--n N] [--k K] [--batches B] [--reps R] [--ms 1,2,4,8,9]
+//   w4_small_rows_ab --arch gfxNNNN [--stock-lib PATH/libr4d.so] [--experts E] [--top-k T] [--n N] [--k K] [--batches B] [--reps R] [--ms 1,2,4,8,9]
 // Both forms are run per M: GU (token rows, two stacked parts, N = gate+up) and DN (routed rows, one part).
+// --arch picks the card whose gcnArchName starts with it (a whole-machine lease shows every card, and a binary built for one
+// arch has no code object on another, which crashes at the first launch), and the run stops if no card matches.
+// --stock-lib adds a third arm: libr4d's own moe_gemm_w4a8 row (the one selection picks on gfx1100/gfx1201) launched through the
+// plugin ABI on the same operands; its columns are stock us, stock/A, and its bit equality and rel_l2 against A.
 // Output: one line per (form, M): us/call for A, A2 and the row, row/A, A2/A, bit-equal, rel_l2, max_abs.
 #include "moe_remote_shm.h"
 #include "moe_lane_common.h"
 #include "moe_lane_gemm.h"
 #include "../../../engines/radiance/components/libr2d-bc/r2_w4_rows.hip"
+
+#include <dlfcn.h>
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +31,7 @@
 
 #define HIP(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
-struct Cfg { int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9}; };
+struct Cfg { std::string arch, stock_lib; int experts = 128, top_k = 8, n = 1024, k = 2048, batches = 12, reps = 50; std::vector<int> ms{1, 2, 4, 8, 9}; };
 
 static uint8_t e4m3_small(std::mt19937& g) {   // finite, magnitude within about 2^-2..2^2
     const uint32_t e = 5 + g() % 4, m = g() % 8, s = g() & 1u;
@@ -36,13 +42,17 @@ struct Bufs {
     uint8_t* aq; float* as; int32_t *sorted, *off; void **c0, **s0, **c1, **s1; uint16_t* out; std::vector<void*> owned;
 };
 
+struct Stock { const RadKernelInfo* info = nullptr; RadArgs args{}; void* scratch = nullptr; };
+
 template <bool TOKEN>
-static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uint32_t out_rows, bool row, int a_stride, uint32_t out_stride,
+static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uint32_t out_rows, int row, const Stock* stock, int a_stride, uint32_t out_stride,
                       uint32_t part_pitch, uint32_t routed, std::vector<uint16_t>* result) {
     const uint32_t n = c.n, k = c.k, E = c.experts;
     const uint32_t nmax = n;
     auto launch = [&]() {
-        if (row) {
+        if (row == 2) {
+            if (stock->info->launch(&stock->args, (RadStream) nullptr) != RAD_OK) { std::fprintf(stderr, "stock row refused the launch\n"); std::exit(2); }
+        } else if (row == 1) {
             hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>), dim3(E, nmax / r3_moe_gpu::kOutputLaneN),
                 dim3(r3_moe_gpu::kOutputLaneN), 0, nullptr, b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k,
                 (uint32_t)a_stride, out_stride, b.out, part_pitch);
@@ -57,7 +67,7 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
     HIP(hipMemset(b.out, 0, size_t(out_rows) * out_stride * 2));
     launch(); HIP(hipGetLastError()); HIP(hipDeviceSynchronize());
     if (result) { result->resize(size_t(out_rows) * out_stride); HIP(hipMemcpy(result->data(), b.out, result->size() * 2, hipMemcpyDeviceToHost)); }
-    for (int i = 0; i < 3; ++i) launch();
+    for (int i = 0; i < 300; ++i) launch();   // clocks ramp on the first launches: the batches below start warm
     HIP(hipDeviceSynchronize());
     hipEvent_t t0, t1; HIP(hipEventCreate(&t0)); HIP(hipEventCreate(&t1));
     std::vector<float> us;
@@ -75,7 +85,7 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
 static float bf16(uint16_t v) { uint32_t u = uint32_t(v) << 16; float f; std::memcpy(&f, &u, 4); return f; }
 
 template <bool TOKEN>
-static void run_form(const Cfg& c, const char* name, std::mt19937& g) {
+static void run_form(const Cfg& c, const char* name, std::mt19937& g, const RadKernelInfo* stock_lib) {
     const int E = c.experts, n = c.n, k = c.k;
     // Weights: one table of E experts (class = e & 1 -> code0/code1 at e >> 1; both classes share the geometry).
     std::vector<void*> code[2], scale[2], owned;
@@ -111,14 +121,50 @@ static void run_form(const Cfg& c, const char* name, std::mt19937& g) {
         HIP(hipMemcpy(b.sorted, sorted.data(), sorted.size() * 4, hipMemcpyHostToDevice)); HIP(hipMemcpy(b.off, off.data(), off.size() * 4, hipMemcpyHostToDevice));
         HIP(hipMalloc(&b.out, size_t(routed) * out_stride * 2));
         std::vector<uint16_t> ya, ya2, yr;
-        const float ta = time_one<TOKEN>("A", c, M, b, routed, false, a_stride, out_stride, part_pitch, routed, &ya);
-        const float tr = time_one<TOKEN>("row", c, M, b, routed, true, a_stride, out_stride, part_pitch, routed, &yr);
-        const float ta2 = time_one<TOKEN>("A2", c, M, b, routed, false, a_stride, out_stride, part_pitch, routed, &ya2);
+        Stock st;
+        if (stock_lib) {
+            st.info = stock_lib;
+            static RadParam plist[16];
+            int np = 0;
+            plist[np++] = RAD_INT("M", M); plist[np++] = RAD_INT("N", n); plist[np++] = RAD_INT("K", k);
+            plist[np++] = RAD_INT("n_expert", E); plist[np++] = RAD_INT("top_k", c.top_k); plist[np++] = RAD_INT("group", 128);
+            plist[np++] = RAD_STR("a_order", TOKEN ? "token" : "sorted"); plist[np++] = RAD_STR("dtype", "w4nl64a8h");
+            plist[np++] = RAD_INT("N_odd", n); plist[np++] = RAD_INT("K_odd", k); plist[np++] = RAD_INT("parts", TOKEN ? 2 : 1);
+            static RadTensor t[10];
+            std::memset(t, 0, sizeof t);
+            auto mat = [&](RadTensor& d, void* data, uint32_t dt, int rank, int64_t s0, int64_t s1, int64_t s2, int64_t st0, int64_t st1, int64_t st2) {
+                d.data = data; d.dtype = dt; d.rank = rank; d.shape[0] = s0; d.shape[1] = s1; d.shape[2] = s2; d.stride[0] = st0; d.stride[1] = st1; d.stride[2] = st2;
+            };
+            const int64_t even = (E + 1) / 2, odd = E / 2;
+            mat(t[0], b.aq, RAD_F8E4M3, 2, arows, k, 0, a_stride, 1, 0);
+            mat(t[1], b.as, RAD_F32, 2, arows, k / 128, 0, k / 128, 1, 0);
+            mat(t[2], b.c0, RAD_U4, 3, even, n, k, 0, k, 1);
+            mat(t[3], b.s0, RAD_F8E4M3, 3, even, n, k / 64, 0, k / 64, 1);
+            mat(t[4], b.sorted, RAD_I32, 1, (int64_t)routed, 0, 0, 1, 0, 0);
+            mat(t[5], b.off, RAD_I32, 1, E + 1, 0, 0, 1, 0, 0);
+            mat(t[6], b.c1, RAD_U4, 3, odd, n, k, 0, k, 1);
+            mat(t[7], b.s1, RAD_F8E4M3, 3, odd, n, k / 64, 0, k / 64, 1);
+            mat(t[8], b.out, RAD_BF16, 2, (int64_t)routed, n, 0, n, 1, 0);
+            st.args = RadArgs{t, 10, plist, np, nullptr, 0, nullptr, 0, 1, -1, 0};
+            const int64_t sb = st.info->scratch ? st.info->scratch(&st.args) : 0;
+            if (sb > 0) { HIP(hipMalloc(&st.scratch, (size_t)sb)); st.args.scratch = st.scratch; st.args.scratch_bytes = sb; }
+        }
+        const float ta = time_one<TOKEN>("A", c, M, b, routed, 0, nullptr, a_stride, out_stride, part_pitch, routed, &ya);
+        const float tr = time_one<TOKEN>("row", c, M, b, routed, 1, nullptr, a_stride, out_stride, part_pitch, routed, &yr);
+        const float ta2 = time_one<TOKEN>("A2", c, M, b, routed, 0, nullptr, a_stride, out_stride, part_pitch, routed, &ya2);
+        float ts = 0; std::vector<uint16_t> ys;
+        if (stock_lib) ts = time_one<TOKEN>("stock", c, M, b, routed, 2, &st, a_stride, out_stride, part_pitch, routed, &ys);
+        if (st.scratch) HIP(hipFree(st.scratch));
         const bool equal = ya.size() == yr.size() && std::memcmp(ya.data(), yr.data(), ya.size() * 2) == 0 && std::memcmp(ya.data(), ya2.data(), ya.size() * 2) == 0;
         double d2 = 0, r2 = 0, mx = 0;
         for (size_t i = 0; i < ya.size(); ++i) { const double x = bf16(ya[i]), y = bf16(yr[i]); d2 += (x - y) * (x - y); r2 += x * x; mx = std::max(mx, std::fabs(x - y)); }
-        std::printf("%-3d %7u %9.2f %9.2f %9.2f %8.3f %8.3f %5s %10.3e %10.3e\n", M, routed, ta, ta2, tr, tr / ta, ta2 / ta, equal ? "yes" : "no",
+        std::printf("%-3d %7u %9.2f %9.2f %9.2f %8.3f %8.3f %5s %10.3e %10.3e", M, routed, ta, ta2, tr, tr / ta, ta2 / ta, equal ? "yes" : "no",
                     r2 > 0 ? std::sqrt(d2 / r2) : 0.0, mx);
+        if (stock_lib) {
+            double e2 = 0; for (size_t i = 0; i < ya.size(); ++i) { const double x = bf16(ya[i]), y = bf16(ys[i]); e2 += (x - y) * (x - y); }
+            std::printf("   stock %9.2f %8.3f %5s %10.3e", ts, ts / ta, std::memcmp(ya.data(), ys.data(), ya.size() * 2) == 0 ? "yes" : "no", r2 > 0 ? std::sqrt(e2 / r2) : 0.0);
+        }
+        std::printf("\n");
         for (void* p : {(void*)b.aq, (void*)b.as, (void*)b.sorted, (void*)b.off, (void*)b.out}) HIP(hipFree(p));
     }
     for (void* p : owned) HIP(hipFree(p));
@@ -128,7 +174,9 @@ int main(int argc, char** argv) {
     Cfg c;
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string a = argv[i];
-        if (a == "--experts") c.experts = std::atoi(argv[i + 1]);
+        if (a == "--arch") c.arch = argv[i + 1];
+        else if (a == "--stock-lib") c.stock_lib = argv[i + 1];
+        else if (a == "--experts") c.experts = std::atoi(argv[i + 1]);
         else if (a == "--top-k") c.top_k = std::atoi(argv[i + 1]);
         else if (a == "--n") c.n = std::atoi(argv[i + 1]);
         else if (a == "--k") c.k = std::atoi(argv[i + 1]);
@@ -138,10 +186,29 @@ int main(int argc, char** argv) {
         else { std::fprintf(stderr, "unknown %s\n", a.c_str()); return 2; }
     }
     if (c.n % 256 || c.k % 128 || c.experts % 2 || c.top_k > c.experts) { std::fprintf(stderr, "N %% 256, K %% 128, even experts, top_k <= experts\n"); return 2; }
-    hipDeviceProp_t prop{}; HIP(hipGetDeviceProperties(&prop, 0));
-    std::printf("device %s\n", prop.gcnArchName);
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    if (c.arch.empty()) { std::fprintf(stderr, "--arch gfxNNNN is required\n"); return 2; }
+    int count = 0; HIP(hipGetDeviceCount(&count));
+    int dev = -1; hipDeviceProp_t prop{};
+    for (int d = 0; d < count && dev < 0; ++d) {
+        hipDeviceProp_t q{}; HIP(hipGetDeviceProperties(&q, d));
+        if (std::string(q.gcnArchName).rfind(c.arch, 0) == 0) { dev = d; prop = q; }
+    }
+    if (dev < 0) { std::fprintf(stderr, "no visible card is %s (%d visible): nothing to run\n", c.arch.c_str(), count); return 2; }
+    HIP(hipSetDevice(dev));
+    std::printf("device %d %s\n", dev, prop.gcnArchName);
+    const RadKernelInfo* stock = nullptr;
+    if (!c.stock_lib.empty()) {
+        void* h = dlopen(c.stock_lib.c_str(), RTLD_NOW | RTLD_LOCAL);
+        if (!h) { std::fprintf(stderr, "dlopen %s: %s\n", c.stock_lib.c_str(), dlerror()); return 2; }
+        auto count_fn = (int (*)())dlsym(h, "rad_kernel_count"); auto at_fn = (const RadKernelInfo* (*)(int))dlsym(h, "rad_kernel_at");
+        if (!count_fn || !at_fn) { std::fprintf(stderr, "%s exports no kernel rows\n", c.stock_lib.c_str()); return 2; }
+        if (auto open_fn = (int (*)())dlsym(h, "rad_plugin_open")) open_fn();
+        for (int i = 0; i < count_fn() && !stock; ++i) if (std::string(at_fn(i)->name) == "moe_gemm_w4a8") stock = at_fn(i);
+        if (!stock) { std::fprintf(stderr, "no moe_gemm_w4a8 row in %s\n", c.stock_lib.c_str()); return 2; }
+    }
     std::mt19937 g(12345);
-    run_form<true>(c, "GU", g);
-    run_form<false>(c, "DN", g);
+    run_form<true>(c, "GU", g, stock);
+    run_form<false>(c, "DN", g, stock);
     return 0;
 }
