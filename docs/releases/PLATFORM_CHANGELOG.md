@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.80.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.4...bc-platform-2.80.5) (2026-12-16)
+
+
+### Performance
+
+* **serving:** size the host pool without experts the engine card can keep ([#3007](https://github.com/audiagentic/bigcherry/issues/3007)) ([81cd41d](https://github.com/audiagentic/bigcherry/commit/81cd41d247c1e40e5963f127531175e62150892c))
+
 ## [2.80.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.80.3...bc-platform-2.80.4) (2026-12-16)
 
 
