@@ -2784,7 +2784,7 @@
               "default": true
             },
             "prequeue": {
-              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never.",
+              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, IQ8R with no placement policy), `off` never.",
               "enum": [
                 "auto",
                 "off"
@@ -2947,7 +2947,7 @@
               "type": "boolean"
             },
             "prequeue": {
-              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never.",
+              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, IQ8R with no placement policy), `off` never.",
               "enum": [
                 "auto",
                 "off"

@@ -9,7 +9,7 @@ W4NL64 lanes take the helper's own branch of `enqueue_lane`: activation prepare,
 ## What stands between W4 and the native block
 
 1. **Input.** The executor feeds BF16 rows or the int8 pair. W4 reads the rotated E4M3 pair the engine publishes (`hr.q`, `hr.s`, `hr_in`), a third input kind.
-2. **Pre-queue.** The private W4 small lanes are pre-queued. The native pre-queue serves one static IQ8R helper with power save and refuses warm queues, combine, forced moves, a placement policy and epoch cycling (`component.toml`, `runtime/prequeue`). Flash-Next runs three helpers with combine. A native W4 small lane without the pre-queue is launched per request; its cost is unmeasured and is expected to be a decode regression.
+2. **Pre-queue.** The private W4 small lanes are pre-queued. The native pre-queue serves IQ8R helpers with power save and refuses forced moves and a placement policy (`component.toml`, `runtime/prequeue`); the executor also stages the E4M3 pair, so W4 qualifies once its lanes are native. Flash-Next runs three helpers with combine. A native W4 small lane without the pre-queue is launched per request; its cost is unmeasured and is expected to be a decode regression.
 3. **Combine chunks.** The private reduce publishes a large lane's rows chunk by chunk for helper 0; `lane_native_chunks` marks all rows at the end. Prefill effect unmeasured.
 4. **Sum order.** Whether the block's gather reproduces `lane_reduce_tokens` bit for bit is unverified. If it does not, the cutover needs the output-quality comparison.
 

@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_155558_iq8r-layouts-with-several-help_7033",
+  "files": [
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/serving/contract/serving.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The native pre-queue no longer requires a single helper or no combine (only small lanes are pre-queued), and the native helper executor stages the rotated E4M3 pair as well as the int8 pair.",
+  "timestamp-utc": "2026-12-16T15:55:58.760312Z",
+  "user-summary-candidate": "IQ8R layouts with several helpers or the combine pre-queue their helper decode work."
+}

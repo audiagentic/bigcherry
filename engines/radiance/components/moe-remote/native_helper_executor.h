@@ -154,7 +154,7 @@ public:
         d.residency = this;
 #if R3MOE_NATIVE_PREQUEUE
         // Shape-keyed native graph passes permit the queued M16 row class.
-        d.record_passes = pair_ && small_lane;
+        d.record_passes = (pair_ || coded_) && small_lane;
 #else
         d.record_passes = false;
         (void)small_lane;
@@ -180,15 +180,16 @@ public:
     // expert arithmetic and shape selection still use the native registry.
     struct PairInputs { int32_t* ids; float* weights; void* codes; float* scales; };
     PairInputs pair_inputs() {
-        if (!pair_) return {};
+        if (!pair_ && !coded_) return {};
         const auto& w = block_.w;
+        /* The int8 and the E4M3 pair have one layout: a byte a column and a F32 scale a group. */
         return {static_cast<int32_t*>(buf_ptr(w.ids)), static_cast<float*>(buf_ptr(w.ew)),
-                buf_ptr(w.hr.q8), static_cast<float*>(buf_ptr(w.hr.s8))};
+                buf_ptr(pair_ ? w.hr.q8 : w.hr.q), static_cast<float*>(buf_ptr(pair_ ? w.hr.s8 : w.hr.s))};
     }
     int issue_prepared(int rows, uint64_t sequence) {
         const int threaded = bind_thread();
         if (threaded != RAD_OK) return threaded;
-        if (!pair_ || rows <= 0 || rows > block_.g.max_tok || !sequence) return RAD_E_INVAL;
+        if ((!pair_ && !coded_) || rows <= 0 || rows > block_.g.max_tok || !sequence) return RAD_E_INVAL;
         RadBatch batch{};
         batch.n_tok = rows;
         batch.n_seq = 1;
