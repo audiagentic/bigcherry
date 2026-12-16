@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.3...bc-platform-2.84.4) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** a combining helper watches its own stream while it waits for chunks ([#3115](https://github.com/audiagentic/bigcherry/issues/3115)) ([3ed0215](https://github.com/audiagentic/bigcherry/commit/3ed0215e2aab3da33323f18f9ade84075eca6ddc))
+
 ## [2.84.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.2...bc-platform-2.84.3) (2026-12-16)
 
 
