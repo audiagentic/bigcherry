@@ -1720,7 +1720,6 @@ private:
     const RadKernelInfo* had_quant_ = nullptr;
     const RadKernelInfo* gated_quant_ = nullptr;
     const RadKernelInfo* gated_had_ = nullptr;   // the rotated form, so the lane kernel knows which it replaces
-    const RadKernelInfo* gather_ = nullptr;
     uint32_t weight_format_ = MOE_FMT_W4NL64;
     const char* dtype_ = kDtype;
     std::vector<Expert> experts_;
@@ -1829,7 +1828,6 @@ private:
         const std::vector<RadParam> aq = { pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16") };
         const std::vector<RadParam> gated = { pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
                                               ps("dtype", "bf16"), ps("act", "silu") };
-        const std::vector<RadParam> gather = { pi("M", rows), pi("n", shape_.hidden), pi("top_k", shape_.top_k), ps("dtype", "bf16") };
         const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
         const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
         if (gu != dn) {
@@ -1840,8 +1838,7 @@ private:
         had_quant_ = select_row("had_quant_act_fp8", aq);
         gated_quant_ = select_row("gated_had_quant_fp8", gated);
         gated_had_ = gated_quant_;
-        gather_ = select_row("moe_gather", gather);
-        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_ || !gather_) {
+        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_) {
             std::fprintf(stderr, "r3_moe_worker: the kernel library lacks required MoE/quant rows\n");
             return false;
         }
@@ -2396,16 +2393,6 @@ private:
                           dp, &need))
             return false;
 
-        std::vector<RadParam> mp = {
-            pi("M", rows), pi("n", shape_.hidden), pi("top_k", shape_.top_k), ps("dtype", "bf16")
-        };
-        if (!scratch_need(gather_,
-                          { tensor(w.d_down.p, RAD_BF16, {routes, shape_.hidden}),
-                            tensor(w.d_ew.p, RAD_F32, {rows, shape_.top_k}),
-                            tensor(w.d_sorted.p, RAD_I32, {routes}),
-                            absent(), absent(), tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}) },
-                          mp, &need))
-            return false;
         return w.scratch.ensure(need);
     }
 
