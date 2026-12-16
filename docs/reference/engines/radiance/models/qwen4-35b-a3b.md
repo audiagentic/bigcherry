@@ -1,23 +1,35 @@
 # Qwen4-35B-A3B
 
-The [shipped IQ4R-V4 layout](../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml) uses two RX 7900 XTX GPUs with DFlash2 speculative decoding and four configured sessions of up to 65,536 tokens. See [GPU layouts](../LAYOUTS.md).
-
-The [IQ8R layout](../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml) runs the 8-bit container on the same pair with whole routed experts per rank (split 128,128) and no helper, with four sessions of up to 262,144 tokens (1,048,712 tokens of KV in all): 13.56 ms a decode step on 2090.26.0, the same as at 65,536-token sessions to within noise. A helper card measured slower (R9700 13.71 ms at 1 GiB, 15.39 ms at 16 GiB), the 6900 XT cannot start as a Qwen4 helper, tp3 is 14.35 ms and one R9700 is 36.1 ms.
-
-## Deployment configuration
-
-| Setting | Shipped configuration |
-| --- | --- |
-| Model precision | IQ4R-V4 |
-| Maximum context per session | 65,536 tokens |
-| Configured concurrent sessions | 4 |
-| Deployment topology | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
-| Attention cache precision | INT8 |
-
-Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and context lengths, active stream count and deployment topology.
+A mixture-of-experts model (256 routed experts a layer) with a DFlash2 drafter and a built-in n-gram embedding table
+in its containers. Three configs ship: the IQ8R and IQ4R-V4 containers tensor-parallel on two RX 7900 XTX cards, and
+IQ4R-V4 on one Radeon AI PRO R9700. None uses a helper card. See [GPU layouts](../LAYOUTS.md).
 
 ## Performance
 
-Current-release prefill and decode tokens/s, time to first token, concurrent throughput and output quality have not been verified for publication here. Report these separately with release, upstream pin, precision, hardware, workload, context, cache state and stream count.
+Session measurements through the managed start, stream-bench workload: decode at one stream and at 4 streams,
+then cold prompts of 8K and about 16K tokens. Time to first token is a latency, not a prefill rate; prefill throughput
+was not measured as a separate workload.
 
-Earlier measurements, including draft-depth and context-capacity tests on releases 2090.11.1 and 2090.13.1, are retained in [technical evidence](../../../../evidence/2026-12-14-qwen4-tp2-xtx-contexts/README.md). They do not qualify as current-release performance.
+| Config | Release | Decode, 1 stream | Decode, 4 streams | Time to first token, 8K / ~16K | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| [qwen4-r9700-iq4r](configs/qwen4-r9700-iq4r.md) | 2090.27.5 | 267 to 282 tok/s (11.19 to 11.33 ms a step) | 429 to 464 tok/s | 0.86 s / 1.75 s | [summary](../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) |
+| [qwen4-tp2-xtx-iq4r](configs/qwen4-tp2-xtx-iq4r.md) | 2090.27.5 | 232 to 262 tok/s (10.78 ms a step) | 346 tok/s | 1.45 s / 2.92 s | [summary](../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) |
+| [qwen4-tp2-xtx-iq8r](configs/qwen4-tp2-xtx-iq8r.md) | 2090.27.1 | about 180 tok/s (11.03 to 11.11 ms a step) | 328 tok/s | 1.42 s / 4.87 s | [summary](../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) |
+
+Single-stream tokens per second follows draft acceptance, so compare configs on milliseconds a step. The 4-stream
+figure is the stream-bench aggregate. The IQ4R-V4 container scored a KL divergence of 0.031 and top-1 agreement of
+0.916 against the stock IQ8R reference in an earlier record (the IQ8R floor: 0.019 and 0.934). Full tables and earlier
+records: [Qwen4-35B-A3B metrics](metrics/qwen4-35b-a3b.md).
+
+## Configurations
+
+Each config page has a layout diagram, the exact settings and what is stock or added.
+
+| Config | Cards | Container | Context per session x sessions | KV cache | Notes |
+| --- | --- | --- | --- | --- | --- |
+| [qwen4-r9700-iq4r](configs/qwen4-r9700-iq4r.md) | R9700 (TP1) | IQ4R-V4 + DFlash2 | 393,216 x 4 | int8 | Adaptive draft window over a block of 7; stock kernels only |
+| [qwen4-tp2-xtx-iq4r](configs/qwen4-tp2-xtx-iq4r.md) | two XTX (TP2) | IQ4R-V4 + DFlash2 | 65,536 x 4 | int8 | Experts width-sharded |
+| [qwen4-tp2-xtx-iq8r](configs/qwen4-tp2-xtx-iq8r.md) | two XTX (TP2) | IQ8R + DFlash2 | 262,144 x 4 | int8 | 128 whole experts a layer on each card, tiled expert weights |
+
+Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
+context lengths, active stream count and deployment topology.
