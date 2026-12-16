@@ -9,6 +9,7 @@
 #include "moe_lane_quant.h"
 #include "moe_lane_reduce.h"
 #include "moe_lane_host.h"
+#include "weight_footprint.h"
 #include "worker_replay_memory.h"
 #include "worker_footprint.h"
 #include "worker_slot_pool.h"
@@ -366,8 +367,8 @@ public:
     /* IQR-V4: the same activation geometry as IQ8R (dtype i8a8h, group 128), but the registry's ordinary selection alone is not
      * enough: on a library that lists the IQ8R row first (libr4d) it picks that row, whose layout hook refuses the IQR planes. The
      * selection therefore skips a row whose layout hook refuses the container's own expert encoding (the filter the engine's own
-     * selection takes), for the gate/up and the down shapes, which must resolve to one launchable row. The per-matrix device
-     * bytes come from that row's layout, once, and size every expert (the container's experts all share one form). */
+     * selection takes), for the gate/up and the down shapes, which must resolve to one launchable row.
+ */
     bool select_iqr_rows() {
         const RadFileEntry* gu_entry = nullptr; const RadFileEntry* dn_entry = nullptr;
         for (uint32_t l = 0; l < model_.layers && !gu_entry; ++l)
@@ -402,15 +403,6 @@ public:
             return false;
         }
         moe_ = gu;
-        for (int which = 0; which < 2; ++which) {
-            WeightPlan plan;
-            if (!plan_weight(which ? dn_entry : gu_entry, which == 0, &plan) || plan.code.bytes <= 0 || plan.scale.bytes <= 0) {
-                std::fprintf(stderr, "r3_moe_worker: the IQR row has no layout for the %s matrix\n", which ? "down" : "gate/up");
-                return false;
-            }
-            iqr_bytes_[which][0] = plan.code.bytes;
-            iqr_bytes_[which][1] = plan.scale.bytes;
-        }
         return true;
     }
     /* IQR-V4's operand planes: codes, trellis table and its mad plane (the weight operand), row scale and column scale (the scale). */
@@ -436,7 +428,6 @@ public:
         for (const char* role : kScale) if (!take(role, &out->native_scale_sel, &out->native_scale_planes)) return false;
         return true;
     }
-    int64_t iqr_bytes_[2][2]{};   /* [gate/up, down][weight operand, scale operand] device bytes, from the selected row's layout */
     /* The engine width of the segment this runner serves (Header::rank_count), checked on every request at the lane boundary. */
     bool set_engine_world(uint32_t world, uint32_t helpers) {
         r3::moe_shm::v26::Counts counts{};
@@ -823,6 +814,25 @@ public:
                     !plan_weight(dn_entry, false, &dn)) return false;
                 gu_code_dtype_ = gu.code.dtype; gu_scale_dtype_ = gu.scale.dtype;
                 dn_code_dtype_ = dn.code.dtype; dn_scale_dtype_ = dn.scale.dtype;
+                /* The resident sizes are the selected row's layout answers for the container's one expert shape (the row the
+                 * format selected: moe_, or the IQ2 provider); slot_cost and the loader read them, nothing recomputes them. */
+                r3::weight_footprint::Matrix m[2];
+                const RadFileEntry* entry[2] = {gu_entry, dn_entry};
+                const WeightPlan* plan[2] = {&gu, &dn};
+                for (int i = 0; i < 2; ++i) {
+                    rad_enc_view(entry[i]->rank, entry[i]->shape, &m[i].rows, &m[i].cols);
+                    m[i].code = plan[i]->code.bytes;
+                    m[i].scale = plan[i]->scale.bytes;
+                }
+                const int64_t hidden = shape_.hidden, mid = mid_w();
+                if (m[0].rows != 2 * mid || m[0].cols != hidden || m[1].rows != hidden || m[1].cols != mid) {
+                    std::fprintf(stderr, "r3_moe_worker: the container's expert matrices are not the negotiated shape\n");
+                    return false;
+                }
+                if (!footprint_.prime(m[0], m[1])) {
+                    std::fprintf(stderr, "r3_moe_worker: the selected row's layout gives no resident size for the expert\n");
+                    return false;
+                }
                 return true;
             }
         return false;
@@ -1703,13 +1713,13 @@ private:
     std::string arch_;
     uint32_t block_lds_bytes_ = 0;
     std::deque<LaneWork> lane_;
+    r3::weight_footprint::Footprint footprint_;   /* the resident expert sizes, primed from the selected row's layout */
     uint32_t gu_code_dtype_ = 0, gu_scale_dtype_ = 0;
     uint32_t dn_code_dtype_ = 0, dn_scale_dtype_ = 0;
     const RadKernelInfo* moe_ = nullptr;
     const RadKernelInfo* had_quant_ = nullptr;
     const RadKernelInfo* gated_quant_ = nullptr;
     const RadKernelInfo* gated_had_ = nullptr;   // the rotated form, so the lane kernel knows which it replaces
-    const RadKernelInfo* gather_ = nullptr;
     uint32_t weight_format_ = MOE_FMT_W4NL64;
     const char* dtype_ = kDtype;
     std::vector<Expert> experts_;
@@ -1818,7 +1828,6 @@ private:
         const std::vector<RadParam> aq = { pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16") };
         const std::vector<RadParam> gated = { pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
                                               ps("dtype", "bf16"), ps("act", "silu") };
-        const std::vector<RadParam> gather = { pi("M", rows), pi("n", shape_.hidden), pi("top_k", shape_.top_k), ps("dtype", "bf16") };
         const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
         const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
         if (gu != dn) {
@@ -1829,8 +1838,7 @@ private:
         had_quant_ = select_row("had_quant_act_fp8", aq);
         gated_quant_ = select_row("gated_had_quant_fp8", gated);
         gated_had_ = gated_quant_;
-        gather_ = select_row("moe_gather", gather);
-        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_ || !gather_) {
+        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_) {
             std::fprintf(stderr, "r3_moe_worker: the kernel library lacks required MoE/quant rows\n");
             return false;
         }
@@ -1874,57 +1882,23 @@ private:
         return true;
     }
 
-    static size_t arena_round(int64_t n) { return ((size_t)(n > 0 ? n : 1) + 255u) & ~(size_t)255u; }
+    static size_t arena_round(int64_t n) { return r3::weight_footprint::arena_round(n); }
 
+    /* The resident bytes of an expert matrix: the layout's answer taken once by prime_weight_layout (which runs before any slot is
+     * costed, planned or loaded); refused before that and for a matrix of another shape. */
     bool stored_bytes(const RadFileEntry* e, bool gate_up, int64_t* code, int64_t* scale) const {
-        if (!e || !code || !scale) return false;
+        if (!e) return false;
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
-        const int64_t width = mid_w();
-        if (weight_format_ == MOE_FMT_IQR) {
-            const auto& bytes = iqr_bytes_[gate_up ? 0 : 1];
-            if (bytes[0] <= 0 || bytes[1] <= 0) return false;
-            if (gate_up ? (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden)
-                        : (nr != shape_.hidden || nc != (int64_t)shape_.intermediate)) return false;
-            *code = bytes[0];
-            *scale = bytes[1];
-            return true;
-        }
-        if (weight_format_ == MOE_FMT_IQ8R) {
-            if (nc % 128) return false;
-            *code = nr * nc;
-            *scale = nr * (nc / 128) * sizeof(uint16_t);
-            return true;
-        }
-        if (weight_format_ == MOE_FMT_IQ2_XXS) {
-            MoeExpertDesc d{};
-            if (!bc::experts::describe_expert(model_, uint32_t(e->layer), uint32_t(e->expert), &d)) return false;
-            *code = r3::moe_backend::matrix_bytes(d.weight, nr, nc);
-            *scale = 0;
-            return *code > 0;
-        }
-        if (gate_up) {
-            if (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden) return false;
-            *code = (2 * width) * nc / 2;
-            *scale = (2 * width) * (nc / 64);
-        } else {
-            if (nr != shape_.hidden || nc != (int64_t)shape_.intermediate) return false;
-            *code = nr * width / 2;
-            *scale = nr * (width / 64);
-        }
-        return true;
+        return footprint_.sizes(gate_up, nr, nc, code, scale);
     }
 
     uint64_t slot_cost(uint32_t l, uint32_t e) const {
-        uint64_t total = 0;
-        for (uint32_t weight = 0; weight < 2; ++weight) {
-            int64_t cb = 0, sb = 0;
-            if (!stored_bytes(model_.weight(l, e, weight), weight == 0, &cb, &sb) || cb <= 0 || sb < 0) return 0;
-            const uint64_t add = arena_round(cb) + (sb ? arena_round(sb) : 0);
-            if (add > UINT64_MAX - total) return 0;
-            total += add;
-        }
-        return total;
+        int64_t cb[2] = {0, 0}, sb[2] = {0, 0};
+        for (uint32_t weight = 0; weight < 2; ++weight)
+            if (!stored_bytes(model_.weight(l, e, weight), weight == 0, &cb[weight], &sb[weight]) || cb[weight] <= 0 || sb[weight] < 0)
+                return 0;
+        return r3::weight_footprint::Footprint::slot_bytes(cb[0], sb[0], cb[1], sb[1]);
     }
     void* arena_take(size_t n) {
         const size_t r = arena_round((int64_t)n);
@@ -2419,16 +2393,6 @@ private:
                           dp, &need))
             return false;
 
-        std::vector<RadParam> mp = {
-            pi("M", rows), pi("n", shape_.hidden), pi("top_k", shape_.top_k), ps("dtype", "bf16")
-        };
-        if (!scratch_need(gather_,
-                          { tensor(w.d_down.p, RAD_BF16, {routes, shape_.hidden}),
-                            tensor(w.d_ew.p, RAD_F32, {rows, shape_.top_k}),
-                            tensor(w.d_sorted.p, RAD_I32, {routes}),
-                            absent(), absent(), tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}) },
-                          mp, &need))
-            return false;
         return w.scratch.ensure(need);
     }
 

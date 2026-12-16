@@ -1,0 +1,11 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261216_060018_remote-helper-drops-an-unused_4922",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The W4 helper no longer selects the moe_gather row it never launches (selection, its required-row check and its scratch sizing removed).",
+  "timestamp-utc": "2026-12-16T09:30:00Z",
+  "user-summary-candidate": "Remote helper drops an unused kernel row requirement."
+}
