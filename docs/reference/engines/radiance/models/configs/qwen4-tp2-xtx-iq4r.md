@@ -10,7 +10,7 @@ Blue items (S) are upstream Radiance features or kernels used unchanged; orange 
 
 ## Layout
 
-The two RX 7900 XTX cards form one tensor-parallel world with an even split of the attention and dense weights. The routed experts are width-sharded across both cards, as upstream does by default; in the 2090.27.5 managed plan the whole expert plane fits, 7.62 GiB on each card. The R9700 and the RX 6900 XT are not used.
+The two RX 7900 XTX cards form one tensor-parallel world with an even split of the attention and dense weights. The routed experts are width-sharded across both cards, as upstream does by default; in the 2090.27.5 managed plan the whole expert plane fits, 7.62 GiB on each card (that start ran without the authored host pool). The R9700 and the RX 6900 XT are not used.
 
 No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
