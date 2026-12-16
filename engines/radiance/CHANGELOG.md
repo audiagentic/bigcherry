@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.28.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.0...bc-radiance-2090.28.1) (2026-12-16)
+
+
+### Fixes
+
+* owned W4 Gemv kernel keeps the private kernel's FMA contraction under -ffp-contract=off ([#3057](https://github.com/audiagentic/bigcherry/issues/3057)) ([fc866dd](https://github.com/audiagentic/bigcherry/commit/fc866ddd8e368432f899429f048832b41be21325))
+
 ## [2090.28.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.8...bc-radiance-2090.28.0) (2026-12-16)
 
 
