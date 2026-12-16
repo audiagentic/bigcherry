@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.29.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.6...bc-radiance-2090.29.0) (2026-12-16)
+
+
+### New and changed
+
+* **archs:** a 7900 XTX helper accepts IQ8R experts ([#3088](https://github.com/audiagentic/bigcherry/issues/3088)) ([9331971](https://github.com/audiagentic/bigcherry/commit/9331971459f66805e1c68a55486797375e7e1d4f))
+
 ## [2090.28.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.5...bc-radiance-2090.28.6) (2026-12-16)
 
 
