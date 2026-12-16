@@ -431,10 +431,9 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
 
 
 def _record_target(args):
-    from ..core.context import resolve_work_root
     from . import workloads
 
-    info = workloads.live_info(args.url, resolve_work_root(args.work_root), args.manifest)
+    info = workloads.live_info(args.url, args.manifest)
     if not info.get("manifest"):
         raise StreamBenchError("recording requires the live serving manifest")
     manifest = Path(info["manifest"])

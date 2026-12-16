@@ -94,7 +94,7 @@ Per-card settings go in the same file, `power-profiles.yaml`, as a `devices` sec
 they replace the selected profile's settings for that card only.
 New physical applies require one shared work root per host, passed as `--work-root`; where the host sets
 `BC_WORK_ROOT` it must be the same directory. Native
-`power/journals` and platform `flashnext/power/journals` each inspect the
+`power/journals` and platform `power/platform-journals` each inspect the
 other owner's durable journal envelope before admitting a new apply.
 Both owners also use a nonblocking host-local exclusive lock at
 `<work-root>/power/owner.lock`. The native session holds it until owner

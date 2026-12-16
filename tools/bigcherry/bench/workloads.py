@@ -148,33 +148,6 @@ def _stream_reps(cfg: dict, url: str, *, cold: bool) -> tuple[dict, dict]:
                      "throughput_definition": "stream-bench finite-batch makespan; prefill excluded"}
 
 
-def _read_text(path: Path) -> str | None:
-    try:
-        return path.read_text().strip()
-    except (OSError, UnicodeError):
-        return None
-
-
-def _manifest_for_server(url: str, work_root: Path) -> Path | None:
-    """Use live engine cmdline's exact --manifest, never newest historical manifest."""
-    port = urllib.parse.urlparse(url).port
-    pid_file = work_root / "flashnext/pids/engine"
-    pid = _read_text(pid_file)
-    if not pid or not pid.isdecimal():
-        return None
-    raw = _read_text(Path(f"/proc/{pid}/cmdline"))
-    if not raw:
-        return None
-    args = raw.split("\x00")
-    try:
-        path = Path(args[args.index("--manifest") + 1])
-        manifest = json.loads(path.read_text())
-        actual_port = manifest["spec"]["processes"]["engine"]["server"]["port"]
-        return path if actual_port == port else None
-    except (ValueError, KeyError, IndexError, OSError, json.JSONDecodeError):
-        return None
-
-
 def manifest_info(path: Path | None) -> dict:
     if path is None:
         return {"manifest": None, "build_path": None, "build_commit": None, "layout": None,
@@ -587,9 +560,9 @@ def publish_record(
     )
 
 
-def live_info(url: str, work_root: Path, manifest: Path | None) -> dict:
+def live_info(url: str, manifest: Path | None) -> dict:
     if manifest is not None:
         expected = json.loads(manifest.read_text())["spec"]["processes"]["engine"]["server"]["port"]
         if expected != urllib.parse.urlparse(url).port:
             raise WorkloadError(f"manifest port {expected} differs from server URL port")
-    return manifest_info(manifest if manifest is not None else _manifest_for_server(url, work_root))
+    return manifest_info(manifest)
