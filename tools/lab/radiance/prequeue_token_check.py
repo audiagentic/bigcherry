@@ -24,7 +24,7 @@ import arm_yaml  # noqa: E402
 from bigcherry.bench import served_run  # noqa: E402
 from bigcherry.bench.reuse import completion, corpus_ids, get_text  # noqa: E402
 
-ON = "native IQ8R prequeue on"
+ON = "native prequeue on"
 PROMPTS = ("Explain in detail how a suspension bridge carries its load.",
            "Write a Python function that merges two sorted lists, then explain it.",
            "List the planets in order and say one thing about each.")

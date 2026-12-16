@@ -238,7 +238,10 @@ public:
     LaneShape lane_shape_{};              /* what the lane kernels are launched with (RCS05: an argument, not a device global) */
     /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared. */
     /* Formats served by radiance's own expert block (native_helper_executor.h) rather than the private lane kernels. */
-    bool native_format() const { return weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
+    bool native_format() const {
+        return weight_format_ == MOE_FMT_W4NL64 || weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R ||
+               weight_format_ == MOE_FMT_IQR;
+    }
     /* The formats whose engine publishes its int8 activation pair (codes and group scales) rather than BF16 rows. */
     bool int8_pair() const { return weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
     bool set_weight_format(uint32_t fmt) {
@@ -1362,7 +1365,7 @@ private:
         };
         const auto t_begin = Clock::now();
         rows = q->rows;
-        const bool pair = int8_pair();   /* the engine publishes its int8 pair, else BF16 rows */
+        const bool pair = int8_pair() || weight_format_ == MOE_FMT_W4NL64;   /* the engine publishes a coded pair, else BF16 rows */
         const uint32_t slot = lane % lane_shape_.slots;
         const auto* generation = generation_header(host_map, q->generation_slot);
         if (!generation || generation->epoch != q->placement_epoch || q->hidden != shape_.hidden ||
