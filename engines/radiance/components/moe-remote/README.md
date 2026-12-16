@@ -18,9 +18,9 @@ The helper receives its whole configuration as typed `HelperSettings` (`serving/
 
 Startup timing: each helper logs one `r3_moe_worker: bootstrap_stage_timing {json}` line when its bootstrap ends, before the `ready shm` line (`worker_bootstrap_timing.h`). Stages `map_wait` (waiting for the engine's layer map), `read` (buffered source-plane pread), `relayout` (CPU W4 relayout), `h2d` (synchronous per-plane copy), `table` (pointer tables), `layer_load` (the whole per-layer load, containing the four before it) and `seal`, each as `[bytes, calls, total_ns, max_ns]`, in `totals` and per layer. The engine logs one `libr3: layer_map_wait {json}` line (calls, total_ns, max_ns, per layer) with its first rank attach after the seal: its wait for helpers to consume the maps it publishes while declaring layers. Both are startup-only; nothing is timed on the decode path.
 
-## W4 many-row prefill
+## W4 expert rows
 
-The W4NL64 many-row forms are libr2d-bc's `moe_gemm_w4a8_rows_bc` row (`../libr2d-bc/r2_w4_rows.hip`), declared over its
-`moe_gemm_w4a8_bc` row with the same schema, layout and relayout. The worker launches it where its card's library has it;
-requests up to `gemv_large_rows` take the decode GEMV. `r3_moe_worker --replay-sweep MODEL FILE...` replays captures in
-one process.
+The helper has no GEMM or GEMV kernel of its own for W4NL64 experts: every call goes through the card library's `moe_gemm_q` row. Each card's library carries
+an owned row over its stock row: libr2d-bc's `moe_gemm_w4a8_rows_bc` (gfx1030; Gemv, OutputLane and many-row forms), libr3d-bc's and libr4d-bc's
+`moe_gemm_w4a8_gemv_bc` (gfx1100, gfx1201). The streaming Gemv kernel is `moe_w4_gemv_rows.h`; the band of M a card runs it in is derived from the
+harness tables (`w4_gemv_bands/`, `tools/lab/radiance/w4_gemv_bands.py`). `r3_moe_worker --replay-sweep MODEL FILE...` replays captures in one process.

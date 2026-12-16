@@ -1507,7 +1507,7 @@ void quality_lab_experiment_file(Fixture& t) {
     refused("lab-cycle-zero.json", R"({"placement":{"mode":"observe","epoch_cycle_s":0}})", "epoch_cycle_s");
     refused("lab-not-json.json", "{", "is not a JSON object");
     refused("lab-array.json", "[]", "is not a JSON object");
-    refused("lab-shape.json", R"({"shape":{"helper_common":{"gemv":{"mode":2}}}})", "must hold exactly `placement`");
+    refused("lab-shape.json", R"({"shape":{"helper_common":{"combine":{"enabled":true}}}})", "must hold exactly `placement`");
     refused("lab-two.json", R"({"placement":{"mode":"observe"},"diagnostics":{}})", "must hold exactly `placement`");
     // ENG05: the lane trace alone is the one diagnostic a lab serve takes; it needs a helper to trace.
     const auto traced = read("lab-trace.json", R"({"diagnostics":{"lanes":{"trace_level":1}}})");
@@ -3284,7 +3284,7 @@ void power_profile_selection() {
                  {"intent", {{"layout", "l"}, {"model", "/models/m.rad"}, {"service", {{"objective", "balanced"}}},
                              {"power", {{"profile", "cap"}}}}},
                  {"handoff", {{"telemetry", {{"period_s", 1}}},
-                              {"transport", {{"max_rows", 1}, {"small_rows", 1}, {"gemv_large_rows", 1}, {"skip_owned", true}}},
+                              {"transport", {{"max_rows", 1}, {"small_rows", 1}, {"skip_owned", true}}},
                               {"kernels", {{"moe_down_tile", 1}}}}}};
     const auto id_of = [](const Json& s) { return bc::serving::policy_identity(s); };
     const auto under = [](const Json& s) { return bc::serving::policy_measurement_conditions(s); };

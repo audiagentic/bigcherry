@@ -18,12 +18,12 @@ struct CpuBuffer {
 };
 struct CpuLane {
     CpuBuffer d_counts, d_rowmask, d_cursor, d_act, d_flat, d_sorted, d_off, d_ew, d_inv;
-    CpuBuffer d_aq, d_as, d_gu, d_mid, d_mid_s, d_down, d_dbg, d_stats, d_publish_limit, d_chunk_cnt;
+    CpuBuffer d_aq, d_as, d_gu, d_mid, d_mid_s, d_down, d_stats, d_publish_limit, d_chunk_cnt;
     std::array<CpuBuffer, 2> gu_code, gu_scale, dn_code, dn_scale;
     uint64_t allocated() const {
         const CpuBuffer* buffers[] = {&d_counts, &d_rowmask, &d_cursor, &d_act, &d_flat, &d_sorted,
             &d_off, &d_ew, &d_inv, &d_aq, &d_as, &d_gu, &d_mid, &d_mid_s, &d_down,
-            &d_dbg, &d_stats, &d_publish_limit, &d_chunk_cnt};
+            &d_stats, &d_publish_limit, &d_chunk_cnt};
         uint64_t n = 0;
         for (const CpuBuffer* b : buffers) n += b->bytes;
         for (unsigned parity = 0; parity < 2; ++parity)
@@ -58,7 +58,8 @@ int main() {
     check(open == 4, "two consumer ranks x (one small class + the large lane)");
     /* the hardware log: lanes 959,942,096 (of which 328,320 the plugins' scratch, not in the footprint), pointer banks 1,612,688,
      * slot map 50,176, incoming 2,534,400 */
-    constexpr uint64_t kMeasuredLanes = 959942096, kMeasuredBanks = 1612688, kMeasuredMap = 50176;
+    constexpr uint64_t kMeasuredLanesWithDebug = 959942096, kDebugBytes = 210124800 /* 4 lanes x routes x 2 x intermediate x 2, the compare buffer S3c removed */,
+                         kMeasuredLanes = kMeasuredLanesWithDebug - kDebugBytes, kMeasuredBanks = 1612688, kMeasuredMap = 50176;
     const uint64_t lane_bytes = fp::lanes_bytes(flash, lanes);
     check(lane_bytes <= kMeasuredLanes && kMeasuredLanes - lane_bytes < 1 * MiB,
           "the footprint's lanes are the measured lanes less the plugin scratch (under 1 MiB of it)");
@@ -160,8 +161,8 @@ int main() {
                   w.d_aq.bytes == cap * H && w.d_as.bytes == cap * (H / G) * 4,
                   "route weights and quantised activations");
             check(w.d_gu.bytes == routes * 2 * I * 2 && w.d_mid.bytes == routes * I &&
-                  w.d_mid_s.bytes == routes * (I / G) * 4 && w.d_down.bytes == routes * H * 2 &&
-                  w.d_dbg.bytes == routes * 2 * I * 2, "gate, middle, down and debug allocations");
+                  w.d_mid_s.bytes == routes * (I / G) * 4 && w.d_down.bytes == routes * H * 2,
+                  "gate, middle and down allocations");
             check(w.d_stats.bytes == 3 * sizeof(uint64_t) && w.d_publish_limit.bytes == sizeof(uint32_t),
                   "lane stats and publish limit allocations");
             const uint64_t chunks = large ? ((uint64_t(cap) + 255) / 256) * sizeof(uint32_t) : 0;

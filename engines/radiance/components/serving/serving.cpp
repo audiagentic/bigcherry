@@ -115,9 +115,6 @@ const std::vector<Field>& schema_fields() {
         add("handoff.small_rows", "integer", 8,
             "launcher COMMON R3_MOE_WORKER_SMALL_ROWS=8", "tuned",
             "startup-only", 1);
-        add("handoff.gemv_large_rows", "integer", 32,
-            "launcher COMMON R3_MOE_WORKER_GEMV_LARGE_ROWS=32", "tuned",
-            "startup-only", 1);
         add("handoff.moe_down_tile", "boolean", true,
             "launcher COMMON R3_MOE_WORKER_MOE_DOWN_TILE=1");
         add("handoff.skip_owned", "boolean", true,
@@ -1432,9 +1429,8 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         throw std::runtime_error("missing required key: engine.tp_wire (a multi-card engine needs its all-reduce transport)");
     const auto max_rows = value_at(values, "handoff.max_rows").get<uint64_t>();
     const auto small = value_at(values, "handoff.small_rows").get<uint64_t>();
-    const auto large = value_at(values, "handoff.gemv_large_rows").get<uint64_t>();
-    if (small > max_rows || large < small || large > max_rows)
-        throw std::runtime_error("handoff: require small_rows <= gemv_large_rows <= max_rows");
+    if (small > max_rows)
+        throw std::runtime_error("handoff: require small_rows <= max_rows");
     const auto shm = value_at(values, "handoff.shm").get<std::string>();
     if (shm[0] != '/' || shm.size() <= 1 || shm.find('/', 1) != std::string::npos)
         throw std::runtime_error("handoff.shm must be a POSIX shm name /name");
@@ -1498,7 +1494,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     c.handoff = {a.at("shm"), a.value("heat", std::string()), a.value("heat_form", std::string()), a.value("histogram", std::string()),   // empty: an engine-only layout has none
                 
                  a.at("placement"), a.at("max_rows"), a.at("small_rows"),
-                 a.at("gemv_large_rows"), a.at("histogram_period_s"),
+                 a.at("histogram_period_s"),
                  a.at("moe_down_tile"), a.at("skip_owned")};
     const auto& h = values.at("helper");
     c.helper.count = h.at("count");

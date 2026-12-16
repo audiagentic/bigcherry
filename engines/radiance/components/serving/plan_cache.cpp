@@ -465,7 +465,6 @@ Json policy_measurement_conditions(const Json& spec) {
     const Json& transport = spec.at("handoff").at("transport");
     Json service = {{"max_rows", transport.at("max_rows")},
                     {"small_rows", transport.at("small_rows")},
-                    {"gemv_large_rows", transport.at("gemv_large_rows")},
                     {"skip_owned", transport.at("skip_owned")},
                     {"moe_down_tile", spec.at("handoff").at("kernels").at("moe_down_tile")}};
     // What the cards ran under: the profile name, plus a digest of the per-BDF settings when the plan applied any.

@@ -196,8 +196,7 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
   // the skip is said in the provenance. Records are evidence, never a precondition: no record still starts.
   std::set<std::string> wanted;
   if (has_helpers)
-    wanted.insert({"handoff.max_rows", "handoff.small_rows",
-                   "handoff.gemv_large_rows", "handoff.moe_down_tile"});
+    wanted.insert({"handoff.max_rows", "handoff.small_rows", "handoff.moe_down_tile"});
   if (telemetry_on)
     wanted.insert("handoff.histogram_period_s");
   if (m.live_policy_requested)
@@ -233,12 +232,10 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
   const auto choice = [&](const char *key) { return chosen.at(key).value; };
   const int64_t max_rows = has_helpers ? choice("handoff.max_rows") : 0;
   const int64_t small_rows = has_helpers ? choice("handoff.small_rows") : 0;
-  const int64_t gemv_rows = has_helpers ? choice("handoff.gemv_large_rows") : 0;
   const int64_t tile = has_helpers ? choice("handoff.moe_down_tile") : 0;
   if (has_helpers &&
       (!positive(max_rows) || max_rows > m.dispatch_row_capacity ||
-       !positive(small_rows) || !positive(gemv_rows) ||
-       small_rows >= gemv_rows || gemv_rows > max_rows || tile > 2)) {
+       !positive(small_rows) || small_rows > max_rows || tile > 2)) {
     return fail(ConfigErrorCode::invalid_value, "spec.handoff",
                 "handoff rows/tile do not fit the worker's dispatch geometry");
   }
@@ -317,7 +314,7 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
 
   if (has_helpers) {
     out.transport = HandoffTransport{m.transport_shm, max_rows, small_rows,
-                                     gemv_rows, has_owned_experts};
+                                     has_owned_experts};
     out.kernels = HandoffKernels{tile};
     out.telemetry = HandoffTelemetry{
         m.histogram_file,
@@ -351,8 +348,6 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
   if (has_helpers) {
     record("handoff.max_rows", "/spec/handoff/transport/max_rows");
     record("handoff.small_rows", "/spec/handoff/transport/small_rows");
-    record("handoff.gemv_large_rows",
-           "/spec/handoff/transport/gemv_large_rows");
     record("handoff.moe_down_tile", "/spec/handoff/kernels/moe_down_tile");
     if (telemetry_on)
       record("handoff.histogram_period_s", "/spec/handoff/telemetry/period_s");
@@ -411,8 +406,6 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
                Lifecycle::kStartupOnly);
     calibrated("/spec/handoff/transport/small_rows", "handoff.small_rows",
                Lifecycle::kStartupOnly);
-    calibrated("/spec/handoff/transport/gemv_large_rows",
-               "handoff.gemv_large_rows", Lifecycle::kStartupOnly);
     calibrated("/spec/handoff/kernels/moe_down_tile", "handoff.moe_down_tile",
                Lifecycle::kStartupOnly);
     if (telemetry_on)

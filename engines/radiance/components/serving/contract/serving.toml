@@ -216,12 +216,6 @@ value_ref = "positive"
 doc = "Small lane threshold, measured with workload-matched row shape A/Bs."
 
 [[calibration_key]]
-key = "handoff.gemv_large_rows"
-value_kind = "ref"
-value_ref = "positive"
-doc = "Large GEMV crossover, measured with workload-matched row shape A/Bs."
-
-[[calibration_key]]
 key = "handoff.moe_down_tile"
 value_kind = "integer"
 value_minimum = 0
@@ -330,25 +324,6 @@ default = "auto"
 default_source = "setting:R3_MOE_WORKER_PREQUEUE"
 optional = true
 doc = "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never."
-
-[[field]]
-path = "$defs/helperCommon/gemv"
-kind = "object"
-cpp = "HelperGemv"
-doc = "GEMV kernels."
-
-[[field]]
-path = "$defs/helperCommon/gemv/mode"
-kind = "int_enum"
-values = [0, 1, 2]
-doc = "GEMV mode (0, 1 or 2)."
-
-[[field]]
-path = "$defs/helperCommon/gemv/w4h2"
-kind = "boolean"
-default = true
-default_source = "setting:R3_MOE_WORKER_GEMV_W4H2"
-doc = "Use the W4 H2 kernel."
 
 [[field]]
 path = "$defs/helperCommon/lanes"
@@ -1234,12 +1209,6 @@ path = "/spec/handoff/transport/small_rows"
 kind = "ref"
 ref = "positive"
 doc = "Row count at or below which a request uses a small lane."
-
-[[field]]
-path = "/spec/handoff/transport/gemv_large_rows"
-kind = "ref"
-ref = "positive"
-doc = "Row count from which helpers use the large GEMV path."
 
 [[field]]
 path = "/spec/handoff/transport/skip_owned"

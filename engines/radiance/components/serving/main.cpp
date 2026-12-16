@@ -6,6 +6,7 @@
 #include "live_policy.h"
 #include "live_policy_ingest.h"
 #include "live_policy_migrate.h"
+#include "records_migrate.h"
 #include "manifest_power.h"
 #include "lab_experiment.h"
 #include "manifest_writer.h"
@@ -68,6 +69,7 @@ void usage() {
            "  --model-root DIR    the directory a config's relative model path is under (none by default)\n"
            "  --calibration FILE  calibration cache over seeds, including RHP16 per-plan measurement records\n"
            "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
+           "  records-migrate --root DIR [--root DIR ...] [--apply]   (convert stored manifests written before the private GEMV was removed; dry run unless --apply)\n"
            "  calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
            "No process is started by these commands.\n"
            "\n"
@@ -865,6 +867,21 @@ int main(int argc, char** argv) {
                 return bc::serving::session::helper_exec_command(argc, argv);
             if (cmd == "serve" || cmd == "start" || cmd == "calibrate" || cmd == "quality" || cmd == "stop" || cmd == "status")
                 return session_command(cmd, argc, argv);
+        }
+        if (argc > 1 && std::string(argv[1]) == "records-migrate") {
+            std::vector<fs::path> roots;
+            bool apply = false;
+            for (int i = 2; i < argc; ++i) {
+                const std::string arg(argv[i]);
+                if (arg == "--apply") apply = true;
+                else if (arg == "--root" && i + 1 < argc) roots.push_back(argv[++i]);
+                else throw std::runtime_error("records-migrate: unknown or incomplete option " + arg);
+            }
+            if (roots.empty()) throw std::runtime_error("records-migrate: at least one --root DIR is required");
+            const auto done = bc::serving::records_migrate(roots, apply);
+            for (const auto& line : bc::serving::records_migrate_report(done, apply)) std::cout << line << "\n";
+            for (const auto& r : done) if (!r.failed.empty()) return 1;
+            return 0;
         }
         if (argc > 1 && std::string(argv[1]) == "calibration-migrate") {
             fs::path store, model_root, layouts;

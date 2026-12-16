@@ -300,7 +300,7 @@ Json handoff_of(const Json& v, const Json& live_policy, uint64_t engine_resident
     const bool telemetry_on = !histogram.empty() && histogram != "off";
     Json out = {{"transport",
              {{"shm", h.at("shm")}, {"max_rows", h.at("max_rows")}, {"small_rows", h.at("small_rows")},
-              {"gemv_large_rows", h.at("gemv_large_rows")}, {"skip_owned", h.at("skip_owned")}}},
+              {"skip_owned", h.at("skip_owned")}}},
             {"placement", {{"strategy", h.at("placement")}, {"heat_file", h.at("heat")}, {"heat_form", h.at("heat_form")}}},
             {"telemetry",
              {{"histogram_file", telemetry_on ? Json(histogram) : Json(nullptr)},
@@ -416,7 +416,7 @@ const std::map<std::string, std::string>& leaf_of_key() {
         {"memory.host_pool_mib", "/spec/resources/host/pool_mib"}, {"memory.host_kv_mib", "/spec/resources/host/kv_mib"},
         {"memory.host_reserve_mib", "/spec/resources/host/reserve_mib"},
         {"handoff.shm", "/spec/handoff/transport/shm"}, {"handoff.max_rows", "/spec/handoff/transport/max_rows"},
-        {"handoff.small_rows", "/spec/handoff/transport/small_rows"}, {"handoff.gemv_large_rows", "/spec/handoff/transport/gemv_large_rows"},
+        {"handoff.small_rows", "/spec/handoff/transport/small_rows"},
         {"handoff.skip_owned", "/spec/handoff/transport/skip_owned"}, {"handoff.moe_down_tile", "/spec/handoff/kernels/moe_down_tile"},
         {"handoff.histogram", "/spec/handoff/telemetry/histogram_file"}, {"handoff.histogram_period_s", "/spec/handoff/telemetry/period_s"},
         {"handoff.placement", "/spec/handoff/placement/strategy"}, {"handoff.heat", "/spec/handoff/placement/heat_file"},

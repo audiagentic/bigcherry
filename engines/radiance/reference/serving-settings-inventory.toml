@@ -1210,28 +1210,6 @@ default = ""
 status = "experimental"
 
 [[setting]]
-key = "env.R3_MOE_WORKER_GEMV"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = "1"
-status = "experimental"
-
-[[setting]]
-key = "env.R3_MOE_WORKER_GEMV_W4H2"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = "1"
-status = "validated"
-
-[[setting]]
 key = "env.R3_MOE_WORKER_MOE_FORM"
 type = "bool"
 class = "tuned"
@@ -1443,17 +1421,6 @@ source = "component default / lifecycle status"
 lifecycle = "startup-only"
 default = "16"
 status = "diagnostic"
-
-[[setting]]
-key = "env.R3_MOE_WORKER_GEMV_LARGE_ROWS"
-type = "bool"
-class = "derived"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model geometry, sessions, draft depth and calibrated step cost (RCS10)"
-default = "0"
-status = "evaluated"
 
 [[setting]]
 key = "env.R3_MOE_WORKER_INDEX"

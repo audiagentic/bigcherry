@@ -26,7 +26,7 @@ struct WorkerHelper {
 };
 struct WorkerHandoff {
     std::string shm, heat, heat_form, histogram, placement;
-    uint32_t max_rows = 0, small_rows = 0, gemv_large_rows = 0;
+    uint32_t max_rows = 0, small_rows = 0;
     uint32_t histogram_period_s = 0;
     uint32_t moe_down_tile = 0;
     bool skip_owned = true;
@@ -45,8 +45,7 @@ struct HelperSettings {
     std::vector<double> balance_speeds;
     std::vector<uint32_t> small_lanes;
     uint64_t budget_mib = 0;
-    uint32_t gemv = 1, moe_form = 0;
-    bool gemv_w4h2 = true;
+    uint32_t moe_form = 0;
     bool fuseroute = true, vecio = true, sparse_act = true, lane_quant = true;
     bool native = true, fp16 = true, ahalf = true;
     bool balance = false;
