@@ -4,13 +4,13 @@ Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, exper
 
 ![qwen4-tp2-xtx-iq4r: which GPU does what, and what lives in host memory](../images/qwen4-tp2-xtx-iq4r.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 4 sessions x 65,536 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 4 sessions x 65,536 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): not used. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; n-gram embedding table in host RAM (ngram-placement ram); Host pool authored: 45,056 MiB. The 2090.27.5 measurement ran without it; the plan then derived 0 MiB; Experts that do not fit VRAM would be served from the host pool (placement expert_tiered); Host KV tier off (host-kv-mib 0). No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 4 sessions x 65,536 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 4 sessions x 65,536 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): not used. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; n-gram embedding table in host RAM (ngram-placement ram); Host pool derived from the measured plan: 0 MiB in the 2090.27.5 managed start; Experts that do not fit VRAM would be served from the host pool (placement expert_tiered); Host KV tier off (host-kv-mib 0). No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
 ## Layout
 
-The two RX 7900 XTX cards form one tensor-parallel world with an even split of the attention and dense weights. The routed experts are width-sharded across both cards, as upstream does by default; in the 2090.27.5 managed plan the whole expert plane fits, 7.62 GiB on each card (that start ran without the authored host pool). The R9700 and the RX 6900 XT are not used.
+The two RX 7900 XTX cards form one tensor-parallel world with an even split of the attention and dense weights. The routed experts are width-sharded across both cards, as upstream does by default; in the 2090.27.5 managed plan the whole expert plane fits, 7.62 GiB on each card. The R9700 and the RX 6900 XT are not used.
 
 No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
@@ -36,7 +36,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `p2p` | `off` |
 | `x-bigcherry.ranks` | `gfx1100 x 2` |
-| `x-bigcherry.memory` | `host-pool-mib 45056, host-kv-mib 0` |
+| `x-bigcherry.memory` | `host-kv-mib 0` |
 
 ## Stock and BigCherry parts
 
