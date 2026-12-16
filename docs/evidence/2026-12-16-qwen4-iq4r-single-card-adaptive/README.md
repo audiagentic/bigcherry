@@ -20,8 +20,11 @@ What the table shows:
 - A shorter context (200000, experts mostly resident) helps less than the RAM table (18.6 to 14.5-15.4).
 - The adaptive window over a block of 7 emits 3.0 to 3.9 tokens a step against 2.57 for the fixed depth 3, so one-stream rate rises from 230
   to about 245-300 tok/s and four streams from 404 to 444.
-- The libr4d-bc overlay shows no difference on this model and card (the two runs with and without it are within the runs' own spread). It is
-  kept in the config's kernel list here; whether to drop it is decided from one run of this final config without it.
+- The libr4d-bc overlay shows no difference on this model and card in the first pair (the runs with and without it are within the runs' own
+  spread). A second pair of this config's own form, alternated in one session on 2090.27.1 (host load about 4, so only the pair is
+  comparable): with libr4d-bc 18.3 ms a step x 3.1-3.2 tokens (169-174 tok/s), four streams 446 and 434 tok/s; kernels `libr4d,libref`
+  16.6-17.1 ms x 3.2-3.3 (191-193 tok/s), four streams 449 and 416; cold 8K 0.94-0.95 s and 16K-token 3.09-3.11 s identical. The overlay is
+  therefore out of this config's kernel list.
 - The gap to the upstream engine (13.2 against 11.3 ms a step) is not closed. The upstream run resolved weights placement to all-in-VRAM
   (experts fully resident); the managed owner accepts only `expert_tiered`, so that placement cannot be tried through it.
 

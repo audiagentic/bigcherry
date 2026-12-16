@@ -2,7 +2,7 @@ cards: [0]
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr4d,libref
+  kernels: libr4d,libref
 models:
   qwen4:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad

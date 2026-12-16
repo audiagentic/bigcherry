@@ -1,4 +1,5 @@
-"""RCS23: the owned IQR overlay is a required kernel library of every layout that runs a libr3d-bc rank, listed before it."""
+"""RCS23: the owned IQR overlay is a required kernel library of every layout that runs a libr3d-bc rank, listed before it. A layout on libr4d alone
+(the single-card IQ4R config) may leave it out: libr4d serves the IQR rows itself, and a measured pair on that config was not slower without it."""
 import re
 import tomllib
 import unittest
@@ -21,13 +22,12 @@ def kernel_lines():
 
 
 class KernelOrderTests(unittest.TestCase):
-    def test_every_layout_with_a_libr3d_bc_rank_or_an_iqr_container_lists_the_overlay_first(self):
+    def test_every_layout_with_a_libr3d_bc_rank_lists_the_overlay_first(self):
         seen = 0
-        for name, tokens, iqr in kernel_lines():
-            if "libr3d-bc" in tokens or iqr:
+        for name, tokens, _ in kernel_lines():
+            if "libr3d-bc" in tokens:
                 seen += 1
-                self.assertIn(OVERLAY, tokens, f"{name}: libr3d-bc does not build the IQR units and libr4d's fused tile lives in the overlay; "
-                                               f"list {OVERLAY} first")
+                self.assertIn(OVERLAY, tokens, f"{name}: libr3d-bc does not build the IQR units; list {OVERLAY} first")
                 self.assertEqual(tokens.index(OVERLAY), 0, name)
         self.assertGreater(seen, 0)
 
