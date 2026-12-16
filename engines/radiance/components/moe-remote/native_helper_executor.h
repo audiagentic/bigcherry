@@ -13,7 +13,8 @@ namespace r3 {
  * (the block refuses an unrotated int8 or IQR expert). */
 inline uint32_t stored_expert_form(uint32_t weight_format) {
     using namespace r3::moe_shm;
-    return weight_format == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot)
+    return weight_format == MOE_FMT_W4NL64 ? (1u << kExpertW4) | (1u << kExpertRot) | (1u << kExpertNl) | (1u << kExpertG64)
+         : weight_format == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot)
          : weight_format == MOE_FMT_IQR ? (1u << kExpertIqr) | (1u << kExpertRot)
          : 1u << kExpertGgml;
 }
@@ -25,6 +26,9 @@ inline void set_expert_form(rad::arch::MoeQ::Config& config, uint32_t format) {
                            &config.expert_iqr, &config.expert_bf16, &config.expert_ggml,
                            &config.expert_f32_scale, &config.allow_mxfp4 };
     for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
+    /* expert_g64 is a count, scale groups per 128 of K, and the form carries only that there is one: every codebook format a
+     * helper serves is the 64 one. */
+    if (config.expert_g64) config.expert_g64 = 2;
 }
 /* Set what the config computes per expert between its two GEMMs from the engine's declared form. */
 inline void set_expert_math(rad::arch::MoeQ::Config& config, const moe_shm::ExpertForm& form) {
@@ -40,6 +44,8 @@ inline void set_expert_math(rad::arch::MoeQ::Config& config, const moe_shm::Expe
 }
 /* Whether a form reads the engine's int8 activation pair (codes and group scales) rather than BF16 rows: the int8 forms and IQR. */
 inline bool reads_int8_pair(const rad::arch::MoeQ::Config& config) { return config.expert_i8 != 0 || config.expert_iqr != 0; }
+/* Whether a form reads the engine's rotated E4M3 pair: the rotated four-bit forms. */
+inline bool reads_fp8_pair(const rad::arch::MoeQ::Config& config) { return config.expert_rot != 0 && !reads_int8_pair(config); }
 
 // Request-bound native expert program. Weight storage belongs to the helper;
 // this object owns only its declared scratch and stream context.
@@ -48,12 +54,14 @@ public:
     ~NativeHelperExecutor() { shutdown(); }
     int declare(rad::Registry& registry, const rad::arch::Geom& geometry,
                 rad::arch::MoeQ::Config config, rad::WeightSourceFn sources) {
-        /* Int8 and IQR expert weights are fed the engine's rotated int8 pair; every other form reads BF16 rows. */
+        /* Int8 and IQR expert weights are fed the engine's rotated int8 pair, the rotated four-bit forms its rotated E4M3
+         * pair; every other form reads BF16 rows. */
         pair_ = reads_int8_pair(config);
+        coded_ = reads_fp8_pair(config);
         using namespace rad;
         using namespace rad::arch;
         auto g = geometry;
-        g.w_bf16 = !pair_;
+        g.w_bf16 = !pair_ && !coded_;
         config.ext_router = 1;
         config.n_ff_shared = 0;
         RadModelMeta meta{};
@@ -88,6 +96,12 @@ public:
             w.hr.q8_fed = w.hr.q8_rot = true;
             block_.hr_in = true;
         }
+        if (coded_) {
+            /* The rotated pair is the one the engine publishes, so it is also the block's own: only the routed gate_up reads it. */
+            w.h.q = w.hr.q = buffer("input.q", RAD_F8E4M3, {m, d});
+            w.h.s = w.hr.s = buffer("input.s", RAD_F32, {m, d / RAD_SCALE_GROUP});
+            block_.hr_in = true;
+        }
         w.ids = buffer("ids", RAD_I32, {m, k});
         w.ew = buffer("weights", RAD_F32, {m, k});
         w.eoff = buffer("offsets", RAD_I32, {e + 1});
@@ -99,6 +113,10 @@ public:
             w.eff.q8 = buffer("gated.q", RAD_I8, {n * k, f});
             w.eff.s8 = buffer("gated.s", RAD_F32, {n * k, f / RAD_SCALE_GROUP});
             w.eff.q8_fed = w.eff.q8_rot = true;
+        }
+        if (coded_) {
+            w.eff.q = buffer("gated.q", RAD_F8E4M3, {n * k, f});
+            w.eff.s = buffer("gated.s", RAD_F32, {n * k, f / RAD_SCALE_GROUP});
         }
         w.edn = buffer("down", RAD_BF16, {n * k, d});
         MoeQ::Src src{};
@@ -153,8 +171,8 @@ public:
         uint64_t sequence;
         const int32_t* ids;
         const float* weights;
-        const void* activations;   /* BF16 rows, or the int8 pair's codes */
-        const float* scales;       /* the int8 pair's scales; otherwise null */
+        const void* activations;   /* BF16 rows, or a pair's codes */
+        const float* scales;       /* a pair's scales; otherwise null */
         uint16_t* result;
     };
 #if R3MOE_NATIVE_PREQUEUE
@@ -201,7 +219,7 @@ public:
         const auto& w = block_.w;
         if (request.rows <= 0 || request.rows > block_.g.max_tok ||
             !request.ids || !request.weights || !request.activations ||
-            (pair_ && !request.scales) || !request.result) return RAD_E_INVAL;
+            ((pair_ || coded_) && !request.scales) || !request.result) return RAD_E_INVAL;
         auto copy = [&](rad_buf b, const void* src, int64_t bytes) {
             return rad_memcpy_async(buf_ptr(b), src, bytes, stream());
         };
@@ -211,7 +229,10 @@ public:
         if (rc == RAD_OK && pair_) rc = copy(w.hr.q8, request.activations, m * d);
         if (rc == RAD_OK && pair_)
             rc = copy(w.hr.s8, request.scales, m * (d / rad::arch::RAD_SCALE_GROUP) * sizeof(float));
-        if (rc == RAD_OK && !pair_) rc = copy(w.h.x, request.activations, m * d * sizeof(uint16_t));
+        if (rc == RAD_OK && coded_) rc = copy(w.hr.q, request.activations, m * d);
+        if (rc == RAD_OK && coded_)
+            rc = copy(w.hr.s, request.scales, m * (d / rad::arch::RAD_SCALE_GROUP) * sizeof(float));
+        if (rc == RAD_OK && !pair_ && !coded_) rc = copy(w.h.x, request.activations, m * d * sizeof(uint16_t));
         if (rc != RAD_OK) return rc;
         if (marks) marks[0] = std::chrono::steady_clock::now();
         RadBatch batch{};
@@ -259,7 +280,8 @@ private:
     std::vector<rad::WeightSlot> slots_;
     std::vector<rad_weight> changes_;
     uint64_t epoch_ = 0;
-    bool pair_ = false;
+    bool pair_ = false;    /* reads the int8 pair */
+    bool coded_ = false;   /* reads the rotated E4M3 pair */
     static void step(RadCtx* c, const RadBatch* batch) {
         auto* self = static_cast<NativeHelperExecutor*>(static_cast<rad::Ctx*>(c));
         self->block_.step(c, batch);
