@@ -108,4 +108,29 @@ __global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
     }
 }
 
+/* The op's zero fill around the row kernels: the columns a narrower class leaves unwritten, and the rows past the routed count. */
+constexpr uint32_t kZeroRows = 16;
+
+__global__ __launch_bounds__(256) void r2_w4_zero_fill(const int32_t* off, uint32_t n_expert, uint32_t n0, uint32_t n1,
+                                                       uint32_t parts, uint32_t out_stride, uint32_t out_rows, uint16_t* out) {
+    const uint32_t nmax = n0 > n1 ? n0 : n1, routed = (uint32_t)off[n_expert];
+    const uint32_t first = blockIdx.x * kZeroRows, end = first + kZeroRows < out_rows ? first + kZeroRows : out_rows;
+    for (uint32_t r = first; r < end; ++r) {
+        uint32_t pitch = nmax, from = 0u;   /* zero [p * pitch + from, (p + 1) * pitch) of every part p */
+        if (r < routed) {
+            if (n0 == n1) continue;
+            uint32_t lo = 0, hi = n_expert;
+            while (hi - lo > 1u) {
+                const uint32_t mid = (lo + hi) / 2u;
+                if ((uint32_t)off[mid] <= r) lo = mid; else hi = mid;
+            }
+            pitch = nmax / parts;
+            from = ((lo & 1u) ? n1 : n0) / parts;
+        }
+        uint16_t* row = out + (uint64_t)r * out_stride;
+        for (uint32_t base = from; base < nmax; base += pitch)
+            for (uint32_t col = base + threadIdx.x; col < base + pitch - from; col += blockDim.x) row[col] = 0u;
+    }
+}
+
 }  // namespace r3_moe_gpu

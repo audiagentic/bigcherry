@@ -30,6 +30,16 @@ class Libr4dBcIqrHostHooks(unittest.TestCase):
         for name in ("bc_iqr_gemm.hip", "bc_iqr_vocab.hip", "bc_gemm_8a8_prefill.h"):
             self.assertNotIn("r3_compat.h\"", (COMP / name).read_text(encoding="utf-8"), name)
 
+    def test_gemm_launch_defaults_are_libr3d_bcs(self):
+        """The W4 unit's r4d_cfg_gemm is defined here (r4d_cfg_gemm.cpp, not read from another plugin's source); its defaults are those of libr3d-bc's, which is pinned to libr4d."""
+        mine = (COMP / "r4d_cfg_gemm.cpp").read_text(encoding="utf-8")
+        theirs = (COMP.parent / "libr3d-bc" / "r4d_cfg.cpp").read_text(encoding="utf-8")
+        keys = re.findall(r'out->(\w+) = key\("(\w+)", (-?\d+)\);', mine)
+        self.assertEqual(len(keys), 5)
+        for field, key, default in keys:
+            self.assertIn(f'out->{field} = key("{key}", {default});', theirs, key)
+        self.assertIn("r4d_cfg_gemm.cpp", (COMP / "CMakeLists.txt").read_text(encoding="utf-8"))
+
     def test_host_units_are_compiled_in(self):
         cmake = (COMP / "CMakeLists.txt").read_text(encoding="utf-8")
         for unit in ("r4d_iqr_layout.cpp", "r4d_fuse.cpp"):
