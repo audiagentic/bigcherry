@@ -190,7 +190,6 @@ __global__ void mailbox_publish_kernel(
     uint32_t shadow, uint32_t world,
     const uint8_t* st_aq, const float* st_as, const uint16_t* st_x, uint32_t st_bf16, uint32_t combine,
     uint32_t trace_every) {
-    __shared__ uint32_t nr;
     __shared__ const uint8_t* selected_owner;
     // Counted producer scratch, ahead of the optional per-expert heat table.
     extern __shared__ uint32_t step_scratch[];
@@ -248,7 +247,7 @@ __global__ void mailbox_publish_kernel(
 
     /* R3_MOE_WORKER_FUSESTAGE: a small step's activation staging (what mailbox_stage_kernel does across a grid) done by
      * this block, ahead of the routes: ~28 KB at a decode step, so a launch and its gap saved in front of every helper
-     * request. The system fence below orders these stores before the release of each request, as it does the routes'. */
+     * request. The system fence below orders these stores before every request's sequence store, as it does the routes'. */
     if (st_aq && consume) {
         const uint32_t slot0 = slot_of(0, rank, world);
         uint8_t* staged_q = base + h->activation_offset[slot0] + seg_activation_q_off(h);
@@ -268,34 +267,35 @@ __global__ void mailbox_publish_kernel(
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
         __syncthreads();
     }
-    for (uint32_t k = 0; k < helpers; ++k) {
-        const uint32_t slot = slot_of(k, rank, world);
-        const uint8_t* own = owner + (size_t)k * ((h->owner_map_bytes + 7u) / 8u);
-        if (threadIdx.x == 0) nr = 0;
-        __syncthreads();
-        Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot]);
-        for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
-            /* Routes, the layer map and ownership are in the model's expert numbering. The consumer publishes every
-             * helper-owned route of the step, whichever rank holds the expert (an expert split); a tensor-parallel width
-             * split holds them all on every rank, from expert 0. */
-            const int32_t le = ids[i];
-            const bool in_range = le >= 0 && (uint32_t)le < h->expert_count;
-            /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once (first
-             * slot), in LDS (route_role's count_heat: on every rank). */
-            if (heat && k == 0 && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
-            if (!in_range || slot_map[(uint32_t)le] < 0 || !r3_moe_owner_has(own, layer, (uint32_t)le, h->expert_count))
-                continue;
+    /* One pass over the step's routes for every helper, so the ids and the layer map (host memory) are read once. A route goes
+     * to the first helper whose bitmap holds its expert; where the id is masked no later helper publishes it, in shadow mode
+     * nothing is masked and every owner does. The per-helper counts are LDS words; route order within a helper's array is not
+     * defined (the atomicAdd hands out the positions). Routes, the layer map and ownership are in the model's expert
+     * numbering. The consumer publishes every helper-owned route of the step, whichever rank holds the expert (an expert
+     * split); a tensor-parallel width split holds them all on every rank, from expert 0. */
+    const uint32_t nexp = h->expert_count;
+    const size_t own_stride = (h->owner_map_bytes + 7u) / 8u;
+    for (uint32_t x = threadIdx.x; x < helpers; x += blockDim.x) step_nr[x] = 0;
+    __syncthreads();
+    for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
+        const int32_t le = ids[i];
+        const bool in_range = le >= 0 && (uint32_t)le < nexp;
+        /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once, in LDS
+         * (route_role's count_heat: on every rank). */
+        if (heat && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
+        if (!in_range || slot_map[(uint32_t)le] < 0) continue;
+        for (uint32_t x = 0; x < helpers; ++x) {
+            if (!r3_moe_owner_has(owner + x * own_stride, layer, (uint32_t)le, nexp)) continue;
             const RouteRole role = route_role(consume, true, true, shadow != 0u);   /* an owned route's role */
             if (role.publish) {
-                const uint32_t p = atomicAdd(&nr, 1u);
+                Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot_of(x, rank, world)]);
+                const uint32_t p = atomicAdd(&step_nr[x], 1u);
                 route[p] = make_route(i / top_k, (uint32_t)le, router_weight(ew, ew_f32, i), i % top_k);
             }
-            if (role.mask_local) ids[i] = -1;
+            if (role.mask_local) { ids[i] = -1; break; }
         }
-        __syncthreads();
-        if (threadIdx.x == 0) step_nr[k] = nr;
-        __syncthreads();
     }
+    __syncthreads();
     if (heat)   /* the loop's last barrier ordered every LDS count before this */
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x)
             if (const uint32_t c = step_heat[e]) {
@@ -340,15 +340,17 @@ __global__ void mailbox_publish_kernel(
     }
     __syncthreads();
 
-    for (uint32_t k = 0; k < helpers; ++k) {
-        if (!step_nr[k]) continue;
-        const uint32_t slot = slot_of(k, rank, world);
-
-        const uint32_t lane = lane_of(slot, cls, h->slot_count);
-        const uint32_t seq = step_seq[k];
-        Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
-        Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
-        if (threadIdx.x == 0) {
+    /* Every helper's header, then ONE system fence, then the sequence words. The fence is the release for all of them: it
+     * orders the staged activation, the routes, combine and every header before any of the relaxed stores after it. A release
+     * store each would wait for the link again behind the one before it. */
+    Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
+    if (threadIdx.x == 0)
+        for (uint32_t k = 0; k < helpers; ++k) {
+            if (!step_nr[k]) continue;
+            const uint32_t slot = slot_of(k, rank, world);
+            const uint32_t lane = lane_of(slot, cls, h->slot_count);
+            const uint32_t seq = step_seq[k];
+            Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
             q->completion_sequence = 0;
             q->completion_epoch = 0;
             q->completion_slot = 0;
@@ -390,18 +392,20 @@ __global__ void mailbox_publish_kernel(
             q->stage_trace[0] = 0; q->stage_trace[1] = 0; q->stage_trace[2] = 0;   /* RAD40 */
             q->combine_generation = k == 0 ? gen : 0u;
         }
-        __threadfence_system();
-        __syncthreads();
-        if (threadIdx.x == 0) {
-            // After activation/route system fence, immediately before the
-            // request's release store. This span includes the mandatory fence.
+    __threadfence_system();
+    if (threadIdx.x == 0)
+        for (uint32_t k = 0; k < helpers; ++k) {
+            if (!step_nr[k]) continue;
+            const uint32_t slot = slot_of(k, rank, world);
+            const uint32_t lane = lane_of(slot, cls, h->slot_count);
+            const uint32_t seq = step_seq[k];
+            // After the activation/route writes, immediately before the fenced requests' sequence stores.
             if (trace_every && seq % trace_every == 0)
-                q->mailbox_trace[1] = wall_clock64();
-            store_sys_rel(&h->lane[lane].request_sequence, seq);
+                ring[lane * kLaneSlots + ((seq - 1u) % kLaneSlots)].mailbox_trace[1] = wall_clock64();
+            __hip_atomic_store(&h->lane[lane].request_sequence, seq, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM);
             published[slot] = 1u + cls;   /* 0: nothing published to this slot; else 1 + the lane class */
         }
-        __syncthreads();
-    }
+    __syncthreads();
 
     if (threadIdx.x == 0 && gen) published[h->slot_count] = gen;   /* the merge of this step waits for combine.done */
 }
