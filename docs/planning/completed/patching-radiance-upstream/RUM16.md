@@ -112,6 +112,8 @@ W4 small-row performance is still a gate: docs/evidence/RUM19-native-helper-real
 
 2026-12-15 owner check (docs/evidence/2026-12-09-rum16-patch-register, owner correction): rad0106 belongs to RHP24 (route observer, implemented and promoted there; it exits with the remote-MoE seam rad0002); rad0102's design sits in RUM47 (completed) and its declared device weight-table binding in a RUM26 step, but its exit (native one-time claim, then delete the patch) has no active step: a RUM26 or RUM47 follow-up must own it before the next bump.
 
+2026-12-16 annotation: the helper steps of this item (shared provider selection, loading, private kernels, hand-off reduction) live in RUM26; the remaining-work record and slice order are in its Notes.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
