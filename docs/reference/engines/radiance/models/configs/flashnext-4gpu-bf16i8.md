@@ -1,0 +1,76 @@
+# flashnext-4gpu-bf16i8
+
+flashnext-4gpu with a bf16_i8 cache at 4 sessions (not the default: fp8 at 8 sessions is). Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-4gpu-bf16i8.yaml`](../../../../../../engines/radiance/configs/flashnext-4gpu-bf16i8.yaml).
+
+![flashnext-4gpu-bf16i8: which GPU does what, and what lives in host memory](../images/flashnext-4gpu-bf16i8.svg)
+
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Trunk of all 48 layers: attention, delta-net, router and shared parts; KV cache in VRAM: bf16 keys / int8 values; 4 sessions x 262,144 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands each layer's routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · tail group (coldest experts); r3_moe_worker process: owns whole experts and computes their rows; Coldest experts; full derived budget (no tail calibration record for this layout); Routed-expert W4 rows from libr2d-bc; Helper-row combine on. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.
+
+Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
+
+## Layout
+
+The R9700 is the only engine rank: it runs the trunk of all 48 layers (attention, delta-net, router and shared parts), keeps the KV cache, and keeps the experts that still fit in its VRAM. The routed experts are spread over helper cards, each running its own `r3_moe_worker` process: both RX 7900 XTX cards hold the hottest experts (head group); the RX 6900 XT holds the coldest experts (tail group). At every MoE layer the engine publishes the routed rows to a mailbox in pinned host memory, each helper computes the rows for the experts it owns and writes the result back, and the engine adds them. Experts that no card holds are served from the engine's host pool.
+
+No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.
+
+This is a variant of [flashnext-4gpu](flashnext-4gpu.md); it differs in `models.flashnext.kv-cache-dtype`, `models.flashnext.max-num-seqs`.
+
+## Settings
+
+From the shipped YAML (comments omitted; the file holds the evidence for each value).
+
+| Key | Value |
+| --- | --- |
+| `cards` | `[0]` |
+| `server.kernels` | `libr4d-bc,libr4d,libr3moe,libref` |
+| `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
+| `tp` | `1` |
+| `max-model-len` | `262144` |
+| `max-num-seqs` | `4` |
+| `max-num-batched-tokens` | `2048` |
+| `checkpoint-interval` | `4096` |
+| `placement` | `expert_tiered` |
+| `kv-cache-dtype` | `bf16_i8` |
+| `reasoning-effort-map` | `high=xhigh,max=xhigh` |
+| `num-speculative-tokens` | `3` |
+| `prefix-resume` | `nearest` |
+| `rope-scaling` | `none` |
+| `prefill-interleave` | `0` |
+| `mixed-step-target-ms` | `0` |
+| `x-bigcherry.ranks` | `gfx1201 x 1` |
+| `x-bigcherry.helpers` | `gfx1100 x all (head); gfx1030 x 1 (tail)` |
+| `x-bigcherry.handoff` | `heat @bundle/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
+| `x-bigcherry.helper` | `combine true` |
+| `x-bigcherry.variant-of` | `flashnext-4gpu` |
+| `x-bigcherry.differs` | `models.flashnext.kv-cache-dtype, models.flashnext.max-num-seqs` |
+
+## Stock and BigCherry parts
+
+| Part | Origin | Reference |
+| --- | --- | --- |
+| Managed start: sealed admission, derived host sizes and rank devices (`bc-serve`) | BigCherry addition | [rad0070](../../../../../../engines/radiance/patches/rad0070_managed_native_entry/SUMMARY.md), [serving](../../../../../../engines/radiance/components/serving/README.md), [Simplified setup](../../FEATURES.md#simplified-setup) |
+| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../engines/radiance/configs/README.md#power-profile) |
+| `libr4d-bc` override rows (IQR kernels, FP8 activation quantiser) | BigCherry addition | [libr4d-bc](../../../../../../engines/radiance/components/libr4d-bc/README.md), [Model compression](../../FEATURES.md#model-compression) |
+| bf16-key / int8-value KV cache (`bf16_i8`) | BigCherry addition | [rad0050](../../../../../../engines/radiance/patches/rad0050_b16_kv_runtime_contract/SUMMARY.md), [rad0051](../../../../../../engines/radiance/patches/rad0051_b16_kv_kernels/SUMMARY.md), [rad0052](../../../../../../engines/radiance/patches/rad0052_b16_kv_geometries/SUMMARY.md), [Memory management](../../FEATURES.md#memory-management) |
+| Remote MoE expert hand-off to helper processes (`r3_moe_worker`, pinned-host mailbox) | BigCherry addition | [rad0002](../../../../../../engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md), [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md), [Distributed inference](../../FEATURES.md#distributed-inference) |
+| `libr3moe` engine-side hand-off plugin | BigCherry addition | [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md) |
+| Helper cards of another GPU generation than the engine | BigCherry addition | [Mixed-generation GPUs](../../FEATURES.md#mixed-generation-gpus), [GPU layouts](../../LAYOUTS.md) |
+| Hot-first expert heat file shipped in the bundle (`x-bigcherry.handoff.heat`) | BigCherry addition | [releases](../../../../build/RELEASES.md) |
+| Helper-row combine (`x-bigcherry.helper.combine`) | BigCherry addition | [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md) |
+| `libr2d-bc` routed-expert rows on the RX 6900 XT helper | BigCherry addition | [libr2d-bc](../../../../../../engines/radiance/components/libr2d-bc/README.md) |
+| Host expert pool derived from the measured plan, counting only experts the engine cards cannot keep | BigCherry addition | [serving](../../../../../../engines/radiance/components/serving/README.md), [host-pool record](../../../../../evidence/2026-12-16-qwen4-iq4r-host-pool/README.md) |
+| Upstream kernel libraries used unchanged: `libr4d`, `libref` | Stock | upstream Radiance libraries |
+| Speculative drafter in the container and its depth options | Stock | native Radiance option |
+| `placement: expert_tiered`: experts that do not fit VRAM are served from the host pool | Stock | native Radiance option |
+| n-gram table placement (`ngram-placement`) | Stock | [native n-gram placement](../../ENHANCEMENTS.md) |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| GEMM rows the helper process runs on its card (the library is not named in the config) | Unclassified | not established in the repository |
+
+The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
+
+## Performance
+
+Not measured on the current release.
+
+Deeper metrics: [Qwen3.8-Flash-Next metrics](../metrics/qwen3.8-flash-next.md). Configured context and sessions are limits, not measured capacity.
