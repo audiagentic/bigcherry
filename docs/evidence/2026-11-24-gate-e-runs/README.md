@@ -183,6 +183,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.28.5 | 0fbd0cfd | 100 s | 20 s | PASS (decode tok/s: flashnext-4gpu 134.0, qwen27b-tp3-q8 216.8; prefill tok/s at about 1k tokens: 3816, 2681). Carries the one-fence publish kernel. |
 | 2090.28.6 | ac64d4b8 | 90 s | 18 s | PASS (decode tok/s: flashnext-4gpu 132.5, qwen27b-tp3-q8 216.8; prefill tok/s at about 1k tokens: 3828, 2678) |
 | 2090.29.0 | f4eb7e8e | 95 s | 20 s | PASS (decode tok/s: flashnext-4gpu 132.6, qwen27b-tp3-q8 208.0; prefill tok/s at about 1k tokens: 3820, 2417) |
+| 2090.30.0 | 768d848d | 111 s | 23 s | PASS (decode tok/s: flashnext-4gpu 132.6, qwen27b-tp3-q8 217.1; prefill tok/s at about 1k tokens: 3789, 2657). Carries the several-helper IQ8R pre-queue. |
 
 ## How to read this, and when Gate E need not be run again
 
