@@ -33,7 +33,7 @@ Today only part of that holds. IQ8R and IQ2 run the engine's MoE block, but the 
 - [ ] Reduce handoff to transport, ownership, placement and lifecycle hooks; delete duplicate execution and legacy reads, preserve exact-once.
 
 
-- [ ] rad0102 exit (owner assigned 2026-12-15, lead decision): this plan owns the exit of the rad0102 patch. Once the declared device weight-table binding above is native, replace the patch's one-time claim with the native claim and delete the patch (archive it unchanged under patches/archive with ARCHIVE.md); the design is in completed RUM47, and the register's earlier RUM20/9 owner was wrong. Evidence: the helper binds the same device tables on the shipped layouts with exact-once claim and no regression at the Gate E layouts.
+- [ ] rad0102 exit (lead decision 2026-12-16): rad0102 stays, promoted and shipped by RUM47. It exits only when upstream exposes a claim API for device weight tables; the proposal is recorded in the RUM34/35/40 style and nothing is invented in vendor. Until then the W4 small-row form (S3) uses the existing claim like the IQ8R and IQ2 small lanes.
 
 ## Detailed Solution & Technical Design
 
