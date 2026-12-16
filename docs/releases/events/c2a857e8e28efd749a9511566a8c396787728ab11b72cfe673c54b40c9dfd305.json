@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_074427_test-maintenance-no-product-c_7836",
+  "files": [
+    "tools/tests/release/test_gfx1030_helper_libraries.py",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Two release tests brought up to date with main: the gfx1030 helper's selected ops (it no longer asks for moe_gather) and the moe-remote component's offline test targets (r3_weight_footprint_test, added with the S1a footprint header).",
+  "timestamp-utc": "2026-12-17T01:20:00Z",
+  "user-summary-candidate": "Test maintenance; no product change."
+}
