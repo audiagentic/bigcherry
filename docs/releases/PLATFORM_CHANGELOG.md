@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.82.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.2...bc-platform-2.82.3) (2026-12-16)
+
+
+### Fixes
+
+* **radiance:** the helper's W4 selection takes the owned Gemv row on gfx1100 and gfx1201 ([#3067](https://github.com/audiagentic/bigcherry/issues/3067)) ([523d6a0](https://github.com/audiagentic/bigcherry/commit/523d6a05dc1802bc6f1b9368fbc480255b89f954))
+
 ## [2.82.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.82.1...bc-platform-2.82.2) (2026-12-16)
 
 
