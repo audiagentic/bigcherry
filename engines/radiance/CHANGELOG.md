@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.27.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.2...bc-radiance-2090.27.3) (2026-12-16)
+
+
+### Performance
+
+* **configs:** drop the libr4d-bc overlay from the single-card Qwen4 IQ4R kernel list ([#3000](https://github.com/audiagentic/bigcherry/issues/3000)) ([5b3b964](https://github.com/audiagentic/bigcherry/commit/5b3b9642726bebf08525fd138206d0b9077f9460))
+
 ## [2090.27.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.1...bc-radiance-2090.27.2) (2026-12-16)
 
 
