@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1210" height="839" viewBox="0 0 1210 839" role="img" aria-labelledby="t d">
+<title id="t">qwen27b-tp3-q8: GPU and host layout</title>
+<desc id="d">gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 3; Its share of every layer (tp-ownership): KV heads 1, feed-forward rows 6,656, delta-net key/value heads 6/18; KV cache in VRAM: bf16 keys / int8 values, for its 1 KV head; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 7 draft tokens for one sequence, 3 from 2 decoding sequences; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 3; Its share of every layer (tp-ownership): KV heads 1, feed-forward rows 6,656, delta-net key/value heads 6/18; KV cache in VRAM: bf16 keys / int8 values, for its 1 KV head; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 7 draft tokens for one sequence, 3 from 2 decoding sequences; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · tensor-parallel rank 2 of 3; Its share of every layer (tp-ownership): KV heads 2, feed-forward rows 4,096, delta-net key/value heads 4/12; KV cache in VRAM: bf16 keys / int8 values, for its 2 KV heads; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 7 draft tokens for one sequence, 3 from 2 decoding sequences; Verifies rank 0's draft tokens (rad0028). gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; Link-weighted two-shot all-reduce (tune-pin: ts_pieces 4, ts_once, ts_duplex); Pipelined prefill on, from 256 rows; Host KV tier: auto, 1.5 x the VRAM KV cache, sized by bc-serve; Host KV tier method: overlap; Early prefix publication; Checkpoint slots in pinned host memory, with the drafter's window; Host expert pool 0 MiB: dense model, no experts; ngram-placement disk; a dense model has no n-gram table. No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.</desc>
+<rect x="0" y="0" width="1210" height="839" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+<text x="24.0" y="34.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">qwen27b-tp3-q8</text>
+<text x="24.0" y="53.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">Qwen3.8-27B IQ8R + DFlash, XTX, XTX, R9700 (TP3); 8 sessions x 8,192 tokens; KV bf16_i8. Qwen3.8-27B IQ8R over XTX, XTX, R9700 (native TP3): delta-net</text>
+<text x="24.0" y="72.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">6/6/4, feed-forward 6656/6656/4096</text>
+<text x="24.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Engine kernel libraries (server.kernels, first wins):</text>
+<rect x="384.0" y="88.0" width="96.1" height="22.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="396.0" cy="99.0" r="7" fill="#c2410c"/>
+<text x="396.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="408.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libr4d-bc</text>
+<rect x="488.1" y="88.0" width="96.1" height="22.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="500.1" cy="99.0" r="7" fill="#c2410c"/>
+<text x="500.1" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="512.1" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libr3d-bc</text>
+<rect x="592.2" y="88.0" width="75.4" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="604.2" cy="99.0" r="7" fill="#1d4ed8"/>
+<text x="604.2" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="616.2" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libr4d</text>
+<rect x="675.6" y="88.0" width="144.4" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="687.6" cy="99.0" r="7" fill="#1d4ed8"/>
+<text x="687.6" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="699.6" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libgeneric_gfx11</text>
+<rect x="828.0" y="88.0" width="103.0" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="840.0" cy="99.0" r="7" fill="#1d4ed8"/>
+<text x="840.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="852.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libgeneric</text>
+<rect x="939.0" y="88.0" width="75.4" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="951.0" cy="99.0" r="7" fill="#1d4ed8"/>
+<text x="951.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="963.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libr3d</text>
+<rect x="1022.4" y="88.0" width="75.4" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="1034.4" cy="99.0" r="7" fill="#1d4ed8"/>
+<text x="1034.4" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="1046.4" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libref</text>
+<rect x="20.0" y="128.0" width="282.0" height="385.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<rect x="20.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>
+<text x="30.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">gpu0 · Radeon RX 7900 XTX</text>
+<text x="30.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">gfx1100 (RDNA3) · 24 GB VRAM</text>
+<rect x="28.0" y="186.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="198.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Engine · tensor-parallel rank 0</text>
+<text x="52.0" y="217.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">of 3</text>
+<rect x="28.0" y="230.0" width="266.0" height="68.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="242.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Its share of every layer</text>
+<text x="52.0" y="261.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(tp-ownership): KV heads 1,</text>
+<text x="52.0" y="276.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">feed-forward rows 6,656, delta-net</text>
+<text x="52.0" y="291.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">key/value heads 6/18</text>
+<rect x="28.0" y="303.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="315.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="319.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="319.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">KV cache in VRAM: bf16 keys / int8</text>
+<text x="52.0" y="334.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">values, for its 1 KV head</text>
+<rect x="28.0" y="346.0" width="266.0" height="53.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="358.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="362.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="362.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Own VRAM split: its weights, then a</text>
+<text x="52.0" y="377.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">KV pool from the free memory</text>
+<text x="52.0" y="392.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(rad0029)</text>
+<rect x="28.0" y="404.0" width="266.0" height="53.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="40.0" cy="416.0" r="7" fill="#1d4ed8"/>
+<text x="40.0" y="420.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="52.0" y="420.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">DFlash drafter in the container: 7</text>
+<text x="52.0" y="435.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">draft tokens for one sequence, 3</text>
+<text x="52.0" y="450.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">from 2 decoding sequences</text>
+<rect x="28.0" y="462.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="474.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="478.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="478.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Verifies rank 0's draft tokens</text>
+<text x="52.0" y="493.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(rad0028)</text>
+<rect x="316.0" y="128.0" width="282.0" height="385.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<rect x="316.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>
+<text x="326.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">gpu1 · Radeon RX 7900 XTX</text>
+<text x="326.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">gfx1100 (RDNA3) · 24 GB VRAM</text>
+<rect x="324.0" y="186.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="198.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Engine · tensor-parallel rank 1</text>
+<text x="348.0" y="217.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">of 3</text>
+<rect x="324.0" y="230.0" width="266.0" height="68.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="242.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Its share of every layer</text>
+<text x="348.0" y="261.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(tp-ownership): KV heads 1,</text>
+<text x="348.0" y="276.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">feed-forward rows 6,656, delta-net</text>
+<text x="348.0" y="291.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">key/value heads 6/18</text>
+<rect x="324.0" y="303.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="315.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="319.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="319.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">KV cache in VRAM: bf16 keys / int8</text>
+<text x="348.0" y="334.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">values, for its 1 KV head</text>
+<rect x="324.0" y="346.0" width="266.0" height="53.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="358.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="362.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="362.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Own VRAM split: its weights, then a</text>
+<text x="348.0" y="377.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">KV pool from the free memory</text>
+<text x="348.0" y="392.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(rad0029)</text>
+<rect x="324.0" y="404.0" width="266.0" height="53.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="336.0" cy="416.0" r="7" fill="#1d4ed8"/>
+<text x="336.0" y="420.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="348.0" y="420.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">DFlash drafter in the container: 7</text>
+<text x="348.0" y="435.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">draft tokens for one sequence, 3</text>
+<text x="348.0" y="450.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">from 2 decoding sequences</text>
+<rect x="324.0" y="462.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="474.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="478.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="478.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Verifies rank 0's draft tokens</text>
+<text x="348.0" y="493.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(rad0028)</text>
+<rect x="612.0" y="128.0" width="282.0" height="385.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<rect x="612.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>
+<text x="622.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">gpu2 · Radeon AI PRO R9700</text>
+<text x="622.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">gfx1201 (RDNA4) · 32 GB VRAM</text>
+<rect x="620.0" y="186.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="198.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Engine · tensor-parallel rank 2</text>
+<text x="644.0" y="217.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">of 3</text>
+<rect x="620.0" y="230.0" width="266.0" height="68.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="242.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Its share of every layer</text>
+<text x="644.0" y="261.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(tp-ownership): KV heads 2,</text>
+<text x="644.0" y="276.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">feed-forward rows 4,096, delta-net</text>
+<text x="644.0" y="291.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">key/value heads 4/12</text>
+<rect x="620.0" y="303.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="315.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="319.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="319.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">KV cache in VRAM: bf16 keys / int8</text>
+<text x="644.0" y="334.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">values, for its 2 KV heads</text>
+<rect x="620.0" y="346.0" width="266.0" height="53.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="358.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="362.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="362.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Own VRAM split: its weights, then a</text>
+<text x="644.0" y="377.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">KV pool from the free memory</text>
+<text x="644.0" y="392.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(rad0029)</text>
+<rect x="620.0" y="404.0" width="266.0" height="53.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="632.0" cy="416.0" r="7" fill="#1d4ed8"/>
+<text x="632.0" y="420.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="644.0" y="420.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">DFlash drafter in the container: 7</text>
+<text x="644.0" y="435.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">draft tokens for one sequence, 3</text>
+<text x="644.0" y="450.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">from 2 decoding sequences</text>
+<rect x="620.0" y="462.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="474.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="478.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="478.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Verifies rank 0's draft tokens</text>
+<text x="644.0" y="493.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(rad0028)</text>
+<rect x="908.0" y="128.0" width="282.0" height="385.0" rx="8" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="908.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="918.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6b7280" text-anchor="start">gpu3 · Radeon RX 6900 XT</text>
+<text x="918.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#6b7280" text-anchor="start">gfx1030 (RDNA2) · 16 GB VRAM</text>
+<text x="918.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#6b7280" text-anchor="start">Not used by this config</text>
+<line x1="161.0" y1="513.0" x2="161.0" y2="541.0" stroke="#374151" stroke-width="2"/>
+<line x1="161.0" y1="541.0" x2="161.0" y2="575.0" stroke="#374151" stroke-width="2"/>
+<text x="169.0" y="535.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">PCIe</text>
+<line x1="457.0" y1="513.0" x2="457.0" y2="541.0" stroke="#374151" stroke-width="2"/>
+<line x1="457.0" y1="541.0" x2="457.0" y2="575.0" stroke="#374151" stroke-width="2"/>
+<text x="465.0" y="535.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">PCIe</text>
+<line x1="753.0" y1="513.0" x2="753.0" y2="541.0" stroke="#374151" stroke-width="2"/>
+<line x1="753.0" y1="541.0" x2="753.0" y2="575.0" stroke="#374151" stroke-width="2"/>
+<text x="761.0" y="535.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">PCIe</text>
+<line x1="1049.0" y1="513.0" x2="1049.0" y2="541.0" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="1049.0" y1="541.0" x2="1049.0" y2="575.0" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="20.0" y="575.0" width="1170.0" height="152.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<text x="32.0" y="595.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">Host CPU and RAM (pinned host memory)</text>
+<rect x="30.0" y="605.0" width="376.7" height="38.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="42.0" cy="617.0" r="7" fill="#1d4ed8"/>
+<text x="42.0" y="621.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="54.0" y="621.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">All-reduce through pinned host memory: p2p off,</text>
+<text x="54.0" y="636.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">tp-wire exact</text>
+<rect x="30.0" y="648.0" width="376.7" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="42.0" cy="660.0" r="7" fill="#c2410c"/>
+<text x="42.0" y="664.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="54.0" y="664.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Host KV tier method: overlap</text>
+<rect x="30.0" y="676.0" width="376.7" height="38.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="42.0" cy="688.0" r="7" fill="#1d4ed8"/>
+<text x="42.0" y="692.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="54.0" y="692.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Checkpoint slots in pinned host memory, with the</text>
+<text x="54.0" y="707.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">drafter's window</text>
+<rect x="416.7" y="605.0" width="376.7" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="428.7" cy="617.0" r="7" fill="#c2410c"/>
+<text x="428.7" y="621.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="440.7" y="621.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Link-weighted two-shot all-reduce (tune-pin:</text>
+<text x="440.7" y="636.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">ts_pieces 4, ts_once, ts_duplex)</text>
+<rect x="416.7" y="648.0" width="376.7" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="428.7" cy="660.0" r="7" fill="#c2410c"/>
+<text x="428.7" y="664.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="440.7" y="664.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Early prefix publication</text>
+<rect x="416.7" y="676.0" width="376.7" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="428.7" cy="688.0" r="7" fill="#c2410c"/>
+<text x="428.7" y="692.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="440.7" y="692.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Host expert pool 0 MiB: dense model, no experts</text>
+<rect x="803.3" y="605.0" width="376.7" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="815.3" cy="617.0" r="7" fill="#c2410c"/>
+<text x="815.3" y="621.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="827.3" y="621.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Pipelined prefill on, from 256 rows</text>
+<rect x="803.3" y="633.0" width="376.7" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="815.3" cy="645.0" r="7" fill="#c2410c"/>
+<text x="815.3" y="649.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="827.3" y="649.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Host KV tier: auto, 1.5 x the VRAM KV cache, sized by</text>
+<text x="827.3" y="664.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">bc-serve</text>
+<rect x="803.3" y="676.0" width="376.7" height="38.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="815.3" cy="688.0" r="7" fill="#1d4ed8"/>
+<text x="815.3" y="692.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="827.3" y="692.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">ngram-placement disk; a dense model has no n-gram</text>
+<text x="827.3" y="707.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">table</text>
+<text x="24.0" y="749.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.</text>
+<text x="24.0" y="790.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Legend:</text>
+<rect x="88.0" y="775.0" width="282.0" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="100.0" cy="786.0" r="7" fill="#1d4ed8"/>
+<text x="100.0" y="790.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="112.0" y="790.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#111827" text-anchor="start">STOCK: upstream Radiance, used unchanged</text>
+<rect x="380.0" y="775.0" width="387.4" height="22.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="392.0" cy="786.0" r="7" fill="#c2410c"/>
+<text x="392.0" y="790.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="404.0" y="790.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#111827" text-anchor="start">BIGCHERRY ADDITION: our patch, component or derived value</text>
+<rect x="777.4" y="775.0" width="257.2" height="22.0" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3"/>
+<circle cx="789.4" cy="786.0" r="7" fill="#6b7280"/>
+<text x="789.4" y="790.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">?</text>
+<text x="801.4" y="790.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#111827" text-anchor="start">UNCLASSIFIED: origin not established</text>
+<rect x="88.0" y="805.0" width="34.0" height="18.0" rx="4" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="130.0" y="818.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">card not used by this config. gpuN is the card's index on the measurement host; a config names architectures, not addresses.</text>
+</svg>

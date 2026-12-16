@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1210" height="779" viewBox="0 0 1210 779" role="img" aria-labelledby="t d">
+<title id="t">flashnext-2xtx-rdna2-tail-combine: GPU and host layout</title>
+<desc id="d">gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Trunk of all 48 layers: attention, delta-net, router and shared parts; KV cache in VRAM: fp8 (E4M3 rows, rad0049); 8 sessions x 262,144 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands each layer's routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · tail group (coldest experts); r3_moe_worker process: owns whole experts and computes their rows; Coldest experts; full derived budget (no tail calibration record for this layout); Routed-expert W4 rows from libr2d-bc; Helper-row combine on. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.</desc>
+<rect x="0" y="0" width="1210" height="779" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+<text x="24.0" y="34.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="20" font-weight="bold" fill="#111827" text-anchor="start">flashnext-2xtx-rdna2-tail-combine</text>
+<text x="24.0" y="53.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">Qwen3.8-Flash-Next FP8 / IQ4R MoE, R9700 engine (TP1) + 2 helper groups; 8 sessions x 262,144 tokens; KV fp8. flashnext-2xtx-rdna2-tail with the</text>
+<text x="24.0" y="72.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">helper-row combine over all three helpers (flashnext-4gpu's settings)</text>
+<text x="24.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Engine kernel libraries (server.kernels, first wins):</text>
+<rect x="384.0" y="88.0" width="96.1" height="22.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="396.0" cy="99.0" r="7" fill="#c2410c"/>
+<text x="396.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="408.0" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libr4d-bc</text>
+<rect x="488.1" y="88.0" width="75.4" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="500.1" cy="99.0" r="7" fill="#1d4ed8"/>
+<text x="500.1" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="512.1" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libr4d</text>
+<rect x="571.5" y="88.0" width="89.2" height="22.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="583.5" cy="99.0" r="7" fill="#c2410c"/>
+<text x="583.5" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="595.5" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libr3moe</text>
+<rect x="668.7" y="88.0" width="75.4" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="680.7" cy="99.0" r="7" fill="#1d4ed8"/>
+<text x="680.7" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="692.7" y="103.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">libref</text>
+<rect x="20.0" y="128.0" width="282.0" height="340.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<rect x="20.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>
+<text x="30.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">gpu0 · Radeon RX 7900 XTX</text>
+<text x="30.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">gfx1100 (RDNA3) · 24 GB VRAM</text>
+<rect x="28.0" y="186.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="198.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">MoE expert helper · head group</text>
+<text x="52.0" y="217.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">(hottest experts)</text>
+<rect x="28.0" y="230.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="242.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">r3_moe_worker process: owns whole</text>
+<text x="52.0" y="261.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">experts and computes their rows</text>
+<rect x="28.0" y="273.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="285.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="289.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="289.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Hottest experts by the bundled heat</text>
+<text x="52.0" y="304.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">ranking flashnext-mixed.hot-first</text>
+<rect x="28.0" y="316.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="328.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="332.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="332.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Expert budget derived from the</text>
+<text x="52.0" y="347.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">card's VRAM</text>
+<rect x="28.0" y="359.0" width="266.0" height="38.0" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3"/>
+<circle cx="40.0" cy="371.0" r="7" fill="#6b7280"/>
+<text x="40.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">?</text>
+<text x="52.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">GEMM rows for this card: library not</text>
+<text x="52.0" y="390.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">named in the config</text>
+<rect x="28.0" y="402.0" width="266.0" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="40.0" cy="414.0" r="7" fill="#c2410c"/>
+<text x="40.0" y="418.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="52.0" y="418.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Helper-row combine on</text>
+<rect x="316.0" y="128.0" width="282.0" height="340.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<rect x="316.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>
+<text x="326.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">gpu1 · Radeon RX 7900 XTX</text>
+<text x="326.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">gfx1100 (RDNA3) · 24 GB VRAM</text>
+<rect x="324.0" y="186.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="198.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">MoE expert helper · head group</text>
+<text x="348.0" y="217.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">(hottest experts)</text>
+<rect x="324.0" y="230.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="242.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">r3_moe_worker process: owns whole</text>
+<text x="348.0" y="261.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">experts and computes their rows</text>
+<rect x="324.0" y="273.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="285.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="289.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="289.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Hottest experts by the bundled heat</text>
+<text x="348.0" y="304.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">ranking flashnext-mixed.hot-first</text>
+<rect x="324.0" y="316.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="328.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="332.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="332.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Expert budget derived from the</text>
+<text x="348.0" y="347.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">card's VRAM</text>
+<rect x="324.0" y="359.0" width="266.0" height="38.0" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3"/>
+<circle cx="336.0" cy="371.0" r="7" fill="#6b7280"/>
+<text x="336.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">?</text>
+<text x="348.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">GEMM rows for this card: library not</text>
+<text x="348.0" y="390.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">named in the config</text>
+<rect x="324.0" y="402.0" width="266.0" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="336.0" cy="414.0" r="7" fill="#c2410c"/>
+<text x="336.0" y="418.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="348.0" y="418.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Helper-row combine on</text>
+<rect x="612.0" y="128.0" width="282.0" height="340.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<rect x="612.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>
+<text x="622.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">gpu2 · Radeon AI PRO R9700</text>
+<text x="622.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">gfx1201 (RDNA4) · 32 GB VRAM</text>
+<rect x="620.0" y="186.0" width="266.0" height="23.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="632.0" cy="198.0" r="7" fill="#1d4ed8"/>
+<text x="632.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="644.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Engine · single rank (tp 1)</text>
+<rect x="620.0" y="215.0" width="266.0" height="38.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="632.0" cy="227.0" r="7" fill="#1d4ed8"/>
+<text x="632.0" y="231.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="644.0" y="231.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Trunk of all 48 layers: attention,</text>
+<text x="644.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">delta-net, router and shared parts</text>
+<rect x="620.0" y="258.0" width="266.0" height="53.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="270.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="274.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="274.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">KV cache in VRAM: fp8 (E4M3 rows,</text>
+<text x="644.0" y="289.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">rad0049); 8 sessions x 262,144</text>
+<text x="644.0" y="304.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">tokens</text>
+<rect x="620.0" y="316.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="328.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="332.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="332.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Experts no helper owns, as VRAM</text>
+<text x="644.0" y="347.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">allows after the KV cache</text>
+<rect x="620.0" y="359.0" width="266.0" height="53.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="632.0" cy="371.0" r="7" fill="#c2410c"/>
+<text x="632.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="644.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Hands each layer's routed rows to</text>
+<text x="644.0" y="390.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">the helpers and waits for them</text>
+<text x="644.0" y="405.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(rad0002, libr3moe)</text>
+<rect x="620.0" y="417.0" width="266.0" height="38.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="632.0" cy="429.0" r="7" fill="#1d4ed8"/>
+<text x="632.0" y="433.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="644.0" y="433.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">MTP drafter in the container: 3</text>
+<text x="644.0" y="448.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">draft tokens</text>
+<rect x="908.0" y="128.0" width="282.0" height="340.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<rect x="908.0" y="128.0" width="282.0" height="50.0" rx="8" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>
+<text x="918.0" y="148.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">gpu3 · Radeon RX 6900 XT</text>
+<text x="918.0" y="167.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">gfx1030 (RDNA2) · 16 GB VRAM</text>
+<rect x="916.0" y="186.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="928.0" cy="198.0" r="7" fill="#c2410c"/>
+<text x="928.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="940.0" y="202.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">MoE expert helper · tail group</text>
+<text x="940.0" y="217.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">(coldest experts)</text>
+<rect x="916.0" y="230.0" width="266.0" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="928.0" cy="242.0" r="7" fill="#c2410c"/>
+<text x="928.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="940.0" y="246.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">r3_moe_worker process: owns whole</text>
+<text x="940.0" y="261.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">experts and computes their rows</text>
+<rect x="916.0" y="273.0" width="266.0" height="53.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="928.0" cy="285.0" r="7" fill="#c2410c"/>
+<text x="928.0" y="289.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="940.0" y="289.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Coldest experts; full derived budget</text>
+<text x="940.0" y="304.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">(no tail calibration record for this</text>
+<text x="940.0" y="319.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">layout)</text>
+<rect x="916.0" y="331.0" width="266.0" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="928.0" cy="343.0" r="7" fill="#c2410c"/>
+<text x="928.0" y="347.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="940.0" y="347.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Routed-expert W4 rows from libr2d-bc</text>
+<rect x="916.0" y="359.0" width="266.0" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="928.0" cy="371.0" r="7" fill="#c2410c"/>
+<text x="928.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="940.0" y="375.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Helper-row combine on</text>
+<line x1="161.0" y1="468.0" x2="161.0" y2="496.0" stroke="#374151" stroke-width="2"/>
+<line x1="161.0" y1="496.0" x2="161.0" y2="530.0" stroke="#374151" stroke-width="2"/>
+<text x="169.0" y="490.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">PCIe</text>
+<line x1="457.0" y1="468.0" x2="457.0" y2="496.0" stroke="#374151" stroke-width="2"/>
+<line x1="457.0" y1="496.0" x2="457.0" y2="530.0" stroke="#374151" stroke-width="2"/>
+<text x="465.0" y="490.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">PCIe</text>
+<line x1="753.0" y1="468.0" x2="753.0" y2="496.0" stroke="#374151" stroke-width="2"/>
+<line x1="753.0" y1="496.0" x2="753.0" y2="530.0" stroke="#374151" stroke-width="2"/>
+<text x="761.0" y="490.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">PCIe</text>
+<line x1="1049.0" y1="468.0" x2="1049.0" y2="496.0" stroke="#374151" stroke-width="2"/>
+<line x1="1049.0" y1="496.0" x2="1049.0" y2="530.0" stroke="#374151" stroke-width="2"/>
+<text x="1057.0" y="490.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">PCIe Gen3 x4</text>
+<rect x="20.0" y="530.0" width="1170.0" height="137.0" rx="8" fill="#ffffff" stroke="#374151" stroke-width="1.6"/>
+<text x="32.0" y="550.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111827" text-anchor="start">Host CPU and RAM (pinned host memory)</text>
+<rect x="30.0" y="560.0" width="376.7" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="42.0" cy="572.0" r="7" fill="#c2410c"/>
+<text x="42.0" y="576.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="54.0" y="576.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Hand-off mailbox in pinned host memory with GPU-side</text>
+<text x="54.0" y="591.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">signals</text>
+<rect x="30.0" y="603.0" width="376.7" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="42.0" cy="615.0" r="7" fill="#c2410c"/>
+<text x="42.0" y="619.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="54.0" y="619.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Host KV tier: memory plan default (not authored)</text>
+<rect x="30.0" y="631.0" width="376.7" height="23.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="42.0" cy="643.0" r="7" fill="#1d4ed8"/>
+<text x="42.0" y="647.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="54.0" y="647.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Checkpoints every 4,096 tokens</text>
+<rect x="416.7" y="560.0" width="376.7" height="23.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="428.7" cy="572.0" r="7" fill="#c2410c"/>
+<text x="428.7" y="576.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="440.7" y="576.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Expert heat histogram every 1 s</text>
+<rect x="416.7" y="588.0" width="376.7" height="38.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="428.7" cy="600.0" r="7" fill="#c2410c"/>
+<text x="428.7" y="604.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="440.7" y="604.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Host pool size derived by bc-serve from the measured</text>
+<text x="440.7" y="619.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">plan</text>
+<rect x="803.3" y="560.0" width="376.7" height="38.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="815.3" cy="572.0" r="7" fill="#1d4ed8"/>
+<text x="815.3" y="576.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="827.3" y="576.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">Engine host pool: experts no card holds (placement</text>
+<text x="827.3" y="591.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">expert_tiered)</text>
+<rect x="803.3" y="603.0" width="376.7" height="23.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="815.3" cy="615.0" r="7" fill="#1d4ed8"/>
+<text x="815.3" y="619.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="827.3" y="619.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#111827" text-anchor="start">n-gram table: placement auto (not set in this config)</text>
+<text x="24.0" y="689.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="normal" fill="#374151" text-anchor="start">No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.</text>
+<text x="24.0" y="730.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111827" text-anchor="start">Legend:</text>
+<rect x="88.0" y="715.0" width="282.0" height="22.0" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+<circle cx="100.0" cy="726.0" r="7" fill="#1d4ed8"/>
+<text x="100.0" y="730.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+<text x="112.0" y="730.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#111827" text-anchor="start">STOCK: upstream Radiance, used unchanged</text>
+<rect x="380.0" y="715.0" width="387.4" height="22.0" rx="4" fill="#ffedd5" stroke="#c2410c" stroke-width="1.2"/>
+<circle cx="392.0" cy="726.0" r="7" fill="#c2410c"/>
+<text x="392.0" y="730.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">B</text>
+<text x="404.0" y="730.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#111827" text-anchor="start">BIGCHERRY ADDITION: our patch, component or derived value</text>
+<rect x="777.4" y="715.0" width="257.2" height="22.0" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3"/>
+<circle cx="789.4" cy="726.0" r="7" fill="#6b7280"/>
+<text x="789.4" y="730.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">?</text>
+<text x="801.4" y="730.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#111827" text-anchor="start">UNCLASSIFIED: origin not established</text>
+<rect x="88.0" y="745.0" width="34.0" height="18.0" rx="4" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="130.0" y="758.0" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="11" font-weight="normal" fill="#374151" text-anchor="start">card not used by this config. gpuN is the card's index on the measurement host; a config names architectures, not addresses.</text>
+</svg>

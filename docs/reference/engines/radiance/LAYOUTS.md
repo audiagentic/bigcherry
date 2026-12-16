@@ -3,7 +3,10 @@
 Start with a [shipped config](../../../../engines/radiance/configs/README.md)
 that matches the model and cards available. Layouts are native Radiance
 YAML: engine ranks run the model; optional helpers run selected MoE experts.
-`bc-serve init` can suggest a compatible config.
+`bc-serve init` can suggest a compatible config. Every shipped config has a page with a layout
+diagram under its model: [Qwen3.8-27B](models/qwen3.8-27b.md#configurations),
+[Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md#configurations) and
+[Qwen4-35B-A3B](models/qwen4-35b-a3b.md#configurations).
 
 | Example | Engine ranks | Helpers |
 | --- | --- | --- |
