@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.27.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.4...bc-radiance-2090.27.5) (2026-12-16)
+
+
+### Performance
+
+* **serving:** derive a zero host pool where the engine card keeps every unowned expert ([#3012](https://github.com/audiagentic/bigcherry/issues/3012)) ([6760145](https://github.com/audiagentic/bigcherry/commit/67601456f879f873277f95585eb960094a159102))
+
 ## [2090.27.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.3...bc-radiance-2090.27.4) (2026-12-16)
 
 
