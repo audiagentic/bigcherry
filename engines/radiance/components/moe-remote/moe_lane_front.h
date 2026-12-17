@@ -142,9 +142,10 @@ __global__ void native_dynamic_front(
     using namespace r3::moe_shm;
     __shared__ uint32_t valid, selected, actual, released;
     if (threadIdx.x == 0) {
-        /* The request word is waited for by the stream (hipStreamWaitValue32 before this launch, as the private lane does), so
-         * this kernel starts when the sequence is published, or when park/stop stored a released value into the word; the
-         * checks below decide what a released wait means. No polling of mapped memory here. */
+        while (lane_load_sys_acq(published) < seq && !lane_load_sys_acq(fault) &&
+               !(lane_load_sys_acq(burst)&kBurstStop) &&
+               r3::lane_publish::permitted(seq, lane_load_sys_acq(publish_limit)))
+            __builtin_amdgcn_s_sleep(1);
         if (lane_load_sys_acq(published)<seq && !(lane_load_sys_acq(burst)&kBurstStop) &&
             r3::lane_publish::permitted(seq, lane_load_sys_acq(publish_limit)))
             lane_store_sys_rel(fault,1u);
@@ -165,16 +166,27 @@ __global__ void native_dynamic_front(
         ids[i]=-1; weights[i]=0;
     }
     __syncthreads();
-    if (threadIdx.x==0 && valid) {
-        for (uint32_t i=0;i<q->route_count;++i) {
+    /* The routes sit in the engine's mapped host memory: each read crosses the link (~1 us). One thread a route reads them all in
+     * flight together (a serial walk cost ~0.7 us a route, ~6 us a row of 8); a duplicate (token, slot) is the one winner of the
+     * compare-and-swap on its id cell, and any bad route flags the whole request invalid. */
+    __shared__ uint32_t route_bad;
+    if (threadIdx.x==0) route_bad=0;
+    __syncthreads();
+    if (valid) {
+        const uint32_t nroutes=q->route_count;
+        for (uint32_t i=threadIdx.x;i<nroutes;i+=blockDim.x) {
             const Route r=routes[i];
             if (uint32_t(r.token)>=actual || r.slot>=shape.top_k ||
                 uint32_t(r.expert)>=shape.experts ||
-                !live[selected*shape.experts+r.expert]) {valid=0;break;}
+                !live[selected*shape.experts+r.expert]) {atomicOr(&route_bad,1u);continue;}
             const uint32_t at=uint32_t(r.token)*shape.top_k+r.slot;
-            if(ids[at]!=-1){valid=0;break;}
-            ids[at]=r.expert; weights[at]=r.weight;
+            if (atomicCAS(&ids[at],-1,int32_t(r.expert))!=-1) {atomicOr(&route_bad,1u);continue;}
+            weights[at]=r.weight;
         }
+    }
+    __syncthreads();
+    if (threadIdx.x==0 && valid) {
+        if (route_bad) valid=0;
         if(released) q->status=valid?0:-EINVAL;
     }
     __syncthreads();
@@ -184,8 +196,24 @@ __global__ void native_dynamic_front(
     }
     for (uint32_t i=threadIdx.x;i<entries;i+=blockDim.x)
         *dst[i]=src[selected*entries+i];
-    for(uint32_t i=threadIdx.x;i<rows*(shape.hidden/16);i+=blockDim.x)
-        dst_q[i]=valid&&i<actual*(shape.hidden/16)?src_q[i]:make_uint4(0,0,0,0);
+    /* The activation rows are read from mapped host memory: eight loads a thread in flight at once, then the stores, so a request
+     * of eight rows pays about one link round trip, not eight in a row. */
+    {
+        const uint32_t nq=rows*(shape.hidden/16), live_q=valid?actual*(shape.hidden/16):0, st=blockDim.x;
+        for (uint32_t base=threadIdx.x; base<nq; base+=8u*st) {
+            uint4 v[8];
+#pragma unroll
+            for (uint32_t j=0;j<8;++j) {
+                const uint32_t i=base+j*st;
+                v[j]=i<live_q?src_q[i]:make_uint4(0,0,0,0);
+            }
+#pragma unroll
+            for (uint32_t j=0;j<8;++j) {
+                const uint32_t i=base+j*st;
+                if (i<nq) dst_q[i]=v[j];
+            }
+        }
+    }
     /* One f32 scale a group: a row's groups need not be a multiple of four, so the last words go one at a time. */
     const uint32_t scales=rows*(shape.hidden/shape.act_group), filled=valid?actual*(shape.hidden/shape.act_group):0;
     for(uint32_t i=threadIdx.x;i<scales/4;i+=blockDim.x) {
