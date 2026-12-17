@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.5...bc-radiance-2090.30.6) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** ask a native lane's progress through a Radiance event, not hipStreamQuery ([#3122](https://github.com/audiagentic/bigcherry/issues/3122)) ([9fc6504](https://github.com/audiagentic/bigcherry/commit/9fc65042ead0a6ab8b0cfdd96a1fae9f20477dab))
+
 ## [2090.30.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.4...bc-radiance-2090.30.5) (2026-12-17)
 
 
