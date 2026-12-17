@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.8](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.7...bc-radiance-2090.30.8) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** the pre-queued front copies every activation scale ([#3116](https://github.com/audiagentic/bigcherry/issues/3116)) ([2c91431](https://github.com/audiagentic/bigcherry/commit/2c91431d3045f31ae6ca4d0acc79950bf3e43c36))
+
 ## [2090.30.7](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.6...bc-radiance-2090.30.7) (2026-12-17)
 
 
