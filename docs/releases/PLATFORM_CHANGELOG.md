@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.84.7](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.6...bc-platform-2.84.7) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** the pre-queued front copies every activation scale ([#3116](https://github.com/audiagentic/bigcherry/issues/3116)) ([2c91431](https://github.com/audiagentic/bigcherry/commit/2c91431d3045f31ae6ca4d0acc79950bf3e43c36))
+
+
+### Performance
+
+* **moe-remote:** the finish kernel makes the combined step's tail wait ([#3125](https://github.com/audiagentic/bigcherry/issues/3125)) ([f609405](https://github.com/audiagentic/bigcherry/commit/f6094057d64969ae940247f48c65a238fc0b5d0a))
+
 ## [2.84.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.5...bc-platform-2.84.6) (2026-12-17)
 
 
