@@ -75,6 +75,16 @@ __global__ void fill_pattern(uint4* rows_, uint32_t n, uint32_t seq) {
     for (uint32_t i = threadIdx.x; i < n; i += blockDim.x) rows_[i] = make_uint4(seq, i, seq ^ i, ~seq);
 }
 
+/* The engine's wait, on another card: one thread spins on the lane's done word in mapped host memory (system scope loads) and sets `seen`
+ * when it reads the sequence; the host times publish -> seen, which is when an engine's wait kernel would let the next op go. */
+__global__ void engine_poll(uint32_t* done, uint32_t* seen, uint32_t seq) {
+    if (threadIdx.x != 0) return;
+    const unsigned long long t0 = wall_clock64();
+    while (__hip_atomic_load(done, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM) != seq)
+        if (wall_clock64() - t0 > 400000000ull) break;
+    __hip_atomic_store(seen, seq, __ATOMIC_RELEASE, __HIP_MEMORY_SCOPE_SYSTEM);
+}
+
 namespace {
 double now_us() { return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 template <class T> T* host_mapped(size_t n) { void* p = nullptr; CK(hipHostMalloc(&p, n * sizeof(T) + 256, hipHostMallocMapped | hipHostMallocCoherent)); std::memset(p, 0, n * sizeof(T) + 256); return (T*)p; }
@@ -83,12 +93,12 @@ template <class T> T* dev_alloc(size_t n) { void* p = nullptr; CK(hipMalloc(&p, 
 }
 
 int main(int argc, char** argv) {
-    std::string variant = "stream", label; bool verify = false;
+    std::string variant = "stream", label; bool verify = false; int poller_dev = -1, helper_dev = 0;
     int n = 2000, rows = 4, k = 4, gap_us = 100; bool nosort = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() { return i + 1 < argc ? argv[++i] : (std::fprintf(stderr, "missing value\n"), std::exit(2), nullptr); };
-        if (a == "--verify") verify = true; else if (a == "--variant") variant = next(); else if (a == "--n") n = std::atoi(next()); else if (a == "--rows") rows = std::atoi(next());
+        if (a == "--verify") verify = true; else if (a == "--poller-dev") poller_dev = std::atoi(next()); else if (a == "--helper-dev") helper_dev = std::atoi(next()); else if (a == "--variant") variant = next(); else if (a == "--n") n = std::atoi(next()); else if (a == "--rows") rows = std::atoi(next());
         else if (a == "--k") k = std::atoi(next()); else if (a == "--gap-us") gap_us = std::atoi(next()); else if (a == "--label") label = next(); else if (a == "--nosort") nosort = true;
         else { std::fprintf(stderr, "unknown %s\n", a.c_str()); return 2; }
     }
@@ -107,12 +117,12 @@ int main(int argc, char** argv) {
     if (nowait) { std::fprintf(stderr, "this tree's front does not poll: variant %s needs -DFRONT_POLLS=1 on the tree where it does\n", variant.c_str()); return 2; }
 #endif
     if (rows < 1 || rows > 8) return 2;
-    CK(hipSetDevice(0));
-    hipDeviceProp_t pr; CK(hipGetDeviceProperties(&pr, 0));
+    CK(hipSetDevice(helper_dev));
+    hipDeviceProp_t pr; CK(hipGetDeviceProperties(&pr, helper_dev));
 
     LaneShape shape{4096, 8, 128, 256, 1, 1};
     const uint32_t hidden = shape.hidden, top_k = shape.top_k, experts = shape.experts, layers = 1;
-    struct Words { uint32_t request_sequence; char p0[60]; uint32_t done_sequence; char p1[60]; uint32_t burst; char p2[60]; uint32_t fault; char p3[60]; };
+    struct Words { uint32_t request_sequence; char p0[60]; uint32_t done_sequence; char p1[60]; uint32_t burst; char p2[60]; uint32_t fault; char p3[60]; uint32_t seen; char p4[60]; };
     auto* w = host_mapped<Words>(1);
     auto* q = host_mapped<Request>(1);
     auto* routes = host_mapped<Route>(8 * top_k);
@@ -140,6 +150,15 @@ int main(int argc, char** argv) {
     void** tabs[8]; for (auto& a : tabs) a = dev_alloc<void*>(experts);
     int32_t* f_off = dev_alloc<int32_t>(experts + 1); int32_t* f_sorted = dev_alloc<int32_t>(8 * top_k); int32_t* f_inv = dev_alloc<int32_t>(8 * top_k); float* f_ew = dev_alloc<float>(8 * top_k);
     hipStream_t s; CK(hipStreamCreate(&s));
+    hipStream_t sp = nullptr; uint32_t *p_done = nullptr, *p_seen = nullptr;   /* the poller card's views of the two words */
+    if (poller_dev >= 0) {
+        hipDeviceProp_t pp; CK(hipGetDeviceProperties(&pp, poller_dev));
+        std::fprintf(stderr, "helper device %d (%s), poller device %d (%s)\n", helper_dev, pr.gcnArchName, poller_dev, pp.gcnArchName);
+        CK(hipSetDevice(poller_dev)); CK(hipStreamCreate(&sp));
+        void* dv = nullptr; CK(hipHostGetDevicePointer(&dv, (void*)w, 0));
+        p_done = (uint32_t*)((char*)dv + offsetof(Words, done_sequence)); p_seen = (uint32_t*)((char*)dv + offsetof(Words, seen));
+        CK(hipSetDevice(helper_dev));
+    }
 
     auto fill_request = [&](uint32_t seq) {
         Request* p = q;
@@ -180,12 +199,13 @@ int main(int argc, char** argv) {
         fill_request(seq);
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
         enqueue(seq);
+        if (poller_dev >= 0) { CK(hipSetDevice(poller_dev)); hipLaunchKernelGGL(engine_poll, dim3(1), dim3(64), 0, sp, p_done, p_seen, seq); CK(hipSetDevice(helper_dev)); }
         CK(hipStreamQuery(s) == hipErrorNotReady || true ? hipSuccess : hipSuccess);
         const double idle_until = now_us() + gap_us;
         while (now_us() < idle_until) {}
         const double t0 = now_us();
         __atomic_store_n(&w->request_sequence, seq, __ATOMIC_RELEASE);
-        while (__atomic_load_n(&w->done_sequence, __ATOMIC_ACQUIRE) != seq) {
+        while (__atomic_load_n(poller_dev >= 0 ? &w->seen : &w->done_sequence, __ATOMIC_ACQUIRE) != seq) {
             if (now_us() - t0 > 5e6) { std::fprintf(stderr, "timeout at seq %u (fault=%u status=%d)\n", seq, w->fault, q->status); return 3; }
         }
         lat.push_back(now_us() - t0);
@@ -198,12 +218,13 @@ int main(int argc, char** argv) {
             }
         }
         CK(hipStreamSynchronize(s));
+        if (poller_dev >= 0) { CK(hipSetDevice(poller_dev)); CK(hipStreamSynchronize(sp)); CK(hipSetDevice(helper_dev)); }
         if (q->status != 0) { std::fprintf(stderr, "request %u refused (status %d): the synthetic request is not valid\n", seq, q->status); return 4; }
     }
     std::vector<double> v(lat.begin() + std::min<size_t>(50, lat.size() / 10), lat.end()); std::sort(v.begin(), v.end());
     auto pc = [&](double f) { return v[std::min(v.size() - 1, (size_t)(f * v.size()))]; };
-    std::printf("label=%s variant=%s device=%s rows=%d k=%d gap_us=%d n=%zu  publish->done us: p50 %.1f p95 %.1f p99 %.1f min %.1f max %.1f\n",
-                label.c_str(), (variant + (fin == 1 ? "-finA" : fin == 2 ? "-finB" : fin == 3 ? "-finC" : "")).c_str(), pr.gcnArchName, rows, k, gap_us, v.size(), pc(.5), pc(.95), pc(.99), v.front(), v.back());
+    std::printf("label=%s variant=%s device=%s rows=%d k=%d gap_us=%d n=%zu  %s us: p50 %.1f p95 %.1f p99 %.1f min %.1f max %.1f\n",
+                label.c_str(), (variant + (fin == 1 ? "-finA" : fin == 2 ? "-finB" : fin == 3 ? "-finC" : "")).c_str(), pr.gcnArchName, rows, k, gap_us, v.size(), poller_dev >= 0 ? "publish->seen-by-poller-card" : "publish->done", pc(.5), pc(.95), pc(.99), v.front(), v.back());
     if (verify) std::printf("verify: %llu of %d requests had a stale or partial result at done_sequence\n", (unsigned long long)bad_words, n);
     return 0;
 }
