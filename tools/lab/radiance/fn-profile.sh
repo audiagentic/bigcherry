@@ -13,6 +13,7 @@
 #   --out DIR             trace and log folder (must be new or empty); the session run dir is OUT/run
 #   --port P              the port the config serves on (the request goes there)
 #   --prompt-tokens N     size of the one profiled prefill request
+#   --max-tokens N        tokens generated after it (default 1: a prefill profile; a few hundred profiles decode, helpers included)
 # Needs BC_WORK_ROOT and BC_MODEL_ROOT (tools/env/bigcherry-env.sh). Hold the gpu lease around it.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +22,7 @@ repo=$(cd "$here/../../.." && pwd)
 usage() { sed -n '9,16p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "fn-profile: $*" >&2; exit "${2:-1}"; }
 
-BUILD="" CONFIG="" NAME="" OUT="" PORT="" TOKENS=""
+BUILD="" CONFIG="" NAME="" OUT="" PORT="" TOKENS="" MAXTOK=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --build) [ $# -ge 2 ] || usage; BUILD=$2; shift 2 ;;
@@ -30,12 +31,14 @@ while [ $# -gt 0 ]; do
     --out) [ $# -ge 2 ] || usage; OUT=$2; shift 2 ;;
     --port) [ $# -ge 2 ] || usage; PORT=$2; shift 2 ;;
     --prompt-tokens) [ $# -ge 2 ] || usage; TOKENS=$2; shift 2 ;;
+    --max-tokens) [ $# -ge 2 ] || usage; MAXTOK=$2; shift 2 ;;
     *) echo "fn-profile: unknown argument: $1" >&2; usage ;;
   esac
 done
 [ -n "$BUILD" ] && [ -n "$CONFIG" ] && [ -n "$NAME" ] && [ -n "$OUT" ] && [ -n "$PORT" ] && [ -n "$TOKENS" ] || usage
 [[ "$PORT" =~ ^[1-9][0-9]*$ ]] || die "--port must be a positive integer" 2
 [[ "$TOKENS" =~ ^[1-9][0-9]*$ ]] || die "--prompt-tokens must be a positive integer" 2
+[[ "$MAXTOK" =~ ^[1-9][0-9]*$ ]] || die "--max-tokens must be a positive integer" 2
 [ -f "$CONFIG" ] || die "no native config $CONFIG" 2
 [ -x "$BUILD/bin/radiance" ] || die "$BUILD has no bin/radiance" 2
 BC_SERVE="$BUILD/radiance_home/bin/bc-serve"
@@ -123,7 +126,7 @@ done
 
 REQ_RC=0
 PYTHONPATH="$repo/tools" python3 -m bigcherry stream-bench --url "http://127.0.0.1:$PORT" --streams 1 \
-  --prompt-tokens "$TOKENS" --max-tokens 1 --reps 1 --temperature 0 --output "$OUT/request.json" \
+  --prompt-tokens "$TOKENS" --max-tokens "$MAXTOK" --reps 1 --temperature 0 --output "$OUT/request.json" \
   >"$OUT/request.log" 2>&1 || REQ_RC=$?
 
 for fd in "${FDS[@]}"; do echo >&"$fd"; done 2>/dev/null
