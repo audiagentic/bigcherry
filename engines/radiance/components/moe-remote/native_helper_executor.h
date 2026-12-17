@@ -106,7 +106,11 @@ public:
         w.ids = buffer("ids", RAD_I32, {m, k});
         w.ew = buffer("weights", RAD_F32, {m, k});
         w.eoff = buffer("offsets", RAD_I32, {e + 1});
-        w.ecnt = buffer("counts", RAD_I32, {e});
+        /* The core's routing table (rad_route_table), one row for this block's one layer: the block's counts are then the core's row and
+         * its end-of-pass routing report copies nothing. Without it the report is a recorded copy dispatch every request. */
+        w.ecnt = buffer("counts", RAD_I32, {1, e});
+        w.ecnt_pitch = e;
+        if (int rt = rad_route_table(&b, w.ecnt); rt != RAD_OK) return rt;
         w.sorted = buffer("sorted", RAD_I32, {n * k});
         w.egu = buffer("gate_up", RAD_BF16, {n * k, 2 * f});
         w.eff.x = buffer("gated", RAD_BF16, {n * k, f});
