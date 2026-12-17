@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.11](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.10...bc-radiance-2090.30.11) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** W4 row GEMV dispatches routed rows first ([#3151](https://github.com/audiagentic/bigcherry/issues/3151)) ([b7844a8](https://github.com/audiagentic/bigcherry/commit/b7844a84b2e2f0ddad3fd9f43eb7a7bbed4ff25b))
+
 ## [2090.30.10](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.9...bc-radiance-2090.30.10) (2026-12-17)
 
 
