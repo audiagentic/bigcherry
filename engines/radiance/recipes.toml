@@ -153,6 +153,10 @@ needs = []
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
 patches = ["rad0091_f1_native_routed_test"]
 
+[experiment.route-report-opt-out]
+description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
+patches = ["rad0111_moe_route_report_opt_out"]
+
 [experiment.tier-rank-kernels]
 description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."
 patches = []

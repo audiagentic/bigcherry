@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_183015_the-helpers-native-lane-skips_8125",
+  "files": [
+    "engines/radiance/patches/rad0111_moe_route_report_opt_out/patch.py",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Managed patch rad0111 (untested, experiment route-report-opt-out) adds a MoeQ report_routes opt-out; the native helper executor always clears it for its pass (no consumer of the core's host bank), removing the per-request flush copy and event. Window evidence: opt-out about -0.25 ms/step on the 4-card layout.",
+  "timestamp-utc": "2026-12-17T18:30:15.420060Z",
+  "user-summary-candidate": "The helper's native lane skips a per-request routing flush."
+}

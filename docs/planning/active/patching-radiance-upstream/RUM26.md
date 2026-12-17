@@ -35,6 +35,9 @@ Today only part of that holds. IQ8R and IQ2 run the engine's MoE block, but the 
 
 - [ ] rad0102 exit (lead decision 2026-12-16): rad0102 stays, promoted and shipped by RUM47. It exits only when upstream exposes a claim API for device weight tables; the proposal is recorded in the RUM34/35/40 style and nothing is invented in vendor. Until then the W4 small-row form (S3) uses the existing claim like the IQ8R and IQ2 small lanes.
 
+- N4 remaining gap vs main 2090.30.11 (+0.30 ms/step measured 2026-12-18): test in one untraced window, arms main, live-first, slim (rows in the state word, mapped stamps removed), slim without the per-request histogram flush, slim with a single small class of four (5-row requests go to the large lane, record separately); then consolidated post-wake loads and a routed-token finish mask. N4 ships only when it matches main, then the private lane code is deleted.
+- N4 benches use the production geometry (hidden 2560, mid 640, top-k 10, fixed capacity 8, mapped cancellation limit); earlier lane benches used a different geometry and live-sized native rows and are not decisive.
+
 ## Detailed Solution & Technical Design
 
 RUM16/RUM32 D2-2 is the concrete shared provider-selection delivery for this item: remove last-library dlopen/private pins, synthetic generic filenames, IQ8R exact-name lookup and IQ2 callback from arbitrary last library; use one public Registry/typed-option path for all arches. D2-2 is owned here for helper code; RUM32 owns component builds, row disposition, leased cutover and old library deletion. W4 same-row GU/down and native IQ8R/IQ2 executor contracts must survive; no second loader or compatibility path. See RUM32 for exact source locations and tests.
@@ -146,3 +149,4 @@ Slice order by deletable code and risk: S1 W4 weight discovery, sizing and uploa
 - 2026-12-14T14:11:23.070376+00:00 (updated-by): Updated: section:steps
 - 2026-12-15T12:46:15.319150+00:00 (updated-by): Updated: section:notes
 - 2026-12-16T13:30:24.767805+00:00 (updated-by): Updated: section:notes
+- 2026-12-17T14:57:10.903217+00:00 (updated-by): Updated: section:steps

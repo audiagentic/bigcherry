@@ -1,0 +1,12 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261217_145713_planned-the-w4-gemv-block-proc_5736",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM51.md",
+    "docs/planning/active/patching-radiance-upstream/RUM26.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added RUM51 (W4 row GEMV block processing) and the N4 remaining-gap test order to RUM26.",
+  "timestamp-utc": "2026-12-17T14:57:13.745762Z",
+  "user-summary-candidate": "Planned the W4 GEMV block-processing improvements and the remaining N4 gap tests."
+}

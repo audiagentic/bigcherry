@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_125205_w4-helper-rows-dispatch-routed_5003",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_w4_gemv_rows.h",
+    "tools/tests/release/test_w4_gemv_block_order.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "W4 row GEMV maps its linear block id to (row, column tile) with the row slowest, so blocks of routed rows dispatch ahead of blocks of unrouted rows; a pass sized above a step's live rows no longer waits behind dead blocks. Same blocks and arithmetic. Device-free test of the mapping; card timing from the lead's windows.",
+  "timestamp-utc": "2026-12-17T12:52:05.943629Z",
+  "user-summary-candidate": "W4 helper rows dispatch routed work first, cutting the cost of passes sized above the live row count."
+}
