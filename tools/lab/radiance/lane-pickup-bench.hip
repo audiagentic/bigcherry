@@ -35,6 +35,8 @@ using r3::moe_shm::Route;
 
 #define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s: %s\n", __FILE__, __LINE__, #x, hipGetErrorString(e_)); std::exit(2); } } while (0)
 
+/* The result rows' write across the link as the private lane's reduce does it: plain stores, no fence, the publish a kernel later. */
+__global__ void copy_rows(const uint4* src, uint4* dst, uint32_t n) { for (uint32_t i = threadIdx.x; i < n; i += blockDim.x) dst[i] = src[i]; }
 __global__ void empty_record(uint32_t* sink) { if (threadIdx.x == 0 && sink && *sink == 0xdeadbeefu) *sink = 1; }
 
 namespace {
@@ -54,10 +56,11 @@ int main(int argc, char** argv) {
         else if (a == "--k") k = std::atoi(next()); else if (a == "--gap-us") gap_us = std::atoi(next()); else if (a == "--label") label = next(); else if (a == "--nosort") nosort = true;
         else { std::fprintf(stderr, "unknown %s\n", a.c_str()); return 2; }
     }
-    const bool nowait = variant == "nowait" || variant == "nowait-pub";
-    const bool priv = variant == "private" || variant == "private-small";
-    const bool small = variant == "private-small";
-    const bool pub = priv || variant == "nowait-pub" || variant == "stream-pub";
+    const bool copy = variant == "private-small-copy" || variant == "nowait-copypub";
+    const bool nowait = variant == "nowait" || variant == "nowait-pub" || variant == "nowait-copypub";
+    const bool priv = variant == "private" || variant == "private-small" || variant == "private-small-copy";
+    const bool small = variant == "private-small" || variant == "private-small-copy";
+    const bool pub = priv || variant == "nowait-pub" || variant == "stream-pub" || copy;
     if (!(priv || nowait || variant == "stream" || pub)) { std::fprintf(stderr, "bad variant\n"); return 2; }
 #if !FRONT_POLLS
     if (nowait) { std::fprintf(stderr, "this tree's front does not poll: variant %s needs -DFRONT_POLLS=1 on the tree where it does\n", variant.c_str()); return 2; }
@@ -120,6 +123,7 @@ int main(int argc, char** argv) {
                                sorted, offsets, counts, nosort ? 0u : experts);
         }
         for (int i = 0; i < k; ++i) hipLaunchKernelGGL(empty_record, dim3(1), dim3(64), 0, s, sink);
+        if (copy) hipLaunchKernelGGL(copy_rows, dim3(1), dim3(256), 0, s, (const uint4*)result_rows, (uint4*)dev_of(out), (uint32_t)(rows * hidden / 8));
         if (pub) hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(64), 0, s, d_q, (uint32_t*)&d_w->done_sequence, seq, (const uint32_t*)limit);
         else hipLaunchKernelGGL(native_dynamic_finish, dim3(1), dim3(256), 0, s, d_q, (uint32_t*)&d_w->done_sequence, (const uint32_t*)state,
                                 (const uint4*)result_rows, (uint4*)dev_of(out), seq, hidden);
