@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.10](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.9...bc-radiance-2090.30.10) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** fused q/k/v multi GEMM for IQ8R group 256 ([#3144](https://github.com/audiagentic/bigcherry/issues/3144)) ([79c37bc](https://github.com/audiagentic/bigcherry/commit/79c37bc9d10b5898769cee06601cda1a2120b5a5))
+
 ## [2090.30.9](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.8...bc-radiance-2090.30.9) (2026-12-17)
 
 
