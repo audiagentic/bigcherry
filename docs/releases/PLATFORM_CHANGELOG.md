@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.10](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.9...bc-platform-2.84.10) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** W4 row GEMV dispatches routed rows first ([#3151](https://github.com/audiagentic/bigcherry/issues/3151)) ([b7844a8](https://github.com/audiagentic/bigcherry/commit/b7844a84b2e2f0ddad3fd9f43eb7a7bbed4ff25b))
+
 ## [2.84.9](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.8...bc-platform-2.84.9) (2026-12-17)
 
 
