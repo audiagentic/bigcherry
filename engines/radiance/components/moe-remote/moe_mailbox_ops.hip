@@ -921,7 +921,19 @@ __global__ void mailbox_add_finish_kernel(const uint32_t* sequence, uint32_t* pu
                                           ConsumptionStamp* stamps, uint32_t capacity,
                                           ConsumedRecord* rec, uint32_t slots,
                                           uint32_t lanes, uint32_t ticket_begin,
-                                          uint8_t* base, uint32_t trace_every) {
+                                          uint8_t* base, uint32_t trace_every,
+                                          uint32_t rank, uint32_t world, uint32_t helpers) {
+    /* A combined step's full wait, after every reader of the helper planes and before this kernel retires the words it
+     * waits on (it was a dispatch of its own, launched on every step to do nothing on most). One thread waits. */
+    if (!blockIdx.x && base) {
+        auto* h = reinterpret_cast<Header*>(base);
+        extern __shared__ uint64_t scratch[];
+        if (threadIdx.x == 0 && published[h->slot_count]) {
+            auto** traced_wait = reinterpret_cast<Request**>(scratch + helpers);
+            mailbox_wait_helpers(base, sequence, published, rank, world, helpers, traced_wait, scratch, trace_every);
+        }
+        __syncthreads();
+    }
     if (blockIdx.x || threadIdx.x >= slots + 1u) return;
     const uint32_t idx = threadIdx.x;
     Request* traced = nullptr;
@@ -1236,16 +1248,14 @@ int add_launch(const RadArgs* a, RadStream stream) {
                        static_cast<uint16_t*>(a->t[5].data),
                        d->mask_ref, d->mask_only,
                        (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k);
-    hipLaunchKernelGGL(mailbox_add_tail_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
-                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
-    /* This is after every true output-plane reader and (for combined steps)
-     * the full helper tail wait. The parent seal, not this kernel, posts the
+    /* This is after every true output-plane reader, and for a combined step it
+     * makes the full helper tail wait first. The parent seal, not this kernel, posts the
      * host-visible result-consumed ACK once per parent/rank. */
-    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 0, (hipStream_t)stream,
+    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        d->sequence, d->published, d->stamps,
                        d->consumed_capacity, d->consumed_rec, d->slots, d->lanes,
                        d->ticket_begin,
-                       static_cast<uint8_t*>(d->mailbox), d->trace_every);
+                       static_cast<uint8_t*>(d->mailbox), d->trace_every, d->rank, d->world, d->helpers);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
@@ -1294,11 +1304,11 @@ int inject_launch(const RadArgs* a, RadStream stream) {
                        a->t[2].data, a->t[2].dtype == RAD_F32, d->inject_next,
                        (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k);
     /* after every reader of the helper planes: the consumption records, as the add's */
-    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 0, (hipStream_t)stream,
+    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        d->sequence, d->published, d->stamps,
                        d->consumed_capacity, d->consumed_rec, d->slots, d->lanes,
                        d->ticket_begin,
-                       static_cast<uint8_t*>(d->mailbox), d->trace_every);
+                       static_cast<uint8_t*>(d->mailbox), d->trace_every, d->rank, d->world, d->helpers);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
@@ -1335,11 +1345,11 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
     /* This is after every true output-plane reader and (for combined steps)
      * the full helper tail wait. The parent seal, not this kernel, posts the
      * host-visible result-consumed ACK once per parent/rank. */
-    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 0, (hipStream_t)stream,
+    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        d->sequence, d->published, d->stamps,
                        d->consumed_capacity, d->consumed_rec, d->slots, d->lanes,
                        d->ticket_begin,
-                       static_cast<uint8_t*>(d->mailbox), d->trace_every);
+                       static_cast<uint8_t*>(d->mailbox), d->trace_every, d->rank, d->world, d->helpers);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
