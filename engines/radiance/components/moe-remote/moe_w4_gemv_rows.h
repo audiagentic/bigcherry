@@ -18,6 +18,29 @@ __device__ __forceinline__ float w4_gemv_e4m3_fast(uint32_t b) {
     return __uint_as_float(((b << 20) & 0x07F00000u) | ((b << 24) & 0x80000000u)) * 0x1p120f;
 }
 constexpr uint32_t kRowsGemvTile = 64;        /* outputs a block */
+constexpr uint32_t kRowsGemvThreads = 256;   /* current launch bound */
+
+/* A flat grid has rows * tiles blocks. For a non-power of two the
+ * rounded-up reciprocal has an implicit leading bit above bit 31. */
+struct RowsGemvTiles {
+    uint32_t tiles, mul, shift;
+
+    // Host only. The tile count of a nonempty launch is positive.
+    static constexpr RowsGemvTiles make(uint32_t d) {
+        const uint32_t s = 31u - __builtin_clz(d);
+        if (!(d & (d - 1u))) return {d, 0, s};
+        const uint64_t gap = (uint64_t{2} << s) - d;
+        return {d, uint32_t(((gap << 32) + d - 1) / d), s};
+    }
+
+    __host__ __device__ uint32_t row(uint32_t i) const {
+        if (!mul) return i >> shift;
+        const uint32_t hi = uint32_t((uint64_t(i) * mul) >> 32);
+        // floor((i + hi) / 2) without a 33-bit sum.
+        return (hi + ((i - hi) >> 1)) >> shift;
+    }
+};
+
 /* PACKED-FP16 W4 DECODE GEMV (RAD14, Flash-Next). lane_moe_gemv<TOKEN> rebuilt: one block a (routed
  * row, 64 outputs), one wave an output, sixteen-byte weight loads (32 codes) four in flight a lane, and the dot product on v_dot2_f32_f16.
  * A nonlinear level (1.125 .. 22) and an E4M3 activation are both exact in f16 and so is their product, so nothing rounds before the f32
@@ -26,12 +49,12 @@ constexpr uint32_t kRowsGemvTile = 64;        /* outputs a block */
  * The weight layout is the relayout's (moew4_permute): in a dword, byte b holds element b in its low nibble and element b+4 in its high
  * nibble, so a dword is elements 0..7 and the low nibbles are 0..3. The activation row is staged as f16 in element order, so a dword's
  * eight activations are one sixteen-byte LDS read. K must be a multiple of 64. */
-template <bool TOKEN>
-__global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
+template <bool TOKEN, bool TILE_FAST = false, typename... Extra>
+__global__ __launch_bounds__(kRowsGemvThreads) void lane_moe_rows_w4_gemv(
     const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
     void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
     uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride, uint16_t* out,
-    uint32_t part_pitch, uint32_t n_expert) {
+    uint32_t part_pitch, uint32_t n_expert, Extra... extra) {
     // The helper's kernel this one replaces was built with the toolchain default, which contracts a multiply and an add into an FMA. The plugins that carry this kernel as an owned row build with
     // -ffp-contract=off (rad_hipify), which would round the epilogue differently: a bf16 output a unit in the last place away on a few elements. The pragma keeps the kernel's own arithmetic what it
     // was whatever the including library's flag is; tools/tests/release/test_w4_gemv_contract_isa.py compares the code with and without the flag.
@@ -39,8 +62,16 @@ __global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
     /* Blocks are dispatched in linear order, x fastest. Taking the grid as (row, tile) with the row slowest puts every block of a routed
      * row ahead of every block of an unrouted one, so a pass recorded at a larger row capacity than the step's live rows runs its live work
      * first instead of behind one dead block per row slot for each earlier column tile. Same blocks, same arithmetic, a different map. */
-    const uint32_t lin = blockIdx.y * gridDim.x + blockIdx.x, tiles = gridDim.y;
-    const uint32_t r = lin / tiles, tile = lin - r * tiles;
+    static_assert(sizeof...(Extra) == (TILE_FAST ? 1 : 0));
+    uint32_t r, tile;
+    if constexpr (TILE_FAST) {
+        const RowsGemvTiles map{extra...};
+        r = map.row(blockIdx.x);
+        tile = blockIdx.x - r * map.tiles;
+    } else {
+        const uint32_t lin = blockIdx.y * gridDim.x + blockIdx.x, tiles = gridDim.y;
+        r = lin / tiles, tile = lin - r * tiles;
+    }
     if (r >= (uint32_t)off[n_expert]) {
         /* A slot no route filled. With one output width this kernel writes the op's zero rows itself (finish_zero_fill
          * launches nothing then): a decode step pays no second dispatch for them. */

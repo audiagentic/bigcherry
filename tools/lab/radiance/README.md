@@ -409,6 +409,17 @@ function, dimensions remain zero, and the kernel returns
 `RAD_E_SHAPE` (`rc=-1`). Rebuild this family too before validating
 its stock numeric cases.
 
+## W4 row GEMV grid (RUM51)
+
+`gemv-rows-bench.hip` compares the current live-first grid with a flat
+tile-fast grid on seeded W4NL64 operands. Gate/up and down run at 1, 4 and
+8 live tokens, capacity 8, top-k 10 and 256 experts. Each arm prints median
+device us/GEMV over five batches and FNV-1a hashes of the live and full
+outputs. A byte mismatch, unwritten live cell or nonzero tail fails the run.
+Build with HIP C++17 under the work root and run `gemv-rows-bench gfxNNNN`
+under a GPU lease. Synthetic kernel screening only. No serving or power
+changes. Retain the candidate only after every measured cell passes RUM51.
+
 ## W4 decode oracle pilot (RUM19 Slice 1)
 
 `w4-decode-check.cpp` is a standalone CPU checker for synthetic E4M3/W4NL64
