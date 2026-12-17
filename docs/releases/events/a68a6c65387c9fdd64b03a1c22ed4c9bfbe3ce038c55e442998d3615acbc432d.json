@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_072637_one-fewer-gpu-launch-per-large_9286",
+  "files": [
+    "engines/radiance/components/libr2d-bc/r2_w4_rows.hip",
+    "engines/radiance/components/libr2d-bc/r2_w4_gemv_launch.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "W4 many-row MoE GEMM (OutputLane, QuadDPP forms): zero the unrouted output rows inside the row kernels' own blocks when both classes have one output width, so the separate r2_w4_zero_fill launch is gone at M >= 29. Untested on a card.",
+  "timestamp-utc": "2026-12-17T07:26:37.587543Z",
+  "user-summary-candidate": "One fewer GPU launch per large helper MoE GEMM on the RDNA2 helper (not yet measured)."
+}
