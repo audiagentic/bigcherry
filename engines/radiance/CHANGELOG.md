@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.12](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.11...bc-radiance-2090.30.12) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** W4 row GEMV specialised for K and staging overlapped with expert lookup ([#3156](https://github.com/audiagentic/bigcherry/issues/3156)) ([a4abde5](https://github.com/audiagentic/bigcherry/commit/a4abde57565988b4d32bac15d121154f3b4a208b))
+
 ## [2090.30.11](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.10...bc-radiance-2090.30.11) (2026-12-17)
 
 

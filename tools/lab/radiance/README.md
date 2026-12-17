@@ -409,6 +409,38 @@ function, dimensions remain zero, and the kernel returns
 `RAD_E_SHAPE` (`rc=-1`). Rebuild this family too before validating
 its stock numeric cases.
 
+## W4 row GEMV scheduling (RUM51)
+
+`gemv-rows-bench.hip` compares the pre-RUM51 kernel (`previous`, frozen
+from `02a2d5c60` in the bench) with the production selector. The selected
+kernel stages activations while the first wave finds the expert weights.
+One barrier publishes both. The number of rounds is
+`ceil((K / 32) / wave_size)`. Equal class shapes with whole activation
+groups that fit one prefetch batch use this schedule. Other admitted shapes
+use the general kernel. The card's measured M bands still decide when a
+plugin runs GEMV. This bench measures GEMV directly, including outside those bands.
+
+Both arms use the live-first grid and identical seeded W4NL64 operands.
+Gate/up (N=1280, K=2560) and down (N=2560, K=640) run at 1, 4 and 8 live
+tokens, capacity 8, top-k 10 and 256 experts. The bench alternates the arm
+order over five batches of 400 calls after 100 warmups. Each cell reports
+median device microseconds per GEMV, live and full FNV-1a hashes, and
+`production/previous` (lower is faster). Expect six `equal to previous`
+lines per device. A byte or hash mismatch, unwritten live cell or nonzero
+tail fails the run. Timing regressions require separate review.
+
+Build from the repository root with `BUILD` set to a scratch directory
+under the work root. Run the binary under a lease for one matching card.
+This synthetic screen changes no serving or power settings. RUM51 also
+requires an engine A/B before acceptance.
+
+```bash
+hipcc -O3 -std=c++17 -ffp-contract=off \
+  --offload-arch=gfx1030 --offload-arch=gfx1100 --offload-arch=gfx1201 \
+  tools/lab/radiance/gemv-rows-bench.hip -o "$BUILD/gemv-rows-bench"
+"$BUILD/gemv-rows-bench" gfx1100
+```
+
 ## W4 decode oracle pilot (RUM19 Slice 1)
 
 `w4-decode-check.cpp` is a standalone CPU checker for synthetic E4M3/W4NL64

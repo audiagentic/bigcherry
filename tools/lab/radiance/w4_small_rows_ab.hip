@@ -1,13 +1,12 @@
-// RUM26 S3a: the owned W4 Gemv kernel against libr2d-bc's owned W4 OutputLane row kernel (and a library's own row, --stock-lib), on identical operands.
-// Since S3c the helper's private kernel (lane_moe_gemv_w4h2) is gone: arms A and A2 are the Gemv kernel itself (moe_w4_gemv_rows.h), the former private kernel moved unchanged,
-// so A2/A is the timing spread, the "gemv" arm repeats A, and "equal" against A is a check of the plugin's row (--stock-lib) against the kernel. Tables recorded before S3c
-// (moe-remote/w4_gemv_bands/*.table) carry the bit-equality of the moved kernel with the private one.
+// RUM26 S3a: compare the production W4 Gemv with OutputLane and optionally a plugin row.
+// Arms A, A2 and gemv use the production selector. A2/A measures timing spread.
+// The checked-in tables predate the helper's move to the owned row.
 //
 // One card, no container: the operands are synthetic (random W4NL64 codes, E4M3 scales and activations), the routing is M tokens
 // over E experts at top_k. Both kernels take the same argument list and read the same stored weights, so each M is launched
 // through both and the outputs compared on the host (bit equality; the two orders of summation are not claimed equal, so the
 // relative L2 and the largest absolute difference are reported as well). Timing is device time over event-bracketed batches; the
-// private kernel is run twice as arms A and A2, and the A/A2 ratio is the spread any other ratio must clear.
+// Gemv kernel is run twice as arms A and A2, and the A/A2 ratio is the spread any other ratio must clear.
 //
 //   w4_small_rows_ab --arch gfxNNNN [--stock-lib PATH/libr4d.so] [--experts E] [--top-k T] [--n N] [--k K] [--batches B] [--reps R] [--ms 1,2,4,8,9]
 // Both forms are run per M: GU (token rows, two stacked parts, N = gate+up) and DN (routed rows, one part).
@@ -15,8 +14,7 @@
 // arch has no code object on another, which crashes at the first launch), and the run stops if no card matches.
 // --stock-lib adds a third arm: libr4d's own moe_gemm_w4a8 row (the one selection picks on gfx1100/gfx1201) launched through the
 // plugin ABI on the same operands; its columns are stock us, stock/A, and its bit equality and rel_l2 against A.
-// The fourth arm is the owned row's Gemv form (lane_moe_rows_w4_gemv, the private kernel moved into libr2d-bc): its columns are us,
-// gemv/A and whether its output is bit for bit A's, which is the gate for the move.
+// The fourth arm repeats A for the band derivation's gemv columns.
 // Output: one line per (form, M): us/call for A, A2 and the row, row/A, A2/A, bit-equal, rel_l2, max_abs.
 #include "moe_remote_shm.h"
 #include "moe_lane_common.h"
@@ -57,20 +55,20 @@ static float time_one(const char* which, const Cfg& c, int M, const Bufs& b, uin
                       uint32_t part_pitch, uint32_t routed, std::vector<uint16_t>* result) {
     const uint32_t n = c.n, k = c.k, E = c.experts;
     const uint32_t nmax = n;
+    const auto gemv = r3_moe_gpu::select_rows_gemv<TOKEN>(n, n, k, k);
+    constexpr uint32_t tile = r3_moe_gpu::kRowsGemvTile;
+    const uint32_t lds = r2_w4::gemv_lds_bytes(k);
     int stock_rc = RAD_OK;
     auto launch = [&]() {
         if (row == 2) {
             const int rc = stock->info->launch(&stock->args, (RadStream) nullptr);
             if (rc != RAD_OK) { stock_rc = rc; return; }
-        } else if (row == 3) {
-            hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_gemv<TOKEN>), dim3(routed, (n + 63) / 64), dim3(256), k * 2u + (k / 128u) * 4u, nullptr,
-                b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, E);
         } else if (row == 1) {
             hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>), dim3(E, nmax / r3_moe_gpu::kOutputLaneN),
                 dim3(r3_moe_gpu::kOutputLaneN), 0, nullptr, b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k,
                 (uint32_t)a_stride, out_stride, b.out, part_pitch);
-        } else {   // arms A and A2: the Gemv kernel, as the gemv arm
-            hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_gemv<TOKEN>), dim3(routed, (n + 63) / 64), dim3(256), k * 2u + (k / 128u) * 4u, nullptr,
+        } else {   // A, A2 and gemv
+            hipLaunchKernelGGL(gemv, dim3(routed, (n + tile - 1) / tile), dim3(r3_moe_gpu::kRowsGemvThreads), lds, nullptr,
                 b.aq, b.as, b.sorted, b.off, (uint32_t)c.top_k, b.c0, b.s0, b.c1, b.s1, n, n, k, k, (uint32_t)a_stride, out_stride, b.out, part_pitch, E);
         }
     };

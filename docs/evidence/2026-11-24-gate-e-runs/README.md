@@ -193,6 +193,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.30.9 | 2f1388d6 | 97 s | 22 s | PASS (decode tok/s: flashnext-4gpu 140.2, qwen27b-tp3-q8 215.9; prefill tok/s at about 1k tokens: 3813, 2449). Carries the routed-rows copy for native large lanes. |
 | 2090.30.10 | 56ea0597 | 135 s | 26 s | PASS (decode tok/s: flashnext-4gpu 140.6, qwen27b-tp3-q8 213.4; prefill tok/s at about 1k tokens: 3815, 2471). Carries the fused q/k/v multi GEMM row for the gfx11 8-bit decode path. |
 | 2090.30.11 | 90aa5b6f | 105 s | 20 s | PASS (decode tok/s: flashnext-4gpu 140.6, qwen27b-tp3-q8 210.9; prefill tok/s at about 1k tokens: 3763, 2448). Carries the W4 row GEMV block order that dispatches live rows first. |
+| 2090.30.12 | 0c20c68c | 95 s | 25 s | PASS (decode tok/s: flashnext-4gpu 145.6, qwen27b-tp3-q8 212.5; prefill tok/s at about 1k tokens: 3834, 2426). Carries the W4 row GEMV specialised for K with staging overlapped (output bytes identical; card timings 0.86-0.98x of the previous kernel). The first run after install read 113.1 and 970 (a cold start); three alternating reruns with 2090.30.11 read 145.6, 142.3 (2090.30.12) and 140.9, 143.1 (2090.30.11). |
 
 ## How to read this, and when Gate E need not be run again
 
