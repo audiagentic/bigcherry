@@ -1241,7 +1241,12 @@ public:
 
     /* The lane's stream without waiting for it: hipSuccess (drained), hipErrorNotReady (running) or its error. */
     hipError_t query_lane(uint32_t lane) const {
-        return lane < lane_.size() ? hipStreamQuery(lane_[lane].stream) : hipErrorInvalidValue;
+        if (lane >= lane_.size()) return hipErrorInvalidValue;
+        if (!native_format()) return hipStreamQuery(lane_[lane].stream);
+        /* A native lane's stream is Radiance's: the HIP runtime cannot take it. enqueue_native ends a large request with
+         * an event in stage[0] (a native program has no stage marks). */
+        const int done = rad_event_query(reinterpret_cast<RadEvent>(lane_[lane].stage[0]));
+        return done > 0 ? hipSuccess : done == 0 ? hipErrorNotReady : hipErrorUnknown;
     }
     bool sync_lane(uint32_t lane) {
         if (lane >= lane_.size() ||
@@ -1451,6 +1456,8 @@ private:
         hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
             dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
         if (!hip_ok(hipGetLastError(), "native completion")) return -EIO;
+        if (rad_event_record(reinterpret_cast<RadEvent>(w.stage[0]), reinterpret_cast<RadStream>(w.stream)) != RAD_OK)
+            return -EIO;   /* query_lane's: everything above has run once it completes */
         n.submitted = Clock::now();
         n.host = {sequence, us(t_begin, t_prep), us(t_prep, t_rebind), us(t_rebind, t_stage), us(t_stage, marks[0]),
                   us(marks[0], marks[1]), us(marks[1], n.submitted), 0};

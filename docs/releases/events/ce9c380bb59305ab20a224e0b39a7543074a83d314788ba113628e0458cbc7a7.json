@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_003509_fixes-a-crash-in-the-combining_1503",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "query_lane asks a native lane through a Radiance event instead of passing a Radiance stream to hipStreamQuery, which segfaulted the combining helper",
+  "timestamp-utc": "2026-12-17T00:35:09.882812Z",
+  "user-summary-candidate": "Fixes a crash in the combining helper with IQ8R, IQR and IQ2 models."
+}
