@@ -190,6 +190,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.30.6 | b3d2881e | 101 s | 21 s | PASS (decode tok/s: flashnext-4gpu 137.0, qwen27b-tp3-q8 214.0; prefill tok/s at about 1k tokens: 3836, 2412). The W4 GEMV zeroes its own unrouted rows (one launch fewer per small-layer call). |
 | 2090.30.7 | b43d052e | 95 s | 20 s | PASS (decode tok/s: flashnext-4gpu 140.3, qwen27b-tp3-q8 208.4; prefill tok/s at about 1k tokens: 3804, 2596). Carries the one-dispatch merge preparation and the folded tail wait. |
 | 2090.30.8 | 925de9ec | 97 s | 20 s | PASS (decode tok/s: flashnext-4gpu 141.1, qwen27b-tp3-q8 209.5; prefill tok/s at about 1k tokens: 3820, 2522). Carries the pre-queued front scale-copy fix. |
+| 2090.30.9 | 2f1388d6 | 97 s | 22 s | PASS (decode tok/s: flashnext-4gpu 140.2, qwen27b-tp3-q8 215.9; prefill tok/s at about 1k tokens: 3813, 2449). Carries the routed-rows copy for native large lanes. |
 
 ## How to read this, and when Gate E need not be run again
 
