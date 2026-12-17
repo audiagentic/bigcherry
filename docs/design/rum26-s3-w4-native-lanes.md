@@ -1,6 +1,6 @@
 # RUM26: W4NL64 helper lanes on the engine's expert block
 
-Status: N1 to N3 delivered; N4 closed on measurement 2026-12-17, the private W4 small lane stays (see "Result"). Plan item: RUM26. Files are under `engines/radiance/components/moe-remote/`.
+Status: N1 to N3 delivered; N4 measured 2026-12-17 and reopened as a managed-patch evaluation; the private W4 small lane stays until it lands (see "Result"). Plan item: RUM26. Files are under `engines/radiance/components/moe-remote/`.
 
 ## Now
 
@@ -33,6 +33,6 @@ The helper selects its W4 row once, at its row capacity. A row the helper select
 
 ## Result (2026-12-17)
 
-N4 ran on cards and is closed: the native W4 lanes are 0.8 ms a step (3.5%) slower than main with equal fixes, +6 us a request on every helper card, with equal quality (KL identical to main's own floor). The measurement, the cause (two extra ordered dispatches per small request, inside Radiance's `MoeQ` block and its output copy) and the numbers are in the RUM26 plan item. The private W4 front, reduce and quant kernels stay for that reason, as the N2 rule says.
+N4 ran on cards and is not shippable as it is: the native W4 lanes are 0.8 ms a step (3.5%) slower than main with equal fixes, +6 us a request on every helper card, with equal quality (KL identical to main's own floor). The measurement, the cause (two extra ordered dispatches per small request, inside Radiance's `MoeQ` block and its output copy) and the numbers are in the RUM26 plan item. The private W4 front, reduce and quant kernels stay until then, as the N2 rule says.
 
-Reopening it needs the block to route inside the front kernel's dispatch and to write its output straight into caller-supplied mapped memory. That is an upstream extension to ask for (a route-in-block `MoeQ` variant and a direct-to-mapped output), not something our files can do.
+Closing the gap needs the block to route inside the front kernel's dispatch and to write its output straight into caller-supplied mapped memory: a managed Radiance patch (a route-in-block `MoeQ` variant and a direct-to-mapped output), shaped so upstream can take it. Under evaluation.
