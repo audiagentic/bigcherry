@@ -629,6 +629,33 @@ __global__ void mailbox_inject_prepare_kernel(
 }
 
 
+/* The add's preparation for a decode-sized step in ONE dispatch, as mailbox_inject_prepare_kernel is for the fused gather:
+ * the helpers' wait (not on a combined step, whose add waits chunk by chunk), the rmask and inverse-map clears, the route
+ * mark and the inverse map, in the order of the five dispatches it replaces. One block strides every slot, so only a step
+ * of at most kAddPrepareMaxSlots takes it. */
+constexpr uint32_t kAddPrepareMaxSlots = 256u;
+__global__ void mailbox_add_prepare_kernel(
+    uint8_t* base, const uint32_t* sequence, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
+    uint32_t trace_every, const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k,
+    const int32_t* sorted, int32_t* inv) {
+    auto* h = reinterpret_cast<Header*>(base);
+    extern __shared__ uint64_t scratch[];
+    if (threadIdx.x == 0 && !published[h->slot_count]) {
+        auto** traced = reinterpret_cast<Request**>(scratch + helpers);
+        mailbox_wait_helpers(base, sequence, published, rank, world, helpers, traced, scratch, trace_every);
+    }
+    __syncthreads();
+    __builtin_amdgcn_fence(__ATOMIC_ACQUIRE, "agent");
+    const uint32_t slots = rows * top_k;
+    for (uint32_t j = threadIdx.x; j < slots; j += blockDim.x) { rmask[j] = 0u; inv[j] = -1; }
+    __syncthreads();
+    route_mark_body(base, sequence, published, rank, world, helpers, ew, ew_f32, rmask, rows, hidden, top_k);
+    for (uint32_t i = threadIdx.x; i < slots; i += blockDim.x) {
+        const int32_t flat = sorted[i];
+        if (flat >= 0 && (uint32_t)flat < slots) inv[flat] = (int32_t)i;
+    }
+}
+
 /* Stream-ordered identity gate: launch_maps runs mailbox_route_mark_kernel
  * first and verifies each engine-owned Request's sequence/epoch/slot against
  * the immutable pass ticket. No second per-token (or per-route) mapped-host
@@ -1139,6 +1166,12 @@ int mask_ref_launch(const RadArgs* a, RadStream stream) {
 int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, const RadTensor& ew,
                 uint32_t rows, uint32_t hidden, uint32_t top_k) {
     const uint32_t slots = rows * top_k;
+    if (slots <= kAddPrepareMaxSlots) {
+        hipLaunchKernelGGL(mailbox_add_prepare_kernel, dim3(1), dim3(256), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
+                           static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers,
+                           d->trace_every, ew.data, ew.dtype == RAD_F32, d->rmask, rows, hidden, top_k, sorted, d->inv);
+        return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+    }
     hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
     if (hipMemsetAsync(d->rmask, 0, (size_t)slots * sizeof(uint32_t), (hipStream_t)stream) != hipSuccess ||
