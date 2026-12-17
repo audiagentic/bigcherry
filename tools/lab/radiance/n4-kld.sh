@@ -24,12 +24,16 @@ MAIN_HOME=${MAIN_HOME:?set MAIN_HOME}
 N4_HOME=${N4_HOME:?set N4_HOME}
 CORPUS=${CORPUS:?set CORPUS}
 export BC_MODEL_ROOT=${BC_MODEL_ROOT:?set BC_MODEL_ROOT}
-mkdir -p "$OUT"; cp -n "$CORPUS" "$OUT/corpus.jsonl"
+mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); cp -n "$CORPUS" "$OUT/corpus.jsonl"
 REF=$OUT/ref
 ARMS=$HERE/native-arms/n4-kld
-q() {  # q HOME CONFIG NATIVE RUN_DIR LOG -- extra args
-  local home=$1 cfg=$2 nat=$3 run=$4 log=$5; shift 6
-  "$home/radiance_home/bin/bc-serve" quality "$cfg" --native-config "$nat" --model-root "$BC_MODEL_ROOT" \
+# a build directory is not a release prefix, so its arm names the config folder (the worktree's own) explicitly
+CONFIGS=$(cd "$HERE/../../../engines/radiance/configs" && pwd)
+q() {  # q HOME CONFIG NATIVE RUN_DIR LOG [--configs] -- extra args
+  local home=$1 cfg=$2 nat=$3 run=$4 log=$5 cf=(); shift 5
+  if [ "$1" = --configs ]; then cf=(--configs "$CONFIGS"); shift; fi
+  shift   # --
+  "$home/radiance_home/bin/bc-serve" quality "$cfg" --native-config "$nat" ${cf[@]+"${cf[@]}"} --model-root "$BC_MODEL_ROOT" \
     --engine-binary "$home/bin/radiance" --run-dir "$run" "$@" > "$log" 2>&1
   local rc=$?
   echo "$(date -u +%FT%TZ) $log rc=$rc"
@@ -41,7 +45,7 @@ for s in $STEPS; do case $s in
             --kld-record "$REF" --kld-corpus "$OUT/corpus.jsonl" ;;
   floor)  q "$MAIN_HOME" flashnext-4gpu "$ARMS/helper-4gpu.yaml" "$OUT/floor.owner" "$OUT/floor.log" -- \
             --kld-ref "$REF" --kld-out "$OUT/floor.kld.json" ;;
-  n4)     q "$N4_HOME" flashnext-4gpu "$ARMS/helper-4gpu.yaml" "$OUT/n4.owner" "$OUT/n4.log" -- \
+  n4)     q "$N4_HOME" flashnext-4gpu "$ARMS/helper-4gpu.yaml" "$OUT/n4.owner" "$OUT/n4.log" --configs -- \
             --kld-ref "$REF" --kld-out "$OUT/n4.kld.json" ;;
   compare) python3 - "$OUT" <<'PY'
 import json, sys
