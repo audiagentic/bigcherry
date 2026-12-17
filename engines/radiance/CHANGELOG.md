@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.30.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.4...bc-radiance-2090.30.5) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** the W4 GEMV zeroes its own unrouted rows instead of a second dispatch ([#3117](https://github.com/audiagentic/bigcherry/issues/3117)) ([4664dfe](https://github.com/audiagentic/bigcherry/commit/4664dfe9012a4eb3f6be7dac014d7b3f30d8194f))
+
 ## [2090.30.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.3...bc-radiance-2090.30.4) (2026-12-16)
 
 
