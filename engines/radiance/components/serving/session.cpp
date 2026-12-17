@@ -3180,16 +3180,6 @@ std::vector<HelperStart> helper_starts(HelperSelection selected, const fs::path&
         h.runtime = {{"RADIANCE_HOME", home.string()},
                      {"ROCR_VISIBLE_DEVICES", std::to_string(worker.at("hip_ordinal").get<int>())},
                      {"HIP_VISIBLE_DEVICES", "0"}};
-        // Diagnostic: the engine's dispatch-time stamping (x-bigcherry.diagnostics.aql-stamp) also times a helper's own dispatches
-        // on its one card, into "<aql-stamp-out>.<role>" when a file is named (one file a process, so rows are not mixed).
-        if (const auto admission = engine_admission_from_manifest(manifest, measuring); admission) {
-            const auto& env = admission.value().env;
-            if (const auto stamp_env = env.find("RADIANCE_AQL_STAMP"); stamp_env != env.end()) {
-                h.runtime["RADIANCE_AQL_STAMP"] = stamp_env->second;
-                if (const auto out_env = env.find("RADIANCE_AQL_STAMP_OUT"); out_env != env.end())
-                    h.runtime["RADIANCE_AQL_STAMP_OUT"] = out_env->second + "." + h.role;
-            }
-        }
         starts.push_back(std::move(h));
     }
     return starts;
