@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_011501_fewer-engine-dispatches-per-mo_9515",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "a decode-sized merge prepares its maps in one dispatch instead of five",
+  "timestamp-utc": "2026-12-17T01:15:01.855647Z",
+  "user-summary-candidate": "Fewer engine dispatches per MoE layer on decode steps."
+}
