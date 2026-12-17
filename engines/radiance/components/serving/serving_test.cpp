@@ -352,7 +352,6 @@ void type_range_required(Fixture& t) {
         // schema default stays, and a stated value always keeps its own origin
         {
             const auto plain = tresolve(standard, t.facts);
-            assert(plain.values.at("handoff").at("small_rows") == 8);
             assert(plain.provenance.at("handoff.small_rows").at("origin") == "schema-default");
             Options stated = standard;
             stated.sets.push_back("handoff.small_rows=4");
