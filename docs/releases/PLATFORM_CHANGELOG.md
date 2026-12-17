@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.84.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.5...bc-platform-2.84.6) (2026-12-17)
+
+
+### Performance
+
+* **moe-remote:** prepare a decode-sized merge in one dispatch ([#3124](https://github.com/audiagentic/bigcherry/issues/3124)) ([ae882c9](https://github.com/audiagentic/bigcherry/commit/ae882c9bfbc8a42ffb01fc30b27b999998d950a9))
+
+## [2.84.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.4...bc-platform-2.84.5) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** ask a native lane's progress through a Radiance event, not hipStreamQuery ([#3122](https://github.com/audiagentic/bigcherry/issues/3122)) ([9fc6504](https://github.com/audiagentic/bigcherry/commit/9fc65042ead0a6ab8b0cfdd96a1fae9f20477dab))
+
+
+### Performance
+
+* **radiance:** the W4 GEMV zeroes its own unrouted rows instead of a second dispatch ([#3117](https://github.com/audiagentic/bigcherry/issues/3117)) ([4664dfe](https://github.com/audiagentic/bigcherry/commit/4664dfe9012a4eb3f6be7dac014d7b3f30d8194f))
+
+## [2.84.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.3...bc-platform-2.84.4) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** a combining helper watches its own stream while it waits for chunks ([#3115](https://github.com/audiagentic/bigcherry/issues/3115)) ([3ed0215](https://github.com/audiagentic/bigcherry/commit/3ed0215e2aab3da33323f18f9ade84075eca6ddc))
+
+## [2.84.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.2...bc-platform-2.84.3) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** sync the publish block between its system fence and the sequence stores ([#3111](https://github.com/audiagentic/bigcherry/issues/3111)) ([adf4d63](https://github.com/audiagentic/bigcherry/commit/adf4d638df7c757faa2a17bc00dd65fde1a5f1d6))
+
 ## [2.84.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.1...bc-platform-2.84.2) (2026-12-16)
 
 

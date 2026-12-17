@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_011502_one-fewer-engine-dispatch-per_5626",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "the combined step's tail wait runs at the start of the finish kernel instead of a dispatch launched on every step",
+  "timestamp-utc": "2026-12-17T01:15:02.011157Z",
+  "user-summary-candidate": "One fewer engine dispatch per MoE layer."
+}

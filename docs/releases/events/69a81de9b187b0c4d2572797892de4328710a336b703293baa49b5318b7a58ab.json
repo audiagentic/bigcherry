@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_231131_removes-an-extra-helper-kernel_7871",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_w4_gemv_rows.h",
+    "engines/radiance/components/libr2d-bc/r2_w4_gemv_launch.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "the plugin W4 GEMV zeroes its own unrouted rows, so a single-width decode launches no separate zero-fill kernel after each GEMM",
+  "timestamp-utc": "2026-12-16T23:11:31.187773Z",
+  "user-summary-candidate": "Removes an extra helper kernel dispatch from each W4 decode GEMM."
+}
