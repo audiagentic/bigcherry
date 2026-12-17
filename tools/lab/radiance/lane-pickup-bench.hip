@@ -39,6 +39,42 @@ using r3::moe_shm::Route;
 __global__ void copy_rows(const uint4* src, uint4* dst, uint32_t n) { for (uint32_t i = threadIdx.x; i < n; i += blockDim.x) dst[i] = src[i]; }
 __global__ void empty_record(uint32_t* sink) { if (threadIdx.x == 0 && sink && *sink == 0xdeadbeefu) *sink = 1; }
 
+/* Finish candidates (the copy and release of native_dynamic_finish, with the fence after the copy loop changed):
+ *   A  the private lane's per-wave store drain (s_waitcnt_vscnt / s_wait_storecnt), the barrier, thread 0's system release
+ *   C  A with the loads of eight rows' worth in flight before the stores
+ *   B  the barrier and thread 0's system release only (the barrier's workgroup fence is the only ordering of the other waves' stores) */
+template <int MODE>
+__global__ void finish_variant(r3::moe_shm::Request* q, uint32_t* done, const uint32_t* state, const uint4* src, uint4* dst, uint32_t seq, uint32_t hidden) {
+    if (*state == 0) return;
+    if (threadIdx.x == 0) q->stage_trace[1] = wall_clock64();
+    if (*state == 1) {
+        const uint32_t n = q->rows * (hidden / 8);
+        if (MODE == 3) {   /* candidate C: A's drain, with the loads of a chunk of eight in flight before its stores (one wait a chunk, not one a row) */
+            for (uint32_t base = 0; base < n; base += 8 * blockDim.x) {
+                uint4 t[8];
+                #pragma unroll
+                for (int u = 0; u < 8; ++u) { const uint32_t i = base + u * blockDim.x + threadIdx.x; if (i < n) t[u] = src[i]; }
+                #pragma unroll
+                for (int u = 0; u < 8; ++u) { const uint32_t i = base + u * blockDim.x + threadIdx.x; if (i < n) dst[i] = t[u]; }
+            }
+        } else
+        for (uint32_t i = threadIdx.x; i < n; i += blockDim.x) dst[i] = src[i];
+        if (MODE == 1 || MODE == 3) {
+#if defined(__GFX12__)
+            asm volatile("s_wait_storecnt 0x0" ::: "memory");
+#else
+            asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory");
+#endif
+        }
+    }
+    __syncthreads();
+    if (threadIdx.x == 0) { q->trace[4] = wall_clock64(); lane_store_sys_rel(done, seq); }
+}
+/* A per-sequence pattern in the result rows, so a consumer can tell a stale or partial copy from this request's. */
+__global__ void fill_pattern(uint4* rows_, uint32_t n, uint32_t seq) {
+    for (uint32_t i = threadIdx.x; i < n; i += blockDim.x) rows_[i] = make_uint4(seq, i, seq ^ i, ~seq);
+}
+
 namespace {
 double now_us() { return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 template <class T> T* host_mapped(size_t n) { void* p = nullptr; CK(hipHostMalloc(&p, n * sizeof(T) + 256, hipHostMallocMapped | hipHostMallocCoherent)); std::memset(p, 0, n * sizeof(T) + 256); return (T*)p; }
@@ -47,14 +83,19 @@ template <class T> T* dev_alloc(size_t n) { void* p = nullptr; CK(hipMalloc(&p, 
 }
 
 int main(int argc, char** argv) {
-    std::string variant = "stream", label;
+    std::string variant = "stream", label; bool verify = false;
     int n = 2000, rows = 4, k = 4, gap_us = 100; bool nosort = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() { return i + 1 < argc ? argv[++i] : (std::fprintf(stderr, "missing value\n"), std::exit(2), nullptr); };
-        if (a == "--variant") variant = next(); else if (a == "--n") n = std::atoi(next()); else if (a == "--rows") rows = std::atoi(next());
+        if (a == "--verify") verify = true; else if (a == "--variant") variant = next(); else if (a == "--n") n = std::atoi(next()); else if (a == "--rows") rows = std::atoi(next());
         else if (a == "--k") k = std::atoi(next()); else if (a == "--gap-us") gap_us = std::atoi(next()); else if (a == "--label") label = next(); else if (a == "--nosort") nosort = true;
         else { std::fprintf(stderr, "unknown %s\n", a.c_str()); return 2; }
+    }
+    int fin = 0;   /* 0: native_dynamic_finish as it is; 1: candidate A; 2: candidate B (suffix -finA / -finB on a native variant) */
+    for (const char* sfx : {"-finA", "-finB", "-finC"}) {
+        const size_t l = std::strlen(sfx);
+        if (variant.size() > l && variant.compare(variant.size() - l, l, sfx) == 0) { fin = sfx[4] == 'A' ? 1 : sfx[4] == 'B' ? 2 : 3; variant.resize(variant.size() - l); }
     }
     const bool copy = variant == "private-small-copy" || variant == "nowait-copypub";
     const bool nowait = variant == "nowait" || variant == "nowait-pub" || variant == "nowait-copypub";
@@ -124,13 +165,16 @@ int main(int argc, char** argv) {
         }
         for (int i = 0; i < k; ++i) hipLaunchKernelGGL(empty_record, dim3(1), dim3(64), 0, s, sink);
         if (copy) hipLaunchKernelGGL(copy_rows, dim3(1), dim3(256), 0, s, (const uint4*)result_rows, (uint4*)dev_of(out), (uint32_t)(rows * hidden / 8));
+        if (verify) hipLaunchKernelGGL(fill_pattern, dim3(1), dim3(256), 0, s, result_rows, (uint32_t)(rows * hidden / 8), seq);
         if (pub) hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(64), 0, s, d_q, (uint32_t*)&d_w->done_sequence, seq, (const uint32_t*)limit);
+        else if (fin) hipLaunchKernelGGL(fin == 1 ? finish_variant<1> : fin == 2 ? finish_variant<2> : finish_variant<3>, dim3(1), dim3(256), 0, s, d_q, (uint32_t*)&d_w->done_sequence, (const uint32_t*)state,
+                                (const uint4*)result_rows, (uint4*)dev_of(out), seq, hidden);
         else hipLaunchKernelGGL(native_dynamic_finish, dim3(1), dim3(256), 0, s, d_q, (uint32_t*)&d_w->done_sequence, (const uint32_t*)state,
                                 (const uint4*)result_rows, (uint4*)dev_of(out), seq, hidden);
         CK(hipGetLastError());
     };
     /* native_dynamic_front reads the request's route_offset / activation_offset against its arguments: they are 0 here. */
-    std::vector<double> lat; lat.reserve(n);
+    std::vector<double> lat; lat.reserve(n); uint64_t bad_words = 0;
     for (int i = 1; i <= n; ++i) {
         const uint32_t seq = (uint32_t)i;
         fill_request(seq);
@@ -145,12 +189,21 @@ int main(int argc, char** argv) {
             if (now_us() - t0 > 5e6) { std::fprintf(stderr, "timeout at seq %u (fault=%u status=%d)\n", seq, w->fault, q->status); return 3; }
         }
         lat.push_back(now_us() - t0);
+        if (verify && !pub) {   /* the consumer: every output word of this request, read at once after done_sequence (not after the stream sync) */
+            const uint4* o = (const uint4*)out; const uint32_t m = rows * hidden / 8;
+            for (uint32_t j = 0; j < m; ++j) {
+                const volatile uint32_t* wv = (const volatile uint32_t*)(o + j);
+                const uint4 g = make_uint4(wv[0], wv[1], wv[2], wv[3]);
+                if (g.x != seq || g.y != j || g.z != (seq ^ j) || g.w != ~seq) { ++bad_words; break; }
+            }
+        }
         CK(hipStreamSynchronize(s));
         if (q->status != 0) { std::fprintf(stderr, "request %u refused (status %d): the synthetic request is not valid\n", seq, q->status); return 4; }
     }
     std::vector<double> v(lat.begin() + std::min<size_t>(50, lat.size() / 10), lat.end()); std::sort(v.begin(), v.end());
     auto pc = [&](double f) { return v[std::min(v.size() - 1, (size_t)(f * v.size()))]; };
     std::printf("label=%s variant=%s device=%s rows=%d k=%d gap_us=%d n=%zu  publish->done us: p50 %.1f p95 %.1f p99 %.1f min %.1f max %.1f\n",
-                label.c_str(), variant.c_str(), pr.gcnArchName, rows, k, gap_us, v.size(), pc(.5), pc(.95), pc(.99), v.front(), v.back());
+                label.c_str(), (variant + (fin == 1 ? "-finA" : fin == 2 ? "-finB" : fin == 3 ? "-finC" : "")).c_str(), pr.gcnArchName, rows, k, gap_us, v.size(), pc(.5), pc(.95), pc(.99), v.front(), v.back());
+    if (verify) std::printf("verify: %llu of %d requests had a stale or partial result at done_sequence\n", (unsigned long long)bad_words, n);
     return 0;
 }
