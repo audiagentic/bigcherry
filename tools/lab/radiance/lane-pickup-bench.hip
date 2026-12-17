@@ -1,0 +1,139 @@
+/* Card bench (one card, no model, no engine): request pickup and completion latency of a helper lane, in isolation.
+ *
+ * The host plays the engine: it writes a request into mapped host memory, then stores request_sequence and measures, on one CPU clock,
+ * the time until done_sequence shows the sequence. The device side is the worker's real kernels (moe_lane_front.h, moe_lane_reduce.h)
+ * on synthetic fixed routes; the work between front and publish is K empty one-block kernels (the recorded block ops' launch cost, no
+ * arithmetic), the same in every variant, so a difference between variants is the pickup / completion protocol.
+ *
+ *   private       hipStreamWaitValue32(request_sequence) ; lane_prepare_activation ; K kernels ; lane_publish_done
+ *   nowait        native_dynamic_front (polls the mapped words itself; needs a tree where it polls: -DFRONT_POLLS=1) ; K ; native_dynamic_finish
+ *   stream        hipStreamWaitValue32 ; native_dynamic_front ; K ; native_dynamic_finish
+ *   nowait-pub    as nowait, with lane_publish_done in place of native_dynamic_finish (isolates the finish kernel)
+ *   stream-pub    as stream, with lane_publish_done in place of native_dynamic_finish
+ *
+ * Usage: lane-pickup-bench --variant V [--n 2000] [--rows 1..8] [--k 4] [--gap-us 100] [--label S]
+ * Prints publish->done p50/p95/p99/min/max in microseconds. Take the card first (agent-lease acquire gpuN ...); no other process on it.
+ * Bounded: every wait has a wall limit (5 s a request); nothing waits on a word the host has not set. */
+#define R3MOE_NATIVE_PREQUEUE 1
+#include "moe_remote_shm.h"
+#include "moe_lane_common.h"
+#include "moe_lane_front.h"
+#include "moe_lane_reduce.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+using namespace r3_moe_gpu;
+using r3::moe_shm::Request;
+using r3::moe_shm::Route;
+
+#define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s: %s\n", __FILE__, __LINE__, #x, hipGetErrorString(e_)); std::exit(2); } } while (0)
+
+__global__ void empty_record(uint32_t* sink) { if (threadIdx.x == 0 && sink && *sink == 0xdeadbeefu) *sink = 1; }
+
+namespace {
+double now_us() { return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+template <class T> T* host_mapped(size_t n) { void* p = nullptr; CK(hipHostMalloc(&p, n * sizeof(T) + 256, hipHostMallocMapped | hipHostMallocCoherent)); std::memset(p, 0, n * sizeof(T) + 256); return (T*)p; }
+template <class T> T* dev_of(T* h) { void* d = nullptr; CK(hipHostGetDevicePointer(&d, (void*)h, 0)); return (T*)d; }
+template <class T> T* dev_alloc(size_t n) { void* p = nullptr; CK(hipMalloc(&p, n * sizeof(T) + 64)); CK(hipMemset(p, 0, n * sizeof(T) + 64)); return (T*)p; }
+}
+
+int main(int argc, char** argv) {
+    std::string variant = "stream", label;
+    int n = 2000, rows = 4, k = 4, gap_us = 100;
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        auto next = [&]() { return i + 1 < argc ? argv[++i] : (std::fprintf(stderr, "missing value\n"), std::exit(2), nullptr); };
+        if (a == "--variant") variant = next(); else if (a == "--n") n = std::atoi(next()); else if (a == "--rows") rows = std::atoi(next());
+        else if (a == "--k") k = std::atoi(next()); else if (a == "--gap-us") gap_us = std::atoi(next()); else if (a == "--label") label = next();
+        else { std::fprintf(stderr, "unknown %s\n", a.c_str()); return 2; }
+    }
+    const bool nowait = variant == "nowait" || variant == "nowait-pub";
+    const bool pub = variant == "private" || variant == "nowait-pub" || variant == "stream-pub";
+    const bool priv = variant == "private";
+    if (!(priv || nowait || variant == "stream" || pub)) { std::fprintf(stderr, "bad variant\n"); return 2; }
+#if !FRONT_POLLS
+    if (nowait) { std::fprintf(stderr, "this tree's front does not poll: variant %s needs -DFRONT_POLLS=1 on the tree where it does\n", variant.c_str()); return 2; }
+#endif
+    if (rows < 1 || rows > 8) return 2;
+    CK(hipSetDevice(0));
+    hipDeviceProp_t pr; CK(hipGetDeviceProperties(&pr, 0));
+
+    LaneShape shape{4096, 8, 128, 256, 1, 1};
+    const uint32_t hidden = shape.hidden, top_k = shape.top_k, experts = shape.experts, layers = 1;
+    struct Words { uint32_t request_sequence; char p0[60]; uint32_t done_sequence; char p1[60]; uint32_t burst; char p2[60]; uint32_t fault; char p3[60]; };
+    auto* w = host_mapped<Words>(1);
+    auto* q = host_mapped<Request>(1);
+    auto* routes = host_mapped<Route>(8 * top_k);
+    auto* src_q = host_mapped<uint8_t>(8 * hidden);
+    auto* src_s = host_mapped<float>(8 * hidden / shape.act_group);
+    auto* out = host_mapped<uint16_t>(8 * hidden);
+    for (uint32_t i = 0; i < 8 * hidden; ++i) src_q[i] = (uint8_t)(i * 7);
+    for (uint32_t i = 0; i < 8 * hidden / shape.act_group; ++i) src_s[i] = 0.5f;
+    for (int r = 0; r < rows; ++r) for (uint32_t s = 0; s < top_k; ++s) routes[r * top_k + s] = r3::moe_shm::make_route(r, (r * 37 + s * 11) % experts, 0.125f, s);
+    auto* d_q = dev_of(q);
+    auto* d_w = dev_of(w);
+    uint8_t* dst_q = dev_alloc<uint8_t>(8 * hidden); float* dst_s = dev_alloc<float>(8 * hidden / shape.act_group);
+    int32_t* ids = dev_alloc<int32_t>(8 * top_k); float* wts = dev_alloc<float>(8 * top_k);
+    int32_t* sorted = dev_alloc<int32_t>(8 * top_k); int32_t* offsets = dev_alloc<int32_t>(experts + 1); int32_t* counts = dev_alloc<int32_t>(experts);
+    uint8_t* live = dev_alloc<uint8_t>(layers * experts); CK(hipMemset(live, 1, layers * experts));
+    uint32_t* state = dev_alloc<uint32_t>(1); uint32_t* limit = dev_alloc<uint32_t>(1); CK(hipMemset(limit, 0xff, 4));
+    uint64_t* stats = dev_alloc<uint64_t>(4); uint32_t* sink = dev_alloc<uint32_t>(1);
+    uint4* result_rows = dev_alloc<uint4>(8 * hidden / 8);
+    void*** dst_tab = nullptr; void* const* src_tab = nullptr;
+    hipStream_t s; CK(hipStreamCreate(&s));
+
+    auto fill_request = [&](uint32_t seq) {
+        Request* p = q;
+        p->sequence = seq; p->slot = 0; p->world = 1; p->layer = 0; p->rows = rows; p->hidden = hidden;
+        p->route_count = rows * top_k; p->activation_stride = hidden * 2; p->activation_q_stride = hidden;
+        p->activation_s_stride = hidden / shape.act_group * 4; p->lane = 0; p->generation_slot = 0; p->placement_epoch = 1;
+        p->route_offset = 0; p->activation_offset = 0; p->status = 0;
+    };
+    auto enqueue = [&](uint32_t seq) {
+        if (!nowait) CK(hipStreamWaitValue32(s, (uint32_t*)&d_w->request_sequence, seq, hipStreamWaitValueGte, 0xffffffffu));
+        if (priv) {
+            hipLaunchKernelGGL(lane_prepare_activation, dim3(1), dim3(256), 0, s, d_q, dev_of(src_q), dev_of(src_s), dst_q, dst_s, 0u, seq, 8u, layers, stats, shape);
+        } else {
+            hipLaunchKernelGGL(native_dynamic_front, dim3(1), dim3(256), 0, s, d_q, (const uint32_t*)&d_w->request_sequence,
+                               dev_of(routes), (const uint4*)dev_of(src_q), (const uint4*)dev_of(src_s), (uint4*)dst_q, (uint4*)dst_s, ids, wts,
+                               dst_tab, src_tab, live, 0u, layers, 0u, 0u, seq, (uint32_t)rows, 0u, 1ull, 0ull, 0ull, shape, state,
+                               (const uint32_t*)limit, (const uint32_t*)&d_w->burst, (uint32_t*)&d_w->fault, stats,
+                               sorted, offsets, counts, experts);
+        }
+        for (int i = 0; i < k; ++i) hipLaunchKernelGGL(empty_record, dim3(1), dim3(64), 0, s, sink);
+        if (pub) hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(64), 0, s, d_q, (uint32_t*)&d_w->done_sequence, seq, (const uint32_t*)limit);
+        else hipLaunchKernelGGL(native_dynamic_finish, dim3(1), dim3(256), 0, s, d_q, (uint32_t*)&d_w->done_sequence, (const uint32_t*)state,
+                                (const uint4*)result_rows, (uint4*)dev_of(out), seq, hidden);
+        CK(hipGetLastError());
+    };
+    /* native_dynamic_front reads the request's route_offset / activation_offset against its arguments: they are 0 here. */
+    std::vector<double> lat; lat.reserve(n);
+    for (int i = 1; i <= n; ++i) {
+        const uint32_t seq = (uint32_t)i;
+        fill_request(seq);
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);
+        enqueue(seq);
+        CK(hipStreamQuery(s) == hipErrorNotReady || true ? hipSuccess : hipSuccess);
+        const double idle_until = now_us() + gap_us;
+        while (now_us() < idle_until) {}
+        const double t0 = now_us();
+        __atomic_store_n(&w->request_sequence, seq, __ATOMIC_RELEASE);
+        while (__atomic_load_n(&w->done_sequence, __ATOMIC_ACQUIRE) != seq) {
+            if (now_us() - t0 > 5e6) { std::fprintf(stderr, "timeout at seq %u (fault=%u status=%d)\n", seq, w->fault, q->status); return 3; }
+        }
+        lat.push_back(now_us() - t0);
+        CK(hipStreamSynchronize(s));
+        if (q->status != 0) { std::fprintf(stderr, "request %u refused (status %d): the synthetic request is not valid\n", seq, q->status); return 4; }
+    }
+    std::vector<double> v(lat.begin() + std::min<size_t>(50, lat.size() / 10), lat.end()); std::sort(v.begin(), v.end());
+    auto pc = [&](double f) { return v[std::min(v.size() - 1, (size_t)(f * v.size()))]; };
+    std::printf("label=%s variant=%s device=%s rows=%d k=%d gap_us=%d n=%zu  publish->done us: p50 %.1f p95 %.1f p99 %.1f min %.1f max %.1f\n",
+                label.c_str(), variant.c_str(), pr.gcnArchName, rows, k, gap_us, v.size(), pc(.5), pc(.95), pc(.99), v.front(), v.back());
+    return 0;
+}
