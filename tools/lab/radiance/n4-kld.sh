@@ -27,6 +27,11 @@ export BC_MODEL_ROOT=${BC_MODEL_ROOT:?set BC_MODEL_ROOT}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); cp -n "$CORPUS" "$OUT/corpus.jsonl"
 REF=$OUT/ref
 ARMS=$HERE/native-arms/n4-kld
+# @bundle/heat/... resolves beside the YAML's parent folder; the committed heat tables live in tools/lab/radiance/heat, so the
+# run's copy of the layout YAML names them absolutely
+HEAT=$(cd "$HERE/heat" && pwd)
+sed "s#@bundle/heat/#$HEAT/#g" "$ARMS/helper-4gpu.yaml" > "$OUT/helper-4gpu.run.yaml"
+LAYOUT=$OUT/helper-4gpu.run.yaml
 # a build directory is not a release prefix, so its arm names the config folder (the worktree's own) explicitly
 CONFIGS=$(cd "$HERE/../../../engines/radiance/configs" && pwd)
 q() {  # q HOME CONFIG NATIVE RUN_DIR LOG [--configs] -- extra args
@@ -43,9 +48,9 @@ for s in $STEPS; do case $s in
           mkdir -p "$REF"
           q "$MAIN_HOME" flashnext-r9700 "$ARMS/reference-r9700.yaml" "$OUT/record.owner" "$OUT/record.log" -- \
             --kld-record "$REF" --kld-corpus "$OUT/corpus.jsonl" ;;
-  floor)  q "$MAIN_HOME" flashnext-4gpu "$ARMS/helper-4gpu.yaml" "$OUT/floor.owner" "$OUT/floor.log" -- \
+  floor)  q "$MAIN_HOME" flashnext-4gpu "$LAYOUT" "$OUT/floor.owner" "$OUT/floor.log" -- \
             --kld-ref "$REF" --kld-out "$OUT/floor.kld.json" ;;
-  n4)     q "$N4_HOME" flashnext-4gpu "$ARMS/helper-4gpu.yaml" "$OUT/n4.owner" "$OUT/n4.log" --configs -- \
+  n4)     q "$N4_HOME" flashnext-4gpu "$LAYOUT" "$OUT/n4.owner" "$OUT/n4.log" --configs -- \
             --kld-ref "$REF" --kld-out "$OUT/n4.kld.json" ;;
   compare) python3 - "$OUT" <<'PY'
 import json, sys
