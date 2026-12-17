@@ -46,13 +46,17 @@ public:
 #if R3MOE_NATIVE_PREQUEUE
     bool prepare_prequeue(void *map, const std::vector<bool> &served) {
         using namespace r3::moe_shm;
+        const auto no = [](const char *step) {   /* the caller faults the helper: say which check did it */
+            std::fprintf(stderr, "r3_moe_worker: native prequeue: %s\n", step);
+            return false;
+        };
         PlacementControl c{};
         if (!placement_snapshot(map, &c) || !r3::worker_tables::valid_generation(c.active_slot) ||
             !c.active_epoch || c.fault_code)
-            return false;
+            return no("placement state");
         const Expert *inert = prequeue_inert(c.active_slot);
         if (!inert)
-            return false;
+            return no("no live expert");
         size_t bytes = 0;
         for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
             if (!served[lane] || !lane_is_small(lane, lane_shape_.slots))
@@ -60,15 +64,15 @@ public:
             auto &n = native_lanes_[lane];
             auto &w = lane_[lane];
             if (!n.executor || !w.cap_rows)
-                return false;
+                return no("lane without an executor");
             const auto in = n.executor->pair_inputs();
             if (!in.ids || !in.weights || !in.codes || !in.scales)
-                return false;
+                return no("no pair inputs");
             if (n.executor->rebind([&](const rad::WeightInfo &, int, bool down, bool scale) -> void * {
                     const auto &v = down ? inert->dn : inert->gu;
                     return scale ? v.scale : v.code;
                 }) != RAD_OK)
-                return false;
+                return no("binding the inert weights");
             const uint32_t rows = w.cap_rows;
             if (!hip_ok(hipMemsetAsync(in.ids, 0xff, rows * shape_.top_k * sizeof(int32_t), w.stream),
                         "warm ids") ||
@@ -79,43 +83,45 @@ public:
                                        w.stream),
                         "warm scales") ||
                 n.executor->issue_prepared(rows, 1) != RAD_OK || !sync_lane(lane))
-                return false;
+                return no("warm step");
             std::vector<rad::Ctx::DeviceWeightTable> tables;
-            if (n.executor->claim_device_weight_tables(tables) != RAD_OK)
-                return false;
+            if (const int claimed = n.executor->claim_device_weight_tables(tables); claimed != RAD_OK) {
+                std::fprintf(stderr, "r3_moe_worker: claiming the weight tables returned %d\n", claimed);
+                return no("weight table claim");
+            }
             auto q = std::make_unique<Prequeue>();
             q->bank = c.active_slot;
             q->epoch = c.active_epoch;
             if (!q->claim.arm(q->bank, q->epoch, true, r3::worker_tables::valid_generation(q->bank)))
-                return false;
+                return no("claim arm");
             std::vector<void **> dst;
             std::vector<std::pair<uint32_t, uint32_t>> indices;
             for (const auto &tab : tables)
                 for (int64_t i = 0; i < tab.n; ++i) {
                     uint32_t e = 0, p = 0;
                     if (!n.executor->expert_plane(tab.first + i, e, p))
-                        return false;
+                        return no("a table entry that is no expert plane");
                     dst.push_back(tab.dst + i);
                     indices.emplace_back(e, p);
                 }
             std::vector<void *> values;
             std::vector<uint8_t> live;
             if (!prequeue_values(q->bank, inert, indices, values, live))
-                return false;
+                return no("source pointers");
             q->indices = indices;
             const auto upload = [](Buffer &b, const auto &v) { return upload_prequeue_buffer(b, v); };
             if (!upload(q->dst, dst) || !upload(q->src, values) || !upload(q->live, live) ||
                 !q->state.ensure(sizeof(uint32_t)))
-                return false;
+                return no("table upload");
             q->entries = static_cast<uint32_t>(dst.size());
             // Mapped cancellation word avoids a synchronous device copy while waits are armed.
             if (!hip_ok(hipHostMalloc(reinterpret_cast<void **>(&q->limit), sizeof(uint32_t), hipHostMallocMapped),
                         "native cancel word"))
-                return false;
+                return no("cancel word");
             *q->limit = UINT32_MAX;
             if (!hip_ok(hipHostGetDevicePointer(reinterpret_cast<void **>(&q->dev_limit), q->limit, 0),
                         "map native cancel word"))
-                return false;
+                return no("cancel word mapping");
             bytes += q->dst.bytes + q->src.bytes + q->live.bytes + q->state.bytes;
             n.prequeue = std::move(q);
             std::fprintf(stderr, "r3_moe_worker: native prequeue lane %u rows %u entries %u epoch %llu\n", lane,
@@ -123,7 +129,7 @@ public:
         }
         std::fprintf(stderr, "r3_moe_worker: native prequeue static tables %zu device bytes (experimental)\n",
                      bytes);
-        return bytes != 0;
+        return bytes != 0 || no("no small lane served");
     }
     /* A live view of the generation, whose weights stand in for every unrouted expert (an inert pointer is never read). */
     const Expert *prequeue_inert(uint32_t bank) const {
@@ -140,12 +146,15 @@ public:
         live.clear();
         for (uint32_t l = 0; l < model_.layers; ++l) {
             const auto &views = native_views_[r3::worker_tables::table_index(bank, l, model_.layers)];
-            if (views.size() != experts())
+            /* A layer the engine never declared (a draft layer with speculation off) has no views and gets no request:
+             * nothing of it is live, and its entries borrow the inert expert like any unrouted one. */
+            const bool undeclared = views.empty() && !layer_loaded_[l];
+            if (!undeclared && views.size() != experts())
                 return false;
-            for (const auto &v : views)
-                live.push_back(v.live);
+            for (uint32_t e = 0; e < experts(); ++e)
+                live.push_back(!undeclared && views[e].live);
             for (auto [e, p] : indices) {
-                const auto &v = views[e].live ? views[e] : *inert;
+                const auto &v = !undeclared && views[e].live ? views[e] : *inert;
                 void *data = p == 0 ? v.gu.code : p == 1 ? v.gu.scale : p == 2 ? v.dn.code : v.dn.scale;
                 if (!data)
                     return false;
