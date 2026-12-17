@@ -37,7 +37,13 @@ __global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
     // was whatever the including library's flag is; tools/tests/release/test_w4_gemv_contract_isa.py compares the code with and without the flag.
 #pragma clang fp contract(fast)
     const uint32_t r = blockIdx.x;
-    if (r >= (uint32_t)off[n_expert]) return;
+    if (r >= (uint32_t)off[n_expert]) {
+        /* A slot no route filled. With one output width this kernel writes the op's zero rows itself (finish_zero_fill
+         * launches nothing then): a decode step pays no second dispatch for them. */
+        const uint32_t n = blockIdx.y * kRowsGemvTile + threadIdx.x;
+        if (n0 == n1 && threadIdx.x < kRowsGemvTile && n < n0) out[(uint64_t)r * out_stride + n] = 0u;
+        return;
+    }
     extern __shared__ __align__(16) unsigned char gemv_lds[];
     __shared__ uint32_t sh_e;
     if (threadIdx.x == 0) {
