@@ -23,7 +23,7 @@ ANSWERS = Path(__file__).parent / "fixtures" / "libr3d_bc_row_answers.json"
 # Every row the plugin registers, by name: the "exactly these rows" gate. A row added to or dropped from libr3d-bc is an edit of this list in the same change.
 EXPECTED_ROWS = frozenset({
     "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
-    "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc",
+    "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc", "gemm_iq8r_multi_m16_bc", "gemm_i8a8_multi_m16_bc",
     "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "moe_gemm_w4a8_gemv_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_fp8kv_bc",
     "attn_prefill_h256_gqa6_fp8_qk8_bc", "attn_prefill_h256_gqa6_fp8_pv8_bc", "attn_prefill_h256_gqa6_fp8_qk8pv8_bc", "attn_prefill_h256_gqa6_bf16kv_bc",
@@ -51,7 +51,7 @@ EXPECTED_ROWS = frozenset({
     "rmsnorm_rope_roundtrip_fp4_bf16_bc", "rmsnorm_rope_roundtrip_fp8_bf16_bc", "rope_rows_roundtrip_fp4_bf16_bc", "rope_rows_roundtrip_fp8_bf16_bc", "router_scored_topk_f32_bc",
     "router_scored_topk_vl_f32_bc", "softmax_pool_bf16_bc", "stream_gate_add_bf16_bc", "token_map_i32_bc",
 })
-NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
+NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc", "gemm_iq8r_multi_m16_bc"}
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
 TWIN_OF = {"hc_read_e4m3_general_bc": "hc_read_e4m3"}
 

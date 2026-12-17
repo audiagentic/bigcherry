@@ -186,7 +186,7 @@ set(logits_i8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/logits_i8.hip)
 file(GENERATE OUTPUT ${logits_i8_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_logits_gemm_i8.hip\"\n")
 set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
 file(GENERATE OUTPUT ${moe_iqr_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_moe_iqr.hip\"\n")
-file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n")
+file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/bc_i8a8_multi_wide.h\"\n")
 
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/helper_config.cpp"

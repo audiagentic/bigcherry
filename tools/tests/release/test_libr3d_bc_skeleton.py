@@ -105,6 +105,9 @@ class DeclarationTests(unittest.TestCase):
         # The 8-rank exact all-reduce is no graph's selection but a pairing row: the gfx1100 ranks must issue the same collective instances
         # as the gfx1201 rank (libr4d's row), or a mixed three-rank start refuses (2090.6.0 failed prod measuring without it).
         recorded_by_helper_starts.add("ar_twoshot_8rank_exact_host")
+        # The matrix predates this row: the shipped blocks already issue gemm_nt_q_multi at group 128 where a row serves it, and on gfx11
+        # none did, so the matrix counted no band. The row now serves them; the matrix row is re-recorded on the next coverage run.
+        recorded_by_helper_starts.add("gemm_i8a8_multi_m16_bc")
         for row in coverage["rows"]:
             if row["row"] in recorded_by_helper_starts:
                 continue

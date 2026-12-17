@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_064844_iq8r-attention-layers-can-fuse_8686",
+  "files": [
+    "engines/radiance/components/libr3d-bc/bc_i8a8_multi_wide.h",
+    "engines/radiance/components/libr3d-bc/i8a8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/patches/rad0109_qkv_multi_group_256/patch.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Fused q/k/v gemm_nt_q_multi for IQ8R (group 256): new libr3d-bc row gemm_iq8r_multi_m16_bc over libr4d's K-parallel multi body at a 256 scale block, and managed patch rad0109 letting the attention and DFlash2 blocks take the pair's group. Untested on a card.",
+  "timestamp-utc": "2026-12-17T06:48:44.187736Z",
+  "user-summary-candidate": "IQ8R attention layers can fuse q, k and v into one launch on gfx11 (not yet measured)."
+}

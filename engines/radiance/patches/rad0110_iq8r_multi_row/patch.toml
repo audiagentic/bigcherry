@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0110_iq8r_multi_row"
+order = 110
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "hip"
+plan-ids = []
+requires = []
+conflicts = []
+tags = []
+units = ["r4d_gemm_i8a8"]
