@@ -348,6 +348,18 @@ void type_range_required(Fixture& t) {
         Json few = t.facts;
         few["host"]["cpu_count"] = 4;
         fail(explicit_set, few, "helper.combine_threads exceeds discovered CPU count");
+        // small_rows follows the MTP verify width only for a native W4 helper model: this fixture's file is no expert container, so the
+        // schema default stays, and a stated value always keeps its own origin
+        {
+            const auto plain = tresolve(standard, t.facts);
+            assert(plain.values.at("handoff").at("small_rows") == 8);
+            assert(plain.provenance.at("handoff.small_rows").at("origin") == "schema-default");
+            Options stated = standard;
+            stated.sets.push_back("handoff.small_rows=4");
+            const auto four = tresolve(stated, t.facts);
+            assert(four.values.at("handoff").at("small_rows") == 4);
+            assert(four.provenance.at("handoff.small_rows").at("origin") == "cli");
+        }
     }
 }
 

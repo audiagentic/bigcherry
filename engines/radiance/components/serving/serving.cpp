@@ -1050,6 +1050,20 @@ std::optional<std::string> layered_string(const Options& options, const std::str
     return std::nullopt;
 }
 
+// Whether the model's routed experts are W4NL64: the form the helper serves with the engine's own expert block, pre-queued per row class.
+// Read from the container's encoding of the first complete expert, as the planner does; false when the file cannot be read.
+bool helper_experts_are_native_w4(const std::string& model) {
+    bc::experts::Container container;
+    if (!container.open(model.c_str())) return false;
+    for (uint32_t l = 0; l < container.layers; ++l)
+        for (uint32_t e = 0; e < container.experts; ++e)
+            if (container.weight(l, e, 0) && container.weight(l, e, 1)) {
+                MoeExpertDesc d{};
+                return bc::experts::describe_expert(container, l, e, &d) && d.weight.format == MOE_FMT_W4NL64;
+            }
+    return false;
+}
+
 Resolved resolve(const Options& options, const Json& facts, const NativeEngineSettings* native) {
     Json values = Json::object(), provenance = Json::object();
     for (const auto& f : schema_fields())
@@ -1156,6 +1170,22 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             put(values, provenance, *field_for("handoff.histogram_period_s"), 1,
                 "derived", "1-second recording for live heat policy",
                 Json::array({"handoff.histogram"}));
+    }
+    // A native W4 helper pre-queues each small lane at one fixed row count and runs every request that fits it at that capacity, so a
+    // capacity above the step's live rows is dead work on every layer. A decode step is one verify pass of the draft depth plus the token
+    // it verifies: unless the config states small_rows, take that width (never above the schema default). The private lane and the other
+    // helper formats keep the schema default.
+    if (!engine_only && provenance.at("handoff.small_rows").at("origin") == "schema-default" &&
+        exists(values, "engine.model") && value_at(values, "engine.model").is_string() &&
+        value_at(values, "handoff.prequeue") != "off") {
+        const Json depth = native && native->speculative_tokens ? Json(uint64_t(*native->speculative_tokens))
+                                                                : value_at(values, "engine.num_speculative_tokens");
+        const uint64_t verify = depth.get<uint64_t>() + 1u;
+        if (verify < value_at(values, "handoff.small_rows").get<uint64_t>() &&
+            helper_experts_are_native_w4(value_at(values, "engine.model").get<std::string>()))
+            put(values, provenance, *field_for("handoff.small_rows"), verify, "derived",
+                "the MTP verify width of a native W4 helper: engine.num_speculative_tokens + 1 rows a decode step",
+                Json::array({"engine.num_speculative_tokens", "engine.model", "handoff.prequeue"}));
     }
     if (value_at(values, "layout.name") != name)
         throw std::runtime_error("layout.name: resolution inconsistency");
