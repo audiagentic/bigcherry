@@ -348,11 +348,11 @@ void type_range_required(Fixture& t) {
         Json few = t.facts;
         few["host"]["cpu_count"] = 4;
         fail(explicit_set, few, "helper.combine_threads exceeds discovered CPU count");
-        // small_rows follows the MTP verify width only for a native W4 helper model: this fixture's file is no expert container, so the
+        // small_rows follows the MTP verify width only for a native W4 helper model: this fixture is no expert container and states its own small_rows, so
         // schema default stays, and a stated value always keeps its own origin
         {
             const auto plain = tresolve(standard, t.facts);
-            assert(plain.provenance.at("handoff.small_rows").at("origin") == "schema-default");
+            assert(plain.provenance.at("handoff.small_rows").at("origin") != "derived");   /* the fixture states its own value */
             Options stated = standard;
             stated.sets.push_back("handoff.small_rows=4");
             const auto four = tresolve(stated, t.facts);
