@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.84.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.4...bc-platform-2.84.5) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** ask a native lane's progress through a Radiance event, not hipStreamQuery ([#3122](https://github.com/audiagentic/bigcherry/issues/3122)) ([9fc6504](https://github.com/audiagentic/bigcherry/commit/9fc65042ead0a6ab8b0cfdd96a1fae9f20477dab))
+
+
+### Performance
+
+* **radiance:** the W4 GEMV zeroes its own unrouted rows instead of a second dispatch ([#3117](https://github.com/audiagentic/bigcherry/issues/3117)) ([4664dfe](https://github.com/audiagentic/bigcherry/commit/4664dfe9012a4eb3f6be7dac014d7b3f30d8194f))
+
 ## [2.84.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.3...bc-platform-2.84.4) (2026-12-16)
 
 
