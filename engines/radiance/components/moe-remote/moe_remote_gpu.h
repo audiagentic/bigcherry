@@ -82,6 +82,7 @@ public:
                 !hip_ok(hipMemsetAsync(in.scales, 0, rows * (shape_.hidden / shape_.act_group) * sizeof(float),
                                        w.stream),
                         "warm scales") ||
+                !launch_sort(n, w, in.ids, rows * shape_.top_k) ||
                 n.executor->issue_prepared(rows, 1) != RAD_OK || !sync_lane(lane))
                 return no("warm step");
             std::vector<rad::Ctx::DeviceWeightTable> tables;
@@ -203,6 +204,7 @@ public:
         const auto in = n.executor->pair_inputs();
         if (!in.ids || !in.weights || !in.codes || !in.scales)
             return -EINVAL;
+        const auto sort = n.executor->sort_outputs();   /* experts 0: the block sorts the routes itself */
         auto dev_at = [&](const void *p) {
             return static_cast<uint8_t *>(device_map) +
                    (static_cast<const uint8_t *>(p) - static_cast<const uint8_t *>(host_map));
@@ -223,7 +225,8 @@ public:
             q.entries, model_.layers, slot, lane, seq, rows, q.bank, q.epoch, h->route_offset[slot],
             h->activation_offset[slot], lane_shape_, static_cast<uint32_t *>(q.state.p), q.dev_limit,
             reinterpret_cast<const uint32_t *>(dev_at(&h->burst)),
-            reinterpret_cast<uint32_t *>(dev_at(&h->helper_fault)), static_cast<uint64_t *>(w.d_stats.p));
+            reinterpret_cast<uint32_t *>(dev_at(&h->helper_fault)), static_cast<uint64_t *>(w.d_stats.p),
+            sort.sorted, sort.offsets, sort.counts, sort.experts);
         if (!hip_ok(hipGetLastError(), "native prequeue front"))
             return -EIO;
         if (n.executor->issue_prepared(rows, seq) != RAD_OK)
@@ -1362,8 +1365,26 @@ private:
                 return RAD_OK;
             });
         for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
+#if R3MOE_NATIVE_PREQUEUE
+        n.executor->sort_launcher = [stream = w.stream](const int32_t* ids, const r3::NativeHelperExecutor::SortOutputs& out, uint32_t slots) {
+            hipLaunchKernelGGL(native_sort_kernel, dim3(1), dim3(256), 0, stream, ids, out.sorted, out.offsets, out.counts, slots, out.experts);
+            return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_INVAL;
+        };
+#endif
         return rc == RAD_OK && n.executor->prepare(reinterpret_cast<RadStream>(w.stream), 0,
                 lane_is_small(lane, lane_shape_.slots)) == RAD_OK;
+    }
+
+    /* The routing sort the block would otherwise run as its own dispatch (see NativeHelperExecutor::ext_scatter). */
+    template <class N, class W>
+    bool launch_sort(N& n, W& w, const int32_t* ids, uint32_t slots) {
+#if R3MOE_NATIVE_PREQUEUE
+        if (!n.executor->ext_scatter()) return true;
+        return n.executor->sort_launcher(ids, n.executor->sort_outputs(), slots) == RAD_OK && hip_ok(hipGetLastError(), "native sort");
+#else
+        (void)n; (void)w; (void)ids; (void)slots;
+        return true;
+#endif
     }
 
     int enqueue_native(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,

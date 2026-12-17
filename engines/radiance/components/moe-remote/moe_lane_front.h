@@ -75,6 +75,58 @@ __global__ void lane_prepare_activation_v(
 }
 
 #if R3MOE_NATIVE_PREQUEUE
+
+/* The routing sort the block's moe_scatter does, for a caller that wrote the block's ids itself (MoeQ::step with ext_scatter): a stable
+ * counting sort of the T = rows * top_k slots by expert, ids outside [0, experts) dropped. Writes sorted (-1 past the live count),
+ * offsets (experts + 1) and counts, and needs one workgroup of 256 threads, T <= kNativeSortSlots and experts <= kNativeSortExperts.
+ * The caller has written ids and passes a barrier first. */
+constexpr uint32_t kNativeSortSlots = 256, kNativeSortExperts = 512;
+__device__ __forceinline__ void native_sort_routes(const int32_t* ids, int32_t* sorted, int32_t* offsets, int32_t* counts,
+                                                   uint32_t slots, uint32_t experts) {
+    __shared__ int32_t sl_e[kNativeSortSlots], sl_rank[kNativeSortSlots], sl_cnt[kNativeSortExperts], sl_scan[256];
+    const uint32_t tid = threadIdx.x;
+    for (uint32_t e = tid; e < experts; e += blockDim.x) sl_cnt[e] = 0;
+    for (uint32_t i = tid; i < slots; i += blockDim.x) {
+        const int32_t e = ids[i];
+        sl_e[i] = (e >= 0 && uint32_t(e) < experts) ? e : -1;
+    }
+    __syncthreads();
+    for (uint32_t i = tid; i < slots; i += blockDim.x) {
+        const int32_t e = sl_e[i];
+        if (e < 0) continue;
+        int32_t r = 0;
+        for (uint32_t j = 0; j < i; ++j) r += sl_e[j] == e;
+        sl_rank[i] = r;
+        atomicAdd(&sl_cnt[e], 1);
+    }
+    __syncthreads();
+    /* Exclusive prefix over the experts: each thread sums its two (experts <= 512), then an inclusive scan of the 256 pair sums. */
+    const int32_t c0 = 2 * tid < experts ? sl_cnt[2 * tid] : 0, c1 = 2 * tid + 1 < experts ? sl_cnt[2 * tid + 1] : 0;
+    sl_scan[tid] = c0 + c1;
+    for (uint32_t d = 1; d < 256; d <<= 1) {
+        __syncthreads();
+        const int32_t v = tid >= d ? sl_scan[tid - d] : 0;
+        __syncthreads();
+        sl_scan[tid] += v;
+    }
+    __syncthreads();
+    const int32_t o0 = sl_scan[tid] - c0 - c1, o1 = o0 + c0;
+    if (2 * tid < experts) { offsets[2 * tid] = o0; counts[2 * tid] = c0; sl_cnt[2 * tid] = o0; }
+    if (2 * tid + 1 < experts) { offsets[2 * tid + 1] = o1; counts[2 * tid + 1] = c1; sl_cnt[2 * tid + 1] = o1; }
+    const uint32_t live = uint32_t(sl_scan[255]);
+    if (tid == 0) offsets[experts] = int32_t(live);
+    __syncthreads();
+    for (uint32_t i = tid; i < slots; i += blockDim.x) {
+        const int32_t e = sl_e[i];
+        if (e >= 0) sorted[sl_cnt[e] + sl_rank[i]] = int32_t(i);
+        if (i >= live) sorted[i] = -1;
+    }
+}
+
+__global__ void native_sort_kernel(const int32_t* ids, int32_t* sorted, int32_t* offsets, int32_t* counts, uint32_t slots, uint32_t experts) {
+    native_sort_routes(ids, sorted, offsets, counts, slots, experts);
+}
+
 // Stage a queued native IQ8R small-lane request and its selected layer table.
 // Route, layer and generation are read after publication on the device.
 __global__ void native_dynamic_front(
@@ -85,7 +137,8 @@ __global__ void native_dynamic_front(
     uint32_t entries, uint32_t layers, uint32_t slot, uint32_t lane,
     uint32_t seq, uint32_t rows, uint32_t bank, uint64_t epoch,
     uint64_t route_off, uint64_t activation_off, LaneShape shape,
-    uint32_t* state, const uint32_t* publish_limit, const uint32_t* burst, uint32_t* fault, uint64_t* stats) {
+    uint32_t* state, const uint32_t* publish_limit, const uint32_t* burst, uint32_t* fault, uint64_t* stats,
+    int32_t* sorted, int32_t* offsets, int32_t* counts, uint32_t sort_experts) {
     using namespace r3::moe_shm;
     __shared__ uint32_t valid, selected, actual, released;
     if (threadIdx.x == 0) {
@@ -139,6 +192,11 @@ __global__ void native_dynamic_front(
     if(threadIdx.x==0) {
         *state=valid?1u:released?2u:0u;
         if(valid){stats[0]++;stats[1]+=actual;stats[2]+=q->route_count;}
+    }
+    /* sort_experts: the block reads sorted, offsets and counts from here (MoeQ::step with ext_scatter), not from its own scatter. */
+    if (sort_experts) {
+        __syncthreads();
+        native_sort_routes(ids, sorted, offsets, counts, rows * shape.top_k, sort_experts);
     }
 }
 

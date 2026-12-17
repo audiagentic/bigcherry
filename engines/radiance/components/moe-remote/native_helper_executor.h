@@ -6,6 +6,7 @@
 #include "moe_backend.h"
 #include "moe_remote_shm.h"
 #include <chrono>
+#include <functional>
 
 namespace r3 {
 /* The expert form (one bit per MoeQ::Config expert_* flag, in the order of moe_shm::ExpertFormat) a helper runs a stored weight
@@ -126,6 +127,12 @@ public:
         if (rc == RAD_OK) rc = b.finish();
         for (const auto& error : b.errors()) errors_.push_back(error);
         if (rc != RAD_OK) return rc;
+        /* One workgroup's sort serves the small lanes: no protected experts, no inverse table, the experts and slots it holds. */
+#if R3MOE_NATIVE_PREQUEUE
+        ext_scatter_ = block_.prot.empty() && !block_.scatter_inv && config.n_expert <= 512 &&
+                       int64_t(config.rows) * config.top_k <= 256;
+#endif
+        n_expert_ = int(config.n_expert);
         // A host row is not an executable device declaration. Refuse before
         // reserving the native arena if any required band lacks a device row.
         for (size_t op = 1; op < b.program().ops.size(); ++op) {
@@ -210,6 +217,17 @@ public:
         return false;
     }
 #endif
+    /* Where the block reads its routing sort from when ext_scatter(): null otherwise. */
+    struct SortOutputs { int32_t* sorted; int32_t* offsets; int32_t* counts; uint32_t experts; };
+    bool ext_scatter() const { return ext_scatter_; }
+    SortOutputs sort_outputs() {
+        if (!ext_scatter_) return {};
+        const auto& w = block_.w;
+        return {static_cast<int32_t*>(buf_ptr(w.sorted)), static_cast<int32_t*>(buf_ptr(w.eoff)),
+                static_cast<int32_t*>(buf_ptr(w.ecnt)), uint32_t(n_expert_)};
+    }
+    /* Launches the sort for a request whose ids the caller copied in (the unqueued path): set where the lane's kernels are visible. */
+    std::function<int(const int32_t* ids, const SortOutputs& out, uint32_t slots)> sort_launcher;
     /* The program's output rows, device memory. */
     const uint16_t* result_rows() { return static_cast<const uint16_t*>(buf_ptr(block_.w.h.x)); }
     // Enqueue native copies and expert work on the native stream. Request
@@ -242,6 +260,11 @@ public:
         batch.n_seq = 1;
         batch.step = request.sequence;
         batch.phase = request.rows == 1 ? RAD_PHASE_DECODE : RAD_PHASE_PREFILL;
+        if (ext_scatter_) {
+            if (!sort_launcher) return RAD_E_INVAL;
+            rc = sort_launcher(static_cast<const int32_t*>(buf_ptr(w.ids)), sort_outputs(), uint32_t(request.rows) * block_.c.top_k);
+            if (rc != RAD_OK) return rc;
+        }
         rc = run_step(&batch);
         if (rc != RAD_OK) return rc;
         if (marks) marks[1] = std::chrono::steady_clock::now();
@@ -284,9 +307,11 @@ private:
     uint64_t epoch_ = 0;
     bool pair_ = false;    /* reads the int8 pair */
     bool coded_ = false;   /* reads the rotated E4M3 pair */
+    int n_expert_ = 0;
+    bool ext_scatter_ = false;   /* the caller writes sorted, offsets and counts before every step (see sort_outputs) */
     static void step(RadCtx* c, const RadBatch* batch) {
         auto* self = static_cast<NativeHelperExecutor*>(static_cast<rad::Ctx*>(c));
-        self->block_.step(c, batch);
+        self->block_.step(c, batch, self->ext_scatter_);
     }
     rad::Registry* registry_ = nullptr;
     rad::arch::MoeQ block_;
