@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.5...bc-platform-2.84.6) (2026-12-17)
+
+
+### Performance
+
+* **moe-remote:** prepare a decode-sized merge in one dispatch ([#3124](https://github.com/audiagentic/bigcherry/issues/3124)) ([ae882c9](https://github.com/audiagentic/bigcherry/commit/ae882c9bfbc8a42ffb01fc30b27b999998d950a9))
+
 ## [2.84.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.4...bc-platform-2.84.5) (2026-12-17)
 
 
