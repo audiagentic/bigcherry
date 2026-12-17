@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261217_225843_refined-the-radiance-2101-bu_2542",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM53.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Revised the RUM53 bump master plan steps after review: gates, ordering, the ten manual repairs, folded plan slices, owners and the N4 ship gate.",
+  "timestamp-utc": "2026-12-17T22:58:43.480858Z",
+  "user-summary-candidate": "Refined the Radiance 2.10.1 bump plan."
+}
