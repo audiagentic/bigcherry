@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.9](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.8...bc-platform-2.84.9) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** fused q/k/v multi GEMM for IQ8R group 256 ([#3144](https://github.com/audiagentic/bigcherry/issues/3144)) ([79c37bc](https://github.com/audiagentic/bigcherry/commit/79c37bc9d10b5898769cee06601cda1a2120b5a5))
+
 ## [2.84.8](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.7...bc-platform-2.84.8) (2026-12-17)
 
 
