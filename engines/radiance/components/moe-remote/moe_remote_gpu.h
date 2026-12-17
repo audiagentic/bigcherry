@@ -212,6 +212,13 @@ public:
         auto *dq = reinterpret_cast<Request *>(dev_at(lane_request(host_map, lane, seq)));
         auto *out =
             ptr<uint16_t>(host_map, h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]);
+        /* The hardware stream wait on the request word, the private lane's wait: park and stop release it by storing the
+         * highest queued sequence into the word (worker_lanes.h), after which the front sees an older ring slot or the
+         * publish limit and does not publish. */
+        if (!hip_ok(hipStreamWaitValue32(w.stream, reinterpret_cast<uint32_t *>(dev_at(&h->lane[lane].request_sequence)), seq,
+                                         hipStreamWaitValueGte, 0xffffffffu),
+                    "native prequeue wait"))
+            return -EIO;
         hipLaunchKernelGGL(
             native_dynamic_front, dim3(1), dim3(256), 0, w.stream, dq,
             reinterpret_cast<const uint32_t *>(dev_at(&h->lane[lane].request_sequence)),

@@ -142,10 +142,9 @@ __global__ void native_dynamic_front(
     using namespace r3::moe_shm;
     __shared__ uint32_t valid, selected, actual, released;
     if (threadIdx.x == 0) {
-        while (lane_load_sys_acq(published) < seq && !lane_load_sys_acq(fault) &&
-               !(lane_load_sys_acq(burst)&kBurstStop) &&
-               r3::lane_publish::permitted(seq, lane_load_sys_acq(publish_limit)))
-            __builtin_amdgcn_s_sleep(1);
+        /* The request word is waited for by the stream (hipStreamWaitValue32 before this launch, as the private lane does), so
+         * this kernel starts when the sequence is published, or when park/stop stored a released value into the word; the
+         * checks below decide what a released wait means. No polling of mapped memory here. */
         if (lane_load_sys_acq(published)<seq && !(lane_load_sys_acq(burst)&kBurstStop) &&
             r3::lane_publish::permitted(seq, lane_load_sys_acq(publish_limit)))
             lane_store_sys_rel(fault,1u);
@@ -198,6 +197,10 @@ __global__ void native_dynamic_front(
     }
     for(uint32_t i=(scales&~3u)+threadIdx.x;i<scales;i+=blockDim.x)
         reinterpret_cast<uint32_t*>(dst_s)[i]=i<filled?reinterpret_cast<const uint32_t*>(src_s)[i]:0u;
+    /* RAD40 stage split for the native lane: the front's end (activations staged), on this device's clock; the finish kernel
+     * stamps stage_trace[1] when it starts, so gemm_us is the recorded block ops plus the launch gaps between them. */
+    __syncthreads();
+    if (threadIdx.x==0 && released) q->stage_trace[0] = wall_clock64();
     if(threadIdx.x==0) {
         *state=valid?1u:released?2u:0u;
         if(valid){stats[0]++;stats[1]+=actual;stats[2]+=q->route_count;}

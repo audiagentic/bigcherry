@@ -181,6 +181,7 @@ __global__ void lane_native_rows(const uint4* src, const uint8_t* mask, uint4* d
 __global__ void native_dynamic_finish(r3::moe_shm::Request* q, uint32_t* done,
     const uint32_t* state,const uint4* src,uint4* dst,uint32_t seq,uint32_t hidden) {
     if(*state==0)return;
+    if(threadIdx.x==0) q->stage_trace[1]=wall_clock64();   /* the block's recorded ops are done and this launch has begun */
     if(*state==1) {
         const uint32_t n=q->rows*(hidden/8);
         for(uint32_t i=threadIdx.x;i<n;i+=blockDim.x)dst[i]=src[i];
