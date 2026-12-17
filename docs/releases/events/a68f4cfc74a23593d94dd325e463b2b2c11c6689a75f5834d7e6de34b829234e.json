@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_230106_pre-queued-helper-steps-no-lon_5644",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_front.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "the pre-queued native front copies all rows*hidden/act_group scales instead of whole 16-byte vectors per row",
+  "timestamp-utc": "2026-12-16T23:01:06.125834Z",
+  "user-summary-candidate": "Pre-queued helper steps no longer drop activation scales when a row's group count is not a multiple of four."
+}
