@@ -36,11 +36,15 @@ __global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
     // -ffp-contract=off (rad_hipify), which would round the epilogue differently: a bf16 output a unit in the last place away on a few elements. The pragma keeps the kernel's own arithmetic what it
     // was whatever the including library's flag is; tools/tests/release/test_w4_gemv_contract_isa.py compares the code with and without the flag.
 #pragma clang fp contract(fast)
-    const uint32_t r = blockIdx.x;
+    /* Blocks are dispatched in linear order, x fastest. Taking the grid as (row, tile) with the row slowest puts every block of a routed
+     * row ahead of every block of an unrouted one, so a pass recorded at a larger row capacity than the step's live rows runs its live work
+     * first instead of behind one dead block per row slot for each earlier column tile. Same blocks, same arithmetic, a different map. */
+    const uint32_t lin = blockIdx.y * gridDim.x + blockIdx.x, tiles = gridDim.y;
+    const uint32_t r = lin / tiles, tile = lin - r * tiles;
     if (r >= (uint32_t)off[n_expert]) {
         /* A slot no route filled. With one output width this kernel writes the op's zero rows itself (finish_zero_fill
          * launches nothing then): a decode step pays no second dispatch for them. */
-        const uint32_t n = blockIdx.y * kRowsGemvTile + threadIdx.x;
+        const uint32_t n = tile * kRowsGemvTile + threadIdx.x;
         if (n0 == n1 && threadIdx.x < kRowsGemvTile && n < n0) out[(uint64_t)r * out_stride + n] = 0u;
         return;
     }
@@ -54,7 +58,7 @@ __global__ __launch_bounds__(256) void lane_moe_rows_w4_gemv(
     __syncthreads();
     const uint32_t e = sh_e, cls = e & 1u, ix = e >> 1;
     const uint32_t N = cls ? n1 : n0, K = cls ? k1 : k0;
-    const uint32_t n_base = blockIdx.y * kRowsGemvTile;
+    const uint32_t n_base = tile * kRowsGemvTile;
     if (n_base >= N || (K & 63u)) return;
     uint16_t* a = reinterpret_cast<uint16_t*>(gemv_lds);
     float* asc = reinterpret_cast<float*>(gemv_lds + (uint64_t)K * sizeof(uint16_t));
