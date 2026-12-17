@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """One layout on two builds, alternating A B A B: greedy token IDs, decode step time, first-token time.
 
-    two_build_check.py BUILD_A BUILD_B LAYOUT.yaml OUT [--set PATH=VALUE ...] [--rounds N] [--expect TEXT]
+    two_build_check.py BUILD_A BUILD_B LAYOUT.yaml OUT [--set PATH=VALUE ...] [--set-b PATH=VALUE ...] [--rounds N] [--expect TEXT]
 
 Each BUILD is a complete build or installed release prefix; OUT must not exist; BC_MODEL_ROOT names the model store.
 Needs the layout's cards to itself (call it under the host's lease). Each start is managed, at stock power; a build keeps
 its own work root, so its second start reuses its stored plan. Passes (exit 0) when every start returns the same token IDs.
+--set-b edits only side B's copy of the layout: pass one build twice to compare two settings of one layout.
 --expect TEXT reports, per start, which helper logs hold TEXT.
 """
 from __future__ import annotations
@@ -42,7 +43,7 @@ def run_start(args, build: Path, side: str, folder: Path) -> dict:
         port = s.getsockname()[1]
     folder.mkdir()
     native = folder / f"{args.layout.stem}.yaml"
-    arm_yaml.write_arm(args.layout, native, [*args.set, "x-bigcherry.power.profile=stock", f"server.port={port}"])
+    arm_yaml.write_arm(args.layout, native, [*args.set, *(args.set_b if side == "b" else []), "x-bigcherry.power.profile=stock", f"server.port={port}"])
     arm = served_run.Arm(build=build, config=native.stem, native_config=native, configs=folder,
                          model_root=Path(os.environ["BC_MODEL_ROOT"]), work_root=args.out / f"work-{side}")
     with served_run.served(arm, folder, start_timeout_s=args.start_timeout) as (url, _manifest):
@@ -72,6 +73,7 @@ def main() -> int:
     ap.add_argument("layout", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--set", action="append", default=[], help="an arm_yaml.py edit applied to both builds")
+    ap.add_argument("--set-b", action="append", default=[], help="an arm_yaml.py edit applied to side B only")
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--expect", default="")
     ap.add_argument("--start-timeout", type=float, default=900.0)
