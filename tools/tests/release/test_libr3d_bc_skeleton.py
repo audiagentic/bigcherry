@@ -105,6 +105,10 @@ class DeclarationTests(unittest.TestCase):
         # The 8-rank exact all-reduce is no graph's selection but a pairing row: the gfx1100 ranks must issue the same collective instances
         # as the gfx1201 rank (libr4d's row), or a mixed three-rank start refuses (2090.6.0 failed prod measuring without it).
         recorded_by_helper_starts.add("ar_twoshot_8rank_exact_host")
+        # Registered ahead of the graph form that issues it: the matrix is the shipped graphs' record, whose q/k/v blocks fuse only at
+        # group 128 where a row serves them (none did on gfx11). rad0109 (untested) fuses the attention blocks through this row; promote
+        # it on a card run and the matrix row is re-recorded, then this entry goes.
+        recorded_by_helper_starts.add("gemm_i8a8_multi_m16_bc")
         for row in coverage["rows"]:
             if row["row"] in recorded_by_helper_starts:
                 continue
