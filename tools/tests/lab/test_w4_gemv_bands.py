@@ -8,7 +8,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools" / "lab" / "radiance"))
 
-import w4_gemv_bands as bands  # noqa: E402
+import w4_gemv_bands as bands
 
 
 def _table(rows, stock=False):
@@ -65,6 +65,15 @@ class DerivationTests(unittest.TestCase):
 
 
 class CheckedInTests(unittest.TestCase):
+    def test_timing_harnesses_use_the_production_selector(self):
+        for harness in ("w4_small_rows_ab.hip", "gemv-rows-bench.hip"):
+            with self.subTest(harness=harness):
+                source = (bands.HERE / harness).read_text()
+                self.assertIn("select_rows_gemv<TOKEN>(n, n, k, k)", source)
+                self.assertIn("kRowsGemvThreads", source)
+                self.assertIn("kRowsGemvTile", source)
+                self.assertNotIn("hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_gemv", source)
+
     def test_header_is_what_the_recorded_runs_derive(self):
         self.assertEqual(bands.main(["--check"]), 0)
 

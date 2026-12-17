@@ -1,4 +1,4 @@
-// RUM51: isolate fixed K rounds, concurrent staging and their combination.
+// RUM51: compare production W4 row GEMV with its predecessor.
 // Synthetic seeded operands, identical device allocations for all arms.
 // Usage: gemv-rows-bench gfxNNNN
 // Run under a GPU lease. No model, plugin or serving process is needed.
@@ -47,6 +47,101 @@ constexpr int samples = 5;
 
 static_assert(experts % 2 == 0 && top_k <= experts);
 static_assert(hidden % 128 == 0 && mid % 128 == 0);
+
+// Frozen kernel body from 02a2d5c60, before RUM51. Keep the reference
+// independent of production dispatch and its general case.
+template <bool TOKEN>
+__global__ __launch_bounds__(256) void previous(
+    const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
+    void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
+    uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride, uint16_t* out,
+    uint32_t part_pitch, uint32_t n_expert) {
+#pragma clang fp contract(fast)
+    /* Blocks are dispatched in linear order, x fastest. Taking the grid as (row, tile) with the row slowest puts every block of a routed
+     * row ahead of every block of an unrouted one, so a pass recorded at a larger row capacity than the step's live rows runs its live work
+     * first instead of behind one dead block per row slot for each earlier column tile. Same blocks, same arithmetic, a different map. */
+    const uint32_t lin = blockIdx.y * gridDim.x + blockIdx.x, tiles = gridDim.y;
+    const uint32_t r = lin / tiles, tile = lin - r * tiles;
+    if (r >= (uint32_t)off[n_expert]) {
+        /* A slot no route filled. With one output width this kernel writes the op's zero rows itself (finish_zero_fill
+         * launches nothing then): a decode step pays no second dispatch for them. */
+        const uint32_t n = tile * kRowsGemvTile + threadIdx.x;
+        if (n0 == n1 && threadIdx.x < kRowsGemvTile && n < n0) out[(uint64_t)r * out_stride + n] = 0u;
+        return;
+    }
+    extern __shared__ __align__(16) unsigned char gemv_lds[];
+    __shared__ uint32_t sh_e;
+    if (threadIdx.x == 0) {
+        uint32_t lo = 0, hi = n_expert;
+        while (hi - lo > 1) { const uint32_t mid = (lo + hi) / 2; if ((uint32_t)off[mid] <= r) lo = mid; else hi = mid; }
+        sh_e = lo;
+    }
+    __syncthreads();
+    const uint32_t e = sh_e, cls = e & 1u, ix = e >> 1;
+    const uint32_t N = cls ? n1 : n0, K = cls ? k1 : k0;
+    const uint32_t n_base = tile * kRowsGemvTile;
+    if (n_base >= N || (K & 63u)) return;
+    uint16_t* a = reinterpret_cast<uint16_t*>(gemv_lds);
+    float* asc = reinterpret_cast<float*>(gemv_lds + (uint64_t)K * sizeof(uint16_t));
+    const uint32_t arow = TOKEN ? (uint32_t)sorted[r] / top_k : r;
+    const uint8_t* ar = aq + (uint64_t)arow * a_stride;
+    const float* asr = as + (uint64_t)arow * (a_stride / 128u);
+    for (uint32_t k = threadIdx.x; k < K; k += blockDim.x) {
+        const uint32_t h = (((uint32_t)ar[k] & 0x7Fu) << 7) | (((uint32_t)ar[k] & 0x80u) << 8);
+        a[k] = __builtin_bit_cast(uint16_t, (_Float16)(__builtin_bit_cast(_Float16, (uint16_t)h) * (_Float16)256.0f));
+    }
+    for (uint32_t g = threadIdx.x; g < K / 128u; g += blockDim.x) asc[g] = asr[g];
+    __syncthreads();
+
+    const uint8_t* codes = static_cast<const uint8_t*>(cls ? code1[ix] : code0[ix]);
+    const uint8_t* scales = static_cast<const uint8_t*>(cls ? scale1[ix] : scale0[ix]);
+    if (!codes || !scales) return;
+    const uint32_t lane = threadIdx.x % warpSize, wave = threadIdx.x / warpSize, waves = blockDim.x / warpSize;
+    const uint32_t k32 = K / 32u;                 /* sixteen-byte groups of 32 codes in a row */
+    constexpr uint32_t U = 4;
+    const uint4* a4 = reinterpret_cast<const uint4*>(a);   /* eight f16 activations a uint4 */
+    for (uint32_t j = wave; j < kRowsGemvTile; j += waves) {
+        const uint32_t n = n_base + j;
+        if (n >= N) break;
+        const uint4* crow = reinterpret_cast<const uint4*>(codes + (uint64_t)n * (K / 2u));
+        const uint8_t* srow = scales + (uint64_t)n * (K / 64u);
+        float acc = 0.0f;
+        for (uint32_t d0 = lane; d0 < k32; d0 += U * warpSize) {
+            uint4 v[U];
+#pragma unroll
+            for (uint32_t u = 0; u < U; ++u) {
+                const uint32_t d = d0 + u * warpSize;
+                v[u] = d < k32 ? crow[d] : make_uint4(0u, 0u, 0u, 0u);
+            }
+#pragma unroll
+            for (uint32_t u = 0; u < U; ++u) {
+                const uint32_t d = d0 + u * warpSize;
+                if (d >= k32) break;
+                const uint32_t ws[4] = {v[u].x, v[u].y, v[u].z, v[u].w};
+                float part = 0.0f;
+#pragma unroll
+                for (uint32_t q = 0; q < 4; ++q) {        /* dword q: elements 32d + 8q .. +7 */
+                    const uint4 x = a4[4u * d + q];       /* activations e0..e7 as four half2 */
+                    h2v w01, w23, w45, w67;
+                    w4nl_to_h2x2(ws[q] & 0x0F0F0F0Fu, &w01, &w23);
+                    w4nl_to_h2x2((ws[q] >> 4) & 0x0F0F0F0Fu, &w45, &w67);
+                    part = __builtin_amdgcn_fdot2(w01, __builtin_bit_cast(h2v, x.x), part, false);
+                    part = __builtin_amdgcn_fdot2(w23, __builtin_bit_cast(h2v, x.y), part, false);
+                    part = __builtin_amdgcn_fdot2(w45, __builtin_bit_cast(h2v, x.z), part, false);
+                    part = __builtin_amdgcn_fdot2(w67, __builtin_bit_cast(h2v, x.w), part, false);
+                }
+                acc += part * (w4_gemv_e4m3_fast(srow[(32u * d) / 64u]) * asc[(32u * d) / 128u]);
+            }
+        }
+        for (uint32_t o = warpSize / 2; o; o >>= 1) acc += __shfl_down(acc, o);
+        if (lane == 0) {
+            uint32_t u = __float_as_uint(acc * 0x1p-13f);
+            u += 0x7fffu + ((u >> 16) & 1u);
+            const uint32_t col = TOKEN && part_pitch && n >= N / 2 ? n - N / 2 + part_pitch : n;
+            out[(uint64_t)r * out_stride + col] = (uint16_t)(u >> 16);
+        }
+    }
+}
 
 struct DeviceMemory {
     std::vector<void*> owned;
@@ -174,15 +269,15 @@ bool run_projection(const std::vector<uint32_t>& choices) {
     constexpr size_t elements = size_t(slots) * n;
     constexpr size_t bytes = elements * sizeof(uint16_t);
 
+    constexpr auto production = select_rows_gemv<TOKEN>(n, n, k, k);
+    static_assert(production == lane_moe_rows_w4_gemv<TOKEN, k>);
     struct Arm {
         const char* name;
-        decltype(&lane_moe_rows_w4_gemv<TOKEN>) kernel;
+        decltype(&previous<TOKEN>) kernel;
     };
     const Arm arms[] = {
-        {"current", lane_moe_rows_w4_gemv<TOKEN>},
-        {"k_rounds", lane_moe_rows_w4_gemv<TOKEN, k>},
-        {"concurrent", lane_moe_rows_w4_gemv<TOKEN, 0, true>},
-        {"combined", lane_moe_rows_w4_gemv<TOKEN, k, true>},
+        {"previous", previous<TOKEN>},
+        {"production", production},
     };
     constexpr int arm_count = std::size(arms);
 
@@ -297,26 +392,26 @@ bool run_projection(const std::vector<uint32_t>& choices) {
                 r.live_hash, r.all_hash);
 
             if (arm == 0) continue;
-            const Result& current = result[0];
-            const auto mismatch = std::mismatch(current.output.begin(),
-                                                current.output.end(),
+            const Result& baseline = result[0];
+            const auto mismatch = std::mismatch(baseline.output.begin(),
+                                                baseline.output.end(),
                                                 r.output.begin());
-            const bool same = mismatch.first == current.output.end();
-            const bool equal = current.valid && r.valid && same &&
-                               current.live_hash == r.live_hash &&
-                               current.all_hash == r.all_hash;
+            const bool same = mismatch.first == baseline.output.end();
+            const bool equal = baseline.valid && r.valid && same &&
+                               baseline.live_hash == r.live_hash &&
+                               baseline.all_hash == r.all_hash;
             if (!same) {
-                const size_t i = size_t(mismatch.first - current.output.begin());
+                const size_t i = size_t(mismatch.first - baseline.output.begin());
                 std::fprintf(stderr,
                              "%s tokens=%u first difference row=%zu col=%zu "
-                             "current=%04x %s=%04x\n",
+                             "previous=%04x %s=%04x\n",
                              name, tokens, i / n, i % n,
                              unsigned(*mismatch.first), arms[arm].name,
                              unsigned(*mismatch.second));
             }
-            std::printf("%s/current=%.6f %s\n", arms[arm].name,
-                        r.us[samples / 2] / current.us[samples / 2],
-                        equal ? "equal to current" : "DIFFER");
+            std::printf("%s/previous=%.6f %s\n", arms[arm].name,
+                        r.us[samples / 2] / baseline.us[samples / 2],
+                        equal ? "equal to previous" : "DIFFER");
             passed = passed && equal;
         }
         std::fflush(stdout);

@@ -1,0 +1,23 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261217_192633_radiance-now-overlaps-expert-l_5225",
+  "files": [
+    "engines/radiance/components/libr2d-bc/r2_w4_gemv_launch.h",
+    "engines/radiance/components/moe-remote/moe_w4_gemv_rows.h",
+    "engines/radiance/model_constant_guard.toml",
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/gemv-rows-bench.hip",
+    "tools/lab/radiance/w4_small_rows_ab.hip",
+    "tools/tests/lab/test_w4_gemv_bands.py",
+    "tools/tests/release/test_libr4d_bc_rows.py",
+    "tools/tests/release/test_w4_gemv_block_order.py",
+    "tools/tests/release/test_w4_gemv_contract_isa.py"
+  ],
+  "plan-item-ids": [
+    "RUM51"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promote the measured combined W4NL64 row GEMV schedule. Select fixed K for equal expert class shapes that fit one wave prefetch batch, overlap expert pointer lookup with activation staging and synchronize once. Share dispatch between the three owned plugins and both lab harnesses. Preserve live-first order, numerical contraction, the measured M bands and class-dependent handling for other geometries. Compare the production selector against the pre-RUM51 kernel in the lab.",
+  "timestamp-utc": "2026-12-17T19:26:33.942033Z",
+  "user-summary-candidate": "Radiance now overlaps expert lookup with activation staging for eligible W4 mixture-of-experts rows on RDNA2, RDNA3 and RDNA4."
+}

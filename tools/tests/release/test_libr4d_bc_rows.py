@@ -3,7 +3,6 @@ import ctypes
 import os
 import tomllib
 import unittest
-from pathlib import Path
 
 from bigcherry.core import paths
 
@@ -73,6 +72,23 @@ class DeclarationTests(unittest.TestCase):
 
 class Libr2dBcDeclarationTests(unittest.TestCase):
     """libr2d-bc is libr4d-bc's row built for gfx1030, plus its own routed-expert rows and owned kernels (RUM32 D2-3): no copy of an upstream unit."""
+
+    def test_all_owned_gemv_rows_share_the_geometry_selector(self):
+        components = COMP.parent
+        launcher = (components / "libr2d-bc/r2_w4_gemv_launch.h").read_text()
+        self.assertIn("select_rows_gemv<TOKEN>(g.N, g.N_odd, g.K, g.K_odd)", launcher)
+        self.assertIn("hipLaunchKernelGGL(kernel,", launcher)
+        self.assertIn("dim3((uint32_t)g.y_rows, ((uint32_t)g.Nmax", launcher)
+        self.assertIn("dim3(r3_moe_gpu::kRowsGemvThreads)", launcher)
+        self.assertIn("gemv_lds_bytes(g.Kmax)", launcher)
+        for plugin in ("libr2d-bc", "libr3d-bc", "libr4d-bc"):
+            with self.subTest(plugin=plugin):
+                unit = "r2_w4_rows.hip" if plugin == "libr2d-bc" else "w4_gemv_row.hip"
+                row = (components / plugin / unit).read_text()
+                self.assertIn('r2_w4_gemv_launch.h"', row)
+                self.assertIn("W4Form::Gemv", row)
+                self.assertIn("launch_gemv_form<", row)
+                self.assertNotIn("lane_moe_rows_w4_gemv<", row)
 
     def test_shares_libr4d_bc_sources(self):
         comp = ROOT / "engines/radiance/components/libr2d-bc"

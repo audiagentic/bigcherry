@@ -1,4 +1,4 @@
-// The owned W4NL64 Gemv form's launch, shared by the owned rows that carry it (libr2d-bc's many-row row, libr4d-bc's Gemv row): the card's bands,
+// The owned W4NL64 Gemv form's launch, shared by the owned rows that carry it (libr2d-bc's many-row row, libr3d-bc's and libr4d-bc's Gemv rows): the card's bands,
 // the Gemv kernel's launch over an admitted geometry, and the op's zero fill after it. Host code that needs the HIP runtime and the device kernels of
 // moe-remote/moe_w4_gemv_rows.h.
 #pragma once
@@ -34,8 +34,11 @@ template <bool TOKEN>
 inline void launch_gemv_form(const RadArgs* a, const Geometry& g, hipStream_t stream) {
     const RadTensor* t = a->t;
     const uint32_t part_pitch = g.parts == kGuParts ? (uint32_t)g.Nmax / kGuParts : 0u;
-    hipLaunchKernelGGL(r3_moe_gpu::lane_moe_rows_w4_gemv<TOKEN>,
-                       dim3((uint32_t)g.y_rows, ((uint32_t)g.Nmax + r3_moe_gpu::kRowsGemvTile - 1) / r3_moe_gpu::kRowsGemvTile), dim3(256),
+    static_assert(kKDiv == r3_moe_gpu::kRowsGemvGroup);
+    const auto kernel = r3_moe_gpu::select_rows_gemv<TOKEN>(g.N, g.N_odd, g.K, g.K_odd);
+    hipLaunchKernelGGL(kernel,
+                       dim3((uint32_t)g.y_rows, ((uint32_t)g.Nmax + r3_moe_gpu::kRowsGemvTile - 1) / r3_moe_gpu::kRowsGemvTile),
+                       dim3(r3_moe_gpu::kRowsGemvThreads),
                        (uint32_t)gemv_lds_bytes(g.Kmax), stream,
                        static_cast<const uint8_t*>(t[0].data), static_cast<const float*>(t[1].data),
                        static_cast<const int32_t*>(t[4].data), static_cast<const int32_t*>(t[5].data), (uint32_t)g.top_k,
