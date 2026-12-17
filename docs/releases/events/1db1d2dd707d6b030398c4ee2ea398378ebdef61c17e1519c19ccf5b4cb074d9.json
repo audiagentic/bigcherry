@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_011502_slightly-less-host-work-per-me_8638",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/moe_remote_hook.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "the merge asks the card's compute-unit count once per mailbox instead of on every merge",
+  "timestamp-utc": "2026-12-17T01:15:02.160422Z",
+  "user-summary-candidate": "Slightly less host work per merge."
+}

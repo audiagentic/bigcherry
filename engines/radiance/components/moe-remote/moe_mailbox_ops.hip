@@ -1152,12 +1152,16 @@ int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, 
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
-/* The column chunks of the merge for this step on the current device (mailbox_add_rows_grid.h). */
-uint32_t add_rows_chunks_for_device(uint32_t rows, uint32_t hidden, uint32_t threads) {
-    int dev = 0, cus = 0;
-    if (hipGetDevice(&dev) != hipSuccess || hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, dev) != hipSuccess || cus < 1)
-        cus = 1;   /* unknown card: one chunk, the original grid */
-    return add_rows_chunks(rows, hidden, threads, (uint32_t)cus);
+/* The compute units of the card this mailbox's launches run on, asked once: they size the merge's column split
+ * (mailbox_add_rows_grid.h). */
+uint32_t add_rows_compute_units(R3MoeMailboxDevice* d) {
+    if (!d->compute_units) {
+        int dev = 0, cus = 0;
+        if (hipGetDevice(&dev) != hipSuccess || hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, dev) != hipSuccess || cus < 1)
+            return 1;   /* unknown card: one chunk, the original grid; asked again next time */
+        d->compute_units = (uint32_t)cus;
+    }
+    return d->compute_units;
 }
 
 int add_launch(const RadArgs* a, RadStream stream) {
@@ -1193,7 +1197,7 @@ int add_launch(const RadArgs* a, RadStream stream) {
     if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data), a->t[2],
                     (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k) != RAD_OK)
         return RAD_E_DEVICE;
-    hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows, add_rows_chunks_for_device((uint32_t)rows, (uint32_t)hidden, 256u)), dim3(256), sizeof(uint32_t) * d->helpers,
+    hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows, add_rows_chunks((uint32_t)rows, (uint32_t)hidden, 256u, add_rows_compute_units(d))), dim3(256), sizeof(uint32_t) * d->helpers,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
                        d->published, d->rank, d->world, d->helpers, d->inv, d->rmask,
                        static_cast<const uint16_t*>(a->t[1].data),
