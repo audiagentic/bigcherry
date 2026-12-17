@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.84.8](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.7...bc-platform-2.84.8) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** native prequeue accepts a layer the engine never declared ([#3133](https://github.com/audiagentic/bigcherry/issues/3133)) ([bd4181c](https://github.com/audiagentic/bigcherry/commit/bd4181c27f7bb51e19ecb3af3430c3454fc51606))
+
+
+### Performance
+
+* **moe-remote:** native large lanes move only routed rows and publish chunks as they write ([#3136](https://github.com/audiagentic/bigcherry/issues/3136)) ([998dbfa](https://github.com/audiagentic/bigcherry/commit/998dbfaa20c4d72ee2711b51197130834041b623))
+
 ## [2.84.7](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.84.6...bc-platform-2.84.7) (2026-12-17)
 
 
