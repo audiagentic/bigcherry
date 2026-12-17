@@ -1,6 +1,6 @@
 # RUM26: W4NL64 helper lanes on the engine's expert block
 
-Status: slice plan, read from the tree (2026-12-17); nothing below the "Now" section is implemented. Plan item: RUM26. Files are under `engines/radiance/components/moe-remote/`.
+Status: N1 to N3 delivered; N4 measured 2026-12-17 and reopened as a managed-patch evaluation; the private W4 small lane stays until it lands (see "Result"). Plan item: RUM26. Files are under `engines/radiance/components/moe-remote/`.
 
 ## Now
 
@@ -30,3 +30,9 @@ Not in these slices: weight plane choice and staging (no public loader API, reco
 ## Rule learned from the small-row delivery
 
 The helper selects its W4 row once, at its row capacity. A row the helper selects must admit that capacity and choose its form inside `launch` (2090.28.2 regressed decode this way; #3067).
+
+## Result (2026-12-17)
+
+N4 ran on cards and is not shippable as it is: the native W4 lanes are 0.8 ms a step (3.5%) slower than main with equal fixes, +6 us a request on every helper card, with equal quality (KL identical to main's own floor). The measurement, the cause (two extra ordered dispatches per small request, inside Radiance's `MoeQ` block and its output copy) and the numbers are in the RUM26 plan item. The private W4 front, reduce and quant kernels stay until then, as the N2 rule says.
+
+Closing the gap needs the block to route inside the front kernel's dispatch and to write its output straight into caller-supplied mapped memory: a managed Radiance patch (a route-in-block `MoeQ` variant and a direct-to-mapped output), shaped so upstream can take it. Under evaluation.
