@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261217_160645_the-radiance-lab-can-now-compa_5044",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_w4_gemv_rows.h",
+    "tools/lab/radiance/gemv-rows-bench.hip",
+    "tools/lab/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM51"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove the slower tile-fast grid experiment. Benchmark fixed K wave rounds, concurrent activation staging and expert pointer lookup, and their combination against the current W4 row GEMV. Compare live and full hashes, output bytes, zero tails and median time at 1, 4 and 8 live tokens. Production launch selection is unchanged.",
+  "timestamp-utc": "2026-12-17T16:06:45.037465Z",
+  "user-summary-candidate": "The Radiance lab can now compare three W4 row GEMV schedules for output equality and speed before changing serving behavior."
+}

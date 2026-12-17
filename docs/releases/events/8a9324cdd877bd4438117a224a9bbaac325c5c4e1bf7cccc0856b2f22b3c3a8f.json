@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261217_151324_the-radiance-lab-can-compare-t_4359",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_w4_gemv_rows.h",
+    "tools/lab/radiance/gemv-rows-bench.hip",
+    "tools/lab/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM51"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a benchmark-only tile-fast W4 row GEMV specialization with a host-derived reciprocal or shift. Compare both live-first grids on seeded gate/up and down inputs at 1, 4 and 8 tokens with byte checks, zero-tail checks, hashes and paired timing batches. Production launch selection is unchanged.",
+  "timestamp-utc": "2026-12-17T15:13:24.465381Z",
+  "user-summary-candidate": "The Radiance lab can compare two W4 row GEMV grids for output equality and speed before any change to serving."
+}

@@ -276,6 +276,18 @@ category = "B"
 reason = "The patched config fixture uses a placeholder model to check parser behavior."
 
 [[allow]]
+path = "tools/lab/radiance/gemv-rows-bench.hip"
+anchor = "constexpr uint32_t hidden = 2560;"
+category = "B"
+reason = "RUM51 synthetic benchmark fixture for the gate/up input and down output width."
+
+[[allow]]
+path = "tools/lab/radiance/gemv-rows-bench.hip"
+anchor = "constexpr uint32_t mid = 640;"
+category = "B"
+reason = "RUM51 synthetic benchmark fixture for the expert intermediate width."
+
+[[allow]]
 path = "tools/lab/radiance/unit_families.toml"
 anchor = "shapes = [[5376, 2560], [5120, 2304], [6144, 5120], [5120, 6656]]"
 category = "B"
