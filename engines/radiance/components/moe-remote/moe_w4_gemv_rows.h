@@ -20,27 +20,6 @@ __device__ __forceinline__ float w4_gemv_e4m3_fast(uint32_t b) {
 constexpr uint32_t kRowsGemvTile = 64;        /* outputs a block */
 constexpr uint32_t kRowsGemvThreads = 256;   /* current launch bound */
 
-/* A flat grid has rows * tiles blocks. For a non-power of two the
- * rounded-up reciprocal has an implicit leading bit above bit 31. */
-struct RowsGemvTiles {
-    uint32_t tiles, mul, shift;
-
-    // Host only. The tile count of a nonempty launch is positive.
-    static constexpr RowsGemvTiles make(uint32_t d) {
-        const uint32_t s = 31u - __builtin_clz(d);
-        if (!(d & (d - 1u))) return {d, 0, s};
-        const uint64_t gap = (uint64_t{2} << s) - d;
-        return {d, uint32_t(((gap << 32) + d - 1) / d), s};
-    }
-
-    __host__ __device__ uint32_t row(uint32_t i) const {
-        if (!mul) return i >> shift;
-        const uint32_t hi = uint32_t((uint64_t(i) * mul) >> 32);
-        // floor((i + hi) / 2) without a 33-bit sum.
-        return (hi + ((i - hi) >> 1)) >> shift;
-    }
-};
-
 /* PACKED-FP16 W4 DECODE GEMV (RAD14, Flash-Next). lane_moe_gemv<TOKEN> rebuilt: one block a (routed
  * row, 64 outputs), one wave an output, sixteen-byte weight loads (32 codes) four in flight a lane, and the dot product on v_dot2_f32_f16.
  * A nonlinear level (1.125 .. 22) and an E4M3 activation are both exact in f16 and so is their product, so nothing rounds before the f32
@@ -49,29 +28,25 @@ struct RowsGemvTiles {
  * The weight layout is the relayout's (moew4_permute): in a dword, byte b holds element b in its low nibble and element b+4 in its high
  * nibble, so a dword is elements 0..7 and the low nibbles are 0..3. The activation row is staged as f16 in element order, so a dword's
  * eight activations are one sixteen-byte LDS read. K must be a multiple of 64. */
-template <bool TOKEN, bool TILE_FAST = false, typename... Extra>
+// Only the lab bench opts into these schedules. FIXED_K uses a full block
+// and specifies K for both classes. CONCURRENT needs equal class shapes
+// so staging can use n0 and k0 before the lookup finishes.
+template <bool TOKEN, uint32_t FIXED_K = 0, bool CONCURRENT = false>
 __global__ __launch_bounds__(kRowsGemvThreads) void lane_moe_rows_w4_gemv(
     const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
     void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
     uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride, uint16_t* out,
-    uint32_t part_pitch, uint32_t n_expert, Extra... extra) {
+    uint32_t part_pitch, uint32_t n_expert) {
     // The helper's kernel this one replaces was built with the toolchain default, which contracts a multiply and an add into an FMA. The plugins that carry this kernel as an owned row build with
     // -ffp-contract=off (rad_hipify), which would round the epilogue differently: a bf16 output a unit in the last place away on a few elements. The pragma keeps the kernel's own arithmetic what it
     // was whatever the including library's flag is; tools/tests/release/test_w4_gemv_contract_isa.py compares the code with and without the flag.
 #pragma clang fp contract(fast)
+    static_assert(FIXED_K % 64u == 0);
     /* Blocks are dispatched in linear order, x fastest. Taking the grid as (row, tile) with the row slowest puts every block of a routed
      * row ahead of every block of an unrouted one, so a pass recorded at a larger row capacity than the step's live rows runs its live work
      * first instead of behind one dead block per row slot for each earlier column tile. Same blocks, same arithmetic, a different map. */
-    static_assert(sizeof...(Extra) == (TILE_FAST ? 1 : 0));
-    uint32_t r, tile;
-    if constexpr (TILE_FAST) {
-        const RowsGemvTiles map{extra...};
-        r = map.row(blockIdx.x);
-        tile = blockIdx.x - r * map.tiles;
-    } else {
-        const uint32_t lin = blockIdx.y * gridDim.x + blockIdx.x, tiles = gridDim.y;
-        r = lin / tiles, tile = lin - r * tiles;
-    }
+    const uint32_t lin = blockIdx.y * gridDim.x + blockIdx.x, tiles = gridDim.y;
+    const uint32_t r = lin / tiles, tile = lin - r * tiles;
     if (r >= (uint32_t)off[n_expert]) {
         /* A slot no route filled. With one output width this kernel writes the op's zero rows itself (finish_zero_fill
          * launches nothing then): a decode step pays no second dispatch for them. */
@@ -81,34 +56,60 @@ __global__ __launch_bounds__(kRowsGemvThreads) void lane_moe_rows_w4_gemv(
     }
     extern __shared__ __align__(16) unsigned char gemv_lds[];
     __shared__ uint32_t sh_e;
+    __shared__ const uint8_t *sh_codes, *sh_scales;
     if (threadIdx.x == 0) {
         uint32_t lo = 0, hi = n_expert;
         while (hi - lo > 1) { const uint32_t mid = (lo + hi) / 2; if ((uint32_t)off[mid] <= r) lo = mid; else hi = mid; }
-        sh_e = lo;
+        if constexpr (CONCURRENT) {
+            const uint32_t ix = lo >> 1;
+            sh_codes = static_cast<const uint8_t*>((lo & 1u) ? code1[ix] : code0[ix]);
+            sh_scales = static_cast<const uint8_t*>((lo & 1u) ? scale1[ix] : scale0[ix]);
+        } else {
+            sh_e = lo;
+        }
     }
-    __syncthreads();
-    const uint32_t e = sh_e, cls = e & 1u, ix = e >> 1;
-    const uint32_t N = cls ? n1 : n0, K = cls ? k1 : k0;
+    if constexpr (!CONCURRENT) __syncthreads();
+    const uint32_t e = CONCURRENT ? 0 : sh_e, cls = e & 1u, ix = e >> 1;
+    const uint32_t N = cls ? n1 : n0, K = FIXED_K ? FIXED_K : (cls ? k1 : k0);
     const uint32_t n_base = tile * kRowsGemvTile;
     if (n_base >= N || (K & 63u)) return;
     uint16_t* a = reinterpret_cast<uint16_t*>(gemv_lds);
     float* asc = reinterpret_cast<float*>(gemv_lds + (uint64_t)K * sizeof(uint16_t));
-    const uint32_t arow = TOKEN ? (uint32_t)sorted[r] / top_k : r;
-    const uint8_t* ar = aq + (uint64_t)arow * a_stride;
-    const float* asr = as + (uint64_t)arow * (a_stride / 128u);
-    for (uint32_t k = threadIdx.x; k < K; k += blockDim.x) {
-        const uint32_t h = (((uint32_t)ar[k] & 0x7Fu) << 7) | (((uint32_t)ar[k] & 0x80u) << 8);
-        a[k] = __builtin_bit_cast(uint16_t, (_Float16)(__builtin_bit_cast(_Float16, (uint16_t)h) * (_Float16)256.0f));
+    // In the concurrent arm the first wave looks up both pointers while
+    // the other waves stage the entire row, including the activation scales.
+    const uint32_t reserved = CONCURRENT ? warpSize : 0;
+    if (!CONCURRENT || threadIdx.x >= reserved) {
+        const uint32_t first = threadIdx.x - reserved;
+        const uint32_t fixed_stride = kRowsGemvThreads - reserved;
+        const uint32_t arow = TOKEN ? (uint32_t)sorted[r] / top_k : r;
+        const uint8_t* ar = aq + (uint64_t)arow * a_stride;
+        const float* asr = as + (uint64_t)arow * (a_stride / 128u);
+        auto stage = [&](uint32_t k) {
+            const uint32_t h = (((uint32_t)ar[k] & 0x7Fu) << 7) | (((uint32_t)ar[k] & 0x80u) << 8);
+            a[k] = __builtin_bit_cast(uint16_t, (_Float16)(__builtin_bit_cast(_Float16, (uint16_t)h) * (_Float16)256.0f));
+        };
+        if constexpr (FIXED_K) {
+#pragma unroll
+            for (uint32_t base = 0; base < K; base += fixed_stride) {
+                if (base + fixed_stride <= K || base + first < K) stage(base + first);
+            }
+        } else {
+            for (uint32_t k = first; k < K; k += blockDim.x - reserved) stage(k);
+        }
+        for (uint32_t g = first; g < K / 128u; g += FIXED_K ? fixed_stride : blockDim.x - reserved) asc[g] = asr[g];
     }
-    for (uint32_t g = threadIdx.x; g < K / 128u; g += blockDim.x) asc[g] = asr[g];
     __syncthreads();
 
-    const uint8_t* codes = static_cast<const uint8_t*>(cls ? code1[ix] : code0[ix]);
-    const uint8_t* scales = static_cast<const uint8_t*>(cls ? scale1[ix] : scale0[ix]);
+    const uint8_t* codes = CONCURRENT ? sh_codes : static_cast<const uint8_t*>(cls ? code1[ix] : code0[ix]);
+    const uint8_t* scales = CONCURRENT ? sh_scales : static_cast<const uint8_t*>(cls ? scale1[ix] : scale0[ix]);
     if (!codes || !scales) return;
     const uint32_t lane = threadIdx.x % warpSize, wave = threadIdx.x / warpSize, waves = blockDim.x / warpSize;
     const uint32_t k32 = K / 32u;                 /* sixteen-byte groups of 32 codes in a row */
     constexpr uint32_t U = 4;
+    // HIP folds warpSize for each device image. Trim the unrolled batch to
+    // the fixed row's wave rounds; only its last round can have inactive lanes.
+    const uint32_t rounds = FIXED_K ? (k32 + warpSize - 1u) / warpSize : U;
+    const uint32_t batch = rounds < U ? rounds : U;
     const uint4* a4 = reinterpret_cast<const uint4*>(a);   /* eight f16 activations a uint4 */
     for (uint32_t j = wave; j < kRowsGemvTile; j += waves) {
         const uint32_t n = n_base + j;
@@ -119,14 +120,17 @@ __global__ __launch_bounds__(kRowsGemvThreads) void lane_moe_rows_w4_gemv(
         for (uint32_t d0 = lane; d0 < k32; d0 += U * warpSize) {
             uint4 v[U];
 #pragma unroll
-            for (uint32_t u = 0; u < U; ++u) {
+            for (uint32_t u = 0; u < batch; ++u) {
                 const uint32_t d = d0 + u * warpSize;
                 v[u] = d < k32 ? crow[d] : make_uint4(0u, 0u, 0u, 0u);
             }
 #pragma unroll
-            for (uint32_t u = 0; u < U; ++u) {
+            for (uint32_t u = 0; u < batch; ++u) {
                 const uint32_t d = d0 + u * warpSize;
                 if (d >= k32) break;
+                // Keep the prefetched weights in flight, but limit live decode
+                // temporaries to one round. This constrains scheduling only.
+                if (FIXED_K && u != 0) __builtin_amdgcn_sched_barrier(0);
                 const uint32_t ws[4] = {v[u].x, v[u].y, v[u].z, v[u].w};
                 float part = 0.0f;
 #pragma unroll

@@ -1,5 +1,5 @@
-// RUM51: current W4 row GEMV against a flat, tile-fast grid.
-// Synthetic seeded operands, identical device allocations for both arms.
+// RUM51: isolate fixed K rounds, concurrent staging and their combination.
+// Synthetic seeded operands, identical device allocations for all arms.
 // Usage: gemv-rows-bench gfxNNNN
 // Run under a GPU lease. No model, plugin or serving process is needed.
 
@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <iterator>
 #include <numeric>
 #include <random>
 #include <string>
@@ -153,21 +154,6 @@ void** make_table(DeviceMemory& mem, size_t bytes, bool scale,
     return mem.upload(table);
 }
 
-bool check_map(uint32_t tiles, uint32_t rows) {
-    const auto map = RowsGemvTiles::make(tiles);
-    for (uint32_t i = 0; i < rows * tiles; ++i) {
-        const uint32_t r = map.row(i);
-        const uint32_t tile = i - r * tiles;
-        if (r != i / tiles || tile != i % tiles) {
-            std::fprintf(stderr,
-                         "map error tiles=%u block=%u row=%u tile=%u\n",
-                         tiles, i, r, tile);
-            return false;
-        }
-    }
-    return true;
-}
-
 struct Result {
     std::vector<uint16_t> output;
     std::array<double, samples> us{};
@@ -187,11 +173,21 @@ bool run_projection(const std::vector<uint32_t>& choices) {
         k * sizeof(uint16_t) + (k / 128) * sizeof(float);
     constexpr size_t elements = size_t(slots) * n;
     constexpr size_t bytes = elements * sizeof(uint16_t);
-    constexpr auto map = RowsGemvTiles::make(tiles);
+
+    struct Arm {
+        const char* name;
+        decltype(&lane_moe_rows_w4_gemv<TOKEN>) kernel;
+    };
+    const Arm arms[] = {
+        {"current", lane_moe_rows_w4_gemv<TOKEN>},
+        {"k_rounds", lane_moe_rows_w4_gemv<TOKEN, k>},
+        {"concurrent", lane_moe_rows_w4_gemv<TOKEN, 0, true>},
+        {"combined", lane_moe_rows_w4_gemv<TOKEN, k, true>},
+    };
+    constexpr int arm_count = std::size(arms);
 
     const char* name = TOKEN ? "gate_up" : "down";
-    const dim3 current_grid(slots, tiles);
-    const dim3 fast_grid(slots * tiles);
+    const dim3 grid(slots, tiles);
     const dim3 block(kRowsGemvThreads);
     hipStream_t stream = nullptr;
 
@@ -218,9 +214,9 @@ bool run_projection(const std::vector<uint32_t>& choices) {
     uint16_t* out = mem.alloc<uint16_t>(elements);
 
     std::printf("projection=%s TOKEN=%u N=%u K=%u tiles=%u "
-                "blocks=%u threads=%u lds=%u mul=%08x shift=%u\n",
+                "blocks=%u threads=%u lds=%u\n",
                 name, unsigned(TOKEN), n, k, tiles, slots * tiles,
-                kRowsGemvThreads, lds, map.mul, map.shift);
+                kRowsGemvThreads, lds);
 
     bool passed = true;
     for (uint32_t tokens : {1u, 4u, capacity}) {
@@ -228,29 +224,19 @@ bool run_projection(const std::vector<uint32_t>& choices) {
         const size_t live_elements = size_t(live) * n;
         const size_t live_bytes = live_elements * sizeof(uint16_t);
         const Routes routes = make_routes(mem, choices, live);
-        Result result[2];
+        Result result[arm_count];
 
         auto launch = [&](int arm) {
-            if (arm == 0) {
-                hipLaunchKernelGGL(
-                    (lane_moe_rows_w4_gemv<TOKEN>),
-                    current_grid, block, lds, stream,
-                    aq, as, routes.sorted, routes.off, top_k,
-                    codes, scales, codes_odd, scales_odd,
-                    n, n, k, k, k, n, out, pitch, experts);
-            } else {
-                hipLaunchKernelGGL(
-                    (lane_moe_rows_w4_gemv<TOKEN, true, RowsGemvTiles>),
-                    fast_grid, block, lds, stream,
-                    aq, as, routes.sorted, routes.off, top_k,
-                    codes, scales, codes_odd, scales_odd,
-                    n, n, k, k, k, n, out, pitch, experts, map);
-            }
+            hipLaunchKernelGGL(
+                arms[arm].kernel, grid, block, lds, stream,
+                aq, as, routes.sorted, routes.off, top_k,
+                codes, scales, codes_odd, scales_odd,
+                n, n, k, k, k, n, out, pitch, experts);
         };
 
         // Independent poisoned output for each correctness launch.
         // No zero-fill pass is needed for equal class widths.
-        for (int arm = 0; arm < 2; ++arm) {
+        for (int arm = 0; arm < arm_count; ++arm) {
             Result& r = result[arm];
             r.output.resize(elements);
             CK(hipMemsetAsync(out, 0xff, bytes, stream));
@@ -273,42 +259,20 @@ bool run_projection(const std::vector<uint32_t>& choices) {
             r.valid = written && zero;
             if (!r.valid) {
                 std::fprintf(stderr,
-                             "%s tokens=%u arm=%d written=%d zero_tail=%d\n",
-                             name, tokens, arm, int(written), int(zero));
+                             "%s tokens=%u arm=%s written=%d zero_tail=%d\n",
+                             name, tokens, arms[arm].name, int(written), int(zero));
             }
         }
 
-        const bool equal =
-            result[0].valid && result[1].valid &&
-            result[0].live_hash == result[1].live_hash &&
-            result[0].all_hash == result[1].all_hash &&
-            result[0].output == result[1].output;
-
-        if (!equal && result[0].output != result[1].output) {
-            const auto mismatch =
-                std::mismatch(result[0].output.begin(),
-                              result[0].output.end(),
-                              result[1].output.begin());
-            const size_t i = size_t(mismatch.first - result[0].output.begin());
-            std::fprintf(stderr,
-                         "%s tokens=%u first difference row=%zu col=%zu "
-                         "current=%04x tile_fast=%04x\n",
-                         name, tokens, i / n, i % n,
-                         unsigned(*mismatch.first), unsigned(*mismatch.second));
-        }
-
-        // Warm both kernels before measuring either one.
-        for (int i = 0; i < warmup; ++i) {
-            launch(0);
-            launch(1);
-        }
+        // Warm all kernels, then rotate the first arm across batches.
+        for (int i = 0; i < warmup; ++i)
+            for (int arm = 0; arm < arm_count; ++arm) launch(arm);
         CK(hipGetLastError());
         CK(hipStreamSynchronize(stream));
 
-        // Alternate arm order across paired batches.
         for (int rep = 0; rep < samples; ++rep) {
-            for (int pos = 0; pos < 2; ++pos) {
-                const int arm = pos ^ (rep & 1);
+            for (int pos = 0; pos < arm_count; ++pos) {
+                const int arm = (pos + rep) % arm_count;
                 CK(hipEventRecord(events.begin, stream));
                 for (int i = 0; i < iterations; ++i) launch(arm);
                 CK(hipGetLastError());
@@ -320,25 +284,42 @@ bool run_projection(const std::vector<uint32_t>& choices) {
             }
         }
 
-        for (int arm = 0; arm < 2; ++arm) {
+        for (int arm = 0; arm < arm_count; ++arm) {
             Result& r = result[arm];
             std::sort(r.us.begin(), r.us.end());
             std::printf(
-                "%-7s tokens=%u routes=%u/%u %-9s "
+                "%-7s tokens=%u routes=%u/%u %-10s "
                 "median_us=%.4f min_us=%.4f max_us=%.4f "
                 "live=%016" PRIx64 " all=%016" PRIx64 "\n",
                 name, tokens, live, slots,
-                arm ? "tile_fast" : "current",
+                arms[arm].name,
                 r.us[samples / 2], r.us.front(), r.us.back(),
                 r.live_hash, r.all_hash);
-        }
 
-        std::printf("tile_fast/current=%.6f\n",
-                    result[1].us[samples / 2] /
-                    result[0].us[samples / 2]);
-        std::puts(equal ? "equal to current" : "DIFFER");
+            if (arm == 0) continue;
+            const Result& current = result[0];
+            const auto mismatch = std::mismatch(current.output.begin(),
+                                                current.output.end(),
+                                                r.output.begin());
+            const bool same = mismatch.first == current.output.end();
+            const bool equal = current.valid && r.valid && same &&
+                               current.live_hash == r.live_hash &&
+                               current.all_hash == r.all_hash;
+            if (!same) {
+                const size_t i = size_t(mismatch.first - current.output.begin());
+                std::fprintf(stderr,
+                             "%s tokens=%u first difference row=%zu col=%zu "
+                             "current=%04x %s=%04x\n",
+                             name, tokens, i / n, i % n,
+                             unsigned(*mismatch.first), arms[arm].name,
+                             unsigned(*mismatch.second));
+            }
+            std::printf("%s/current=%.6f %s\n", arms[arm].name,
+                        r.us[samples / 2] / current.us[samples / 2],
+                        equal ? "equal to current" : "DIFFER");
+            passed = passed && equal;
+        }
         std::fflush(stdout);
-        passed = passed && equal;
     }
     return passed;
 }
@@ -350,15 +331,6 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: gemv-rows-bench gfxNNNN\n");
         return 2;
     }
-
-    // Check both measured maps and power-of-two divisors through the
-    // largest measured tile count, including the one-tile case.
-    constexpr uint32_t gu_tiles =
-        (2 * mid + kRowsGemvTile - 1) / kRowsGemvTile;
-    constexpr uint32_t dn_tiles =
-        (hidden + kRowsGemvTile - 1) / kRowsGemvTile;
-    for (uint32_t d = 1; d <= std::max(gu_tiles, dn_tiles); ++d)
-        if (!check_map(d, slots)) return 1;
 
     const auto choices = make_choices();
     int count = 0;
