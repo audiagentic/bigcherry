@@ -47,6 +47,10 @@ inline bool reads_int8_pair(const rad::arch::MoeQ::Config& config) { return conf
 /* Whether a form reads the engine's rotated E4M3 pair: the rotated four-bit forms. */
 inline bool reads_fp8_pair(const rad::arch::MoeQ::Config& config) { return config.expert_rot != 0 && !reads_int8_pair(config); }
 
+/* rad0111's opt-out of the block's end-of-pass routing report, where the tree has it: a config without the field leaves it alone. */
+template <class C> inline auto set_report_routes(C& config, int on, int) -> decltype(config.report_routes = on, void()) { config.report_routes = on; }
+template <class C> inline void set_report_routes(C&, int, long) {}
+
 // Request-bound native expert program. Weight storage belongs to the helper;
 // this object owns only its declared scratch and stream context.
 class NativeHelperExecutor : public rad::Ctx, private rad::ResidencyTable {
@@ -63,6 +67,9 @@ public:
         auto g = geometry;
         g.w_bf16 = !pair_ && !coded_;
         config.ext_router = 1;
+        /* The helper's per-expert counts are the lane's own (the registered route table below), and no heat engine reads the core's host bank
+         * for this block: the end-of-step report would only add a copy to that bank and an event behind every request. */
+        set_report_routes(config, 0, 0);
         config.n_ff_shared = 0;
         RadModelMeta meta{};
         meta.arch_id = "native_helper";
