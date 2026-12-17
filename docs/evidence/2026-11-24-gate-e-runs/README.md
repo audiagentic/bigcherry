@@ -187,6 +187,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.30.1 | b9fb4024 | 99 s | 20 s | PASS (decode tok/s: flashnext-4gpu 132.4, qwen27b-tp3-q8 209.0; prefill tok/s at about 1k tokens: 3818, 2443) |
 | 2090.30.2 | 277bbdb2 | 93 s | 22 s | PASS (decode tok/s: flashnext-4gpu 132.4, qwen27b-tp3-q8 210.9; prefill tok/s at about 1k tokens: 3827, 2387) |
 | 2090.30.3 | e0e64641 | 94 s | 20 s | PASS (decode tok/s: flashnext-4gpu 133.1, qwen27b-tp3-q8 212.9; prefill tok/s at about 1k tokens: 3807, 2422). A first run read flashnext-4gpu 112.4 on the same stored plan; cause not found, and the repeat matched earlier releases. Carries the publish-block barrier. |
+| 2090.30.6 | b3d2881e | 101 s | 21 s | PASS (decode tok/s: flashnext-4gpu 137.0, qwen27b-tp3-q8 214.0; prefill tok/s at about 1k tokens: 3836, 2412). The W4 GEMV zeroes its own unrouted rows (one launch fewer per small-layer call). |
 
 ## How to read this, and when Gate E need not be run again
 
