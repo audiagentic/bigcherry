@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0109_qkv_multi_group_256"
+order = 109
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = []
+requires = []
+conflicts = []
+tags = []
+architectures = ["common"]
