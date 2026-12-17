@@ -8,7 +8,6 @@ checked out, patched or written.
 from __future__ import annotations
 
 import difflib
-import re
 import subprocess
 import tempfile
 import tomllib
@@ -16,11 +15,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from ..core import component_coupling, components, paths
+from ..core import component_coupling, components, engines, paths
 from ..core.context import ProjectContext
 from ..engine_adapters import adapter, radiance_bump
 from ..patch import registry as patch_registry
 from ..source import upstream
+from . import pin_repair
 from .pin import recipes_path
 
 
@@ -47,28 +47,6 @@ def _revision(mirror: Path, ref: str) -> str:
         return _git(mirror, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
 
 
-def _native_blocks(path: Path) -> list[tuple[str, str]]:
-    """The block find/replace pairs, in the same order as the native rewriter."""
-    raw = path.read_text(encoding="utf-8").splitlines()
-    blocks: list[tuple[str, str]] = []
-    find: list[str] = []
-    replace: list[str] = []
-    state = ""
-    for line in raw:
-        if line.startswith("@@ find "):
-            find, replace, state = [], [], "find"
-        elif line == "@@ replace" and state == "find":
-            state = "replace"
-        elif line == "@@ end" and state == "replace":
-            blocks.append(("\n".join(find) + "\n", "\n".join(replace) + "\n"))
-            state = ""
-        elif state == "find":
-            find.append(line)
-        elif state == "replace":
-            replace.append(line)
-    return blocks
-
-
 def _rewriters(engine: str) -> dict[str, components.Component]:
     return {
         name: component
@@ -84,6 +62,7 @@ def _rewrite_anchors(engine: str, changed: list[str], mirror: Path, before: str,
     Check their find-side text in either revision of each changed file.
     """
     declared = _rewriters(engine)
+    rw = _rewriter() if declared else None
     anchored: dict[str, set[str]] = defaultdict(set)
     for name, component in sorted(declared.items()):
         if not radiance_bump.is_rewriter(component):
@@ -95,13 +74,7 @@ def _rewrite_anchors(engine: str, changed: list[str], mirror: Path, before: str,
             source + p.name[:-3]: f"{name}/native/{p.name}"
             for p in native.glob("*.rw")
         } if native.is_dir() else {}
-        rules = []
-        if rules_file.is_file():
-            rules = [
-                line.split(" ==> ", 1)[0]
-                for line in rules_file.read_text(encoding="utf-8").splitlines()
-                if line.strip() and not line.lstrip().startswith("#") and " ==> " in line
-            ]
+        rules = [rule.find for rule in rw.rule_entries(rules_file)] if rules_file.is_file() else []
         for file in changed:
             if not file.startswith(source):
                 continue
@@ -131,131 +104,100 @@ def _patch_anchors(engine: str, changed: list[str], context: ProjectContext) -> 
     return {file: sorted(patch_ids) for file, patch_ids in sorted(touched.items())}
 
 
-def _closest(path: Path, needles: list[str]) -> list[dict[str, Any]]:
-    if not path.is_file():
+def _rewriter():
+    try:
+        return radiance_bump.rewriter_module()
+    except Exception as exc:
+        raise PinTriageError(f"cannot load the rewrite script: {exc}") from exc
+
+
+def _archive(mirror: Path, sha: str, dest: Path, *paths_: str) -> Path:
+    """``git archive`` of ``sha`` (the whole tree, or only ``paths_``) unpacked into ``dest``, outside the repository."""
+    dest.mkdir(parents=True, exist_ok=True)
+    archive = subprocess.Popen(
+        ["git", "-C", str(mirror), "archive", sha, *paths_],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    assert archive.stdout is not None
+    unpack = subprocess.run(["tar", "-x", "-C", str(dest)], stdin=archive.stdout, check=False, capture_output=True, text=True)
+    archive.stdout.close()
+    archive_error = archive.communicate()[1].decode("utf-8", errors="replace")
+    if archive.returncode or unpack.returncode:
+        raise PinTriageError(f"cannot extract {sha}: {archive_error.strip()} {unpack.stderr.strip()}")
+    return dest
+
+
+def _patch_sequence(engine: str, context: ProjectContext) -> list[tuple[str, Any]]:
+    """The production composition's file patches, in application order (the composition gate's own selection)."""
+    from ..patch import compose_check, patchset
+
+    source = engines.load(paths.REPO_ROOT, engine).promotion_source
+    if not source:
         return []
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    normalized = [line.strip() for line in lines]
-    folded = [line.casefold() for line in normalized]
-    candidates: dict[int, tuple[float, str]] = {}
-    # The failed part of a multi-line block is the useful part to suggest:
-    # unchanged surrounding lines would otherwise win a perfect match.
-    missing = [needle.strip() for needle in needles if needle.strip() and needle.strip() not in normalized]
-    for needle in missing or [needle.strip() for needle in needles if needle.strip()]:
-        for match in difflib.get_close_matches(needle.casefold(), folded, n=2, cutoff=0.3):
-            score = difflib.SequenceMatcher(None, needle.casefold(), match).ratio()
-            index = folded.index(match)
-            if index not in candidates or candidates[index][0] < score:
-                candidates[index] = (score, lines[index].strip())
+    ids = compose_check.production_ids(engine, source)
+    selection = patchset.resolve_exact(engine, ids, directory=context.patches_root, required_state=None)
+    registry = patch_registry.load_registry(engine, context.patches_root)
     return [
-        {"line": index + 1, "text": value}
-        for index, (_, value) in sorted(candidates.items(), key=lambda item: (-item[1][0], item[0]))[:2]
+        (module.patch_id, file_patch)
+        for module in selection.modules
+        for file_patch in patch_registry.load_implementation(engine, registry.get(module.patch_id), root=context.patches_root)
     ]
 
 
-def _suggestions(engine: str, root: Path, file: str, problem: str) -> tuple[str | None, list[dict[str, Any]]]:
-    if "/native/" in file and file.endswith(".rw"):
-        component_name, _, native_name = file.partition("/native/")
-        component = _rewriters(engine).get(component_name)
-        if component is None:
-            return None, []
-        source_path = radiance_bump.REWRITE_SOURCE + "/" + native_name[:-3]
-        block = re.search(r"\bblock (\d+)\b", problem)
-        native = component.root / "native" / native_name
-        if not block or not native.is_file():
-            return source_path, []
-        blocks = _native_blocks(native)
-        index = int(block.group(1)) - 1
-        if index >= len(blocks):
-            return source_path, []
-        find, _ = blocks[index]
-        return source_path, _closest(root / source_path, find.splitlines())
-
-    if file.endswith("/rewrites.txt"):
-        # A textual rule may occur in any source. Search the extracted source
-        # only; never consult the mutable vendor tree for a suggestion.
-        match = re.search(r"rule matched nothing: (.*)$", problem)
-        if not match:
-            return None, []
-        try:
-            import ast
-            needle = ast.literal_eval(match.group(1))
-        except (ValueError, SyntaxError):
-            return None, []
-        best: tuple[float, str, list[dict[str, Any]]] | None = None
-        for path in sorted((root / radiance_bump.REWRITE_SOURCE).rglob("*")):
-            if not path.is_file():
-                continue
-            found = _closest(path, [needle])
-            if found:
-                score = difflib.SequenceMatcher(None, needle, found[0]["text"]).ratio()
-                rel = path.relative_to(root).as_posix()
-                if best is None or score > best[0]:
-                    best = (score, rel, found)
-        if best:
-            return best[1], best[2]
-    return None, []
+def _repair(engine: str, context: ProjectContext, old_root: Path, new_root: Path, scratch: Path) -> dict[str, Any]:
+    verified: list[dict[str, Any]] = []
+    manual: list[dict[str, Any]] = []
+    declared = _rewriters(engine)
+    try:
+        if declared:
+            rw = _rewriter()
+            for name, component in sorted(declared.items()):
+                native = component.root / radiance_bump.REWRITE_NATIVE
+                done, left = pin_repair.rewrite_repairs(
+                    rw, name, component.root / radiance_bump.REWRITE_RULES, native if native.is_dir() else None,
+                    old_root / radiance_bump.REWRITE_SOURCE, new_root / radiance_bump.REWRITE_SOURCE, scratch / name)
+                verified += done
+                manual += left
+        done, left = pin_repair.patch_repairs(_patch_sequence(engine, context), old_root, new_root)
+    except PinTriageError:
+        raise
+    except Exception as exc:
+        raise PinTriageError(f"the repair pass could not run: {exc}") from exc
+    verified += done
+    manual += left
+    return {"note": pin_repair.NOTE, "verified": verified, "manual": manual}
 
 
 def _drift(
-    engine: str, context: ProjectContext, mirror: Path, target_sha: str,
-) -> tuple[dict[str, list[str]], list[dict[str, Any]], list[str]]:
-    # Radiance's only rewritten source is libr4d. Other engines that declare
-    # no checks must not need an archive at all.
-    if not _rewriters(engine):
-        return {}, [], []
+    engine: str, context: ProjectContext, mirror: Path, from_sha: str, target_sha: str, *, repair: bool,
+) -> tuple[dict[str, list[str]], list[dict[str, Any]], list[str], dict[str, Any] | None]:
+    # Without the repair pass only the rewritten source is needed; the repair pass also checks the managed patches,
+    # which need both whole trees. Engines with neither need no archive at all.
+    if not _rewriters(engine) and not repair:
+        return {}, [], [], None
     with tempfile.TemporaryDirectory(prefix="pin-triage-") as work:
-        root = Path(work)
-        archive = subprocess.Popen(
-            ["git", "-C", str(mirror), "archive", target_sha, radiance_bump.REWRITE_SOURCE],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        )
-        assert archive.stdout is not None
-        unpack = subprocess.run(["tar", "-x", "-C", str(root)], stdin=archive.stdout, check=False, capture_output=True, text=True)
-        archive.stdout.close()
-        archive_error = archive.communicate()[1].decode("utf-8", errors="replace")
-        if archive.returncode or unpack.returncode:
-            raise PinTriageError(f"cannot extract target source: {archive_error.strip()} {unpack.stderr.strip()}")
-        try:
-            checks = adapter(engine).source_drift_checks(context, root)
-            failures: dict[str, list[str]] = {}
-            for check in checks:
-                # This archive includes libr4d only: coupling is checked with
-                # the full target ls-tree and ABI separately below.
-                if check.id == "component-coupling" or check.id.startswith("owned-origins"):   # triage reports these itself
-                    continue
-                for file, problems in check.run().items():
-                    failures.setdefault(file, []).extend(problems)
-            failures, patch_owned = adapter(engine).split_patch_created(context, root, failures)
-        except Exception as exc:
-            raise PinTriageError(f"source drift check could not run: {exc}") from exc
-        findings = []
-        for file, problems in sorted(failures.items()):
-            failing_blocks = [
-                int(m.group(1)) for problem in problems
-                if (m := re.search(r"\bblock (\d+)\b", problem))
-            ]
-            chained = False
-            if len(failing_blocks) > 1 and "/native/" in file:
-                name, _, native_file = file.partition("/native/")
-                component = _rewriters(engine).get(name)
-                if component:
-                    blocks = _native_blocks(component.root / "native" / native_file)
-                    chained = any(
-                        blocks[later - 1][0] in blocks[earlier - 1][1]
-                        for earlier in failing_blocks for later in failing_blocks
-                        if earlier < later and earlier <= len(blocks) and later <= len(blocks)
-                    )
-                # Later blocks can also chain through intervening successful
-                # substitutions; name the risk whenever several in one file fail.
-                chained = chained or len(failing_blocks) > 1
-            for problem in problems:
-                source_path, closest = _suggestions(engine, root, file, problem)
-                findings.append({
-                    "anchor": file, "failure": problem, "source": source_path,
-                    "closest": closest, "chained": chained,
-                })
-        return failures, findings, patch_owned
+        scope = () if repair else (radiance_bump.REWRITE_SOURCE,)
+        root = _archive(mirror, target_sha, Path(work) / "target", *scope)
+        failures: dict[str, list[str]] = {}
+        patch_owned: list[str] = []
+        if _rewriters(engine):
+            try:
+                checks = adapter(engine).source_drift_checks(context, root)
+                for check in checks:
+                    # Coupling is checked with the full target ls-tree and ABI separately; owned origins by origin_drift.
+                    if check.id == "component-coupling" or check.id.startswith("owned-origins"):
+                        continue
+                    for file, problems in check.run().items():
+                        failures.setdefault(file, []).extend(problems)
+                failures, patch_owned = adapter(engine).split_patch_created(context, root, failures)
+            except Exception as exc:
+                raise PinTriageError(f"source drift check could not run: {exc}") from exc
+        findings = [{"anchor": file, "failure": problem} for file, problems in sorted(failures.items()) for problem in problems]
+        repaired = None
+        if repair:
+            current = _archive(mirror, from_sha, Path(work) / "current")
+            repaired = _repair(engine, context, current, root, Path(work) / "scratch")
+        return failures, findings, patch_owned, repaired
 
 
 def _commit_exists(mirror: Path, sha: str) -> bool:
@@ -327,7 +269,7 @@ def origin_drift(engine: str, mirror: Path, to_sha: str, *, root: Path | None = 
     return out
 
 
-def run(*, engine: str, target_ref: str, context: ProjectContext | None = None) -> dict[str, Any]:
+def run(*, engine: str, target_ref: str, context: ProjectContext | None = None, repair: bool = True) -> dict[str, Any]:
     context = context or ProjectContext.resolve(engine=engine)
     mirror = context.upstream_repo
     if not (mirror / "HEAD").is_file():
@@ -349,7 +291,7 @@ def run(*, engine: str, target_ref: str, context: ProjectContext | None = None) 
         mirror, "log", "--format=%h %s", f"{from_sha}..{to_sha}", "--",
         "core/mem", "core/runtime", "core/engine.cpp",
     ).splitlines()
-    failures, findings, patch_owned = _drift(engine, context, mirror, to_sha)
+    failures, findings, patch_owned, repaired = _drift(engine, context, mirror, from_sha, to_sha, repair=repair)
     # RUM02-07: the exact target source inventory also checks every owned
     # component's declared headers, build inputs and plugin ABI. Read-only:
     # no vendor checkout and no patch/materialisation side effects.
@@ -379,15 +321,48 @@ def run(*, engine: str, target_ref: str, context: ProjectContext | None = None) 
         "commit_count": int(commits), "diff_stat": stat, "changed_files": changed,
         "rewrite_anchors": rewrites, "patch_anchors": patches,
         "core_commit_subjects": subjects, "drift_failures": failures, "patch_owned_rewrites": patch_owned,
-        "drift_details": findings,
+        "drift_details": findings, "repair": repaired,
         "coupling_failures": couplings, "upstream_abi": abi, "origin_drift": origins,
         "verdict": verdict,
         "counts": {
             "changed_files": len(changed), "rewrite_anchor_files": len(rewrites),
             "patch_target_files": len(patches), "drift_failures": drift_count, "coupling_failures": sum(map(len, couplings.values())),
             "origin_candidates": sum(o["state"] == "candidate" for o in origins), "origin_blocked": sum(o["state"] == "blocked" for o in origins),
+            "repair_verified": len(repaired["verified"]) if repaired else 0, "repair_manual": len(repaired["manual"]) if repaired else 0,
         },
     }
+
+
+def _diff(old: str, new: str) -> list[str]:
+    return [line.rstrip("\n") for line in difflib.unified_diff(
+        old.splitlines(keepends=True), new.splitlines(keepends=True), n=0, lineterm="\n") if not line.startswith(("---", "+++"))]
+
+
+def _format_candidate(source: str, candidate: dict[str, Any]) -> str:
+    if candidate.get("rejected"):
+        return f"      rejected candidate: {max(1, candidate['new_find'].count(chr(10)))}-line find (--json has it)"
+    if "line" in candidate:
+        return f"      candidate {source}:{candidate['line']}: {candidate['text']}"
+    return f"      candidate find {candidate['new_find']!r} replace {candidate['new_replace']!r} in {', '.join(candidate['files'])}"
+
+
+def _format_repair(repair: dict[str, Any]) -> list[str]:
+    lines = [f"  anchor repairs ({repair['note']}):"]
+    for item in repair["verified"]:
+        lines.append(f"    verified {item['anchor']}: {item['reason']}")
+        lines.extend(f"      find {line}" for line in _diff(item["old_find"], item["new_find"]))
+        lines.extend(f"      replace {line}" for line in _diff(item["old_replace"], item["new_replace"]))
+    for item in repair["manual"]:
+        # The upstream change is the useful part: the hunk's changed lines, else the nearest target lines.
+        # --json carries the whole hunk and every candidate.
+        lines.append(f"    manual {item['anchor']}: {item['reason']}")
+        changed = [line for line in item["hunk"].splitlines()[2:] if line.startswith(("+", "-"))]
+        lines.extend(f"      {line}" for line in changed)
+        if not changed:
+            lines.extend(_format_candidate(item["source"], candidate) for candidate in item["candidates"])
+    if not repair["verified"] and not repair["manual"]:
+        lines.append("    none needed")
+    return lines
 
 
 def format_report(report: dict[str, Any]) -> str:
@@ -415,12 +390,10 @@ def format_report(report: dict[str, Any]) -> str:
     lines.append("  exact rewrite drift:")
     for item in report["drift_details"]:
         lines.append(f"    {item['anchor']}: {item['failure']}")
-        if item["chained"]:
-            lines.append("      chained native blocks: a later find may depend on an earlier replace")
-        for suggestion in item["closest"]:
-            lines.append(f"      closest {item['source']}:{suggestion['line']}: {suggestion['text']}")
     if not report["drift_details"]:
         lines.append("    none")
+    if report.get("repair") is not None:
+        lines.extend(_format_repair(report["repair"]))
     if report["patch_owned_rewrites"]:
         lines.append("  rewrite rules for sources a managed patch creates (checked on the patched tree after rebase, not here):")
         lines.extend(f"    {file}" for file in report["patch_owned_rewrites"])

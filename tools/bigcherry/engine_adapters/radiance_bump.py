@@ -300,6 +300,26 @@ def rewrite_script() -> Path:
     return paths.REPO_ROOT / "engines" / "radiance" / "rewrite" / REWRITE_SCRIPT
 
 
+def rewriter_module():
+    """The shared rewrite script as a module: its rule and block parsers, its source selection and its in-memory
+    ``rewrite``. Callers that check a candidate rewrite use these, never a second parser."""
+    import importlib.util
+
+    script = rewrite_script()
+    name = "bigcherry_r3_rewrite"
+    spec = importlib.util.spec_from_file_location(name, script)
+    if spec is None or spec.loader is None:
+        raise BumpCheckError(f"cannot load {script}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module      # dataclasses resolve the module by name while the script executes
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
 def is_rewriter(component: components.Component) -> bool:
     return (component.root / REWRITE_RULES).is_file()
 
