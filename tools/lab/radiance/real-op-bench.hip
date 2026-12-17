@@ -53,6 +53,8 @@ const RadKernelInfo* find_row(void* lib, const char* op, const char* name_part) 
 
 size_t dtype_bytes(uint32_t dt, int64_t n) { return (size_t)rad_dtype_bytes(dt, n); }
 
+inline RadParam ps_str(const char* key, const char* v) { return ps(key, v); }
+
 /* The operands of a row at these params, drawn as its opd_shape hooks describe. */
 struct Operands {
     std::vector<RadTensor> t;
@@ -99,13 +101,96 @@ void build(const RadKernelInfo* r, const std::vector<RadParam>& ps, Operands& o,
 
 }  // namespace
 
+
+/* The W4 GEMVs of the helper, through the plugin's moe_gemm_q row exactly as both lanes launch it (the private lane's gemm_params and tensors,
+ * moe_remote_gpu.h): gate/up then down, at `rows` live tokens, once with the output buffer sized to the live routes (the private lane's
+ * `{routes, ...}`) and once sized to a capacity of `cap_rows` tokens (the native pass's persistent buffers) with the same live routes.
+ * Weights are distinct per-expert device buffers of the real size, filled with random bytes; the kernel's arithmetic is not checked here. */
+int run_gemv(void* lib, const char* arch, hipStream_t s, int rows, int cap_rows, int top_k, int hidden, int mid, int experts, int n) {
+    auto count = (int (*)(void))dlsym(lib, "rad_kernel_count");
+    auto at = (const RadKernelInfo* (*)(int))dlsym(lib, "rad_kernel_at");
+    std::mt19937 rng(11);
+    const int even = (experts + 1) / 2, odd = experts / 2;
+    auto make_table = [&](int cnt, int64_t bytes_each, void** table_dev, std::vector<void*>& keep) {
+        std::vector<void*> ptrs(cnt);
+        std::vector<uint8_t> host(bytes_each);
+        for (auto& b : host) b = (uint8_t)rng();
+        for (int i = 0; i < cnt; ++i) { void* p; CK(hipMalloc(&p, bytes_each + 256)); CK(hipMemcpy(p, host.data(), bytes_each, hipMemcpyHostToDevice)); ptrs[i] = p; keep.push_back(p); }
+        CK(hipMalloc(table_dev, cnt * sizeof(void*))); keep.push_back(*table_dev);
+        CK(hipMemcpy(*table_dev, ptrs.data(), cnt * sizeof(void*), hipMemcpyHostToDevice));
+    };
+    auto table_t = [&](void* tab, uint32_t dt, int cnt, int64_t nn, int64_t kk) { RadTensor t = tensor(tab, dt, {cnt, nn, kk}); t.stride[0] = 0; return t; };
+    std::vector<void*> keep;
+    struct Cls { int64_t N, K; const char* order; int parts; void *w[2], *ws[2]; };
+    Cls gu{2 * mid, hidden, "token", 2, {}, {}}, dn{hidden, mid, "sorted", 1, {}, {}};
+    for (Cls* c : {&gu, &dn}) {
+        make_table(even, c->N * c->K / 2, &c->w[0], keep); make_table(even, c->N * c->K / 64, &c->ws[0], keep);
+        make_table(std::max(odd, 1), c->N * c->K / 2, &c->w[1], keep); make_table(std::max(odd, 1), c->N * c->K / 64, &c->ws[1], keep);
+    }
+    /* live routing: `rows` tokens, top_k distinct experts each, sorted by expert */
+    const int routes_live = rows * top_k;
+    std::vector<int32_t> sorted_h, off_h(experts + 1, 0);
+    { std::vector<std::vector<int32_t>> by(experts);
+      for (int t = 0; t < rows; ++t) { std::vector<int> ex(experts); for (int e = 0; e < experts; ++e) ex[e] = e; std::shuffle(ex.begin(), ex.end(), rng); for (int j = 0; j < top_k; ++j) by[ex[j]].push_back(t * top_k + j); }
+      for (int e = 0; e < experts; ++e) { off_h[e] = (int32_t)sorted_h.size(); for (int32_t f : by[e]) sorted_h.push_back(f); }
+      off_h[experts] = (int32_t)sorted_h.size(); }
+    printf("device=%s live rows=%d routes=%d experts=%d (even %d odd %d) mid=%d hidden=%d top_k=%d\n", arch, rows, routes_live, experts, even, odd, mid, hidden, top_k);
+    hipEvent_t e0, e1; CK(hipEventCreate(&e0)); CK(hipEventCreate(&e1));
+    for (int variant = 0; variant < 2; ++variant) {
+        const int out_tokens = variant == 0 ? rows : cap_rows;
+        const int64_t y_routes = (int64_t)out_tokens * top_k;
+        for (Cls* c : {&gu, &dn}) {
+            const bool is_gu = c == &gu;
+            const int64_t a_rows = is_gu ? out_tokens : y_routes;
+            const int64_t a_cols = is_gu ? hidden : mid;
+            void *aq, *as, *ys, *so, *of, *y;
+            CK(hipMalloc(&aq, a_rows * a_cols + 64)); CK(hipMemset(aq, 0x38, a_rows * a_cols));
+            CK(hipMalloc(&as, a_rows * (a_cols / 128) * 4 + 64)); { std::vector<float> sc(a_rows * (a_cols / 128), 0.01f); CK(hipMemcpy(as, sc.data(), sc.size() * 4, hipMemcpyHostToDevice)); }
+            CK(hipMalloc(&so, y_routes * 4 + 64)); { std::vector<int32_t> h(y_routes, -1); for (size_t i = 0; i < sorted_h.size() && (int64_t)i < y_routes; ++i) h[i] = sorted_h[i]; CK(hipMemcpy(so, h.data(), y_routes * 4, hipMemcpyHostToDevice)); }
+            CK(hipMalloc(&of, (experts + 1) * 4 + 64)); CK(hipMemcpy(of, off_h.data(), (experts + 1) * 4, hipMemcpyHostToDevice));
+            CK(hipMalloc(&y, y_routes * c->N * 2 + 64)); CK(hipMemset(y, 0xff, y_routes * c->N * 2));
+            std::vector<RadTensor> ts = { tensor(aq, RAD_F8E4M3, {a_rows, a_cols}), tensor(as, RAD_F32, {a_rows, a_cols / 128}),
+                table_t(c->w[0], RAD_I4, even, c->N, c->K), table_t(c->ws[0], RAD_F8E4M3, even, c->N, c->K / 64),
+                tensor(so, RAD_I32, {y_routes}), tensor(of, RAD_I32, {experts + 1}),
+                table_t(c->w[1], RAD_I4, std::max(odd, 1), c->N, c->K), table_t(c->ws[1], RAD_F8E4M3, std::max(odd, 1), c->N, c->K / 64),
+                tensor(y, RAD_BF16, {y_routes, c->N}) };
+            std::vector<RadParam> ps = { pi("M", rows), pi("N", c->N), pi("K", c->K), pi("N_odd", c->N), pi("K_odd", c->K), pi("parts", c->parts), pi("n_expert", experts),
+                                         pi("top_k", top_k), pi("group", 128), ps_str("a_order", c->order), ps_str("dtype", "w4nl64a8h") };
+            const RadKernelInfo* row = nullptr; Buffer scratch;
+            for (int i = 0; i < count() && !row; ++i) {
+                const RadKernelInfo* r = at(i);
+                if (!r || std::strcmp(r->op, "moe_gemm_q") || !r->launch) continue;
+                RadArgs a{}; a.t = ts.data(); a.n_t = (int)ts.size(); a.p = ps.data(); a.n_p = (int)ps.size(); a.world_size = 1;
+                if (r->scratch) { const int64_t need = r->scratch(&a); if (need < 0) continue; if (need > 0 && !scratch.ensure((size_t)need)) continue; a.scratch = scratch.p; a.scratch_bytes = (int64_t)scratch.bytes; }
+                if (r->launch(&a, (RadStream)s) == RAD_OK && hipStreamSynchronize(s) == hipSuccess) row = r; else (void)hipGetLastError();
+            }
+            if (!row) { std::printf("  %s: no moe_gemm_q row took this geometry\n", is_gu ? "gate_up" : "down"); continue; }
+            RadArgs a{}; a.t = ts.data(); a.n_t = (int)ts.size(); a.p = ps.data(); a.n_p = (int)ps.size(); a.world_size = 1;
+            if (row->scratch) { const int64_t need = row->scratch(&a); if (need > 0) scratch.ensure((size_t)need); a.scratch = scratch.p; a.scratch_bytes = (int64_t)scratch.bytes; }
+            for (int i = 0; i < 200; ++i) row->launch(&a, (RadStream)s);
+            CK(hipStreamSynchronize(s));
+            std::vector<double> reps;
+            for (int rep = 0; rep < 5; ++rep) {
+                CK(hipEventRecord(e0, s)); for (int i = 0; i < n; ++i) row->launch(&a, (RadStream)s); CK(hipEventRecord(e1, s)); CK(hipEventSynchronize(e1));
+                float ms = 0; CK(hipEventElapsedTime(&ms, e0, e1)); reps.push_back(ms * 1000.0 / n);
+            }
+            std::sort(reps.begin(), reps.end());
+            std::printf("  %-8s y buffer %2d tokens (%3ld routes, live %d): row %-24s %8.2f us (min %.2f max %.2f)\n", is_gu ? "gate_up" : "down", out_tokens, (long)y_routes, routes_live, row->name, reps[2], reps.front(), reps.back());
+            for (void* p : {aq, as, so, of, y}) (void)hipFree(p);
+        }
+    }
+    for (void* p : keep) (void)hipFree(p);
+    return 0;
+}
+
 int main(int argc, char** argv) {
-    std::string lib_path; int rows = 1, top_k = 8, hidden = 2048, mid = 512, n = 3000;
+    std::string lib_path; int rows = 1, top_k = 8, hidden = 2048, mid = 512, n = 3000, experts = 256; bool gemv = false; int cap_rows = 8;
     for (int i = 1; i < argc; ++i) {
         auto next = [&] { return argv[++i]; };
         if (!std::strcmp(argv[i], "--lib")) lib_path = next(); else if (!std::strcmp(argv[i], "--rows")) rows = std::atoi(next());
         else if (!std::strcmp(argv[i], "--top-k")) top_k = std::atoi(next()); else if (!std::strcmp(argv[i], "--hidden")) hidden = std::atoi(next());
-        else if (!std::strcmp(argv[i], "--mid")) mid = std::atoi(next()); else if (!std::strcmp(argv[i], "--n")) n = std::atoi(next());
+        else if (!std::strcmp(argv[i], "--mid")) mid = std::atoi(next()); else if (!std::strcmp(argv[i], "--experts")) experts = std::atoi(next());
+        else if (!std::strcmp(argv[i], "--gemv")) gemv = true; else if (!std::strcmp(argv[i], "--cap-rows")) cap_rows = std::atoi(next()); else if (!std::strcmp(argv[i], "--n")) n = std::atoi(next());
     }
     if (lib_path.empty() || rows < 1 || rows > 8) { std::fprintf(stderr, "usage: --lib PLUGIN.so --rows 1..8 [--top-k --hidden --mid --n]\n"); return 2; }
     CK(hipSetDevice(0)); hipDeviceProp_t pr; CK(hipGetDeviceProperties(&pr, 0));
@@ -117,6 +202,7 @@ int main(int argc, char** argv) {
     hipStream_t s; CK(hipStreamCreate(&s));
     hipEvent_t e0, e1; CK(hipEventCreate(&e0)); CK(hipEventCreate(&e1));
 
+    if (gemv) return run_gemv(lib, pr.gcnArchName, s, rows, cap_rows, top_k, hidden, mid, experts, n);
     /* native: quant */
     const RadKernelInfo* qrow = find_row(lib, "gated_had_quant_fp8", "");
     const RadKernelInfo* grow = find_row(lib, "moe_gather", "");
