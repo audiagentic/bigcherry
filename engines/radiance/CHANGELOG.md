@@ -1,5 +1,13 @@
 # Changelog
 
+## [2090.30.7](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.6...bc-radiance-2090.30.7) (2026-12-17)
+
+
+### Performance
+
+* **moe-remote:** prepare a decode-sized merge in one dispatch ([#3124](https://github.com/audiagentic/bigcherry/issues/3124)) ([ae882c9](https://github.com/audiagentic/bigcherry/commit/ae882c9bfbc8a42ffb01fc30b27b999998d950a9))
+* **moe-remote:** the finish kernel makes the combined step's tail wait ([#3125](https://github.com/audiagentic/bigcherry/issues/3125)) ([f609405](https://github.com/audiagentic/bigcherry/commit/f6094057d64969ae940247f48c65a238fc0b5d0a))
+
 ## [2090.30.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.5...bc-radiance-2090.30.6) (2026-12-17)
 
 
