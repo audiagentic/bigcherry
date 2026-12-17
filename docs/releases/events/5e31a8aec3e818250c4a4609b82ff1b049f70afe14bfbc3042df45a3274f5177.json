@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_142908_fewer-mapped-memory-accesses-i_6649",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_front.h",
+    "engines/radiance/components/moe-remote/moe_lane_reduce.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Native lane trims link traffic on the helper's critical path: the front puts the request's row count into the state word so the finish kernel no longer reads q->rows from mapped host memory, and the two stage-split stamps the native lane wrote (stage_trace[0], [1]) are removed. Not card-tested.",
+  "timestamp-utc": "2026-12-17T14:29:08.262613Z",
+  "user-summary-candidate": "Fewer mapped-memory accesses in the native helper lane."
+}

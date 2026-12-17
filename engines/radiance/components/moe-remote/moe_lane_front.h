@@ -225,12 +225,10 @@ __global__ void native_dynamic_front(
     }
     for(uint32_t i=(scales&~3u)+threadIdx.x;i<scales;i+=blockDim.x)
         reinterpret_cast<uint32_t*>(dst_s)[i]=i<filled?reinterpret_cast<const uint32_t*>(src_s)[i]:0u;
-    /* RAD40 stage split for the native lane: the front's end (activations staged), on this device's clock; the finish kernel
-     * stamps stage_trace[1] when it starts, so gemm_us is the recorded block ops plus the launch gaps between them. */
-    __syncthreads();
-    if (threadIdx.x==0 && released) q->stage_trace[0] = wall_clock64();
+    /* The state word carries the request's row count for the finish kernel (bits 2 and up), so the finish reads no mapped memory for it; the
+     * stage-split stamps the native lane once wrote (two more mapped stores a request) are gone with it. */
     if(threadIdx.x==0) {
-        *state=valid?1u:released?2u:0u;
+        *state=(valid?1u:released?2u:0u)|(valid?actual<<2:0u);
         if(valid){stats[0]++;stats[1]+=actual;stats[2]+=q->route_count;}
     }
     /* sort_experts: the block reads sorted, offsets and counts from here (MoeQ::step with ext_scatter), not from its own scatter. */
