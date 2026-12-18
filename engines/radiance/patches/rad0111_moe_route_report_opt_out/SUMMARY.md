@@ -1,6 +1,6 @@
 # rad0111_moe_route_report_opt_out
 
-**Status:** untested
+**Status:** validated
 **Plan item:** none
 
 ## Summary

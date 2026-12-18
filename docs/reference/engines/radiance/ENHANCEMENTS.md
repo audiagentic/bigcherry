@@ -79,7 +79,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0108_gdn_update_scalar_bound_fused_norm](../../../../engines/radiance/patches/rad0108_gdn_update_scalar_bound_fused_norm/SUMMARY.md) | `validated` | Takes rad0107's scalar anchor bound only in the gdn recurrent update variants with the norm and the conv fused in, the ones that spill on gfx1100; the other variants keep the 2.7.0 vector bound. |
 | [rad0109_qkv_multi_group_256](../../../../engines/radiance/patches/rad0109_qkv_multi_group_256/SUMMARY.md) | `untested` | Lets the fused q/k/v projection of the attention blocks and the DFlash2 drafter take the activation pair's scale group (128 or 256). |
 | [rad0110_iq8r_multi_row](../../../../engines/radiance/patches/rad0110_iq8r_multi_row/SUMMARY.md) | `untested` | Adds libr4d's gemm_nt_q_multi entry and row at IQ8R's 256-wide scale group. |
-| [rad0111_moe_route_report_opt_out](../../../../engines/radiance/patches/rad0111_moe_route_report_opt_out/SUMMARY.md) | `untested` | Adds `MoeQ::Config::report_routes` (default 1, behaviour unchanged). |
+| [rad0111_moe_route_report_opt_out](../../../../engines/radiance/patches/rad0111_moe_route_report_opt_out/SUMMARY.md) | `validated` | Adds `MoeQ::Config::report_routes` (default 1, behaviour unchanged). |
 
 ## Components (8)
 
