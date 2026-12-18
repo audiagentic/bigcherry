@@ -37,10 +37,38 @@ import argparse
 import json
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 
-def rules(path: Path) -> list[tuple[str, str]]:
+#: the sources the rules and blocks apply to: libr4d's own top-level files with these suffixes
+SOURCE_SUFFIXES = (".hip", ".h", ".cpp", ".inc")
+
+
+def sources(source: Path) -> list[Path]:
+    """The files of ``source`` the rewrite reads, in the order it applies the rules to them."""
+    return [path for path in sorted(source.iterdir()) if not path.is_dir() and path.suffix in SOURCE_SUFFIXES]
+
+
+@dataclass(frozen=True)
+class Rule:
+    line: int           # 1-based line of the rule in rewrites.txt
+    find: str
+    replace: str
+
+
+@dataclass(frozen=True)
+class Block:
+    header: int         # 1-based line of `@@ find`
+    replace_line: int   # 1-based line of `@@ replace`
+    end: int            # 1-based line of `@@ end`
+    count: int
+    find: str
+    replace: str
+    optional: bool      # `@@ find <count> or 0`
+
+
+def rule_entries(path: Path) -> list[Rule]:
     out = []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
@@ -48,12 +76,16 @@ def rules(path: Path) -> list[tuple[str, str]]:
         if " ==> " not in line:
             raise SystemExit(f"{path}:{number}: expected '<find> ==> <replace>'")
         find, replace = line.split(" ==> ", 1)
-        out.append((find, replace))
+        out.append(Rule(number, find, replace))
     return out
 
 
-def blocks(path: Path) -> list[tuple[int, str, str, bool]]:
-    out, state, count, find, replace, opt = [], "", 0, [], [], False
+def rules(path: Path) -> list[tuple[str, str]]:
+    return [(rule.find, rule.replace) for rule in rule_entries(path)]
+
+
+def block_entries(path: Path) -> list[Block]:
+    out, state, count, find, replace, opt, header, middle = [], "", 0, [], [], False, 0, 0
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if line.startswith("@@ find "):
             if state:
@@ -62,11 +94,11 @@ def blocks(path: Path) -> list[tuple[int, str, str, bool]]:
             opt = words[3:] == ["or", "0"]
             if words[3:] and not opt:
                 raise SystemExit(f"{path}:{number}: expected '@@ find <count>' or '@@ find <count> or 0'")
-            state, count, find, replace = "find", int(words[2]), [], []
+            state, count, find, replace, header = "find", int(words[2]), [], [], number
         elif line.strip() == "@@ replace" and state == "find":
-            state = "replace"
+            state, middle = "replace", number
         elif line.strip() == "@@ end" and state == "replace":
-            out.append((count, "\n".join(find) + "\n", "\n".join(replace) + "\n", opt))
+            out.append(Block(header, middle, number, count, "\n".join(find) + "\n", "\n".join(replace) + "\n", opt))
             state = ""
         elif line.startswith("@@"):
             raise SystemExit(f"{path}:{number}: unexpected {line.strip()!r}")
@@ -77,6 +109,10 @@ def blocks(path: Path) -> list[tuple[int, str, str, bool]]:
     if state:
         raise SystemExit(f"{path}: unterminated block")
     return out
+
+
+def blocks(path: Path) -> list[tuple[int, str, str, bool]]:
+    return [(block.count, block.find, block.replace, block.optional) for block in block_entries(path)]
 
 
 def rewrite(source: Path, rule_file: Path, native: Path | None) -> tuple[dict[str, str], dict[str, list[str]], list[str]]:
@@ -93,9 +129,7 @@ def rewrite(source: Path, rule_file: Path, native: Path | None) -> tuple[dict[st
     hits = {find: 0 for find, _ in todo}
     texts: dict[str, str] = {}
     report: list[str] = []
-    for path in sorted(source.iterdir()):
-        if path.is_dir() or path.suffix not in (".hip", ".h", ".cpp", ".inc"):
-            continue
+    for path in sources(source):
         text = path.read_text(encoding="utf-8")
         for find, replace in todo:
             count = text.count(find)

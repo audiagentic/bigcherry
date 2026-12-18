@@ -3,4 +3,14 @@
 **Status:** untested
 **Plan item:** none
 
-Adds libr4d's gemm_nt_q_multi entry and row at IQ8R's 256-wide scale group (the 128-group row exists). libr3d-bc registers the same entry. Not run on a card.
+## Summary
+
+Adds libr4d's gemm_nt_q_multi entry and row at IQ8R's 256-wide scale group.
+
+## Outcome
+
+Untested on a card.
+
+## Detail
+
+The 128-group row already exists. libr3d-bc registers the same entry.
