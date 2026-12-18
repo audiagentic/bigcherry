@@ -136,6 +136,8 @@ Slice order by deletable code and risk: S1 W4 weight discovery, sizing and uploa
 
 Final N4 qualification: PR 3104 merged at 94c094e5e. Flash-Next private 21.47/21.40 ms versus native 21.32/21.32 ms. TTFT 8.663/8.768 versus 8.800/8.813 s. KLD mean 0.05627 on both over 8240 positions, large lane only. IQ8R and IQR replies identical. Full IQ2 model gate open. See PR 3104 qualification comments 7839193292 and 7839368364. Cleanup requires native-to-native parity.
 
+Replay qualification repair: merged N4 replay under a three-helper manifest refused lane preparation because replay prepares a one-helper/one-rank segment after the Runner was sized from the serving topology. Set the compare/replay topology before preparing its lanes. The captured W4 host oracle also applied Hadamard twice and rounded decoded q/s to BF16: preserve decoded float products and avoid the second transform. Production build c49b977dac9c6986c48c0af5efa27b57 passed. Leased gfx1100: original 2048-row capture rel_l2 0.0012048441 (<0.005), output hash 90571fc20707b93e; synthetic 1-row rel_l2 0 and 8-row 0.00035912531. Raw evidence <dev-root>/tmp/bigcherry/rum26-cleanup/replay-precision-test.log and replay-synthetic-final.log. Cross-build cleanup replay identity remains to be measured; IQ2 full-model gate remains open.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -161,3 +163,4 @@ Final N4 qualification: PR 3104 merged at 94c094e5e. Flash-Next private 21.47/21
 - RV9843
 - 2026-12-18T12:29:46.665291+00:00 (updated-by): Updated: section:description, section:steps
 - 2026-12-18T13:10:37.659916+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T18:25:00.343960+00:00 (updated-by): Updated: section:notes
