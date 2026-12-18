@@ -256,9 +256,8 @@ int main(int argc, char** argv) {
                      helper_index, helper_count, engine_ranks, unsigned(refusal), kCombineMaskBits);
         return 2;
     }
-    /* Every lane checks each request's world against the segment's (RAD49); compare mode serves a one-rank segment and
-     * sets its own (worker_harness.h). */
-    if (gpu && !gpu->set_engine_world(engine_ranks, helper_count)) return 2;
+    /* Compare and replay build a one-helper, one-rank segment before preparing their lanes. */
+    if (gpu && !gpu->set_engine_world(compare ? 1u : engine_ranks, compare ? 1u : helper_count)) return 2;
     uint64_t budgets[r3::worker_share::kMaxHelperShares] = {};
     for (uint32_t i = 0; i < cfg.helper_count; ++i)
         budgets[i] = settings.budgets_mib.at(i) * 1024ull * 1024ull;
