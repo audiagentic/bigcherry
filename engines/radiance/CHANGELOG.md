@@ -1,5 +1,17 @@
 # Changelog
 
+## [2090.33.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.32.0...bc-radiance-2090.33.0) (2026-12-18)
+
+
+### New and changed
+
+* **moe-remote:** W4NL64 helper lanes run the engine's expert block and pre-queue ([#3104](https://github.com/audiagentic/bigcherry/issues/3104)) ([94c094e](https://github.com/audiagentic/bigcherry/commit/94c094e5e50894c685da39c5b2393936f2b7a8ef))
+
+
+### Fixes
+
+* **planning:** repoint loose ends left by the plan clean-up ([#3173](https://github.com/audiagentic/bigcherry/issues/3173)) ([0bd8b3f](https://github.com/audiagentic/bigcherry/commit/0bd8b3fd625d36fd0778d0d44e918f561ecd2bea))
+
 ## [2090.32.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.31.1...bc-radiance-2090.32.0) (2026-12-18)
 
 
