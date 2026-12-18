@@ -1,13 +1,14 @@
 """The built libr4d-bc.so's row table and hook contract (read from the library, no card; BC_LIBR4D_BC_SO).
 
-Pinned from the previous IQR overlay plugin's own table (the migration qualification compared the two) plus the quantiser row: six rows, the quantiser first, the five IQR rows
-with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
+Pinned from the previous IQR overlay plugin's own table (the migration qualification compared the two) plus the quantiser row and the owned W4 Gemv row: seven rows, the quantiser
+first, the five IQR rows, then the Gemv row, with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
 """
 import ctypes
 import os
 import unittest
 from pathlib import Path
 
+from tools.tests.release.built_rows import helper_w4_selection
 from tools.tests.release.test_libr4d_bc_iqr_rows import rows
 
 SO = os.environ.get("BC_LIBR4D_BC_SO")
@@ -33,6 +34,11 @@ EXPECTED = [
      hooks("launch", "scratch", "layout", "relayout", "unrelayout", "replaces"), 0),
     ("bc_gemm_iqr_tiled", "gemm_nt_q", 70, [("K", 3, 256, ""), ("N", 3, 128, ""), ("dtype", 4, 0, "i8a8 i8a8h"), ("group", 0, 128, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 0),
+    # the owned W4 Gemv row over libr4d's moe_gemm_w4a8 (RUM26 S3c): priority one above the base's, any M (launch() takes the band per call)
+    ("moe_gemm_w4a8_gemv_bc", "moe_gemm_q", 51,
+     [("K", 3, 128, ""), ("M", 2, 1, ""), ("N", 3, 256, ""), ("dtype", 4, 0, "w4nl64a8h"), ("group", 0, 128, ""), ("n_expert", 1, 512, ""),
+      ("n_expert", 2, 1, ""), ("top_k", 1, 16, ""), ("top_k", 2, 1, "")],
+     hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 1),
 ]
 
 
@@ -49,19 +55,25 @@ class BuiltRowTests(unittest.TestCase):
     def setUpClass(cls):
         cls.rows = rows(need_so())
 
-    def test_six_rows_in_order(self):
+    def test_seven_rows_in_order(self):
         self.assertEqual([r["name"] for r in self.rows], [e[0] for e in EXPECTED])
 
     def test_each_row_is_pinned(self):
         for got, (name, op, priority, constraints, on, concurrent) in zip(self.rows, EXPECTED):
             with self.subTest(row=name):
+                chain = 2 if name == "moe_gemm_w4a8_gemv_bc" else 0   # libr4d's answer for moe_gemm_w4a8 (r4d_rows.cpp kChained)
                 self.assertEqual((got["op"], got["priority"], got["constraints"], got["hooks"], got["concurrent"], got["chain"]),
-                                 (op, priority, constraints, on, concurrent, 0))
+                                 (op, priority, constraints, on, concurrent, chain))
                 self.assertEqual((got["domain"], got["n_tunables"], got["capabilities"]), (0, 0, 0))
+
+    def test_the_helpers_w4_selection_takes_the_gemv_row(self):
+        rows_ = [(r["name"], r["priority"], r["constraints"]) for r in self.rows if r["op"] == "moe_gemm_q"]
+        self.assertEqual(helper_w4_selection(rows_), {"gu": "moe_gemm_w4a8_gemv_bc", "dn": "moe_gemm_w4a8_gemv_bc"})
 
     def test_exports_keep_the_keyed_cleanup_and_hide_upstream_symbols(self):
         lib = ctypes.CDLL(str(need_so()), mode=ctypes.RTLD_LOCAL)
-        for required in ("rad_plugin_freed", "rad_kernel_count", "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_chain", "rad_plugin_info"):
+        for required in ("rad_plugin_freed", "rad_kernel_count", "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_chain", "rad_plugin_info",
+                         "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"):
             self.assertTrue(hasattr(lib, required), required)
         for hidden in ("r4d_quant_act_fp8_bc", "r4d_shape_quant_act_fp8", "r4d_dispatch_log"):
             self.assertFalse(hasattr(lib, hidden), f"{hidden} must not be exported")

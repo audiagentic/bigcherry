@@ -49,15 +49,12 @@ nlohmann::json plan_key_inputs(const nlohmann::json& values, const nlohmann::jso
                                const std::string& engine_args,
                                const NativeConfigSnapshot& native_config);
 std::string plan_key(const nlohmann::json& key_inputs);
-// The live-policy calibration key's inputs, from a measured serving manifest: the model identity and each engine and
-// helper card's architecture and VRAM, in role order. Nothing else (policy_measurement_conditions is provenance).
-nlohmann::json policy_calibration_inputs(const nlohmann::json& spec);
-// Provenance only: the layout, objective, power and helper settings of this start, as kept in a record's measured_under.
+// What a live-policy measurement is stored and found under, from a serving manifest's spec: {engine_cards: [{arch}],
+// helper_cards: [{arch}], model: name}, in role order. Plain equality; nothing else (policy_measurement_conditions is provenance).
+nlohmann::json policy_identity(const nlohmann::json& spec);
+std::string policy_identity_text(const nlohmann::json& identity);
+// Provenance only: the layout, objective, power, cards and helper settings of this start, as kept in a record's measured_under.
 nlohmann::json policy_measurement_conditions(const nlohmann::json& spec);
-std::string policy_calibration_key(const nlohmann::json& inputs);
-// MRC04: mirrors the platform-owned calibration-kinds-v1.json declaration.
-nlohmann::json policy_calibration_key_fields();
-void require_declared_policy_calibration_inputs(const nlohmann::json& inputs);
 
 /* rad0011's plan (radiance --plan-memory) through the shared v1 decoder, plus what a single plan must satisfy by itself:
  * each host consumer once, and the checkpoint floor within the want. Throws naming `where` and the decoder's path. */

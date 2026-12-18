@@ -61,10 +61,24 @@ struct BuiltManifest {
     nlohmann::json document;
     std::string text;    // the document as written: two-space indent, trailing newline
     std::string digest;  // "sha256:" + hex, also in document.metadata.content_digest
+    uint64_t routed_experts = 0, helper_experts = 0;  // the owner planner's counts; 0 for an engine-only layout
 };
 
 /* Throws std::runtime_error with the failing step's message. */
 BuiltManifest build_manifest(const ManifestInputs& in);
+
+/* What the owner planner decided: the `spec.plan.owner_map` block and each helper's effective settings (lanes, power save), in
+ * helper order (empty for an engine-only layout). */
+struct OwnerPlan {
+    nlohmann::json owner_map;
+    std::vector<v2::HelperCommon> helper_settings;
+};
+
+/* The owner plan build_manifest would write for these inputs, without the rest of the manifest: the same assembly and the same
+ * shared planner (so the same refusals), stopping before the live policy, the histogram decision, S10 and the read-back. The
+ * planner reads only the declared placement and the helpers' settings, so both parts are exactly those of the built manifest
+ * (manifest_writer_v3_test compares them). Throws std::runtime_error like build_manifest. */
+OwnerPlan plan_owner_map(const ManifestInputs& in);
 
 /* Drops a histogram the session derived (handoff.histogram provenance "derived") when no live policy and no live
  * calibration consume it; an explicit path or "off" is untouched. Returns whether it dropped. Exposed for its test. */

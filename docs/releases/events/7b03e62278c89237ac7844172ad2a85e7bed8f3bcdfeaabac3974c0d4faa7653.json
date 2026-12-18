@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_050930_a-capped-helper-with-room-on-t_1380",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/rank_demand.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Engine-first reserved as many experts as the ranks had room for, unbounded by the model: on Qwen4 (10,240 routed, room for 24,973) no expert was left and owner selection refused the empty helper, so the start fell back with a warning. When the ranks could hold every routed expert, the helpers now keep as many as the first measure gave them and the engine reserves the rest.",
+  "timestamp-utc": "2026-12-15T05:09:30.767863Z",
+  "user-summary-candidate": "A capped helper with room on the engine cards starts on the engine-first plan instead of falling back."
+}

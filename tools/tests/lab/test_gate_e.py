@@ -28,6 +28,14 @@ class GateERunnerTests(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("positive integer", r.stderr)
 
+    def test_run_is_kept_by_default_and_load_is_captured(self) -> None:
+        text = SCRIPT.read_text()
+        self.assertIn('RESULT="" KEEP=1', text)
+        self.assertIn("--discard) KEEP=0", text)
+        self.assertIn("host_load before-start", text)
+        self.assertIn("host_load after-decode", text)
+        self.assertEqual(run("2020.11.2", "--discard", "--bogus").returncode, 2)
+
     def test_script_deletes_only_its_own_temp_directory(self) -> None:
         text = SCRIPT.read_text()
         self.assertEqual(text.count("rm -rf"), 1)

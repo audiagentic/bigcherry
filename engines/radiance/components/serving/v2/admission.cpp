@@ -141,6 +141,21 @@ int64_t kv_preferred(int64_t kv_ceiling, int64_t kv_one_session, int64_t ppm) {
     return std::max(kv_one_session, floor);
 }
 
+int64_t unowned_experts_beyond_vram(const EnginePlan& plan, int64_t unowned_bytes, int64_t engine_ranks,
+                                    int64_t kv_backing_floor_ppm) {
+    const auto& v = plan.vram;
+    if (unowned_bytes <= 0 || engine_ranks <= 0 || kv_backing_floor_ppm < 0 || kv_backing_floor_ppm >= 1000000 ||
+        v.claimable <= 0 || v.expert_ceiling <= 0 || plan.kv_one_session.bytes <= 0)
+        return unowned_bytes;
+    const int64_t shard = unowned_bytes / engine_ranks + (unowned_bytes % engine_ranks != 0);
+    const int64_t kv = kv_preferred(v.kv_ceiling, plan.kv_one_session.bytes, kv_backing_floor_ppm);
+    if (v.statics < 0 || v.stage < 0 || kv < 0 || v.statics > v.claimable || v.stage > v.claimable - v.statics ||
+        kv > v.claimable - v.statics - v.stage)
+        return unowned_bytes;
+    const int64_t room = v.claimable - v.statics - v.stage - kv;
+    return room >= std::max(shard, v.expert_ceiling) ? 0 : unowned_bytes;
+}
+
 Status check_kv_backing_floor_ppm(int64_t ppm) {
     if (ppm < 0 || ppm >= 1000000)
         return make_error(ConfigErrorCode::invalid_value, "spec.calibration",

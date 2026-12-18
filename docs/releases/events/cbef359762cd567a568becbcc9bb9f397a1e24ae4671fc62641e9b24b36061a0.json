@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_053100_the-helper-lane-trace-shows-wh_1995",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/worker_harness.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The helper lane trace on the native (IQR/int8) path now stamps activations-ready and expert-done on the device and records the host time of each part of the request's submission (route tables, weight rebind, staging launch, input copies, step encode, tail, drain).",
+  "timestamp-utc": "2026-12-15T05:31:00.315247Z",
+  "user-summary-candidate": "The helper lane trace shows where a native helper request spends its time."
+}

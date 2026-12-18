@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_152911_qwen4-r9700-iq4r-starts-again_9170",
+  "files": [
+    "engines/radiance/configs/qwen4-r9700-iq4r.yaml",
+    "tools/tests/release/test_libr4d_bc_iqr_kernel_order.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The shipped single-card Qwen4 IQ4R config lists libr4d-bc again: it became a gfx1201 plugin in archs.yaml (#3049) after the config dropped it (#3000), and admission refused the config. A test now checks every shipped config lists its engine ranks' plugins.",
+  "timestamp-utc": "2026-12-16T15:29:11.060658Z",
+  "user-summary-candidate": "qwen4-r9700-iq4r starts again; admission refused it for a missing kernel library."
+}

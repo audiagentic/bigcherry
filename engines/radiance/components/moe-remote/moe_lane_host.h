@@ -2,6 +2,7 @@
 
 // Host-side lane types and helpers: hip_ok, RadTensor builders, Buffer, StoredWeight, WeightPlan (pure move of moe_remote_gpu.h, RCS02).
 #include "moe_lane_common.h"
+#include "moe_row_params.h"
 
 namespace r3_moe_gpu {
 
@@ -11,16 +12,6 @@ inline bool hip_ok(hipError_t e, const char* what) {
     return false;
 }
 
-inline RadParam pi(const char* key, int64_t v) {
-    RadParam p{};
-    p.key = key; p.kind = RAD_P_INT; p.ival = v;
-    return p;
-}
-inline RadParam ps(const char* key, const char* v) {
-    RadParam p{};
-    p.key = key; p.kind = RAD_P_STR; p.sval = v;
-    return p;
-}
 inline RadTensor tensor(void* data, uint32_t dtype, std::initializer_list<int64_t> dims) {
     RadTensor t{};
     t.data = data; t.dtype = dtype; t.rank = (uint32_t)dims.size();
@@ -112,9 +103,8 @@ struct LaneWork {
     uint32_t sample_sequence = 0;
     bool sample_pending = false;
     uint32_t cap_rows = 0;
-    Buffer d_counts, d_cursor, d_flat, d_sorted, d_off, d_ew, d_inv, d_dbg;
+    Buffer d_counts, d_cursor, d_flat, d_sorted, d_off, d_ew, d_inv;
     Buffer d_rowmask;   // one byte a row: the rows this request's routes name (sparse activation copy, RAD23)
-    uint32_t dbg_routes = 0;
     Buffer d_act, d_aq, d_as, d_gu, d_mid, d_mid_s, d_down, d_stats, scratch;
     Buffer d_chunk_cnt;       /* uint32[kCombineChunks]: the large-lane reduce's per-chunk row counts (RAD42) */
     Buffer d_publish_limit;   /* uint32: newest sequence lane_publish_done may publish (RAD20 park); UINT32_MAX otherwise */
@@ -124,7 +114,7 @@ struct LaneWork {
     // drain, discard every per-lane device allocation before the next capture.
     bool release_allocations() {
         Buffer* buffers[] = {&d_counts, &d_cursor, &d_flat, &d_sorted, &d_off,
-            &d_ew, &d_inv, &d_dbg, &d_rowmask, &d_act, &d_aq, &d_as,
+            &d_ew, &d_inv, &d_rowmask, &d_act, &d_aq, &d_as,
             &d_gu, &d_mid, &d_mid_s, &d_down, &d_stats, &scratch,
             &d_chunk_cnt, &d_publish_limit};
         bool ok = true;
@@ -136,7 +126,6 @@ struct LaneWork {
             if (!dn_scale[i].clear()) ok = false;
         }
         cap_rows = 0;
-        dbg_routes = 0;
         sample_pending = false;
         return ok;
     }

@@ -116,6 +116,8 @@ Result<Json> publish_p1_measurement(const P1Native& m) {
     return fail("gpu", "engine pre-weight VRAM demand is required");
 
   const auto& margin = m.host_margin;
+  if (m.unowned_expert_resident_bytes < 0 || m.unowned_expert_resident_bytes > m.unowned_expert_bytes)
+    return fail("unowned_expert_resident_bytes", "resident unowned experts outside the unowned total");
   Json inputs = {
     {"host_embedding_bytes", embedding},
     {"unowned_expert_bytes", m.unowned_expert_bytes},
@@ -136,6 +138,7 @@ Result<Json> publish_p1_measurement(const P1Native& m) {
       {"evidence", margin.evidence}, {"mib", margin.mib}}},
     {"helper_footprints", std::move(footprints)}
   };
+  if (m.unowned_expert_resident_bytes > 0) inputs["unowned_expert_resident_bytes"] = m.unowned_expert_resident_bytes;
   return Json{
     {"schema_version", 1}, {"kind", "bc_serve_v2_measured_inputs"},
     {"planning_key", m.planning_key}, {"provenance", m.provenance},

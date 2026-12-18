@@ -1,4 +1,4 @@
-# Native IQ8R helper prequeue (ENG11)
+# Native helper prequeue (ENG11)
 
 The prequeue compiles into the helper whenever the core carries the managed device weight-table ownership patch
 (`rad0102_native_device_weight_tables`, promoted and composed into the managed Radiance source); a stock core
@@ -7,9 +7,9 @@ uses it is the manifest field `spec.processes.helper_common.runtime.prequeue` (`
 `x-bigcherry.handoff.prequeue` (default `auto`): `auto` takes the prequeue where the helper qualifies (below) and the
 original path otherwise, and logs which; `off` never takes it.
 
-The prequeue is restricted to a single static-placement IQ8R helper
-with power-save enabled, without warm queues, combine, forced moves,
-placement policy or epoch cycling. The native MoeQ program still chooses
+The prequeue takes IQ8R and W4NL64 helpers with power save enabled (W4NL64 has not run on a card), without forced
+moves or a placement policy. Only small lanes are pre-queued: the
+large-lane combine is not part of it. The native MoeQ program still chooses
 existing registered device rows. Only the mailbox front/finish and
 native-input staging are new; there is no alternate expert GEMM launcher.
 

@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_012745_single-card-layouts-whose-expe_7644",
+  "files": [
+    "engines/radiance/components/serving/v2/admission.cpp",
+    "engines/radiance/components/serving/v2/admission.h",
+    "engines/radiance/components/serving/v2/p1_producer.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The measured host pool no longer counts unowned experts the engine card can keep: unowned_experts_beyond_vram returns 0 when the plan's claimable minus statics, staging and the preferred KV (kv_preferred) holds the expert ceiling, else the full count as before. P1 sources carry the selected kv_backing_floor ppm. An engine-only layout that fits its experts now derives a pool of embedding, staging and margin, so the managed plan keeps its experts resident.",
+  "timestamp-utc": "2026-12-16T14:30:00Z",
+  "user-summary-candidate": "Single-card layouts whose experts fit in VRAM no longer get an oversized host pool that pushed experts to host memory."
+}

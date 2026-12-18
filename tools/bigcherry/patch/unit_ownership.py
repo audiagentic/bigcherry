@@ -7,6 +7,8 @@ Two checks, both offline and static (no source checkout, no compile):
   owns the unit of the same name. A unit edited by more than one layer is listed by :func:`shared_units`; each must be
   recorded, with the reason, in ``unit-sharing.toml`` beside the patches, so a new overlap is a decision and not an accident.
   Region overlap inside a shared unit is gate 1's job (compose_check).
+* **Architectures.** Each patch lists, in ``patch.toml`` ``architectures``, the model architecture plugins (``arch/<id>/...``)
+  its edits touch; the list must equal what its edits touch, so a patch that names a model architecture says so in data.
 * **Naming.** A type, constant, macro or function declared at the top level of the text a patch edit (in the device
   sources under ``libr4d/``) or a native rewrite adds carries a layer suffix. The accepted suffix patterns are data
   (``naming-rules.toml``): ``_<arch>_<patch-id>`` or, for code that builds for every architecture, ``_<patch-id>``
@@ -22,6 +24,7 @@ from pathlib import Path
 from ..core import paths
 
 UNIT_FILE = re.compile(r"^libr4d/([A-Za-z0-9_]+)\.hip$")
+ARCH_FILE = re.compile(r"^arch/([A-Za-z0-9_]+)/")
 SHARING_FILE = "unit-sharing.toml"
 EXCEPTIONS_FILE = "naming-exceptions.toml"
 RULES_FILE = "naming-rules.toml"
@@ -54,6 +57,25 @@ def declared_units(engine: str) -> dict[str, tuple[str, ...]]:
     from . import registry
     root = _patches_root(engine)
     return {d.patch_id: tuple(sorted(d.units)) for d in registry.load_registry(engine, root).descriptors}
+
+
+def patch_architectures(engine: str) -> dict[str, tuple[str, ...]]:
+    """Per patch id, the architecture plugins (arch/<id>/...) its edits touch."""
+    out = {}
+    for descriptor, patches in _implementations(engine):
+        out[descriptor.patch_id] = tuple(sorted({m.group(1) for p in patches if (m := ARCH_FILE.match(p.path))}))
+    return out
+
+
+def declared_architectures(engine: str) -> dict[str, tuple[str, ...]]:
+    from . import registry
+    root = _patches_root(engine)
+    return {d.patch_id: tuple(sorted(d.architectures)) for d in registry.load_registry(engine, root).descriptors}
+
+
+def architecture_problems(derived, declared) -> list[str]:
+    return [f"{patch_id}: patch.toml architectures {list(declared.get(patch_id, ()))} must equal the architectures its edits touch "
+            f"{list(derived[patch_id])}" for patch_id in sorted(derived) if tuple(derived[patch_id]) != tuple(declared.get(patch_id, ()))]
 
 
 def rewrite_files(engine: str) -> list[Path]:
@@ -296,4 +318,5 @@ def compare(derived, declared, shared, sharing, introduced_names_, allowed, rule
 def problems(engine: str) -> list[str]:
     allowed = {(e["layer"], e["name"]) for e in _data(engine, EXCEPTIONS_FILE).get("exception", [])}
     return compare(patch_units(engine), declared_units(engine), shared_units(engine),
-                   _data(engine, SHARING_FILE).get("unit", {}), introduced(engine), allowed, rules(engine))
+                   _data(engine, SHARING_FILE).get("unit", {}), introduced(engine), allowed, rules(engine)) + \
+        architecture_problems(patch_architectures(engine), declared_architectures(engine))

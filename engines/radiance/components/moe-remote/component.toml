@@ -19,12 +19,12 @@ outputs = ["kernels/libr3moe.so", "helpers/r3_moe_worker"]
 # need a GPU, which the CI runner does not have, and run only under an explicit gpu lease. Any other registered test must
 # be declared here, or component-tests fails.
 [test]
-targets = ["r3_native_prequeue_contract_test", "r3_moe_mailbox_lifetime_test", "r3_moe_factory_bind_test", "r3_hook_identity_test", "r3_layer_map_wait_test", "r3_bootstrap_timing_test", "r3_helper_registration_test", "r3_hook_retire_test", "r3_generation_close_test", "r3_mailbox_trace_test", "r3_topology_v26_test", "r3_worker_topology_v26_test", "r3_v26_gpu_contract_test", "r3_gemv_geometry_test", "r3_moe_shm_test", "r3_moe_backend_test", "r3_worker_share_test", "r3_worker_heat_test", "r3_heat_source_test", "r3_policy_input_test", "r3_policy_live_test", "r3_policy_config_test", "r3_policy_driver_test", "r3_policy_effect_test", "r3_policy_measure_test", "r3_policy_replay_test",
+targets = ["r3_native_prequeue_contract_test", "r3_moe_mailbox_lifetime_test", "r3_moe_factory_bind_test", "r3_hook_identity_test", "r3_layer_map_wait_test", "r3_bootstrap_timing_test", "r3_helper_registration_test", "r3_hook_retire_test", "r3_generation_close_test", "r3_mailbox_trace_test", "r3_topology_v26_test", "r3_worker_topology_v26_test", "r3_v26_gpu_contract_test", "r3_moe_shm_test", "r3_moe_backend_test", "r3_worker_share_test", "r3_worker_heat_test", "r3_heat_source_test", "r3_policy_input_test", "r3_policy_live_test", "r3_policy_config_test", "r3_policy_driver_test", "r3_policy_effect_test", "r3_service_stats_test", "r3_policy_measure_test", "r3_policy_replay_test",
            "r3_moe_epoch_test", "r3_combine_f16_test", "r3_combine_pool_test",
            "r3_admission_ledger_test", "r3_mailbox_completion_test", "r3_owner_generation_test",
            "r3_f3_route_contract_test", "r3_f3_completion_contract_test", "r3_f3_ticket_contract_test", "r3_f3_cancel_contract_test",
            "r3_worker_slot_pool_test", "r3_worker_stop_cause_test", "r3_replay_bootstrap_test", "r3_combine_epoch_test",
-           "r3_forced_move_test", "r3_segment_version_test", "r3_helper_settings_test", "r3_helper_plugin_config_test", "r3_helper_plugin_set_test", "r3_policy_calibration_test", "r3_policy_derive_test", "r3_policy_probe_test", "r3_replay_memory_test", "r3_tp_exactly_once_test", "r3_worker_footprint_test", "r3_credited_heat_source_test", "r3_credited_heat_ring_test"]
+           "r3_forced_move_test", "r3_segment_version_test", "r3_helper_settings_test", "r3_helper_plugin_config_test", "r3_helper_plugin_set_test", "r3_policy_calibration_test", "r3_policy_derive_test", "r3_policy_probe_test", "r3_replay_memory_test", "r3_tp_exactly_once_test", "r3_worker_footprint_test", "r3_credited_heat_source_test", "r3_credited_heat_ring_test", "r3_native_helper_executor_iqr_test", "r3_native_helper_iqr_select_test", "r3_native_helper_iqr_declare_test", "r3_native_helper_w4_declare_test", "r3_weight_footprint_test"]
 
 # Only active helper-side environment readers remain here. Engine-side
 # remote-MoE handoff, combine, telemetry, diagnostics and fuse-stage now
@@ -98,22 +98,8 @@ manifest = "/spec/processes/helpers"
 [setting.R3_MOE_WORKER_HEAT]
 default = ""
 status = "experimental"
-summary = "a R3_MOE_WORKER_HISTOGRAM file: the helper owns the coldest experts first, so the engine keeps the hot ones and decode hands off less"
+summary = "the expert heat file the owner map is planned from, with its declared form (handoff.heat_form): hot-first keys (max minus count) or raw counts. The hottest experts rank first for the helpers, or go to the engine when it reserves experts (RUM36)"
 manifest = "/spec/handoff/placement/heat_file"
-
-[setting.R3_MOE_WORKER_GEMV]
-default = "1"
-status = "experimental"
-summary = "decode MoE GEMV for the helper's small lane (RAD05): no WMMA, dot products straight off the packed w4nl64 nibbles. R9700 engine + two XTX helpers, Flash-Next: decode 69.6/69.7 -> 95.7/95.5 tok/s, prefill unchanged, KLD 0.0605 (noise floor 0.058-0.062). 0 turns it off; 2 compares it with the grouped GEMM (--compare)"
-manifest = "/spec/processes/helper_common/gemv/mode"
-
-[setting.R3_MOE_WORKER_GEMV_W4H2]
-default = "1"
-status = "validated"
-evidence = ["docs/evidence/RAD23/R3_MOE_WORKER_GEMV_W4H2.run.json"]
-summary = "RAD14: the W4 (w4nl64) decode GEMV rebuilt (sixteen-byte loads, byte-permute level lookup, v_dot2_f32_f16). In October it was measured only on the <=8-row small lane, where it is off the Flash-Next critical path (4-row kernel 101 -> 77 us, no end-to-end change). Paired with R3_MOE_WORKER_GEMV_LARGE_ROWS=32, so 9-32-row multi-stream decode steps (6 streams x MTP 3 = 24 rows) leave the grouped GEMM for it: XTX expert step 470 -> 262 us a layer, flashnext-4gpu decode step 1 stream 26.8 -> 24.5 ms, 4 streams 47.8 -> 41.3, 6 streams 55.9 -> 46.6 ms (engine decode ~282 -> 330-342 tok/s; 2026-11-01). The Flash-Next launcher sets both; KLD passed (mean 0.0598 vs 0.0660 control). Validated by a single-variable capture (GEMV_LARGE_ROWS=32 in both arms, 2 pairs): decode step 1/2/4/6 streams -6/-7/-16/-14%."
-activation = "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on"
-manifest = "/spec/processes/helper_common/gemv/w4h2"
 
 [setting.R3_MOE_WORKER_MOE_FORM]
 default = "0"
@@ -198,17 +184,10 @@ summary = "RAD20: helper GPU power save between inference bursts (default on). O
 activation = "r3_moe_worker: R3_MOE_WORKER_POWER_SAVE"
 manifest = "/spec/processes/helper_common/runtime/power_save"
 
-[setting.R3_MOE_WORKER_QUEUE_WARM]
-default = ""
-status = "evaluated"
-summary = "RAD20, with power save on: during an inference burst the helper activates just enough idle placeholder queues to oversubscribe its GPU's compute slots (KFD num_cp_queues minus the queues it owns, plus one), meant to keep gfx11 MES busy and recover main's dispatch latency; between bursts it parks them (AMDKFD_IOC_UPDATE_QUEUE 0%). SHELVED, default off: in the Flash-Next layout (run rad20-burst-profile-10262303) switching the placeholders during a live burst gave a CPF page fault (permission, read) on both XTX within the first request, MES then failed REMOVE_QUEUE and both GPUs mode-1 reset; the standalone harness (rad20-queue-warm.cpp), which never switches while other queues run kernels, did not show it. 1 turns it on for investigation only"
-activation = "r3_moe_worker: queue warm-up"
-manifest = "/spec/processes/helper_common/runtime/queue_warm"
-
 [setting.R3_MOE_WORKER_PREQUEUE]
 default = "auto"
 status = "experimental"
-summary = "Native IQ8R prequeue (ENG11): auto uses the device-side mailbox front and finish where the helper qualifies (a core built with the rad0102 device weight-table ownership patch, one static-placement IQ8R helper with power save, no warm queues, combine, forced moves, placement policy or epoch cycling); off never. RUM47 step B checked greedy tokens and cancellation on one static Qwen4 layout; managed DFlash2 throughput and live placement are outside that result."
+summary = "Native helper prequeue (ENG11): auto uses the device-side mailbox front and finish where the helper qualifies (a core built with the rad0102 device weight-table ownership patch, IQ8R or W4NL64 helpers with power save, no forced moves or placement policy); off never. RUM47 step B checked greedy tokens and cancellation on one static Qwen4 layout; managed DFlash2 throughput and live placement are outside that result."
 activation = "r3_moe_worker: native prequeue"
 manifest = "/spec/processes/helper_common/runtime/prequeue"
 
@@ -237,13 +216,6 @@ status = "diagnostic"
 summary = "with R3_MOE_WORKER_CAPTURE: at most this many request files"
 manifest = "/spec/experiment/diagnostics/lanes/capture_max"
 
-[setting.R3_MOE_WORKER_GEMV_LARGE_ROWS]
-default = "0"
-status = "evaluated"
-summary = "large-lane requests of at most this many rows take the decode GEMV (RAD06): replayed real requests show 9-row steps at ~0.5 ms a grouped-GEMM call for 25-51 routes; the large lane is sized per request, so the small lane is untouched"
-activation = "r3_moe_worker: large-lane requests up to"
-manifest = "/spec/handoff/transport/gemv_large_rows"
-
 [setting.R3_MOE_WORKER_INDEX]
 default = "0"
 status = "experimental"
@@ -266,7 +238,7 @@ manifest = "/spec/processes/helper_common/lanes/small_lanes"
 [setting.R3_MOE_WORKER_PLUGIN]
 default = ""
 status = "diagnostic"
-summary = "override the kernel plugin the helper loads through the rad_plugin ABI (default: libr4d.so on gfx1201, libr3d-bc.so on gfx1100)"
+summary = "override the kernel plugin the helper loads through the rad_plugin ABI (default: libr4d.so on gfx1201, libr3d-bc.so then libr3d.so on gfx1100)"
 manifest = "/spec/experiment/diagnostics/kernels/plugin_override"
 
 [setting.R3_MOE_WORKER_TEST_STOP_AT]
@@ -293,5 +265,5 @@ patch-provided-files = ["libr4d/bc_helper_config.h"]
 protocol-flags = ["--role", "--settings-fd"]
 owned-flags = ["--compare", "--describe", "--layer", "--replay", "--replay-sweep", "--route-selftest", "--rows", "--synthetic-protect"]
 runtime-env = ["GPU_MAX_HW_QUEUES", "R3_MOE_PROBE", "RAD_R4D_TRACE"]
-wire-constants = ["moe_remote_shm.h::kMagic = 0x31454f4d33485253", "moe_remote_shm.h::kVersion = 28", "moe_remote_shm.h::kPage = 4096", "moe_remote_shm.h::kMaxTopK = 16", "moe_remote_shm.h::kMaxRows = 4096", "moe_remote_shm.h::kMaxLayers = 128"]
+wire-constants = ["moe_remote_shm.h::kMagic = 0x31454f4d33485253", "moe_remote_shm.h::kVersion = 29", "moe_remote_shm.h::kPage = 4096", "moe_remote_shm.h::kMaxTopK = 16", "moe_remote_shm.h::kMaxRows = 4096", "moe_remote_shm.h::kMaxLayers = 128"]
 abi-version = 50

@@ -1,0 +1,15 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261216_142734_slightly-shorter-per-layer-han_2198",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "tools/lab/radiance/mailbox-publish-bench.hip"
+  ],
+  "plan-item-ids": [
+    "ENG21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "mailbox_publish_kernel makes one routes pass for all helpers and writes every request header before one system fence, then stores the sequence words relaxed, in place of a pass, three barriers and a fence a helper. Card bench on the R9700 of the same forms: 0 mismatches in 240 cases, 5.2-5.5 us a call saved.",
+  "timestamp-utc": "2026-12-16T15:20:00Z",
+  "user-summary-candidate": "Slightly shorter per-layer hand-off to helper cards."
+}

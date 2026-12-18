@@ -157,20 +157,33 @@ __global__ void lane_stage_stamp(r3::moe_shm::Request* q, uint32_t i) {
     q->stage_trace[i] = wall_clock64();
 }
 
-// Native graph output is complete before this stream-ordered chunk release.
-__global__ void lane_native_chunks(uint32_t* sequences, uint32_t rows, uint32_t sequence) {
-    if (blockIdx.x || threadIdx.x) return;
-    for (uint32_t r = 0, i = 0; r < rows; r += r3::moe_shm::kCombineChunkRows, ++i)
-        lane_store_sys_rel(sequences + i, sequence);
+/* A native large lane's result, one block a token: the rows its routes name (lane_mark_rows; the engine's merge reads no
+ * other) from the program's output to mapped host memory, each counted into its combine chunk as the lane reduce does.
+ * words: 16-byte words a row. */
+__global__ void lane_native_rows(const uint4* src, const uint8_t* mask, uint4* dst, uint32_t rows, uint32_t words,
+                                 LaneChunks chunks) {
+    const uint32_t token = blockIdx.x;
+    if (token >= rows) return;
+    if (mask[token]) {
+        for (uint32_t c = threadIdx.x; c < words; c += blockDim.x)
+            dst[(uint64_t)token * words + c] = src[(uint64_t)token * words + c];
+#if defined(__GFX12__)
+        asm volatile("s_wait_storecnt 0x0" ::: "memory");
+#else
+        asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory");
+#endif
+    }
+    lane_chunk_publish(chunks, token, rows);
 }
 
 #if R3MOE_NATIVE_PREQUEUE
 // Canceled slots cannot write the result or publish completion.
 __global__ void native_dynamic_finish(r3::moe_shm::Request* q, uint32_t* done,
     const uint32_t* state,const uint4* src,uint4* dst,uint32_t seq,uint32_t hidden) {
-    if(*state==0)return;
-    if(*state==1) {
-        const uint32_t n=q->rows*(hidden/8);
+    const uint32_t st=*state, code=st&3u;
+    if(code==0)return;
+    if(code==1) {
+        const uint32_t n=(st>>2)*(hidden/8);
         for(uint32_t i=threadIdx.x;i<n;i+=blockDim.x)dst[i]=src[i];
         __threadfence_system();
     }

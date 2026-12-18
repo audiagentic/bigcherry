@@ -503,6 +503,8 @@ int main() {
             self.assertNotIn("std::getenv(", core)
             block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_mailbox_publish", block)
+            # RUM38: IQ8R and IQR experts read the engine's rotated int8 pair, so both publish it, not the E4M3 materialization
+            self.assertIn("const bool native_i8 = (c.expert_i8 || c.expert_iqr) && c.expert_rot;", block)
             self.assertIn("moe_mailbox_add", block)
             self.assertIn('RAD_INT("gate_sigmoid", c.shared_ungated ? 0 : 1)', block)
             self.assertIn("moe_mailbox_inject", block)
@@ -893,7 +895,7 @@ int main() {
         self.assertIn('slot_of_expert', gpu)
         self.assertNotIn('model_.expert_slot', gpu)
         self.assertIn('stage_compare_activation', gpu)
-        self.assertIn('q, act_q, act_s', gpu)
+        self.assertIn('return enqueue_native(host_map, device_map, lane, sequence, rows, sample);', gpu)
         helper_main = "".join(f.read_text(encoding="utf-8") for f in [helper / "r3_moe_worker.cpp", *sorted(helper.glob("worker_*.h"))])
         self.assertIn("--synthetic-protect", helper_main)
         self.assertIn("did not shift an owned TP class", helper_main)

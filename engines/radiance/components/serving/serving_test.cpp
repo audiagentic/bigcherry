@@ -184,7 +184,7 @@ struct Fixture {
         opts.site = file("site.toml", "[engine]\nmodel = \"" + (root / "model.rad").string() +
                                           "\"\n"
                                           "radiance_home = \"/runtime\"\n"
-                                          "[handoff]\nheat = \"/heat.hot-first\"\n"
+                                          "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\n"
                                           "histogram = \"/heat.live\"\n"
                                           "[layout]\nname = \"flashnext-4gpu\"\n");
         return opts;
@@ -348,6 +348,23 @@ void type_range_required(Fixture& t) {
         Json few = t.facts;
         few["host"]["cpu_count"] = 4;
         fail(explicit_set, few, "helper.combine_threads exceeds discovered CPU count");
+        // The fixture writes a routed W4NL64 container. Derive the verify
+        // width only for the unstated native lane; honor explicit settings.
+        {
+            const auto plain = tresolve(standard, t.facts);
+            assert(plain.values.at("handoff").at("small_rows") == 4);
+            assert(plain.provenance.at("handoff.small_rows").at("origin") == "derived");
+            Options stated = standard;
+            stated.sets.push_back("handoff.small_rows=6");
+            const auto six = tresolve(stated, t.facts);
+            assert(six.values.at("handoff").at("small_rows") == 6);
+            assert(six.provenance.at("handoff.small_rows").at("origin") == "cli");
+            Options private_lane = standard;
+            private_lane.sets.push_back("handoff.prequeue=off");
+            const auto eight = tresolve(private_lane, t.facts);
+            assert(eight.values.at("handoff").at("small_rows") == 8);
+            assert(eight.provenance.at("handoff.small_rows").at("origin") == "schema-default");
+        }
     }
 }
 
@@ -356,7 +373,7 @@ void precedence_and_caps(Fixture& t) {
     opts.site = t.file("precedence-site.toml",
                        "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                            "\"\nradiance_home = \"/runtime\"\nport = 4700\n"
-                           "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n" +
+                           "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n" +
                            std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     opts.profile = t.file("precedence-profile.toml", "[engine]\nport = 4800\n");
     opts.sets = {"engine.port=4900"};
@@ -378,7 +395,7 @@ void precedence_and_caps(Fixture& t) {
                                     "\"\nradiance_home = \"/runtime\"\n"
                                     "[memory]\nhost_pool_mib = 7000\n"
                                     "[hard_caps.memory]\nhost_pool_mib = 8000\n"
-                                    "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n" +
+                                    "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n" +
                                     std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     auto good = tresolve(opts, t.facts);
     assert(good.typed.memory.host_pool_mib == 7000);
@@ -394,7 +411,7 @@ void precedence_and_caps(Fixture& t) {
         t.file("overcap-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                         "\"\nradiance_home = \"/runtime\"\n"
                                         "[hard_caps.memory]\nhost_pool_mib = 999999\n"
-                                        "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n" +
+                                        "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n" +
                                         std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     fail(opts, t.facts, "exceeds detected RAM");
 }
@@ -421,7 +438,7 @@ void provenance_hash_and_parity(Fixture& t) {
     }
 
     const auto schema = bc::serving::json_schema();
-    assert(schema["properties"]["helper"]["properties"].size() == 10);
+    assert(schema["properties"]["helper"]["properties"].size() == 7);
     assert(schema["properties"]["engine"]["properties"]["port"]["maximum"] == 65535);
     assert(schema["properties"]["service"]["properties"]["objective"]["enum"].size() == 3);
     assert(schema["properties"]["memory"]["properties"]["host_pool_mib"].contains("x-origin"));
@@ -468,6 +485,29 @@ void calibration_store(Fixture& t) {
     assert(r.integer("calibration.x.v", {"m", "L", "throughput"}) == 20);
     assert(r.get("calibration.x.v", {"m", "L", "throughput"}).source == "cache");
     assert(r.integer("calibration.x.v", {"m", "L", "latency"}) == 3);
+    assert(r.problems().empty());
+    {   // The cache only refits the seeds: a bad entry, an unparseable file or a missing one is reported and the seeds still serve.
+        const auto kept = [&](const Calibration& cal) {   // the seeds, unchanged
+            return cal.integer("calibration.x.v", {"m", "other", "latency"}) == 1 &&
+                   cal.integer("calibration.x.v", {"m", "L", "latency"}) == 3;
+        };
+        const std::string good = "[[entry]]\nkey = \"calibration.x.v\"\nmatch = { layout = \"L\" }\nvalue = 20\n"
+                                 "seeded = \"2026-02-01\"\nevidence = \"refit\"\n";
+        const Calibration mixed = Calibration::load(yaml(seed), t.file("mixed.toml", "schema_version = 1\n" + good +
+            "[[entry]]\nkey = \"calibration.x.v\"\nvalue = 1.5\nseeded = \"d\"\nevidence = \"fraction\"\n"
+            "[[entry]]\nkey = \"not.calibration\"\nvalue = 1\nseeded = \"d\"\nevidence = \"key\"\n"));
+        assert(mixed.integer("calibration.x.v", {"m", "L", "throughput"}) == 20);   // the good entry still refits
+        assert(mixed.problems().size() == 2);
+        assert(mixed.problems()[0].find("non-integer number") != std::string::npos);
+        assert(mixed.problems()[1].find("must start with calibration.") != std::string::npos);
+        const Calibration broken = Calibration::load(yaml(seed), t.file("broken.toml", "schema_version = 1\n[[entry\n"));
+        assert(kept(broken) && broken.problems().size() == 1 && broken.problems()[0].find("TOML parse error") != std::string::npos);
+        const Calibration headerless = Calibration::load(yaml(seed), t.file("headerless.toml", good));
+        assert(kept(headerless) && headerless.problems().size() == 1 &&
+               headerless.problems()[0].find("schema_version must be 1") != std::string::npos);
+        const Calibration absent = Calibration::load(yaml(seed), t.root / "no-such-cache.toml");
+        assert(kept(absent) && absent.problems().size() == 1 && absent.problems()[0].find("cannot read") != std::string::npos);
+    }
     auto refused = [](const std::function<void()>& f, const std::string& needle) {
         try {
             f();
@@ -545,7 +585,7 @@ void host_reserve(Fixture& t) {
     opts.site =
         t.file("floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                       "\"\nradiance_home = \"/runtime\"\n"
-                                      "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n"
+                                      "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n"
                                       "[hard_floors.memory]\nhost_reserve_mib = 32768\n" +
                                       std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     r = tresolve(opts, t.facts);
@@ -554,7 +594,7 @@ void host_reserve(Fixture& t) {
     opts.site =
         t.file("low-floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                           "\"\nradiance_home = \"/runtime\"\n"
-                                          "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n"
+                                          "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n"
                                           "[hard_floors.memory]\nhost_reserve_mib = 1024\n" +
                                           std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     r = tresolve(opts, t.facts);
@@ -562,7 +602,7 @@ void host_reserve(Fixture& t) {
     opts.site =
         t.file("bad-floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                           "\"\nradiance_home = \"/runtime\"\n"
-                                          "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n"
+                                          "[handoff]\nheat = \"/heat.hot-first\"\nheat_form = \"hot-first\"\nhistogram = \"/heat.live\"\n"
                                           "[hard_floors.memory]\nhost_pool_mib = 1024\n" +
                                           std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     fail(opts, t.facts, "unknown floor hard_floors.memory.host_pool_mib");
@@ -1484,8 +1524,21 @@ void quality_lab_experiment_file(Fixture& t) {
     refused("lab-cycle-zero.json", R"({"placement":{"mode":"observe","epoch_cycle_s":0}})", "epoch_cycle_s");
     refused("lab-not-json.json", "{", "is not a JSON object");
     refused("lab-array.json", "[]", "is not a JSON object");
-    refused("lab-shape.json", R"({"shape":{"helper_common":{"gemv":{"mode":2}}}})", "must hold exactly `placement`");
+    refused("lab-shape.json", R"({"shape":{"helper_common":{"combine":{"enabled":true}}}})", "must hold exactly `placement`");
     refused("lab-two.json", R"({"placement":{"mode":"observe"},"diagnostics":{}})", "must hold exactly `placement`");
+    // ENG05: the lane trace alone is the one diagnostic a lab serve takes; it needs a helper to trace.
+    const auto traced = read("lab-trace.json", R"({"diagnostics":{"lanes":{"trace_level":1}}})");
+    if (traced.trace_level != 1 || traced.transactions || traced.epoch_cycle_s || traced.helper_limit)
+        throw std::runtime_error("lab experiment: the lane trace was not read");
+    bc::serving::require_experiment_helpers(traced, 1);
+    try {
+        bc::serving::require_experiment_helpers(traced, 0);
+        throw std::runtime_error("lab experiment: a lane trace without a helper was accepted");
+    } catch (const std::runtime_error& e) {
+        if (std::string(e.what()).find("needs a layout with a helper") == std::string::npos) throw;
+    }
+    refused("lab-trace-zero.json", R"({"diagnostics":{"lanes":{"trace_level":0}}})", "trace_level");
+    refused("lab-trace-more.json", R"({"diagnostics":{"lanes":{"trace_level":1,"capture_max":1}}})", "trace_level");
     refused("lab-observe.json", R"({"placement":{"mode":"observe"}})", "forced_churn");
     refused("lab-cycle.json", R"({"placement":{"mode":"forced_churn","epoch_cycle_s":5,"forced":{"repeat":1,"steps":[
         {"kind":"auto_swap","a_layer":0,"a_expert":1}]}}})", "forced_churn");
@@ -1722,6 +1775,10 @@ void session_engine_plan(Fixture& t) {
                 refused_for("x-bigcherry.bogus is not a key", section(with("bogus", 1)));
                 refused_for("x-bigcherry.helper.combine must be true or false", section(with("helper", {{"combine", "yes"}})));
                 refused_for("x-bigcherry.helper.nope is not a key", section(with("helper", {{"nope", true}})));
+                // Keys that never reached the manifest are refused, not dropped.
+                for (const char* gone : {"cpu", "cpu-set-auto", "queue-warm", "index"})
+                    refused_for(std::string("x-bigcherry.helper.") + gone + " is not a key",
+                                section(with("helper", {{gone, true}})));
                 refused_for("x-bigcherry.kernels.dec11 is not a key", section(with("kernels", {{"dec11", true}})));
                 refused_for("x-bigcherry.kernels.gemv is not a key", section(with("kernels", {{"gemv", true}})));
                 refused_for("x-bigcherry.schema is 2", section(with("schema", 2)));
@@ -2514,7 +2571,7 @@ void helper_vram_owner_graph(Fixture& t) {
     in.options.configs = {configs};
     in.options.model_root = t.root;
     in.options.sets = {"layout.name=\"flashnext-2xtx\"", "helper.combine_threads=1",
-                       "handoff.heat=\"" + (t.root / "writer.hot-first").string() + "\"",
+                       "handoff.heat=\"" + (t.root / "writer.hot-first").string() + "\"", "handoff.heat_form=\"hot-first\"",
                        "handoff.histogram=\"" + (t.root / "vram-histogram").string() + "\""};
     in.self = BC_SERVE_EXE;
     in.engine_binary = BC_FAKE_ENGINE;
@@ -2867,6 +2924,36 @@ void helper_vram_owner_graph(Fixture& t) {
         if (read_text(stored_before) != stored_bytes_before)
             throw std::runtime_error("a lab serve changed the stored plan");
 
+        // The lane trace under `serve --lab-experiment` (ENG05): a measured lab manifest carries it, nothing is stored,
+        // and a stop is clean with no placement report to check.
+        {
+            const auto scheduled = in.lab_experiment;
+            in.lab_experiment = bc::serving::read_lab_placement_experiment(
+                t.file("lab-trace-run.json", R"({"diagnostics":{"lanes":{"trace_level":1}}})"));
+            write(authored, yaml);
+            ss::Session trace = lab;
+            trace.run_dir = t.root / "lab-serve-trace";
+            fs::create_directories(trace.run_dir);
+            const auto [trace_code, trace_reply] = lab_stop(trace);
+            const auto trace_record = ss::read_record(trace.run_dir).value_or(Json::object());
+            const auto trace_events = trace_record.at("events").dump();
+            if (trace_code != 0 || !trace_reply || trace_record.value("state", "") != "stopped" ||
+                !ss::alive_recorded(trace_record).empty() || trace_events.find("\"trace_level\":1") == std::string::npos ||
+                trace_events.find("\"forced_placement\"") != std::string::npos)
+                throw std::runtime_error("a lab serve with the lane trace did not run and stop clean: " + trace_record.dump());
+            const auto trace_manifest = bc::serving::v2::load_manifest(
+                fs::path(trace_record.at("manifest").get<std::string>()), bc::serving::v2::PlanUse::serving);
+            if (!trace_manifest || trace_manifest.value().spec.intent.service.profile != bc::serving::v2::Profile::kLab ||
+                !trace_manifest.value().spec.experiment || !trace_manifest.value().spec.experiment->diagnostics ||
+                !trace_manifest.value().spec.experiment->diagnostics->lanes ||
+                trace_manifest.value().spec.experiment->diagnostics->lanes->trace_level.value_or(0) != 1 ||
+                trace_manifest.value().spec.experiment->placement)
+                throw std::runtime_error("a lab serve with the lane trace did not run a lab manifest carrying only the trace");
+            if (read_text(stored_before) != stored_bytes_before)
+                throw std::runtime_error("a traced lab serve changed the stored plan");
+            in.lab_experiment = scheduled;
+        }
+
         // One transaction short: the stop is answered as failed and the owner exits nonzero.
         write(authored, yaml);
         lab.timing.stop_grace = std::chrono::seconds(3);
@@ -3206,19 +3293,20 @@ void power_profile_selection() {
     site_refused(site_offset, "sclk_offset_mhz");
     Json site_no_evidence = site; site_no_evidence["devices"]["0000:03:00.0"].erase("evidence");
     site_refused(site_no_evidence, "0000:03:00.0");
-    // the calibration key is the model and each card's arch and VRAM in role order; the rest is provenance only
+    // a calibration record is found by the model's name and each card's arch in role order; the rest is provenance only
     Json spec = {{"facts", {{"gpus", Json::array({{{"bdf", "0000:03:00.0"}, {"arch", "gfx1100"}, {"vram", {{"total_mib", 24560}}}}})}}},
                  {"processes", {{"engine", {{"device", {{"gpus", Json::array({"0000:03:00.0"})}}}}},
                                 {"helpers", Json::array()}, {"helper_common", Json::object()}}},
-                 {"plan", {{"engine_memory", {{"model_identity", "m"}}},
-                           {"power", {{"mode", "observe"}, {"devices", Json::array()}}}}},
-                 {"intent", {{"layout", "l"}, {"service", {{"objective", "balanced"}}}, {"power", {{"profile", "cap"}}}}},
+                 {"plan", {{"power", {{"mode", "observe"}, {"devices", Json::array()}}}}},
+                 {"intent", {{"layout", "l"}, {"model", "/models/m.rad"}, {"service", {{"objective", "balanced"}}},
+                             {"power", {{"profile", "cap"}}}}},
                  {"handoff", {{"telemetry", {{"period_s", 1}}},
-                              {"transport", {{"max_rows", 1}, {"small_rows", 1}, {"gemv_large_rows", 1}, {"skip_owned", true}}},
+                              {"transport", {{"max_rows", 1}, {"small_rows", 1}, {"skip_owned", true}}},
                               {"kernels", {{"moe_down_tile", 1}}}}}};
-    const auto key_of = [](const Json& s) { return bc::serving::policy_calibration_key(bc::serving::policy_calibration_inputs(s)); };
+    const auto id_of = [](const Json& s) { return bc::serving::policy_identity(s); };
     const auto under = [](const Json& s) { return bc::serving::policy_measurement_conditions(s); };
-    const std::string key = key_of(spec);
+    const Json id = id_of(spec);
+    assert((id == Json{{"engine_cards", Json::array({{{"arch", "gfx1100"}}})}, {"helper_cards", Json::array()}, {"model", "m"}}));
     assert(under(spec).at("power_profile") == "cap");
     spec["plan"]["power"] = {{"mode", "apply"}, {"devices", Json::array({{{"role", "engine"}, {"bdf", "0000:03:00.0"},
                                                                          {"settings", {{"power_cap_w", 200}}}}})}};
@@ -3230,24 +3318,25 @@ void power_profile_selection() {
     spec["intent"]["service"]["objective"] = "latency";
     spec["handoff"]["telemetry"]["period_s"] = 5;
     spec["handoff"]["transport"]["max_rows"] = 2;
-    assert(key_of(spec) == key && under(spec).at("layout") == "other");
+    assert(id_of(spec) == id && under(spec).at("layout") == "other");
     Json moved = spec;
     moved["facts"]["gpus"][0]["bdf"] = "0000:0a:00.0";
+    moved["facts"]["gpus"][0]["vram"]["total_mib"] = 16368;
     moved["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:0a:00.0"});
-    assert(key_of(moved) == key);
+    moved["intent"]["model"] = "/elsewhere/m.rad";
+    assert(id_of(moved) == id);   // address, VRAM and the model's directory are not part of it
     for (const auto& [pointer, value] : std::vector<std::pair<std::string, Json>>{
-             {"/plan/engine_memory/model_identity", "other-model"}, {"/facts/gpus/0/arch", "gfx1201"},
-             {"/facts/gpus/0/vram/total_mib", 16368}}) {
+             {"/intent/model", "/models/other-model.rad"}, {"/facts/gpus/0/arch", "gfx1201"}}) {
         Json changed = spec;
         changed[Json::json_pointer(pointer)] = value;
-        assert(key_of(changed) != key);
+        assert(id_of(changed) != id);
     }
     Json two = spec;
     two["facts"]["gpus"].push_back({{"bdf", "0000:09:00.0"}, {"arch", "gfx1201"}, {"vram", {{"total_mib", 32624}}}});
     two["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:03:00.0", "0000:09:00.0"});
-    const std::string ordered = key_of(two);
+    const Json ordered = id_of(two);
     two["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:09:00.0", "0000:03:00.0"});
-    assert(key_of(two) != ordered && ordered != key);
+    assert(id_of(two) != ordered && ordered != id);
     // --qualify-power is gone: an unknown option, refused before any config is read
     const auto qualify_alone = run_bc_serve({"serve", "any", "--run-dir", "/tmp/qualify-alone", "--qualify-power"});
     assert(qualify_alone.exit_code != 0 && qualify_alone.output.find("unknown option") != std::string::npos);

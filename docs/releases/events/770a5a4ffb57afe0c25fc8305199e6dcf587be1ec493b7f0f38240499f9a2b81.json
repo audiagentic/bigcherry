@@ -1,0 +1,11 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_153643_a-7900-xtx-can-serve-as-an-exp_6441",
+  "files": [
+    "engines/radiance/archs.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "archs.yaml lists iq8r among gfx1100's expert formats. An IQ8R helper runs the engine's own expert block, which selects moe_gemm_i8a8_bc from libr3d-bc for IQ8R experts on gfx1100.",
+  "timestamp-utc": "2026-12-16T15:36:43.790504Z",
+  "user-summary-candidate": "A 7900 XTX can serve as an expert helper for IQ8R models."
+}

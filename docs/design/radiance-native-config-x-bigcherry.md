@@ -70,11 +70,11 @@ Closed and typed: unknown keys, wrong types, duplicate keys, an unsupported `sch
 exist, and a model id that is not the file's one model are refusals naming the file and the YAML path.
 Top level: `schema` (required, 1), `description` (required), `variant-of`, `differs`, `ranks` (required),
 `helpers`, `service` {objective, quality, retention}, `memory` {host-pool-mib, host-kv-mib, host-reserve-mib,
-helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, histogram, histogram-period-s,
-moe-down-tile, skip-owned, gemv-large-rows, small-rows, max-rows, placement, shm}, `helper` {combine,
-combine-min-rows, combine-threads, cpu, cpu-set-auto, power-save, queue-warm, count, engine-ranks, index},
+helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, heat-form, histogram, histogram-period-s,
+moe-down-tile, skip-owned, small-rows, max-rows, placement, shm}, `helper` {combine,
+combine-min-rows, combine-threads, power-save, count, engine-ranks},
 `kernels` {all-reduce-wire4, attn-native, dec11, fuse-stage, gemv, gfx12-moe-gemv, moe-ahalf, moe-fp16,
-moe-native}, `tuning` {tune-pin}, `diagnostics` {probe-buffers, log-level, op-oracle, op-oracle-from, op-oracle-max}. `diagnostics.probe-buffers` (comma-separated
+moe-native}, `tuning` {tune-pin}, `diagnostics` {probe-buffers, log-level, op-oracle, op-oracle-from, op-oracle-max, aql-stamp, aql-stamp-out}. `diagnostics.probe-buffers` (comma-separated
 buffer names, each optionally `name:rows`) and `diagnostics.log-level` (`error|warn|info|debug|trace`) are the engine
 process's `RADIANCE_DUMP_BUF` and `RADIANCE_LOG`, set by the owner from the typed field and from nothing else: the
 owner still strips every `RADIANCE_*` from the environment it inherits. The probe prints only at `trace`. `diagnostics.op-oracle` (`*` or comma-separated op names), `op-oracle-from` and `op-oracle-max` (decimal issue indices) are the engine's `RADIANCE_OP_ORACLE`, `RADIANCE_OP_ORACLE_FROM` and `RADIANCE_OP_ORACLE_MAX` on the same terms: they compare each device op against libref on the shapes the run issues, and a step takes minutes. Keys whose class is `derived` or `discovered` in the resolver schema are accepted only as explicit,
@@ -157,8 +157,8 @@ description`; `model` -> `models.<id>.model`; `ranks` -> `x-bigcherry.ranks`; `t
 | `engine.rope_scaling` | policy | native `models.<id>.rope-scaling` |
 | `engine.tp` | derived | native `models.<id>.tp`; must equal the sum of `x-bigcherry.ranks[].count` (refusal names both) |
 | `engine.tp_wire` | policy | native `models.<id>.tp-wire` |
-| `handoff.gemv_large_rows` | tuned | x-bigcherry `handoff.gemv-large-rows` |
 | `handoff.heat` | policy | x-bigcherry `handoff.heat` |
+| `handoff.heat_form` | policy | x-bigcherry `handoff.heat-form` (hot-first or counts; required with the heat file) |
 | `handoff.histogram` | policy | x-bigcherry `handoff.histogram` |
 | `handoff.histogram_period_s` | policy | x-bigcherry `handoff.histogram-period-s` |
 | `handoff.max_rows` | derived | x-bigcherry `handoff.max-rows` |
@@ -173,12 +173,9 @@ description`; `model` -> `models.<id>.model`; `ranks` -> `x-bigcherry.ranks`; `t
 | `helper.combine_min_rows` | tuned | x-bigcherry `helper.combine-min-rows` |
 | `helper.combine_threads` | policy | x-bigcherry `helper.combine-threads` |
 | `helper.count` | discovered | x-bigcherry `helper.count` |
-| `helper.cpu` | policy | x-bigcherry `helper.cpu` |
-| `helper.cpu_set_auto` | policy | x-bigcherry `helper.cpu-set-auto` |
 | `helper.engine_ranks` | derived | x-bigcherry `helper.engine-ranks` |
 | `helper.index` | derived | x-bigcherry `helper.index` |
 | `helper.power_save` | policy | x-bigcherry `helper.power-save` |
-| `helper.queue_warm` | policy | x-bigcherry `helper.queue-warm` |
 | `kernels.all_reduce_wire4` | policy | x-bigcherry `kernels.all-reduce-wire4` |
 | `kernels.attn_native` | policy | x-bigcherry `kernels.attn-native` |
 | `kernels.dec11` | policy | x-bigcherry `kernels.dec11` |

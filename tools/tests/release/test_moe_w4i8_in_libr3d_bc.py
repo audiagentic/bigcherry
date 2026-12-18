@@ -29,6 +29,10 @@ REWRITE = paths.REPO_ROOT / "engines" / "radiance" / "rewrite" / "r3_rewrite.py"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_w4i8_rows.json"
 ROWS = {"moe_gemm_w4a8i8_bc": "moe_gemm_w4a8i8",
         "moe_gemm_i8a8_bc": "moe_gemm_i8a8"}
+# moe_gemm_i8a8_bc stores its expert codes in 64-row x 128-byte tiles (moe_i8_tile.h) where libr4d keeps them row-major: the three layout hooks are
+# its own, every other field is libr4d's.
+OWN_FORM = {"moe_gemm_i8a8_bc": {"layout": "bc_rad_layout_moe_i8_tile", "relayout": "bc_rad_relayout_moe_i8_tile",
+                                 "unrelayout": "bc_rad_unrelayout_moe_i8_tile"}}
 HAVE_SRC = lr.R4D.is_file()
 UNIT = lr.SRC / "libr4d" / "r4d_moe.hip"
 
@@ -59,7 +63,7 @@ class MoeW4I8Rows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
     def test_row_table_matches_libr4d_descriptors(self):
-        lr.compare(self, self.rows, self.fx, ROWS)
+        lr.compare(self, self.rows, self.fx, ROWS, OWN_FORM)
 
     def test_every_field_class_is_checked(self):
         for what, (old, new) in lr.MUTATIONS.items():

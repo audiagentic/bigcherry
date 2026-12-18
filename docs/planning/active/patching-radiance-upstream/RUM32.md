@@ -29,10 +29,10 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 - [ ] 7. rad0049 page-4 attention as qualified owned rows and callbacks.
 - [ ] 8. rad0051/52/53 packed KV after symbol reuse and physical-layout check.
 - [ ] 9. Route the gfx1201 helper to libr4d-bc: list libr4d-bc ahead of libr4d.so in archs.yaml for gfx1201, with qualified overrides only (item 1). Prerequisite of D2-2 part B (typed options replace the private pin exports on all three architectures in one change; gfx1030 needs libr2d-bc routed first, D2-3/D2-4).
-- [ ] 9. Ordered load (#2299) and W4 selection (#2285) merged; D2-2 below removes remaining IQ8R/IQ2 exact-name/last-library lookups, generic filename synthesis and private exports before changing library lists.
-- [ ] 10. RDNA2 native handoff D2-0 through D2-4 below: ship native libr2d, remove private helper lookup, move missing/winning rows to libr2d-bc, qualify and delete libr2 and libr2_generic.
+- [x] 9. (DONE; #2299 and #2285 merged; D2-2 part A #2705, part B recorded as the exception in #2753) Ordered load (#2299) and W4 selection (#2285) merged; D2-2 below removes remaining IQ8R/IQ2 exact-name/last-library lookups, generic filename synthesis and private exports before changing library lists.
+- [x] 10. (DONE 2026-12-13/14: D2-0 inventory, D2-1 native libr2d #2698, D2-2 part A #2705 with part B as the recorded exception #2753, D2-3 #2707/#2732/#2748, D2-4 deletion of libr2 and libr2_generic #2755 with the device check #2767; RUM16 step 6b ticked in #2768) RDNA2 native handoff D2-0 through D2-4 below: ship native libr2d, remove private helper lookup, move missing/winning rows to libr2d-bc, qualify and delete libr2 and libr2_generic.
 - [x] 11a. Old libr3 component and live migration checks removed (#2490, #2500).
-- [ ] 11b. Contract inherited libr3d-bc rows and its seven .rw files against pristine libr3d, family by family; no aliases or old libraries. RDNA2 retirement is step 10.
+- [ ] 11b. Contract inherited libr3d-bc rows and its four .rw files against pristine libr3d, family by family; no aliases or old libraries. RDNA2 retirement is step 10.
 
 ## Detailed Solution & Technical Design
 
@@ -42,8 +42,8 @@ RCS29 S14 (#2490, 9cccc5003) removed libr3; #2500 (a24051c63) removed live compa
 
 | Architecture | Current provider | Residual |
 |---|---|---|
-| gfx1030 | libr2.so + libr2_generic.so, helper only | native libr2d exists at v2.8/v2.9; libr2d-bc built but not selected |
-| gfx1100 | libr3d-bc + libgeneric_gfx11; stock libr3d built separately | no shipped config or helper selects native libr3d; seven .rw files remain in libr3d-bc |
+| gfx1030 | libr2d-bc.so then libr2d.so (libr2 and libr2_generic deleted, #2755) | none; the helper resolves its MoE pins from libr2d-bc (#2784) |
+| gfx1100 | libr3d-bc + libgeneric_gfx11; stock libr3d built separately | no shipped config or helper selects native libr3d; four .rw files plus rewrites.txt (563 lines) remain in libr3d-bc, owned by RUM42 |
 | gfx1201 | native libr4d, libr4d-bc where configured | libr4d-bc built but not selected by helper; qualify remaining overrides |
 
 Goal: native primary plus narrowly eligible owned override, not a rename of a full derived library. libr4d-bc and libr3moe are active separate providers, not the removed libr3; their consolidation is not a prerequisite to RDNA2 retirement.
@@ -92,7 +92,7 @@ After qualification migrate all active consumers in deletion PR: engine.toml com
 
 ### RDNA3 contraction after libr3 removal (independent D3 slices)
 
-Remaining libr3d-bc/native rewrites: r4d_attn_paged_h256_gqa6.hip, r4d_gemm_8a8_prefill.h, r4d_gemm_i8a8.hip, three r4d_gemm_mxfp4a8 (decode/gemv/tiled), r4d_moe.hip. Component still compiles many upstream libr4d units; this is the real exposure, not a live libr3.
+Remaining libr3d-bc/native rewrites (2026-12-15): r4d_attn_paged_h256_gqa6.hip, r4d_gemm_8a8_prefill.h, r4d_gemm_i8a8.hip, r4d_moe.hip (the three r4d_gemm_mxfp4a8 files left with the retired 27B MXFP4 configurations). Component still compiles many upstream libr4d units; this is the real exposure, not a live libr3.
 
 D3 cleanup: production libr3 removal is complete but exact-name lab references remain: tools/lab/radiance/iq6r_v4_convert_experimental.py:73 fingerprints libr3.so; native-mixed-ar/run_mixed_ar.py:38 loads libr3.so, mixed_ar_test.cpp usage and README are stale. Audit actual callers; migrate to the current provider if still relevant or delete the obsolete tool, never add old-name fallback. kernel_catalog.py OURS also names libr3; remove it and migrate docs/metadata, retaining historical evidence and intentionally synthetic tests only.
 
@@ -104,7 +104,7 @@ D3-2: substitute equivalent native dense/quant/GDN/attention and HC rows family 
 
 ### Execution and closure
 
-RUM16 is the programme-level acceptance owner. Current rewrite census includes two additional rewrites.txt rule files: nine native .rw plus two rule files, 11 files / 1,028 physical lines (libr2 3/68; libr3d-bc 8/960). RUM42 owns the eight gfx1100 files; RUM26 owns the shared helper selection changes.
+RUM16 is the programme-level acceptance owner. Rewrite census (2026-12-15, counted on the tree): libr2 is deleted; libr3d-bc carries four native .rw files plus rewrites.txt, five files / 563 physical lines; no other component has one. RUM42 owns those five files; RUM26 owns the shared helper selection changes.
 
 PR order: inventory -> native build/generic identity -> shared helper API tests -> owned RDNA2 rows/build -> leased qualification -> deletion and caller sweep. RDNA3 family work may proceed independently after shared helper changes. Record pin/ABI, row delta, changed upstream dependencies, active rewrite files/blocks, copied/rewritten units, anchors and same-cache build time. Use existing component, composition and release gates; no new orchestrator. GPU work only with lease. Close RDNA2 only with zero old runtime assets/live lookups/rewrites, no missing admitted forms or quality/speed regression. Close RDNA3 contraction only when each remaining owned row is a measured win or needed gap; remaining rewrite each has named issued consumer/reason until removed. Native libraries remain unmodified; retained core seam explicitly justified. Historical names in evidence are not runtime compatibility.
 

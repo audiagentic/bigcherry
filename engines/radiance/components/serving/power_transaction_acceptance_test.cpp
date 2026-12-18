@@ -1151,7 +1151,7 @@ void peer_platform_admission() {
     auto fixture = load_json(fs::path(__FILE__).parent_path() / "testdata/power_qualified_inputs.json").at("cases").at(0);
     auto hardware = make_hardware(fixture);
     DiskRecords records(t.root / "power/journals", t.root / "power/receipts");
-    const auto peer = t.root / "flashnext/power/journals/platform-run.json";
+    const auto peer = t.root / "power/platform-journals/platform-run.json";
     Json doc = {{"schema_version", 1}, {"run_id", "platform-run"}, {"state", "restore_failed"},
                 {"devices", Json::array()}, {"events", Json::array()}, {"touched", Json::array()}};
     write_text(peer, doc.dump());

@@ -11,15 +11,16 @@ from pathlib import Path
 from bigcherry.__main__ import main
 from bigcherry.core import calibration_records as cr
 
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures/calibration"
+
 
 class CalibrationRecordsTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.inputs = {
-            "policy_key_version": 3,
             "model": "m1",
-            "engine_cards": [{"arch": "gfx1201", "vram_total_mib": 32768}],
+            "engine_cards": [{"arch": "gfx1201"}],
             "helper_cards": [],
         }
         self.absent = {
@@ -101,23 +102,19 @@ class CalibrationRecordsTests(unittest.TestCase):
         with self.assertRaises(cr.CalibrationError):
             cr.validate_record(invalid)
 
-    def test_native_key_declaration_matches_cpp(self):
+    def test_native_identity_matches_the_declared_fields(self):
         import re
 
         source = (
             Path(__file__).resolve().parents[3]
             / "engines/radiance/components/serving/plan_cache.cpp"
         ).read_text()
-        match = re.search(
-            r"Json policy_calibration_key_fields\(\) \{\s*"
-            r"return Json::array\(\{(.*?)\}\);",
-            source,
-            re.DOTALL,
-        )
-        self.assertIsNotNone(match)
-        native = re.findall(r'"([^"]+)"', match.group(1))
+        body = re.search(r"Json policy_identity\(const Json& spec\) \{(.*?)\n\}", source, re.DOTALL).group(1)
+        cards = re.search(r'return \{\{"engine_cards", engines\}, \{"helper_cards", helpers\}\};', source)
+        self.assertIsNotNone(cards)
+        native = {"engine_cards", "helper_cards", *re.findall(r'identity\["([^"]+)"\]', body)}
         self.assertEqual(
-            native, cr.key_declaration("radiance.live_policy")["key_fields"]
+            sorted(native), cr.key_declaration("radiance.live_policy")["key_fields"]
         )
 
     def test_locked_racing_writers_publish_one_complete_record(self):
@@ -153,148 +150,57 @@ class CalibrationRecordsTests(unittest.TestCase):
         with self.assertRaises(cr.CalibrationError):
             cr.validate_record(bad)
 
-    def test_native_toml_v1_and_cli(self):
-        toml = self.root / "calibration.toml"
-        scope = json.dumps(self.inputs, sort_keys=True, separators=(",", ":"))
-        columns = json.dumps(
-            list(cr.key_declaration("radiance.live_policy")["key_fields"])
+    def test_new_form_reads_migrated_fixture(self):
+        # The store the native converter writes for the production record of 2026-11-20 (the C++ test
+        # bc_live_policy_migrate_test keeps this fixture equal to the converter's output).
+        fixture = FIXTURES / "production-2026-11-20.migrated.toml"
+        before = fixture.read_bytes()
+        rows = cr.read_native_toml(fixture)
+        self.assertEqual([row["status"] for row in rows], ["current"])
+        key = "gfx1201 / gfx1100,gfx1100,gfx1030 / test-model"
+        self.assertEqual(rows[0]["key"], key)
+        record = rows[0]["record"]
+        self.assertEqual(record["key"]["inputs"]["model"], "test-model")
+        self.assertEqual(
+            record["provenance"]["build_id"],
+            "e75a7480d023bf57f7a1db66cc26581813411ddd4521a19db5424008061ffb24",
         )
-        toml.write_text(
-            "schema_version = 1\n[[live_policy_record]]\n"
-            + 'plan_cache_key = "'
-            + self.record["key"]["sha256"]
-            + '"\n'
-            + 'record_schema_version = 2\ncalibration_kind = "radiance.live_policy"\n'
-            + "calibration_key_fields = "
-            + columns
-            + "\n"
-            + "calibration_inputs = "
-            + json.dumps(scope)
-            + "\n"
-            + 'measured_under = "{\\"histogram_period_s\\":1}"\n'
-            + 'source_plan_key = "'
-            + "b" * 64
-            + '"\n'
-            + 'source_engine_build = "'
-            + "a" * 64
-            + '"\n'
-            + 'source_revision = "rev-main"\nrun_id = "run-a"\n'
-            + 'host_facts_digest = "'
-            + "c" * 64
-            + '"\n'
-            + 'layout = "flashnext-4gpu"\nobjective = "balanced"\n'
-            + 'seeded = "2026-11-20"\nevidence = "fixture"\n'
-            + "txn_p50_ns = 100\nabsent = {"
-            + ", ".join(f'{name} = "not observed"' for name in self.absent)
-            + "}\n"
-        )
-        rows = cr.read_native_toml(toml)
-        self.assertEqual(rows[0]["status"], "current")
-        self.assertEqual(rows[0]["record"]["key"], self.record["key"])
+        self.assertIn("abort_quiescent_ns", record["quantities"]["absent"])
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            self.assertEqual(main(["calibration", "validate", "--store", str(toml)]), 0)
+            self.assertEqual(main(["calibration", "validate", "--store", str(fixture)]), 0)
         self.assertEqual(json.loads(output.getvalue())["valid"], 1)
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            self.assertEqual(main(["calibration", "list", "--store", str(toml)]), 0)
-        self.assertEqual(json.loads(output.getvalue())[0]["status"], "current")
+            self.assertEqual(main(["calibration", "list", "--store", str(fixture)]), 0)
+        self.assertEqual(json.loads(output.getvalue())[0]["key"], key)
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertEqual(
-                main(
-                    [
-                        "calibration",
-                        "show",
-                        "--store",
-                        str(toml),
-                        "--kind",
-                        "radiance.live_policy",
-                        "--key",
-                        self.record["key"]["sha256"],
-                    ]
-                ),
+                main(["calibration", "show", "--store", str(fixture), "--kind", "radiance.live_policy", "--key", key]),
                 0,
             )
-        self.assertEqual(json.loads(output.getvalue())["record"], self.record)
-        # Genuine hash-only history, not scoped post-#1169 evidence.
-        old = toml.read_text()
-        for field in (
-            "record_schema_version",
-            "calibration_kind",
-            "calibration_key_fields",
-            "calibration_inputs",
-            "measured_under",
-            "source_plan_key",
-            "source_engine_build",
-            "source_revision",
-            "run_id",
-            "host_facts_digest",
-        ):
-            old = "\n".join(
-                line for line in old.split("\n") if not line.startswith(field + " = ")
-            )
-        toml.write_text(old)
-        # A row without calibration_inputs is a format this reader does not know: refused, never classified.
-        with self.assertRaisesRegex(cr.CalibrationError, "unsupported record format"):
-            cr.read_native_toml(toml)
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(main(["calibration", "validate", "--store", str(toml)]), 1)
-
-    def test_a_record_without_v1_metadata_is_refused(self):
-        # The pre-v1 scoped format (calibration_inputs without record_schema_version) is no longer read.
-        fixture = Path(__file__).resolve().parents[1] / "fixtures/calibration/production-2026-11-20.toml"
-        text = fixture.read_text()
-        old = "\n".join(line for line in text.split("\n") if not line.startswith("record_schema_version = "))
-        path = self.root / "pre-v1.toml"
-        path.write_text(old)
-        with self.assertRaisesRegex(cr.CalibrationError, "unsupported record format"):
-            cr.read_native_toml(path)
-
-    def test_store_with_hash_only_rows_is_refused(self):
-        fixture = Path(__file__).resolve().parents[1] / (
-            "fixtures/calibration/production-2026-11-19-with-hash-only.toml"
-        )
-        with self.assertRaisesRegex(cr.CalibrationError, "unsupported record format"):
-            cr.read_native_toml(fixture)
-
-    def test_production_v1_record_is_current_and_the_store_is_not_rewritten(self):
-        # The production calibration store as of 2026-11-20: one native v1 record, filed by a native calibration run.
-        fixture = Path(__file__).resolve().parents[1] / (
-            "fixtures/calibration/production-2026-11-20.toml"
-        )
-        before = fixture.read_bytes()
-        key = "c15852057f3e99622b2a56b47d6cb97e692b19b2c11132206b2effeacf5601e5"
-        entries = cr.read_native_toml(fixture)
-        row = next(item for item in entries if item["key"] == key)
-        self.assertEqual(row["status"], "current")
-        self.assertIsNone(row["reason"])
-        self.assertEqual(row["record"]["key"]["sha256"], key)
-        self.assertEqual(
-            row["record"]["provenance"]["build_id"],
-            "e75a7480d023bf57f7a1db66cc26581813411ddd4521a19db5424008061ffb24",
-        )
-        self.assertEqual(row["format"], "native_v1")
-        self.assertEqual(len(row["record"]["provenance"]["host_facts_digest"]), 64)
-        self.assertTrue(row["record"]["provenance"]["run_id"])
-        self.assertEqual([item["status"] for item in entries], ["current"])
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            self.assertEqual(main(["calibration", "list", "--store", str(fixture)]), 0)
-        listing = json.loads(output.getvalue())
-        self.assertEqual(
-            next(item for item in listing if item["key"] == key)["status"], "current"
-        )
+        self.assertEqual(json.loads(output.getvalue())["record"], record)
         self.assertEqual(fixture.read_bytes(), before)
 
-        # A carried scope must still hash to the stored key.
-        corrupted = self.root / "corrupted.toml"
-        corrupted.write_bytes(before.replace(key.encode(), ("f" * 64).encode()))
-        bad = next(
-            item for item in cr.read_native_toml(corrupted) if item["key"] == "f" * 64
-        )
-        self.assertEqual(bad["status"], "invalid")
+    def test_bad_native_rows_are_reported_not_activated(self):
+        text = (FIXTURES / "production-2026-11-20.migrated.toml").read_text()
+        path = self.root / "bad.toml"
+        path.write_text(text.replace("heat_watermarked = 0", "heat_watermarked = 2"))
+        self.assertEqual([row["status"] for row in cr.read_native_toml(path)], ["invalid"])
+        path.write_text(text + text[text.index("\n[[live_policy_record]]"):])
+        with self.assertRaisesRegex(cr.CalibrationError, "second record of one identity"):
+            cr.read_native_toml(path)
+
+    def test_a_store_in_an_old_form_is_refused_with_the_command(self):
+        for name in ("production-2026-11-20.toml", "production-2026-11-19-with-hash-only.toml"):
+            with self.assertRaisesRegex(cr.CalibrationError, "bc-serve calibration-migrate --store"):
+                cr.read_native_toml(FIXTURES / name)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(
+                main(["calibration", "validate", "--store", str(FIXTURES / "production-2026-11-20.toml")]), 1
+            )
 
 
 if __name__ == "__main__":

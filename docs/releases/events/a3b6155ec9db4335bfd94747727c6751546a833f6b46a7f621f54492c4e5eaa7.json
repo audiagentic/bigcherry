@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_143645_added-a-tool-that-shows-where_7523",
+  "files": [
+    "tools/lab/radiance/step-split.sh",
+    "tools/lab/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "step-split.sh: any layout to a decode step time split (engine wait against each helper's own time) from a lab lane-trace run.",
+  "timestamp-utc": "2026-12-16T14:36:45.548933Z",
+  "user-summary-candidate": "Added a tool that shows where a decode step goes for any GPU layout."
+}

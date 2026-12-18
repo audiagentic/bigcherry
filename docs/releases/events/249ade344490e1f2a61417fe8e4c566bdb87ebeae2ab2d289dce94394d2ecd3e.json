@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261216_054323_remote-helpers-take-expert-siz_3359",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/weight_footprint.h",
+    "engines/radiance/components/moe-remote/weight_footprint_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Helper expert slot sizes come from the selected row's layout, primed once before admission; per-format byte arithmetic in stored_bytes and the IQR size cache are removed. Per-operand arena rounding is unchanged.",
+  "timestamp-utc": "2026-12-16T08:40:00Z",
+  "user-summary-candidate": "Remote helpers take expert sizes from the engine's kernel layout instead of their own arithmetic."
+}

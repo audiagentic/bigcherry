@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261217_205035_planned-work-to-make-radiance_8470",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM52.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added planning item RUM52 for bump readiness: fewer larger patch anchors per engine-core cluster, upstream-general pieces, and pin-triage anchor repair suggestions.",
+  "timestamp-utc": "2026-12-17T20:50:35.248914Z",
+  "user-summary-candidate": "Planned work to make Radiance version bumps cheaper."
+}

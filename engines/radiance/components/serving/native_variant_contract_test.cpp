@@ -309,6 +309,11 @@ void test_edges() {
             "  diagnostics: {op-oracle: \"*\", op-oracle-from: \"120\", op-oracle-max: \"400\"}\n", "variant-oracle");
         require(bc::serving::decode_x_bigcherry(oracle.at("x-bigcherry")).diagnostics.at("op-oracle-max") == "400",
                 "x-bigcherry.diagnostics.op-oracle-max did not decode");
+        const auto stamped = bc::serving::yaml_document_json(
+            "x-bigcherry:\n  schema: 1\n  description: d\n  ranks: [{arch: gfx1100, count: 1}]\n"
+            "  diagnostics: {aql-stamp: \"8\", aql-stamp-out: \"/run/stamps.csv\"}\n", "variant-stamp");
+        require(bc::serving::decode_x_bigcherry(stamped.at("x-bigcherry")).diagnostics.at("aql-stamp-out") == "/run/stamps.csv",
+                "x-bigcherry.diagnostics.aql-stamp-out did not decode");
         const auto stray = bc::serving::yaml_document_json(
             "x-bigcherry:\n  schema: 1\n  description: d\n  ranks: [{arch: gfx1100, count: 1}]\n"
             "  diagnostics: {env: RADIANCE_LOG}\n", "variant-diagnostics-stray");

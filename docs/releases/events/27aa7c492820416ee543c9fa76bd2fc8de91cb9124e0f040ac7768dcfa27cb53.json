@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_061857_helper-decode-requests-no-long_1076",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The native helper path uploaded each request's expert ids and weights from pageable memory, which blocks the lane thread until the stream work ahead of it has run (the stage trace showed 180-580 us of host copy per 4-row decode request). The uploads now read per-lane pinned buffers.",
+  "timestamp-utc": "2026-12-15T06:18:57.055883Z",
+  "user-summary-candidate": "Helper decode requests no longer block on a pageable upload."
+}

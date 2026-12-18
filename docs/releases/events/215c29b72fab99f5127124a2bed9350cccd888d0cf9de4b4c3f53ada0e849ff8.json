@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261217_222840_pin-triage-proposes-anchor-rep_6180",
+  "files": [
+    "tools/bigcherry/release/pin_repair.py",
+    "tools/bigcherry/release/pin_triage.py",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/engine_adapters/radiance_bump.py",
+    "engines/radiance/rewrite/r3_rewrite.py",
+    "tools/tests/release/test_pin_repair.py",
+    "tools/tests/release/test_pin_triage.py"
+  ],
+  "plan-item-ids": [
+    "RUM52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "pin-triage gains a repair pass (on by default, --no-repair for exposure only). New pin_repair module projects each failing anchor from the current pin onto the target through the upstream diff (lines, and characters inside one changed line), carries our edit over only when upstream's changes and ours touch different parts (three-way merge, overlap is manual), widens a now-duplicated anchor with target context, and applies repairs in application order so chained blocks see earlier output. Adapters check candidates with the real machinery: the shared rewrite script's own parsers, source selection and in-memory rewrite (now exposed as rule_entries/block_entries/sources and loaded through radiance_bump.rewriter_module), and the patcher's apply_patch/apply_all over the production composition, including idempotence; the complete modified rule set or patch sequence is checked again and failures downgrade to manual. Both revisions are archived whole outside the repository. The --json report gains repair.verified/manual entries. Removed the duplicate native block parser, the closest-line suggestions and the chained heuristic. At v2.10.1: 2 verified (rewrite block 1 widened, one kvtier patch edit), 10 manual including rewrite block 4.",
+  "timestamp-utc": "2026-12-17T22:28:40.105005Z",
+  "user-summary-candidate": "pin-triage proposes anchor repairs for a pin move and reports which ones the real rewrite and patch checks accept; verified means mechanically applicable, not semantically equal."
+}

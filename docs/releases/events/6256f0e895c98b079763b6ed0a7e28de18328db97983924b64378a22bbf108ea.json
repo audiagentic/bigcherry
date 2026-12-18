@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261216_140657_planned-the-next-helper-hand-o_4231",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG21.md",
+    "docs/planning/active/run-radiance-host-link/HL02.md",
+    "docs/planning/active/patching-radiance-heat-placement/RHP26.md"
+  ],
+  "plan-item-ids": [
+    "ENG21",
+    "HL02",
+    "RHP26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New plan item ENG21 owns the per-layer helper hand-off cost on Flash-Next (re-measure first, then publish fence, two-phase publish, placement, CPU push); HL02 and RHP26 point to it.",
+  "timestamp-utc": "2026-12-16T14:06:57.907059Z",
+  "user-summary-candidate": "Planned the next helper hand-off speed work."
+}

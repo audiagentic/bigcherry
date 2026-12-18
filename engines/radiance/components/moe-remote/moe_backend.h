@@ -199,6 +199,17 @@ inline bool parse_formats(const char* text, uint32_t* mask) {
     return true;
 }
 
+// Whether the device layout of an expert takes exactly the contract's bytes. Every format but IQR does. The IQR kernel library lays
+// the trellis table out in its own padded, aligned form, so its size is the library's, and only an upper bound is known to the contract
+// (the container's stored planes): the layout may take fewer bytes, never more.
+inline bool size_is_exact(uint32_t fmt) { return fmt != MOE_FMT_IQR; }
+
+// Whether a device layout of `layout` bytes is the size the contract of `contract` bytes allows for `fmt`.
+inline bool layout_fits(uint32_t fmt, int64_t contract, int64_t layout) {
+    if (contract <= 0 || layout <= 0) return false;
+    return size_is_exact(fmt) ? layout == contract : layout <= contract;
+}
+
 // Whether the backend can run this combination. Called before ownership is chosen, so an unsupported model is refused with a reason
 // instead of failing at its first expert.
 inline int probe(const Backend& b, const MoeShape& s, const MoeWeightDesc& w) {

@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_021147_live-policy-calibration-surviv_8678",
+  "files": [
+    "engines/radiance/components/serving/live_policy.cpp",
+    "engines/radiance/components/serving/live_policy_ingest.cpp",
+    "engines/radiance/components/serving/live_policy_manifest.cpp",
+    "engines/radiance/components/serving/plan_cache.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "tools/bigcherry/core/calibration_records.py",
+    "tools/lab/radiance/flashnext_parity.py",
+    "engines/radiance/components/serving/live_policy_calibration.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Calibration records are found by plain equality of card architectures in role order plus the model name; the reader and writer use only the new row form, one record an identity with earlier measurements kept in history; calibration-prune removed. A store in the old hash-keyed form is not read: the start names the store and the calibration-migrate command and serves uncalibrated.",
+  "timestamp-utc": "2026-12-15T02:11:47.923963Z",
+  "user-summary-candidate": "Live-policy calibration survives rebuilds and other changes that do not alter the cards or model. An existing calibration store must be converted once with bc-serve calibration-migrate."
+}

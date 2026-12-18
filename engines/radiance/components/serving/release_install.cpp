@@ -176,7 +176,7 @@ Json load_receipt(const fs::path& root, const std::string& tag) {
 }
 
 Json verify_one(const fs::path& root, const fs::path& sdk, const std::string& tag,
-                bool trust_stamps = false, bool candidate_names = false) {
+                bool trust_stamps = false) {
     const auto prefix = root / "releases" / tag;
     const auto receipt = load_receipt(root, tag);
     const auto& record = receipt.at("record");
@@ -189,7 +189,7 @@ Json verify_one(const fs::path& root, const fs::path& sdk, const std::string& ta
             ErrorCode::sdk_mismatch, "installed engine SDK differs from selected host SDK");
     const auto manifest = read_json(prefix / "bundle.json");
     verify_installed_files(prefix, record, manifest, tag, root / "stamps" / (tag + ".json"),
-                           trust_stamps, candidate_names);
+                           trust_stamps);
     require(required_text(receipt, "engine_sha256", ErrorCode::wrong_identity) ==
                     required_text(manifest["files"]["bin/radiance"], "sha256", ErrorCode::wrong_identity) &&
                 required_text(receipt, "bc_serve_sha256", ErrorCode::wrong_identity) ==
@@ -285,7 +285,7 @@ void install(const InstallRequest& request) {
             fs::rename(stage, final);
             fsync_dir(root / "releases");
             // First verification of a new candidate retains the admission allowlist.
-            verify_one(root, request.sdk, request.tag, false, true);
+            verify_one(root, request.sdk, request.tag);
         } catch (...) {
             if (fs::exists(stage))
                 fs::remove_all(stage);

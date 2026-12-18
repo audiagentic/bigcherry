@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261218_122232_remove-redundant-private-helpe_6560",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove obsolete private enqueue implementation; supported helper formats dispatch through the native executor, with an explicit refusal for unsupported formats.",
+  "timestamp-utc": "2026-12-18T12:22:32.732403Z",
+  "user-summary-candidate": "Remove redundant private helper execution while retaining native execution."
+}

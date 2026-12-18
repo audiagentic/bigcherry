@@ -13,6 +13,7 @@ import sys
 import unittest
 from pathlib import Path
 
+from tools.tests.release.built_rows import helper_w4_selection
 from tools.tests.release.test_libr3d_bc_had_quant_rows import Constraint, Row
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
@@ -22,8 +23,8 @@ ANSWERS = Path(__file__).parent / "fixtures" / "libr3d_bc_row_answers.json"
 # Every row the plugin registers, by name: the "exactly these rows" gate. A row added to or dropped from libr3d-bc is an edit of this list in the same change.
 EXPECTED_ROWS = frozenset({
     "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
-    "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc",
-    "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "gated_had_quant_fp8_bc",
+    "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc", "gemm_iq8r_multi_m16_bc", "gemm_i8a8_multi_m16_bc",
+    "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "moe_gemm_w4a8_gemv_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_fp8kv_bc",
     "attn_prefill_h256_gqa6_fp8_qk8_bc", "attn_prefill_h256_gqa6_fp8_pv8_bc", "attn_prefill_h256_gqa6_fp8_qk8pv8_bc", "attn_prefill_h256_gqa6_bf16kv_bc",
     "attn_prefill_h256_gqa8_bs4_i8_bc", "attn_decode_h256_gqa8_bs4_i8_bc",
@@ -50,7 +51,7 @@ EXPECTED_ROWS = frozenset({
     "rmsnorm_rope_roundtrip_fp4_bf16_bc", "rmsnorm_rope_roundtrip_fp8_bf16_bc", "rope_rows_roundtrip_fp4_bf16_bc", "rope_rows_roundtrip_fp8_bf16_bc", "router_scored_topk_f32_bc",
     "router_scored_topk_vl_f32_bc", "softmax_pool_bf16_bc", "stream_gate_add_bf16_bc", "token_map_i32_bc",
 })
-NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
+NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc", "gemm_iq8r_multi_m16_bc"}
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
 TWIN_OF = {"hc_read_e4m3_general_bc": "hc_read_e4m3"}
 
@@ -145,6 +146,13 @@ class PinnedRows(unittest.TestCase):
     def test_the_plugin_registers_exactly_the_expected_rows(self):
         self.assertEqual(sorted(set(self.rows) - EXPECTED_ROWS), [], "registered but not in EXPECTED_ROWS")
         self.assertEqual(sorted(EXPECTED_ROWS - set(self.rows)), [], "in EXPECTED_ROWS but not registered")
+
+    def test_the_helpers_w4_selection_takes_the_gemv_row(self):
+        lib = _load(SO)
+        names = [lib.rad_kernel_at(i)[0].name.decode() for i in range(lib.rad_kernel_count())]
+        rows = [(n, self.rows[n]["priority"], self.rows[n]["constraints"]) for n in names
+                if self.rows[n]["op"] == "moe_gemm_q" and self.rows[n]["domain"] == 0]
+        self.assertEqual(helper_w4_selection(rows), {"gu": "moe_gemm_w4a8_gemv_bc", "dn": "moe_gemm_w4a8_gemv_bc"})
 
     def test_every_row_answers_as_pinned(self):
         pinned = json.loads(ANSWERS.read_text(encoding="utf-8"))

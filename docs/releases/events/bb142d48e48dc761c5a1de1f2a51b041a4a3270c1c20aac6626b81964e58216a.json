@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_170425_the-helpers-per-layer-gpu-tim_4748",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_front.h",
+    "tools/tests/release/test_gfx1030_helper_libraries.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The pre-queued helper gate stamps a request's start when the request is released, before the placement-table update and input staging, where the unqueued path stamps it. helper_gpu_us covers the same work in both. The gfx1030 helper-operations test lists had_quant_act_i8g, which the helper's compare mode selects since #3088.",
+  "timestamp-utc": "2026-12-16T17:04:25.612154Z",
+  "user-summary-candidate": "The helper's per-layer GPU time in traces is comparable with the pre-queue on and off."
+}

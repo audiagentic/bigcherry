@@ -216,8 +216,35 @@ int main(int argc, char** argv) {
         }
         inputs.native_config = sv::NativeConfigSnapshot::read(authored, temporary.path);
         fs::remove(authored);
+        {   // Every settable x-bigcherry.helper knob reaches the manifest's helper section.
+            Json set = values;
+            set["helper"]["combine"] = true;
+            set["helper"]["combine_min_rows"] = 7;
+            set["helper"]["combine_threads"] = 3;
+            set["helper"]["power_save"] = false;
+            const Json common = sv::helper_common_settings(set);
+            check(common.at("combine") == Json({{"enabled", true}, {"min_rows", 7}, {"threads", 3}}) &&
+                      common.at("runtime").at("power_save") == false,
+                  "x-bigcherry.helper knobs reach helper_common");
+        }
         const auto measuring = sv::build_manifest(inputs);
         check_snapshot(measuring, wire::PlanUse::measuring, *inputs.native_config, yaml, temporary.path);
+        {   // The owner plan alone (what the P1 producer reads) is byte-for-byte the one in the full manifest, and so are the helper settings.
+            const auto plan = sv::plan_owner_map(inputs);
+            check(plan.owner_map == measuring.document.at("spec").at("plan").at("owner_map"),
+                  "plan_owner_map equals the built manifest's owner map (production profile, which derives the live policy after it)");
+            check(plan.owner_map.dump() == measuring.document.at("spec").at("plan").at("owner_map").dump(), "and its serialization");
+            const auto back = wire::read_manifest(measuring.text, "owner plan comparison", wire::PlanUse::measuring);
+            check(back.ok(), "the built manifest reads back");
+            check(plan.helper_settings.size() == measuring.document.at("spec").at("processes").at("helpers").size(),
+                  "one effective setting per helper");
+            for (std::size_t i = 0; i < plan.helper_settings.size(); ++i) {
+                const auto want = wire::effective_helper_settings(back.value(), i);
+                check(plan.helper_settings[i].lanes.small_lanes == want.lanes.small_lanes &&
+                          plan.helper_settings[i].runtime.power_save == want.runtime.power_save,
+                      "helper settings equal the built manifest's effective settings");
+            }
+        }
         bc::test::set_measured_manifest_fixture(inputs, measuring, facts);
         // Run the real P1 producer with the same admitted snapshot that the
         // v3 writer will persist. The authored path is already gone here.
@@ -325,6 +352,20 @@ int main(int argc, char** argv) {
                     check(sv::derive_engine_first(sv::decode_engine_rank_demand(rank_demand, bdfs, "plain")).reason ==
                               sv::EngineFirstReason::facts_missing,
                           "a receipt without plane facts did not derive facts_missing");
+                    // The measured case: room for 24973 experts, 10240 routed, a capped helper holding 2502 of them.
+                    const sv::EngineFirstDerivation roomy{sv::EngineFirstReason::derived, 24973};
+                    const auto capped = sv::bound_engine_first(roomy, 10240, 2502);
+                    check(capped.reason == sv::EngineFirstReason::derived && capped.units == 7738,
+                          "ranks that hold every expert did not leave the helpers what they held");
+                    check(sv::bound_engine_first(roomy, 24973, 2502).units == 22471 &&
+                              sv::bound_engine_first(roomy, 24974, 2502).units == 24973,
+                          "the bound applies exactly when the reservation would take every routed expert");
+                    const auto all = sv::bound_engine_first(roomy, 10240, 10240);
+                    check(all.reason == sv::EngineFirstReason::helpers_hold_all && all.units == 0,
+                          "helpers holding every expert must leave the first measure as the plan");
+                    check(sv::bound_engine_first({sv::EngineFirstReason::no_room, 0}, 10240, 2502).reason ==
+                              sv::EngineFirstReason::no_room,
+                          "a reason without a reservation is kept");
                     check(std::string(sv::engine_first_reason_name(sv::EngineFirstReason::no_room)) == "no_room",
                           "the reason's name changed");
                 }
@@ -429,7 +470,7 @@ int main(int argc, char** argv) {
         const Json native_sources = {
             {"engine_plan", cached->plan_json}, {"rank_demand", cached->rank_demand},
             {"engine_binary", binary.string()}, {"helper_binary", ""},
-            {"retention_target_tokens", 0},
+            {"retention_target_tokens", 0}, {"kv_backing_floor_ppm", 0},
             {"margin", {{"key", "host_ledger_margin.mib"}, {"source", "cache"},
                         {"evidence", "v3 writer fixture measured room"}, {"mib", 1}}},
             {"run_id", "bc_serving_v3_writer_test"}};

@@ -269,7 +269,7 @@ inline NativeSessionPlan native_helper_session_inputs(const fs::path& host, cons
     in.options.configs = {fs::path(BC_CONFIGS_DIR)};
     in.options.model_root = host;
     in.options.sets = {"layout.name=\"flashnext-2xtx\"", "helper.combine_threads=1",
-                       "handoff.heat=\"" + heat.string() + "\"",
+                       "handoff.heat=\"" + heat.string() + "\"", "handoff.heat_form=\"hot-first\"",
                        "handoff.histogram=\"" + (host / "vram-histogram").string() + "\"",
                        "memory.helper_budgets_mib=[1,1]", "memory.host_pool_mib=2048", "memory.host_kv_mib=0"};
     in.self = BC_SERVE_EXE;

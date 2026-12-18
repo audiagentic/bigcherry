@@ -54,6 +54,7 @@ patches = [
   "rad0108_gdn_update_scalar_bound_fused_norm",
   "rad0102_native_device_weight_tables",
   "rad0101_qwen4_whole_expert_split",
+  "rad0111_moe_route_report_opt_out",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -152,6 +153,10 @@ needs = []
 [experiment.f1-native-routed]
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
 patches = ["rad0091_f1_native_routed_test"]
+
+[experiment.route-report-opt-out]
+description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
+patches = []
 
 [experiment.tier-rank-kernels]
 description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."

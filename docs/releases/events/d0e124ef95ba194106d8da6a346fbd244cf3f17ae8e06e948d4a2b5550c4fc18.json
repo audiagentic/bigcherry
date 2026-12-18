@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_005943_fixes-a-remote-expert-helper-f_1487",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "plan-item-ids": [
+    "RUM38"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The remote-expert helper chose IQ8R/IQR rows while its weight format still held the previous value, so int8_pair() was false and the row parameters lacked a_group; every IQR (and IQ8R) row was refused and the helper failed to start. The format is now in force during selection and restored if refused.",
+  "timestamp-utc": "2026-12-15T00:59:43.588648Z",
+  "user-summary-candidate": "Fixes a remote expert helper failing to start with IQ4R or IQ8R experts."
+}

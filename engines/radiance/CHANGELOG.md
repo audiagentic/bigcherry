@@ -1,5 +1,481 @@
 # Changelog
 
+## [2090.33.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.0...bc-radiance-2090.33.1) (2026-12-18)
+
+
+### Fixes
+
+* **moe-remote:** restore replay with serving manifests ([#3179](https://github.com/audiagentic/bigcherry/issues/3179)) ([bf8ef81](https://github.com/audiagentic/bigcherry/commit/bf8ef81aec41e67031f4549a4030551dbda79378))
+
+## [2090.33.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.32.0...bc-radiance-2090.33.0) (2026-12-18)
+
+
+### New and changed
+
+* **moe-remote:** W4NL64 helper lanes run the engine's expert block and pre-queue ([#3104](https://github.com/audiagentic/bigcherry/issues/3104)) ([94c094e](https://github.com/audiagentic/bigcherry/commit/94c094e5e50894c685da39c5b2393936f2b7a8ef))
+
+
+### Fixes
+
+* **planning:** repoint loose ends left by the plan clean-up ([#3173](https://github.com/audiagentic/bigcherry/issues/3173)) ([0bd8b3f](https://github.com/audiagentic/bigcherry/commit/0bd8b3fd625d36fd0778d0d44e918f561ecd2bea))
+
+## [2090.32.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.31.1...bc-radiance-2090.32.0) (2026-12-18)
+
+
+### New and changed
+
+* **patch:** promote rad0111_moe_route_report_opt_out ([#3169](https://github.com/audiagentic/bigcherry/issues/3169)) ([99617d0](https://github.com/audiagentic/bigcherry/commit/99617d0d3652b72f9ba8f40a55d3831c8f399363))
+
+## [2090.31.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.31.0...bc-radiance-2090.31.1) (2026-12-18)
+
+
+### Performance
+
+* **radiance:** helper native lane skips the routing report flush (rad0111, untested) ([#3160](https://github.com/audiagentic/bigcherry/issues/3160)) ([bae58a9](https://github.com/audiagentic/bigcherry/commit/bae58a9338c02f744f943486f8066534a1f1aef7))
+
+## [2090.31.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.12...bc-radiance-2090.31.0) (2026-12-18)
+
+
+### New and changed
+
+* **release:** pin-triage proposes and verifies anchor repairs ([#3163](https://github.com/audiagentic/bigcherry/issues/3163)) ([e8804ea](https://github.com/audiagentic/bigcherry/commit/e8804ea1329924118214852779479e10ae1f359f))
+
+## [2090.30.12](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.11...bc-radiance-2090.30.12) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** W4 row GEMV specialised for K and staging overlapped with expert lookup ([#3156](https://github.com/audiagentic/bigcherry/issues/3156)) ([a4abde5](https://github.com/audiagentic/bigcherry/commit/a4abde57565988b4d32bac15d121154f3b4a208b))
+
+## [2090.30.11](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.10...bc-radiance-2090.30.11) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** W4 row GEMV dispatches routed rows first ([#3151](https://github.com/audiagentic/bigcherry/issues/3151)) ([b7844a8](https://github.com/audiagentic/bigcherry/commit/b7844a84b2e2f0ddad3fd9f43eb7a7bbed4ff25b))
+
+## [2090.30.10](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.9...bc-radiance-2090.30.10) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** fused q/k/v multi GEMM for IQ8R group 256 ([#3144](https://github.com/audiagentic/bigcherry/issues/3144)) ([79c37bc](https://github.com/audiagentic/bigcherry/commit/79c37bc9d10b5898769cee06601cda1a2120b5a5))
+
+## [2090.30.9](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.8...bc-radiance-2090.30.9) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** native prequeue accepts a layer the engine never declared ([#3133](https://github.com/audiagentic/bigcherry/issues/3133)) ([bd4181c](https://github.com/audiagentic/bigcherry/commit/bd4181c27f7bb51e19ecb3af3430c3454fc51606))
+
+
+### Performance
+
+* **moe-remote:** native large lanes move only routed rows and publish chunks as they write ([#3136](https://github.com/audiagentic/bigcherry/issues/3136)) ([998dbfa](https://github.com/audiagentic/bigcherry/commit/998dbfaa20c4d72ee2711b51197130834041b623))
+
+## [2090.30.8](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.7...bc-radiance-2090.30.8) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** the pre-queued front copies every activation scale ([#3116](https://github.com/audiagentic/bigcherry/issues/3116)) ([2c91431](https://github.com/audiagentic/bigcherry/commit/2c91431d3045f31ae6ca4d0acc79950bf3e43c36))
+
+## [2090.30.7](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.6...bc-radiance-2090.30.7) (2026-12-17)
+
+
+### Performance
+
+* **moe-remote:** prepare a decode-sized merge in one dispatch ([#3124](https://github.com/audiagentic/bigcherry/issues/3124)) ([ae882c9](https://github.com/audiagentic/bigcherry/commit/ae882c9bfbc8a42ffb01fc30b27b999998d950a9))
+* **moe-remote:** the finish kernel makes the combined step's tail wait ([#3125](https://github.com/audiagentic/bigcherry/issues/3125)) ([f609405](https://github.com/audiagentic/bigcherry/commit/f6094057d64969ae940247f48c65a238fc0b5d0a))
+
+## [2090.30.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.5...bc-radiance-2090.30.6) (2026-12-17)
+
+
+### Fixes
+
+* **moe-remote:** ask a native lane's progress through a Radiance event, not hipStreamQuery ([#3122](https://github.com/audiagentic/bigcherry/issues/3122)) ([9fc6504](https://github.com/audiagentic/bigcherry/commit/9fc65042ead0a6ab8b0cfdd96a1fae9f20477dab))
+
+## [2090.30.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.4...bc-radiance-2090.30.5) (2026-12-17)
+
+
+### Performance
+
+* **radiance:** the W4 GEMV zeroes its own unrouted rows instead of a second dispatch ([#3117](https://github.com/audiagentic/bigcherry/issues/3117)) ([4664dfe](https://github.com/audiagentic/bigcherry/commit/4664dfe9012a4eb3f6be7dac014d7b3f30d8194f))
+
+## [2090.30.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.3...bc-radiance-2090.30.4) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** a combining helper watches its own stream while it waits for chunks ([#3115](https://github.com/audiagentic/bigcherry/issues/3115)) ([3ed0215](https://github.com/audiagentic/bigcherry/commit/3ed0215e2aab3da33323f18f9ade84075eca6ddc))
+
+## [2090.30.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.2...bc-radiance-2090.30.3) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** sync the publish block between its system fence and the sequence stores ([#3111](https://github.com/audiagentic/bigcherry/issues/3111)) ([adf4d63](https://github.com/audiagentic/bigcherry/commit/adf4d638df7c757faa2a17bc00dd65fde1a5f1d6))
+
+## [2090.30.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.1...bc-radiance-2090.30.2) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** a native helper marks its chunks on every large request ([#3107](https://github.com/audiagentic/bigcherry/issues/3107)) ([18b6ec8](https://github.com/audiagentic/bigcherry/commit/18b6ec87e497c3422d1201c756a1de3875498ebd))
+
+## [2090.30.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.0...bc-radiance-2090.30.1) (2026-12-16)
+
+
+### Fixes
+
+* **moe-remote:** the pre-queued helper stamps a request's start when it is released ([#3100](https://github.com/audiagentic/bigcherry/issues/3100)) ([b250ace](https://github.com/audiagentic/bigcherry/commit/b250ace906a7025e348e3013128a7eb0ece07574))
+
+## [2090.30.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.29.0...bc-radiance-2090.30.0) (2026-12-16)
+
+
+### New and changed
+
+* **moe-remote:** the native pre-queue serves several helpers and combine ([#3092](https://github.com/audiagentic/bigcherry/issues/3092)) ([fb08ed6](https://github.com/audiagentic/bigcherry/commit/fb08ed6d092d418d89e594c611cec751c11859b9))
+
+## [2090.29.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.6...bc-radiance-2090.29.0) (2026-12-16)
+
+
+### New and changed
+
+* **archs:** a 7900 XTX helper accepts IQ8R experts ([#3088](https://github.com/audiagentic/bigcherry/issues/3088)) ([9331971](https://github.com/audiagentic/bigcherry/commit/9331971459f66805e1c68a55486797375e7e1d4f))
+
+## [2090.28.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.5...bc-radiance-2090.28.6) (2026-12-16)
+
+
+### Fixes
+
+* **configs:** list libr4d-bc in the single-card Qwen4 IQ4R config, which admission requires ([#3086](https://github.com/audiagentic/bigcherry/issues/3086)) ([b69a07a](https://github.com/audiagentic/bigcherry/commit/b69a07aeed3554f2fc6e8c6113f90c668194650e))
+
+## [2090.28.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.4...bc-radiance-2090.28.5) (2026-12-16)
+
+
+### Performance
+
+* **moe-remote:** publish a step's helper requests with one routes pass and one system fence ([#3079](https://github.com/audiagentic/bigcherry/issues/3079)) ([4346544](https://github.com/audiagentic/bigcherry/commit/4346544fe14e49ee0e005b6ffbd55987ca98bcd2))
+
+## [2090.28.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.3...bc-radiance-2090.28.4) (2026-12-16)
+
+
+### Fixes
+
+* **radiance:** a port the engine cannot bind does not discard the stored plan ([#3071](https://github.com/audiagentic/bigcherry/issues/3071)) ([9c03527](https://github.com/audiagentic/bigcherry/commit/9c0352767a3ce101a75d6e09b84309ade5b535e4))
+
+## [2090.28.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.2...bc-radiance-2090.28.3) (2026-12-16)
+
+
+### Fixes
+
+* **radiance:** the helper's W4 selection takes the owned Gemv row on gfx1100 and gfx1201 ([#3067](https://github.com/audiagentic/bigcherry/issues/3067)) ([523d6a0](https://github.com/audiagentic/bigcherry/commit/523d6a05dc1802bc6f1b9368fbc480255b89f954))
+
+## [2090.28.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.1...bc-radiance-2090.28.2) (2026-12-16)
+
+
+### Fixes
+
+* **radiance:** bc-serve records-migrate refuses a --root that is not a directory ([#3063](https://github.com/audiagentic/bigcherry/issues/3063)) ([50746b0](https://github.com/audiagentic/bigcherry/commit/50746b0396d2b12b2bb9433ea948a6656a73a8de))
+
+## [2090.28.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.28.0...bc-radiance-2090.28.1) (2026-12-16)
+
+
+### Fixes
+
+* owned W4 Gemv kernel keeps the private kernel's FMA contraction under -ffp-contract=off ([#3057](https://github.com/audiagentic/bigcherry/issues/3057)) ([fc866dd](https://github.com/audiagentic/bigcherry/commit/fc866ddd8e368432f899429f048832b41be21325))
+
+## [2090.28.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.8...bc-radiance-2090.28.0) (2026-12-16)
+
+
+### New and changed
+
+* libr3d-bc owned W4 Gemv row for gfx1100 ([#3052](https://github.com/audiagentic/bigcherry/issues/3052)) ([ea6a659](https://github.com/audiagentic/bigcherry/commit/ea6a659d4f998a8a511725af6274e3260f9838f5))
+* libr4d-bc owned W4 Gemv row for gfx1201 ([#3049](https://github.com/audiagentic/bigcherry/issues/3049)) ([10c6a1e](https://github.com/audiagentic/bigcherry/commit/10c6a1e5ca2334c1dde66efc50488db34a9f0d57))
+
+## [2090.27.8](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.7...bc-radiance-2090.27.8) (2026-12-16)
+
+
+### Performance
+
+* owned W4 row takes the Gemv form up to M=24 ([#3043](https://github.com/audiagentic/bigcherry/issues/3043)) ([5446af8](https://github.com/audiagentic/bigcherry/commit/5446af8871255959f2d35760ddf1c80511822e2d))
+
+## [2090.27.7](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.6...bc-radiance-2090.27.7) (2026-12-16)
+
+
+### Performance
+
+* owned W4 row gets a streaming Gemv form for M up to 9 ([#3040](https://github.com/audiagentic/bigcherry/issues/3040)) ([2524c8b](https://github.com/audiagentic/bigcherry/commit/2524c8b63f86434575972426c6ed40474cdf059b))
+
+## [2090.27.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.5...bc-radiance-2090.27.6) (2026-12-16)
+
+
+### Performance
+
+* **configs:** drop the authored host pool seed from the tp2 Qwen4 and single-card Flash-Next configs ([#3016](https://github.com/audiagentic/bigcherry/issues/3016)) ([e1a4a2d](https://github.com/audiagentic/bigcherry/commit/e1a4a2d6a567d307ed2aef490ba2e8b259782db5))
+
+## [2090.27.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.4...bc-radiance-2090.27.5) (2026-12-16)
+
+
+### Performance
+
+* **serving:** derive a zero host pool where the engine card keeps every unowned expert ([#3012](https://github.com/audiagentic/bigcherry/issues/3012)) ([6760145](https://github.com/audiagentic/bigcherry/commit/67601456f879f873277f95585eb960094a159102))
+
+## [2090.27.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.3...bc-radiance-2090.27.4) (2026-12-16)
+
+
+### Performance
+
+* **configs:** let the owner derive the single-card Qwen4 IQ4R host pool ([#3006](https://github.com/audiagentic/bigcherry/issues/3006)) ([503858d](https://github.com/audiagentic/bigcherry/commit/503858d7163e144e8621a5e5c1b293ec32b00477))
+* **serving:** size the host pool without experts the engine card can keep ([#3007](https://github.com/audiagentic/bigcherry/issues/3007)) ([81cd41d](https://github.com/audiagentic/bigcherry/commit/81cd41d247c1e40e5963f127531175e62150892c))
+
+## [2090.27.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.2...bc-radiance-2090.27.3) (2026-12-16)
+
+
+### Performance
+
+* **configs:** drop the libr4d-bc overlay from the single-card Qwen4 IQ4R kernel list ([#3000](https://github.com/audiagentic/bigcherry/issues/3000)) ([5b3b964](https://github.com/audiagentic/bigcherry/commit/5b3b9642726bebf08525fd138206d0b9077f9460))
+
+## [2090.27.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.1...bc-radiance-2090.27.2) (2026-12-16)
+
+
+### Performance
+
+* **configs:** serve the single-card Qwen4 IQ4R config with the n-gram table in RAM and an adaptive window ([#2997](https://github.com/audiagentic/bigcherry/issues/2997)) ([8ab800e](https://github.com/audiagentic/bigcherry/commit/8ab800e4f4efd6dd022a033592e74cdf8a6a2cd6))
+
+## [2090.27.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.27.0...bc-radiance-2090.27.1) (2026-12-15)
+
+
+### Performance
+
+* **libr3d-bc:** store Qwen4 IQ8R int8 expert weights in 64x128 tiles ([#2984](https://github.com/audiagentic/bigcherry/issues/2984)) ([db2ec42](https://github.com/audiagentic/bigcherry/commit/db2ec42cc94dcbd5e2083955fbb78cb053e1f08e))
+
+## [2090.27.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.26.1...bc-radiance-2090.27.0) (2026-12-15)
+
+
+### New and changed
+
+* **configs:** ship qwen4-tp2-xtx-iq8r, the measured IQ8R layout without helpers ([#2974](https://github.com/audiagentic/bigcherry/issues/2974)) ([e5b3af8](https://github.com/audiagentic/bigcherry/commit/e5b3af811b4d03899effe6e9d4fa1d0c52ab31c0))
+
+## [2090.26.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.26.0...bc-radiance-2090.26.1) (2026-12-15)
+
+
+### Performance
+
+* **moe-remote:** mark a step's routes with one thread group per helper ([#2979](https://github.com/audiagentic/bigcherry/issues/2979)) ([de0be9b](https://github.com/audiagentic/bigcherry/commit/de0be9b7e06b24d4182e1afa897aeecad0cc866b))
+* **moe-remote:** split the mailbox merge kernel's columns across blocks ([#2977](https://github.com/audiagentic/bigcherry/issues/2977)) ([83cee48](https://github.com/audiagentic/bigcherry/commit/83cee48838ea67b6959756e8cecac62ee54635bc))
+
+## [2090.26.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.25.0...bc-radiance-2090.26.0) (2026-12-15)
+
+
+### New and changed
+
+* **serving:** derive the tail helper's budget share from calibration records ([#2964](https://github.com/audiagentic/bigcherry/issues/2964)) ([e87bb2b](https://github.com/audiagentic/bigcherry/commit/e87bb2b04a663baca6543264d329f48ce946acae))
+
+## [2090.25.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.24.0...bc-radiance-2090.25.0) (2026-12-15)
+
+
+### New and changed
+
+* **radiance:** diagnostics options time the engine's dispatches (aql-stamp, aql-stamp-out) ([#2943](https://github.com/audiagentic/bigcherry/issues/2943)) ([d1ba598](https://github.com/audiagentic/bigcherry/commit/d1ba598fc464accb8dc3e078605e7a07ca5fbc89))
+
+## [2090.24.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.23.2...bc-radiance-2090.24.0) (2026-12-15)
+
+
+### New and changed
+
+* **radiance:** declare the heat file's form so a raw count file is never read as hot-first ([#2935](https://github.com/audiagentic/bigcherry/issues/2935)) ([ff5148b](https://github.com/audiagentic/bigcherry/commit/ff5148b3da5aea840f95ed8b14c15ad930ae49f3))
+
+## [2090.23.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.23.1...bc-radiance-2090.23.2) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** count each engine-first measure's host pool changes on its own (RUM36) ([#2933](https://github.com/audiagentic/bigcherry/issues/2933)) ([d926f20](https://github.com/audiagentic/bigcherry/commit/d926f20b347819e8b47a23674745e977b5313e74))
+
+
+### Performance
+
+* **radiance:** upload the native helper's ids and weights from pinned memory ([#2929](https://github.com/audiagentic/bigcherry/issues/2929)) ([f8c90df](https://github.com/audiagentic/bigcherry/commit/f8c90dfb65625976fb0ba6987827d0c37e22ccc7))
+
+## [2090.23.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.23.0...bc-radiance-2090.23.1) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** refuse the helper keys that had no effect and remove the shelved queue warm-up ([#2927](https://github.com/audiagentic/bigcherry/issues/2927)) ([eb5a320](https://github.com/audiagentic/bigcherry/commit/eb5a3206f022415f7e0421cee957f2c9adde9b19))
+
+## [2090.23.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.3...bc-radiance-2090.23.0) (2026-12-15)
+
+
+### New and changed
+
+* **radiance:** time the native helper's submission stages in the lane trace (RAD40) ([#2924](https://github.com/audiagentic/bigcherry/issues/2924)) ([0959305](https://github.com/audiagentic/bigcherry/commit/09593050a8f70ce288a8c94c598802d541637a7c))
+
+## [2090.22.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.2...bc-radiance-2090.22.3) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** keep the helpers' experts when the engine ranks could hold every one (RUM36) ([#2920](https://github.com/audiagentic/bigcherry/issues/2920)) ([0f2bc85](https://github.com/audiagentic/bigcherry/commit/0f2bc850e8f6f03a3dbf45907f2875369b8107e7))
+
+## [2090.22.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.1...bc-radiance-2090.22.2) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** take the helper lane trace in serve --lab-experiment again (ENG05) ([#2917](https://github.com/audiagentic/bigcherry/issues/2917)) ([1196664](https://github.com/audiagentic/bigcherry/commit/1196664b41a8bd9c1d2a56768cfbcc9ac0e36fff))
+
+## [2090.22.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.22.0...bc-radiance-2090.22.1) (2026-12-15)
+
+
+### Fixes
+
+* **radiance:** give a remote-MoE helper all of the engine's expert math (RUM38) ([#2914](https://github.com/audiagentic/bigcherry/issues/2914)) ([942b9c7](https://github.com/audiagentic/bigcherry/commit/942b9c7d595928a3e38481b1c73fc7f468c76d6d))
+
+## [2090.22.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.4...bc-radiance-2090.22.0) (2026-12-15)
+
+
+### New and changed
+
+* **serving:** find calibration records by card layout and model name ([#2900](https://github.com/audiagentic/bigcherry/issues/2900)) ([5e0686d](https://github.com/audiagentic/bigcherry/commit/5e0686d615a78daefae0d7be0e96f24aeaa01d02))
+
+## [2090.21.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.3...bc-radiance-2090.21.4) (2026-12-15)
+
+
+### Fixes
+
+* **moe-remote:** helper 0 reads a peer's combine request only after its lane releases it ([#2894](https://github.com/audiagentic/bigcherry/issues/2894)) ([528378b](https://github.com/audiagentic/bigcherry/commit/528378b1824a1a3b766b814a5ba1c3ccae0abd0a))
+* **radiance:** a 7900 XTX helper loads libr3d after libr3d-bc ([#2896](https://github.com/audiagentic/bigcherry/issues/2896)) ([864b08b](https://github.com/audiagentic/bigcherry/commit/864b08bf88d6ac452ecb40f87d9222e49574afe4))
+
+## [2090.21.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.2...bc-radiance-2090.21.3) (2026-12-15)
+
+
+### Fixes
+
+* **moe-remote:** a refused combine names the mismatched field and both values ([#2892](https://github.com/audiagentic/bigcherry/issues/2892)) ([e71369e](https://github.com/audiagentic/bigcherry/commit/e71369e4e1bfc74b508c9fc91ccc944043612818))
+
+## [2090.21.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.1...bc-radiance-2090.21.2) (2026-12-15)
+
+
+### Fixes
+
+* **serving:** qualify the heat histogram at startup only, so it cannot stop a serving session ([#2888](https://github.com/audiagentic/bigcherry/issues/2888)) ([8adb381](https://github.com/audiagentic/bigcherry/commit/8adb381cd6d326a0e474e4363579c5f7d2bac242))
+
+## [2090.21.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.21.0...bc-radiance-2090.21.1) (2026-12-15)
+
+
+### Fixes
+
+* **moe-remote:** the helper selects IQ8R and IQR rows with their own format ([#2887](https://github.com/audiagentic/bigcherry/issues/2887)) ([df2de7c](https://github.com/audiagentic/bigcherry/commit/df2de7c21513d6790e354f899a865f6f54ad6ac4))
+
+## [2090.21.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.4...bc-radiance-2090.21.0) (2026-12-15)
+
+
+### New and changed
+
+* **serving:** calibration-migrate converts a calibration store to the one new row form ([#2884](https://github.com/audiagentic/bigcherry/issues/2884)) ([a3ac6e4](https://github.com/audiagentic/bigcherry/commit/a3ac6e46955eb3c0fd6b9a76fe66fd1cc4488049))
+
+## [2090.20.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.3...bc-radiance-2090.20.4) (2026-12-15)
+
+
+### Fixes
+
+* **serving:** a start never refuses on a calibration store; bad rows and entries are skipped with their reason ([#2881](https://github.com/audiagentic/bigcherry/issues/2881)) ([ddbb182](https://github.com/audiagentic/bigcherry/commit/ddbb182cefc65329e7c85ee621f47fd49b917ab0))
+
+## [2090.20.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.2...bc-radiance-2090.20.3) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** an IQR device layout may be smaller than the contract size ([#2877](https://github.com/audiagentic/bigcherry/issues/2877)) ([c73cbd3](https://github.com/audiagentic/bigcherry/commit/c73cbd3fbb7bd645da22c7fc388316a00818720a))
+* **radiance:** publish the native int8 pair for IQR experts as for IQ8R ([#2878](https://github.com/audiagentic/bigcherry/issues/2878)) ([a339a89](https://github.com/audiagentic/bigcherry/commit/a339a892124ee641a844fd2419cdac6d71280a75))
+
+## [2090.20.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.1...bc-radiance-2090.20.2) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** IQR helper reads the int8 pair and states a_group to the registry ([#2874](https://github.com/audiagentic/bigcherry/issues/2874)) ([6f2a12a](https://github.com/audiagentic/bigcherry/commit/6f2a12aa3b56419aca51a5fd17adf602a2eebb47))
+
+## [2090.20.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.20.0...bc-radiance-2090.20.1) (2026-12-14)
+
+
+### Reverts
+
+* **calibration:** hold observations_per_heat_delta until a validation window gives a qualified record ([#2867](https://github.com/audiagentic/bigcherry/issues/2867)) ([c2b0116](https://github.com/audiagentic/bigcherry/commit/c2b01167732b7798c6cab732af1e41914610886a))
+
+## [2090.20.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.3...bc-radiance-2090.20.0) (2026-12-14)
+
+
+### New and changed
+
+* **calibration:** record measured observations per heat delta for min_samples ([#2854](https://github.com/audiagentic/bigcherry/issues/2854)) ([9b57c94](https://github.com/audiagentic/bigcherry/commit/9b57c94960ee9650534873a2c8dd956fe16d360a))
+
+## [2090.19.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.2...bc-radiance-2090.19.3) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** measure the marginal error over one drift half-life ([#2864](https://github.com/audiagentic/bigcherry/issues/2864)) ([9d8a988](https://github.com/audiagentic/bigcherry/commit/9d8a988a4ab33bdf6dd98786c5aa544d9d45510b))
+
+## [2090.19.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.1...bc-radiance-2090.19.2) (2026-12-14)
+
+
+### Fixes
+
+* **moe-remote:** measure the quiet-window effect while calibrating; status from the latched view ([#2861](https://github.com/audiagentic/bigcherry/issues/2861)) ([4307618](https://github.com/audiagentic/bigcherry/commit/43076184531b06c27c10a3e74a792aa15fff44ee))
+
+## [2090.19.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.19.0...bc-radiance-2090.19.1) (2026-12-14)
+
+
+### Fixes
+
+* **calibration:** marginal error sample size is the decayed heat population ([#2852](https://github.com/audiagentic/bigcherry/issues/2852)) ([941d167](https://github.com/audiagentic/bigcherry/commit/941d1670315b9b6fe0677e4ed64b5249818c1438))
+
+## [2090.19.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.18.0...bc-radiance-2090.19.0) (2026-12-14)
+
+
+### New and changed
+
+* **calibration:** classify effect absence once, structural or timeout ([#2849](https://github.com/audiagentic/bigcherry/issues/2849)) ([a83d32d](https://github.com/audiagentic/bigcherry/commit/a83d32d3aeccd934c7aa31bda1c83d34c1e7fc4c))
+
+## [2090.18.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.17.0...bc-radiance-2090.18.0) (2026-12-14)
+
+
+### New and changed
+
+* **calibration:** report a timeout-settled record as unqualified instead of filing it ([#2847](https://github.com/audiagentic/bigcherry/issues/2847)) ([a7a0777](https://github.com/audiagentic/bigcherry/commit/a7a077719223cfc602b7947574d8b7d72200491c))
+
+## [2090.17.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.16.0...bc-radiance-2090.17.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** calibrate-only probe cycle and cost-series rank resolution ([#2843](https://github.com/audiagentic/bigcherry/issues/2843)) ([472d950](https://github.com/audiagentic/bigcherry/commit/472d9503917c2e135384e6053f9a8e32258ebf0c))
+
+## [2090.16.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.15.0...bc-radiance-2090.16.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** calibration latch holds coherent groups and invalidates them on a source reset ([#2839](https://github.com/audiagentic/bigcherry/issues/2839)) ([6ee8d41](https://github.com/audiagentic/bigcherry/commit/6ee8d41901c8536d0a2e64fd833ec6885213f460))
+
+## [2090.15.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.14.0...bc-radiance-2090.15.0) (2026-12-14)
+
+
+### New and changed
+
+* **moe-remote:** calibration settles when each drift-derived quantity has held, not all at one instant ([#2833](https://github.com/audiagentic/bigcherry/issues/2833)) ([c049365](https://github.com/audiagentic/bigcherry/commit/c04936559f5e1df2759144f0166080ee7ef9673e))
+
+## [2090.14.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.13.1...bc-radiance-2090.14.0) (2026-12-14)
+
+
+### New and changed
+
+* **serving:** bc-serve calibrate logs the helper's calibration progress to the owner log ([#2831](https://github.com/audiagentic/bigcherry/issues/2831)) ([d6369f0](https://github.com/audiagentic/bigcherry/commit/d6369f06849dd9623c0d8f608260b82447811dbe))
+
 ## [2090.13.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.13.0...bc-radiance-2090.13.1) (2026-12-14)
 
 

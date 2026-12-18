@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_065540_the-owned-w4-row-gets-a-faster_8654",
+  "files": [
+    "engines/radiance/components/libr2d-bc/r2_w4_rows.hip",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows_contract.cpp",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows_contract.h",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows_test.cpp",
+    "tools/lab/radiance/w4_small_rows_ab.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr2d-bc's owned W4 row gains a streaming Gemv form for M up to 9 (the helper's lane_moe_gemv_w4h2 moved in unchanged, selected by form_for(cls, M, K) while its LDS row fits 32 KiB); the harness gains the Gemv arm and M up to 64. The helper still uses its private kernel until S3c.",
+  "timestamp-utc": "2026-12-16T20:00:00Z",
+  "user-summary-candidate": "The owned W4 row gets a faster small-batch form on gfx1030."
+}

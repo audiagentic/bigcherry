@@ -34,6 +34,18 @@ PROMPTS = [
 ]
 
 
+def by_text(top):
+    """{token text: logprob} of a top-k list. Two vocabulary ids can print as the same text, and the text's
+    probability is their sum: keeping one entry would lose the other's mass, which read as a KL of 9 nats between
+    two runs whose distributions agreed (docs/evidence/2026-12-15-qwen4-helper-layouts)."""
+    out = {}
+    for t in top:
+        a, b = out.get(t["token"], float("-inf")), t["logprob"]
+        hi, lo = max(a, b), min(a, b)
+        out[t["token"]] = hi + math.log1p(math.exp(lo - hi)) if lo > float("-inf") else hi
+    return out
+
+
 def capture(url, out, max_tokens, model):
     rows = []
     for i, prompt in enumerate(PROMPTS):
@@ -44,7 +56,7 @@ def capture(url, out, max_tokens, model):
             resp = json.load(r)
         content = resp["choices"][0]["logprobs"]["content"]
         rows.append({"prompt": i, "tokens": [{"token": c["token"], "logprob": c["logprob"],
-                                               "top": {t["token"]: t["logprob"] for t in c["top_logprobs"]}}
+                                               "top": by_text(c["top_logprobs"])}
                                               for c in content]})
         print("prompt %d: %d tokens" % (i, len(content)), file=sys.stderr)
     json.dump(rows, open(out, "w"))

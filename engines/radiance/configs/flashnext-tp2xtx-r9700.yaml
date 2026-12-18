@@ -30,4 +30,4 @@ x-bigcherry:
   helpers:
     - {arch: "gfx1201", count: 1, placement: "head"}
   memory: {host-pool-mib: 4096}
-  handoff: {heat: "@bundle/heat/flashnext-mixed.hot-first", histogram-period-s: 1}
+  handoff: {heat: "@bundle/heat/flashnext-mixed.hot-first", heat-form: hot-first, histogram-period-s: 1}

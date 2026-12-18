@@ -410,7 +410,7 @@ Card-free hardware/CLI fault tests cover lease loss between OverDrive
 writes, unrequested drift, identity replacement, stale or malformed
 journals, zero original cap and late readback disagreement.
 Cross-owner admission remains open: platform CLI uses the existing
-flashnext/power/journals path, native managed starts use explicit work-root
+power/platform-journals path, native managed starts use explicit work-root
 power/journals, and one-off starts use run-local journals. Reciprocal
 admission must resolve existing roots under a verified lease and refuse
 unknown inventory before automatic candidates. Preserve both recovery

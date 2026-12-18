@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261216_102429_the-remote-moe-helper-no-longe_5643",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/component.toml",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 S3c: the helper's private W4 small-row GEMV is deleted (moe_lane_gemm.h, select_gemv/launch_gemv, gemv_geometry.h and its test, the lane debug-compare buffer, R3_MOE_WORKER_GEMV* settings, helper_common.gemv and handoff.transport.gemv_large_rows manifest fields, the legacy lane bench). The small lane goes through the plugin row; the owned Gemv rows are picked ahead of stock via archs.yaml. Manifests carrying the removed fields are refused as unknown; plan cache keys change. Nothing ran on a card.",
+  "timestamp-utc": "2026-12-16T00:00:00Z",
+  "user-summary-candidate": "The remote-MoE helper no longer carries its own private W4 decode kernel; small decode batches use the library's W4 rows. The gemv settings are gone from the serving manifest."
+}

@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261217_220509_lab-tools-for-checking-the-nat_3188",
+  "files": [
+    "tools/lab/radiance/n4-kld.sh",
+    "tools/lab/radiance/replay-bench.hip",
+    "tools/lab/radiance/native-arms/n4-kld/helper-4gpu.yaml",
+    "tools/lab/radiance/native-arms/n4-kld/reference-r9700.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Lab only: N4 helper-stage replay bench (private lane against native passes, hashed per stage) and the KLD gate script with its two arm YAMLs. Merges current main into the N4 branch.",
+  "timestamp-utc": "2026-12-17T22:05:09.328514Z",
+  "user-summary-candidate": "Lab tools for checking the native W4 helper lane's numerics."
+}

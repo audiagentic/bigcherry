@@ -25,6 +25,14 @@ from ..core.host_lock import HostFileLock, HostLockError
 from . import gpu_power, power_probe
 from .power_receipt import read_json, write_json_atomic
 
+#: The platform tool's journal folder under the work root, beside the native session's power/journals. The native session reads
+#: the same folder (serving/power_records.cpp platform_pending), so a test compares the two spellings.
+PLATFORM_JOURNALS = "power/platform-journals"
+
+def _is_platform_dir(journal_dir: Path) -> bool:
+    return journal_dir.absolute().parts[-2:] == tuple(PLATFORM_JOURNALS.split("/"))
+
+
 _BDF = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
 _ACTIVE = ("applying", "applied", "rollback_failed", "restore_failed")
 _TERMINAL = ("rolled_back", "restored")
@@ -106,8 +114,8 @@ def _owner_guard(journal_dir: Path, sysfs_root: Path):
         if not value or not Path(value).is_absolute() or not Path(value).is_dir():
             raise PowerRefused(["physical power mutation requires an existing absolute BC_WORK_ROOT"])
         path = Path(value).resolve() / "power/owner.lock"
-    elif journal_dir.absolute().parts[-3:] == ("flashnext", "power", "journals"):
-        path = journal_dir.absolute().parents[2] / "power/owner.lock"
+    elif _is_platform_dir(journal_dir):
+        path = journal_dir.absolute().parent / "owner.lock"
     else:
         path = journal_dir.parent / "power-owner.lock"
     try:
@@ -167,14 +175,13 @@ class PowerTransaction:
             root = os.environ.get("BC_WORK_ROOT")
             if not root or not Path(root).is_absolute() or not Path(root).is_dir():
                 raise PowerRefused(["physical apply requires an existing absolute BC_WORK_ROOT"])
-            expected = Path(root).resolve() / "flashnext/power/journals"
+            expected = Path(root).resolve() / PLATFORM_JOURNALS
             if require_shared and (self.journal_dir.absolute() != expected or self.journal_dir.resolve() != expected):
                 raise PowerRefused(["physical apply requires the shared platform journal directory"])
             return Path(root).resolve() / "power/journals"
         # The peer's native records are not written or recovered here.
-        parts = self.journal_dir.absolute().parts
-        if parts[-3:] == ("flashnext", "power", "journals"):
-            return self.journal_dir.absolute().parents[2] / "power/journals"
+        if _is_platform_dir(self.journal_dir):
+            return self.journal_dir.absolute().parent / "journals"
         return None
 
     def stale_journals(self, *, require_shared: bool = True) -> list[Path]:

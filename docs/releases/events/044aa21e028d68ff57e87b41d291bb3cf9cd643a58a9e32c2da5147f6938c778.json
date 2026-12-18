@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_235815_the-single-r9700-qwen4-iq4r-co_7174",
+  "files": [
+    "engines/radiance/configs/qwen4-r9700-iq4r.yaml",
+    "engines/radiance/configs/qwen4-r9700-iq4r-ram.yaml",
+    "docs/evidence/2026-12-16-qwen4-iq4r-single-card-adaptive/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The single-card Qwen4 IQ4R config keeps the n-gram table in host RAM (host pool 45056 MiB) and verifies drafts through the adaptive window over the DFlash2 block of 7; the separate RAM variant config is removed. Measured on 2090.27.1: one stream 13.2 ms a step at 3.2-3.9 tokens a step against 11.19 ms at 2.57, four streams 444 against 404 tok/s, cold 16K-token prompt 3.03 s against 3.20 s.",
+  "timestamp-utc": "2026-12-16T11:00:00Z",
+  "user-summary-candidate": "The single R9700 Qwen4 IQ4R config now serves faster: about 245-300 tok/s on one stream against 230, and cold prompts start sooner. The separate -ram config is folded into it."
+}

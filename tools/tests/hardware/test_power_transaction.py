@@ -99,7 +99,7 @@ class TxTest(unittest.TestCase):
     def test_shared_owner_lock_fences_all_platform_mutations(self):
         from bigcherry.core.host_lock import HostFileLock
         root = self.jd.parent
-        self.jd = root / "flashnext/power/journals"
+        self.jd = root / "power/platform-journals"
         lock = HostFileLock(root / "power/owner.lock")
         t = self.tx()
         lock.acquire(timeout_seconds=0)
@@ -132,7 +132,7 @@ class TxTest(unittest.TestCase):
 
     def test_native_peer_journal_blocks_platform_apply(self):
         root = self.jd.parent
-        self.jd = root / "flashnext/power/journals"
+        self.jd = root / "power/platform-journals"
         native = root / "power/journals"
         native.mkdir(parents=True)
         p = native / "native-run.json"
@@ -538,6 +538,15 @@ class ReceiptTest(unittest.TestCase):
             self.assertEqual(doc["transaction"]["state"], "restored")
             self.assertEqual(doc["observations"]["start"], {"cpu": {}, "gpus": []})
             self.assertEqual([p.name for p in path.parent.iterdir()], ["receipt.json"])
+
+
+class PlatformJournalFolderTests(unittest.TestCase):
+    def test_native_and_platform_spell_the_folder_alike(self):
+        from pathlib import Path as P
+        from bigcherry.hardware.power_transaction import PLATFORM_JOURNALS
+        source = (P(__file__).resolve().parents[3] / "engines/radiance/components/serving/power_records.cpp").read_text()
+        self.assertIn(f'root / "{PLATFORM_JOURNALS}"', source)
+        self.assertNotIn("flashnext", PLATFORM_JOURNALS)
 
 
 if __name__ == "__main__":

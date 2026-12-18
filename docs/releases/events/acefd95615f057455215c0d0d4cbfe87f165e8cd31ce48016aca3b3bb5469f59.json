@@ -1,0 +1,11 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_060601_fixes-a-failing-source-guard-t_4984",
+  "files": [
+    "engines/radiance/components/serving/tail_budget_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "tail_budget_test's refused() helper takes a template callable instead of std::function, so the serving callback-boundary tripwire passes again.",
+  "timestamp-utc": "2026-12-16T11:00:00Z",
+  "user-summary-candidate": "Fixes a failing source-guard test."
+}

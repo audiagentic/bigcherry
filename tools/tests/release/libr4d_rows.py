@@ -185,9 +185,10 @@ def extract(src, rows):
     }
 
 
-def compare(case, owned_src, fx, row_map):
+def compare(case, owned_src, fx, row_map, overrides=None):
     """Assert on unittest case `case` that the owned rows equal the fixture's descriptors in every field; row_map: owned name -> libr4d name.
-    The owned name is libr4d's name with the `_bc` suffix and nothing else differs."""
+    The owned name is libr4d's name with the `_bc` suffix and nothing else differs, except the fields `overrides` ({owned name: {field: value}}) names:
+    what an owned row deliberately does otherwise (a stored form of its own), each stated here so a drift in any other field still fails."""
     owned = {d["name"]: d for d in extract_owned(owned_src)}
     case.assertEqual(sorted(owned), sorted(row_map))
     for bc, r4d in row_map.items():
@@ -196,6 +197,7 @@ def compare(case, owned_src, fx, row_map):
         case.assertEqual(got.pop("name"), bc)
         case.assertEqual(want.pop("name"), r4d)
         case.assertEqual(bc, r4d + "_bc")
+        want.update((overrides or {}).get(bc, {}))
         for f in FIELDS[1:]:
             case.assertEqual(got[f], want[f], f"{bc}: field {f}")
 

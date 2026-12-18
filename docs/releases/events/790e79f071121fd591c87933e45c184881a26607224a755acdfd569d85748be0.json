@@ -1,0 +1,12 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261215_125305_radiance-planning-cleaned-up-a_8130",
+  "files": [
+    "docs/design/radiance-patch-reduction-review-20261215.md",
+    "docs/planning"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Patch-reduction review and plan reconciliation for the Radiance plans: closed RUM38, RHP23/24/25, ENG19; superseded the llama.cpp MTP and Flash-Next plans and RHP12, ENG17; parked heat-placement, multi-session and multi-engine items; removed a stale duplicate of RUM49.",
+  "timestamp-utc": "2026-12-15T12:53:05.856427Z",
+  "user-summary-candidate": "Radiance planning cleaned up and a patch-reduction review recorded."
+}

@@ -16,8 +16,7 @@ S10 supplies engine `--plan-memory` byte measurements, the real owner-map digest
 | Field | S8 rule | Source and qualification |
 |---|---|---|
 | `transport.max_rows` | Qualified calibrated row limit, at most the currently measured engine/worker dispatch capacity | Worker/engine row-batch sweeps; compare throughput, tail latency, output identity, queue depth and overflow to select an admissible maximum. The capacity is an independent measured upper bound, not a default. |
-| `transport.small_rows` | Qualified calibrated small-lane crossover, positive and below GEMV large crossover | Same-build, same-layout row-shape microbench and end-to-end A/B with throughput, latency and correctness. |
-| `transport.gemv_large_rows` | Qualified calibrated GEMV large crossover, above small-lane limit and at most max rows | A/B at the actual helper BDFs across decode row distributions, output correctness and 4/6/8 streams. |
+| `transport.small_rows` | Qualified calibrated small-lane crossover, positive and at most max rows | Same-build, same-layout row-shape microbench and end-to-end A/B with throughput, latency and correctness. |
 | `transport.skip_owned` | **Derived Boolean:** any helper owns an expert in the actual map; no calibration or default | Actual authoritative helper-owned expert sets, digest-equal to `resource_inputs.owner_map_digest`; no hand-picked `true`. |
 | `kernels.moe_down_tile` | Qualified calibrated choice among permitted v2 modes 0, 1 and 2 | Per-arch/kernel-build A/B on measured MoE downprojection shapes, correctness checks and throughput; no historical `1` implied by profile. |
 

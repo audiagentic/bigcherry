@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261215_074435_a-lab-tool-that-splits-the-eng_6135",
+  "files": [
+    "tools/lab/radiance/handoff_layer_cost.py",
+    "tools/tests/lab/test_handoff_layer_cost.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A lab reducer that reads an engine rocprofv3 kernel trace and prints, for the five hand-off ops of a layer (publish, scatter, inject-prepare, inject, finish), the median duration and the median idle gap before each, so the fixed cost of an empty handed-off layer splits into kernel work and dispatch gap.",
+  "timestamp-utc": "2026-12-15T07:44:35.945482Z",
+  "user-summary-candidate": "A lab tool that splits the engine cost of a handed-off layer into kernel time and dispatch gap."
+}

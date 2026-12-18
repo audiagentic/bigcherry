@@ -29,7 +29,7 @@ def measure(args: argparse.Namespace, cfg: dict, url: str, manifest: Path | None
     manifest lives in bc-serve's store)."""
     # Pin native manifest content while it exists. Historical paths alone
     # cannot reconstitute deleted manifests from the 2026-11-17 purge.
-    info = workloads.live_info(url, args.work_root, manifest)
+    info = workloads.live_info(url, manifest)
     manifest_bytes = host_start = None
     if args.record:
         if not info.get("manifest"):

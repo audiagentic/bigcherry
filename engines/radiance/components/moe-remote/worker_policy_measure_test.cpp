@@ -1,5 +1,6 @@
 #include "worker_policy_measure.h"
 #include "worker_policy_effect.h"
+#include "worker_heat.h"
 #include <cmath>
 #include <cassert>
 #ifdef NDEBUG
@@ -334,7 +335,42 @@ static void test_relative_ladder_and_calib9_observation() {
     }
 }
 
+// The marginal error and its population come from the same retained intervals within one drift half-life, never extrapolated.
+static void test_marginal_population() {
+    using namespace r3::policy;
+    // no intervals, or a half-life that is not observed: absent
+    DriftTracker none(2,16);
+    assert(none.marginal().error==0 && none.marginal().observations==0);
+    // the hot pair moves away every interval, so the half-life is crossed within the window
+    DriftTracker d(2,16);
+    const auto interval=[](size_t hot) {
+        std::vector<double> c(8,1.0);c[hot%8]=40;c[(hot+1)%8]=30;return c;   // 40+30+6 = 76 observations
+    };
+    uint64_t seen=0;
+    for(size_t i=0;i<12;++i){seen+=76;d.add(interval(i*2),seen);}
+    const uint64_t half=d.half_life_observations();
+    assert(half>0);
+    const DriftTracker::Marginal m=d.marginal();
+    assert(m.error>0 && m.observations>0);
+    // population: exactly the intervals within one half-life of the newest (lag<=half), each 76 observations
+    uint64_t within=1;
+    for(size_t i=1;i<12;++i) if(i*76<=half) ++within;
+    assert(m.observations==within*76);
+    // the error is that of the pooled counts: the same counts the population was summed from
+    std::vector<double> pooled(8,0.0);
+    for(size_t i=12-within;i<12;++i){const auto c=interval(i*2);for(size_t j=0;j<8;++j)pooled[j]+=c[j];}
+    assert(std::abs(m.error-marginal_relative_error(pooled,2))<1e-12);
+    // more intervals pooled than one: a smaller error than a single interval's
+    assert(within>1 && m.error<marginal_relative_error(interval(22),2));
+    // a source that never drifts has no half-life in the window: the quantity stays absent
+    DriftTracker steady(2,16);
+    seen=0;
+    for(size_t i=0;i<12;++i){seen+=76;steady.add(interval(0),seen);}
+    assert(steady.half_life_observations()==0);
+    assert(steady.marginal().error==0 && steady.marginal().observations==0);
+}
 int main() {
+    test_marginal_population();
     test_relative_ladder_and_calib9_observation();
     test_series();
     test_throughput();

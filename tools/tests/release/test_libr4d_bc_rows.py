@@ -3,7 +3,6 @@ import ctypes
 import os
 import tomllib
 import unittest
-from pathlib import Path
 
 from bigcherry.core import paths
 
@@ -74,12 +73,29 @@ class DeclarationTests(unittest.TestCase):
 class Libr2dBcDeclarationTests(unittest.TestCase):
     """libr2d-bc is libr4d-bc's row built for gfx1030, plus its own routed-expert rows and owned kernels (RUM32 D2-3): no copy of an upstream unit."""
 
+    def test_all_owned_gemv_rows_share_the_geometry_selector(self):
+        components = COMP.parent
+        launcher = (components / "libr2d-bc/r2_w4_gemv_launch.h").read_text()
+        self.assertIn("select_rows_gemv<TOKEN>(g.N, g.N_odd, g.K, g.K_odd)", launcher)
+        self.assertIn("hipLaunchKernelGGL(kernel,", launcher)
+        self.assertIn("dim3((uint32_t)g.y_rows, ((uint32_t)g.Nmax", launcher)
+        self.assertIn("dim3(r3_moe_gpu::kRowsGemvThreads)", launcher)
+        self.assertIn("gemv_lds_bytes(g.Kmax)", launcher)
+        for plugin in ("libr2d-bc", "libr3d-bc", "libr4d-bc"):
+            with self.subTest(plugin=plugin):
+                unit = "r2_w4_rows.hip" if plugin == "libr2d-bc" else "w4_gemv_row.hip"
+                row = (components / plugin / unit).read_text()
+                self.assertIn('r2_w4_gemv_launch.h"', row)
+                self.assertIn("W4Form::Gemv", row)
+                self.assertIn("launch_gemv_form<", row)
+                self.assertNotIn("lane_moe_rows_w4_gemv<", row)
+
     def test_shares_libr4d_bc_sources(self):
         comp = ROOT / "engines/radiance/components/libr2d-bc"
         spec = tomllib.loads((comp / "component.toml").read_text())
         self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
-        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
         cmake = (comp / "CMakeLists.txt").read_text()
         for shared in ("registry.cpp", "shapes.cpp", "had_quant_act_fp8.hip"):
             self.assertIn("${shared}/" + shared, cmake)
@@ -96,12 +112,12 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 6)   # the quantiser row, then the five IQR rows of extra_rows.cpp
-        self.assertEqual(lib.rad_kernel_schema_count(), 0)
+        self.assertEqual(lib.rad_kernel_count(), 7)   # the quantiser row, the five IQR rows of extra_rows.cpp, then the owned W4 Gemv row
+        self.assertEqual(lib.rad_kernel_schema_count(), 1)   # moe_gemm_q, the Gemv row's op
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(6))
-        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 6)],
-                         [b"bc_embed_lookup_iqr", b"bc_logits_gemm_vocab_iqr", b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled"])
+        self.assertFalse(lib.rad_kernel_at(7))
+        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 7)],
+                         [b"bc_embed_lookup_iqr", b"bc_logits_gemm_vocab_iqr", b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc"])
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"had_quant_act_fp8_bc", b"had_quant_act_fp8", b"quant"))

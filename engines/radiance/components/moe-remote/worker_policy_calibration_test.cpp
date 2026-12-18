@@ -36,12 +36,18 @@ int main() {
     // Heat horizon alone is not convergence: a move and independent quiet
     // timing series must also be observed.
     assert(!calibration_settled(m));
-    m.transaction_ns.add(10.0);
+    // Cost series carry the rank resolution of the quantile the record reports from them, computed from that quantile (never typed).
+    const size_t high_n=Series::resolution(CalibrationQuantile::high,64), median_n=Series::resolution(CalibrationQuantile::median,64);
+    assert(high_n && median_n && high_n<=64 && median_n<=high_n); // both quantiles resolve within the retention
+    assert(high_n==20 && median_n==2); // the derived values for 0.95 and 0.5: 1/(1-q), by the nearest-rank rule
+    const auto fill_cost=[&](Measured& x) {
+        for(size_t i=0;i<high_n;++i) {x.transaction_ns.add(10.0+double(i));x.lane_lost_ns.add(100.0);}
+        for(size_t i=0;i<median_n;++i)x.slowest_helper_copy_bps.add(1000000.0);
+    };
+    fill_cost(m);
     m.tail.gain_ppm.add(1000.0);
-    m.slowest_helper_copy_bps.add(1000000.0);
     m.tail_lane_service_ns_per_s.add(200000000.0);
     m.tail_lane_row_ns.add(1250.0);
-    m.lane_lost_ns.add(100.0);
     m.hot_set_k = 2;
     m.marginal_error = 0.025;
     m.marginal_observations = 40;
@@ -57,6 +63,27 @@ int main() {
         assert(progress.at("observation_rate_per_s")==10);
         assert(progress.at("accepted_gap_ns")==1000000000ull);
         assert(progress.at("accepted_heat_deltas")==0);
+    }
+    // The status line: the record's own measured/absent split, the drift overlap, the transaction counts and the waiting words.
+    {
+        Measured settled=m;
+        settled.drift_overlap_nearest=0.93; settled.drift_overlap_farthest=0.41;
+        settled.committed_transactions=3; settled.tail_committed_transactions=2;
+        settled.abort_ns.add(5000.0);
+        const auto status=calibration_status(settled);
+        assert(status.at("measured").contains("txn_p50_ns"));
+        assert(!status.at("absent").contains("abort_quiescent_ns"));
+        assert(status.at("measured").contains("abort_quiescent_ns"));
+        assert(status.at("transactions").at("aborts")==1);
+        assert(status.at("transactions").at("committed")==3);
+        assert(status.at("drift").at("overlap_nearest")==0.93);
+        assert(status.at("drift").at("overlap_farthest")==0.41);
+        const auto unsettled=calibration_status(Measured{});
+        assert(unsettled.at("measured").empty() || !unsettled.at("measured").contains("txn_p50_ns"));
+        assert(unsettled.at("absent").contains("txn_p50_ns"));
+        assert(unsettled.at("absent").contains("abort_quiescent_ns"));
+        assert(unsettled.at("transactions").at("aborts")==0);
+        assert(unsettled.at("waiting").get<std::string>().rfind("calibration waiting: ",0)==0);
     }
 
     // No input accepted => no watermark measurement or settled record.
@@ -77,6 +104,7 @@ int main() {
     assert(short_row.at("absent").at("effect_window_noise_ladder").is_string());
     m.effect_window_noise_ladder.push_back({20,20000,3});
     assert(calibration_settled(m));
+    const Measured settled_once = m; // every condition holds: the base of the latch cases below
     assert(m.drift_capacity == 4 && m.drift_horizon_observations == 30);
     // A counter discontinuity clears the horizon; the same cadence must not
     // accidentally certify a reset source.
@@ -85,8 +113,8 @@ int main() {
     assert(!calibration_settled(m));
 
     m.drift_intervals = m.drift_capacity;
-    m.transaction_ns.add(10.0);
-    m.transaction_ns.add(30.0);
+    m.transaction_ns=Series{64};
+    for(size_t i=0;i<high_n;++i)m.transaction_ns.add(i+2<high_n?10.0:30.0); // p50 reads 10 and the 0.95 rank reads 30
     m.hot_set_k = 2;
     m.marginal_error = 0.025;
     m.marginal_observations = 40;
@@ -351,10 +379,24 @@ int main() {
     effect_watch.observe(no_effect,{},epoch,true,nullptr);
     assert(!effect_watch.effect_expired(epoch+span-1,no_effect,cadence,age_bound));
     Measured growing_effect=no_effect;
-    growing_effect.effect.quiet_comparisons++;
+    growing_effect.effect_required_quiet_windows=2;
+    growing_effect.effect.quiet_comparisons++;   // one clause of the gate advanced (1 of 2 comparisons)
     effect_watch.observe(growing_effect,{},epoch+span-1,true,nullptr);
     assert(!effect_watch.effect_expired(epoch+span,growing_effect,cadence,age_bound));
     assert(effect_watch.effect_expired(epoch+2*span-1,growing_effect,cadence,age_bound));
+    // Activity past what the gate asks for is not progress: more comparisons and a larger noise total renew nothing.
+    CalibrationProgressTimeout activity_watch;
+    Measured active=no_effect;
+    active.effect_required_quiet_windows=2;
+    active.effect.quiet_comparisons=2;
+    activity_watch.observe(active,{},epoch,true,nullptr);
+    for(int i=1;i<=10;++i) {
+        active.effect.quiet_comparisons+=5;
+        active.effect.normalized_noise_ns.add(double(i));
+        active.effect.quiet_delta_ns.add(0);
+        activity_watch.observe(active,{},epoch+uint64_t(i)*span/8,true,nullptr);
+    }
+    assert(activity_watch.effect_expired(epoch+2*span,active,cadence,age_bound));
 
     // The separate publisher timeout cannot run across the pre-feed phase.
     EffectSignalTimeout prefeed_effect;
@@ -370,4 +412,122 @@ int main() {
         {std::string(64,'g'),"flashnext-4gpu","balanced"},"2026-11-06",true);
     assert(partial.at("absent").contains("drift_half_life_observations"));
     assert(partial.at("absent").contains("effect_window_noise_ladder"));
+
+    // Qualification: only a record with no timeout under it is filed.
+    using Kind=EffectAbsence::Kind;
+    const auto ab=[](bool structural,bool large,bool timed_out,bool stalled) {return classify_effect_absence(structural,large,timed_out,stalled);};
+    assert(ab(false,false,false,false).kind==Kind::none && !ab(false,false,false,false).absent());
+    assert(ab(true,true,false,false).structural() && ab(true,true,false,false).reason.find("large lane")!=std::string::npos);
+    assert(ab(true,false,false,false).reason.find("small lane")!=std::string::npos);
+    assert(ab(true,true,true,true).structural());            // a layout that cannot be judged stays structural even after a timeout
+    assert(ab(false,false,true,false).kind==Kind::timeout && ab(false,false,false,true).kind==Kind::timeout);
+    assert(ab(false,false,false,true).reason!=ab(false,false,true,false).reason);
+    assert(calibration_unqualified_reasons(false,"",ab(false,false,false,false)).empty());
+    assert(calibration_unqualified_reasons(false,"",ab(true,true,false,false)).empty());      // structural absence qualifies
+    assert(calibration_unqualified_reasons(false,"",ab(true,true,true,false)).empty());       // also after a timeout on such a layout
+    assert(calibration_unqualified_reasons(false,"",ab(false,false,true,false)).size()==1);   // a timeout does not
+    assert(calibration_unqualified_reasons(true,"txn_p95_ns",ab(false,false,false,false)).size()==1);
+    assert(calibration_unqualified_reasons(true,"w",ab(false,false,false,true)).size()==2);
+    {
+        const auto line=calibration_unqualified_line(nlohmann::json{{"a",1}},{"r"});
+        assert(line.rfind("RHP16_CALIBRATION_UNQUALIFIED_JSON ",0)==0 && line.back()=='\n');
+        assert(line.find("RHP16_CALIBRATION_JSON ")==std::string::npos);
+    }
+    {   // The error's progress token and the latch stamps follow the raw source counter; the sample size of the error is the decayed population.
+        Measured x;x.accepted_heat_deltas=1;x.source_observations=900;x.marginal_observations=40;x.marginal_error=0;
+        bool found=false;
+        for(const auto& c:calibration_missing_planner(x))
+            if(c.name=="marginal_error_ppm"){found=true;assert(c.progress==900);}
+        assert(found);
+        x.marginal_error=0.02;x.drift_generation=0;
+        CalibrationLatch l;l.observe(x);
+        Measured lapsed=x;lapsed.marginal_error=0;lapsed.marginal_observations=0;
+        assert(l.provenance(lapsed).find("source observations 0..900")!=std::string::npos);
+        assert(l.apply(lapsed).marginal_observations==40);
+    }
+    // Cost series are qualified by rank resolution: a positive but too-short series does not settle, and the settle happens at exactly
+    // the derived sample count. The workload series (gain, lane service and per-row time) need only presence.
+    {
+        const auto series_with=[](size_t n,double base) {
+            Series x{64};for(size_t i=0;i<n;++i)x.add(base+double(i));return x;
+        };
+        const auto names=[](const Measured& x) {
+            std::string out;for(const auto& c:calibration_missing_planner(x))out+=c.name+" ";return out;
+        };
+        {   Measured under=settled_once;under.transaction_ns=series_with(high_n-1,10.0);
+            assert(!calibration_settled(under));
+            assert(names(under).find("txn_p95_ns")!=std::string::npos && names(under).find("txn_p50_ns")==std::string::npos);
+            const auto reason=calibration_missing_planner(under).front().reason;
+            assert(reason.find("rank resolution "+std::to_string(high_n))!=std::string::npos);
+            under.transaction_ns=series_with(high_n,10.0);
+            assert(calibration_settled(under)); }
+        {   Measured under=settled_once;under.lane_lost_ns=series_with(high_n-1,100.0);
+            assert(!calibration_settled(under) && names(under).find("lane_lost_ns")!=std::string::npos);
+            under.lane_lost_ns=series_with(high_n,100.0);assert(calibration_settled(under)); }
+        {   Measured under=settled_once;under.slowest_helper_copy_bps=series_with(median_n-1,1000000.0);
+            assert(!calibration_settled(under) && names(under).find("copy_bytes_per_s")!=std::string::npos);
+            under.slowest_helper_copy_bps=series_with(median_n,1000000.0);assert(calibration_settled(under)); }
+        {   Measured one=settled_once;one.tail.gain_ppm=Series{64};one.tail.gain_ppm.add(1000.0);
+            one.tail_lane_service_ns_per_s=series_with(1,200000000.0);one.tail_lane_row_ns=series_with(1,1250.0);
+            assert(calibration_settled(one)); }  // one sample of a workload series is enough: it is reported, not gated
+        assert(calibration_cost_unresolved(Measured{}) );
+        Measured under=settled_once;under.transaction_ns=series_with(high_n-1,10.0);
+        assert(calibration_cost_unresolved(under) && !calibration_cost_unresolved(settled_once));
+    }
+    // The latch holds COHERENT GROUPS. A group is the set of quantities one derivation combines, held from a single evaluation in
+    // which the whole group held, restored whole, invalidated by a source reset (new drift generation) and kept across thinning.
+    {
+        Measured base=settled_once;
+        base.drift_generation=1;base.rate_basis_observations=5;
+        const auto lapse_half_life=[](Measured x) {x.drift_half_life_observations=0;x.drift_horizon_observations=0;return x;};
+        const auto lapse_window=[](Measured x) {x.drift_intervals=x.drift_capacity/2;return x;};  // ring thinning
+        const auto lapse_error=[](Measured x) {x.marginal_error=0;x.marginal_observations=0;return x;};
+        const auto lapse_rate=[](Measured x) {x.observation_rate_per_s=0;return x;};
+        // evaluation A: error and rate group hold, the half-life group has lapsed; B: the half-life group holds, error lapsed.
+        Measured a=lapse_window(lapse_half_life(base));
+        Measured b=lapse_rate(lapse_error(base));
+        b.accepted_heat_deltas=base.accepted_heat_deltas+5;
+        b.drift_half_life_observations=base.drift_half_life_observations+7; // a later, different window
+        Measured c=lapse_window(lapse_half_life(lapse_error(lapse_rate(base)))); // everything lapsed
+        c.accepted_heat_deltas=base.accepted_heat_deltas+9;
+        for(const auto& live:{a,b,c}) assert(!calibration_settled(live)); // the instantaneous rule never settles
+        CalibrationLatch latch;
+        for(const auto& live:{a,b,c}) latch.observe(live);
+        const Measured held=latch.apply(c);
+        assert(calibration_settled(held));
+        assert(held.marginal_error==base.marginal_error && held.marginal_observations==base.marginal_observations);
+        assert(held.drift_half_life_observations==b.drift_half_life_observations); // the LAST evaluation the group held in
+        assert(held.drift_intervals==held.drift_capacity); // the window state travels with its half-life
+        const std::string where=latch.provenance(c);
+        assert(where.find("drift half-life group measured at accepted heat delta "+std::to_string(b.accepted_heat_deltas))!=
+               std::string::npos);
+        assert(where.find("source observations ")!=std::string::npos && where.find("..")!=std::string::npos);
+        assert(latch.apply(base).drift_half_life_observations==base.drift_half_life_observations); // live is never overridden
+        assert(latch.provenance(base).empty());
+        const auto row=calibration_record(held,{std::string(64,'h'),"flashnext-4gpu","balanced"},"2026-12-14",
+                                          false,"",false,where);
+        assert(row.at("evidence").get<std::string>().rfind("latched: ",0)==0);
+        // A source reset starts a new generation: nothing held before it is restored, even though it was measured.
+        Measured reset=c;reset.drift_generation=2;
+        assert(!calibration_settled(latch.apply(reset)));
+        assert(latch.provenance(reset).empty());
+        // Ring thinning is not a reset: the same generation keeps the groups (that is the c case above).
+        // After the reset the latch starts over and holds what the new window measures.
+        Measured fresh=base;fresh.drift_generation=2;
+        latch.observe(fresh);
+        assert(calibration_settled(latch.apply(lapse_window(lapse_half_life(lapse_error(lapse_rate(fresh)))))));
+        // A mixed-window combination cannot settle: the window held in one evaluation and the half-life in another, never together.
+        Measured window_only=base;window_only.drift_half_life_observations=0;window_only.drift_horizon_observations=0;
+        Measured half_life_only=lapse_window(base);
+        CalibrationLatch mixed;
+        mixed.observe(window_only);mixed.observe(half_life_only);
+        assert(!calibration_settled(mixed.apply(lapse_window(lapse_half_life(base)))));
+        // The error without its observation count is not a group member either.
+        Measured error_without_count=base;error_without_count.marginal_observations=0;
+        CalibrationLatch split;
+        split.observe(error_without_count);
+        assert(!calibration_settled(split.apply(lapse_error(base))));
+        // A latch with nothing observed changes nothing.
+        assert(!calibration_settled(CalibrationLatch{}.apply(c)));
+    }
 }

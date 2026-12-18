@@ -98,7 +98,6 @@ inline uint64_t lane_bytes(const Shape& s, uint64_t rows, uint64_t routes, bool 
     n += tr * 2 * I * 2;                          /* gate/up */
     n += tr * I + tr * (I / s.act_group) * 4;     /* the quantised middle and its scales */
     n += tr * H * 2;                              /* down rows */
-    n += tr * 2 * I * 2;                          /* the GEMV debug comparison buffer (allocated with the lane) */
     n += 3 * sizeof(uint64_t) + sizeof(uint32_t); /* stats, publish limit */
     if (large) n += chunk_counter_bytes(rows);
     n += 8 * (E / 2) * sizeof(void*);             /* gate/up and down code/scale tables, two parities */
@@ -125,7 +124,6 @@ inline bool ensure_lane_buffers(Work& w, const Shape& s, uint64_t rows, uint64_t
         !w.d_mid.ensure(tr * I) ||
         !w.d_mid_s.ensure(tr * (I / G) * sizeof(uint32_t)) ||
         !w.d_down.ensure(tr * H * sizeof(uint16_t)) ||
-        !w.d_dbg.ensure(tr * 2 * I * sizeof(uint16_t)) ||
         !w.d_stats.ensure(3 * sizeof(uint64_t)) ||
         !w.d_publish_limit.ensure(sizeof(uint32_t)) ||
         (large && !w.d_chunk_cnt.ensure(chunk_counter_bytes(rows))))

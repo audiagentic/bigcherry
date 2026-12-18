@@ -1,4 +1,5 @@
-"""RCS23: the owned IQR overlay is a required kernel library of every layout that runs a libr3d-bc rank, listed before it."""
+"""RCS23: the owned IQR overlay is a required kernel library of every layout that runs a libr3d-bc rank, listed before it. Every shipped config also
+lists each plugin archs.yaml gives its engine ranks' cards: admission refuses one that does not."""
 import re
 import tomllib
 import unittest
@@ -21,13 +22,12 @@ def kernel_lines():
 
 
 class KernelOrderTests(unittest.TestCase):
-    def test_every_layout_with_a_libr3d_bc_rank_or_an_iqr_container_lists_the_overlay_first(self):
+    def test_every_layout_with_a_libr3d_bc_rank_lists_the_overlay_first(self):
         seen = 0
-        for name, tokens, iqr in kernel_lines():
-            if "libr3d-bc" in tokens or iqr:
+        for name, tokens, _ in kernel_lines():
+            if "libr3d-bc" in tokens:
                 seen += 1
-                self.assertIn(OVERLAY, tokens, f"{name}: libr3d-bc does not build the IQR units and libr4d's fused tile lives in the overlay; "
-                                               f"list {OVERLAY} first")
+                self.assertIn(OVERLAY, tokens, f"{name}: libr3d-bc does not build the IQR units; list {OVERLAY} first")
                 self.assertEqual(tokens.index(OVERLAY), 0, name)
         self.assertGreater(seen, 0)
 
@@ -37,6 +37,17 @@ class KernelOrderTests(unittest.TestCase):
                 self.assertTrue(any(base in tokens for base in BASES), f"{name}: {OVERLAY} without a base library")
                 bases = [tokens.index(b) for b in BASES if b in tokens]
                 self.assertLess(tokens.index(OVERLAY), min(bases), f"{name}: {OVERLAY} must come before its bases")
+
+    def test_every_config_lists_the_plugins_of_its_engine_ranks(self):
+        archs = (paths.REPO_ROOT / "engines" / "radiance" / "archs.yaml").read_text(encoding="utf-8")
+        plugins = {arch: [p.strip().strip('"').removesuffix(".so") for p in listed.split(",")]
+                   for arch, listed in re.findall(r"(?ms)^  (gfx\w+):$.*?^    plugins: \[([^\]]*)\]", archs)}
+        for name, tokens, _ in kernel_lines():
+            text = (CONFIGS / name).read_text(encoding="utf-8")
+            ranks = re.search(r"(?m)^  ranks:\n((?:    - .*\n)+)", text)
+            self.assertIsNotNone(ranks, name)
+            for arch in re.findall(r'arch: "(gfx\w+)"', ranks.group(1)):
+                self.assertLessEqual(set(plugins[arch]), set(tokens), f"{name}: kernels lack a plugin of {arch}")
 
     def test_the_overlay_ships_as_a_kernel_library_of_the_release(self):
         declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)

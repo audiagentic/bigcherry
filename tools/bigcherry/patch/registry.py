@@ -135,7 +135,7 @@ _PATCH_TOML_REQUIRED_KEYS = frozenset({"schema", "id", "order", "state", "kind"}
 _PATCH_TOML_STRING_LIST_KEYS = frozenset({
     "plan-ids", "requires", "conflicts", "requires-options", "forbids-options",
     "subsystems", "hardware", "validation-architectures", "backends",
-    "experiment-contracts", "tags", "units",
+    "experiment-contracts", "tags", "units", "architectures",
 })
 _PATCH_TOML_KNOWN_KEYS = _PATCH_TOML_REQUIRED_KEYS | _PATCH_TOML_STRING_LIST_KEYS | frozenset({
     "kind", "origin", "backend", "upstream", "upstream-ref", "retirement",
@@ -370,6 +370,8 @@ class PatchDescriptor:
     tags: tuple[str, ...] = ()
     #: The kernel translation units whose own source this patch edits (RCS19 ownership); empty for a patch that edits none.
     units: tuple[str, ...] = ()
+    #: The model architectures (upstream arch/<id> directories) whose plugin source this patch edits; empty for a patch that edits none.
+    architectures: tuple[str, ...] = ()
 
     @property
     def experiment_contract(self) -> str | None:
@@ -747,6 +749,7 @@ def _packaged_descriptor(
         backends=record["backends"],
         tags=record["tags"],
         units=record["units"],
+        architectures=record["architectures"],
         requires=record["requires"],
         conflicts=record["conflicts"],
         requires_options=record["requires-options"],

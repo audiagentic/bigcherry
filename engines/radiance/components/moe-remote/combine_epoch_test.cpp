@@ -148,6 +148,28 @@ static void publisher_shaped_combine(uint32_t helpers, uint32_t world, uint32_t 
     reject(q[0]->row_base, q[0]->row_base + 1, "helper zero pass row_base");
     if (q[2]) reject(q[2]->slot, slot_of(1, consumer, world), "third helper's request must be in its own slot");
 
+    // The publish kernel writes a request's sequence before its fence, and releases the request with the lane's
+    // request_sequence after it; helper 0 is released by its own lane while the other requests are still being written. So it
+    // can find a peer's sequence in place beside the ring slot's previous contents, which must not be judged yet.
+    {
+        const uint32_t lane = cs.lane[1], seq = cs.seq[1], row_base = q[1]->row_base;
+        store(&h->lane[lane].request_sequence, seq - 1u);
+        q[1]->row_base = row_base + 1;
+        cs.done = 0;
+        for (uint32_t c = 0; c < ch.done.count; ++c) ch.done[c] = 0;
+        std::thread engine([&] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            __atomic_store_n(&q[1]->row_base, row_base, __ATOMIC_RELAXED);
+            store(&h->lane[lane].request_sequence, seq);
+        });
+        const bool ran = run();
+        engine.join();
+        check(ran && cs.done == generation, "a peer's request is judged only once its lane has released it");
+        cs.done = 0;
+        for (uint32_t c = 0; c < ch.done.count; ++c) ch.done[c] = 0;
+        stats = CombineStats{};
+    }
+
     // The real lane completion is required even when all chunks are present.
     // A full three-helper step exercises the second peer's terminal word.
     if (helpers == 3 && !empty_tail) {
@@ -380,6 +402,7 @@ int main() {
     cs.seq[0]=cs.seq[1]=1;
     cs.lane[0]=lane0; cs.lane[1]=lane1;
     ch.seq[0][0]=ch.seq[1][0]=1;
+    h->lane[lane0].request_sequence=h->lane[lane1].request_sequence=1;
     h->lane[lane1].done_sequence=1;
     CombinePool pool(2);
     std::vector<uint8_t> mask(h->max_rows);
@@ -421,6 +444,23 @@ int main() {
     check(!run() && !cs.done && !ch.done[0],
           "non-active epoch never publishes an early chunk");
     q0->placement_epoch=q1->placement_epoch=epoch;
+    // A refusal names the field that differs and both values.
+    {
+        PlacementControl active{};
+        check(placement_snapshot(map,&active),"snapshot");
+        auto field=[&](const char* name,uint64_t got,uint64_t want,uint32_t sequence) {
+            const CombineMismatch m=combine_request_mismatch(*q0,*q1,active,1,sequence,1,h->rank_count,h->slot_count);
+            check(m.field && std::strcmp(m.field,name)==0 && m.got==got && m.want==want,name);
+        };
+        check(!combine_request_mismatch(*q0,*q1,active,1,1,1,h->rank_count,h->slot_count).field,"matching request");
+        field("sequence",1,2,2);
+        q1->row_base=5; field("row base",5,0,1); q1->row_base=0;
+        q1->layer=1; field("layer",1,0,1); q1->layer=0;
+        q1->placement_epoch=epoch+1; field("placement epoch",epoch+1,epoch,1); q1->placement_epoch=epoch;
+        q1->generation_slot=1; field("generation slot",1,0,1); q1->generation_slot=0;
+        q0->placement_epoch=q1->placement_epoch=epoch+1; field("active epoch",epoch+1,epoch,1);
+        q0->placement_epoch=q1->placement_epoch=epoch;
+    }
     // This single-row fixture tests rejected protocol states only. Positive
     // combine cases above use publisher-shaped routes, lanes and real chunks.
     check(!cs.done && !ch.done[0], "negative-only fixture stays uncompleted");
@@ -468,6 +508,19 @@ int main() {
     // not infer RETIRED from the other helper's last completion word or an
     // unrelated/stale ACK. Inject a fault to release the stalled combiner.
     ch.seq[1][0]=0;
+    /* helper 0's own stream is the only watch on its kernels while it combines: a failed one ends the wait for any
+     * helper's chunk, a drained one only the wait for a chunk helper 0 itself should have marked. */
+    OwnStream own_state=OwnStream::Failed;
+    uint32_t own_asked=0;
+    auto run_own = [&] {
+        return combine_step(map,q0,2,&pool,&mask,&stats,[&] { ++own_asked; return own_state; });
+    };
+    check(!run_own() && own_asked==1 && !cs.done, "a failed own stream ends the combine wait");
+    const uint32_t own_mark=ch.seq[0][0];
+    ch.seq[0][0]=0;
+    own_state=OwnStream::Drained;
+    check(!run_own() && !cs.done, "a drained own stream without its chunk ends the combine wait");
+    ch.seq[0][0]=own_mark;
     std::atomic<bool> finished{false};
     bool success=true;
     std::thread blocked([&] {success=run();finished.store(true,std::memory_order_release);});

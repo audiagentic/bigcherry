@@ -99,6 +99,10 @@ Tables for policy-ON depths 0,1,2,3,5 across the established prompts with source
 
 A current policy-ON result supports the targeted depth choice across multiple prompts and one-/six-stream workloads, with MTP activation and acceptance distribution verified. Depth 4 is decided only through ENG08's separate calibrated A/B. Historical policy-OFF tables remain clearly labelled and cannot satisfy this item.
 
+## Programme note 2026-12-16
+
+Row-budget and depth experiments are the least supported slice (docs/design/radiance-speed-slices-20261216.md slice 5): the +3-5% estimate assumed an unmeasured geometric acceptance; even the sign is unknown. First piece is same-prompt 4/6/8-row arms with per-position acceptance, unique expert routes, helper latency and ms per accepted token. Qwen4 depths other than 3 (and 7 on IQ4R) do not plan; that is closed under ENG20.
+
 ## Result 2026-11-11 (flashnext-4gpu, live policy OFF for every arm, 6 one-stream and 3 six-stream seeds)
 
 | Depth | 1-stream tok/s | acceptance | ms/step | 6-stream tok/s | acceptance |
@@ -126,3 +130,4 @@ Depth 5 is clearly worse. Depth 4 is +5% over depth 3 on one stream and +1% on s
 - 2026-11-30T03:49:39.660392+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:56:40.482039+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T01:11:38.721669+00:00 (updated-by): Updated: section:description, section:steps
+- 2026-12-15T20:15:36.575577+00:00 (updated-by): Updated: section:notes

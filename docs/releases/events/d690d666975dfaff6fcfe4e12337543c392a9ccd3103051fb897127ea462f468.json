@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261215_073446_design-note-for-dropping-helpe_4064",
+  "files": [
+    "docs/design/radiance-handoff-layer-cost.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Design for a layer-aware helper placement: a layer is handed off only when its expected helper-served route time exceeds the fixed per-layer hand-off cost, both taken from a new calibration kind, with today's placement when none is measured.",
+  "timestamp-utc": "2026-12-15T07:34:46.391047Z",
+  "user-summary-candidate": "Design note for dropping helper hand-off from layers where it does not pay."
+}

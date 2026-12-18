@@ -1419,10 +1419,10 @@ class Owner {
                 } else {
                     const auto& selected = spec.at("handoff").at("placement").at("live_policy_state");
                     if (selected.at("configured").get<bool>()) {
-                        const auto key = policy_calibration_key(policy_calibration_inputs(spec));
+                        const Json identity = policy_identity(spec);
                         record_["calibration_record"] = Json{
                             {"status", "selected"}, {"kind", "radiance.live_policy"},
-                            {"key_sha256", key}};
+                            {"identity", identity}};
                     } else {
                         record_["calibration_record"] = Json{
                             {"status", "none"},
@@ -1438,10 +1438,15 @@ class Owner {
             if (!event("planned") && s_.publish_feature_states)
                 throw PlanFailed("cannot persist the feature-state snapshot in the owner record");
             if (s_.lab_run) {
-                if (plan_.forced_transactions == 0 && plan_.epoch_cycle_s == 0)
-                    throw PlanFailed("serve: the lab run's plan carries no forced placement schedule");
-                event("lab_run", {{"forced_transactions", plan_.forced_transactions}, {"epoch_cycle_s", plan_.epoch_cycle_s}});
-                if (plan_.epoch_cycle_s)
+                if (plan_.forced_transactions == 0 && plan_.epoch_cycle_s == 0 && plan_.trace_level == 0)
+                    throw PlanFailed("serve: the lab run's plan carries no forced placement schedule and no lane trace");
+                event("lab_run", {{"forced_transactions", plan_.forced_transactions}, {"epoch_cycle_s", plan_.epoch_cycle_s},
+                                  {"trace_level", plan_.trace_level}});
+                if (plan_.trace_level)
+                    std::cerr << "bc-serve: LAB RUN: helper request trace, every " << plan_.trace_level
+                              << " requests; the plan was measured afresh and is not stored; the helper log carries the "
+                                 "TRACE lines, and the timings include the instrumentation\n";
+                else if (plan_.epoch_cycle_s)
                     std::cerr << "bc-serve: LAB RUN: same-placement epoch cycle every " << plan_.epoch_cycle_s
                               << " s of burst; the plan was measured afresh and is not stored; the helper log carries "
                                  "the completed cycle count\n";
@@ -1487,8 +1492,12 @@ class Owner {
                 } catch (...) {
                     // The engine did not come up on a plan this start took from the store: the engine's own
                     // admission is the safety net, so the entry goes and the next start measures afresh.
-                    // A room refusal says the host had less memory just now, not that the stored plan is wrong.
-                    if (!plan_.reused_store.empty() && !engine_refused_room_) {
+                    // A room refusal says the host had less memory just now, and a port that could not be bound says
+                    // someone else holds it: neither says the stored plan is wrong, so the entry stays.
+                    const std::string unbound = plan_.reused_store.empty() ? std::string() : bind_refusal_in(engine_log_);
+                    if (!unbound.empty())
+                        std::cerr << "bc-serve: the engine could not bind its port (" << unbound << "); the stored plan is kept\n";
+                    if (!plan_.reused_store.empty() && !engine_refused_room_ && unbound.empty()) {
                         std::error_code ignored;
                         fs::remove(plan_.reused_store, ignored);
                         if (engine_config_refused_)
@@ -1877,7 +1886,7 @@ class Owner {
             calibration_watch_.emplace(helper_logs_.front(), s_.calibration_ingest_store,
                                        live_policy_target_from_manifest(admitted));
             event("calibration_watch", {{"status", "watching"}, {"log", helper_logs_.front().string()},
-                                        {"key_sha256", calibration_watch_->store_key()}});
+                                        {"identity", calibration_watch_->identity()}});
         } catch (const std::exception& e) {
             std::cerr << "bc-serve: calibration ingest not watching: " << e.what() << '\n';
             calibration_watch_.reset();
@@ -1886,10 +1895,12 @@ class Owner {
     void poll_calibration_watch() {
         if (!calibration_watch_) return;
         try {
-            if (!calibration_watch_->poll()) return;
+            const bool decided = calibration_watch_->poll();
+            if (const std::string line = calibration_watch_->take_status_line(); !line.empty()) std::cerr << "bc-serve: " << line << '\n';
+            if (!decided) return;
             const bool stored = calibration_watch_->state() == CalibrationWatch::State::stored;
             if (!stored) std::cerr << "bc-serve: " << calibration_watch_->detail() << '\n';
-            event("calibration_ingest", {{"status", stored ? "stored" : "not_stored"},
+            event("calibration_ingest", {{"status", stored ? "stored" : calibration_watch_->state() == CalibrationWatch::State::unqualified ? "unqualified" : "not_stored"},
                                          {"detail", calibration_watch_->detail()}});
         } catch (const std::exception& e) {
             std::cerr << "bc-serve: calibration ingest: " << e.what() << '\n';
@@ -2325,6 +2336,14 @@ class Owner {
                 const size_t at = what.find_first_not_of(' ');
                 return at == std::string::npos ? line : what.substr(at);
             }
+        return {};
+    }
+
+    // The engine's own line for a port it could not listen on ("server: cannot bind HOST:PORT"), else "".
+    static std::string bind_refusal_in(const fs::path& log) {
+        std::ifstream in(log);
+        for (std::string line; std::getline(in, line);)
+            if (const size_t at = line.find("server: cannot bind "); at != std::string::npos) return line.substr(at);
         return {};
     }
 
@@ -3939,6 +3958,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     };
     uint64_t engine_units = carried ? carried->engine_units : 0;
     bool engine_first_done = bool(carried), engine_first_round = false, engine_first_refined = false;
+    // A measure with another reservation has its own inputs, so its host pool is its own convergence problem: its changes
+    // are counted from the pool in effect, not against what the measures before it spent (a fresh Flash-Next start needs
+    // a pool change for the first measure, the reserved one and the refined one).
+    int64_t measuring_pool = initial_pool;
+    const auto new_reservation_budget = [&] {
+        measured_pools = {measuring_pool};
+        return -1;
+    };
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -4161,6 +4188,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             round_options.sets = in.options.sets;
             round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
             round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(pool));
+            measuring_pool = pool;
             std::cerr << "plan: native v3 measured inputs need a " << pool
                       << " MiB host pool; measuring with it\n";
             continue;
@@ -4181,7 +4209,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                           << " of the " << engine_units << " reserved); measuring once more with the held count reserved\n";
                 engine_units = again.units;
                 require_retired_transport();
-                --round;  // not a host-pool change
+                round = new_reservation_budget();
                 continue;
             }
             if (again.reason != EngineFirstReason::derived || again.units < engine_units)
@@ -4189,7 +4217,13 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                           std::to_string(engine_units) + " it reserved");
         } else if (!carried && !engine_first_done && !handoff.empty()) {
             engine_first_done = true;
-            const EngineFirstDerivation first = derive_engine_first(decoded_ranks);
+            const EngineFirstDerivation room = derive_engine_first(decoded_ranks);
+            const EngineFirstDerivation first =
+                bound_engine_first(room, finished.built.routed_experts, finished.built.helper_experts);
+            if (room.units != first.units)
+                std::cerr << "plan: engine-first: the engine ranks have room for " << room.units << " experts and the model routes "
+                          << finished.built.routed_experts << "; the helpers keep the " << finished.built.helper_experts
+                          << " they held\n";
             std::cerr << "plan: engine-first " << engine_first_reason_name(first.reason) << " engine_units=" << first.units
                       << (first.reason == EngineFirstReason::derived ? "; measuring once more with them reserved\n"
                                                                     : "; this measure is the plan\n");
@@ -4197,7 +4231,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 engine_units = first.units;
                 engine_first_round = true;
                 require_retired_transport();
-                --round;  // not a host-pool change
+                round = new_reservation_budget();
                 continue;
             }
         }
@@ -4212,7 +4246,12 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             const auto& experiment = final_spec.experiment;
             const auto forced = experiment && experiment->placement ? experiment->placement->forced : std::nullopt;
             const auto cycle = experiment && experiment->placement ? experiment->placement->epoch_cycle_s : std::nullopt;
-            if (in.lab_experiment->epoch_cycle_s) {
+            if (in.lab_experiment->trace_level) {
+                const auto lanes = experiment && experiment->diagnostics ? experiment->diagnostics->lanes : std::nullopt;
+                if (final_spec.intent.service.profile != v2::Profile::kLab || forced || cycle || !lanes ||
+                    !lanes->trace_level || uint64_t(*lanes->trace_level) != in.lab_experiment->trace_level)
+                    throw PlanFailed("native v3 measured manifest does not carry the requested lane trace");
+            } else if (in.lab_experiment->epoch_cycle_s) {
                 if (final_spec.intent.service.profile != v2::Profile::kLab || forced || !cycle ||
                     uint64_t(*cycle) != in.lab_experiment->epoch_cycle_s)
                     throw PlanFailed("native v3 measured manifest does not carry the requested epoch cycle period");
@@ -4310,8 +4349,10 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         if (in.lab_experiment) {
             out.forced_transactions = in.lab_experiment->transactions;
             out.epoch_cycle_s = in.lab_experiment->epoch_cycle_s;
+            out.trace_level = in.lab_experiment->trace_level;
             out.summary["lab_experiment"] = {{"file", experiment_file.string()},
-                                             {"transactions", in.lab_experiment->transactions}};
+                                             {"transactions", in.lab_experiment->transactions},
+                                             {"trace_level", in.lab_experiment->trace_level}};
         }
         lap("measure");
         out.plan_reuse = plan_reuse_json(reuse);

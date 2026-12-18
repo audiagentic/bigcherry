@@ -149,8 +149,12 @@ Residence residence_of(v2::Residence r) {
     return Residence::pageable;
 }
 
-Json calibration_entries(const Resolved& r, const fs::path& cache) {
+Json calibration_entries(const Resolved& r, const fs::path& cache, bool report = false) {
     const Calibration cal = Calibration::standard(cache);
+    // The cache only refits the release's seeds: a start never refuses on it, it says what it left out.
+    if (report)
+        for (const std::string& problem : cal.problems())
+            std::fprintf(stderr, "calibration cache: %s (not used; the release seeds and the cache's other entries apply)\n", problem.c_str());
     const CalibrationMatch at{"", r.values.at("layout").at("name").get<std::string>(),
                               r.values.at("service").at("objective").get<std::string>()};
     Json out = Json::array();
@@ -166,6 +170,13 @@ const Json* calibrated(const Json& calibration, const char* key) {
     for (const Json& e : calibration)
         if (e.at("key") == key) return &e.at("value");
     return nullptr;
+}
+
+/* The selected kv_backing_floor.fraction_ppm for this layout and objective; 0 where none applies (an engine-only layout). */
+int64_t kv_backing_floor_ppm_of(const Resolved& r, const fs::path& cache) {
+    const Json calibration = calibration_entries(r, cache);
+    const Json* ppm = calibrated(calibration, "kv_backing_floor.fraction_ppm");
+    return ppm && ppm->is_number_integer() ? ppm->get<int64_t>() : 0;
 }
 
 /* What the RSC03 host ledger plans from: the measured consumers and checkpoint store, the host pool the launcher runs
@@ -289,8 +300,8 @@ Json handoff_of(const Json& v, const Json& live_policy, uint64_t engine_resident
     const bool telemetry_on = !histogram.empty() && histogram != "off";
     Json out = {{"transport",
              {{"shm", h.at("shm")}, {"max_rows", h.at("max_rows")}, {"small_rows", h.at("small_rows")},
-              {"gemv_large_rows", h.at("gemv_large_rows")}, {"skip_owned", h.at("skip_owned")}}},
-            {"placement", {{"strategy", h.at("placement")}, {"heat_file", h.at("heat")}}},
+              {"skip_owned", h.at("skip_owned")}}},
+            {"placement", {{"strategy", h.at("placement")}, {"heat_file", h.at("heat")}, {"heat_form", h.at("heat_form")}}},
             {"telemetry",
              {{"histogram_file", telemetry_on ? Json(histogram) : Json(nullptr)},
               {"period_s", telemetry_on ? h.at("histogram_period_s") : Json(0)}}},
@@ -405,7 +416,7 @@ const std::map<std::string, std::string>& leaf_of_key() {
         {"memory.host_pool_mib", "/spec/resources/host/pool_mib"}, {"memory.host_kv_mib", "/spec/resources/host/kv_mib"},
         {"memory.host_reserve_mib", "/spec/resources/host/reserve_mib"},
         {"handoff.shm", "/spec/handoff/transport/shm"}, {"handoff.max_rows", "/spec/handoff/transport/max_rows"},
-        {"handoff.small_rows", "/spec/handoff/transport/small_rows"}, {"handoff.gemv_large_rows", "/spec/handoff/transport/gemv_large_rows"},
+        {"handoff.small_rows", "/spec/handoff/transport/small_rows"},
         {"handoff.skip_owned", "/spec/handoff/transport/skip_owned"}, {"handoff.moe_down_tile", "/spec/handoff/kernels/moe_down_tile"},
         {"handoff.histogram", "/spec/handoff/telemetry/histogram_file"}, {"handoff.histogram_period_s", "/spec/handoff/telemetry/period_s"},
         {"handoff.placement", "/spec/handoff/placement/strategy"}, {"handoff.heat", "/spec/handoff/placement/heat_file"},
@@ -509,7 +520,10 @@ bool drop_unconsumed_histogram(Json& spec, Json& derived_provenance, const Json&
     return true;
 }
 
-BuiltManifest build_manifest(const ManifestInputs& in) {
+// One implementation for the full manifest and for the owner map alone. `owner_map_out` non-null stops right after the shared planner
+// has written its answer into the document (the planner reads only the declared placement and helper settings, so nothing derived
+// after it, the live policy, the histogram, S10 and the read-back, can change it) and returns that block.
+static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_map_out) {
     if (!in.native_config)
         fail("the serving manifest requires an admitted native fleet YAML snapshot");
     if (in.measured) {
@@ -527,7 +541,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     }
 
     const Json& values = in.resolved.values;
-    const Json calibration = calibration_entries(in.resolved, in.calibration_cache);
+    const Json calibration = calibration_entries(in.resolved, in.calibration_cache, true);
     const std::string model = values.at("engine").at("model");
     if (!in.live_policy.is_null() && in.profile != "lab")
         fail("--live-policy is an explicit lab-only override; production derives from calibration");
@@ -590,7 +604,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     // A trace-only lab experiment changes no calibrated quantities: derive
     // from the identical narrow production key and strict record checks.
     // All other lab experiments remain excluded from implicit activation.
-    if (live_policy.is_null() && !engine_only &&
+    if (!owner_map_out && live_policy.is_null() && !engine_only &&
         (in.profile == "production" ||
          (in.profile == "lab" && lab_lane_trace_only(in.experiment)))) {
         std::string skipped_reason;
@@ -622,7 +636,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
         }
     }
 
-    if (!engine_only && in.measured)
+    if (!owner_map_out && !engine_only && in.measured)
         drop_unconsumed_histogram(spec, derived_provenance, in.resolved.provenance, !live_policy.is_null());
 
     if (!in.experiment.is_null()) {
@@ -646,6 +660,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
                   {"contract_version", v2::kContractVersion}, {"content_digest", "sha256:" + sha_hex_of_zero()}}},
                 {"spec", std::move(spec)}, {"provenance", std::move(provenance)}};
 
+    uint64_t routed_experts = 0, helper_experts = 0;
     // The owner map is the planner's answer for the placement this very document declares: decode a draft with an empty
     // map, ask the shared planner (the policies come from the draft), write its sets and digests into the document.
     if (engine_only) {
@@ -674,6 +689,8 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
         std::string why;
         if (!bc::experts::plan_owners(container, owner_policies(m), helper_archs(m), helper_budgets(m), &planned, &why))
             fail("the declared placement cannot be planned for this model: " + why);
+        routed_experts = planned.routed;
+        helper_experts = planned.routed - planned.unowned.size();
         Json helpers = Json::array();
         std::string all;
         for (std::size_t i = 0; i < planned.helpers.size(); ++i) {
@@ -689,6 +706,15 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
                                {"bytes", planned.helpers[i].bytes}, {"experts", experts}});
         }
         doc["spec"]["plan"]["owner_map"] = {{"owner_map_sha256", sha256_hex(all)}, {"helpers", helpers}};
+    }
+    if (owner_map_out) {
+        // The same strict decode and planner agreement the full path ends with, on the document as far as it goes.
+        const v2::Manifest planned_for = checked_decode(doc, "owner-planned manifest");
+        if (const v2::Status e = verify_owner_map(planned_for, container)) fail(v2::render_human("bc-serve", *e));
+        owner_map_out->owner_map = doc.at("spec").at("plan").at("owner_map");
+        for (std::size_t i = 0; i < doc.at("spec").at("processes").at("helpers").size(); ++i)
+            owner_map_out->helper_settings.push_back(v2::effective_helper_settings(planned_for, i));
+        return {};
     }
     // The plan cache key follows from the document (spec section 5.1), so it is computed last but one; the digest last.
     if (in.measured)
@@ -707,6 +733,8 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     BuiltManifest out;
     out.document = Json::parse(written.value());
     out.text = out.document.dump(2) + "\n";
+    out.routed_experts = routed_experts;
+    out.helper_experts = helper_experts;
     out.digest = out.document.at("metadata").at("content_digest").get<std::string>();
     // The gate: what a consumer will do with these bytes.
     v2::Result<v2::Manifest> back = v2::read_manifest(out.text, "the manifest bc-serve built",
@@ -714,6 +742,14 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     if (!back.ok()) fail(v2::render_human("bc-serve", back.error()));
     if (const v2::Status e = verify_owner_map(back.value(), container)) fail(v2::render_human("bc-serve", *e));
     return out;
+}
+
+BuiltManifest build_manifest(const ManifestInputs& in) { return build_document(in, nullptr); }
+
+OwnerPlan plan_owner_map(const ManifestInputs& in) {
+    OwnerPlan plan;
+    (void)build_document(in, &plan);
+    return plan;
 }
 
 NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
@@ -841,6 +877,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             {"helper_binary", helpers ? (home / "helpers" / "r3_moe_worker").string() : std::string()},
             {"retention_target_tokens", retention},
             {"margin", host_ledger_margin(r, opts.calibration_cache)},
+            {"kv_backing_floor_ppm", kv_backing_floor_ppm_of(r, opts.calibration_cache)},
             {"run_id", "bc-serve " + request.manifest_name}};
         s10.p1_record = v2::produce_p1(in, facts, opts.sys_root, sources);
         // The plan echoes the host pool it was measured with; S8 derives the pool from what was measured. When they
@@ -872,8 +909,8 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     const bool has_handoff = spec.contains("handoff");   // an engine-only manifest has no hand-off section
     const auto placement = has_handoff ? spec.at("handoff").at("placement") : Json::object();
     if (has_handoff && !placement.contains("live_policy")) {
-        outcome.notes += "WARNING live policy OFF: policy-calibration key " +
-                         policy_calibration_key(policy_calibration_inputs(spec)) + "; " +
+        outcome.notes += "WARNING live policy OFF: calibration identity " +
+                         policy_identity_text(policy_identity(spec)) + "; " +
                          placement.at("live_policy_state").at("reason_code").get<std::string>() + ": " +
                          placement.at("live_policy_state").at("reason_detail").get<std::string>() + '\n';
     } else if (has_handoff) {

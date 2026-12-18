@@ -21,7 +21,7 @@ RECORD_FIELDS = frozenset(("key", "value", "evidence_id", "raw_run", "scope",
                           "measured_at_unix_s", "valid_until_unix_s",
                           "measured_candidates", "method", "source", "recorded_date"))
 KEYS = frozenset(("host_ledger_margin.mib", "handoff.max_rows", "handoff.small_rows",
-                  "handoff.gemv_large_rows", "handoff.moe_down_tile",
+                  "handoff.moe_down_tile",
                   "handoff.histogram_period_s", "handoff.live_cadence_ns"))
 MEASUREMENT_FIELDS = frozenset(("schema_version", "kind", "key", "scope", "raw_run",
                                 "evidence_id", "method", "measured_at_unix_s",

@@ -127,7 +127,7 @@ namespace {
 // within the grace can open a pair written after the verdict began, which is not a file from the future.
 template <class Clock>
 HistogramVerdict histogram_verdict_at(const fs::path& rank_file, const Clock& clock, std::chrono::nanoseconds max_age,
-                                      const HistogramExpectation& expected, HistogramIdentity* observed,
+                                      const HistogramExpectation& expected,
                                       std::string* reason) {
     using r3::moe_shm::kMaxHeatLdsBytes;
     using r3::moe_shm::kMaxLayers;
@@ -144,9 +144,6 @@ HistogramVerdict histogram_verdict_at(const fs::path& rank_file, const Clock& cl
         return verdict(HistogramVerdict::unsafe, "the expected shape, launch nonce, launch time or age bound is invalid");
     const size_t cells = size_t(kMaxLayers) * static_cast<size_t>(expected.experts);
     const size_t required = cells * sizeof(uint32_t);
-    if (expected.identity && expected.identity->counts.size() != cells)
-        return verdict(HistogramVerdict::unsafe, "the previous sample has a different size");
-
     // The producer must rename the raw histogram, then rename its companion.
     // A poll in that small gap may see two different generations. Re-read
     // briefly rather than mistaking normal atomic publication for degradation.
@@ -171,10 +168,8 @@ HistogramVerdict histogram_verdict_at(const fs::path& rank_file, const Clock& cl
                 .count();
         const auto now_ns =
             std::chrono::duration_cast<std::chrono::nanoseconds>(clock().time_since_epoch()).count();
-        if (modified <= launch_ns || (expected.identity && modified < expected.identity->modified_ns))
-            return verdict(HistogramVerdict::unsafe, modified <= launch_ns
-                                                         ? "the histogram was last written before this engine launched"
-                                                         : "the histogram is older than the previous sample");
+        if (modified <= launch_ns)
+            return verdict(HistogramVerdict::unsafe, "the histogram was last written before this engine launched");
         if (modified > now_ns)
             return verdict(HistogramVerdict::future, "the histogram is dated in the future");
         if (now_ns - modified > max_age.count())
@@ -229,16 +224,10 @@ HistogramVerdict histogram_verdict_at(const fs::path& rank_file, const Clock& cl
             } else {
                 demand = demand || values[i] != 0;
             }
-            if (expected.identity && values[i] < expected.identity->counts[i])
-                return verdict(HistogramVerdict::unsafe,
-                               "a count went down since the previous sample (restart or wrap)"); // fail closed, never synthesize a delta
         }
         // Authentic and well-formed but nothing routed yet: no evidence, no fault (the caller decides how long to wait).
         if (!demand)
             return verdict(HistogramVerdict::pending, "the histogram is authentic but holds no route counts yet");
-        if (observed)
-            *observed = HistogramIdentity{static_cast<uint64_t>(before.st_dev),
-                                          static_cast<uint64_t>(before.st_ino), modified, std::move(values)};
         return verdict(HistogramVerdict::fresh, "");
     }
     return verdict(HistogramVerdict::unsafe, "the histogram was never read consistently");
@@ -247,23 +236,23 @@ HistogramVerdict histogram_verdict_at(const fs::path& rank_file, const Clock& cl
 
 HistogramVerdict histogram_verdict(const fs::path& rank_file, std::chrono::system_clock::time_point now,
                                    std::chrono::nanoseconds max_age, const HistogramExpectation& expected,
-                                   HistogramIdentity* observed, std::string* reason) {
+                                   std::string* reason) {
     // The caller's time, moved on by what the verdict itself has taken.
     const auto began = std::chrono::steady_clock::now();
     const auto clock = [&] {
         return now + std::chrono::duration_cast<std::chrono::system_clock::duration>(std::chrono::steady_clock::now() -
                                                                                     began);
     };
-    return histogram_verdict_at(rank_file, clock, max_age, expected, observed, reason);
+    return histogram_verdict_at(rank_file, clock, max_age, expected, reason);
 }
 
 HistogramVerdict histogram_verdict_startup(const fs::path& rank_file, std::chrono::nanoseconds max_age,
                                            const HistogramExpectation& expected, std::chrono::nanoseconds wait,
-                                           HistogramIdentity* observed, std::string* reason) {
+                                           std::string* reason) {
     const auto give_up = std::chrono::steady_clock::now() + wait;
     const auto read = [&] {
         return histogram_verdict_at(
-            rank_file, [] { return std::chrono::system_clock::now(); }, max_age, expected, observed, reason);
+            rank_file, [] { return std::chrono::system_clock::now(); }, max_age, expected, reason);
     };
     auto verdict = read();
     while (verdict == HistogramVerdict::pending && std::chrono::steady_clock::now() < give_up) {
@@ -335,7 +324,7 @@ v2::Status RuntimeGuards::startup(const EngineStart& plan, const fs::path& engin
             if (!model.open(manifest.spec.intent.model.c_str()))
                 return refuse("heat", "cannot derive histogram shape from authenticated model container");
             heat_expectation_ = HistogramExpectation{
-                model.layers, model.experts, plan.engine_launched_at, {}, plan.heat_session_nonce};
+                model.layers, model.experts, plan.engine_launched_at, plan.heat_session_nonce};
             if (model.layers == 0 || model.layers > r3::moe_shm::kMaxLayers || model.experts == 0 ||
                 model.experts > r3::moe_shm::kMaxHeatLdsBytes / sizeof(uint32_t))
                 return refuse("heat", "model dimensions exceed the engine histogram producer contract");
@@ -374,29 +363,25 @@ v2::Status RuntimeGuards::startup(const EngineStart& plan, const fs::path& engin
     }
     engine_log_ = engine_log;
     manifest_ = std::move(manifest);
+    if (auto error = inspect_heat())
+        return error;
     next_poll_ = std::chrono::steady_clock::now();
     return poll();
 }
 
 v2::Status RuntimeGuards::inspect_heat() {
-    // Recording is observational: an unavailable or temporarily inconsistent
-    // histogram must not shut down inference. Strict freshness, nonce, identity
-    // and shape checks remain mandatory when live placement policy is active.
+    // Recording is observational: without live placement there is nothing to qualify. With it, freshness, nonce and
+    // shape are required once, before serving.
     if (!policy_enabled_ || !histogram_)
         return std::nullopt;
-    HistogramIdentity identity{};
     std::string why;
-    // Only the first check after startup waits, and only for an authentic file with no counts yet; every other
-    // verdict, and every later check, is decided at once.
-    const auto wait = heat_startup_wait_;
-    heat_startup_wait_ = std::chrono::nanoseconds{0};
-    const auto evidence = histogram_verdict_startup(*histogram_, heat_age_budget_, heat_expectation_, wait,
-                                                    &identity, &why);
+    // It waits only for an authentic file with no counts yet; every other verdict is decided at once.
+    const auto evidence = histogram_verdict_startup(*histogram_, heat_age_budget_, heat_expectation_, heat_startup_wait_,
+                                                    &why);
     if (evidence != HistogramVerdict::fresh)
         return refuse(
             "heat", "manifest-declared engine rank0 heat histogram is absent, unsafe, stale, future-dated or still empty: " +
                         std::to_string(static_cast<int>(evidence)) + " (" + why + ")");
-    heat_expectation_.identity = std::move(identity);
     return std::nullopt;
 }
 
@@ -440,8 +425,6 @@ v2::Status RuntimeGuards::poll() {
         return refuse("poll", "runtime guard has not passed the startup gate");
     if (std::chrono::steady_clock::now() < next_poll_)
         return std::nullopt;
-    if (auto error = inspect_heat())
-        return error;
     if (auto error = inspect_policy())
         return error;
     next_poll_ = std::chrono::steady_clock::now() + std::chrono::seconds(2);

@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261215_082829_design-note-records-the-measur_4374",
+  "files": [
+    "docs/design/radiance-handoff-layer-cost.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The layer-placement design now records the measured per-op cost of an empty handed-off layer (five dispatches, about 24 us of kernel time and 16 us of ordered gaps) and the closed, unbuilt candidate of issuing the hand-off ops as chained dispatches, with its first step and gain estimate.",
+  "timestamp-utc": "2026-12-15T08:28:29.955742Z",
+  "user-summary-candidate": "Design note records the measured hand-off cost and a closed optimisation candidate."
+}

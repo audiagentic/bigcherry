@@ -1,0 +1,12 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261215_200517_planning-records-updated-no-b_5773",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC34.md",
+    "docs/planning/completed/run-serving-configuration/RSC35.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan reconciliation: RSC35 (temporary Qwen4 conversion bridge) superseded by native Qwen4 support in the pinned Radiance; RSC34 rewritten to ship the measured Qwen4 IQ8R tp2 XTX layout without helpers.",
+  "timestamp-utc": "2026-12-16T07:00:00Z",
+  "user-summary-candidate": "Planning records updated; no behaviour change."
+}

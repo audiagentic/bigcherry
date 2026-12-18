@@ -47,6 +47,20 @@ public:
         const size_t rank = q == 0.0 ? 1 : size_t(std::ceil(q * double(sorted.size())));
         return sorted[std::min(rank, sorted.size()) - 1];
     }
+    // The smallest sample count at which the nearest-rank quantile q reads below the maximum, computed from q and the retention:
+    // 1/(1-q) rounded by the same rank rule quantile() uses, never typed. 0 when no retained count can resolve it.
+    static size_t resolution(double q, size_t capacity) {
+        if (!(q > 0.0 && q < 1.0)) return 0;
+        for (size_t n = 1; n <= capacity; ++n)
+            if (size_t(std::ceil(q * double(n))) < n) return n;
+        return 0;
+    }
+    size_t resolution(double q) const { return resolution(q, capacity_); }
+    // True when the retained samples are enough for the quantile to be an order statistic of the data and not its maximum.
+    bool resolves(double q) const {
+        const size_t need = resolution(q);
+        return need && values_.size() >= need;
+    }
 private:
     size_t capacity_;
     uint64_t total_ = 0;
@@ -80,6 +94,23 @@ inline double topk_overlap(const std::vector<double>& a, const std::vector<doubl
     std::vector<size_t> common;
     std::set_intersection(ta.begin(), ta.end(), tb.begin(), tb.end(), std::back_inserter(common));
     return double(common.size()) / double(k);
+}
+
+// Relative standard error of an expert's share of the heat, from its own count: the multinomial estimate
+// sqrt((1 - p) / count) with p = count / total. 0 for no information (zero count or total).
+inline double relative_share_error(double count, double total) {
+    if (!(count > 0.0) || !(total >= count)) return 0.0;
+    return std::sqrt((1.0 - count / total) / count);
+}
+
+// The relative sampling error of the marginal expert, the k-th hottest: the one whose placement the policy is
+// least sure of. 0 when there are fewer than k experts or no heat.
+inline double marginal_relative_error(const std::vector<double>& counts, size_t k) {
+    if (!k || k > counts.size()) return 0.0;
+    std::vector<double> sorted = counts;
+    std::nth_element(sorted.begin(), sorted.begin() + std::ptrdiff_t(k - 1), sorted.end(), std::greater<double>());
+    const double total = std::accumulate(counts.begin(), counts.end(), 0.0);
+    return relative_share_error(sorted[k - 1], total);
 }
 
 // How fast the hot set drifts, in the unit the heat decays in (observations). The input is the route counts of ONE source
@@ -171,6 +202,25 @@ public:
         return 0;
     }
     size_t k() const { return k_; }
+    // The sampling error of the marginal (k-th hottest) expert over the retained intervals within one drift half-life of the
+    // newest, and the observations those intervals hold: both from the same pooled counts, nothing extrapolated. Absent (zeros)
+    // when the half-life itself is not observed in the retained window, since the window it is measured over is then unknown.
+    struct Marginal { double error = 0; uint64_t observations = 0; };
+    Marginal marginal() const {
+        const uint64_t window = half_life_observations();
+        if (!window || intervals_.empty()) return {};
+        std::vector<double> pooled(current_.counts.size(), 0.0);
+        const auto add = [&](const Interval& in) {
+            for (size_t i = 0; i < pooled.size(); ++i) pooled[i] += in.counts[i];
+        };
+        for (const Interval& in : intervals_)
+            if (in.observations != current_.observations && current_.observations - in.observations <= window) add(in);
+        add(current_);
+        const double total = std::accumulate(pooled.begin(), pooled.end(), 0.0);
+        const double error = marginal_relative_error(pooled, k_);
+        if (!std::isfinite(total) || total < 1.0 || !(error > 0.0)) return {};
+        return {error, uint64_t(std::llround(total))};
+    }
 private:
     struct Interval { std::vector<double> counts; uint64_t observations = 0; };
     size_t k_, capacity_;
@@ -179,23 +229,6 @@ private:
     uint64_t last_observation_ = 0, sampled_observation_ = 0;
     uint64_t spacing_observations_ = 0;
 };
-
-// Relative standard error of an expert's share of the heat, from its own count: the multinomial estimate
-// sqrt((1 - p) / count) with p = count / total. 0 for no information (zero count or total).
-inline double relative_share_error(double count, double total) {
-    if (!(count > 0.0) || !(total >= count)) return 0.0;
-    return std::sqrt((1.0 - count / total) / count);
-}
-
-// The relative sampling error of the marginal expert, the k-th hottest: the one whose placement the policy is
-// least sure of. 0 when there are fewer than k experts or no heat.
-inline double marginal_relative_error(const std::vector<double>& counts, size_t k) {
-    if (!k || k > counts.size()) return 0.0;
-    std::vector<double> sorted = counts;
-    std::nth_element(sorted.begin(), sorted.begin() + std::ptrdiff_t(k - 1), sorted.end(), std::greater<double>());
-    const double total = std::accumulate(counts.begin(), counts.end(), 0.0);
-    return relative_share_error(sorted[k - 1], total);
-}
 
 // Tail-share gain is measured only from plans that actually commit.
 // Between-window changes reflect real workload shifts, not sampling noise.
@@ -359,10 +392,20 @@ struct Measured {
     Series slowest_helper_copy_bps{64}; // minimum achieved READY ACK copy rate across receiving helpers
     Throughput copy;             // bytes of experts moved by committed transactions over their wall time
     uint64_t drift_half_life_observations = 0, drift_horizon_observations = 0;
+    double drift_overlap_nearest = 0, drift_overlap_farthest = 0;   // hot-set overlap of the newest interval with the adjacent / the oldest retained one
     double marginal_error = 0;
     size_t hot_set_k = 0, drift_intervals = 0, drift_capacity = 0;
-    uint64_t marginal_observations = 0;
+    // marginal_observations is the population marginal_error is computed from: the observations of the retained intervals within one
+    // drift half-life (DriftTracker::marginal), both from the same pooled counts. source_observations is the raw cumulative source
+    // counter at the newest accepted delta: provenance and progress only, never the sample size of an error.
+    uint64_t marginal_observations = 0, source_observations = 0;
     double observation_rate_per_s = 0;
+    // The window the drift-derived quantities belong to: reset_drift() starts a new generation, ring thinning does not;
+    // rate_basis_observations is the source count at the first delta of the interval the rate was measured over.
+    uint64_t drift_generation = 0, rate_basis_observations = 0;
+    // Probe-cycle transactions (calibrate only): restore and re-apply of one move group. They feed the cost series and nothing else;
+    // the count and the bytes of the one group are reported with the cost values they produced.
+    uint64_t probe_cycle_samples = 0, probe_cycle_bytes = 0;
 };
 
 }  // namespace r3::policy

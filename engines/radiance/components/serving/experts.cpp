@@ -225,14 +225,29 @@ bool select_owned(const Container& f, const OwnerPolicy& policy, const std::stri
                          hp, heat.size(), got);
             return false;
         }
+        if (policy.heat_form != "hot-first" && policy.heat_form != "counts") {
+            std::fprintf(stderr, "r3_moe_worker: the heat file %s needs its form declared (hot-first or counts), not \"%s\"\n",
+                         hp, policy.heat_form.c_str());
+            return false;
+        }
+        /* counts: the keys are raw route counts (hottest = largest). The selection ranks the smallest key first and keeps the
+         * hottest at that end, so the keys become the largest count minus each count, the form heat-invert.py writes. */
+        uint32_t largest = 0;
+        if (policy.heat_form == "counts")
+            for (uint32_t l = 0; l < f.layers; ++l)
+                for (uint32_t e = 0; e < f.experts; ++e)
+                    if (f.weight(l, e, 0)) largest = std::max(largest, heat[(size_t)l * f.experts + e]);
         for (uint32_t l = 0; l < f.layers; ++l)
             for (uint32_t e = 0; e < f.experts; ++e)
-                if (f.weight(l, e, 0))
-                    flat.push_back(RadFileProfile{(int32_t)l, (int32_t)e, (float)heat[(size_t)l * f.experts + e], 0.0f});
+                if (f.weight(l, e, 0)) {
+                    const uint32_t key = heat[(size_t)l * f.experts + e];
+                    flat.push_back(RadFileProfile{(int32_t)l, (int32_t)e,
+                                                  (float)(policy.heat_form == "counts" ? largest - key : key), 0.0f});
+                }
         std::stable_sort(flat.begin(), flat.end(), [](const RadFileProfile& a, const RadFileProfile& b) {
             return a.share < b.share;
         });
-        std::fprintf(stderr, "r3_moe_worker: owning the smallest keys of %s first (max-count form: the hottest experts first)\n", hp);
+        std::fprintf(stderr, "r3_moe_worker: owning the hottest experts of %s first (%s form)\n", hp, policy.heat_form.c_str());
         for (const RadFileProfile& p : flat) order.push_back(&p);
     } else if (!f.profile || !f.h->prof_count) {
         std::fprintf(stderr, "r3_moe_worker: container has no expert profile; owning experts evenly across layers\n");

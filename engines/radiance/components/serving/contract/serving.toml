@@ -216,12 +216,6 @@ value_ref = "positive"
 doc = "Small lane threshold, measured with workload-matched row shape A/Bs."
 
 [[calibration_key]]
-key = "handoff.gemv_large_rows"
-value_kind = "ref"
-value_ref = "positive"
-doc = "Large GEMV crossover, measured with workload-matched row shape A/Bs."
-
-[[calibration_key]]
 key = "handoff.moe_down_tile"
 value_kind = "integer"
 value_minimum = 0
@@ -322,11 +316,6 @@ default_source = "setting:R3_MOE_WORKER_POWER_SAVE"
 doc = "Let the helper idle its GPU between requests."
 
 [[field]]
-path = "$defs/helperCommon/runtime/queue_warm"
-kind = "boolean"
-doc = "Keep the helper's queues warm."
-
-[[field]]
 path = "$defs/helperCommon/runtime/prequeue"
 kind = "enum"
 values = ["auto", "off"]
@@ -334,26 +323,7 @@ cpp_type = "Prequeue"
 default = "auto"
 default_source = "setting:R3_MOE_WORKER_PREQUEUE"
 optional = true
-doc = "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never."
-
-[[field]]
-path = "$defs/helperCommon/gemv"
-kind = "object"
-cpp = "HelperGemv"
-doc = "GEMV kernels."
-
-[[field]]
-path = "$defs/helperCommon/gemv/mode"
-kind = "int_enum"
-values = [0, 1, 2]
-doc = "GEMV mode (0, 1 or 2)."
-
-[[field]]
-path = "$defs/helperCommon/gemv/w4h2"
-kind = "boolean"
-default = true
-default_source = "setting:R3_MOE_WORKER_GEMV_W4H2"
-doc = "Use the W4 H2 kernel."
+doc = "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, IQ8R with no placement policy), `off` never."
 
 [[field]]
 path = "$defs/helperCommon/lanes"
@@ -1241,12 +1211,6 @@ ref = "positive"
 doc = "Row count at or below which a request uses a small lane."
 
 [[field]]
-path = "/spec/handoff/transport/gemv_large_rows"
-kind = "ref"
-ref = "positive"
-doc = "Row count from which helpers use the large GEMV path."
-
-[[field]]
 path = "/spec/handoff/transport/skip_owned"
 kind = "boolean"
 doc = "The engine skips experts a helper owns."
@@ -1269,6 +1233,13 @@ path = "/spec/handoff/placement/heat_file"
 kind = "string"
 min_length = 1
 doc = "Expert heat file the owner map is planned from."
+
+[[field]]
+path = "/spec/handoff/placement/heat_form"
+kind = "enum"
+values = ["hot-first", "counts"]
+cpp_type = "HeatForm"
+doc = "How `heat_file` ranks experts: `hot-first` keys are max minus the route count, so the hottest expert has the smallest key (the shipped seeds, made by heat-invert.py); `counts` keys are raw route counts, which the owner converts to the same order. Declared, never inferred."
 
 [[field]]
 path = "/spec/handoff/placement/engine_resident_units"
@@ -2633,6 +2604,26 @@ pattern = "^[0-9]+$"
 doc = "The most checks the op oracle makes (`x-bigcherry.diagnostics.op-oracle-max`, engine `RADIANCE_OP_ORACLE_MAX`). Meaningful only with `op_oracle`."
 
 [[field]]
+path = "/spec/processes/engine/diagnostics/aql_stamp"
+optional = true
+env_setting = "RADIANCE_AQL_STAMP"
+kind = "string"
+min_length = 1
+max_length = 9
+pattern = "^[0-9]+$"
+doc = "Dispatch times: the engine times every dispatch of one pass in N on its first card with the command processor's timestamps, kernel plugins' launches included, and appends a line per dispatch (pass, sequence, queue, kernel, start and end in ns) to the file `aql_stamp_out` names. Stated as `x-bigcherry.diagnostics.aql-stamp` and exported to the engine process only as `RADIANCE_AQL_STAMP`. Nothing is synchronised, so the gaps between dispatches are the run's own. An absent member leaves the timing off."
+
+[[field]]
+path = "/spec/processes/engine/diagnostics/aql_stamp_out"
+optional = true
+env_setting = "RADIANCE_AQL_STAMP_OUT"
+kind = "string"
+min_length = 2
+max_length = 512
+pattern = "^/[A-Za-z0-9_./-]+$"
+doc = "The file the dispatch times are appended to (`x-bigcherry.diagnostics.aql-stamp-out`, engine `RADIANCE_AQL_STAMP_OUT`): an absolute path. Meaningful only with `aql_stamp`; without it the engine writes `/tmp/radiance-stamps-<pid>.csv`."
+
+[[field]]
 path = "/spec/processes/engine/kernels"
 optional = true
 kind = "object"
@@ -2854,6 +2845,13 @@ path = "/spec/plan/resource_inputs/unowned_expert_bytes"
 kind = "ref"
 ref = "uint"
 doc = "Engine-measured unowned expert footprint."
+
+[[field]]
+path = "/spec/plan/resource_inputs/unowned_expert_resident_bytes"
+optional = true
+kind = "ref"
+ref = "uint"
+doc = "Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none)."
 
 [[field]]
 path = "/spec/plan/resource_inputs/staging_bytes"

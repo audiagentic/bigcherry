@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261216_143910_groundwork-for-running-w4-help_8234",
+  "files": [
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/native_helper_w4_declare_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 N1: the native helper executor takes the engine's rotated E4M3 pair and declares the engine's MoE block for W4NL64 experts (stored form added; the 64-group count is restored from the hand-off's one-bit form). A card-free test declares it against the built kernel libraries for gfx1201, gfx1100 and gfx1030. No production path uses it yet.",
+  "timestamp-utc": "2026-12-16T17:00:00Z",
+  "user-summary-candidate": "Groundwork for running W4 helper lanes on the engine's own expert block (no runtime change)."
+}

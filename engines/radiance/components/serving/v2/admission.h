@@ -28,6 +28,14 @@ inline int64_t host_kv_bytes_per_token(const EnginePlan& plan, int64_t context_t
     return up(plan.kv_one_session.bytes, context_tokens);
 }
 
+/* The unowned expert bytes the host pool has to hold. An engine card whose VRAM keeps every expert beside one full-length
+ * session of KV (the preferred share, kv_preferred) and its fixed weights and staging needs none of them from the pool:
+ * 0 then. Otherwise all of them, as before: a card that cannot hold every expert (a layout with helpers, one with more
+ * experts than the card has room for) sizes the pool exactly as it always did. The room is the plan's own stable terms,
+ * so it does not depend on the pool the plan was measured with. */
+int64_t unowned_experts_beyond_vram(const EnginePlan& plan, int64_t unowned_bytes, int64_t engine_ranks,
+                                    int64_t kv_backing_floor_ppm);
+
 /* The kv_backing_floor.fraction_ppm range, [0, 1000000): the one validator for the manifest's calibration value. */
 Status check_kv_backing_floor_ppm(int64_t kv_backing_floor_ppm);
 

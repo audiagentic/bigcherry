@@ -74,11 +74,11 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/handoff/transport/shm` | string, length ≤ 255, `^/[A-Za-z0-9][A-Za-z0-9._-]*$` | yes | derived |  | POSIX shared-memory name of the handoff segment. |
 | `/spec/handoff/transport/max_rows` | `positive` | yes | derived |  | Largest row batch a request carries. |
 | `/spec/handoff/transport/small_rows` | `positive` | yes | derived |  | Row count at or below which a request uses a small lane. |
-| `/spec/handoff/transport/gemv_large_rows` | `positive` | yes | derived |  | Row count from which helpers use the large GEMV path. |
 | `/spec/handoff/transport/skip_owned` | boolean | yes | derived |  | The engine skips experts a helper owns. |
 | `/spec/handoff/placement` | object `HandoffPlacement` | yes | derived |  | Expert placement policy. |
 | `/spec/handoff/placement/strategy` | one of `"tail"`, `"roundrobin"` | yes | derived |  | Owner assignment: `tail` (the tail helper takes the cold end) or `roundrobin`. |
 | `/spec/handoff/placement/heat_file` | string, length ≥ 1 | yes | derived |  | Expert heat file the owner map is planned from. |
+| `/spec/handoff/placement/heat_form` | one of `"hot-first"`, `"counts"` | yes | derived |  | How `heat_file` ranks experts: `hot-first` keys are max minus the route count, so the hottest expert has the smallest key (the shipped seeds, made by heat-invert.py); `counts` keys are raw route counts, which the owner converts to the same order. Declared, never inferred. |
 | `/spec/handoff/placement/engine_resident_units` | `uint` |  | derived |  | Routed experts the engine ranks keep resident, the hottest first; helpers own only the rest (0 = helpers rank every expert). Derived from the measured expert plane, never set by an operator. |
 | `/spec/handoff/placement/live_policy_state` | object `LivePolicyStartup` | yes | derived |  | Immutable RHP18 policy startup decision; runtime degradation belongs to receipts. |
 | `/spec/handoff/placement/live_policy_state/requested` | one of `"on"`, `"off"`, `"not_applicable"`, `"calibrating"` | yes | derived |  | Policy requested on, off, not applicable, or calibrating: no calibration record exists for this layout, so the helper measures the live heat and derives the policy in session. |
@@ -244,6 +244,8 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/engine/diagnostics/op_oracle` | string, length ≥ 1, length ≤ 256, `^(\*\|[A-Za-z_][A-Za-z0-9_]*(,[A-Za-z_][A-Za-z0-9_]*)*)$` |  | policy | env `RADIANCE_OP_ORACLE` | Op oracle: compare the device ops the engine issues against libref on the issued shapes, as `*` for every op or comma-separated op names, stated as `x-bigcherry.diagnostics.op-oracle` and exported to the engine process only as `RADIANCE_OP_ORACLE`. A step takes minutes. An absent member leaves the oracle off. |
 | `/spec/processes/engine/diagnostics/op_oracle_from` | string, length ≥ 1, length ≤ 9, `^[0-9]+$` |  | policy | env `RADIANCE_OP_ORACLE_FROM` | First issue index the op oracle considers (`x-bigcherry.diagnostics.op-oracle-from`, engine `RADIANCE_OP_ORACLE_FROM`). Meaningful only with `op_oracle`. |
 | `/spec/processes/engine/diagnostics/op_oracle_max` | string, length ≥ 1, length ≤ 9, `^[0-9]+$` |  | policy | env `RADIANCE_OP_ORACLE_MAX` | The most checks the op oracle makes (`x-bigcherry.diagnostics.op-oracle-max`, engine `RADIANCE_OP_ORACLE_MAX`). Meaningful only with `op_oracle`. |
+| `/spec/processes/engine/diagnostics/aql_stamp` | string, length ≥ 1, length ≤ 9, `^[0-9]+$` |  | policy | env `RADIANCE_AQL_STAMP` | Dispatch times: the engine times every dispatch of one pass in N on its first card with the command processor's timestamps, kernel plugins' launches included, and appends a line per dispatch (pass, sequence, queue, kernel, start and end in ns) to the file `aql_stamp_out` names. Stated as `x-bigcherry.diagnostics.aql-stamp` and exported to the engine process only as `RADIANCE_AQL_STAMP`. Nothing is synchronised, so the gaps between dispatches are the run's own. An absent member leaves the timing off. |
+| `/spec/processes/engine/diagnostics/aql_stamp_out` | string, length ≥ 2, length ≤ 512, `^/[A-Za-z0-9_./-]+$` |  | policy | env `RADIANCE_AQL_STAMP_OUT` | The file the dispatch times are appended to (`x-bigcherry.diagnostics.aql-stamp-out`, engine `RADIANCE_AQL_STAMP_OUT`): an absolute path. Meaningful only with `aql_stamp`; without it the engine writes `/tmp/radiance-stamps-<pid>.csv`. |
 | `/spec/processes/engine/kernels` | object `EngineKernels` |  | policy |  | Engine-process kernel switches that were environment variables (amendment 14). Every member is optional; an absent member leaves the kernel's own default. The engine sets the matching variable from the member at start (rad0009). |
 | `/spec/processes/engine/kernels/attn_native` | boolean |  | policy | env `R3_ATTN_NATIVE` | Native gfx11 prefill attention (`R3_ATTN_NATIVE`). |
 | `/spec/processes/engine/kernels/moe_native` | boolean |  | policy | env `R3_MOE_NATIVE` | Native w4nl64 MoE inner loop in the engine process (`R3_MOE_NATIVE`; an unset engine reads off). |
@@ -277,6 +279,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/plan/resource_inputs` | object `MeasuredResourceInputs` |  | derived |  | S8/S10 engine-measured resource ledger input; each value must carry origin evidence. Present exactly when `plan.state` is `measured`: the measuring start has no engine measurement yet. |
 | `/spec/plan/resource_inputs/host_embedding_bytes` | `uint` | yes | derived |  | Engine-measured host embedding footprint. |
 | `/spec/plan/resource_inputs/unowned_expert_bytes` | `uint` | yes | derived |  | Engine-measured unowned expert footprint. |
+| `/spec/plan/resource_inputs/unowned_expert_resident_bytes` | `uint` |  | derived |  | Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none). |
 | `/spec/plan/resource_inputs/staging_bytes` | `uint` | yes | derived |  | Measured staging allocation. |
 | `/spec/plan/resource_inputs/ngram_bytes` | `uint` | yes | derived |  | Measured n-gram allocation. |
 | `/spec/plan/resource_inputs/checkpoint_bytes` | `uint` | yes | derived |  | Measured checkpoint allocation. |
@@ -410,11 +413,7 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/cpu/affinity` | one of `"auto"`, `"all"` | yes | policy |  | Worker CPU affinity: `auto` or `all`. |
 | `$defs/helperCommon/runtime` | object `HelperRuntime` | yes | policy |  | Helper runtime behaviour. |
 | `$defs/helperCommon/runtime/power_save` | boolean; default `true` (setting:R3_MOE_WORKER_POWER_SAVE) | yes | policy |  | Let the helper idle its GPU between requests. |
-| `$defs/helperCommon/runtime/queue_warm` | boolean | yes | policy |  | Keep the helper's queues warm. |
-| `$defs/helperCommon/runtime/prequeue` | one of `"auto"`, `"off"`; default `"auto"` (setting:R3_MOE_WORKER_PREQUEUE) |  | policy |  | Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never. |
-| `$defs/helperCommon/gemv` | object `HelperGemv` | yes | policy |  | GEMV kernels. |
-| `$defs/helperCommon/gemv/mode` | one of `0`, `1`, `2` | yes | policy |  | GEMV mode (0, 1 or 2). |
-| `$defs/helperCommon/gemv/w4h2` | boolean; default `true` (setting:R3_MOE_WORKER_GEMV_W4H2) | yes | policy |  | Use the W4 H2 kernel. |
+| `$defs/helperCommon/runtime/prequeue` | one of `"auto"`, `"off"`; default `"auto"` (setting:R3_MOE_WORKER_PREQUEUE) |  | policy |  | Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, IQ8R with no placement policy), `off` never. |
 | `$defs/helperCommon/lanes` | object `HelperLanes` | yes | policy |  | Request lanes. |
 | `$defs/helperCommon/lanes/small_lanes` | array of `positive` (0–4) | yes | policy |  | Up to four sorted small-lane row thresholds. |
 | `$defs/helperCommon/combine` | object `HelperCombine` | yes | policy |  | Helper-side combine. |
@@ -522,7 +521,6 @@ Nonempty role override of power settings. Every member of `powerSettings`, each 
 | `host_ledger_margin.mib` | `uint` | Host memory the host ledger leaves unplanned beyond the reserve, for what the host loses between the manifest being written and the engine's own host-room check, MiB (amendment 11). |
 | `handoff.max_rows` | `positive` | Largest transport batch size, qualified against engine dispatch capacity and row-batch A/Bs. |
 | `handoff.small_rows` | `positive` | Small lane threshold, measured with workload-matched row shape A/Bs. |
-| `handoff.gemv_large_rows` | `positive` | Large GEMV crossover, measured with workload-matched row shape A/Bs. |
 | `handoff.moe_down_tile` | integer 0..2 | Chosen MoE downprojection tile mode, measured with correctness and speed A/Bs. |
 | `handoff.histogram_period_s` | `positive` | Histogram sample period, measured with coverage/overhead and heat-age evidence. |
 | `handoff.live_cadence_ns` | `positive` | Placement cadence, measured against histogram period, migration cost and settle windows. |

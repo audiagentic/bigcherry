@@ -68,7 +68,7 @@ def main():
             helper_section = ""
             if helper:
                 budget = "" if args.helper_budget_mib is None else f", budget-mib: {args.helper_budget_mib}"
-                handoff = [f"heat: {json.dumps(str(heat))}", "histogram-period-s: 1"]
+                handoff = [f"heat: {json.dumps(str(heat))}", "heat-form: counts", "histogram-period-s: 1"]   # a measured seed holds raw counts
                 if args.histogram_off:
                     handoff.append('histogram: "off"')
                 if args.helper_small_rows is not None:

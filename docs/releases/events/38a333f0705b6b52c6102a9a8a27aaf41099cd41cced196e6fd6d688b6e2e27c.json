@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261215_173437_flash-next-four-card-layout-gi_2443",
+  "files": [
+    "engines/radiance/components/serving/tail_budget.h",
+    "engines/radiance/components/serving/tail_budget_test.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/calibration.yaml",
+    "docs/design/radiance-tail-budget-slice-20261216.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Derived tail budget: when a tail helper group has no budget-mib, the resolver scales its derived expert budget by a share from calibration records: per-architecture fitted service times with a window of routes (rule: the tail serves no more than the slowest head), or a measured fraction. One seed (250000 ppm, layout flashnext-4gpu, citing the measured tail-size curve); other layouts keep the full budget. An explicit budget-mib overrides. Provenance names the records used.",
+  "timestamp-utc": "2026-12-16T05:00:00Z",
+  "user-summary-candidate": "Flash-Next four-card layout gives its slow tail card a smaller share of experts by default (cold-prompt time to first token and multi-stream decode improved in measurement)."
+}

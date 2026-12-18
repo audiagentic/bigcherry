@@ -1,0 +1,13 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261215_035056_a-card-test-can-now-tell-wheth_3010",
+  "files": [
+    "engines/radiance/components/moe-remote/native_iqr_worker_test.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/CMakeLists.txt"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added r3_native_iqr_worker_test (built on demand, run by hand on a leased card): one real IQR expert is uploaded by the helper's own loader and its selected GEMM row launched on the gate/up and down shapes, beside the card's own library row, against a reference from libquant's host decode of the container with a per-element f32/bf16 error bound. Runner gains read-only accessors for the selected row, the loaded libraries and a resident expert.",
+  "timestamp-utc": "2026-12-15T03:50:56.053101Z",
+  "user-summary-candidate": "A card test can now tell whether the remote helper's IQR expert output differs from the model's stored weights by rounding or by a fault."
+}

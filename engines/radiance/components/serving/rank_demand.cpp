@@ -65,6 +65,12 @@ EngineFirstDerivation derive_engine_first(const EngineRankDemand& measured) {
     return {units ? EngineFirstReason::derived : EngineFirstReason::no_room, units};
 }
 
+EngineFirstDerivation bound_engine_first(EngineFirstDerivation derived, uint64_t routed, uint64_t helper_held) {
+    if (derived.reason != EngineFirstReason::derived || derived.units < routed) return derived;
+    const uint64_t units = routed - std::min(helper_held, routed);
+    return {units ? EngineFirstReason::derived : EngineFirstReason::helpers_hold_all, units};
+}
+
 const char* engine_first_reason_name(EngineFirstReason reason) {
     switch (reason) {
     case EngineFirstReason::derived: return "derived";
@@ -72,6 +78,7 @@ const char* engine_first_reason_name(EngineFirstReason reason) {
     case EngineFirstReason::facts_missing: return "facts_missing";
     case EngineFirstReason::measure_refused: return "measure_refused";
     case EngineFirstReason::room_shrank: return "room_shrank";
+    case EngineFirstReason::helpers_hold_all: return "helpers_hold_all";
     }
     return "unknown";
 }

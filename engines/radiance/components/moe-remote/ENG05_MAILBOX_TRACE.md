@@ -15,77 +15,42 @@ With this change, each request has six engine GPU wall_clock64 stamps in the exi
 
 These are all engine GPU clocks at 100 MHz and can be compared only to other stamps on the SAME engine. Existing helper GPU stamps are from separate clock domains. Do not sum parallel helper waits. With trace_level=0 there are no new GPU clock reads or trace stores; the same kernels, wait/fences and finish launches remain.
 
-## Exact policy-on diagnostic run (hold GPU lease throughout)
+## The diagnostic run (hold the GPU lease throughout)
 
-Build a COMPLETE engine+helper+serving release from this branch, including the rebuilt rad0070 managed entry. Do not mix plugins built with old BcEngineSettings. The native owner admits only an exact lab-only trace experiment of shape {"diagnostics":{"lanes":{"trace_level":N}}}; shape, force and other diagnostics remain refused. For this pure diagnostic, a measured lab manifest derives its live policy from the SAME narrow calibration key and record as production. Check live_policy_state.configured is true in the committed measured manifest before measuring. Never bypass the manifest reader or owner guards.
+Build a COMPLETE engine+helper+serving release from one commit, including the rebuilt rad0070 managed entry. Do not mix
+plugins built with old BcEngineSettings. `bc-serve serve --lab-experiment` takes the trace only as exactly
+{"diagnostics":{"lanes":{"trace_level":N}}} (every Nth helper request); it is a lab run: stock power, no
+`--allow-power-apply`, a plan measured afresh into a lab-profile manifest and never stored. Such a manifest derives its live
+policy from the same calibration key and record as production, where the layout has a live policy.
 
 ~~~bash
 set -euo pipefail
-REPO=$(git rev-parse --show-toplevel)  # run from the ENG05 task checkout
-cd "$REPO"
-source tools/env/bigcherry-env.sh
-BUILD=/absolute/path/to/complete/eng05-mailbox-trace-build
+cd <bigcherry checkout>
+BUILD=<complete build or installed release prefix>
+CONFIG=<helper config name>; YAML=<its native YAML>; RUN=<run dir>; PORT=<free port>
 BC_SERVE="$BUILD/radiance_home/bin/bc-serve"
-RUN="$BC_WORK_ROOT/eng05-mailbox-trace-single"
-TRACE_JSON="$BC_WORK_ROOT/eng05-mailbox-trace-experiment.json"
-CAL="$BC_WORK_ROOT/live-policy-calibration.toml"
-HEAT="$REPO/tools/lab/radiance/heat/flashnext-mixed.hot-first"
-test -x "$BC_SERVE"; test -x "$BUILD/bin/radiance"; test -s "$CAL"; test -f "$HEAT"
 mkdir -p "$RUN"
-printf '%s\n' '{"diagnostics":{"lanes":{"trace_level":1}}}' > "$TRACE_JSON"
-"$BC_SERVE" serve flashnext-4gpu \
-  --run-dir "$RUN" --model-root "$BC_MODEL_ROOT" \
-  --engine-binary "$BUILD/bin/radiance" \
-  --configs "$REPO/engines/radiance/configs" \
-  --power-profile stock --allow-power-apply \
-  --set "engine.radiance_home=$BUILD/radiance_home" \
-  --set "handoff.heat=$HEAT" \
-  --set "handoff.histogram=$RUN/heat.live" \
-  --set handoff.histogram_period_s=1 \
-  --calibration "$CAL" --lab-experiment "$TRACE_JSON" \
-  > "$RUN/owner.log" 2>&1 &
+printf '%s\n' '{"diagnostics":{"lanes":{"trace_level":1}}}' > "$RUN/trace.json"
+python3 tools/lab/radiance/arm_yaml.py --base "$YAML" --out "$RUN/native-input.yaml" \
+  --set x-bigcherry.power.profile=stock --set "server.port=$PORT"
+"$BC_SERVE" serve "$CONFIG" --run-dir "$RUN" --model-root "$BC_MODEL_ROOT" --engine-binary "$BUILD/bin/radiance" \
+  --native-config "$RUN/native-input.yaml" --lab-experiment "$RUN/trace.json" > "$RUN/owner.log" 2>&1 &
 OWNER_PID=$!
 trap '"$BC_SERVE" stop --run-dir "$RUN" >/dev/null 2>&1 || true; wait "$OWNER_PID" || true' EXIT
-ready=0
-for _ in $(seq 1 2700); do
-  if "$BC_SERVE" status --run-dir "$RUN" --json 2>/dev/null |
-       jq -e '.state=="running"' >/dev/null; then ready=1; break; fi
+until "$BC_SERVE" status --run-dir "$RUN" --json 2>/dev/null | jq -e '.state=="running"' >/dev/null; do
   kill -0 "$OWNER_PID" 2>/dev/null || { cat "$RUN/owner.log"; exit 1; }
   sleep 1
 done
-test "$ready" -eq 1
 MANIFEST=$(jq -r .manifest "$RUN/session.json")
-jq -e '.spec.intent.service.profile=="lab" and
-       .spec.experiment.diagnostics.lanes.trace_level==1 and
-       .spec.handoff.placement.live_policy_state.configured==true' "$MANIFEST"
-
-# Same workload/451s warmup as flashnext-parity.sh; no idle-only sleep.
-PYTHONPATH=tools python3 tools/lab/radiance/flashnext_parity.py \
-  doc-calibrate --url http://127.0.0.1:18450 --tokens 44000 \
-  --measured 6 --timeout 600 --out "$RUN/doc-calibration.json"
-start=$SECONDS; i=0
-while (( SECONDS-start < 451 )); do
-  PYTHONPATH=tools python3 -m bigcherry stream-bench \
-    --url http://127.0.0.1:18450 --streams 1 \
-    --prompt-tokens 27000 --max-tokens 8 --reps 1 \
-    --temperature 0 --seed "$((900+i))" --timeout 600 \
-    --output "$RUN/warm-stream-$i.json" >/dev/null
-  (( SECONDS-start >= 451 )) && break
-  PYTHONPATH=tools python3 tools/lab/radiance/flashnext_parity.py \
-    doc-prefill --url http://127.0.0.1:18450 \
-    --calibration "$RUN/doc-calibration.json" --slot "warmup:$i" \
-    --timeout 600 --out "$RUN/warm-doc-$i.json"
-  i=$((i+1))
-done
-
-PYTHONPATH=tools python3 -m bigcherry stream-bench \
-  --url http://127.0.0.1:18450 --streams 1 \
-  --prompt-tokens 900 --max-tokens 256 --reps 2 \
-  --temperature 0 --seed 7 --timeout 600 --output "$RUN/decode1.json"
+jq -e '.spec.intent.service.profile=="lab" and .spec.experiment.diagnostics.lanes.trace_level==1' "$MANIFEST"
+# The measured workload, against http://127.0.0.1:$PORT, noting wall-clock ns at its start and end.
 HELPER_LOG=$(jq -r '.processes[]|select(.role=="helper0")|.log' "$RUN/session.json")
-rg '^TRACE,' "$HELPER_LOG" > "$RUN/mailbox-trace.csv"
 "$BC_SERVE" stop --run-dir "$RUN"; wait "$OWNER_PID"; trap - EXIT
+grep '^TRACE,' "$HELPER_LOG" > "$RUN/mailbox-trace.csv"
 ~~~
+
+A helper on the native int8 or IQR path stamps a request's start and end only: helper_gpu_us is real, while act_us, gemm_us
+and write_us print 0 and MUST NOT be read as zero latency.
 
 The lab trace adds instrumentation and must NOT be used for headline performance numbers. Group TRACE rows by layer and wall_ns interval corresponding to decode1, report per-layer p50/p95 for all new and old fields. A 0.5 ms decode-step loss divided by 49 routed layers needs around 10 us additional serial per layer; this is a criterion, NOT a measurement.
 

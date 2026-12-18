@@ -398,11 +398,31 @@ class RuntimeAssetsTests(unittest.TestCase):
             self.assertEqual((installed / "heat" / name).read_bytes(),
                              (self.root / "tools/lab/radiance/heat" / name).read_bytes())
 
-    def test_real_heat_seeds_match_reviewed_committed_digests(self):
+    def test_real_heat_seeds_are_committed_sources(self):
+        self.assertTrue(assets.SHIPPED_HEAT_SEEDS)
         for name in assets.SHIPPED_HEAT_SEEDS:
             seed = ROOT.parent / "tools/lab/radiance/heat" / name
             self.assertEqual(assets.digest(seed), assets.SHIPPED_HEAT_DIGESTS[name])
             assets.check_committed_heat(ROOT.parent, name, seed.read_bytes())
+
+    def test_shipped_heat_seeds_follow_the_configs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / assets.CONFIGS_DIR).mkdir(parents=True)
+            (root / assets.HEAT_DIR).mkdir(parents=True)
+            self.assertEqual(assets.shipped_heat_seeds(root), ())
+            (root / assets.CONFIGS_DIR / "a.yaml").write_text('handoff: {heat: "@bundle/heat/one.hot-first"}\n')
+            (root / assets.CONFIGS_DIR / "b.yaml").write_text('handoff: {heat: "@bundle/heat/one.hot-first"}\n'
+                                                            'x: "@bundle/heat/two.hot-first"\n')
+            (root / assets.CONFIGS_DIR / "c.yaml").write_text("handoff: {}\n")
+            self.assertEqual(assets.shipped_heat_seeds(root), ("one.hot-first", "two.hot-first"))
+            with self.assertRaisesRegex(assets.BundleError, "absent"):
+                assets.shipped_heat_digests(root)
+            (root / assets.HEAT_DIR / "one.hot-first").write_bytes(b"1")
+            (root / assets.HEAT_DIR / "two.hot-first").write_bytes(b"2")
+            self.assertEqual(set(assets.shipped_heat_digests(root)), {"one.hot-first", "two.hot-first"})
+            (root / assets.CONFIGS_DIR / "b.yaml").unlink()
+            self.assertEqual(assets.shipped_heat_seeds(root), ("one.hot-first",))
 
     def test_heat_digest_changes_invalidate_bundle_reuse_key(self):
         original = assets.payload_contract_key()

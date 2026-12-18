@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261215_094651_gate-e-runs-keep-their-logs-by_5226",
+  "files": [
+    "tools/lab/radiance/gate-e.sh",
+    "tools/tests/lab/test_gate_e.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "gate-e.sh keeps its temp directory by default (--discard deletes on a pass) and writes out-LAYOUT/host-load.txt with the load average and busiest processes before the start and after the decode sample.",
+  "timestamp-utc": "2026-12-15T09:46:51.858397Z",
+  "user-summary-candidate": "Gate E runs keep their logs by default and record host load, so a slow run can be told from a busy host."
+}

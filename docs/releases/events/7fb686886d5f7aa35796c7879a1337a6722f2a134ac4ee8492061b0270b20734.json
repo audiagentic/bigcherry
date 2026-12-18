@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261216_062108_power-journals-and-state-paths_3941",
+  "files": [
+    "engines/radiance/components/serving/power_records.cpp",
+    "tools/bigcherry/hardware/power_transaction.py",
+    "tools/bigcherry/cli/power_cmds.py",
+    "tools/bigcherry/bench/workloads.py",
+    "tools/bigcherry/cli/workload.py",
+    "tools/bigcherry/bench/stream_bench.py",
+    "engines/radiance/model_constant_guard.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The platform power journals move from <work-root>/flashnext/power/journals to <work-root>/power/platform-journals (one constant in Python, the matching literal in the native reader, compared by a test); the engine pid-file reader of the retired launcher (flashnext/pids/engine, no writer left) is deleted with live_info's work_root parameter. No shim reads the old paths.",
+  "timestamp-utc": "2026-12-16T14:00:00Z",
+  "user-summary-candidate": "Power journals and state paths no longer carry a model name."
+}

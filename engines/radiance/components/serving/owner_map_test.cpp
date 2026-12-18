@@ -93,6 +93,7 @@ int main(int, char**) {
     auto policy = [&](const char* formats) {
         bc::experts::OwnerPolicy p;
         p.heat = heat.string();
+        p.heat_form = "hot-first";
         p.placement = "tail";
         p.formats = formats;
         p.shares = "1,1,0";
@@ -316,6 +317,7 @@ int main(int, char**) {
         assert(pol.size() == 2 && pol[0].balance && pol[1].balance && pol[0].balance_speeds == std::vector<double>({2.0, 1.0}));
         bc::experts::OwnerPolicy hb;
         hb.heat = heat.string();
+        hb.heat_form = "hot-first";
         hb.placement = "roundrobin";
         hb.formats = "w4nl64,iq2_xxs";
         hb.shares = "1,1";

@@ -150,6 +150,10 @@ x-bigcherry:
 To compare each device op against the reference on the shapes a run issues, add `op-oracle: "*"` (or op names)
 with `op-oracle-from` and `op-oracle-max` to bound the issue window; a step takes minutes.
 
+To time every dispatch of a run on the first card (kernel plugins' launches included, nothing synchronised), add
+`aql-stamp: "8"` (one pass in 8) and `aql-stamp-out: /path/to/stamps.csv`; each line is pass, sequence, queue, kernel, start
+and end in ns. `tools/lab/radiance/handoff_layer_cost.py` reduces it for the hand-off ops.
+
 Buffer probes print only at `trace` level. Choose comma-separated buffer names
 declared by your model's graph; each name can optionally end in `:rows` to
 request a row count. After-pass dumps can show reused memory when buffers

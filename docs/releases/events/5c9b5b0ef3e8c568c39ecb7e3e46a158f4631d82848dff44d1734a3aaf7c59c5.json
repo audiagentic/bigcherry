@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261218_181152_correct-the-host-reference-use_7627",
+  "files": [
+    "engines/radiance/components/moe-remote/worker_harness.h",
+    "engines/radiance/components/moe-remote/worker_hostref.h"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Treat captured W4 activation pairs as already transformed and quantized in the replay host oracle, avoiding a second Hadamard transform; synthetic comparisons retain their original quantization.",
+  "timestamp-utc": "2026-12-18T18:11:52.748321Z",
+  "user-summary-candidate": "Correct the host reference used to check captured helper requests."
+}

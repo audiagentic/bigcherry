@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261216_045305_design-note-qwen4-on-an-r9700_9279",
+  "files": [
+    "docs/design/radiance-speed-slices-20261216.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record the closed idea: Qwen4 with the R9700 as single engine rank and the XTX cards as remote-expert helpers (no IQ8R helper format on gfx1100, hand-off chain of about 5.5 ms over 40 layers against a 1.3 ms expert saving).",
+  "timestamp-utc": "2026-12-16T18:00:00Z",
+  "user-summary-candidate": "Design note: Qwen4 on an R9700 engine with XTX helpers is closed."
+}

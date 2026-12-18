@@ -27,7 +27,7 @@ from ..core import environment
 from ..engine_adapters import radiance_inventory, radiance_layout
 from ..hardware import gpu_power, power_setup
 from ..hardware import lease as gpu_lease
-from ..hardware.power_transaction import PowerFailed, PowerRefused, PowerTransaction
+from ..hardware.power_transaction import PLATFORM_JOURNALS, PowerFailed, PowerRefused, PowerTransaction
 
 #: where grant writes its rules (udev reads /etc/udev/rules.d)
 RULES = Path(power_setup.RULES)
@@ -40,7 +40,7 @@ def _journal_dir() -> Path:
     """Where the transaction journals live: the work root's power folder (survives the launcher's process)."""
     root = os.environ.get("BC_WORK_ROOT")
     if root:
-        return Path(root) / "flashnext" / "power" / "journals"
+        return Path(root) / PLATFORM_JOURNALS
     base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
     return Path(base) / "bigcherry" / "power-journals"
 

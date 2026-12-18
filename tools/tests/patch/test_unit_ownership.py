@@ -26,6 +26,19 @@ class OwnershipTests(unittest.TestCase):
         self.assertNotIn("r4d_gemm_iqr", layers, "the IQR GEMM family is owned by the libr4d-bc overlay: no patch or rewrite edits it")
 
 
+class ArchitectureTests(unittest.TestCase):
+    def test_declared_architectures_must_equal_the_architectures_the_edits_touch(self):
+        got = u.architecture_problems({"rad0001_x": ("qwen35_fp8",)}, {"rad0001_x": ()})
+        self.assertEqual(len(got), 1)
+        self.assertIn("must equal the architectures its edits touch", got[0])
+        self.assertEqual(u.architecture_problems({"rad0001_x": ("qwen35_fp8",)}, {"rad0001_x": ("qwen35_fp8",)}), [])
+        self.assertTrue(u.architecture_problems({"rad0001_x": ()}, {"rad0001_x": ("qwen4exp_fp8",)}))
+
+    def test_the_real_tree_declares_what_its_patches_edit(self):
+        self.assertEqual(u.architecture_problems(u.patch_architectures("radiance"), u.declared_architectures("radiance")), [])
+        self.assertEqual(u.declared_architectures("radiance")["rad0049_qwen4exp_e4m3_kv"], ("qwen4exp_fp8",))
+
+
 class NamingTests(unittest.TestCase):
     def test_declarations_are_found_and_the_anchor_is_excluded(self):
         text = ("struct Tile { int a; };\nconstexpr uint32_t kWave = 32, kBlock = 128;\nusing Alias = int;\n"

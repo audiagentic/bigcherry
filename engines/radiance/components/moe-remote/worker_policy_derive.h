@@ -176,8 +176,9 @@ inline PolicyValues derive_policy_values(const Json& m, const Json& absent, int6
     const uint64_t max_moves = std::min<uint64_t>(move_bytes / stride, uint64_t(UINT32_MAX));
     if (!max_moves) bad("measured budget buys fewer than one complete expert; cannot activate policy");
     // The margin is the sampling error of the heat the planner can actually hold: the observations of one drift
-    // half-life, after which the hot set has moved on. The calibration's own error was measured over however many
-    // observations it ran (production calib: 3.98e9, about six drift half-lives); using that error as the margin made
+    // half-life, after which the hot set has moved on. The calibration measures its error over exactly the retained
+    // intervals within one half-life (DriftTracker::marginal), so its population is at most that horizon. An error measured
+    // over however many observations a calibration ran (production calib: 3.98e9, about six drift half-lives); using that error as the margin made
     // the per-expert gate below demand the whole calibration's sample (522 windows, 43 min, against a 7.4 min drift
     // half-life), so no expert was ever movable. Never extrapolate below the measured error: horizon <= measured.
     const uint64_t horizon = std::min(n("marginal_observations"), n("drift_half_life_observations"));

@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_072802_experimental-change-to-the-nat_7974",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_front.h",
+    "engines/radiance/components/moe-remote/moe_lane_reduce.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Native pre-queued helper lane: the request word is waited for by hipStreamWaitValue32 before the front kernel (as the private lane does) instead of polling mapped memory in the kernel; the front and finish kernels stamp the RAD40 stage split (act/gemm/write) so the native lane's trace is comparable. Experimental, not run on a card.",
+  "timestamp-utc": "2026-12-17T07:28:02.837491Z",
+  "user-summary-candidate": "Experimental change to the native helper lane's request wait (not yet measured)."
+}

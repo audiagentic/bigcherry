@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261217_210930_planned-the-radiance-2101-bu_4874",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM53.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added planning item RUM53, the master plan for bumping the Radiance pin from 2.9.0 to v2.10.1.",
+  "timestamp-utc": "2026-12-17T21:09:30.270046Z",
+  "user-summary-candidate": "Planned the Radiance 2.10.1 bump."
+}

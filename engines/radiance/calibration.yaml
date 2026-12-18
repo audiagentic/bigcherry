@@ -101,3 +101,14 @@ entry:
     value: 8
     seeded: "2026-11-20"
     evidence: "run eng05-combine-threads (flashnext-4gpu, helper.combine_threads 2/4/8/12/16, two launches each, placement policy off, 20-CPU host): the helper's own combine stage costs 922/926 us a step at 2 threads, 707/687 at 4, 588/571 at 8, 591/591 at 12 and 671/750 at 16, so the knee is 8 (no gain at 12, worse at 16); decode step time does not move with it (1 stream 25.74-25.87 ms across all ten launches, 6 streams and 8 sessions within +-1.2 ms with no trend), so the combine is off the step's critical path and 8 is the cheapest point on the plateau"
+
+  # The tail helper's share of its derived budget (parts per million): the largest the slowest head can keep pace with. The
+  # rule (serving/tail_budget.h) turns fitted per-card service times into this when they are present
+  # (calibration.helper.<arch>.service_fixed_us, .service_ns_per_route, with calibration.helper_tail.window_tail_routes and
+  # .window_head_routes; the helper prints the fit at exit); this entry is the measured share for a layout whose own fits are
+  # not recorded. A layout with neither keeps the tail's full budget. An explicit budget-mib on the tail group overrides both.
+  - key: "calibration.helper_tail.budget_fraction_ppm"
+    match: {layout: "flashnext-4gpu"}
+    value: 250000
+    seeded: "2026-12-16"
+    evidence: "flashnext-4gpu release 2090.25.0, one fresh plan per tail budget, cold 27K prompt twice, single-stream decode, eight streams. Tail owns 100% (4,941 experts, 11.66 GiB) / 75% / 50% / 25% (1,235, 2.92 GiB) / 10% (494, 1.17 GiB): cold TTFT 9.25,9.11 / 8.38,8.61 / 7.67,7.64 / 7.17,7.10 / 7.10,7.04 s; decode step 24.0 / 23.55 / 23.26 / 23.19 / 22.98 ms; eight streams 214-218 / 221 / 228 / 242 / 240 tok/s. The tail was the slowest helper in 81% of prefill layer-chunks and 73% of decode layers at 100%. The knee is 25%: TTFT -23%, decode step -3.4%, eight streams +11%; below it flat. Host pool grew 5.85 -> 14.59 GiB at 25%, slab slots 1,049 -> 575 at 10%"

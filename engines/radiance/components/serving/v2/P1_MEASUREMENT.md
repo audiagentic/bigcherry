@@ -32,6 +32,11 @@ It retains exact resource inputs and scope for the native writer.
    engine plan does not itself publish unowned expert bytes, measured
    resident-other host bytes, live effective cgroup/pin headroom, or
    per-rank GPU fixed/required bytes as a single S8 record.
+   `unowned_expert_bytes` is what the host pool has to hold: the unowned
+   experts, or 0 when the engine card keeps every expert beside the preferred
+   KV (`unowned_experts_beyond_vram`, admission.h; the plan's claimable minus
+   statics, staging and `kv_preferred`, against the plan's `expert_ceiling`).
+   A card that cannot hold them all, as with helpers, keeps the full count.
 2. Wire that command to S11's `P1MeasurementSource` in the S13 adapter.
    Re-key/re-measure on model/build/owner/layout/inventory/targets changes,
    not just GPU shortage. S10's v2 writer must consume `resource_inputs`

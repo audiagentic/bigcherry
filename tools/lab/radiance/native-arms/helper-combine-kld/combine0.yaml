@@ -26,5 +26,5 @@ x-bigcherry:
     - {arch: "gfx1201", count: 1}
   helpers:
     - {arch: "gfx1100", count: "all", placement: "head"}
-  handoff: {heat: "@bundle/heat/flashnext-mixed.hot-first", histogram-period-s: 1, max-rows: 64, small-rows: 8, histogram: "off"}
+  handoff: {heat: "@bundle/heat/flashnext-mixed.hot-first", heat-form: hot-first, histogram-period-s: 1, max-rows: 64, small-rows: 8, histogram: "off"}
   memory: {host-pool-mib: 22528}

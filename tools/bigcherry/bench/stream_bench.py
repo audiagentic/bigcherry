@@ -412,7 +412,7 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
     ap.add_argument("--prompt-tokens", type=int, default=512,
                     help="target prompt size in tokens, measured against the server's tokenizer (see --no-calibrate)")
     ap.add_argument("--no-calibrate", action="store_true",
-                    help="treat --prompt-tokens as a count of words (the old behaviour: about 1.66 tokens a word on Flash-Next)")
+                    help="treat --prompt-tokens as a count of words (the old behaviour: about 1.66 tokens a word on the measured model)")
     ap.add_argument("--max-tokens", type=int, default=256)
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--temperature", type=float, default=0.0)
@@ -431,10 +431,9 @@ def build_parser(add_help: bool = True) -> argparse.ArgumentParser:
 
 
 def _record_target(args):
-    from ..core.context import resolve_work_root
     from . import workloads
 
-    info = workloads.live_info(args.url, resolve_work_root(args.work_root), args.manifest)
+    info = workloads.live_info(args.url, args.manifest)
     if not info.get("manifest"):
         raise StreamBenchError("recording requires the live serving manifest")
     manifest = Path(info["manifest"])

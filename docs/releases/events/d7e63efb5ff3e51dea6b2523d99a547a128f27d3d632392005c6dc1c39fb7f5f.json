@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_022956_single-card-layouts-whose-expe_5054",
+  "files": [
+    "engines/radiance/components/serving/v2/s8_rules.cpp",
+    "engines/radiance/components/serving/v2/p1_producer.cpp",
+    "engines/radiance/components/serving/v2/p1_measurement.cpp",
+    "engines/radiance/components/serving/contract/serving.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The engine's --host-pool-mib is room for weights the card does not keep, with the token embedding pinned beside it. For an engine-only layout whose unowned experts the card keeps in VRAM, the derived pool was embedding+staging+margin (2003 MiB on Qwen4 IQ4R), which the engine filled with ~2 GiB of experts. The P1 record now carries an optional unowned_expert_resident_bytes and derived_host_pool_mib returns 0 when it covers all unowned experts and there are no helpers; layouts with helpers or experts the card cannot keep are unchanged.",
+  "timestamp-utc": "2026-12-16T16:00:00Z",
+  "user-summary-candidate": "Single-card layouts whose experts fit in VRAM no longer reserve a host pool that pushed experts out of VRAM."
+}

@@ -119,7 +119,7 @@ inline ReplayResult replay(const ReplayConfig& cfg, const std::vector<std::vecto
     out.owner = owner;
     out.drift_half_life_observations = drift.half_life_observations();
     out.drift_horizon_observations = drift.horizon_observations();
-    out.marginal_error = marginal_relative_error(heat.counts, std::max<size_t>(k, 1));
+    out.marginal_error = drift.marginal().error;
     out.hot_set_k = k;
     return out;
 }

@@ -94,7 +94,7 @@ Per-card settings go in the same file, `power-profiles.yaml`, as a `devices` sec
 they replace the selected profile's settings for that card only.
 New physical applies require one shared work root per host, passed as `--work-root`; where the host sets
 `BC_WORK_ROOT` it must be the same directory. Native
-`power/journals` and platform `flashnext/power/journals` each inspect the
+`power/journals` and platform `power/platform-journals` each inspect the
 other owner's durable journal envelope before admitting a new apply.
 Both owners also use a nonblocking host-local exclusive lock at
 `<work-root>/power/owner.lock`. The native session holds it until owner
@@ -259,11 +259,11 @@ Schema:
 - `layout`: name, engine_card (PCI BDF), helper_cards (PCI BDFs)
 - `memory`: host_pool_mib, host_kv_mib,
   helper_budgets_mib (in helper order)
-- `handoff`: shm, max_rows, small_rows, gemv_large_rows, moe_down_tile,
+- `handoff`: shm, max_rows, small_rows, moe_down_tile,
   skip_owned, heat, histogram, histogram_period_s, placement; these are
   the launcher's COMMON mailbox settings, not WorkerConfig fields
 - `helper`: **exactly** the ten WorkerConfig fields: count, index,
-  engine_ranks, cpu, power_save, queue_warm, combine, combine_min_rows,
+  engine_ranks, cpu, power_save, combine, combine_min_rows,
   combine_threads, cpu_set_auto
 - `engine`: model, radiance_home, port, kernels, placement,
   ngram_placement, host_pool_mib, prefix_cache_mib, tp, max_num_seqs,
@@ -271,8 +271,10 @@ Schema:
   num_speculative_tokens, max_model_len, rope_scaling, prefix_resume
 
 WorkerConfig's index is expanded per helper in `process_helpers`.
-The `engine.model`, `engine.radiance_home`, `handoff.heat`, and
+The `engine.model`, `engine.radiance_home`, `handoff.heat`, `handoff.heat_form` and
 `handoff.histogram` fields have no portable defaults and are required.
+`handoff.heat_form` declares how the heat file ranks experts: `hot-first` (max minus the route count; the shipped seeds)
+or `counts` (raw route counts, as a profiling run writes them). A file is never read in a form it did not declare.
 Use `handoff.histogram = "off"` to disable recording. Values for heat
 and histogram should be supplied as paths from the site/profile.
 For example, for a read-only explanation:
@@ -281,6 +283,7 @@ For example, for a read-only explanation:
 bc-serve --explain --set engine.model=/models/model.rad \
   --set engine.radiance_home=/runtime \
   --set handoff.heat=/data/heat.hot-first \
+  --set handoff.heat_form=hot-first \
   --set handoff.histogram=/data/heat.live
 ```
 
@@ -363,7 +366,8 @@ attempt and build are kept as `plan_carried_from` and in `carried-from.json`.
 A stored measurement that turns out wrong does not fail the start. If bc-serve
 cannot use it while planning (a short-of-room refusal included), it warns and
 measures in the same start; the stored entry stays until a new measurement
-replaces it, so a start that then fails leaves it as it was. If the **serving
+replaces it, so a start that then fails leaves it as it was. A serving engine that cannot bind its port
+(`server: cannot bind`) also keeps the entry: it says nothing about the plan. If the **serving
 engine's** plan check refuses it (`config: plan_mismatch`, which compares the
 plan's stable memory facts exactly; rank demand and helper resident memory are
 not compared there), the owner removes the entry, stops every child, restores
@@ -427,3 +431,17 @@ explain` against a synthetic KFD/
 PCI/proc filesystem, real named configs, and producer-shaped route heat,
 checking provenance, manifest fields and typed refusal cases. The test's
 unmeasured manifest is not serving authorization. GPU parity remains S15.
+
+## Converting stored manifests (records-migrate)
+
+Stored measured manifests written before the helper's private GEMV was removed carry `spec.handoff.transport.gemv_large_rows`,
+`spec.processes.helper_common.gemv` (and a helper's `settings.gemv`); the strict reader refuses those fields and serving has no
+reader for the old form. `bc-serve records-migrate --root DIR [--root DIR ...] [--apply]` converts them once, by hand. Without
+`--apply` it writes nothing and prints, per root, how many stored manifests it found, how many are already current, how many it
+would convert and which would fail the strict re-read. With `--apply` it drops the fields and rebuilds what follows from the
+bytes: the manifest's plan `cache_key` and `content_digest`, the sibling `.s8-evidence.json` `manifest_digest`, and the `digest` and
+`s8_digest` of the `.replay-index.json` beside it and of any named-config index in the root that names the run directory. The
+measurement itself (plan cache entries, owner receipts, the static key) is not touched, so no plan is lost: the removed field
+leaves the static inputs, so the next start finds the stored plan `carried` (sealed again without a card measurement). A second
+`--apply` changes nothing. A manifest that fails for another reason (for example one written before `heat_form` became required)
+is reported and left as it is. The live-policy stores need no conversion: `measured_under` is provenance, never matched.

@@ -774,10 +774,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     pin_triage_cmd = sub.add_parser(
         "pin-triage",
-        help="read-only pin diff, managed-patch exposure and rewrite drift report",
+        help="read-only pin diff, managed-patch exposure, rewrite drift and verified anchor repairs",
     )
     pin_triage_cmd.add_argument("target", help="upstream tag or commit to assess")
     pin_triage_cmd.add_argument("--json", action="store_true", help="machine-readable report")
+    pin_triage_cmd.add_argument(
+        "--no-repair", dest="repair", action="store_false",
+        help="exposure and drift only: skip proposing and verifying anchor repairs",
+    )
     pin_triage_cmd.set_defaults(func=cmd_pin_triage)
 
     pin_bump_cmd = sub.add_parser(
@@ -2283,7 +2287,7 @@ def cmd_pin_triage(args: argparse.Namespace) -> int:
     from ..release import pin_triage
 
     try:
-        report = pin_triage.run(engine=args.engine, target_ref=args.target)
+        report = pin_triage.run(engine=args.engine, target_ref=args.target, repair=args.repair)
     except (pin_triage.PinTriageError, OSError, ValueError) as exc:
         print(f"pin-triage: {exc}", file=sys.stderr)
         return 2

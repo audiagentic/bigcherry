@@ -19,20 +19,11 @@ enum class ReplayVerdict : uint8_t { disabled, profiled, observed, absent };
 // `pending`: the file is authentic (launch nonce, proof, shape, no padded counts) but holds no route counts yet, which
 // is what the engine publishes until its first routed pass has been counted. It is not evidence and not a fault.
 enum class HistogramVerdict : uint8_t { fresh, missing, unsafe, stale, future, pending };
-// A successful sample carries full cumulative counts across atomic file
-// replacements, not a pinned inode. The producer stamps each publication with
-// the owner-only per-launch nonce in a versioned sidecar.
-struct HistogramIdentity {
-    uint64_t device = 0;
-    uint64_t inode = 0;
-    int64_t modified_ns = 0;
-    std::vector<uint32_t> counts;
-};
+// The producer stamps each publication with the owner-only per-launch nonce in a versioned sidecar.
 struct HistogramExpectation {
     uint64_t layers = 0;
     uint64_t experts = 0;
     std::chrono::system_clock::time_point launched_at{};
-    std::optional<HistogramIdentity> identity;
     std::string launch_nonce;
     // The producer renames the raw file and then its proof, so a poll can see the new raw file beside the old proof
     // for as long as the producer takes between the two renames (microseconds, but a loaded disk stretches it). A
@@ -43,14 +34,13 @@ struct HistogramExpectation {
 // caller's time as the call begins; a file's date is judged against it moved on by what the call has taken by then.
 HistogramVerdict histogram_verdict(const std::filesystem::path& rank_file,
                                    std::chrono::system_clock::time_point now, std::chrono::nanoseconds max_age,
-                                   const HistogramExpectation& expected, HistogramIdentity* observed = nullptr,
+                                   const HistogramExpectation& expected,
                                    std::string* reason = nullptr);
 
 // The startup form: re-reads while the verdict is `pending` (authentic, no counts yet) for at most `wait`; any other
 // verdict, including every kind of unsafe, is returned at once. A zero `wait` is histogram_verdict itself.
 HistogramVerdict histogram_verdict_startup(const std::filesystem::path& rank_file, std::chrono::nanoseconds max_age,
-                                           const HistogramExpectation& expected, std::chrono::nanoseconds wait,
-                                           HistogramIdentity* observed = nullptr, std::string* reason = nullptr);
+                                           const HistogramExpectation& expected, std::chrono::nanoseconds wait, std::string* reason = nullptr);
 
 // A purely decoded signal, useful for card-free regression fixtures.
 // The typed manifest depth decides whether evidence is required; text cannot
@@ -74,6 +64,9 @@ class RuntimeGuards final {
         uint64_t device = 0;
         uint64_t inode = 0;
     };
+    friend struct RuntimeGuardsProbe;   // the guards' own test arms the post-startup state without an engine
+    // Start-up only: the histogram must qualify before the session serves. The recurring poll never reads it, because the
+    // producer renames the raw file and its proof separately and heat bookkeeping must not stop a serving engine.
     v2::Status inspect_heat();
     v2::Status inspect_policy();
 

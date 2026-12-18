@@ -43,6 +43,20 @@ def geometry_params(text):
     return dict(p.split("=", 1) for p in text.split() if "=" in p)
 
 
+def helper_w4_selection(rows):
+    """The moe_gemm_q row one library gives the remote-MoE helper's W4 selection, per direction, from (name, priority, constraints) in declaration order.
+    The helper selects once, at its row capacity (moe_remote_gpu.h select_w4_rows), and launches that row at every row count, small lanes included."""
+    shm = (paths.REPO_ROOT / "engines/radiance/components/moe-remote/moe_remote_shm.h").read_text(encoding="utf-8")
+    m = re.search(r"constexpr uint32_t kMaxRows = (\d+);", shm).group(1)
+    base = f"M={m} group=128 n_expert=512 top_k=10 dtype=w4nl64a8h"   # Flash-Next: 512 experts of width 640, hidden 2560, top-10
+    out = {}
+    for direction, geometry in (("gu", f"{base} N=1280 K=2560"), ("dn", f"{base} N=2560 K=640")):
+        params = geometry_params(geometry)
+        admitted = [(priority, -order, name) for order, (name, priority, constraints) in enumerate(rows) if all(holds(c, params) for c in constraints)]
+        out[direction] = max(admitted)[2] if admitted else None
+    return out
+
+
 def shipped_configs():
     """{config stem: its kernel list and whether it starts a gfx1100 helper}, read from engines/radiance/configs."""
     out = {}

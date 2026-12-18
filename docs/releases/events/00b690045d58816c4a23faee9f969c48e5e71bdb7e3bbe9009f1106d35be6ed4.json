@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261215_042302_remote-moe-helpers-compute-the_3924",
+  "files": [
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "engines/radiance/components/moe-remote/moe_remote_shm.h",
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The remote-MoE expert form carried only the clamp and three gate switches: swiglu_alpha, swiglu_quant and the situ caps were dropped and a helper computed different math silently. They are now carried (wire version 29), and the engine refuses the hand-off for experts with biases, which a helper does not apply.",
+  "timestamp-utc": "2026-12-15T04:23:02.933736Z",
+  "user-summary-candidate": "Remote MoE helpers compute the engine's expert math for gated-gain and capped experts, and biased experts are refused."
+}

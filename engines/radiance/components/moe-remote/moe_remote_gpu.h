@@ -4,17 +4,17 @@
 
 #include "moe_lane_common.h"
 #include "moe_lane_front.h"
-#include "moe_lane_gemm.h"
-#include "gemv_geometry.h"
 #include "moe_lane_quant.h"
 #include "moe_lane_reduce.h"
 #include "moe_lane_host.h"
+#include "weight_footprint.h"
 #include "worker_replay_memory.h"
 #include "worker_footprint.h"
 #include "worker_slot_pool.h"
 #include "worker_move_slots.h"
 #include "worker_generation_tables.h"
 #include "worker_bootstrap_timing.h"
+#include <chrono>
 #include <memory>
 #include <deque>
 #include "rad_abi_layout.h"
@@ -22,6 +22,15 @@
 #include "native_prequeue_contract.h"
 
 namespace r3_moe_gpu {
+
+/* R3_MOE_WORKER_TRACE: host time one native request spent in each part of its submission, in microseconds. prep:
+ * checks and the route tables; rebind: the lane's weight tables; stage: the activation staging launch; copy: the id and
+ * weight uploads; step: the expert program's encode and launch; tail: the result copy, counts copy and publish launch;
+ * drain: submission done until the lane's stream was synchronised (device work still running, and the CPU combine). */
+struct HostStages {
+    uint32_t sequence = 0;
+    double prep_us = 0, rebind_us = 0, stage_us = 0, copy_us = 0, step_us = 0, tail_us = 0, drain_us = 0;
+};
 
 class Runner : public r3::worker_moves::Operations {
 public:
@@ -37,13 +46,17 @@ public:
 #if R3MOE_NATIVE_PREQUEUE
     bool prepare_prequeue(void *map, const std::vector<bool> &served) {
         using namespace r3::moe_shm;
+        const auto no = [](const char *step) {   /* the caller faults the helper: say which check did it */
+            std::fprintf(stderr, "r3_moe_worker: native prequeue: %s\n", step);
+            return false;
+        };
         PlacementControl c{};
         if (!placement_snapshot(map, &c) || !r3::worker_tables::valid_generation(c.active_slot) ||
             !c.active_epoch || c.fault_code)
-            return false;
+            return no("placement state");
         const Expert *inert = prequeue_inert(c.active_slot);
         if (!inert)
-            return false;
+            return no("no live expert");
         size_t bytes = 0;
         for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
             if (!served[lane] || !lane_is_small(lane, lane_shape_.slots))
@@ -51,15 +64,15 @@ public:
             auto &n = native_lanes_[lane];
             auto &w = lane_[lane];
             if (!n.executor || !w.cap_rows)
-                return false;
+                return no("lane without an executor");
             const auto in = n.executor->pair_inputs();
             if (!in.ids || !in.weights || !in.codes || !in.scales)
-                return false;
+                return no("no pair inputs");
             if (n.executor->rebind([&](const rad::WeightInfo &, int, bool down, bool scale) -> void * {
                     const auto &v = down ? inert->dn : inert->gu;
                     return scale ? v.scale : v.code;
                 }) != RAD_OK)
-                return false;
+                return no("binding the inert weights");
             const uint32_t rows = w.cap_rows;
             if (!hip_ok(hipMemsetAsync(in.ids, 0xff, rows * shape_.top_k * sizeof(int32_t), w.stream),
                         "warm ids") ||
@@ -69,44 +82,47 @@ public:
                 !hip_ok(hipMemsetAsync(in.scales, 0, rows * (shape_.hidden / shape_.act_group) * sizeof(float),
                                        w.stream),
                         "warm scales") ||
+                !launch_sort(n, w, in.ids, rows * shape_.top_k) ||
                 n.executor->issue_prepared(rows, 1) != RAD_OK || !sync_lane(lane))
-                return false;
+                return no("warm step");
             std::vector<rad::Ctx::DeviceWeightTable> tables;
-            if (n.executor->claim_device_weight_tables(tables) != RAD_OK)
-                return false;
+            if (const int claimed = n.executor->claim_device_weight_tables(tables); claimed != RAD_OK) {
+                std::fprintf(stderr, "r3_moe_worker: claiming the weight tables returned %d\n", claimed);
+                return no("weight table claim");
+            }
             auto q = std::make_unique<Prequeue>();
             q->bank = c.active_slot;
             q->epoch = c.active_epoch;
             if (!q->claim.arm(q->bank, q->epoch, true, r3::worker_tables::valid_generation(q->bank)))
-                return false;
+                return no("claim arm");
             std::vector<void **> dst;
             std::vector<std::pair<uint32_t, uint32_t>> indices;
             for (const auto &tab : tables)
                 for (int64_t i = 0; i < tab.n; ++i) {
                     uint32_t e = 0, p = 0;
                     if (!n.executor->expert_plane(tab.first + i, e, p))
-                        return false;
+                        return no("a table entry that is no expert plane");
                     dst.push_back(tab.dst + i);
                     indices.emplace_back(e, p);
                 }
             std::vector<void *> values;
             std::vector<uint8_t> live;
             if (!prequeue_values(q->bank, inert, indices, values, live))
-                return false;
+                return no("source pointers");
             q->indices = indices;
             const auto upload = [](Buffer &b, const auto &v) { return upload_prequeue_buffer(b, v); };
             if (!upload(q->dst, dst) || !upload(q->src, values) || !upload(q->live, live) ||
                 !q->state.ensure(sizeof(uint32_t)))
-                return false;
+                return no("table upload");
             q->entries = static_cast<uint32_t>(dst.size());
             // Mapped cancellation word avoids a synchronous device copy while waits are armed.
             if (!hip_ok(hipHostMalloc(reinterpret_cast<void **>(&q->limit), sizeof(uint32_t), hipHostMallocMapped),
                         "native cancel word"))
-                return false;
+                return no("cancel word");
             *q->limit = UINT32_MAX;
             if (!hip_ok(hipHostGetDevicePointer(reinterpret_cast<void **>(&q->dev_limit), q->limit, 0),
                         "map native cancel word"))
-                return false;
+                return no("cancel word mapping");
             bytes += q->dst.bytes + q->src.bytes + q->live.bytes + q->state.bytes;
             n.prequeue = std::move(q);
             std::fprintf(stderr, "r3_moe_worker: native prequeue lane %u rows %u entries %u epoch %llu\n", lane,
@@ -114,7 +130,7 @@ public:
         }
         std::fprintf(stderr, "r3_moe_worker: native prequeue static tables %zu device bytes (experimental)\n",
                      bytes);
-        return bytes != 0;
+        return bytes != 0 || no("no small lane served");
     }
     /* A live view of the generation, whose weights stand in for every unrouted expert (an inert pointer is never read). */
     const Expert *prequeue_inert(uint32_t bank) const {
@@ -131,12 +147,15 @@ public:
         live.clear();
         for (uint32_t l = 0; l < model_.layers; ++l) {
             const auto &views = native_views_[r3::worker_tables::table_index(bank, l, model_.layers)];
-            if (views.size() != experts())
+            /* A layer the engine never declared (a draft layer with speculation off) has no views and gets no request:
+             * nothing of it is live, and its entries borrow the inert expert like any unrouted one. */
+            const bool undeclared = views.empty() && !layer_loaded_[l];
+            if (!undeclared && views.size() != experts())
                 return false;
-            for (const auto &v : views)
-                live.push_back(v.live);
+            for (uint32_t e = 0; e < experts(); ++e)
+                live.push_back(!undeclared && views[e].live);
             for (auto [e, p] : indices) {
-                const auto &v = views[e].live ? views[e] : *inert;
+                const auto &v = !undeclared && views[e].live ? views[e] : *inert;
                 void *data = p == 0 ? v.gu.code : p == 1 ? v.gu.scale : p == 2 ? v.dn.code : v.dn.scale;
                 if (!data)
                     return false;
@@ -185,6 +204,7 @@ public:
         const auto in = n.executor->pair_inputs();
         if (!in.ids || !in.weights || !in.codes || !in.scales)
             return -EINVAL;
+        const auto sort = n.executor->sort_outputs();   /* experts 0: the block sorts the routes itself */
         auto dev_at = [&](const void *p) {
             return static_cast<uint8_t *>(device_map) +
                    (static_cast<const uint8_t *>(p) - static_cast<const uint8_t *>(host_map));
@@ -205,153 +225,68 @@ public:
             q.entries, model_.layers, slot, lane, seq, rows, q.bank, q.epoch, h->route_offset[slot],
             h->activation_offset[slot], lane_shape_, static_cast<uint32_t *>(q.state.p), q.dev_limit,
             reinterpret_cast<const uint32_t *>(dev_at(&h->burst)),
-            reinterpret_cast<uint32_t *>(dev_at(&h->helper_fault)), static_cast<uint64_t *>(w.d_stats.p));
+            reinterpret_cast<uint32_t *>(dev_at(&h->helper_fault)), static_cast<uint64_t *>(w.d_stats.p),
+            sort.sorted, sort.offsets, sort.counts, sort.experts);
         if (!hip_ok(hipGetLastError(), "native prequeue front"))
             return -EIO;
         if (n.executor->issue_prepared(rows, seq) != RAD_OK)
             return -EIO;
         hipLaunchKernelGGL(native_dynamic_finish, dim3(1), dim3(256), 0, w.stream, dq,
                            reinterpret_cast<uint32_t *>(dev_at(&h->lane[lane].done_sequence)),
-                           static_cast<const uint32_t *>(q.state.p), n.executor->queued_result(),
+                           static_cast<const uint32_t *>(q.state.p), reinterpret_cast<const uint4*>(n.executor->result_rows()),
                            reinterpret_cast<uint4 *>(dev_at(out)), seq, shape_.hidden);
         return hip_ok(hipGetLastError(), "native prequeue done") ? 0 : -EIO;
     }
 
 #endif
 
-    using GemvChoice = gemv_geometry::Choice;
-    using GemvVariant = gemv_geometry::Variant;
-    using GemvSelection = gemv_geometry::Gemv;
-
-    // Kernel identity and preference are resolved before touching the output.
-    // No fallback is attempted after a launch has been enqueued.
-    template <bool TOKEN>
-    static const void* gemv_function(GemvVariant variant) {
-        switch (variant) {
-            case GemvVariant::GenericW4: return (const void*)lane_moe_gemv<TOKEN>;
-            case GemvVariant::W4H2: return (const void*)lane_moe_gemv_w4h2<TOKEN>;
-            default: return nullptr;
-        }
-    }
-
-    template <bool TOKEN>
-    GemvChoice select_gemv(bool requested, uint32_t k0, uint32_t k1,
-                           uint32_t group, GemvVariant variant) const {
-        using namespace gemv_geometry;
-        Capabilities caps{block_lds_bytes_, 0u, 0u, 0u, false,
-                          moe_ && moe_->launch};
-        if (requested) {
-            const void* kernel = gemv_function<TOKEN>(variant);
-            const Geometry layout = required_lds_bytes(variant, std::max(k0, k1), group);
-            if (kernel && std::holds_alternative<LdsLayout>(layout)) {
-                const uint32_t dynamic_bytes = std::get<LdsLayout>(layout).dynamic_bytes;
-                hipFuncAttributes attrs{};
-                if (hipFuncGetAttributes(&attrs, kernel) == hipSuccess &&
-                    attrs.sharedSizeBytes <= std::numeric_limits<uint32_t>::max()) {
-                    // Opt-in is not assumed: only the reported normal block
-                    // reservation is offered to the geometry selector.
-                    caps.kernel_static_bytes = (uint32_t)attrs.sharedSizeBytes;
-                    caps.kernel_dynamic_lds_limit =
-                        attrs.maxDynamicSharedSizeBytes > 0
-                        ? (uint32_t)attrs.maxDynamicSharedSizeBytes : block_lds_bytes_;
-                    int active = 0;
-                    if (dynamic_bytes <= caps.kernel_dynamic_lds_limit &&
-                        (uint64_t)dynamic_bytes + attrs.sharedSizeBytes <= block_lds_bytes_ &&
-                        hipOccupancyMaxActiveBlocksPerMultiprocessor(
-                            &active, kernel, 256, dynamic_bytes) == hipSuccess) {
-                        caps.kernel_available = true;
-                        caps.active_blocks_per_cu = (uint32_t)std::max(active, 0);
-                    }
-                }
-            }
-        }
-        return choose_stage(requested, variant, k0, k1, group, caps);
-    }
-
-    template <bool TOKEN>
-    GemvChoice select_gemv(bool requested, uint32_t k0, uint32_t k1,
-                           uint32_t group) const {
-        const auto preferences = gemv_geometry::Preferences{r3_serving::settings().gemv_w4h2};
-        return select_gemv<TOKEN>(requested, k0, k1, group,
-            gemv_geometry::preferred_variant(preferences, k0, k1));
-    }
-
-    // The selected variant was checked for both parities, actual device LDS,
-    // compiled static LDS and occupancy before this function can be called.
-    template <bool TOKEN>
-    int launch_gemv(const GemvSelection& selected, dim3 grid, hipStream_t stream,
-                    const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off,
-                    uint32_t top_k, void* const* code0, void* const* scale0,
-                    void* const* code1, void* const* scale1, uint32_t n0,
-                    uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride,
-                    uint32_t out_stride, uint16_t* out, uint32_t part_pitch) {
-        const auto lds = selected.dynamic_lds;
-        switch (selected.variant) {
-            case GemvVariant::W4H2:
-                hipLaunchKernelGGL((lane_moe_gemv_w4h2<TOKEN>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            case GemvVariant::GenericW4:
-                hipLaunchKernelGGL((lane_moe_gemv<TOKEN>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            default: return -EINVAL;
-        }
-        return hip_ok(hipGetLastError(), "lane GEMV launch") ? 0 : -EIO;
-    }
     /* Routed experts per layer, from the container; and the thread count of the one-block routing kernels: a power of two, at least
      * kFuseMaxRoutes and the expert count (0 when the count is beyond what one block can scan). */
     uint32_t experts() const { return model_.experts; }
     uint32_t weight_format() const { return weight_format_; }
     /* The shape the kernels run with: hidden width, routes a token, activation group (RCS09-06). Checked against the capacities the
-     * kernels are built for (per-token scratch, the GEMV's LDS row, whole 16-byte activation pieces) and copied to the device. */
+     * kernels are built for (per-token scratch, whole 16-byte activation pieces) and copied to the device. */
     r3::moe_shm::LayoutShape shape_{};
     LaneShape lane_shape_{};              /* what the lane kernels are launched with (RCS05: an argument, not a device global) */
     /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared. */
     /* Formats served by radiance's own expert block (native_helper_executor.h) rather than the private lane kernels. */
-    bool native_format() const { return weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
+    bool native_format() const {
+        return weight_format_ == MOE_FMT_W4NL64 || weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R ||
+               weight_format_ == MOE_FMT_IQR;
+    }
     /* The formats whose engine publishes its int8 activation pair (codes and group scales) rather than BF16 rows. */
     bool int8_pair() const { return weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
     bool set_weight_format(uint32_t fmt) {
+        /* The row parameters depend on the format (int8_pair() adds `a_group`), so it is in force while its rows are
+         * selected; a refused format leaves the previous one. */
+        const uint32_t previous = weight_format_;
+        weight_format_ = fmt;
+        if (select_weight_format(fmt)) return true;
+        weight_format_ = previous;
+        return false;
+    }
+    bool select_weight_format(uint32_t fmt) {
         if (fmt == MOE_FMT_IQ2_XXS) {
             if (!moe_ggml_) {
                 std::fprintf(stderr, "r3_moe_worker: no IQ2 layout provider: %s\n", moe_ggml_why_.c_str());
                 return false;
             }
-            weight_format_ = fmt;
-            gemv_ = false;
             return true;
         }
         if (fmt == MOE_FMT_W4NL64) {
             if (!select_w4_rows()) return false;
-            if (gemv_w4h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on - packed f16 W4 decode GEMV\n");
             return true;
         }
-        if (fmt == MOE_FMT_IQ8R) {
-            /* The row the registry's ordinary selection picks at the IQ8R geometry (dtype i8a8h, group 128), as W4 does, for
-             * the gate/up and the down shapes: libraries in order, never a row found by its name. */
-            dtype_ = "i8a8h";
-            const uint32_t rows = r3::moe_shm::kMaxRows;
-            const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
-            const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
-            if (!gu || gu != dn || !gu->launch) {
-                std::fprintf(stderr, "r3_moe_worker: the IQ8R gate/up and down shapes do not resolve to one launchable row\n");
-                return false;
-            }
-            moe_ = gu;
-            weight_format_ = fmt;
-            return true;
-        }
-        if (fmt == MOE_FMT_IQR) return select_iqr_rows();
+        if (fmt == MOE_FMT_IQ8R) return select_int8_pair_rows("IQ8R");
+        if (fmt == MOE_FMT_IQR) return select_int8_pair_rows("IQR");
         std::fprintf(stderr, "r3_moe_worker: no kernels for weight format %u\n", fmt);
         return false;
     }
-    /* IQR-V4: the same activation geometry as IQ8R (dtype i8a8h, group 128), but the registry's ordinary selection alone is not
-     * enough: on a library that lists the IQ8R row first (libr4d) it picks that row, whose layout hook refuses the IQR planes. The
-     * selection therefore skips a row whose layout hook refuses the container's own expert encoding (the filter the engine's own
-     * selection takes), for the gate/up and the down shapes, which must resolve to one launchable row. The per-matrix device
-     * bytes come from that row's layout, once, and size every expert (the container's experts all share one form). */
-    bool select_iqr_rows() {
+    /* IQ8R and IQR read the same activation pair (dtype i8a8h, group 128), and libraries list their rows in different orders
+     * (libr4d the IQ8R row first, libr3d-bc the IQR row first), so the registry's order alone is not enough: a row is taken only
+     * if the weight planner accepts the container's own experts with its layout hook, for the gate/up and the down shapes,
+     * which must resolve to one launchable row. */
+    bool select_int8_pair_rows(const char* form) {
         const RadFileEntry* gu_entry = nullptr; const RadFileEntry* dn_entry = nullptr;
         for (uint32_t l = 0; l < model_.layers && !gu_entry; ++l)
             for (uint32_t e = 0; e < experts(); ++e) {
@@ -360,41 +295,29 @@ public:
                 gu_entry = dn_entry = nullptr;
             }
         if (!gu_entry || !dn_entry) {
-            std::fprintf(stderr, "r3_moe_worker: the IQR container has no expert to select kernels for\n");
+            std::fprintf(stderr, "r3_moe_worker: the %s container has no expert to select kernels for\n", form);
             return false;
         }
         dtype_ = "i8a8h";
         const uint32_t rows = r3::moe_shm::kMaxRows;
         auto accept_for = [&](const RadFileEntry* entry, bool gate_up) {
             return rad::Registry::RowFilter([this, entry, gate_up](const rad::KernelRow& row, const rad::Geometry&) -> std::string {
-                if (!row.info->layout) return std::string();
+                const RadKernelInfo* const selected = moe_;
+                moe_ = row.info;
                 WeightPlan probe;
-                if (!iqr_planes(entry, &probe)) return "the expert has no IQR planes";
-                const auto params = layout_params(entry, gate_up);
-                RadLayout out{};
-                const int rc = row.info->layout(params.data(), int(params.size()), 2, model_.encoding(entry),
-                                                probe.native_sel.data(), probe.native_planes.data(), int(probe.native_sel.size()), &out);
-                return rc == RAD_OK ? std::string() : "layout hook refused the encoding (" + std::to_string(rc) + ")";
+                const bool ok = row.info->layout && plan_weight(entry, gate_up, &probe);
+                moe_ = selected;
+                return ok ? std::string() : "its layout hook does not take the expert's planes";
             });
         };
         const auto gu_accept = accept_for(gu_entry, true), dn_accept = accept_for(dn_entry, false);
         const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"), &gu_accept);
         const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"), &dn_accept);
         if (!gu || gu != dn || !gu->launch) {
-            std::fprintf(stderr, "r3_moe_worker: the IQR gate/up and down shapes do not resolve to one launchable row\n");
+            std::fprintf(stderr, "r3_moe_worker: the %s gate/up and down shapes do not resolve to one launchable row\n", form);
             return false;
         }
         moe_ = gu;
-        weight_format_ = MOE_FMT_IQR;
-        for (int which = 0; which < 2; ++which) {
-            WeightPlan plan;
-            if (!plan_weight(which ? dn_entry : gu_entry, which == 0, &plan) || plan.code.bytes <= 0 || plan.scale.bytes <= 0) {
-                std::fprintf(stderr, "r3_moe_worker: the IQR row has no layout for the %s matrix\n", which ? "down" : "gate/up");
-                return false;
-            }
-            iqr_bytes_[which][0] = plan.code.bytes;
-            iqr_bytes_[which][1] = plan.scale.bytes;
-        }
         return true;
     }
     /* IQR-V4's operand planes: codes, trellis table and its mad plane (the weight operand), row scale and column scale (the scale). */
@@ -420,7 +343,6 @@ public:
         for (const char* role : kScale) if (!take(role, &out->native_scale_sel, &out->native_scale_planes)) return false;
         return true;
     }
-    int64_t iqr_bytes_[2][2]{};   /* [gate/up, down][weight operand, scale operand] device bytes, from the selected row's layout */
     /* The engine width of the segment this runner serves (Header::rank_count), checked on every request at the lane boundary. */
     bool set_engine_world(uint32_t world, uint32_t helpers) {
         r3::moe_shm::v26::Counts counts{};
@@ -434,26 +356,12 @@ public:
     bool set_shape(const r3::moe_shm::LayoutShape& s) {
         if (!s.hidden || !s.intermediate || !s.top_k ||
             s.top_k > r3::moe_shm::kMaxTopK ||
-            s.act_group != gemv_geometry::detail::kActivationScaleGroup ||
+            s.act_group != kGroup ||
             s.hidden % 16u || s.intermediate % 16u ||
             s.hidden % s.act_group || s.intermediate % s.act_group) {
             std::fprintf(stderr, "r3_moe_worker: invalid stage widths gate/up K=%u down K=%u group=%u\n",
                          s.hidden, s.intermediate, s.act_group);
             return false;
-        }
-        if (block_lds_bytes_ && !int8_pair()) {
-            const auto gu = select_gemv<true>(gemv_, s.hidden, s.hidden, s.act_group);
-            const auto dn = select_gemv<false>(gemv_, s.intermediate, s.intermediate, s.act_group);
-            if (const auto* failed = std::get_if<gemv_geometry::Refuse>(&gu)) {
-                std::fprintf(stderr, "r3_moe_worker: gate/up K=%u has no GEMV or grouped GEMM (reason=%u)\n",
-                             s.hidden, (unsigned)failed->reason);
-                return false;
-            }
-            if (const auto* failed = std::get_if<gemv_geometry::Refuse>(&dn)) {
-                std::fprintf(stderr, "r3_moe_worker: down K=%u has no GEMV or grouped GEMM (reason=%u)\n",
-                             s.intermediate, (unsigned)failed->reason);
-                return false;
-            }
         }
         shape_ = s;
         lane_shape_ = LaneShape{s.hidden, s.top_k, s.act_group, s.experts, lane_shape_.world, lane_shape_.slots};
@@ -498,23 +406,11 @@ public:
 
     bool open() {
         const auto& conf = r3_serving::settings();
-        gemv_w4h2_ = conf.gemv_w4h2;
-        gemv_debug_ = conf.gemv == 2;
-        gemv_ = conf.gemv == 1;
-        gemv_large_rows_ = conf.handoff.gemv_large_rows;
-        if (gemv_large_rows_)
-            std::fprintf(stderr, "r3_moe_worker: large-lane requests up to %u rows take the GEMV\n", gemv_large_rows_);
         // Former R3_MOE_WORKER_POISON: only experiment.helper.poison in the manifest.
         poison_ = conf.poison == "zero" ? 2u : conf.poison == "0" ? 0u : 1u;
         if (!hip_ok(hipSetDevice(0), "hipSetDevice(0)")) return false;
         hipDeviceProp_t prop{};
         if (!hip_ok(hipGetDeviceProperties(&prop, 0), "hipGetDeviceProperties")) return false;
-        if (!prop.sharedMemPerBlock ||
-            prop.sharedMemPerBlock > std::numeric_limits<uint32_t>::max()) {
-            std::fprintf(stderr, "r3_moe_worker: no representable device LDS limit\n");
-            return false;
-        }
-        block_lds_bytes_ = (uint32_t)prop.sharedMemPerBlock;
         arch_ = prop.gcnArchName;
         const size_t colon = arch_.find(':');
         if (colon != std::string::npos) arch_.resize(colon);
@@ -697,6 +593,14 @@ public:
         return false;
     }
 
+    /* What the helper launches its expert GEMMs with, for the row check (native_iqr_worker_test): the row selected for the
+     * stored format, the loaded libraries, and an uploaded expert's buffers (null when this helper does not hold it). */
+    const RadKernelInfo* gemm_row() const { return moe_; }
+    const rad::Registry& kernel_registry() const { return native_registry_; }
+    const Expert* resident(uint32_t layer, uint32_t expert) const {
+        return owns(layer, expert) ? &experts_[size_t(layer) * experts() + expert] : nullptr;
+    }
+
     r3::residency::Ledger* move_ledger() {
         return slots_ ? &slots_->ledger() : nullptr;
     }
@@ -795,10 +699,31 @@ public:
                 const auto* dn_entry = model_.weight(l, e, 1);
                 if (!gu_entry || !dn_entry) continue;
                 WeightPlan gu{}, dn{};
-                if (!plan_weight(gu_entry, true, &gu) ||
-                    !plan_weight(dn_entry, false, &dn)) return false;
+                if (!plan_weight(gu_entry, true, &gu) || !plan_weight(dn_entry, false, &dn)) {
+                    std::fprintf(stderr, "r3_moe_worker: the selected row does not take the planes of expert (%u,%u)\n", l, e);
+                    return false;
+                }
                 gu_code_dtype_ = gu.code.dtype; gu_scale_dtype_ = gu.scale.dtype;
                 dn_code_dtype_ = dn.code.dtype; dn_scale_dtype_ = dn.scale.dtype;
+                /* The resident sizes are the selected row's layout answers for the container's one expert shape (the row the
+                 * format selected: moe_, or the IQ2 provider); slot_cost and the loader read them, nothing recomputes them. */
+                r3::weight_footprint::Matrix m[2];
+                const RadFileEntry* entry[2] = {gu_entry, dn_entry};
+                const WeightPlan* plan[2] = {&gu, &dn};
+                for (int i = 0; i < 2; ++i) {
+                    rad_enc_view(entry[i]->rank, entry[i]->shape, &m[i].rows, &m[i].cols);
+                    m[i].code = plan[i]->code.bytes;
+                    m[i].scale = plan[i]->scale.bytes;
+                }
+                const int64_t hidden = shape_.hidden, mid = mid_w();
+                if (m[0].rows != 2 * mid || m[0].cols != hidden || m[1].rows != hidden || m[1].cols != mid) {
+                    std::fprintf(stderr, "r3_moe_worker: the container's expert matrices are not the negotiated shape\n");
+                    return false;
+                }
+                if (!footprint_.prime(m[0], m[1])) {
+                    std::fprintf(stderr, "r3_moe_worker: the selected row's layout gives no resident size for the expert\n");
+                    return false;
+                }
                 return true;
             }
         return false;
@@ -814,8 +739,9 @@ public:
         if (!native_format()) {
             if (!special) return true;
             std::fprintf(stderr, "r3_moe_worker: refused: the engine's experts clamp or reshape their gated product "
-                         "(limit %g, flags %u); this helper's kernels for the format compute only the plain SiLU gate\n",
-                         form.swiglu_limit, form.flags);
+                         "(limit %g, alpha %g, caps %g/%g, flags %u); this helper's kernels for the format compute only "
+                         "the plain SiLU gate\n", form.swiglu_limit, form.swiglu_alpha, form.situ_gate_cap,
+                         form.situ_up_cap, form.flags);
             return false;
         }
         if (forms != 1u) {
@@ -827,7 +753,8 @@ public:
         form_ = form;
         form_adopted_ = true;
         std::fprintf(stderr, "r3_moe_worker: native experts as the engine declares them: format 0x%x, clamp %g, "
-                     "flags %u\n", form.format, form.swiglu_limit, form.flags);
+                     "alpha %g, caps %g/%g, flags %u\n", form.format, form.swiglu_limit, form.swiglu_alpha,
+                     form.situ_gate_cap, form.situ_up_cap, form.flags);
         for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
             if (!native_lanes_[lane].executor) continue;
             if (!sync_lane(lane)) return false;
@@ -946,11 +873,9 @@ public:
         std::vector<RadParam> aqp = {
             pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16")
         };
-        const RadKernelInfo* compare_quant = had_quant_;
-        if (int8_pair())
-            for (const auto& row : native_registry_.rows())
-                if (std::strcmp(row.info->name, "had_quant_act_i8g") == 0) compare_quant = row.info;
-        if (launch_on(compare_quant,
+        /* By op, as every row is: the row's name differs per card. */
+        const RadKernelInfo* compare_quant = int8_pair() ? select_row("had_quant_act_i8g", aqp) : had_quant_;
+        if (!compare_quant || launch_on(compare_quant,
                       { tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}),
                         tensor(w.d_aq.p, int8_pair() ? RAD_I8 : RAD_F8E4M3, {rows, shape_.hidden}),
                         tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}) },
@@ -981,355 +906,8 @@ public:
 #if R3MOE_NATIVE_PREQUEUE
         if (native_prequeue(lane)) return enqueue_prequeue(host_map, device_map, lane, sequence, rows);
 #endif
-        if (native_format()) return enqueue_native(host_map, device_map, lane, sequence, rows, sample);
-        const uint32_t rank = lane % lane_shape_.slots;
-        LaneWork& w = lane_[lane];
-        auto* hhost = static_cast<Header*>(host_map);
-        auto* dbase = static_cast<uint8_t*>(device_map);
-        auto dev_at = [&](const void* hp) -> void* {
-            return dbase + (static_cast<const uint8_t*>(hp) -
-                            static_cast<const uint8_t*>(host_map));
-        };
-
-        Request* qhost = lane_request(host_map, lane, sequence);
-        if (!qhost) return -EINVAL;
-        auto* q = static_cast<Request*>(dev_at(qhost));
-        auto* request_seq =
-            static_cast<uint32_t*>(dev_at(&hhost->lane[lane].request_sequence));
-        auto* done_seq =
-            static_cast<uint32_t*>(dev_at(&hhost->lane[lane].done_sequence));
-        auto* route = static_cast<const Route*>(
-            dev_at(ptr<Route>(host_map, hhost->route_offset[rank])));
-        auto* act_q = static_cast<const uint8_t*>(
-            dev_at(ptr<uint8_t>(host_map,
-                hhost->activation_offset[rank] + seg_activation_q_off(hhost))));
-        auto* act_s = static_cast<const float*>(
-            dev_at(ptr<float>(host_map,
-                hhost->activation_offset[rank] + seg_activation_scale_off(hhost))));
-        /* The slot's consumer plane (RAD49): fixed by the slot and the segment's engine width, so a pre-queued small lane
-         * needs no request field. */
-        auto* dst = static_cast<uint16_t*>(
-            dev_at(ptr<uint16_t>(
-                host_map, hhost->result_offset[result_index(rank, slot_consumer(rank, hhost->rank_count))])));
-
-        if (!hip_ok(hipStreamWaitValue32(w.stream, request_seq, sequence,
-                                         hipStreamWaitValueGte, 0xffffffffu),
-                    "lane wait request"))
-            return -EIO;
-        if (sample && !w.sample_pending) {
-            if (!hip_ok(hipEventRecord(w.sample_start, w.stream), "lane timing start"))
-                return -EIO;
-            w.sample_sequence = sequence;
-            w.sample_pending = true;
-        }
-
-        const uint32_t routes = rows * shape_.top_k;
-        const uint32_t slots = routes;
-        /* R3_MOE_WORKER_FUSEROUTE (default on): the small lane's routing prologue in one block (lane_route_small); 0 keeps
-         * the memsets and the four routing kernels. Read each call so a replay sweep can compare. */
-        const bool fuse = lane_is_small(lane, lane_shape_.slots) && rows <= 8u && routes <= kFuseMaxRoutes &&
-                          r3_serving::settings().fuseroute;
-        /* No clear of the result slot: it is mapped host memory, and the merge reads only the tokens this
-         * request's routes name, each of which the reduction writes. */
-        if (!fuse &&
-            (!hip_ok(hipMemsetAsync(w.d_counts.p, 0, experts() * sizeof(uint32_t), w.stream),
-                     "clear route counts") ||
-             !hip_ok(hipMemsetAsync(w.d_ew.p, 0, routes * sizeof(float), w.stream),
-                     "clear route weights") ||
-             !hip_ok(hipMemsetAsync(w.d_sorted.p, 0xff, routes * sizeof(int32_t), w.stream),
-                     "clear sorted routes") ||
-             !hip_ok(hipMemsetAsync(w.d_inv.p, 0xff, slots * sizeof(int32_t), w.stream),
-                     "clear slot inverse")))
-            return -EIO;
-
-        const dim3 block(256);
-        const dim3 act_grid(
-            ((uint64_t)rows * shape_.hidden + block.x - 1) / block.x);
-        const dim3 route_grid((routes + block.x - 1) / block.x);
-        /* R3_MOE_WORKER_VECIO (default on): 16-byte accesses to the engine's mapped host memory for the activation
-         * copy and the result write; 0 keeps the scalar kernels. Read each call so a replay sweep can compare. */
-        const bool vecio = r3_serving::settings().vecio;
-        /* R3_MOE_WORKER_SPARSE_ACT (default on): the large lane copies only the rows the request's routes name. The kernels are queued before the request
-         * arrives, so the route count is a device-side fact: the mask is built on the device and the copy skips unflagged rows. */
-        const bool sparse_act = r3_serving::settings().sparse_act;
-        if ((vecio || fuse) && ((reinterpret_cast<uintptr_t>(act_q) | reinterpret_cast<uintptr_t>(act_s) |
-                       reinterpret_cast<uintptr_t>(dst)) & 15u) != 0) {
-            std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_VECIO needs 16-byte aligned activation and result planes\n");
-            return -EINVAL;
-        }
-        if (fuse) {
-            /* the activation copy is folded into lane_front_small below */
-        } else if (vecio && sparse_act && !lane_is_small(lane, lane_shape_.slots)) {
-            if (!hip_ok(hipMemsetAsync(w.d_rowmask.p, 0, rows, w.stream), "clear row mask")) return -EIO;
-            hipLaunchKernelGGL(lane_mark_rows, route_grid, block, 0, w.stream,
-                               route, q, static_cast<uint8_t*>(w.d_rowmask.p),
-                               rank, sequence, rows, model_.layers, lane_shape_);
-            const dim3 vgrid(((uint64_t)rows * (shape_.hidden / 16) + block.x - 1) / block.x);
-            hipLaunchKernelGGL(lane_prepare_activation_sparse, vgrid, block, 0, w.stream,
-                               q, static_cast<const uint8_t*>(w.d_rowmask.p),
-                               reinterpret_cast<const uint4*>(act_q), reinterpret_cast<const uint4*>(act_s),
-                               reinterpret_cast<uint4*>(w.d_aq.p), reinterpret_cast<uint4*>(w.d_as.p),
-                               rank, sequence, rows, model_.layers,
-                               static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
-        } else if (vecio) {
-            const dim3 vgrid(((uint64_t)rows * (shape_.hidden / 16) + block.x - 1) / block.x);
-            hipLaunchKernelGGL(lane_prepare_activation_v, vgrid, block, 0, w.stream,
-                               q, reinterpret_cast<const uint4*>(act_q), reinterpret_cast<const uint4*>(act_s),
-                               reinterpret_cast<uint4*>(w.d_aq.p), reinterpret_cast<uint4*>(w.d_as.p),
-                               rank, sequence, rows, model_.layers,
-                               static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
-        } else {
-            hipLaunchKernelGGL(lane_prepare_activation, act_grid, block, 0, w.stream,
-                               q, act_q, act_s,
-                               static_cast<uint8_t*>(w.d_aq.p), static_cast<float*>(w.d_as.p),
-                               rank, sequence, rows, model_.layers,
-                               static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
-        }
-        if (fuse) {
-            auto front = [&](auto block_n) {
-                constexpr uint32_t N = decltype(block_n)::value;
-                hipLaunchKernelGGL((lane_front_small<N>), dim3(1), dim3(N), 0, w.stream,
-                                   route, q, static_cast<const DeviceLayerTables*>(d_layer_tables_.p),
-                                   static_cast<const uint16_t*>(d_expert_slot_.p),
-                                   reinterpret_cast<const uint4*>(act_q), reinterpret_cast<const uint4*>(act_s),
-                                   reinterpret_cast<uint4*>(w.d_aq.p), reinterpret_cast<uint4*>(w.d_as.p),
-                                   static_cast<uint64_t*>(w.d_stats.p),
-                                   rank, sequence, rows, model_.layers, routes,
-                                   experts(), static_cast<int32_t*>(w.d_off.p), static_cast<int32_t*>(w.d_sorted.p),
-                                   static_cast<int32_t*>(w.d_inv.p), static_cast<float*>(w.d_ew.p),
-                                   static_cast<void**>(w.gu_code[0].p), static_cast<void**>(w.gu_scale[0].p),
-                                   static_cast<void**>(w.dn_code[0].p), static_cast<void**>(w.dn_scale[0].p),
-                                   static_cast<void**>(w.gu_code[1].p), static_cast<void**>(w.gu_scale[1].p),
-                                   static_cast<void**>(w.dn_code[1].p), static_cast<void**>(w.dn_scale[1].p), lane_shape_);
-            };
-            switch (route_block()) {
-                case 256: front(std::integral_constant<uint32_t, 256>{}); break;
-                case 512: front(std::integral_constant<uint32_t, 512>{}); break;
-                case 1024: front(std::integral_constant<uint32_t, 1024>{}); break;
-                default: return -EINVAL;
-            }
-        } else {
-        hipLaunchKernelGGL(lane_route_count, route_grid, block, 0, w.stream,
-                           route, q, static_cast<const uint16_t*>(d_expert_slot_.p),
-                           rank, sequence, rows, model_.layers, experts(),
-                           static_cast<uint32_t*>(w.d_counts.p),
-                           static_cast<int32_t*>(w.d_flat.p),
-                           static_cast<float*>(w.d_ew.p), lane_shape_);
-        auto prefix = [&](auto block_n) {
-            constexpr uint32_t N = decltype(block_n)::value;
-            hipLaunchKernelGGL((lane_route_prefix<N>), dim3(1), dim3(N), 0, w.stream,
-                               static_cast<const uint32_t*>(w.d_counts.p),
-                               static_cast<int32_t*>(w.d_off.p),
-                               static_cast<uint32_t*>(w.d_cursor.p), experts());
-        };
-        switch (route_block()) {
-            case 256: prefix(std::integral_constant<uint32_t, 256>{}); break;
-            case 512: prefix(std::integral_constant<uint32_t, 512>{}); break;
-            case 1024: prefix(std::integral_constant<uint32_t, 1024>{}); break;
-            default: return -EINVAL;
-        }
-        hipLaunchKernelGGL(lane_route_scatter, route_grid, block, 0, w.stream,
-                           route, q, static_cast<const uint16_t*>(d_expert_slot_.p),
-                           rank, sequence, rows, model_.layers, experts(),
-                           static_cast<const int32_t*>(w.d_flat.p),
-                           static_cast<uint32_t*>(w.d_cursor.p),
-                           static_cast<int32_t*>(w.d_sorted.p),
-                           nullptr, lane_shape_);
-        }
-        if (!hip_ok(hipGetLastError(), "lane request kernels")) return -EIO;
-        const bool sampling = sample && w.sample_pending && w.sample_sequence == sequence;
-        if (sampling && !hip_ok(hipEventRecord(w.stage[0], w.stream), "lane stage 0")) return -EIO;
-        if (trace_) hipLaunchKernelGGL(lane_stage_stamp, dim3(1), dim3(1), 0, w.stream, q, 0u);   /* activations ready */
-
-        /* Every request asks for the whole expert (full width, RAD49). */
-        {
-            void* out_down = w.d_down.p;
-            if (!fuse)
-            hipLaunchKernelGGL(lane_select_tables,
-                               dim3((experts() / 2 + block.x - 1) / block.x), block, 0, w.stream,
-                               q, static_cast<const DeviceLayerTables*>(d_layer_tables_.p),
-                               model_.layers, rank, sequence, rows, experts(),
-                               static_cast<void**>(w.gu_code[0].p),
-                               static_cast<void**>(w.gu_scale[0].p),
-                               static_cast<void**>(w.dn_code[0].p),
-                               static_cast<void**>(w.dn_scale[0].p),
-                               static_cast<void**>(w.gu_code[1].p),
-                               static_cast<void**>(w.gu_scale[1].p),
-                               static_cast<void**>(w.dn_code[1].p),
-                               static_cast<void**>(w.dn_scale[1].p), lane_shape_);
-            const int64_t w0 = mid_w();
-            const int64_t w1 = mid_w();
-            /* Small lane, decode GEMV (RAD05): the step's routes, one block a (row, 64 outputs). */
-            const bool gemv = gemv_ && (lane_is_small(lane, lane_shape_.slots) || rows <= gemv_large_rows_);
-            // Resolve BOTH projection stages before any output writer executes.
-            // A post-launch fallback could overwrite a partially written result.
-            GemvChoice gu_choice = gemv_geometry::GenericGemm{gemv_geometry::Reason::KernelUnavailable};
-            GemvChoice dn_choice = gemv_geometry::GenericGemm{gemv_geometry::Reason::KernelUnavailable};
-            gu_choice = select_gemv<true>(gemv, (uint32_t)shape_.hidden,
-                                          (uint32_t)shape_.hidden, (uint32_t)shape_.act_group);
-            dn_choice = select_gemv<false>(gemv, (uint32_t)w0, (uint32_t)w1,
-                                           (uint32_t)shape_.act_group);
-            if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&gu_choice)) {
-                std::fprintf(stderr, "r3_moe_worker: gate/up K=%u refused before launch (reason=%u)\n",
-                             shape_.hidden, (unsigned)failure->reason);
-                return -ENOTSUP;
-            }
-            if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&dn_choice)) {
-                std::fprintf(stderr, "r3_moe_worker: down K=%lld refused before launch (reason=%u)\n",
-                             (long long)mid_w(), (unsigned)failure->reason);
-                return -ENOTSUP;
-            }
-            const dim3 gemv_grid_gu(routes, (uint32_t)((2 * std::max(w0, w1) + kGemvTile - 1) / kGemvTile));
-            const dim3 gemv_grid_dn(routes, (uint32_t)((shape_.hidden + kGemvTile - 1) / kGemvTile));
-            std::vector<RadParam> gp =
-                gemm_params(rows, 2 * w0, shape_.hidden, 2, "token", 2 * w1, shape_.hidden);
-            if (const auto* selected = std::get_if<GemvSelection>(&gu_choice)) {
-                if (launch_gemv<true>(*selected, gemv_grid_gu, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w()) < 0) return -EIO;
-            } else if (launch_on(moe_,
-                          { tensor(w.d_aq.p, RAD_F8E4M3, {rows, shape_.hidden}),
-                            tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}),
-                            table_tensor(w.gu_code[0].p, gu_code_dtype_, 2 * w0, shape_.hidden),
-                            table_scale_tensor(w.gu_scale[0].p, gu_scale_dtype_, 2 * w0, shape_.hidden),
-                            tensor(w.d_sorted.p, RAD_I32, {routes}),
-                            tensor(w.d_off.p, RAD_I32, {experts() + 1}),
-                            table_tensor(w.gu_code[1].p, gu_code_dtype_, 2 * w1, shape_.hidden),
-                            table_scale_tensor(w.gu_scale[1].p, gu_scale_dtype_, 2 * w1, shape_.hidden),
-                            tensor(w.d_gu.p, RAD_BF16, {routes, 2 * mid_w()}) },
-                          gp, w.stream, w.scratch) < 0)
-                return -EIO;
-
-            if (gemv_debug_ && weight_format_ == MOE_FMT_W4NL64 && lane_is_small(lane, lane_shape_.slots)) {
-                const auto debug_choice = select_gemv<true>(
-                    true, (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                    (uint32_t)shape_.act_group, GemvVariant::GenericW4);
-                if (const auto* selected = std::get_if<GemvSelection>(&debug_choice)) {
-                    hipLaunchKernelGGL((lane_moe_gemv<true>), gemv_grid_gu,
-                                       dim3(256), selected->dynamic_lds, w.stream,
-                                       static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                       static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                       (uint32_t)shape_.top_k,
-                                       static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                       static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                       (uint32_t)(2 * w0), (uint32_t)(2 * w1),
-                                       (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                       (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()),
-                                       static_cast<uint16_t*>(w.d_dbg.p), (uint32_t)mid_w(), lane_shape_);
-                    if (!hip_ok(hipGetLastError(), "lane debug GEMV")) return -EIO;
-                    w.dbg_routes = routes;
-                } else {
-                    // Compare mode promises a GEMV result. Refuse rather than
-                    // publish an unchecked or missing diagnostic output.
-                    std::fprintf(stderr, "r3_moe_worker: W4 debug GEMV K=%u cannot launch (reason=%u)\n",
-                                 shape_.hidden,
-                                 (unsigned)(std::get_if<gemv_geometry::GenericGemm>(&debug_choice)
-                                    ? std::get<gemv_geometry::GenericGemm>(debug_choice).gemv_ineligible
-                                    : std::get<gemv_geometry::Refuse>(debug_choice).reason));
-                    return -ENOTSUP;
-                }
-            }
-            if (sampling && !hip_ok(hipEventRecord(w.stage[1], w.stream), "lane stage 1")) return -EIO;
-            std::vector<RadParam> gqp = {
-                pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
-                ps("dtype", "bf16"), ps("act", "silu")
-            };
-            /* the plugin's gated quantiser in a lane kernel that stops at the request's route count (moe_lane_quant.h): the
-             * plugin's form quantises every row of the lane's capacity. Read each call so a replay can compare. */
-            const bool lane_quant = r3_serving::settings().lane_quant &&
-                                    gated_quant_ == gated_had_ && mid_w() % 4u == 0 &&
-                                    (gated_quant_ != gated_had_ || mid_w() % kGroup == 0);   /* the plugin refuses a rotated ragged width too */
-            if (lane_quant) {
-                const uint32_t nkb = (uint32_t)((mid_w() + kGroup - 1) / kGroup);
-                const dim3 qb(std::min<uint32_t>(nkb, 32u) * 32u);
-                if (gated_quant_ == gated_had_)
-                    hipLaunchKernelGGL((lane_gated_quant<true>), dim3(routes), qb, 0, w.stream,
-                                       q, rank, sequence, rows, model_.layers, lane_shape_,
-                                       static_cast<const uint16_t*>(w.d_gu.p), static_cast<uint8_t*>(w.d_mid.p),
-                                       static_cast<float*>(w.d_mid_s.p), (uint32_t)mid_w(), nkb,
-                                       (uint32_t)(2 * mid_w()), (uint32_t)mid_w(), nkb);
-                else
-                    hipLaunchKernelGGL((lane_gated_quant<false>), dim3(routes), qb, 0, w.stream,
-                                       q, rank, sequence, rows, model_.layers, lane_shape_,
-                                       static_cast<const uint16_t*>(w.d_gu.p), static_cast<uint8_t*>(w.d_mid.p),
-                                       static_cast<float*>(w.d_mid_s.p), (uint32_t)mid_w(), nkb,
-                                       (uint32_t)(2 * mid_w()), (uint32_t)mid_w(), nkb);
-                if (!hip_ok(hipGetLastError(), "lane gated quant")) return -EIO;
-            } else if (launch_on(gated_quant_,
-                          { tensor(w.d_gu.p, RAD_BF16, {routes, 2 * mid_w()}),
-                            tensor(w.d_mid.p, RAD_F8E4M3, {routes, mid_w()}),
-                            tensor(w.d_mid_s.p, RAD_F32, {routes, mid_w() / kGroup}),
-                            absent() }, gqp, w.stream, w.scratch) < 0)
-                return -EIO;
-
-            if (sampling && !hip_ok(hipEventRecord(w.stage[2], w.stream), "lane stage 2")) return -EIO;
-            std::vector<RadParam> dp =
-                gemm_params(rows, shape_.hidden, w0, 1, "sorted", shape_.hidden, w1);
-            if (const auto* selected = std::get_if<GemvSelection>(&dn_choice)) {
-                if (launch_gemv<false>(*selected, gemv_grid_dn, w.stream,
-                                   static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.dn_code[0].p), static_cast<void* const*>(w.dn_scale[0].p),
-                                   static_cast<void* const*>(w.dn_code[1].p), static_cast<void* const*>(w.dn_scale[1].p),
-                                   (uint32_t)shape_.hidden, (uint32_t)shape_.hidden, (uint32_t)w0, (uint32_t)w1,
-                                   (uint32_t)mid_w(), (uint32_t)shape_.hidden, static_cast<uint16_t*>(out_down), 0u) < 0) return -EIO;
-            } else if (launch_on(moe_,
-                          { tensor(w.d_mid.p, RAD_F8E4M3, {routes, mid_w()}),
-                            tensor(w.d_mid_s.p, RAD_F32, {routes, mid_w() / kGroup}),
-                            table_tensor(w.dn_code[0].p, dn_code_dtype_, shape_.hidden, w0),
-                            table_scale_tensor(w.dn_scale[0].p, dn_scale_dtype_, shape_.hidden, w0),
-                            tensor(w.d_sorted.p, RAD_I32, {routes}),
-                            tensor(w.d_off.p, RAD_I32, {experts() + 1}),
-                            table_tensor(w.dn_code[1].p, dn_code_dtype_, shape_.hidden, w1),
-                            table_scale_tensor(w.dn_scale[1].p, dn_scale_dtype_, shape_.hidden, w1),
-                            tensor(out_down, RAD_BF16, {routes, shape_.hidden}) },
-                          dp, w.stream, w.scratch) < 0)
-                return -EIO;
-        }
-
-        if (sampling && !hip_ok(hipEventRecord(w.stage[3], w.stream), "lane stage 3")) return -EIO;
-        if (trace_) hipLaunchKernelGGL(lane_stage_stamp, dim3(1), dim3(1), 0, w.stream, q, 1u);   /* GEMMs done */
-        if (!fuse)
-            hipLaunchKernelGGL(lane_route_inverse, route_grid, block, 0, w.stream,
-                               static_cast<const int32_t*>(w.d_sorted.p),
-                               static_cast<int32_t*>(w.d_inv.p), routes, slots);
-        /* R3_MOE_WORKER_COMBINE, chunked (RAD42): the large lane publishes its rows chunk by chunk for helper 0's combine. */
-        LaneChunks chunks{nullptr, nullptr, 0u};
-        if (chunk_helper_ < kCombineMaskBits && !lane_is_small(lane, lane_shape_.slots)) {
-            if (!hip_ok(hipMemsetAsync(w.d_chunk_cnt.p, 0, r3::worker_footprint::chunk_counter_bytes(w.cap_rows), w.stream), "lane chunk counters"))
-                return -EIO;
-            chunks = LaneChunks{static_cast<uint32_t*>(w.d_chunk_cnt.p),
-                                static_cast<uint32_t*>(dev_at(&hhost->chunks[slot_consumer(rank, hhost->rank_count)].seq[chunk_helper_][0])),
-                                sequence};
-        }
-        if (vecio)
-            hipLaunchKernelGGL(lane_reduce_tokens_v, dim3(rows), block, 0, w.stream,
-                               static_cast<const uint16_t*>(w.d_down.p),
-                               static_cast<const int32_t*>(w.d_inv.p),
-                               static_cast<const float*>(w.d_ew.p),
-                               dst, rows, shape_.hidden, poison_, lane_shape_, chunks);
-        else
-            hipLaunchKernelGGL(lane_reduce_tokens, dim3(rows), block, 0, w.stream,
-                               static_cast<const uint16_t*>(w.d_down.p),
-                               static_cast<const int32_t*>(w.d_inv.p),
-                               static_cast<const float*>(w.d_ew.p),
-                               dst, rows, shape_.hidden, poison_, lane_shape_, chunks);
-        if (!hip_ok(hipGetLastError(), "lane reduce tokens")) return -EIO;
-
-        if (sample && w.sample_pending && w.sample_sequence == sequence &&
-            !hip_ok(hipEventRecord(w.sample_stop, w.stream), "lane timing stop"))
-            return -EIO;
-        hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
-                           q, done_seq, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
-        if (!hip_ok(hipGetLastError(), "lane publish done")) return -EIO;
-        return 0;
+        if (!native_format()) return -EINVAL;
+        return enqueue_native(host_map, device_map, lane, sequence, rows, sample);
     }
 
     bool collect_lane_timing(uint32_t lane, uint32_t done_sequence,
@@ -1399,44 +977,34 @@ public:
                          (double)w.run_hist[6] / samples, (double)w.run_hist[7] / samples);
     }
 
-    /* R3_MOE_WORKER_GEMV=2 (--compare): the grouped GEMM's gate/up beside the GEMV's, after the lane synced. */
-    void gemv_debug_report(uint32_t lane) {
-        using namespace r3::moe_shm;
-        LaneWork& w = lane_[lane];
-        const uint32_t routes = w.dbg_routes;
-        if (!gemv_debug_ || !routes) return;
-        std::vector<uint16_t> g((size_t)routes * 2 * mid_w()), v((size_t)routes * 2 * mid_w());
-        int32_t total = 0;
-        if (hip_ok(hipMemcpy(g.data(), w.d_gu.p, g.size() * 2, hipMemcpyDeviceToHost), "gemv debug read gemm") &&
-            hip_ok(hipMemcpy(v.data(), w.d_dbg.p, v.size() * 2, hipMemcpyDeviceToHost), "gemv debug read gemv") &&
-            hip_ok(hipMemcpy(&total, static_cast<int32_t*>(w.d_off.p) + experts(), 4, hipMemcpyDeviceToHost), "gemv debug off")) {
-            auto f = [](uint16_t b) { uint32_t u = (uint32_t)b << 16; float x; std::memcpy(&x, &u, 4); return x; };
-            double num = 0, den = 0;
-            for (int32_t r = 0; r < total; ++r)
-                for (int64_t n = 0; n < 2 * mid_w(); ++n) {
-                    const double a = f(g[(size_t)r * 2 * mid_w() + n]), b = f(v[(size_t)r * 2 * mid_w() + n]);
-                    num += (a - b) * (a - b); den += a * a;
-                }
-            std::fprintf(stderr, "gemv-debug routes %d rel_l2 %.5g\n  gemm row0:", total,
-                         std::sqrt(num / (den + 1e-30)));
-            for (int n = 0; n < 8; ++n) std::fprintf(stderr, " %.5g", f(g[n]));
-            std::fprintf(stderr, "\n  gemv row0:");
-            for (int n = 0; n < 8; ++n) std::fprintf(stderr, " %.5g", f(v[n]));
-            std::fprintf(stderr, "\n  gemm row0 n=%lld..:", (long long)mid_w());
-            for (int n = 0; n < 4; ++n) std::fprintf(stderr, " %.5g", f(g[mid_w() + n]));
-            std::fprintf(stderr, "\n  gemv row0 n=%lld..:", (long long)mid_w());
-            for (int n = 0; n < 4; ++n) std::fprintf(stderr, " %.5g", f(v[mid_w() + n]));
-            std::fprintf(stderr, "\n");
-        }
+    /* The lane's stream without waiting for it: hipSuccess (drained), hipErrorNotReady (running) or its error. */
+    hipError_t query_lane(uint32_t lane) const {
+        if (lane >= lane_.size()) return hipErrorInvalidValue;
+        if (!native_format()) return hipStreamQuery(lane_[lane].stream);
+        /* A native lane's stream is Radiance's: the HIP runtime cannot take it. enqueue_native ends a large request with
+         * an event in stage[0] (a native program has no stage marks). */
+        const int done = rad_event_query(reinterpret_cast<RadEvent>(lane_[lane].stage[0]));
+        return done > 0 ? hipSuccess : done == 0 ? hipErrorNotReady : hipErrorUnknown;
     }
-
     bool sync_lane(uint32_t lane) {
         if (lane >= lane_.size() ||
             !hip_ok(hipStreamSynchronize(lane_[lane].stream), "lane stream sync")) return false;
+        if (lane < native_lanes_.size() && native_lanes_[lane].draining) {
+            auto& n = native_lanes_[lane];
+            n.host.drain_us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - n.submitted).count();
+            n.draining = false;
+        }
 #if R3MOE_NATIVE_PREQUEUE
         if (native_prequeue(lane)) native_lanes_[lane].prequeue->claim.stream_drained();
 #endif
         return true;
+    }
+
+    /* The host stages of this lane's request `sequence`, when it took the native path and is the lane's latest. */
+    const HostStages* host_stages(uint32_t lane, uint32_t sequence) const {
+        if (lane >= native_lanes_.size()) return nullptr;
+        const HostStages& s = native_lanes_[lane].host;
+        return sequence && s.sequence == sequence ? &s : nullptr;
     }
 
     /* RAD20: a sample recorded on a pre-queued wait released at burst end timed no request; forget it. */
@@ -1484,24 +1052,23 @@ private:
      * stored form, plain gate. */
     void apply_expert_form(rad::arch::MoeQ::Config& config) const {
         using namespace r3::moe_shm;
-        const uint32_t format = form_adopted_ ? form_.format
-            : weight_format_ == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot)
-            : weight_format_ == MOE_FMT_IQR ? 1u << kExpertIqr : 1u << kExpertGgml;
-        int* const field[] = { &config.expert_w4, &config.expert_mx, &config.expert_rot, &config.expert_nl,
-                               &config.expert_g64, &config.expert_w5, &config.expert_w6, &config.expert_i8,
-                               &config.expert_iqr, &config.expert_bf16, &config.expert_ggml,
-                               &config.expert_f32_scale, &config.allow_mxfp4 };
-        for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
+        r3::set_expert_form(config, form_adopted_ ? form_.format : r3::stored_expert_form(weight_format_));
         if (!form_adopted_) return;
-        config.swiglu_limit = form_.swiglu_limit;
-        config.swiglu_step = (form_.flags & kExpertStep) ? 1 : 0;
-        config.situ = (form_.flags & kExpertSitu) ? 1 : 0;
-        config.ungated = (form_.flags & kExpertUngated) ? 1 : 0;
+        r3::set_expert_math(config, form_);
     }
     bool prepare_native_lane(uint32_t lane) {
         auto& n = native_lanes_[lane];
         auto& w = lane_[lane];
         n.executor = std::make_unique<r3::NativeHelperExecutor>();
+        /* The id and weight uploads read pinned memory: from pageable memory the copy blocks the lane thread until the
+         * work ahead of it on the stream has run, GPU wake-up included. */
+        const size_t entries = size_t(w.cap_rows) * shape_.top_k;
+        void* pinned = nullptr;
+        if (!hip_ok(hipHostMalloc(&pinned, entries * sizeof(int32_t), hipHostMallocDefault), "native lane ids")) return false;
+        n.ids.reset(static_cast<int32_t*>(pinned));
+        if (!hip_ok(hipHostMalloc(&pinned, entries * sizeof(float), hipHostMallocDefault), "native lane weights"))
+            return false;
+        n.weights.reset(static_cast<float*>(pinned));
         rad::arch::Geom g{};
         g.n_layer = 1; g.n_embd = shape_.hidden; g.n_ff = g.n_ff_all = shape_.intermediate;
         g.max_tok = g.max_seqs = w.cap_rows; g.max_ctx = 1;
@@ -1521,8 +1088,26 @@ private:
                 return RAD_OK;
             });
         for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
+#if R3MOE_NATIVE_PREQUEUE
+        n.executor->sort_launcher = [stream = w.stream](const int32_t* ids, const r3::NativeHelperExecutor::SortOutputs& out, uint32_t slots) {
+            hipLaunchKernelGGL(native_sort_kernel, dim3(1), dim3(256), 0, stream, ids, out.sorted, out.offsets, out.counts, slots, out.experts);
+            return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_INVAL;
+        };
+#endif
         return rc == RAD_OK && n.executor->prepare(reinterpret_cast<RadStream>(w.stream), 0,
                 lane_is_small(lane, lane_shape_.slots)) == RAD_OK;
+    }
+
+    /* The routing sort the block would otherwise run as its own dispatch (see NativeHelperExecutor::ext_scatter). */
+    template <class N, class W>
+    bool launch_sort(N& n, W& w, const int32_t* ids, uint32_t slots) {
+#if R3MOE_NATIVE_PREQUEUE
+        if (!n.executor->ext_scatter()) return true;
+        return n.executor->sort_launcher(ids, n.executor->sort_outputs(), slots) == RAD_OK && hip_ok(hipGetLastError(), "native sort");
+#else
+        (void)n; (void)w; (void)ids; (void)slots;
+        return true;
+#endif
     }
 
     int enqueue_native(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,
@@ -1536,8 +1121,13 @@ private:
                 lane % lane_shape_.slots, lane_shape_.world, lane_shape_.slots) ||
             !q->placement_epoch || !r3::worker_tables::valid_generation(q->generation_slot) ||
             !q->route_count || q->route_count > q->rows * shape_.top_k) return -EINVAL;
+        using Clock = std::chrono::steady_clock;
+        const auto us = [](Clock::time_point a, Clock::time_point b) {
+            return std::chrono::duration<double, std::micro>(b - a).count();
+        };
+        const auto t_begin = Clock::now();
         rows = q->rows;
-        const bool pair = int8_pair();   /* the engine publishes its int8 pair, else BF16 rows */
+        const bool pair = int8_pair() || weight_format_ == MOE_FMT_W4NL64;   /* the engine publishes a coded pair, else BF16 rows */
         const uint32_t slot = lane % lane_shape_.slots;
         const auto* generation = generation_header(host_map, q->generation_slot);
         if (!generation || generation->epoch != q->placement_epoch || q->hidden != shape_.hidden ||
@@ -1552,16 +1142,18 @@ private:
         if (!n.executor) return -EINVAL;
         const auto inert = std::find_if(views.begin(), views.end(), [](const Expert& e) { return e.live; });
         if (inert == views.end()) return -EINVAL;
-        n.ids.assign(size_t(rows) * shape_.top_k, -1);
-        n.weights.assign(n.ids.size(), 0);
+        /* The lane's previous request has drained, so its uploads are done with these. */
+        std::fill_n(n.ids.get(), size_t(rows) * shape_.top_k, -1);
+        std::fill_n(n.weights.get(), size_t(rows) * shape_.top_k, 0.0f);
         const auto* routes = ptr<Route>(host_map, q->route_offset);
         for (uint32_t i = 0; i < q->route_count; ++i) {
             const auto& route = routes[i];
             if (uint32_t(route.token) >= rows || route.slot >= shape_.top_k || uint32_t(route.expert) >= experts() || !views[size_t(route.expert)].live) return -EINVAL;
             const size_t j = size_t(route.token) * shape_.top_k + route.slot;
-            if (n.ids[j] != -1) return -EINVAL;
-            n.ids[j] = route.expert; n.weights[j] = route.weight;
+            if (n.ids.get()[j] != -1) return -EINVAL;
+            n.ids.get()[j] = route.expert; n.weights.get()[j] = route.weight;
         }
+        const auto t_prep = Clock::now();
         // Native tables validate every entry, including experts with no route here: those borrow another expert's
         // views of the same geometry. The route check above forbids selecting them.
         const int bound = n.executor->rebind([&](const rad::WeightInfo& wi, int e, bool down, bool scale) -> void* {
@@ -1571,32 +1163,59 @@ private:
             return pair || wi.stored_bytes == weight.code_bytes ? weight.code : nullptr;
         });
         if (bound != RAD_OK) return -EIO;
+        const auto t_rebind = Clock::now();
         auto* output = ptr<uint16_t>(host_map,
             h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]);
         if (sample && !w.sample_pending) {
             if (!(rad_event_record(reinterpret_cast<RadEvent>(w.sample_start), n.executor->stream()) == RAD_OK)) return -EIO;
             w.sample_sequence = sequence; w.sample_pending = true;
         }
-        r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.data(), n.weights.data(), nullptr,
-                                                  nullptr, output};
+        /* A large lane moves only the rows the request's routes name, in and out, as the private lanes do: a helper with few
+         * of the step's experts has no route in most rows, and copying them all over its link was most of its time. */
+        const bool large = !lane_is_small(lane, lane_shape_.slots);
+        const bool sparse = large && r3_serving::settings().sparse_act;
+        r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.get(), n.weights.get(), nullptr,
+                                                  nullptr, large ? nullptr : output};
         auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
             (static_cast<const uint8_t*>(p) - static_cast<const uint8_t*>(host_map)); };
-        if (pair) {
+        if (large) {
+            if (!hip_ok(hipMemsetAsync(w.d_rowmask.p, sparse ? 0 : 1, rows, w.stream), "native row mask")) return -EIO;
+            if (sparse)
+                hipLaunchKernelGGL(lane_mark_rows, dim3((rows * shape_.top_k + 255) / 256), dim3(256), 0, w.stream,
+                    reinterpret_cast<const Route*>(dev_at(routes)), reinterpret_cast<Request*>(dev_at(q)),
+                    static_cast<uint8_t*>(w.d_rowmask.p), slot, sequence, rows, model_.layers, lane_shape_);
+        }
+        const dim3 pair_grid((uint64_t(rows) * shape_.hidden / 16 + 255) / 256);
+        if (pair && sparse) {
+            hipLaunchKernelGGL(lane_prepare_activation_sparse, pair_grid, dim3(256), 0, w.stream,
+                reinterpret_cast<Request*>(dev_at(q)), static_cast<const uint8_t*>(w.d_rowmask.p),
+                reinterpret_cast<const uint4*>(dev_at(ptr<uint8_t>(host_map, h->activation_offset[slot] + seg_activation_q_off(h)))),
+                reinterpret_cast<const uint4*>(dev_at(ptr<float>(host_map, h->activation_offset[slot] + seg_activation_scale_off(h)))),
+                static_cast<uint4*>(w.d_aq.p), static_cast<uint4*>(w.d_as.p),
+                slot, sequence, rows, model_.layers, static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
+        } else if (pair) {
             /* The pair is staged into device memory by the lanes' copy-and-account kernel; the program reads it there. */
             hipLaunchKernelGGL(lane_prepare_activation_v,
-                dim3((uint64_t(rows) * shape_.hidden / 16 + 255) / 256), dim3(256), 0, w.stream,
+                pair_grid, dim3(256), 0, w.stream,
                 reinterpret_cast<Request*>(dev_at(q)),
                 reinterpret_cast<const uint4*>(dev_at(ptr<uint8_t>(host_map, h->activation_offset[slot] + seg_activation_q_off(h)))),
                 reinterpret_cast<const uint4*>(dev_at(ptr<float>(host_map, h->activation_offset[slot] + seg_activation_scale_off(h)))),
                 static_cast<uint4*>(w.d_aq.p), static_cast<uint4*>(w.d_as.p),
                 slot, sequence, rows, model_.layers, static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
+        }
+        if (pair) {
             if (!hip_ok(hipGetLastError(), "native lane input")) return -EIO;
             request.activations = w.d_aq.p;
             request.scales = static_cast<const float*>(w.d_as.p);
         } else {
             request.activations = ptr<uint16_t>(host_map, q->activation_offset);
         }
-        if (n.executor->enqueue(request) != RAD_OK) return -EIO;
+        auto* dq = reinterpret_cast<Request*>(dev_at(q));
+        if (trace_) hipLaunchKernelGGL(lane_stage_stamp, dim3(1), dim3(1), 0, w.stream, dq, 0u);   /* activations ready */
+        const auto t_stage = Clock::now();
+        Clock::time_point marks[2];
+        if (n.executor->enqueue(request, marks) != RAD_OK) return -EIO;
+        if (trace_) hipLaunchKernelGGL(lane_stage_stamp, dim3(1), dim3(1), 0, w.stream, dq, 1u);   /* expert done */
         /* The lane kernels count on the device; here the request, its rows and routes are already on the CPU. */
         n.stats[0] += 1; n.stats[1] += rows; n.stats[2] += q->route_count;
         /* Per-expert row counts for the sampled-request report, as the lane kernels leave them. */
@@ -1604,14 +1223,32 @@ private:
                                    hipMemcpyDeviceToDevice, w.stream), "native counts")) return -EIO;
         if (sample && w.sample_pending && w.sample_sequence == sequence &&
             !(rad_event_record(reinterpret_cast<RadEvent>(w.sample_stop), n.executor->stream()) == RAD_OK)) return -EIO;
-        if (q->combine_generation && chunk_helper_ < kCombineMaskBits)
-            hipLaunchKernelGGL(lane_native_chunks, dim3(1), dim3(1), 0, w.stream,
-                reinterpret_cast<uint32_t*>(dev_at(&h->chunks[q->consumer].seq[chunk_helper_][0])), rows, sequence);
-        auto* dq = reinterpret_cast<Request*>(dev_at(q));
+        /* Every large request publishes its chunks, as the lane kernels' reduce does: the engine sets combine_generation
+         * on helper 0's request only, and helper 0 waits for the others' marks. */
+        if (large) {
+            LaneChunks chunks{nullptr, nullptr, 0u};
+            if (chunk_helper_ < kCombineMaskBits) {
+                if (!hip_ok(hipMemsetAsync(w.d_chunk_cnt.p, 0, r3::worker_footprint::chunk_counter_bytes(w.cap_rows), w.stream),
+                            "native chunk counters")) return -EIO;
+                chunks = LaneChunks{static_cast<uint32_t*>(w.d_chunk_cnt.p),
+                    reinterpret_cast<uint32_t*>(dev_at(&h->chunks[slot_consumer(slot, h->rank_count)].seq[chunk_helper_][0])),
+                    sequence};
+            }
+            hipLaunchKernelGGL(lane_native_rows, dim3(rows), dim3(256), 0, w.stream, reinterpret_cast<const uint4*>(n.executor->result_rows()),
+                static_cast<const uint8_t*>(w.d_rowmask.p), reinterpret_cast<uint4*>(dev_at(output)), rows,
+                shape_.hidden / 8, chunks);
+        }
         auto* done = reinterpret_cast<uint32_t*>(dev_at(&h->lane[lane].done_sequence));
         hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
             dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
-        return hip_ok(hipGetLastError(), "native completion") ? 0 : -EIO;
+        if (!hip_ok(hipGetLastError(), "native completion")) return -EIO;
+        if (rad_event_record(reinterpret_cast<RadEvent>(w.stage[0]), reinterpret_cast<RadStream>(w.stream)) != RAD_OK)
+            return -EIO;   /* query_lane's: everything above has run once it completes */
+        n.submitted = Clock::now();
+        n.host = {sequence, us(t_begin, t_prep), us(t_prep, t_rebind), us(t_rebind, t_stage), us(t_stage, marks[0]),
+                  us(marks[0], marks[1]), us(marks[1], n.submitted), 0};
+        n.draining = true;
+        return 0;
     }
 #if R3MOE_NATIVE_PREQUEUE
     struct Prequeue {
@@ -1630,9 +1267,13 @@ private:
         std::unique_ptr<Prequeue> prequeue;
 #endif
         std::unique_ptr<r3::NativeHelperExecutor> executor;
-        std::vector<int32_t> ids;
-        std::vector<float> weights;
+        struct PinnedFree { void operator()(void* p) const { (void)hipHostFree(p); } };
+        std::unique_ptr<int32_t, PinnedFree> ids;
+        std::unique_ptr<float, PinnedFree> weights;
         uint64_t stats[3]{};   /* requests, rows, routes: what lane_stats reports for a native lane */
+        HostStages host;
+        std::chrono::steady_clock::time_point submitted{};
+        bool draining = false;
     };
     rad::Registry native_registry_;
     std::vector<NativeLane> native_lanes_;
@@ -1643,15 +1284,14 @@ private:
     std::string moe_ggml_why_;
     const Container& model_;
     std::string arch_;
-    uint32_t block_lds_bytes_ = 0;
     std::deque<LaneWork> lane_;
+    r3::weight_footprint::Footprint footprint_;   /* the resident expert sizes, primed from the selected row's layout */
     uint32_t gu_code_dtype_ = 0, gu_scale_dtype_ = 0;
     uint32_t dn_code_dtype_ = 0, dn_scale_dtype_ = 0;
     const RadKernelInfo* moe_ = nullptr;
     const RadKernelInfo* had_quant_ = nullptr;
     const RadKernelInfo* gated_quant_ = nullptr;
     const RadKernelInfo* gated_had_ = nullptr;   // the rotated form, so the lane kernel knows which it replaces
-    const RadKernelInfo* gather_ = nullptr;
     uint32_t weight_format_ = MOE_FMT_W4NL64;
     const char* dtype_ = kDtype;
     std::vector<Expert> experts_;
@@ -1660,7 +1300,7 @@ private:
     std::vector<void*> persistent_;
     static uint64_t lane_bytes(const LaneWork& w) {
         const Buffer* b[] = {&w.d_counts, &w.d_cursor, &w.d_flat,
-            &w.d_sorted, &w.d_off, &w.d_ew, &w.d_inv, &w.d_dbg,
+            &w.d_sorted, &w.d_off, &w.d_ew, &w.d_inv,
             &w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_gu,
             &w.d_mid, &w.d_mid_s, &w.d_down, &w.d_stats,
             &w.scratch, &w.d_chunk_cnt, &w.d_publish_limit};
@@ -1703,12 +1343,8 @@ private:
     int64_t mid_w() const { return (int64_t)shape_.intermediate; }
     uint32_t large_rows_ = 0;   /* large-lane capacity */
     uint32_t poison_ = 0;
-    bool gemv_ = true;          /* R3_MOE_WORKER_GEMV: decode GEMV on the small lane (RAD05); 0 = off */
-    uint32_t gemv_large_rows_ = 0; /* R3_MOE_WORKER_GEMV_LARGE_ROWS: GEMV for large-lane requests this small */
-    bool gemv_w4h2_ = true;     /* R3_MOE_WORKER_GEMV_W4H2: packed f16 W4 decode GEMV (RAD14), default on */
     uint32_t chunk_helper_ = UINT32_MAX;   /* R3_MOE_WORKER_COMBINE: this helper's index for the chunk words (RAD42) */
     bool trace_ = r3_serving::settings().trace > 0;   /* RAD40 stage stamps */
-    bool gemv_debug_ = false;   /* R3_MOE_WORKER_GEMV=2: grouped GEMM AND GEMV gate/up, compared (--compare) */
 
     // Both the plugin files and installation root are manifest-validated. The kernel libraries in selection order: the first
     // with a matching row supplies it, so an override library is listed ahead of the card's own. A lab override names one path.
@@ -1724,14 +1360,18 @@ private:
         return out;
     }
 
-    // A private pin export (the grouped MoE unit's form and down-tile pins): the first loaded kernel library, in selection order, that exports it.
-    // A card's last-listed library is upstream's own and carries none (gfx1030's libr2d), the override library ahead of it does.
-    void* pin_export(const char* name) const {
+    /* Apply an int pin in every kernel library that exports it: more than one compiles the grouped MoE unit (a -bc library's row and
+     * libr4d's), each with its own copy of the pinned state, and whichever one a row launches from must see it. False when none has it. */
+    bool pin_all(const char* name, int value) const {
+        bool any = false;
         for (const rad::Plugin& p : native_registry_.plugins()) {
             if (p.kind != RAD_PLUGIN_KERNEL) continue;
-            if (void* sym = dlsym(p.handle, name)) return sym;
+            if (void* sym = dlsym(p.handle, name)) {
+                reinterpret_cast<void (*)(int)>(sym)(value);
+                any = true;
+            }
         }
-        return nullptr;
+        return any;
     }
 
     /* The row the registry's ordinary selection picks for `op` at this geometry: libraries in order, then priority,
@@ -1760,7 +1400,6 @@ private:
         const std::vector<RadParam> aq = { pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16") };
         const std::vector<RadParam> gated = { pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
                                               ps("dtype", "bf16"), ps("act", "silu") };
-        const std::vector<RadParam> gather = { pi("M", rows), pi("n", shape_.hidden), pi("top_k", shape_.top_k), ps("dtype", "bf16") };
         const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
         const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
         if (gu != dn) {
@@ -1771,8 +1410,7 @@ private:
         had_quant_ = select_row("had_quant_act_fp8", aq);
         gated_quant_ = select_row("gated_had_quant_fp8", gated);
         gated_had_ = gated_quant_;
-        gather_ = select_row("moe_gather", gather);
-        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_ || !gather_) {
+        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_) {
             std::fprintf(stderr, "r3_moe_worker: the kernel library lacks required MoE/quant rows\n");
             return false;
         }
@@ -1794,79 +1432,41 @@ private:
         const rad::KernelRow* ggml = r3_serving::first_layout_row(native_registry_, "moe_gemm_ggml", &moe_ggml_why_);
         moe_ggml_ = ggml ? ggml->info : nullptr;
         if (conf.moe_form) {
-            auto pin = reinterpret_cast<void (*)(int)>(pin_export("r4d_moe_gemm_pin_prefill"));
-            if (!pin) {
+            if (!pin_all("r4d_moe_gemm_pin_prefill", (int)conf.moe_form)) {
                 std::fprintf(stderr, "r3_moe_worker: plugin lacks r4d_moe_gemm_pin_prefill\n");
                 return false;
             }
-            pin((int)conf.moe_form);
             std::fprintf(stderr, "r3_moe_worker: grouped MoE GEMM pinned to the %s form\n",
                          conf.moe_form == 2 ? "16-row decode" : "32-row prefill");
         }
         {
-            auto fn = reinterpret_cast<void (*)(int)>(pin_export("r4d_moe_gemm_pin_down_tile"));
-            if (!fn) {
+            if (!pin_all("r4d_moe_gemm_pin_down_tile", (int)conf.handoff.moe_down_tile)) {
                 std::fprintf(stderr, "r3_moe_worker: plugin lacks r4d_moe_gemm_pin_down_tile\n");
                 return false;
             }
-            fn((int)conf.handoff.moe_down_tile);
             std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_MOE_DOWN_TILE=%u applied\n",
                          conf.handoff.moe_down_tile);
         }
         return true;
     }
 
-    static size_t arena_round(int64_t n) { return ((size_t)(n > 0 ? n : 1) + 255u) & ~(size_t)255u; }
+    static size_t arena_round(int64_t n) { return r3::weight_footprint::arena_round(n); }
 
+    /* The resident bytes of an expert matrix: the layout's answer taken once by prime_weight_layout (which runs before any slot is
+     * costed, planned or loaded); refused before that and for a matrix of another shape. */
     bool stored_bytes(const RadFileEntry* e, bool gate_up, int64_t* code, int64_t* scale) const {
-        if (!e || !code || !scale) return false;
+        if (!e) return false;
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
-        const int64_t width = mid_w();
-        if (weight_format_ == MOE_FMT_IQR) {
-            const auto& bytes = iqr_bytes_[gate_up ? 0 : 1];
-            if (bytes[0] <= 0 || bytes[1] <= 0) return false;
-            if (gate_up ? (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden)
-                        : (nr != shape_.hidden || nc != (int64_t)shape_.intermediate)) return false;
-            *code = bytes[0];
-            *scale = bytes[1];
-            return true;
-        }
-        if (weight_format_ == MOE_FMT_IQ8R) {
-            if (nc % 128) return false;
-            *code = nr * nc;
-            *scale = nr * (nc / 128) * sizeof(uint16_t);
-            return true;
-        }
-        if (weight_format_ == MOE_FMT_IQ2_XXS) {
-            MoeExpertDesc d{};
-            if (!bc::experts::describe_expert(model_, uint32_t(e->layer), uint32_t(e->expert), &d)) return false;
-            *code = r3::moe_backend::matrix_bytes(d.weight, nr, nc);
-            *scale = 0;
-            return *code > 0;
-        }
-        if (gate_up) {
-            if (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden) return false;
-            *code = (2 * width) * nc / 2;
-            *scale = (2 * width) * (nc / 64);
-        } else {
-            if (nr != shape_.hidden || nc != (int64_t)shape_.intermediate) return false;
-            *code = nr * width / 2;
-            *scale = nr * (width / 64);
-        }
-        return true;
+        return footprint_.sizes(gate_up, nr, nc, code, scale);
     }
 
     uint64_t slot_cost(uint32_t l, uint32_t e) const {
-        uint64_t total = 0;
-        for (uint32_t weight = 0; weight < 2; ++weight) {
-            int64_t cb = 0, sb = 0;
-            if (!stored_bytes(model_.weight(l, e, weight), weight == 0, &cb, &sb) || cb <= 0 || sb < 0) return 0;
-            const uint64_t add = arena_round(cb) + (sb ? arena_round(sb) : 0);
-            if (add > UINT64_MAX - total) return 0;
-            total += add;
-        }
-        return total;
+        int64_t cb[2] = {0, 0}, sb[2] = {0, 0};
+        for (uint32_t weight = 0; weight < 2; ++weight)
+            if (!stored_bytes(model_.weight(l, e, weight), weight == 0, &cb[weight], &sb[weight]) || cb[weight] <= 0 || sb[weight] < 0)
+                return 0;
+        return r3::weight_footprint::Footprint::slot_bytes(cb[0], sb[0], cb[1], sb[1]);
     }
     void* arena_take(size_t n) {
         const size_t r = arena_round((int64_t)n);
@@ -1911,15 +1511,10 @@ private:
     std::vector<RadParam> layout_params(const RadFileEntry* e, bool gate_up) const {
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
-        std::vector<RadParam> params = {
-            pi("M", 1), pi("N", nr), pi("K", nc), pi("N_odd", nr), pi("K_odd", nc),
-            pi("parts", gate_up ? 2 : 1), pi("n_expert", experts()),
-            pi("top_k", shape_.top_k), pi("group", kGroup),
-            ps("a_order", gate_up ? "token" : "sorted"), ps("dtype", dtype_)
-        };
-        if (weight_format_ == MOE_FMT_IQ8R) params.push_back(pi("a_group", kGroup));
-        return params;
+        return layout_row_params(row_shape(), nr, nc, gate_up);
     }
+    /* The negotiated shape and the form the registry is asked about (moe_row_params.h). */
+    RowShape row_shape() const { return {shape_, kGroup, dtype_, int8_pair()}; }
 
     bool plan_weight(const RadFileEntry* e, bool gate_up, WeightPlan* out) {
         if (!e || !out || e->enc >= model_.h->enc_count) return false;
@@ -2108,12 +1703,23 @@ private:
             return true;
         }
         if (weight_format_ == MOE_FMT_IQ8R) {
-            /* the container's planes ARE the kernel's layout (the hook is the checkpoint's own row-major bytes): no relayout */
+            /* The scales are uploaded as stored. So are the codes where the row's hook answers row-major (no layout tag); a row
+             * with a stored form of its own (libr3d-bc's tiled codes) places them first. */
             std::vector<uint8_t> code, scale;
             RadTensor ct = p.code_planes[0], st = p.scale_planes[0];
             if (!load_plane_data(e, p.code_sel[0], &ct, &code) || !load_plane_data(e, p.scale_sel[0], &st, &scale)) {
                 std::fprintf(stderr, "r3_moe_worker: pread expert plane failed\n");
                 return false;
+            }
+            if (p.code.tag) {
+                std::vector<uint8_t> placed((size_t)p.code.bytes);
+                if (!moe_->relayout ||
+                    moe_->relayout(p.params.data(), (int)p.params.size(), 2, model_.encoding(e), p.code_sel.data(), &ct, 1,
+                                   placed.data(), p.code.bytes) != RAD_OK) {
+                    std::fprintf(stderr, "r3_moe_worker: the IQ8R row refused expert relayout\n");
+                    return false;
+                }
+                code.swap(placed);
             }
             int64_t cb = 0, sb = 0;
             if (!stored_bytes(e, gate_up, &cb, &sb) || (int64_t)code.size() != cb || (int64_t)scale.size() != sb ||
@@ -2291,14 +1897,7 @@ private:
     std::vector<RadParam> gemm_params(uint32_t rows, int64_t n, int64_t k,
                                       int64_t parts, const char* order,
                                       int64_t n_odd = -1, int64_t k_odd = -1) const {
-        if (n_odd < 0) n_odd = n;
-        if (k_odd < 0) k_odd = k;
-        return {
-            pi("M", rows), pi("N", n), pi("K", k), pi("N_odd", n_odd), pi("K_odd", k_odd),
-            pi("parts", parts), pi("n_expert", experts()),
-            pi("top_k", shape_.top_k), pi("group", kGroup),
-            ps("a_order", order), ps("dtype", dtype_)
-        };
+        return gemm_row_params(row_shape(), rows, n, k, parts, order, n_odd, k_odd);
     }
 
     bool scratch_need(const RadKernelInfo* r, std::vector<RadTensor> ts,
@@ -2373,16 +1972,6 @@ private:
                           dp, &need))
             return false;
 
-        std::vector<RadParam> mp = {
-            pi("M", rows), pi("n", shape_.hidden), pi("top_k", shape_.top_k), ps("dtype", "bf16")
-        };
-        if (!scratch_need(gather_,
-                          { tensor(w.d_down.p, RAD_BF16, {routes, shape_.hidden}),
-                            tensor(w.d_ew.p, RAD_F32, {rows, shape_.top_k}),
-                            tensor(w.d_sorted.p, RAD_I32, {routes}),
-                            absent(), absent(), tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}) },
-                          mp, &need))
-            return false;
         return w.scratch.ensure(need);
     }
 

@@ -1,0 +1,145 @@
+{
+ "differing": [],
+ "timing": [
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=1",
+   "ref_us": 59.385000000000005,
+   "cand_us": 41.015,
+   "ratio": 0.6906626252420645
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=128",
+   "ref_us": 1024.72,
+   "cand_us": 704.56,
+   "ratio": 0.6875634319619017
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=16",
+   "ref_us": 604.13,
+   "cand_us": 296.645,
+   "ratio": 0.4910284210352076
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=2",
+   "ref_us": 132.95,
+   "cand_us": 45.525,
+   "ratio": 0.3424219631440391
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=256",
+   "ref_us": 1055.43,
+   "cand_us": 749.005,
+   "ratio": 0.7096680973631599
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=32",
+   "ref_us": 855.0899999999999,
+   "cand_us": 522.62,
+   "ratio": 0.611187126501304
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=4",
+   "ref_us": 283.0,
+   "cand_us": 89.41499999999999,
+   "ratio": 0.3159540636042403
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=512",
+   "ref_us": 1064.78,
+   "cand_us": 823.4549999999999,
+   "ratio": 0.7733569375833506
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=64",
+   "ref_us": 992.31,
+   "cand_us": 672.505,
+   "ratio": 0.677716640969052
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=8",
+   "ref_us": 419.03,
+   "cand_us": 163.005,
+   "ratio": 0.3890055604610649
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=1",
+   "ref_us": 19.325000000000003,
+   "cand_us": 16.1,
+   "ratio": 0.833117723156533
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=128",
+   "ref_us": 417.49,
+   "cand_us": 371.445,
+   "ratio": 0.8897099331720519
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=16",
+   "ref_us": 227.92000000000002,
+   "cand_us": 156.245,
+   "ratio": 0.685525623025623
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=2",
+   "ref_us": 39.545,
+   "cand_us": 27.115000000000002,
+   "ratio": 0.6856745479833102
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=256",
+   "ref_us": 448.28,
+   "cand_us": 406.18,
+   "ratio": 0.9060854822878559
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=32",
+   "ref_us": 361.81,
+   "cand_us": 278.74,
+   "ratio": 0.7704043558773942
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=4",
+   "ref_us": 71.845,
+   "cand_us": 43.46,
+   "ratio": 0.6049133551395365
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=512",
+   "ref_us": 508.56,
+   "cand_us": 466.70000000000005,
+   "ratio": 0.9176891615541923
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=64",
+   "ref_us": 396.58,
+   "cand_us": 352.57,
+   "ratio": 0.8890261737858692
+  },
+  {
+   "kernel": "moe_gemm_i8a8_bc",
+   "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=8",
+   "ref_us": 116.6,
+   "cand_us": 78.46000000000001,
+   "ratio": 0.6728987993138937
+  }
+ ]
+}

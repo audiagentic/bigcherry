@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_161939_the-helper-compare-check-runs_9703",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The worker's compare mode selects the int8 activation quantiser by op through the registry. It looked the row up by the exact name had_quant_act_i8g, which gfx1100 does not have, so staging an IQ8R request failed there.",
+  "timestamp-utc": "2026-12-16T16:19:39.585519Z",
+  "user-summary-candidate": "The helper compare check runs for IQ8R experts on a 7900 XTX."
+}

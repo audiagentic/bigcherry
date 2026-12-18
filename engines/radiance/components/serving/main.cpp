@@ -5,6 +5,8 @@
 #include "serving_codec.h"
 #include "live_policy.h"
 #include "live_policy_ingest.h"
+#include "live_policy_migrate.h"
+#include "records_migrate.h"
 #include "manifest_power.h"
 #include "lab_experiment.h"
 #include "manifest_writer.h"
@@ -19,6 +21,7 @@
 #include "runtime_guards.h"
 #include "sdk_check.h"
 #include "session.h"
+#include "yaml_reader.h"
 #include "v2/manifest.h"
 #include "v2/p1_producer.h"
 #include "v2/s8_rules.h"
@@ -37,6 +40,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -65,7 +69,8 @@ void usage() {
            "  --model-root DIR    the directory a config's relative model path is under (none by default)\n"
            "  --calibration FILE  calibration cache over seeds, including RHP16 per-plan measurement records\n"
            "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
-           "  calibration-prune --calibration FILE [--apply]   (drop rows the strict reader refuses)\n"
+           "  records-migrate --root DIR [--root DIR ...] [--apply]   (convert stored manifests written before the private GEMV was removed; dry run unless --apply)\n"
+           "  calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
            "No process is started by these commands.\n"
            "\n"
            "Serving sessions (RSC02; engine-only configs for now):\n"
@@ -75,7 +80,8 @@ void usage() {
            "         [--engine-binary PATH] [--allow-power-apply]\n"
            "         [--lab-experiment FILE]  lab run, foreground serve only: apply FILE's forced placement schedule (as\n"
            "                     for quality) while serving, on a lab-profile plan measured afresh and never stored, with\n"
-           "                     no power apply; at stop every step must have committed or the exit is nonzero\n"
+           "                     no power apply; at stop every step must have committed or the exit is nonzero. Or FILE holds only\n"
+           "                     diagnostics.lanes.trace_level=N: the helper log traces every Nth request (ENG05)\n"
            "         [--native-config YAML --model-root DIR]  select native YAML for a v3 named start\n"
            "  calibrate CONFIG --run-dir DIR --calibration-store FILE [the serve options]\n"
            "                     lab, foreground: a serve whose helper calibrates the live placement policy and whose owner\n"
@@ -402,8 +408,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             const auto& selected = reply->at("calibration_record");
             std::cout << "calibration " << selected.at("status").get<std::string>();
             if (selected.value("status", std::string()) == "selected")
-                std::cout << " " << selected.value("kind", std::string())
-                          << " key=" << selected.value("key_sha256", std::string());
+                std::cout << " " << selected.value("kind", std::string()) << " for "
+                          << bc::serving::policy_identity_text(selected.at("identity"));
             else
                 std::cout << " " << selected.value("reason_code", std::string())
                           << ": " << selected.value("reason_detail", std::string());
@@ -479,6 +485,14 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             opts.configs.push_back(*prefix / "configs");
         }
     }
+    // A store from before the identity form is not read: say so once, with the command, and serve.
+    if (!opts.calibration_cache.empty())
+        if (const auto old = bc::serving::read_live_policy_rows(opts.calibration_cache, Json()).old_form_rows)
+            std::cerr << "bc-serve: WARNING calibration store " << opts.calibration_cache.string() << " holds " << old
+                      << " row(s) in an old form; they are not used and live policy starts uncalibrated. Run: "
+                      << bc::serving::live_policy_migrate_command(opts.calibration_cache, opts.model_root,
+                             prefix ? *prefix / "configs" : opts.configs.empty() ? fs::path() : opts.configs.front())
+                      << std::endl;
     if (cmd == "start") {
         std::vector<std::string> child = {self.string(), "serve"};
         child.insert(child.end(), passed.begin(), passed.end());
@@ -854,21 +868,83 @@ int main(int argc, char** argv) {
             if (cmd == "serve" || cmd == "start" || cmd == "calibrate" || cmd == "quality" || cmd == "stop" || cmd == "status")
                 return session_command(cmd, argc, argv);
         }
-        if (argc > 1 && std::string(argv[1]) == "calibration-prune") {
-            // Remove the rows the strict reader refuses (hash-only, no calibration_inputs). Dry run unless --apply.
-            fs::path cache;
+        if (argc > 1 && std::string(argv[1]) == "records-migrate") {
+            std::vector<fs::path> roots;
             bool apply = false;
             for (int i = 2; i < argc; ++i) {
                 const std::string arg(argv[i]);
                 if (arg == "--apply") apply = true;
-                else if (arg == "--calibration" && i + 1 < argc) cache = argv[++i];
-                else throw std::runtime_error("calibration-prune: unknown or incomplete option " + arg);
+                else if (arg == "--root" && i + 1 < argc) roots.push_back(argv[++i]);
+                else throw std::runtime_error("records-migrate: unknown or incomplete option " + arg);
             }
-            if (cache.empty()) throw std::runtime_error("calibration-prune: --calibration FILE is required");
-            const auto removed = bc::serving::prune_live_policy_store(cache, apply);
-            for (const auto& key : removed) std::cout << (apply ? "removed " : "would remove ") << key << "\n";
-            std::cout << "calibration-prune: " << removed.size() << (apply ? " removed" : " to remove (dry run; --apply removes)")
-                      << " from " << cache.string() << "\n";
+            if (roots.empty()) throw std::runtime_error("records-migrate: at least one --root DIR is required");
+            const auto done = bc::serving::records_migrate(roots, apply);
+            for (const auto& line : bc::serving::records_migrate_report(done, apply)) std::cout << line << "\n";
+            for (const auto& r : done) if (!r.failed.empty()) return 1;
+            return 0;
+        }
+        if (argc > 1 && std::string(argv[1]) == "calibration-migrate") {
+            fs::path store, model_root, layouts;
+            bool dry = false;
+            for (int i = 2; i < argc; ++i) {
+                const std::string arg(argv[i]);
+                if (arg == "--dry-run") dry = true;
+                else if (arg == "--store" && i + 1 < argc) store = argv[++i];
+                else if (arg == "--model-root" && i + 1 < argc) model_root = argv[++i];
+                else if (arg == "--layouts-from" && i + 1 < argc) layouts = argv[++i];
+                else throw std::runtime_error("calibration-migrate: unknown or incomplete option " + arg);
+            }
+            if (store.empty()) throw std::runtime_error("calibration-migrate: --store FILE is required");
+            bc::serving::MigrateEnv env;
+            if (!model_root.empty())
+                for (const auto& e : fs::recursive_directory_iterator(model_root))
+                    if (e.is_regular_file() && e.path().extension() == ".rad") {
+                        try { env.model_names.emplace(bc::serving::container_identity(e.path()), e.path().stem().string()); }
+                        catch (const std::exception& x) { std::cerr << "calibration-migrate: skipping " << e.path().string() << ": " << x.what() << "\n"; }
+                    }
+            char day[16];
+            const std::time_t now = std::time(nullptr);
+            std::tm utc{};
+            gmtime_r(&now, &utc);
+            std::strftime(day, sizeof day, "%Y-%m-%d", &utc);
+            env.date = day;
+            if (!layouts.empty()) {
+                // A layout's cards are its ranks then its helpers, in the listed order; "all" is every card of that arch on this
+                // host that no earlier role took.
+                std::map<std::string, int> on_host;
+                const auto host = bc::serving::detect("/");
+                for (const auto& g : host.at("gpus")) ++on_host[g.at("arch").get<std::string>()];
+                for (const auto& e : fs::directory_iterator(layouts)) {
+                    if (e.path().extension() != ".yaml") continue;
+                    try {
+                        std::ifstream in(e.path(), std::ios::binary);
+                        std::ostringstream text;
+                        text << in.rdbuf();
+                        const auto y = bc::serving::parse_yaml(text.str(), e.path().string());
+                        std::map<std::string, int> left = on_host;
+                        auto cards = [&](const char* role) {
+                            nlohmann::json out = nlohmann::json::array();
+                            for (const auto& r : y.at("x-bigcherry").value(role, nlohmann::json::array())) {
+                                const std::string arch = r.at("arch").get<std::string>();
+                                const int n = r.at("count").is_string() ? left[arch] : r.at("count").get<int>();
+                                if (n <= 0) throw std::runtime_error("no " + arch + " card left for its " + role);
+                                left[arch] -= n;
+                                for (int i = 0; i < n; ++i) out.push_back({{"arch", arch}});
+                            }
+                            return out;
+                        };
+                        const auto engines = cards("ranks");
+                        const auto helpers = cards("helpers");
+                        fs::path model = y.at("models").begin().value().at("model").get<std::string>();
+                        if (engines.empty()) continue;
+                        env.layout_identities.emplace(e.path().stem().string(), nlohmann::json{{"engine_cards", engines}, {"helper_cards", helpers},
+                                                                                {"model", model.stem().string()}});
+                    } catch (const std::exception& x) {
+                        std::cerr << "calibration-migrate: layout " << e.path().filename().string() << " not used: " << x.what() << "\n";
+                    }
+                }
+            }
+            for (const auto& line : bc::serving::migrate_live_policy_file(store.string(), env, dry)) std::cout << line << "\n";
             return 0;
         }
         Options opts;

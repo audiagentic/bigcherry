@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261216_074349_the-r9700-helper-gets-a-faster_9158",
+  "files": [
+    "engines/radiance/components/libr4d-bc/w4_gemv_row.hip",
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/r4d_cfg_gemm.cpp",
+    "engines/radiance/components/libr2d-bc/r2_w4_gemv_launch.h",
+    "engines/radiance/archs.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr4d-bc gains an owned W4NL64 Gemv row for gfx1201 (listed ahead of libr4d.so): the streaming Gemv inside the card's derived band of M, libr4d's moe_gemm_w4a8 (compiled in from the pinned source as a private base) elsewhere; the shared Gemv launch moves to a header used by libr2d-bc and libr4d-bc.",
+  "timestamp-utc": "2026-12-17T01:00:00Z",
+  "user-summary-candidate": "The R9700 helper gets a faster small-batch expert row."
+}

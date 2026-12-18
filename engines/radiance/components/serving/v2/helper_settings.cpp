@@ -48,15 +48,15 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     s.lab_profile = m.spec.intent.service.profile == v2::Profile::kLab;
     s.radiance_home = p.engine.runtime.radiance_home;
     s.helper = {u32(p.helpers.size()), u32(v.index), u32(p.engine.scheduler.tp), c.cpu.reference, c.runtime.power_save,
-                c.runtime.queue_warm, c.combine.enabled, u32(c.combine.min_rows), u32(c.combine.threads),
+                c.combine.enabled, u32(c.combine.min_rows), u32(c.combine.threads),
                 c.cpu.affinity == v2::Affinity::kAuto, !c.runtime.prequeue || *c.runtime.prequeue == v2::Prequeue::kAuto};
     s.handoff = {h.transport.shm,
                  h.placement.heat_file,
+                 std::string(v2::kHeatFormNames[static_cast<size_t>(h.placement.heat_form)]),
                  h.telemetry.histogram_file.value_or(""),
                  std::string(v2::kPlacementStrategyNames[static_cast<size_t>(h.placement.strategy)]),
                  u32(h.transport.max_rows),
                  u32(h.transport.small_rows),
-                 u32(h.transport.gemv_large_rows),
                  u32(h.telemetry.period_s),
                  u32(h.kernels.moe_down_tile),
                  h.transport.skip_owned,
@@ -74,8 +74,6 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     else
         s.balance_speeds = {1.0, 1.0};
     for (int64_t lane : c.lanes.small_lanes) s.small_lanes.push_back(u32(lane));
-    s.gemv = u32(c.gemv.mode);
-    s.gemv_w4h2 = c.gemv.w4h2;
     s.fuseroute = c.kernels.fuseroute;
     s.vecio = c.kernels.vecio;
     s.sparse_act = c.kernels.sparse_act;
@@ -138,13 +136,13 @@ std::optional<T> nested(Wire& w, const char* key) {
 Json helper_settings_to_json(const HelperSettings& s) {
     Json o;
     o["helper"] = {{"count", s.helper.count}, {"index", s.helper.index}, {"engine_ranks", s.helper.engine_ranks},
-                   {"cpu", s.helper.cpu}, {"power_save", s.helper.power_save}, {"queue_warm", s.helper.queue_warm},
+                   {"cpu", s.helper.cpu}, {"power_save", s.helper.power_save},
                    {"combine", s.helper.combine}, {"combine_min_rows", s.helper.combine_min_rows},
                    {"combine_threads", s.helper.combine_threads}, {"cpu_set_auto", s.helper.cpu_set_auto},
                    {"prequeue_auto", s.helper.prequeue_auto}};
-    o["handoff"] = {{"shm", s.handoff.shm}, {"heat", s.handoff.heat}, {"histogram", s.handoff.histogram},
+    o["handoff"] = {{"shm", s.handoff.shm}, {"heat", s.handoff.heat}, {"heat_form", s.handoff.heat_form}, {"histogram", s.handoff.histogram},
                     {"placement", s.handoff.placement}, {"max_rows", s.handoff.max_rows},
-                    {"small_rows", s.handoff.small_rows}, {"gemv_large_rows", s.handoff.gemv_large_rows},
+                    {"small_rows", s.handoff.small_rows}, 
                     {"histogram_period_s", s.handoff.histogram_period_s}, {"moe_down_tile", s.handoff.moe_down_tile},
                     {"skip_owned", s.handoff.skip_owned}, {"engine_units", s.handoff.engine_units}};
     o["role"] = s.role;
@@ -166,9 +164,7 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["balance_speeds_milli"] = speeds;
     o["small_lanes"] = s.small_lanes;
     o["budget_mib"] = s.budget_mib;
-    o["gemv"] = s.gemv;
     o["moe_form"] = s.moe_form;
-    o["gemv_w4h2"] = s.gemv_w4h2;
     o["fuseroute"] = s.fuseroute;
     o["vecio"] = s.vecio;
     o["sparse_act"] = s.sparse_act;
@@ -204,7 +200,6 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
             s.helper.engine_ranks = h.u32("engine_ranks");
             s.helper.cpu = h.boolean("cpu");
             s.helper.power_save = h.boolean("power_save");
-            s.helper.queue_warm = h.boolean("queue_warm");
             s.helper.combine = h.boolean("combine");
             s.helper.combine_min_rows = h.u32("combine_min_rows");
             s.helper.combine_threads = h.u32("combine_threads");
@@ -216,11 +211,11 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
             Wire h(w.at("handoff"), "helper_settings.handoff");
             s.handoff.shm = h.text("shm");
             s.handoff.heat = h.text("heat");
+            s.handoff.heat_form = h.text("heat_form");
             s.handoff.histogram = h.text("histogram");
             s.handoff.placement = h.text("placement");
             s.handoff.max_rows = h.u32("max_rows");
             s.handoff.small_rows = h.u32("small_rows");
-            s.handoff.gemv_large_rows = h.u32("gemv_large_rows");
             s.handoff.histogram_period_s = h.u32("histogram_period_s");
             s.handoff.moe_down_tile = h.u32("moe_down_tile");
             s.handoff.skip_owned = h.boolean("skip_owned");
@@ -243,9 +238,7 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         for (uint64_t milli : w.list<uint64_t>("balance_speeds_milli")) s.balance_speeds.push_back(static_cast<double>(milli) / 1000.0);
         s.small_lanes = w.list<uint32_t>("small_lanes");
         s.budget_mib = w.u64("budget_mib");
-        s.gemv = w.u32("gemv");
         s.moe_form = w.u32("moe_form");
-        s.gemv_w4h2 = w.boolean("gemv_w4h2");
         s.fuseroute = w.boolean("fuseroute");
         s.vecio = w.boolean("vecio");
         s.sparse_act = w.boolean("sparse_act");

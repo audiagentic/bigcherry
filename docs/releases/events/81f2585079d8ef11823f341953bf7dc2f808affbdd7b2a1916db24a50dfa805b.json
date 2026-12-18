@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_070540_the-owned-w4-row-uses-its-stre_8052",
+  "files": [
+    "engines/radiance/components/libr2d-bc/r2_w4_rows_contract.h",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows_test.cpp",
+    "engines/radiance/components/libr2d-bc/README.md",
+    "tools/lab/radiance/w4_small_rows_ab.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The owned W4 row's Gemv form now covers M up to 24, the largest M at which the gfx1030 A/B measured it ahead of OutputLane in both GU and DN; the harness also reads M = 28 and 30 to place the crossover between 24 and 32.",
+  "timestamp-utc": "2026-12-16T21:00:00Z",
+  "user-summary-candidate": "The owned W4 row uses its streaming small-batch form up to 24 rows."
+}

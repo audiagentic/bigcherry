@@ -47,12 +47,17 @@ uint64_t engine_resident_units(const EngineRankDemand& measured);
  * those seal the first measure as it is, which is exactly the single-pass plan. The reason is only ever read from the receipt:
  * there is no constant and no per-model switch. `measure_refused` and `room_shrank` are the reasons the remeasure with experts reserved
  * was given up for the single-pass plan (it failed, or it no longer holds the reserved count). */
-enum class EngineFirstReason { derived, no_room, facts_missing, measure_refused, room_shrank };
+enum class EngineFirstReason { derived, no_room, facts_missing, measure_refused, room_shrank, helpers_hold_all };
 struct EngineFirstDerivation {
     EngineFirstReason reason = EngineFirstReason::facts_missing;
     uint64_t units = 0;
 };
 EngineFirstDerivation derive_engine_first(const EngineRankDemand& measured);
+/* Bound a derived reservation by the model. Reserving every routed expert would leave the declared helpers none, which the
+ * owner selector refuses: when the ranks have room for all `routed`, the helpers keep as many as the first measure gave them
+ * (`helper_held`, their budgets' own answer) and the engine reserves the rest, so it holds the hottest and the helpers the
+ * coldest. `helpers_hold_all`: they held every one, so there is nothing to reserve and the first measure is the plan. */
+EngineFirstDerivation bound_engine_first(EngineFirstDerivation derived, uint64_t routed, uint64_t helper_held);
 const char* engine_first_reason_name(EngineFirstReason reason);
 
 EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,

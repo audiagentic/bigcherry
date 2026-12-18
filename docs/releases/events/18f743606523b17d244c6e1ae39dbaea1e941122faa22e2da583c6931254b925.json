@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261215_094651_a-lab-tool-that-shows-whether_7852",
+  "files": [
+    "tools/lab/radiance/helper_trace_split.py",
+    "tools/tests/lab/test_helper_trace_split.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Card-free reducer for lane trace helper logs: pairs the helpers' TRACE lines on the engine wait-entry tick and reports per helper the total, the helper's own service time and the round trip, plus the slowest-to-fastest spread and its share of the engine wait.",
+  "timestamp-utc": "2026-12-15T09:46:51.726998Z",
+  "user-summary-candidate": "A lab tool that shows whether the engine's wait for its helpers is the round trip or the slowest helper."
+}

@@ -380,7 +380,6 @@
                   "host_ledger_margin.mib",
                   "handoff.max_rows",
                   "handoff.small_rows",
-                  "handoff.gemv_large_rows",
                   "handoff.moe_down_tile",
                   "handoff.histogram_period_s",
                   "handoff.live_cadence_ns"
@@ -585,25 +584,6 @@
                 "if": {
                   "properties": {
                     "key": {
-                      "const": "handoff.gemv_large_rows"
-                    }
-                  },
-                  "required": [
-                    "key"
-                  ]
-                },
-                "then": {
-                  "properties": {
-                    "value": {
-                      "$ref": "#/$defs/positive"
-                    }
-                  }
-                }
-              },
-              {
-                "if": {
-                  "properties": {
-                    "key": {
                       "const": "handoff.moe_down_tile"
                     }
                   },
@@ -730,7 +710,6 @@
                 "shm",
                 "max_rows",
                 "small_rows",
-                "gemv_large_rows",
                 "skip_owned"
               ],
               "properties": {
@@ -748,10 +727,6 @@
                   "description": "Row count at or below which a request uses a small lane.",
                   "$ref": "#/$defs/positive"
                 },
-                "gemv_large_rows": {
-                  "description": "Row count from which helpers use the large GEMV path.",
-                  "$ref": "#/$defs/positive"
-                },
                 "skip_owned": {
                   "description": "The engine skips experts a helper owns.",
                   "type": "boolean"
@@ -765,6 +740,7 @@
               "required": [
                 "strategy",
                 "heat_file",
+                "heat_form",
                 "live_policy_state"
               ],
               "properties": {
@@ -779,6 +755,13 @@
                   "description": "Expert heat file the owner map is planned from.",
                   "type": "string",
                   "minLength": 1
+                },
+                "heat_form": {
+                  "description": "How `heat_file` ranks experts: `hot-first` keys are max minus the route count, so the hottest expert has the smallest key (the shipped seeds, made by heat-invert.py); `counts` keys are raw route counts, which the owner converts to the same order. Declared, never inferred.",
+                  "enum": [
+                    "hot-first",
+                    "counts"
+                  ]
                 },
                 "engine_resident_units": {
                   "description": "Routed experts the engine ranks keep resident, the hottest first; helpers own only the rest (0 = helpers rank every expert). Derived from the measured expert plane, never set by an operator.",
@@ -1736,6 +1719,20 @@
                       "minLength": 1,
                       "maxLength": 9,
                       "pattern": "^[0-9]+$"
+                    },
+                    "aql_stamp": {
+                      "description": "Dispatch times: the engine times every dispatch of one pass in N on its first card with the command processor's timestamps, kernel plugins' launches included, and appends a line per dispatch (pass, sequence, queue, kernel, start and end in ns) to the file `aql_stamp_out` names. Stated as `x-bigcherry.diagnostics.aql-stamp` and exported to the engine process only as `RADIANCE_AQL_STAMP`. Nothing is synchronised, so the gaps between dispatches are the run's own. An absent member leaves the timing off.",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 9,
+                      "pattern": "^[0-9]+$"
+                    },
+                    "aql_stamp_out": {
+                      "description": "The file the dispatch times are appended to (`x-bigcherry.diagnostics.aql-stamp-out`, engine `RADIANCE_AQL_STAMP_OUT`): an absolute path. Meaningful only with `aql_stamp`; without it the engine writes `/tmp/radiance-stamps-<pid>.csv`.",
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 512,
+                      "pattern": "^/[A-Za-z0-9_./-]+$"
                     }
                   }
                 },
@@ -1966,6 +1963,10 @@
                 },
                 "unowned_expert_bytes": {
                   "description": "Engine-measured unowned expert footprint.",
+                  "$ref": "#/$defs/uint"
+                },
+                "unowned_expert_resident_bytes": {
+                  "description": "Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none).",
                   "$ref": "#/$defs/uint"
                 },
                 "staging_bytes": {
@@ -2741,7 +2742,6 @@
       "required": [
         "cpu",
         "runtime",
-        "gemv",
         "lanes",
         "combine",
         "kernels",
@@ -2775,8 +2775,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "power_save",
-            "queue_warm"
+            "power_save"
           ],
           "properties": {
             "power_save": {
@@ -2784,41 +2783,13 @@
               "type": "boolean",
               "default": true
             },
-            "queue_warm": {
-              "description": "Keep the helper's queues warm.",
-              "type": "boolean"
-            },
             "prequeue": {
-              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never.",
+              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, IQ8R with no placement policy), `off` never.",
               "enum": [
                 "auto",
                 "off"
               ],
               "default": "auto"
-            }
-          }
-        },
-        "gemv": {
-          "description": "GEMV kernels.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "mode",
-            "w4h2"
-          ],
-          "properties": {
-            "mode": {
-              "description": "GEMV mode (0, 1 or 2).",
-              "enum": [
-                0,
-                1,
-                2
-              ]
-            },
-            "w4h2": {
-              "description": "Use the W4 H2 kernel.",
-              "type": "boolean",
-              "default": true
             }
           }
         },
@@ -2975,36 +2946,12 @@
               "description": "Let the helper idle its GPU between requests.",
               "type": "boolean"
             },
-            "queue_warm": {
-              "description": "Keep the helper's queues warm.",
-              "type": "boolean"
-            },
             "prequeue": {
-              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never.",
+              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, IQ8R with no placement policy), `off` never.",
               "enum": [
                 "auto",
                 "off"
               ]
-            }
-          },
-          "minProperties": 1
-        },
-        "gemv": {
-          "description": "GEMV kernels.",
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "mode": {
-              "description": "GEMV mode (0, 1 or 2).",
-              "enum": [
-                0,
-                1,
-                2
-              ]
-            },
-            "w4h2": {
-              "description": "Use the W4 H2 kernel.",
-              "type": "boolean"
             }
           },
           "minProperties": 1

@@ -237,4 +237,32 @@
 @@ replace
 #include "r4d_gemm_args.h"
 #include "r3_moe_settings.h"
+#include "moe_i8_tile.h"
+@@ end
+
+# The int8 expert weight is stored in tiles (moe_i8_tile.h; the layout hooks are moe_i8_tile_layout.cpp): a K pass of a block's rows is one
+# contiguous run instead of rows a whole K row apart. Only the address of each load changes; the bytes, the staging and the math are the row-major
+# kernel's. The E4M3 expert weight (I8 false) and the W4 forms keep their own layouts.
+@@ find 1
+                ew_b8[p] = stage8_load_w<true>(wr + sk, true);
+@@ replace
+                ew_b8[p] = bc_i8_tile::is_tiled<I8, FN, FK>()
+                    ? stage8_load_w<true>(ew_wp + bc_i8_tile::offset(ew_ok[p] ? wn0 + r : 0u, sk, C.k), true)
+                    : stage8_load_w<true>(wr + sk, true);
+@@ end
+
+@@ find 1
+                    bpre8[p] = stage8_load_w<UW>(wr + cc + sk, kUL || ok);
+@@ replace
+                    bpre8[p] = bc_i8_tile::is_tiled<I8, FN, FK>()
+                        ? stage8_load_w<UW>(Wp + bc_i8_tile::offset(kUL && !ok ? wn0 : wn0 + r, cc + sk, K), kUL || ok)
+                        : stage8_load_w<UW>(wr + cc + sk, kUL || ok);
+@@ end
+
+@@ find 1
+                bpre8[p] = stage8_load_w<UW>(Wp + (size_t)(wn0 + r) * w_ld + cc + sk, ok);
+@@ replace
+                bpre8[p] = bc_i8_tile::is_tiled<I8, FN, FK>()
+                    ? stage8_load_w<UW>(Wp + bc_i8_tile::offset(wn0 + r, cc + sk, K), ok)
+                    : stage8_load_w<UW>(Wp + (size_t)(wn0 + r) * w_ld + cc + sk, ok);
 @@ end

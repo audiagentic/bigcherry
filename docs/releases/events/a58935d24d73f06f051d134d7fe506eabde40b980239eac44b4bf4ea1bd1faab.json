@@ -1,0 +1,12 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261216_051731_planning-status-for-moving-rem_6893",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM26.md",
+    "docs/planning/completed/patching-radiance-upstream/RUM16.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 notes record the per-step status of the helper-on-engine migration with the remaining code by file and function; RUM16 is annotated that its helper steps live in RUM26.",
+  "timestamp-utc": "2026-12-16T06:30:00Z",
+  "user-summary-candidate": "Planning status for moving remote helpers onto the engine's own blocks."
+}

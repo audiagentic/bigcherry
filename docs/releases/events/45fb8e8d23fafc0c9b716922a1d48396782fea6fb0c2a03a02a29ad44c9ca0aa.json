@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_153515_the-timing-tool-now-works-on-l_8544",
+  "files": [
+    "tools/lab/radiance/step-split.sh"
+  ],
+  "plan-item-ids": [
+    "ENG21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "step-split.sh asks for the helper lane trace only on a layout with helpers; the others report the step time.",
+  "timestamp-utc": "2026-12-16T15:35:15.883459Z",
+  "user-summary-candidate": "The timing tool now works on layouts without helper cards."
+}

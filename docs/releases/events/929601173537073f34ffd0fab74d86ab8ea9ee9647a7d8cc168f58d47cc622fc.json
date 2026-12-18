@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261215_151412_planning-cleanup-only-no-beha_6615",
+  "files": [
+    "docs/planning/completed"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Stage 2 plan reconciliation: 46 llama.cpp, tuning-campaign and provider-lane plan items superseded by owner direction (no llama.cpp work since 2026-12-05; single-engine speed programme), each with a closure note. Nothing measured or shipped.",
+  "timestamp-utc": "2026-12-15T15:14:12.943521Z",
+  "user-summary-candidate": "Planning cleanup only; no behaviour change."
+}

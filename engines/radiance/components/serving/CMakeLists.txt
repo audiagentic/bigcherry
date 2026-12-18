@@ -43,7 +43,7 @@ target_include_directories(bc_yaml SYSTEM PRIVATE "${RADIANCE_SRC}/vendor/rapidy
 target_link_libraries(bc_yaml PUBLIC bc_json_dependency)
 target_compile_features(bc_yaml PUBLIC cxx_std_20)
 
-add_library(bc_serving STATIC data_files.cpp config_init.cpp ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp recorder_capture.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp calibration_watch.cpp sdk_check.cpp lab_experiment.cpp)
+add_library(bc_serving STATIC data_files.cpp config_init.cpp ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp records_migrate.cpp recorder_capture.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp live_policy_migrate.cpp calibration_watch.cpp calibration_status.cpp sdk_check.cpp lab_experiment.cpp)
 
 target_link_libraries(bc_serving PUBLIC bc_yaml bc_jcs bc_serving_v2 bc_owner_map bc_serving_v2_runtime_receipt bc_feature_state)
 target_compile_features(bc_serving PUBLIC cxx_std_20)
@@ -122,6 +122,10 @@ if(BUILD_TESTING)
     BC_CALIBRATION_PRODUCTION_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/tests/fixtures/calibration/production-2026-11-20.toml")
   add_test(NAME bc_live_policy_test COMMAND bc_live_policy_test)
   set(bc_calibration_fixture BC_CALIBRATION_PRODUCTION_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/tests/fixtures/calibration/production-2026-11-20.toml")
+  add_executable(bc_live_policy_migrate_test EXCLUDE_FROM_ALL live_policy_migrate_test.cpp)
+  target_link_libraries(bc_live_policy_migrate_test PRIVATE bc_serving)
+  target_compile_definitions(bc_live_policy_migrate_test PRIVATE BC_CALIBRATION_FIXTURES="${CMAKE_CURRENT_LIST_DIR}/../../../../tools/tests/fixtures/calibration")
+  add_test(NAME bc_live_policy_migrate_test COMMAND bc_live_policy_migrate_test)
   add_executable(bc_live_policy_ingest_test EXCLUDE_FROM_ALL live_policy_ingest_test.cpp)
   target_link_libraries(bc_live_policy_ingest_test PRIVATE bc_serving)
   target_compile_definitions(bc_live_policy_ingest_test PRIVATE
@@ -133,6 +137,12 @@ if(BUILD_TESTING)
   target_compile_definitions(bc_calibration_watch_test PRIVATE
     BC_EXAMPLE_MANIFEST="${CMAKE_CURRENT_SOURCE_DIR}/../../../../docs/design/serving-manifest-v2/example.flashnext-4gpu.json")
   add_test(NAME bc_calibration_watch_test COMMAND bc_calibration_watch_test)
+  add_executable(bc_calibration_status_test EXCLUDE_FROM_ALL calibration_status_test.cpp)
+  target_link_libraries(bc_calibration_status_test PRIVATE bc_serving)
+  add_test(NAME bc_calibration_status_test COMMAND bc_calibration_status_test)
+  add_executable(bc_tail_budget_test EXCLUDE_FROM_ALL tail_budget_test.cpp)
+  target_link_libraries(bc_tail_budget_test PRIVATE bc_serving)
+  add_test(NAME bc_tail_budget_test COMMAND bc_tail_budget_test)
 
   # RSC02: a card-free stand-in for the engine (/health, /v1/completions, --plan-memory), for the session owner's tests.
   add_executable(bc_fake_engine EXCLUDE_FROM_ALL session_fake_engine.cpp sha256.cpp)
@@ -186,6 +196,11 @@ if(BUILD_TESTING)
   add_executable(bc_stored_manifest_cache_test EXCLUDE_FROM_ALL stored_manifest_cache_test.cpp)
   target_link_libraries(bc_stored_manifest_cache_test PRIVATE bc_serving)
   add_test(NAME bc_stored_manifest_cache_test COMMAND bc_stored_manifest_cache_test)
+  add_executable(bc_records_migrate_test EXCLUDE_FROM_ALL records_migrate_test.cpp)
+  target_link_libraries(bc_records_migrate_test PRIVATE bc_serving)
+  target_compile_definitions(bc_records_migrate_test PRIVATE
+    BC_CONTRACT_V2_DOCS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../../../docs/design/serving-manifest-v2")
+  add_test(NAME bc_records_migrate_test COMMAND bc_records_migrate_test)
   add_executable(bc_stored_manifest_test EXCLUDE_FROM_ALL stored_manifest_test.cpp)
   target_link_libraries(bc_stored_manifest_test PRIVATE bc_serving)
   target_compile_definitions(bc_stored_manifest_test PRIVATE
@@ -269,6 +284,14 @@ if(BUILD_TESTING)
   target_link_libraries(bc_serving_v3_writer_test PRIVATE bc_serving)
   target_include_directories(bc_serving_v3_writer_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
   add_test(NAME bc_serving_v3_writer_test COMMAND bc_serving_v3_writer_test)
+
+  # The owner plan alone against the full manifest's, for every layout the release ships.
+  add_executable(bc_owner_plan_layouts_test EXCLUDE_FROM_ALL owner_plan_layouts_test.cpp)
+  target_link_libraries(bc_owner_plan_layouts_test PRIVATE bc_serving)
+  target_include_directories(bc_owner_plan_layouts_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
+  target_compile_definitions(bc_owner_plan_layouts_test PRIVATE BC_FAKE_ENGINE="unused" BC_SERVE_EXE="unused"
+    BC_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../configs")
+  add_test(NAME bc_owner_plan_layouts_test COMMAND bc_owner_plan_layouts_test)
 
   # S9: compile and test the inactive generated v2 codec, never production linked.
   # S8: inactive typed resource and handoff rules, linked only by card-free tests.

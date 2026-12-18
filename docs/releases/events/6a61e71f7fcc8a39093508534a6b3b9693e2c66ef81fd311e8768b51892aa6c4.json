@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_060250_a-test-now-fails-when-a-model_6570",
+  "files": [
+    "tools/bigcherry/model_constants.py",
+    "engines/radiance/model_constant_guard.toml",
+    "tools/tests/core/test_model_constants.py",
+    "tools/bigcherry/bench/stream_bench.py",
+    "docs/planning/active/patching-radiance-upstream/RUM50.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The model-constant guard gains a names half: no code line under components, patches or tools/bigcherry may name a model or a serving config (tokens plus the stems of engines/radiance/configs/*.yaml) outside a reasoned allow entry; comments, docstrings and TOML prose are not code. Open debt (state paths) is owned by RUM50.",
+  "timestamp-utc": "2026-12-16T10:30:00Z",
+  "user-summary-candidate": "A test now fails when a model or config name is hard-coded in code paths."
+}

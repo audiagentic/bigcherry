@@ -17,3 +17,17 @@ workload, so the 10.75 ms/step is a new baseline for this workload, not a like-f
 
 Not covered: the prefill rows (the driver reports engine step seconds that include decode, so prefill tok/s is not stated here), a long-context fill at
 1M, concurrency above one stream, and any layout with helpers (RUM38 slice 3 and 5).
+
+## Draft depth and where the step goes (2090.13.1)
+
+Shipped config, one stream, 459-token prompt, 512 new tokens, balanced order, each depth-3 and depth-7 arm run twice:
+
+| depth | ms/step | tokens/step | tok/s |
+|---|---|---|---|
+| 1 | 9.43 | 1.74 | 178 |
+| 3 (shipped) | 10.76 | 2.71 | 239 |
+| 7 | 12.19 | 2.81 | 220 |
+
+Depth 3 stays. Per-op profile of one depth-3 arm (rank 0): hyper-connection ops 29% of the window (`hc_read` 18%, the two `ar_*hc_write` collectives about 10%), expert GEMMs 20%, dense GEMMs 22%.
+
+`hc_read` runs twice per layer (before the mixer and before the MoE block), as two launches (down product, then up mix), 42.6 us per call in the step. Replayed alone on gfx1100 with cold weights: down product 9.9-10.5 us, up mix 10.7-11.1 us, 3.1 us dispatch gap between them, flat in rows 1 to 8, about 25 us per call. Both launches are latency bound (floor about 6 us each at the measured 507-703 GB/s cold read rate plus launch); about 18 us per call is in-step ordering that a replay cannot show. A smaller tile in the down product could save about 4 us per call at best, 3% of the step at most, so no bc-owned copy of the kernel is built. The collective writes (22-26 us per call) are bound by the host-memory flag handoff, not the 16 KB copy.

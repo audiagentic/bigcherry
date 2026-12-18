@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261218_232822_gate-e-evidence-for-the-newest_3947",
+  "files": [
+    "docs/evidence/2026-11-24-gate-e-runs/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record the Gate E pass for release 2090.33.1.",
+  "timestamp-utc": "2026-12-18T23:28:22.925047Z",
+  "user-summary-candidate": "Gate E evidence for the newest release."
+}

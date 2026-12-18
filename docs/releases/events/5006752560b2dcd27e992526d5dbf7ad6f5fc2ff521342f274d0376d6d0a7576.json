@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261215_201556_planning-and-design-records-up_7085",
+  "files": [
+    "docs/design/radiance-speed-slices-20261216.md",
+    "docs/design/radiance-tail-budget-slice-20261216.md",
+    "docs/planning/stage2-reconciliation-20261216.md",
+    "docs/planning/completed/tuning-radiance-engine/ENG20.md",
+    "docs/planning/active/run-serving-configuration/RSC34.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Apply the review of the speed slice list: execution order by measurement, per-slice support stated, Qwen4 collective slice added, tail-budget quality gate tightened; ENG20 completed; plan notes on ENG01, ENG02, RHP26; stage-2 report of kept items.",
+  "timestamp-utc": "2026-12-16T09:00:00Z",
+  "user-summary-candidate": "Planning and design records updated; no behaviour change."
+}

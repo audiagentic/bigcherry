@@ -2,6 +2,7 @@
 #include "host_kv_setting.h"
 #include "native_tuning_fields.h"
 #include "calibration.h"
+#include "tail_budget.h"
 #include "config_loader.h"
 #include "moe_remote_shm.h"
 #include "manifest_writer.h"
@@ -114,17 +115,16 @@ const std::vector<Field>& schema_fields() {
         add("handoff.small_rows", "integer", 8,
             "launcher COMMON R3_MOE_WORKER_SMALL_ROWS=8", "tuned",
             "startup-only", 1);
-        add("handoff.gemv_large_rows", "integer", 32,
-            "launcher COMMON R3_MOE_WORKER_GEMV_LARGE_ROWS=32", "tuned",
-            "startup-only", 1);
         add("handoff.moe_down_tile", "boolean", true,
             "launcher COMMON R3_MOE_WORKER_MOE_DOWN_TILE=1");
         add("handoff.skip_owned", "boolean", true,
             "launcher COMMON R3_MOE_WORKER_SKIP_OWNED=1");
         add("handoff.prequeue", "string", "auto",
-            "RUM47: the helper's native IQ8R prequeue, auto where it qualifies or off; spec.processes.helper_common.runtime.prequeue",
+            "RUM47: the helper's native prequeue, auto where it qualifies or off; spec.processes.helper_common.runtime.prequeue",
             "policy", "startup-only", 0, 0, {"auto", "off"});
         add_optional("handoff.heat", "string", "required with helpers: config bundle seed or site override", 0, 0);
+        add_optional("handoff.heat_form", "string", "required with helpers, declared with the heat file: hot-first (max minus route count; the shipped seeds) or counts (raw route counts)", 0, 0,
+                     {"hot-first", "counts"});
         add_optional("handoff.histogram", "string", "required with helpers outside a session: run-dir/heat.live or off", 0, 0);
         add("handoff.histogram_period_s", "integer", 60,
             "launcher RECORD_PERIOD=60; RHP02", "policy", "live", 0);
@@ -140,9 +140,7 @@ const std::vector<Field>& schema_fields() {
         add("helper.engine_ranks", "integer", nullptr,
             "layout engine count: the engine's TP ranks the helpers serve (WorkerConfig default 0 = unset)", "derived",
             "startup-only", 1, 4);
-        add("helper.cpu", "boolean", false, "WorkerConfig cpu=false");
         add("helper.power_save", "boolean", true, "WorkerConfig power_save=true");
-        add("helper.queue_warm", "boolean", false, "WorkerConfig queue_warm=false");
         add("helper.combine", "boolean", false,
             "WorkerConfig combine=false, the layout may enable combine");
         add("helper.combine_min_rows", "integer", 256,
@@ -150,8 +148,6 @@ const std::vector<Field>& schema_fields() {
         add_optional("helper.combine_threads", "integer",
                      "derived unless set: min(calibration.combine_threads.max, discovered CPUs); an explicit value "
                      "above the CPU count is refused", 1, 1024);
-        add("helper.cpu_set_auto", "boolean", true,
-            "WorkerConfig cpu_set_auto=true (auto vs all)");
         add("engine.model", "string", nullptr,
             "required: no portable model-file default", "policy");
         add("engine.radiance_home", "string", nullptr,
@@ -1054,6 +1050,20 @@ std::optional<std::string> layered_string(const Options& options, const std::str
     return std::nullopt;
 }
 
+// Whether the model's routed experts are W4NL64: the form the helper serves with the engine's own expert block, pre-queued per row class.
+// Read from the container's encoding of the first complete expert, as the planner does; false when the file cannot be read.
+bool helper_experts_are_native_w4(const std::string& model) {
+    bc::experts::Container container;
+    if (!container.open(model.c_str())) return false;
+    for (uint32_t l = 0; l < container.layers; ++l)
+        for (uint32_t e = 0; e < container.experts; ++e)
+            if (container.weight(l, e, 0) && container.weight(l, e, 1)) {
+                MoeExpertDesc d{};
+                return bc::experts::describe_expert(container, l, e, &d) && d.weight.format == MOE_FMT_W4NL64;
+            }
+    return false;
+}
+
 Resolved resolve(const Options& options, const Json& facts, const NativeEngineSettings* native) {
     Json values = Json::object(), provenance = Json::object();
     for (const auto& f : schema_fields())
@@ -1161,6 +1171,22 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                 "derived", "1-second recording for live heat policy",
                 Json::array({"handoff.histogram"}));
     }
+    // A native W4 helper pre-queues each small lane at one fixed row count and runs every request that fits it at that capacity, so a
+    // capacity above the step's live rows is dead work on every layer. A decode step is one verify pass of the draft depth plus the token
+    // it verifies: unless the config states small_rows, take that width (never above the schema default). The private lane and the other
+    // helper formats keep the schema default.
+    if (!engine_only && provenance.at("handoff.small_rows").at("origin") == "schema-default" &&
+        exists(values, "engine.model") && value_at(values, "engine.model").is_string() &&
+        value_at(values, "handoff.prequeue") != "off") {
+        const Json depth = native && native->speculative_tokens ? Json(uint64_t(*native->speculative_tokens))
+                                                                : value_at(values, "engine.num_speculative_tokens");
+        const uint64_t verify = depth.get<uint64_t>() + 1u;
+        if (verify < value_at(values, "handoff.small_rows").get<uint64_t>() &&
+            helper_experts_are_native_w4(value_at(values, "engine.model").get<std::string>()))
+            put(values, provenance, *field_for("handoff.small_rows"), verify, "derived",
+                "the MTP verify width of a native W4 helper: engine.num_speculative_tokens + 1 rows a decode step",
+                Json::array({"engine.num_speculative_tokens", "engine.model", "handoff.prequeue"}));
+    }
     if (value_at(values, "layout.name") != name)
         throw std::runtime_error("layout.name: resolution inconsistency");
     if (!exists(values, "helper.combine_threads")) {
@@ -1213,6 +1239,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         const fp::SmallClasses classes =
             fp::small_classes(small_lanes, uint32_t(value_at(values, "handoff.small_rows").get<uint64_t>()), max_rows);
         Json derived_budgets = value_at(values, "memory.helper_budgets_mib");
+        std::string tail_note;
         Json inputs = Json::array({"layout.name", "facts.gpus", "engine.model", "handoff.max_rows", "handoff.small_rows",
                                    "helper.power_save", "helper_profile.yaml lanes/small_lanes"});
         for (size_t i = 0; i < selected.size(); ++i) {
@@ -1229,10 +1256,27 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                                          selected[i].at("arch").get<std::string>() + " card's VRAM less its reserve does not "
                                          "hold the helper's own lanes, pointer banks and slot map");
             derived_budgets[i] = budget;
+            // The tail group's share (no budget-mib on it): what the calibration records say it can serve without
+            // outrunning the slowest head (tail_budget.h). No record: the full derived budget, as before.
+            if (layout.tail && group_of[i].get<size_t>() + 1 == layout.groups.size()) {
+                std::vector<std::string> head_archs;
+                for (size_t j = 0; j < selected.size(); ++j)
+                    if (group_of[j].get<size_t>() + 1 != layout.groups.size() &&
+                        std::find(head_archs.begin(), head_archs.end(), selected[j].at("arch").get<std::string>()) == head_archs.end())
+                        head_archs.push_back(selected[j].at("arch").get<std::string>());
+                const Calibration calibration = Calibration::standard(options.calibration_cache);
+                const CalibrationMatch at{"", name, value_at(values, "service.objective").get<std::string>()};
+                if (const auto share = tail_share(calibration, at, selected[i].at("arch").get<std::string>(), head_archs)) {
+                    derived_budgets[i] = scale_budget_mib(budget, share->ppm);
+                    for (const auto& in : share->inputs) inputs.push_back(in);
+                    tail_note += "; tail helper " + std::to_string(i) + " keeps " + std::to_string(share->ppm) + " ppm of " +
+                                 std::to_string(budget) + " MiB (" + share->detail + ")";
+                }
+            }
         }
         put(values, provenance, *field_for("memory.helper_budgets_mib"), derived_budgets, "derived",
             "card VRAM less archs.yaml reserve-mib less the helper's lanes, pointer banks, slot map and incoming slot "
-            "(worker_footprint.h)", inputs);
+            "(worker_footprint.h)" + tail_note, inputs);
     }
     {
         // The host RAM reserve: calibrated rule parameters for this layout and objective, then the site's floor.
@@ -1408,16 +1452,15 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             throw std::runtime_error("missing required key: " + field.key +
                                      " (" + field.origin + ")");
     // The handoff files belong to a configuration with helpers; an engine-only one has no use for them.
-    for (const char* key : {"handoff.heat", "handoff.histogram"})
+    for (const char* key : {"handoff.heat", "handoff.heat_form", "handoff.histogram"})
         if (!engine_only && !exists(values, key))
             throw std::runtime_error(std::string("missing required key: ") + key + " (" + field_for(key)->origin + ")");
     if (value_at(values, "engine.tp").get<size_t>() > 1 && !exists(values, "engine.tp_wire"))
         throw std::runtime_error("missing required key: engine.tp_wire (a multi-card engine needs its all-reduce transport)");
     const auto max_rows = value_at(values, "handoff.max_rows").get<uint64_t>();
     const auto small = value_at(values, "handoff.small_rows").get<uint64_t>();
-    const auto large = value_at(values, "handoff.gemv_large_rows").get<uint64_t>();
-    if (small > max_rows || large < small || large > max_rows)
-        throw std::runtime_error("handoff: require small_rows <= gemv_large_rows <= max_rows");
+    if (small > max_rows)
+        throw std::runtime_error("handoff: require small_rows <= max_rows");
     const auto shm = value_at(values, "handoff.shm").get<std::string>();
     if (shm[0] != '/' || shm.size() <= 1 || shm.find('/', 1) != std::string::npos)
         throw std::runtime_error("handoff.shm must be a POSIX shm name /name");
@@ -1478,16 +1521,19 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     c.memory = {m.at("host_pool_mib"), m.at("host_kv_mib"), m.at("host_reserve_mib"),
                 m.at("helper_budgets_mib").get<std::vector<uint64_t>>()};
     const auto& a = values.at("handoff");
-    c.handoff = {a.at("shm"), a.value("heat", std::string()), a.value("histogram", std::string()),   // empty: an engine-only layout has none
+    c.handoff = {a.at("shm"), a.value("heat", std::string()), a.value("heat_form", std::string()), a.value("histogram", std::string()),   // empty: an engine-only layout has none
                 
                  a.at("placement"), a.at("max_rows"), a.at("small_rows"),
-                 a.at("gemv_large_rows"), a.at("histogram_period_s"),
+                 a.at("histogram_period_s"),
                  a.at("moe_down_tile"), a.at("skip_owned")};
     const auto& h = values.at("helper");
-    c.helper = {h.at("count"), h.at("index"), h.at("engine_ranks"),
-                h.at("cpu"), h.at("power_save"), h.at("queue_warm"),
-                h.at("combine"), h.at("combine_min_rows"),
-                h.at("combine_threads"), h.at("cpu_set_auto")};
+    c.helper.count = h.at("count");
+    c.helper.index = h.at("index");
+    c.helper.engine_ranks = h.at("engine_ranks");
+    c.helper.power_save = h.at("power_save");
+    c.helper.combine = h.at("combine");
+    c.helper.combine_min_rows = h.at("combine_min_rows");
+    c.helper.combine_threads = h.at("combine_threads");
     const auto& e = values.at("engine");
     c.engine = {e.at("model"), e.at("radiance_home"), e.at("kernels"),
                 e.at("placement"), e.at("ngram_placement"), e.at("kv_cache_dtype"),

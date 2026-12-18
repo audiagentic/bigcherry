@@ -6,6 +6,7 @@
 #include "mailbox_completion.h"
 #include "mailbox_inverse_kernel.h"
 #include "moe_remote_shm.h"
+#include "mailbox_add_rows_grid.h"
 #include "rad_abi.h"
 
 #include <hip/hip_runtime.h>
@@ -189,7 +190,6 @@ __global__ void mailbox_publish_kernel(
     uint32_t shadow, uint32_t world,
     const uint8_t* st_aq, const float* st_as, const uint16_t* st_x, uint32_t st_bf16, uint32_t combine,
     uint32_t trace_every) {
-    __shared__ uint32_t nr;
     __shared__ const uint8_t* selected_owner;
     // Counted producer scratch, ahead of the optional per-expert heat table.
     extern __shared__ uint32_t step_scratch[];
@@ -247,7 +247,7 @@ __global__ void mailbox_publish_kernel(
 
     /* R3_MOE_WORKER_FUSESTAGE: a small step's activation staging (what mailbox_stage_kernel does across a grid) done by
      * this block, ahead of the routes: ~28 KB at a decode step, so a launch and its gap saved in front of every helper
-     * request. The system fence below orders these stores before the release of each request, as it does the routes'. */
+     * request. The system fence below orders these stores before every request's sequence store, as it does the routes'. */
     if (st_aq && consume) {
         const uint32_t slot0 = slot_of(0, rank, world);
         uint8_t* staged_q = base + h->activation_offset[slot0] + seg_activation_q_off(h);
@@ -267,34 +267,35 @@ __global__ void mailbox_publish_kernel(
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
         __syncthreads();
     }
-    for (uint32_t k = 0; k < helpers; ++k) {
-        const uint32_t slot = slot_of(k, rank, world);
-        const uint8_t* own = owner + (size_t)k * ((h->owner_map_bytes + 7u) / 8u);
-        if (threadIdx.x == 0) nr = 0;
-        __syncthreads();
-        Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot]);
-        for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
-            /* Routes, the layer map and ownership are in the model's expert numbering. The consumer publishes every
-             * helper-owned route of the step, whichever rank holds the expert (an expert split); a tensor-parallel width
-             * split holds them all on every rank, from expert 0. */
-            const int32_t le = ids[i];
-            const bool in_range = le >= 0 && (uint32_t)le < h->expert_count;
-            /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once (first
-             * slot), in LDS (route_role's count_heat: on every rank). */
-            if (heat && k == 0 && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
-            if (!in_range || slot_map[(uint32_t)le] < 0 || !r3_moe_owner_has(own, layer, (uint32_t)le, h->expert_count))
-                continue;
+    /* One pass over the step's routes for every helper, so the ids and the layer map (host memory) are read once. A route goes
+     * to the first helper whose bitmap holds its expert; where the id is masked no later helper publishes it, in shadow mode
+     * nothing is masked and every owner does. The per-helper counts are LDS words; route order within a helper's array is not
+     * defined (the atomicAdd hands out the positions). Routes, the layer map and ownership are in the model's expert
+     * numbering. The consumer publishes every helper-owned route of the step, whichever rank holds the expert (an expert
+     * split); a tensor-parallel width split holds them all on every rank, from expert 0. */
+    const uint32_t nexp = h->expert_count;
+    const size_t own_stride = (h->owner_map_bytes + 7u) / 8u;
+    for (uint32_t x = threadIdx.x; x < helpers; x += blockDim.x) step_nr[x] = 0;
+    __syncthreads();
+    for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
+        const int32_t le = ids[i];
+        const bool in_range = le >= 0 && (uint32_t)le < nexp;
+        /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once, in LDS
+         * (route_role's count_heat: on every rank). */
+        if (heat && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
+        if (!in_range || slot_map[(uint32_t)le] < 0) continue;
+        for (uint32_t x = 0; x < helpers; ++x) {
+            if (!r3_moe_owner_has(owner + x * own_stride, layer, (uint32_t)le, nexp)) continue;
             const RouteRole role = route_role(consume, true, true, shadow != 0u);   /* an owned route's role */
             if (role.publish) {
-                const uint32_t p = atomicAdd(&nr, 1u);
+                Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot_of(x, rank, world)]);
+                const uint32_t p = atomicAdd(&step_nr[x], 1u);
                 route[p] = make_route(i / top_k, (uint32_t)le, router_weight(ew, ew_f32, i), i % top_k);
             }
-            if (role.mask_local) ids[i] = -1;
+            if (role.mask_local) { ids[i] = -1; break; }
         }
-        __syncthreads();
-        if (threadIdx.x == 0) step_nr[k] = nr;
-        __syncthreads();
     }
+    __syncthreads();
     if (heat)   /* the loop's last barrier ordered every LDS count before this */
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x)
             if (const uint32_t c = step_heat[e]) {
@@ -339,15 +340,18 @@ __global__ void mailbox_publish_kernel(
     }
     __syncthreads();
 
-    for (uint32_t k = 0; k < helpers; ++k) {
-        if (!step_nr[k]) continue;
-        const uint32_t slot = slot_of(k, rank, world);
-
-        const uint32_t lane = lane_of(slot, cls, h->slot_count);
-        const uint32_t seq = step_seq[k];
-        Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
-        Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
-        if (threadIdx.x == 0) {
+    /* Every helper's header, then ONE system fence, then the sequence words. The fence is the release for all of them: it
+     * orders the staged activation, the routes, combine and every header before any of the relaxed stores after it. A release
+     * store each would wait for the link again behind the one before it. Every wave wrote some of those, so thread 0 stores
+     * only once all of them have passed their fence. */
+    Request* ring = reinterpret_cast<Request*>(base + h->regions[v26::index(Region::Requests)].offset);
+    if (threadIdx.x == 0)
+        for (uint32_t k = 0; k < helpers; ++k) {
+            if (!step_nr[k]) continue;
+            const uint32_t slot = slot_of(k, rank, world);
+            const uint32_t lane = lane_of(slot, cls, h->slot_count);
+            const uint32_t seq = step_seq[k];
+            Request* q = ring + lane * kLaneSlots + ((seq - 1u) % kLaneSlots);
             q->completion_sequence = 0;
             q->completion_epoch = 0;
             q->completion_slot = 0;
@@ -389,18 +393,21 @@ __global__ void mailbox_publish_kernel(
             q->stage_trace[0] = 0; q->stage_trace[1] = 0; q->stage_trace[2] = 0;   /* RAD40 */
             q->combine_generation = k == 0 ? gen : 0u;
         }
-        __threadfence_system();
-        __syncthreads();
-        if (threadIdx.x == 0) {
-            // After activation/route system fence, immediately before the
-            // request's release store. This span includes the mandatory fence.
+    __threadfence_system();
+    __syncthreads();
+    if (threadIdx.x == 0)
+        for (uint32_t k = 0; k < helpers; ++k) {
+            if (!step_nr[k]) continue;
+            const uint32_t slot = slot_of(k, rank, world);
+            const uint32_t lane = lane_of(slot, cls, h->slot_count);
+            const uint32_t seq = step_seq[k];
+            // After the activation/route writes, immediately before the fenced requests' sequence stores.
             if (trace_every && seq % trace_every == 0)
-                q->mailbox_trace[1] = wall_clock64();
-            store_sys_rel(&h->lane[lane].request_sequence, seq);
+                ring[lane * kLaneSlots + ((seq - 1u) % kLaneSlots)].mailbox_trace[1] = wall_clock64();
+            __hip_atomic_store(&h->lane[lane].request_sequence, seq, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM);
             published[slot] = 1u + cls;   /* 0: nothing published to this slot; else 1 + the lane class */
         }
-        __syncthreads();
-    }
+    __syncthreads();
 
     if (threadIdx.x == 0 && gen) published[h->slot_count] = gen;   /* the merge of this step waits for combine.done */
 }
@@ -543,7 +550,16 @@ __device__ __forceinline__ void route_mark_body(
      * This is the only Request identity gate before all add/shadow reads. */
     StepTicket ticket{};
     if (!r3::mailbox_completion::pass_ticket(published, published_ticket_offset(h->slot_count, h->max_rows), &ticket)) __builtin_trap();
-    for (uint32_t k = 0; k < helpers; ++k) {
+    /* A decode or verify step runs this in one block, and each helper's checks (done word, status, Request identity: host-memory reads, a
+     * link round trip each) and route loop are independent of the others': a group of 64 threads takes one helper, so a layer pays one
+     * helper's round trips and not one a helper in sequence (measured 18 -> 9.5 us at three helpers). The checks and the rmask CAS are
+     * the same either way; a larger grid, one helper, or a block too small for a group a helper keeps the one loop over all threads. */
+    const bool by_group = gridDim.x == 1u && helpers >= 2u && blockDim.x >= 64u * helpers;
+    const uint32_t kfirst = by_group ? threadIdx.x / 64u : 0u;
+    const uint32_t kstep = by_group ? helpers : 1u;   /* grouped: a thread serves only its own helper */
+    const uint32_t jfirst = by_group ? threadIdx.x % 64u : blockIdx.x * blockDim.x + threadIdx.x;
+    const uint32_t jstep = by_group ? 64u : gridDim.x * blockDim.x;
+    for (uint32_t k = kfirst; k < helpers; k += kstep) {
         const uint32_t slot = slot_of(k, rank, world);
         const Request* q = slot_request(base, sequence, published, slot);
         if (!q) continue;
@@ -561,8 +577,7 @@ __device__ __forceinline__ void route_mark_body(
             q->route_count == 0 || q->route_count > rows * top_k)
             __builtin_trap();
         const Route* route = reinterpret_cast<const Route*>(base + q->route_offset);
-        for (uint32_t j = blockIdx.x * blockDim.x + threadIdx.x; j < q->route_count;
-             j += gridDim.x * blockDim.x) {
+        for (uint32_t j = jfirst; j < q->route_count; j += jstep) {
             const Route r = route[j];
             if ((uint32_t)r.token >= rows || r.slot >= top_k) __builtin_trap();
             const uint32_t flat = (uint32_t)r.token * top_k + r.slot;
@@ -614,6 +629,33 @@ __global__ void mailbox_inject_prepare_kernel(
 }
 
 
+/* The add's preparation for a decode-sized step in ONE dispatch, as mailbox_inject_prepare_kernel is for the fused gather:
+ * the helpers' wait (not on a combined step, whose add waits chunk by chunk), the rmask and inverse-map clears, the route
+ * mark and the inverse map, in the order of the five dispatches it replaces. One block strides every slot, so only a step
+ * of at most kAddPrepareMaxSlots takes it. */
+constexpr uint32_t kAddPrepareMaxSlots = 256u;
+__global__ void mailbox_add_prepare_kernel(
+    uint8_t* base, const uint32_t* sequence, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
+    uint32_t trace_every, const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k,
+    const int32_t* sorted, int32_t* inv) {
+    auto* h = reinterpret_cast<Header*>(base);
+    extern __shared__ uint64_t scratch[];
+    if (threadIdx.x == 0 && !published[h->slot_count]) {
+        auto** traced = reinterpret_cast<Request**>(scratch + helpers);
+        mailbox_wait_helpers(base, sequence, published, rank, world, helpers, traced, scratch, trace_every);
+    }
+    __syncthreads();
+    __builtin_amdgcn_fence(__ATOMIC_ACQUIRE, "agent");
+    const uint32_t slots = rows * top_k;
+    for (uint32_t j = threadIdx.x; j < slots; j += blockDim.x) { rmask[j] = 0u; inv[j] = -1; }
+    __syncthreads();
+    route_mark_body(base, sequence, published, rank, world, helpers, ew, ew_f32, rmask, rows, hidden, top_k);
+    for (uint32_t i = threadIdx.x; i < slots; i += blockDim.x) {
+        const int32_t flat = sorted[i];
+        if (flat >= 0 && (uint32_t)flat < slots) inv[flat] = (int32_t)i;
+    }
+}
+
 /* Stream-ordered identity gate: launch_maps runs mailbox_route_mark_kernel
  * first and verifies each engine-owned Request's sequence/epoch/slot against
  * the immutable pass ticket. No second per-token (or per-route) mapped-host
@@ -625,6 +667,10 @@ __global__ void mailbox_inject_prepare_kernel(
  * locally computed slots (f32, slot order) and the shared expert. Mask-only mode 1 merges the engine's own
  * captured rows for the helper's slots instead (the exact control); mode 2 merges the helpers' rows on the
  * late-publish schedule. */
+/* Grid (rows, chunks): block (token, y) takes the columns y * blockDim + t + i * blockDim * chunks, so every output column is
+ * computed by the same code in the same order whatever `chunks` is (1 reproduces the one-block-a-token form bit for bit). A decode
+ * or verify step has one to a few blocks; split by column they cover the card instead of one compute unit a token
+ * (add_rows_chunks, mailbox_add_rows_grid.h; measured 33-52 us -> 8-14 us at one row). */
 __global__ void mailbox_add_rows_kernel(
     uint8_t* base, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
     const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const void* ew, uint32_t ew_f32,
@@ -689,7 +735,7 @@ __global__ void mailbox_add_rows_kernel(
         const float v = bf16_to_f32(shared_gate[token]);
         gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;   /* ungated: the plane holds the factor itself */
     }
-    for (uint32_t col = threadIdx.x; col < hidden; col += blockDim.x) {
+    for (uint32_t col = blockIdx.y * blockDim.x + threadIdx.x; col < hidden; col += blockDim.x * gridDim.y) {
         float acc = 0.0f;
         for (uint32_t slot = 0; slot < top_k; ++slot) {
             const uint32_t flat = token * top_k + slot;
@@ -875,7 +921,19 @@ __global__ void mailbox_add_finish_kernel(const uint32_t* sequence, uint32_t* pu
                                           ConsumptionStamp* stamps, uint32_t capacity,
                                           ConsumedRecord* rec, uint32_t slots,
                                           uint32_t lanes, uint32_t ticket_begin,
-                                          uint8_t* base, uint32_t trace_every) {
+                                          uint8_t* base, uint32_t trace_every,
+                                          uint32_t rank, uint32_t world, uint32_t helpers) {
+    /* A combined step's full wait, after every reader of the helper planes and before this kernel retires the words it
+     * waits on (it was a dispatch of its own, launched on every step to do nothing on most). One thread waits. */
+    if (!blockIdx.x && base) {
+        auto* h = reinterpret_cast<Header*>(base);
+        extern __shared__ uint64_t scratch[];
+        if (threadIdx.x == 0 && published[h->slot_count]) {
+            auto** traced_wait = reinterpret_cast<Request**>(scratch + helpers);
+            mailbox_wait_helpers(base, sequence, published, rank, world, helpers, traced_wait, scratch, trace_every);
+        }
+        __syncthreads();
+    }
     if (blockIdx.x || threadIdx.x >= slots + 1u) return;
     const uint32_t idx = threadIdx.x;
     Request* traced = nullptr;
@@ -1120,6 +1178,12 @@ int mask_ref_launch(const RadArgs* a, RadStream stream) {
 int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, const RadTensor& ew,
                 uint32_t rows, uint32_t hidden, uint32_t top_k) {
     const uint32_t slots = rows * top_k;
+    if (slots <= kAddPrepareMaxSlots) {
+        hipLaunchKernelGGL(mailbox_add_prepare_kernel, dim3(1), dim3(256), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
+                           static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers,
+                           d->trace_every, ew.data, ew.dtype == RAD_F32, d->rmask, rows, hidden, top_k, sorted, d->inv);
+        return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+    }
     hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
     if (hipMemsetAsync(d->rmask, 0, (size_t)slots * sizeof(uint32_t), (hipStream_t)stream) != hipSuccess ||
@@ -1131,6 +1195,14 @@ int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, 
     hipLaunchKernelGGL(r3_mailbox_inverse::mailbox_inverse_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
                        (hipStream_t)stream, sorted, d->inv, slots);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+}
+
+/* The column chunks of the merge for this step on the current device (mailbox_add_rows_grid.h). */
+uint32_t add_rows_chunks_for_device(uint32_t rows, uint32_t hidden, uint32_t threads) {
+    int dev = 0, cus = 0;
+    if (hipGetDevice(&dev) != hipSuccess || hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, dev) != hipSuccess || cus < 1)
+        cus = 1;   /* unknown card: one chunk, the original grid */
+    return add_rows_chunks(rows, hidden, threads, (uint32_t)cus);
 }
 
 int add_launch(const RadArgs* a, RadStream stream) {
@@ -1166,7 +1238,7 @@ int add_launch(const RadArgs* a, RadStream stream) {
     if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data), a->t[2],
                     (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k) != RAD_OK)
         return RAD_E_DEVICE;
-    hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows), dim3(256), sizeof(uint32_t) * d->helpers,
+    hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows, add_rows_chunks_for_device((uint32_t)rows, (uint32_t)hidden, 256u)), dim3(256), sizeof(uint32_t) * d->helpers,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
                        d->published, d->rank, d->world, d->helpers, d->inv, d->rmask,
                        static_cast<const uint16_t*>(a->t[1].data),
@@ -1176,16 +1248,14 @@ int add_launch(const RadArgs* a, RadStream stream) {
                        static_cast<uint16_t*>(a->t[5].data),
                        d->mask_ref, d->mask_only,
                        (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k);
-    hipLaunchKernelGGL(mailbox_add_tail_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
-                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
-    /* This is after every true output-plane reader and (for combined steps)
-     * the full helper tail wait. The parent seal, not this kernel, posts the
+    /* This is after every true output-plane reader, and for a combined step it
+     * makes the full helper tail wait first. The parent seal, not this kernel, posts the
      * host-visible result-consumed ACK once per parent/rank. */
-    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 0, (hipStream_t)stream,
+    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        d->sequence, d->published, d->stamps,
                        d->consumed_capacity, d->consumed_rec, d->slots, d->lanes,
                        d->ticket_begin,
-                       static_cast<uint8_t*>(d->mailbox), d->trace_every);
+                       static_cast<uint8_t*>(d->mailbox), d->trace_every, d->rank, d->world, d->helpers);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
@@ -1234,11 +1304,11 @@ int inject_launch(const RadArgs* a, RadStream stream) {
                        a->t[2].data, a->t[2].dtype == RAD_F32, d->inject_next,
                        (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k);
     /* after every reader of the helper planes: the consumption records, as the add's */
-    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 0, (hipStream_t)stream,
+    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        d->sequence, d->published, d->stamps,
                        d->consumed_capacity, d->consumed_rec, d->slots, d->lanes,
                        d->ticket_begin,
-                       static_cast<uint8_t*>(d->mailbox), d->trace_every);
+                       static_cast<uint8_t*>(d->mailbox), d->trace_every, d->rank, d->world, d->helpers);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
@@ -1275,11 +1345,11 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
     /* This is after every true output-plane reader and (for combined steps)
      * the full helper tail wait. The parent seal, not this kernel, posts the
      * host-visible result-consumed ACK once per parent/rank. */
-    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 0, (hipStream_t)stream,
+    hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        d->sequence, d->published, d->stamps,
                        d->consumed_capacity, d->consumed_rec, d->slots, d->lanes,
                        d->ticket_begin,
-                       static_cast<uint8_t*>(d->mailbox), d->trace_every);
+                       static_cast<uint8_t*>(d->mailbox), d->trace_every, d->rank, d->world, d->helpers);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 

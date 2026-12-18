@@ -40,15 +40,15 @@ struct Memory {
 };
 // Shared launcher COMMON fields live outside the exact WorkerConfig struct.
 struct Handoff {
-    std::string shm, heat, histogram, placement;
-    uint32_t max_rows = 0, small_rows = 0, gemv_large_rows = 0;
+    std::string shm, heat, heat_form, histogram, placement;
+    uint32_t max_rows = 0, small_rows = 0;
     uint32_t histogram_period_s = 0;
     bool moe_down_tile = true, skip_owned = true;
 };
 // Exact field set of moe-remote/worker_config.h::WorkerConfig.
 struct Helper {
     uint32_t count = 0, index = 0, engine_ranks = 0;
-    bool cpu = false, power_save = true, queue_warm = false, combine = false;
+    bool cpu = false, power_save = true, combine = false;
     uint32_t combine_min_rows = 256, combine_threads = 8;
     bool cpu_set_auto = true;
 };

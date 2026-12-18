@@ -270,6 +270,11 @@ class FreshBuildTests(unittest.TestCase):
                 metadata["build_plan_id"], harness.build_plan.build_plan_id
             )
             self.assertIn("CMAKE_C_COMPILER", metadata["effective_configure"])
+            # the build tool records which source commit it came from and whether that tree was dirty, so a build
+            # that predates a merge can be told apart (read back by build-commit)
+            self.assertIn("bigcherry_commit", metadata)
+            self.assertIn("bigcherry_dirty", metadata)
+            self.assertIsInstance(metadata["bigcherry_dirty_paths"], list)
 
 
 class ConverterScopeTests(unittest.TestCase):

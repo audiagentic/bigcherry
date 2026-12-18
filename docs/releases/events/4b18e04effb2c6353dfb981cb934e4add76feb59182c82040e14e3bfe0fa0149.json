@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_181106_iq8r-and-iq2-helpers-no-longer_1591",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A helper serving a native format (IQ8R, IQR, IQ2) marks the combine chunk words on every large-lane request. It did so only when the request carried combine_generation, which the engine sets on helper 0's request alone, so with combine on helper 0 waited forever for the other helpers' chunks.",
+  "timestamp-utc": "2026-12-16T18:11:06.464219Z",
+  "user-summary-candidate": "IQ8R and IQ2 helpers no longer hang a server that combines two or more helpers' rows."
+}

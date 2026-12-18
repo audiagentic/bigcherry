@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261216_052945_planning-wording-for-the-rad01_7483",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM26.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 rad0102 step reworded: rad0102 stays until upstream exposes a device weight-table claim API.",
+  "timestamp-utc": "2026-12-16T07:40:00Z",
+  "user-summary-candidate": "Planning wording for the rad0102 exit."
+}

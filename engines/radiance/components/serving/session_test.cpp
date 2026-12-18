@@ -515,6 +515,16 @@ void engine_refuses_the_stored_plan() {
     room.prepared.reused_store = room_entry;
     assert(exit_code(room.owner()) == 97);
     assert(fs::exists(room_entry));
+    // So does a port somebody else holds: the engine never got as far as saying anything about the plan.
+    Case busy("bind-keeps-store");
+    const fs::path busy_entry = busy.run / "stored-entry.json";
+    std::ofstream(busy_entry) << "{}\n";
+    busy.behaviour["exit_at_start"] = 1;
+    busy.behaviour["stderr_at_start"] = "E server: cannot bind 127.0.0.1:36080\n";
+    busy.prepare();
+    busy.prepared.reused_store = busy_entry;
+    assert(exit_code(busy.owner()) == 1);
+    assert(fs::exists(busy_entry));
 }
 
 // A stored measurement the engine's plan check refuses does not fail the start: after a clean teardown the same command
@@ -2098,10 +2108,22 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     };
     int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
     std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
-    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again"}) {
+    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
         const std::string n = name;
         const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
-        Arm arm = n == "no-facts"   ? Arm{name, {}, 0, 0}
+        // The ranks could hold far more than the model routes: the helpers keep their first-measure count and the engine
+        // reserves the rest (nothing to reserve when the helpers held every one), never the whole model.
+        // Every measure with a different reservation needs its own host pool, as the real ones do: the first measure's change,
+        // the reserved measure's and the refined measure's are three, more than one measure's budget of changes.
+        Arm arm = n == "pool-moves" ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"},
+                                                  {"TEST_FAKE_EXPERT_ROOM_AFTER", "3"}, {"TEST_FAKE_EXPERT_ROOM_AFTER_FROM", after},
+                                                  {"TEST_FAKE_ARENA_BYTES_AFTER", "3145728"}, {"TEST_FAKE_ARENA_BYTES_AFTER_FROM", after},
+                                                  {"TEST_FAKE_ARENA_BYTES_LATER", "9437184"},
+                                                  {"TEST_FAKE_ARENA_BYTES_LATER_FROM", std::to_string(single_pass_measures + 3)}},
+                                            4, 1}
+                : n == "holds-all"  ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "500"},
+                                                  {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}
+                : n == "no-facts"   ? Arm{name, {}, 0, 0}
                 : n == "no-room"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "1"}}, 0, 0}
                 : n == "derived"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
                 : n == "remeasure-fails"

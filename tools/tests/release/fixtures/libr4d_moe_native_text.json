@@ -79,6 +79,6 @@
   "typedef __bf16   bcg_v16bf __attribute__((ext_vector_type(16)));",
   "__device__ __forceinline__ bcg_v8f bcg_mma16_bf16(bcg_v16bf a, bcg_v16bf b, bcg_v8f acc) {\n    return __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(a, b, acc);\n}"
  ],
- "rewrite_sha256": "640f520c4e958187f9170b085991f7ed55bef0799172ba60e3cd4444d4aa04a9",
+ "rewrite_sha256": "99e50a9a642dab68a7b25c05a1e55b349e28fa8c3015df917c5096a732f9e8ba",
  "settings_sha256": "9f716525dfa68626e1b771c0d2c3e8539d0e3b2fda74f0116fc2cede7f202d72"
 }

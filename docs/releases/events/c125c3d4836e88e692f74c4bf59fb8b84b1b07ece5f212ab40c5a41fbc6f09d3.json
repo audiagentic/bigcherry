@@ -1,0 +1,15 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261216_072519_the-owned-w4-small-batch-form_6896",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_w4_gemv_rows.h",
+    "engines/radiance/components/moe-remote/w4_gemv_bands.h",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows.hip",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows_contract.cpp",
+    "tools/lab/radiance/w4_gemv_bands.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The owned W4 Gemv kernel moves to a header shared by the owned rows, and the Gemv form is selected by a per-architecture, per-class band of M derived from the harness tables (w4_gemv_bands.py, checked against the recorded runs) instead of one literal; gfx1030 takes M 1-28, so the band moves from 24 to 28 for both classes.",
+  "timestamp-utc": "2026-12-16T23:00:00Z",
+  "user-summary-candidate": "The owned W4 small-batch form's M range is derived from measurements per card."
+}

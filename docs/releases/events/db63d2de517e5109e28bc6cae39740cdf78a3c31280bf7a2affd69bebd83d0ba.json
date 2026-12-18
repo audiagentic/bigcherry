@@ -1,0 +1,11 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_065238_lab-harness-fix_4037",
+  "files": [
+    "tools/lab/radiance/w4_small_rows_ab.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The W4 small-row A/B harness passes libr4d's plugin-private four-bit code-plane dtype (R4D_DT_MOEW4) for the stock row's weight tables instead of RAD_U4, which the row refuses.",
+  "timestamp-utc": "2026-12-16T18:00:00Z",
+  "user-summary-candidate": "Lab harness fix."
+}

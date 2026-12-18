@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261216_063351_lab-harness-fix_8443",
+  "files": [
+    "tools/lab/radiance/w4_small_rows_ab.hip",
+    "tools/lab/radiance/w4_small_rows_ab.sh"
+  ],
+  "status": "unreleased",
+  "technical-summary": "W4 small-row A/B harness builds a code object for every card of the machine (a single-arch binary crashed at the first launch on a multi-arch host), prints before and after each arm, checks hipGetLastError per batch, and reports the stock row's refusal code with RAD_R4D_TRACE.",
+  "timestamp-utc": "2026-12-16T17:00:00Z",
+  "user-summary-candidate": "Lab harness fix."
+}
