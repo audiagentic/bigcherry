@@ -135,6 +135,14 @@ Slice order by deletable code and risk: S1 W4 weight discovery, sizing and uploa
 
 Next delivery: delete redundant private execution in independently tested slices: (1) execution and lifecycle branches, preserving admission, native completion events, prequeue, cancellation, generation ownership and combining; (2) unused buffers together with planner and serving footprint accounting, measuring residency and placement; (3) obsolete kernels, selectors and configuration only after auditing shared native consumers and independently validating any rad0012 retirement. Retain provider rows and rad0102/rad0111. Compare each candidate against merged N4 with native-to-native equality, A/A spread and hardware performance; full IQ2 qualification remains a gate where feasible. Native weight loading (RUM14), registry selection (RUM32), and format generalisation remain separately visible and unfinished. Do not complete RUM26 on N4 delivery alone.
 
+2026-12-18 cleanup slice in progress (local commits 9e22aa7d8 and 842a28a63): deleted the redundant private enqueue body; native dispatch and explicit unsupported-format refusal remain. Managed production build succeeded (build plan 112d017365dff3249d3f0039751b2bcc). Card-free prequeue, footprint, replay-memory, combine, mailbox completion, exact-once and epoch checks passed; offline radiance patch package test 7 passed, 29 skipped. Flash-Next native A/A six starts: 21.20–21.32 ms/step, 8.788–8.846 s TTFT, identical replies. Alternating native N4 vs cleanup: 21.32/21.10, 21.25/21.27, 21.19/21.30 ms; TTFT 8.793/8.813, 8.808/8.806, 8.803/8.808 s; all replies identical, all three helpers native prequeue, both lanes used, identical request counts and zero placement/journal faults. Raw evidence: <dev-root>/tmp/bigcherry/rum26-cleanup/aa and ab. IQ8R/IQR checks, full CI and lifecycle/memory/selector cleanup remain outstanding; this is not RUM26 completion.
+
+IQ8R native-to-native regression in <dev-root>/tmp/bigcherry/rum26-cleanup/iq8r passed: identical replies; baseline/candidate 11.33/11.31 ms decode, TTFT 5.269/5.281 s; native prequeue on, both lane types exercised, identical request counts and zero placement/journal faults. One pair is a regression check, not an A/A spread or a performance qualification.
+
+IQR native-to-native regression in <dev-root>/tmp/bigcherry/rum26-cleanup/iqr passed: identical replies; baseline/candidate 20.33/20.33 ms decode and 7.021/7.019 s TTFT; both lane types used, matching request counts and zero placement/journal faults. This single pair is a regression check, not an A/A performance qualification. GPU lease released and no KFD processes remained after both IQ checks.
+
+Configured production-build component tests passed 10/10: worker slot pool and footprint, native prequeue contract, native W4/IQR declarations, mailbox completion, replay memory and three combine tests. IQ full-model qualification, broader CI and remaining cleanup slices remain open.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -159,3 +167,7 @@ Next delivery: delete redundant private execution in independently tested slices
 
 - RV9843
 - 2026-12-18T12:21:49.919659+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T13:44:45.877378+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T13:47:19.854242+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T13:53:10.168311+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T13:53:48.732006+00:00 (updated-by): Updated: section:notes
