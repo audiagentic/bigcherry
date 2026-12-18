@@ -11,10 +11,9 @@ COMPONENT = Path(__file__).resolve().parents[3] / "engines/radiance/components/l
 def _rewriter_suffixes() -> set[str]:
     tree = ast.parse((COMPONENT.parent.parent / "rewrite" / "r3_rewrite.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
-        if isinstance(node, ast.Compare) and any(isinstance(op, ast.NotIn) for op in node.ops):
-            comp = node.comparators[0]
-            if isinstance(comp, ast.Tuple) and all(isinstance(e, ast.Constant) and str(e.value).startswith(".") for e in comp.elts):
-                return {str(e.value) for e in comp.elts}
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "SOURCE_SUFFIXES" for t in node.targets):
+            if isinstance(node.value, ast.Tuple) and all(isinstance(e, ast.Constant) and str(e.value).startswith(".") for e in node.value.elts):
+                return {str(e.value) for e in node.value.elts}
     raise AssertionError("the rewriter's source suffix filter was not found")
 
 

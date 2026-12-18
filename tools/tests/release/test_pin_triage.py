@@ -75,6 +75,7 @@ class PinTriageTests(unittest.TestCase):
             patch.object(pin_triage.components, "load_all", return_value={"libfix": self.component}),
             patch.object(pin_triage.patch_registry, "load_registry", return_value=SimpleNamespace(descriptors=[self.descriptor])),
             patch.object(pin_triage.patch_registry, "load_implementation", return_value=[SimpleNamespace(path="core/engine.cpp")]),
+            patch.object(pin_triage, "_patch_sequence", return_value=[]),
         ]
         for mocked in self.patches:
             mocked.start()
@@ -106,8 +107,15 @@ class PinTriageTests(unittest.TestCase):
         self.assertEqual(list(report["drift_failures"]), ["libfix/native/k.hip.rw"])
         self.assertIn("block 1", report["drift_details"][0]["failure"])
         self.assertIn("block 2", report["drift_details"][1]["failure"])
-        self.assertTrue(all(item["chained"] for item in report["drift_details"]))
-        self.assertEqual(report["drift_details"][0]["closest"][0]["text"], "line ONE")
+        # Block 1's only line changed upstream: nothing of it is left to project. Block 2 finds block 1's output,
+        # so with block 1 manual it is manual too, never a guess.
+        repair = report["repair"]
+        self.assertEqual(repair["verified"], [])
+        manual = {item["anchor"]: item for item in repair["manual"]}
+        self.assertIn("nothing of it is left", manual["libfix/native/k.hip.rw block 1"]["reason"])
+        self.assertEqual(manual["libfix/native/k.hip.rw block 1"]["candidates"][0]["text"], "line ONE")
+        self.assertIn("does not apply at the current pin", manual["libfix/native/k.hip.rw block 2"]["reason"])
+        self.assertIn("not semantically equal", pin_triage.format_report(report))
         self.assertEqual(git(self.source, "status", "--porcelain"), state)
         self.assertEqual((self.vendor / "do-not-edit").read_bytes(), vendor)
         self.assertEqual((self.source / "libr4d" / "k.hip").read_bytes(), before_source)
@@ -160,7 +168,20 @@ class PinTriageTests(unittest.TestCase):
                 self.assertEqual(args.func(args), 0)
         report = json.loads(output.getvalue())
         self.assertEqual(report["verdict"], "patches-affected")
-        self.assertEqual(report["drift_details"][0]["closest"][0]["text"], "line ONE")
+        self.assertEqual(sorted(report["repair"]), ["manual", "note", "verified"])
+        self.assertEqual(report["counts"]["repair_manual"], 2)
+
+    def test_no_repair_is_the_exposure_only_pass(self):
+        args = main.build_parser().parse_args(["--engine", "radiance", "pin-triage", "v2", "--json", "--no-repair"])
+        engine_scope.resolve(args, main.build_parser())
+        with patch.object(pin_triage.ProjectContext, "resolve", return_value=self.context), \
+                patch.object(pin_triage, "_repair", side_effect=AssertionError("repair ran")):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(args.func(args), 0)
+        report = json.loads(output.getvalue())
+        self.assertIsNone(report["repair"])
+        self.assertEqual(report["counts"]["drift_failures"], 2)
 
     def test_missing_mirror_is_environment_error_not_a_drift_verdict(self):
         context = SimpleNamespace(**{**vars(self.context), "upstream_repo": self.root / "absent"})
