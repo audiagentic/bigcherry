@@ -212,15 +212,18 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
             }
         }
     }
+    std::vector<float> replay_activation;
     if (g_replay) {
         published = g_replay->routes;
-        /* The bf16 plane (the host reference's input) from the captured quantised planes; the lane itself reads the
-         * captured q and s as they are. */
+        replay_activation.resize(activation.size());
+        /* The captured q/s pair is already Hadamard transformed and quantised. Decode it for the host reference;
+         * do not transform it a second time. The lane reads the captured pair directly. */
         for (size_t i = 0; i < activation.size(); ++i) {
             const uint32_t c = g_replay->actq[i];
             const int e = (int)((c >> 3) & 0xfu), m = (int)(c & 7u);
             const float mag = e ? std::ldexp(1.0f + m / 8.0f, e - 7) : std::ldexp(m / 8.0f, -6);
-            activation[i] = to_bf16(((c & 0x80u) ? -mag : mag) * g_replay->acts[i / g_replay->hd.act_group]);
+            replay_activation[i] = ((c & 0x80u) ? -mag : mag) * g_replay->acts[i / g_replay->hd.act_group];
+            activation[i] = to_bf16(replay_activation[i]);
         }
     }
     const uint32_t nr = (uint32_t)published.size();
@@ -389,7 +392,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
 
         std::vector<uint16_t> want_route;
         const int hrc = gpu.weight_format() != MOE_FMT_W4NL64 ? compute_host_engine_quantized(model, map, q, &want_route)
-                                                                      : compute_host_engine(model, map, q, &want_route);
+                                                                      : compute_host_engine(model, map, q, g_replay ? replay_activation.data() : nullptr, &want_route);
         if (hrc != 0 || want_route.size() != (size_t)nr * hid) {
             std::fprintf(stderr,
                          "r3_moe_worker: --compare local-path host rank %u failed rc=%d\n",
