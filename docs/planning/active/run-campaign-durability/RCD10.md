@@ -24,6 +24,8 @@ Consolidated from RCD08/RCD09 (2026-11-20):
 - Preserve observability contracts: durable event reconnect is lossless from sequence N; status/logs are executor-independent public contracts; status/metrics are rebuildable projections and never authority; live hardware/process telemetry uses stable IDs; operational wake policy is separate from scientific FAIL; scientific FAIL cannot result-drive retries.
 - Keep retirement of shell watchers/legacy queue gated on real end-to-end cutover and soak proof, not offline software tests alone.
 
+Single dormant campaign/cutover owner. Retain RCD02 exact attempt identity, stable allocation/evidence, bounded output and termination, disk/stall policy, verified harvest, typed preflight and failure classification. RCD03: real dev Slurm/MUNGE, accepted GRES, cgroup/fallback, exact allocation, no accounting service, full scientific series. RCD07: durable operation/DAG and artifact bindings, resume/parity, host-exclusive timing until preregistered isolation gate. RCD11: exact local/remote allocation, production coexistence/exclusive windows, crash recovery and Windows staging. RCD12: dynamic GPU discovery, accepted stable IDs/GRES/cohort and topology drift refusal. Each historical acceptance and validation remains a distinct required gate when this work is reopened; do not claim host acceptance or retire working local paths.
+
 ## Detailed Solution & Technical Design
 
 
@@ -59,9 +61,13 @@ Run `PYTHONPATH=tools python -m pytest -q tools/tests/jobs/test_harvest.py tools
 
 RCD10 owns RCD08/RCD09 residual cutover acceptance. Harvest is deterministic/idempotent and exact-path; committed evidence identity is verified; dirty/staged canonical destinations, validation/contract drift and incomplete planned sessions fail closed; review-ready requires committed verified evidence; estimator policy is reused; no automatic promotion or broad staging occurs. Durable events reconnect losslessly from sequence N. Status/logs are executor-independent; projections are rebuildable and non-authoritative. Stable-ID process/telemetry and agent-wake policy separate operational failures from scientific FAIL; scientific FAIL does not trigger retries. Offline tests must pass, and real dev/gateway/Slurm series acceptance plus soak remains a separate required gate before queue/watcher retirement.
 
+All applicable RCD02/03/07/11/12 historical acceptance and validation apply independently; no activation without actual durable remote campaign need.
+
 ## Notes
 
 Consolidated from active RCD08 and RCD09 on 2026-11-20 via RV4247. Their source records remain preserved after supersession; this does not claim real dev/Slurm/hardware/soak acceptance. Legacy shell watcher/queue retirement is still gated on RCD10 end-to-end receipts.
+
+2026-12-18: historical source items superseded; retained requirements are not completed.
 
 ## Objective
 
@@ -126,15 +132,12 @@ hand-written watcher/switch scripts
 
 `summarize.py`/`noise.py` may retire once the RCD08 report path has been compared on real equivalent evidence. Rollback means pause new managed submissions and stop managed scheduler execution before using the direct/manual campaign path; never run two schedulers against the same GPUs.
 
-## Change log
+## Change Log
 
-- 2026-09-26: capability-derived acceptance/incident/soak design.
-- 2026-09-27: acceptance-matrix and fail-closed legacy migration tooling implemented and offline-tested; hardware soak/retirement remains pending.
+- 2026-11-20T02:55:11.838066+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 
 ## Reviews
 
 - RV4247
-
-## Change Log
-
-- 2026-11-20T02:55:11.838066+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- RV9837
+- 2026-12-18T08:51:36.198670+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes

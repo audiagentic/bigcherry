@@ -61,13 +61,15 @@ M: historical Triad byte counting and changed load/settings can invalidate compa
 
 A short comparison report includes corrected methodology, comparable run identities and relative bandwidth changes. The old Triad value is not treated as directly comparable without correction, and unavailable timing fields are labeled.
 
+Audit pinned read-only reader, bounded MCHBAR reads, DDR5 offsets/decoder, distinguish actual vs SPD/BIOS; record ABI/register blocker if no decoder, no writes/module load. SMBIOS baseline can proceed.
+
 ## Notes
 
 Plan-only follow-up to the earlier RAM baseline and timing investigation. BHK01 already owns kernel recovery; do not duplicate it or modify live host settings as part of planning.
 
 Depends on BHK02 for active timings where available; basic configured-memory comparison can proceed with SMBIOS if active decode remains blocked. Do not block the whole RAM comparison on writer feasibility BHK03.
 
-
+2026-12-18: absorb BHK02; applicable historical steps/validation apply, no pass claimed.
 
 ## Lead 2026-11-19
 
@@ -79,3 +81,8 @@ This item audits the RAM baseline after the four-DIMM upgrade. Random, low-rate 
 - 2026-11-18T01:35:42.339274+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria, section:notes
 - 2026-11-18T01:44:14.536296+00:00 (updated-by): Updated: section:effort_risk
 - 2026-11-19T07:38:21.132864+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV9835
+- 2026-12-18T08:49:20.973741+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes

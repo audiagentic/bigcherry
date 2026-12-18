@@ -57,6 +57,8 @@ Final owner-selected scope: use only stock and efficient at the specified 210 W 
 
 Transferred PWR01 (independent measurement gate within existing stock/efficient/closing-stock campaign): synchronize per-BDF GPU W samples, CPU package energy and wall meter if available with unloaded/HIP-resident/loaded idle/post-request idle, cold-to-boost, single-stream decode, long/doc prefill (42K) and 8-session phases as applicable. Same build/driver/BDF/effective controls, warmed envelope and cooling, output/token counts, throughput, TTFT and dispersion, actual clocks/hotspot/memory/health. Integrate W*dt and RAPL wrap; report GPU-only, CPU+GPU and wall J/token separately, no double count or cross-date mixed phases. All inventory cards including unused observation-only 6900, after warmup/60s, per-thread CPU, explain >15W GPU or >2% CPU consumer with queue/ASPM evidence; PWR06 owns any driver mitigation, no unauthorized host writes. Publish per-phase/model page evidence. CPU counters absent in earlier environment; require accessible synchronized counters or equivalent before CPU+GPU acceptance, not silently substitute GPU-only. Retain stock/efficient only, PWR12 independent arithmetic/memory/thermal screen and PWR15 transaction/recovery before promotion.
 
+R9700 ten clean starts with known-bad controls, equal-cached-count stock comparison, power/speed cost, failing-op diagnosis or documented NO-GO. No promotion without approval.
+
 ## Notes
 
 2026-11-26: R9700 read-only probe shows OD_SCLK_OFFSET (signed -500..1000 MHz, current 0), voltage -200..0 mV current 0, MCLK1259, cap300 W range210..330. Independent BF16/FP32 768 square hipBLASLt baseline passes in captures 20261126T080808Z-gpu-ai-screen-21022b43708e and 20261126T080906Z-gpu-ai-screen-e326d84ca65f. Mixed settings request refused before writes in 20261126T080920Z-gpu-ai-screen-1e457e9a4260: no platform shader-offset transaction backend. Native resolver also refuses offsets; both restore models assume absolute shader ceiling for voltage. All four original snapshots matched. PWR16 owns backend work. Cap-only 270/240/210 W sweep queued behind release acceptance; no new cap result yet.
@@ -87,6 +89,8 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 
 2026-12-02: the R9700 shipped efficient setting changed from -100 mV to -75 mV (with -300 MHz and 210 W) by owner decision after served replies deviated silently at -100 mV (docs/evidence/2026-12-02-rsc30-reply-stability). Acceptance for this model must include an output-comparison check against a stock run at equal cached counts, not only hang stress; 6 clean full-driver starts at -75 mV, ten-start rule and candidates -85/-90 mV not run. See PWR12 for the detectors tried.
 
+2026-12-18: absorb PWR19; applicable historical steps/validation apply, no pass claimed.
+
 ## Change Log
 
 - 2026-11-26T08:12:38.552070+00:00 (created-by): Created by agent
@@ -112,3 +116,5 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 - 2026-11-30T05:56:07.523366+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:56:15.447963+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:13:37.701636+00:00 (updated-by): Updated: section:notes
+- RV9834
+- 2026-12-18T08:48:40.544351+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
