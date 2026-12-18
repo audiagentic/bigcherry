@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.32.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.31.1...bc-radiance-2090.32.0) (2026-12-18)
+
+
+### New and changed
+
+* **patch:** promote rad0111_moe_route_report_opt_out ([#3169](https://github.com/audiagentic/bigcherry/issues/3169)) ([99617d0](https://github.com/audiagentic/bigcherry/commit/99617d0d3652b72f9ba8f40a55d3831c8f399363))
+
 ## [2090.31.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.31.0...bc-radiance-2090.31.1) (2026-12-18)
 
 
