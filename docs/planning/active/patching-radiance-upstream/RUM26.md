@@ -138,6 +138,8 @@ Final N4 qualification: PR 3104 merged at 94c094e5e. Flash-Next private 21.47/21
 
 2026-12-18 cleanup slice in progress (local commits 9e22aa7d8 and 842a28a63): deleted redundant private enqueue body; native dispatch and explicit unsupported-format refusal remain. Production build plan 112d017365dff3249d3f0039751b2bcc passed. Ten configured component tests passed: slot pool, footprint, native prequeue contract, W4/IQR declarations, mailbox completion, replay memory and three combine tests; offline Radiance patch package test 7 passed, 29 skipped. Flash-Next native A/A six starts: 21.20–21.32 ms/step, 8.788–8.846 s TTFT, identical replies. Alternating N4 versus cleanup: 21.32/21.10, 21.25/21.27, 21.19/21.30 ms/step; TTFT 8.793/8.813, 8.808/8.806, 8.803/8.808 s; replies identical, all helpers native prequeue, both lanes used, matching request counts and zero placement/journal faults. IQ8R identical replies, 11.33/11.31 ms, 5.269/5.281 s; IQR identical replies, 20.33/20.33 ms, 7.021/7.019 s; both lane types, matching counts and zero placement/journal faults. IQ timings are single regression pairs, not A/A performance qualification. Lease released and no KFD processes remained. Raw evidence <dev-root>/tmp/bigcherry/rum26-cleanup/{aa,ab,iq8r,iqr}. IQ2 full-model qualification, CI and remaining lifecycle/memory/selector cleanup remain open.
 
+Replay gate unresolved: tools/lab/radiance/w4-replay-hash.sh against merged N4 and cleanup produced no replay_hash lines despite wrapper exit 0. Unfiltered N4 invocation with the three-helper Flash-Next manifest fails before replay at GPU lane preparation; replay lane_plan builds one-helper/one-rank lane dimensions while the initial Runner configuration uses the manifest topology, a likely size mismatch to verify. No replay parity claim; investigate with a compatible single-helper manifest or correct the harness in its owning scope before merge. Raw logs <dev-root>/tmp/bigcherry/rum26-cleanup/replay*.log. PR #3178 auto-merge disabled until the gate is resolved.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -164,3 +166,4 @@ Final N4 qualification: PR 3104 merged at 94c094e5e. Flash-Next private 21.47/21
 - 2026-12-18T12:29:46.665291+00:00 (updated-by): Updated: section:description, section:steps
 - 2026-12-18T13:10:37.659916+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T13:54:43.187566+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T13:58:39.853612+00:00 (updated-by): Updated: section:notes
