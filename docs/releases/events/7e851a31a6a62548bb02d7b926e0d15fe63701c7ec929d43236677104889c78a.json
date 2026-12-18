@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261218_135939_allow-helper-replay-with-a-mul_9538",
+  "files": [
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Configure compare and replay Runner lane topology as one helper and one rank before preparing the one-slot replay lane plan; serving retains its manifest topology.",
+  "timestamp-utc": "2026-12-18T13:59:39.438529Z",
+  "user-summary-candidate": "Allow helper replay with a multi-helper serving manifest."
+}
