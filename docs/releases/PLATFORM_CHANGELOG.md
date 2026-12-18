@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.87.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.86.0...bc-platform-2.87.0) (2026-12-18)
+
+
+### New and changed
+
+* **moe-remote:** W4NL64 helper lanes run the engine's expert block and pre-queue ([#3104](https://github.com/audiagentic/bigcherry/issues/3104)) ([94c094e](https://github.com/audiagentic/bigcherry/commit/94c094e5e50894c685da39c5b2393936f2b7a8ef))
+
 ## [2.86.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.85.0...bc-platform-2.86.0) (2026-12-18)
 
 
