@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.31.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.12...bc-radiance-2090.31.0) (2026-12-18)
+
+
+### New and changed
+
+* **release:** pin-triage proposes and verifies anchor repairs ([#3163](https://github.com/audiagentic/bigcherry/issues/3163)) ([e8804ea](https://github.com/audiagentic/bigcherry/commit/e8804ea1329924118214852779479e10ae1f359f))
+
 ## [2090.30.12](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.11...bc-radiance-2090.30.12) (2026-12-17)
 
 
