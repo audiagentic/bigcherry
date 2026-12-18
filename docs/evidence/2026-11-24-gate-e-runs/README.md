@@ -194,6 +194,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.30.10 | 56ea0597 | 135 s | 26 s | PASS (decode tok/s: flashnext-4gpu 140.6, qwen27b-tp3-q8 213.4; prefill tok/s at about 1k tokens: 3815, 2471). Carries the fused q/k/v multi GEMM row for the gfx11 8-bit decode path. |
 | 2090.30.11 | 90aa5b6f | 105 s | 20 s | PASS (decode tok/s: flashnext-4gpu 140.6, qwen27b-tp3-q8 210.9; prefill tok/s at about 1k tokens: 3763, 2448). Carries the W4 row GEMV block order that dispatches live rows first. |
 | 2090.30.12 | 0c20c68c | 95 s | 25 s | PASS (decode tok/s: flashnext-4gpu 145.6, qwen27b-tp3-q8 212.5; prefill tok/s at about 1k tokens: 3834, 2426). Carries the W4 row GEMV specialised for K with staging overlapped (output bytes identical; card timings 0.86-0.98x of the previous kernel). The first run after install read 113.1 and 970 (a cold start); three alternating reruns with 2090.30.11 read 145.6, 142.3 (2090.30.12) and 140.9, 143.1 (2090.30.11). |
+| 2090.33.1 | e300825a | 97 s | 23 s | PASS (decode tok/s: flashnext-4gpu 142.2, qwen27b-tp3-q8 208.0; prefill tok/s at about 1k tokens: 3861, 2634). Carries the native W4 expert block on the helper lanes (N4) and removal of the private enqueue body. |
 
 ## How to read this, and when Gate E need not be run again
 
