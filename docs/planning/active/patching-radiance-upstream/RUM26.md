@@ -142,6 +142,8 @@ Replay gate unresolved: tools/lab/radiance/w4-replay-hash.sh against merged N4 a
 
 Replay repair merged #3179 (bf8ef81aec): compare and replay prepare their one-helper, one-rank topology before lane setup, and the captured W4 host oracle uses the already-transformed q/s products in float. Production build c49b977dac9c6986c48c0af5efa27b57 passed. Leased gfx1100 original 2048-row capture: rel_l2 0.0012048441 (<0.005), hash 90571fc20707b93e; synthetic one-row exact and eight-row rel_l2 0.00035912531. Raw evidence <dev-root>/tmp/bigcherry/rum26-cleanup/replay-precision-test.log and replay-synthetic-final.log. Cross-build cleanup replay identity remains to be measured; IQ2 full-model remains open.
 
+Replay gate for the private-enqueue deletion now passes with the merged #3179 harness repair: rebuilt cleanup production plan 9a6dbdeb8b53ca0c8ad17db3b2f5d5ea and repaired N4 baseline both produced hash 90571fc20707b93e for the 2048-row capture; each host comparison returned rel_l2 0.0012048441 (<0.005). Evidence <dev-root>/tmp/bigcherry/rum26-cleanup/replay-precision-test.log and replay-cleanup-final.log. This resolves the earlier replay blocker for that capture; broader lifecycle, memory/accounting, selectors and IQ2 full-model gates remain open.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -170,3 +172,4 @@ Replay repair merged #3179 (bf8ef81aec): compare and replay prepare their one-he
 - 2026-12-18T13:54:43.187566+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T13:58:39.853612+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T18:35:58.292957+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T18:43:29.777625+00:00 (updated-by): Updated: section:notes
