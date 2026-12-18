@@ -348,16 +348,22 @@ void type_range_required(Fixture& t) {
         Json few = t.facts;
         few["host"]["cpu_count"] = 4;
         fail(explicit_set, few, "helper.combine_threads exceeds discovered CPU count");
-        // small_rows follows the MTP verify width only for a native W4 helper model: this fixture is no expert container and states its own small_rows, so
-        // schema default stays, and a stated value always keeps its own origin
+        // The fixture writes a routed W4NL64 container. Derive the verify
+        // width only for the unstated native lane; honor explicit settings.
         {
             const auto plain = tresolve(standard, t.facts);
-            assert(plain.provenance.at("handoff.small_rows").at("origin") != "derived");   /* the fixture states its own value */
+            assert(plain.values.at("handoff").at("small_rows") == 4);
+            assert(plain.provenance.at("handoff.small_rows").at("origin") == "derived");
             Options stated = standard;
-            stated.sets.push_back("handoff.small_rows=4");
-            const auto four = tresolve(stated, t.facts);
-            assert(four.values.at("handoff").at("small_rows") == 4);
-            assert(four.provenance.at("handoff.small_rows").at("origin") == "cli");
+            stated.sets.push_back("handoff.small_rows=6");
+            const auto six = tresolve(stated, t.facts);
+            assert(six.values.at("handoff").at("small_rows") == 6);
+            assert(six.provenance.at("handoff.small_rows").at("origin") == "cli");
+            Options private_lane = standard;
+            private_lane.sets.push_back("handoff.prequeue=off");
+            const auto eight = tresolve(private_lane, t.facts);
+            assert(eight.values.at("handoff").at("small_rows") == 8);
+            assert(eight.provenance.at("handoff.small_rows").at("origin") == "schema-default");
         }
     }
 }
