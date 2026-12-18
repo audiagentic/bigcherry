@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.33.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.0...bc-radiance-2090.33.1) (2026-12-18)
+
+
+### Fixes
+
+* **moe-remote:** restore replay with serving manifests ([#3179](https://github.com/audiagentic/bigcherry/issues/3179)) ([bf8ef81](https://github.com/audiagentic/bigcherry/commit/bf8ef81aec41e67031f4549a4030551dbda79378))
+
 ## [2090.33.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.32.0...bc-radiance-2090.33.0) (2026-12-18)
 
 
