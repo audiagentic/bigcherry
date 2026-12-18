@@ -21,6 +21,8 @@ Absorbs LTX02 as the mandatory first issued-model oracle gate. Reuse existing ra
 
 1. Reconcile rad0060 on approved pin and reuse existing checkpoint-backed native C06 issue tests, RUM14 loader and RUM15 reference; close first narrow TP1 captured activation and failure gate. 2. Measure remaining viable compact Q/K norm or real capacity need against strongest feasible TP1; preserve negative result and stop if no benefit. 3. Only if justified, complete all six native attention forms, 48 blocks, FFN, modulation, residual and guidance ordering, actual full-depth issued graph and TP1 parity. 4. Pass exact graph and fault receipts to LTX04, then LTX05 independent installed clip acceptance. Independent full-pass alternative needs separate cross-device quality proof.
 
+Three distinct gates: LTX03 issued graph/TP1 parity, then LTX04 opt-in pre-admitted native Engine serving, identical collective guidance order, leader-owned output, clean cancel/restart, then LTX05 matched strongest TP1 vs TP3 video/audio quality and latency. Preserve 121-frame installed qualification, exact pin/ABI/plugin/recipe/model/seed/power identities, rollback, no promotion without approved quality and >=20% whole-video gain or explicit NO-GO. Existing TP1 stays default. Outside current LLM speed work.
+
 ## Detailed Solution & Technical Design
 
 No new model scheduler, TP-group/collective scheduler, patch loader or DSO API. RUM06 exclusively owns shared runtime sequencing mechanics. The normal LTX DiT loop remains the only step owner; take rank-local operands and explicit global head offsets once. Use native `all_reduce` across the existing TP group, not device P2P assumptions.
@@ -62,6 +64,8 @@ Transferred LTX02: actual checkpoint weights AND captured TP1 activations, compl
 
 Viability screen before broad TP3 implementation: reuse existing 1728 host declarations, 13 CTests and issued block0 evidence; do not repeat solely for provenance. 2048 rows gfx1201 TP1 6.7ms, gfx1100 13.1ms, exact TP3 30.8ms/default or 21.3ms/best tested. WHT6 TP2 numerical error higher and remains unqualified. Only compact per-row Q/K statistics or actual required capacity justify next native graph slice; prove same TP1 numerical semantics and measured benefit before removing replaced full-width graph. If no credible gain/capacity need, record no-go and retain TP1/refusal. Independent full-pass placement is alternative only: 1.747x/1.575x lab makespan, same-device bitwise pass but cross-device mismatch; preserve separate quality and capacity gates, no conflation with TP3. LTX04 safe native serving and LTX05 installed acceptance remain independent.
 
+Applicable source acceptance and validation remain binding in LTX04 LTX05; no pass claimed.
+
 ## Notes
 
 C06 currently tests only video/audio self-attention declaration; no cross-modal production path is activated. Reuse the **same** native DiT/attention call sites; once LTX02 has executable parity, delete redundant provisional geometry/state in the same reviewed slice, with lines/concepts deleted and runtime cost measured. Do not create an alternate LTX scheduler.
@@ -95,7 +99,7 @@ Extend the single proven LTX native TP3 architecture path to all self, text and 
 - 4. Verify the **LTX-emitted operation order** for each conditional/pass variant, including STG block 28, zero tokens and uneven audio/video rows; consume RUM06's existing cancellation/fault/drain contract and report any missing generic behavior to RUM06 instead of implementing a new one. Fail before issue on unsupported K group boundaries.
 - 5. Build source-backed tests using the real model for every block/kind, then issue representative one-block multi-modal and entire 48-block traces under a lease. Require TP1 intermediate equality / quality constraints prior to adding serving entrypoint.
 
-
+2026-12-18: Three distinct gates: LTX03 issued graph/TP1 parity, then LTX04 opt-in pre-admitted native Engine serving, identical collective guidance order, leader-owned output, clean cancel/restart, then LTX05 matched strongest TP1 vs TP3 video/audio quality and latency. Preserve 121-frame installed qualification, exact pin/ABI/plugin/recipe/model/seed/power identities, rollback, no promotion without approved quality and >=20% whole-video gain or explicit NO-GO. Existing TP1 stays default. Outside current LLM speed work.
 
 ## Change Log
 
@@ -115,3 +119,5 @@ Extend the single proven LTX native TP3 architecture path to all self, text and 
 - 2026-11-30T04:56:54.125208+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:04:04.223709+00:00 (updated-by): Updated: section:steps
 - 2026-11-30T05:04:27.105515+00:00 (updated-by): Updated: section:notes
+- RV9838
+- 2026-12-18T08:53:51.674383+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes

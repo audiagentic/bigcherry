@@ -55,9 +55,13 @@ Card-free tests of store creation, ingest and reuse; on cards, a start from an e
 
 From an empty work root, ordinary use produces a stored record without a calibration run, the next start uses it, and no start is refused or delayed for lack of one.
 
+Conditional whole-helper heat derive gate: first start measures, restart reuses, no hand-written heat path, rate within noise of hand-measured heat. Reopen only when a whole-helper layout matters. Nonblocking live calibration stays independent.
+
 ## Notes
 
 the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, overriding earlier 2.3 wording. Reuse existing in-session collector/store; normal start missing matching record must be nonblocking, status and terminal receipt distinguish collecting/stored/in-use, incomplete record not reused. Use fake-engine tests, then combine empty-work-root FlashNext start/ordinary traffic/restart with final installed checks where possible. Preserve exact model/device/placement and effective seed identity.
+
+2026-12-18: absorb RHP27; applicable historical steps/validation apply, no pass claimed.
 
 ## Change Log
 
@@ -65,3 +69,8 @@ the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, o
 - 2026-11-29T23:55:01.011177+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-11-30T10:19:39.769039+00:00 (updated-by): Updated: section:steps
 - 2026-11-30T10:41:14.758220+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV9833
+- 2026-12-18T08:48:00.107639+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes

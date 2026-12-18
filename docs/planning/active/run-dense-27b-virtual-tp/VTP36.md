@@ -47,6 +47,8 @@ Each lever is a managed patch or validated layout setting with measured ABBA and
 10. **Report decode and prompt phase separately.** The multi-stream rows mix a 512-token prompt phase (~40% of the 8-stream round) with decode; record decode-only tok/s beside the round figure.
 11. **R9700 after-boundary GEMM time.** Explain the ~0.65 ms the R9700's first GEMM after each all-reduce costs in the pipelined prefill (VTP37 `prof-base` against `prof-on`) before any split or transport change that relies on the R9700's prefill compute.
 
+Current supported 27B IQ8R TP3 layouts only; old MXFP4/Q4/Q6 presets and power settings are historical. Derive per-rank split from measured phase/layer shapes, identify residual collective waits, no metric regression. VTP37 native non-IQR kernel/prefill scope and shared-provider gates retained; no new private kernel path. VTP55 Flash-Next helper and VTP57 IQR remain independent.
+
 ## Detailed Solution & Technical Design
 
 
@@ -84,6 +86,8 @@ Each lever is a managed patch or validated layout setting with measured ABBA and
 2026-11-30 Transferred VTP32: measure per rank and actual layer kind for current IQ8R/IQR, M/N/K, decode 1/4/8 streams, prefill 2048/8192 and 50K-100K context, separate compute and collective/critical wait. Solve integer native tuning.tp_ownership with model-derived ratios/divisibility, rank order, memory/KV capacity and slowest rank per layer objective; no named model/card constants or new scheduler. Card-free infeasible/sum/ratio tests, best hand split vs solver matched ABBA 4/6/8 spec-on, within noise or better; record latency vs throughput compromises per layout and no capacity loss hidden. Historical 5/5/6 and 4.5/4.5/7 estimates are not new proof. VTP38 retains transport.
 
 2026-11-30 RWQ01/05 research deferred only for NEW lossy wire alternatives. Existing supported exact and dense WHT6 contracts remain active: actual issue/provider/graph/refusal, matched independent quality for lossy modes and rank symmetry, protocol/replay/epoch correctness; no blanket disable or lowered gates. Reopen experimental RWQ01/05 only on measured exposed multi-rank benefit; exact wins if no candidate.
+
+Applicable source acceptance and validation remain binding in VTP37 VTP64; no pass claimed.
 
 ## Notes
 
@@ -168,6 +172,8 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 2026-11-29: the current TP3 control is the 2.3 baseline in docs/evidence/2026-11-29-tp3-27b-baseline-2030.8 (ENG09). Earlier all-reduce gains must be re-measured against it before they are relied on.
 
 2026-11-30 owner-approved controlling format scope: Retire VTP35 inherited MXFP4 trunk TTFT parity and RAD36/RAD47 as live dependencies; original negative/partial results remain historical. Current IQ8R/IQR TP2/TP3 matched baseline and actual exposed collectives, rank split, decode, prefill, quality and speculation gates control. VTP37/VTP57 own native row and verification work; no repeat of old MXFP4 acceptance.
+
+2026-12-18: Current supported 27B IQ8R TP3 layouts only; old MXFP4/Q4/Q6 presets and power settings are historical. Derive per-rank split from measured phase/layer shapes, identify residual collective waits, no metric regression. VTP37 native non-IQR kernel/prefill scope and shared-provider gates retained; no new private kernel path. VTP55 Flash-Next helper and VTP57 IQR remain independent.
 
 ## Results (2026-11-13): the all-reduce
 
@@ -507,3 +513,5 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - 2026-11-30T00:30:36.911982+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:13:32.811006+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:14:42.752661+00:00 (updated-by): Updated: section:acceptance_criteria
+- RV9839
+- 2026-12-18T08:54:43.231420+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
