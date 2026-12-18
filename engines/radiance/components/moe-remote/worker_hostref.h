@@ -132,7 +132,7 @@ float dot_f32(const float* x, const std::vector<float>& w) {
     return s;
 }
 
-int compute_host_engine(const Container& f, void* map, Request* q, bool activation_prequantized,
+int compute_host_engine(const Container& f, void* map, Request* q, const float* activation_prequantized,
                         std::vector<uint16_t>* route_down) {
     const uint32_t hid = static_cast<const Header*>(map)->hidden, topk = static_cast<const Header*>(map)->top_k;
     const int64_t hdr_intermediate = static_cast<const Header*>(map)->intermediate;
@@ -146,7 +146,8 @@ int compute_host_engine(const Container& f, void* map, Request* q, bool activati
     uint16_t* dst = ptr<uint16_t>(map, q->result_offset);
 
     std::vector<float> aq((size_t)q->rows * hid);
-    for (size_t i = 0; i < aq.size(); ++i) aq[i] = bf16(act[i]);
+    for (size_t i = 0; i < aq.size(); ++i)
+        aq[i] = activation_prequantized ? activation_prequantized[i] : bf16(act[i]);
     if (!activation_prequantized)
         for (uint32_t t = 0; t < q->rows; ++t)
             if (!quant_had_engine(aq.data() + (size_t)t * hid, hid)) return -EINVAL;
