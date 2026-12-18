@@ -895,7 +895,7 @@ int main() {
         self.assertIn('slot_of_expert', gpu)
         self.assertNotIn('model_.expert_slot', gpu)
         self.assertIn('stage_compare_activation', gpu)
-        self.assertIn('q, act_q, act_s', gpu)
+        self.assertIn('return enqueue_native(host_map, device_map, lane, sequence, rows, sample);', gpu)
         helper_main = "".join(f.read_text(encoding="utf-8") for f in [helper / "r3_moe_worker.cpp", *sorted(helper.glob("worker_*.h"))])
         self.assertIn("--synthetic-protect", helper_main)
         self.assertIn("did not shift an owned TP class", helper_main)
