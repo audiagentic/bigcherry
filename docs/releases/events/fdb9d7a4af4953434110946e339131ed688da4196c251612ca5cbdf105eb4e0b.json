@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261218_232927_helper-worker-drops-code-paths_6889",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_harness.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 C1: the helper worker serves only native formats (the weight format starts as W4NL64 and select_weight_format admits only W4NL64, IQ2_XXS, IQ8R and IQR, all native), so native_format() was always true. Removes the function and every branch it guarded for the private lane (stream/event creation, stage timing loop, query_lane, lane events, the private scratch sizing prepare_lane_scratch/scratch_need, the non-native expert-form refusal and its expert_special argument). Completion events, prequeue, cancellation, exact-once and placement paths are unchanged.",
+  "timestamp-utc": "2026-12-18T23:29:27.438190Z",
+  "user-summary-candidate": "Helper worker drops code paths that could no longer run."
+}

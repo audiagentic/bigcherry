@@ -249,11 +249,6 @@ public:
     r3::moe_shm::LayoutShape shape_{};
     LaneShape lane_shape_{};              /* what the lane kernels are launched with (RCS05: an argument, not a device global) */
     /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared. */
-    /* Formats served by radiance's own expert block (native_helper_executor.h) rather than the private lane kernels. */
-    bool native_format() const {
-        return weight_format_ == MOE_FMT_W4NL64 || weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R ||
-               weight_format_ == MOE_FMT_IQR;
-    }
     /* The formats whose engine publishes its int8 activation pair (codes and group scales) rather than BF16 rows. */
     bool int8_pair() const { return weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_IQR; }
     bool set_weight_format(uint32_t fmt) {
@@ -395,11 +390,8 @@ public:
         if (move_host_) (void)hipHostFree(move_host_);
         for (auto& l : lane_) {
             for (auto e : {l.sample_start, l.sample_stop, l.stage[0], l.stage[1], l.stage[2], l.stage[3]})
-                if (e) { if (native_format()) rad_event_destroy(reinterpret_cast<RadEvent>(e)); else (void)hipEventDestroy(e); }
-            if (l.stream) {
-                if (native_format()) rad_stream_destroy(reinterpret_cast<RadStream>(l.stream));
-                else (void)hipStreamDestroy(l.stream);
-            }
+                if (e) rad_event_destroy(reinterpret_cast<RadEvent>(e));
+            if (l.stream) rad_stream_destroy(reinterpret_cast<RadStream>(l.stream));
         }
         for (void* p : persistent_) if (p) (void)hipFree(p);
     }
@@ -734,16 +726,8 @@ public:
     /* Before a layer's experts load: take the form the engine's block declared. The native lanes, prepared at start so
      * the arena accounts for them, are declared again with it (same shapes); the other formats' kernels compute only the
      * plain SiLU gate and refuse anything else. */
-    bool adopt_expert_form(const r3::moe_shm::ExpertForm& form, uint32_t forms, uint32_t special) {
+    bool adopt_expert_form(const r3::moe_shm::ExpertForm& form, uint32_t forms) {
         if (!forms) return true;
-        if (!native_format()) {
-            if (!special) return true;
-            std::fprintf(stderr, "r3_moe_worker: refused: the engine's experts clamp or reshape their gated product "
-                         "(limit %g, alpha %g, caps %g/%g, flags %u); this helper's kernels for the format compute only "
-                         "the plain SiLU gate\n", form.swiglu_limit, form.swiglu_alpha, form.situ_gate_cap,
-                         form.situ_up_cap, form.flags);
-            return false;
-        }
         if (forms != 1u) {
             std::fprintf(stderr, "r3_moe_worker: refused: the engine's layers declare different experts; the native "
                          "helper block serves one form\n");
@@ -783,22 +767,18 @@ public:
         class_rows_ = sizes;
         large_rows_ = large_rows;
         for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
-            const uint32_t rank = lane % lane_shape_.slots;
             const uint32_t cls = lane_class(lane, lane_shape_.slots);
             LaneWork& w = lane_[lane];
             /* `open`: lanes that get a stream (a hardware queue); buffers only for an open lane of an enabled class. */
             if (open[lane] && !w.stream) {
-                if (native_format()) {   /* the native program runs on Radiance's own stream, which it borrows */
-                    RadStream native = nullptr;
-                    if (rad_stream_create(&native, 0) != RAD_OK) return false;
-                    w.stream = reinterpret_cast<hipStream_t>(native);
-                } else if (!hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "create lane stream")) return false;
+                /* the native program runs on Radiance's own stream, which it borrows */
+                RadStream native_stream = nullptr;
+                if (rad_stream_create(&native_stream, 0) != RAD_OK) return false;
+                w.stream = reinterpret_cast<hipStream_t>(native_stream);
                 for (auto* event : {&w.sample_start, &w.sample_stop, &w.stage[0], &w.stage[1], &w.stage[2], &w.stage[3]}) {
                     RadEvent native = nullptr;
-                    if (native_format()) {
-                        if (rad_event_create(&native) != RAD_OK) return false;
-                        *event = reinterpret_cast<hipEvent_t>(native);
-                    } else if (!hip_ok(hipEventCreate(event), "create lane event")) return false;
+                    if (rad_event_create(&native) != RAD_OK) return false;
+                    *event = reinterpret_cast<hipEvent_t>(native);
                 }
             }
             if (!open[lane] || (cls < kSmallClasses && cls >= class_count_)) {   /* not ours or disabled: no buffers, no worker */
@@ -817,8 +797,7 @@ public:
                                                             cls == kSmallClasses) ||
                 !hip_ok(hipMemset(w.d_publish_limit.p, 0xff, sizeof(uint32_t)), "lane publish limit"))
                 return false;
-            if ((native_format() && !prepare_native_lane(lane)) ||
-                !prepare_lane_scratch(w, rank, cap, routes) ||
+            if (!prepare_native_lane(lane) ||
                 !hip_ok(hipMemset(w.d_stats.p, 0, 3 * sizeof(uint64_t)), "zero lane stats"))
                 return false;
         }
@@ -906,7 +885,6 @@ public:
 #if R3MOE_NATIVE_PREQUEUE
         if (native_prequeue(lane)) return enqueue_prequeue(host_map, device_map, lane, sequence, rows);
 #endif
-        if (!native_format()) return -EINVAL;
         return enqueue_native(host_map, device_map, lane, sequence, rows, sample);
     }
 
@@ -925,17 +903,6 @@ public:
             return false;
         *sampled_us += (double)ms * 1000.0;
         ++*samples;
-        hipEvent_t mark[LaneWork::kStages + 2] = {w.sample_start, w.stage[0], w.stage[1], w.stage[2], w.stage[3],
-                                                  w.sample_stop};
-        double stage_total = 0;
-        bool complete_stages = !native_format();   /* a native program has no stage marks */
-        for (int i = 0; !native_format() && i <= LaneWork::kStages; ++i) {
-            float part = 0.0f;
-            if (lane_event_elapsed(&part, mark[i], mark[i + 1]) == hipSuccess) {
-                w.stage_us[i] += (double)part * 1000.0;
-                stage_total += (double)part * 1000.0;
-            } else complete_stages = false;
-        }
         w.sample_pending = false;
         /* The sampled request's per-expert row counts (d_counts; this lane has synced): the run-length histogram the
          * grouped GEMM's tile choice depends on. Sampled requests only, so the copy is off the hot path. */
@@ -948,13 +915,6 @@ public:
                 if (!c) continue;
                 const int b = c == 1 ? 0 : c == 2 ? 1 : c <= 4 ? 2 : c <= 8 ? 3 : c <= 16 ? 4 : c <= 32 ? 5 : c <= 64 ? 6 : 7;
                 ++w.run_hist[b];
-            }
-            // This exact sum, unlike the coarse run_hist bins, normalises
-            // the existing five stage times by routed expert-rows. Publish
-            // only when the sampled HIP events and counts are BOTH complete.
-            if (complete_stages && routed_rows && service_us && service_rows) {
-                *service_us = stage_total;
-                *service_rows = routed_rows;
             }
         }
         return true;
@@ -980,7 +940,6 @@ public:
     /* The lane's stream without waiting for it: hipSuccess (drained), hipErrorNotReady (running) or its error. */
     hipError_t query_lane(uint32_t lane) const {
         if (lane >= lane_.size()) return hipErrorInvalidValue;
-        if (!native_format()) return hipStreamQuery(lane_[lane].stream);
         /* A native lane's stream is Radiance's: the HIP runtime cannot take it. enqueue_native ends a large request with
          * an event in stage[0] (a native program has no stage marks). */
         const int done = rad_event_query(reinterpret_cast<RadEvent>(lane_[lane].stage[0]));
@@ -1034,7 +993,7 @@ public:
 
     bool lane_stats(uint32_t lane, uint64_t out[3]) {
         if (lane >= lane_.size() || !out) return false;
-        if (native_format() && !native_prequeue(lane)) {
+        if (!native_prequeue(lane)) {
             if (lane >= native_lanes_.size()) return false;
             std::copy_n(native_lanes_[lane].stats, 3, out);
             return true;
@@ -1045,8 +1004,8 @@ public:
 
 private:
     hipError_t lane_event_elapsed(float* ms, hipEvent_t start, hipEvent_t stop) const {
-        return native_format() ? (rad_event_elapsed_ms(reinterpret_cast<RadEvent>(start),
-            reinterpret_cast<RadEvent>(stop), ms) == RAD_OK ? hipSuccess : hipErrorUnknown) : hipEventElapsedTime(ms, start, stop);
+        return rad_event_elapsed_ms(reinterpret_cast<RadEvent>(start), reinterpret_cast<RadEvent>(stop), ms) == RAD_OK
+                   ? hipSuccess : hipErrorUnknown;
     }
     /* The engine's declared experts (adopt_expert_form); before any engine (replay and compare) the container's own
      * stored form, plain gate. */
@@ -1827,12 +1786,10 @@ private:
             if (es >= 0) slot_map[e] = (uint16_t)es;
         }
 
-        if (native_format()) {
-            auto& views = native_views_[r3::worker_tables::table_index(generation,l,model_.layers)];
-            views.assign(experts(), Expert{});
-            for (uint32_t e = 0; e < experts(); ++e)
-                if (slot_of_expert[e] >= 0) views[e] = experts_[size_t(l) * experts() + e];
-        }
+        auto& views = native_views_[r3::worker_tables::table_index(generation,l,model_.layers)];
+        views.assign(experts(), Expert{});
+        for (uint32_t e = 0; e < experts(); ++e)
+            if (slot_of_expert[e] >= 0) views[e] = experts_[size_t(l) * experts() + e];
         LayerTables& lt = tables_[r3::worker_tables::table_index(generation,l,model_.layers)];
         lt.gu_code_dtype = gu_code_dtype_; lt.gu_scale_dtype = gu_scale_dtype_;
         lt.dn_code_dtype = dn_code_dtype_; lt.dn_scale_dtype = dn_scale_dtype_;
@@ -1898,81 +1855,6 @@ private:
                                       int64_t parts, const char* order,
                                       int64_t n_odd = -1, int64_t k_odd = -1) const {
         return gemm_row_params(row_shape(), rows, n, k, parts, order, n_odd, k_odd);
-    }
-
-    bool scratch_need(const RadKernelInfo* r, std::vector<RadTensor> ts,
-                      std::vector<RadParam> ps, size_t* need) {
-        if (!r || !need) return false;
-        if (!r->scratch) return true;
-        RadArgs a{};
-        a.t = ts.data(); a.n_t = (int)ts.size();
-        a.p = ps.data(); a.n_p = (int)ps.size();
-        a.rank = 0; a.world_size = 1;
-        const int64_t n = r->scratch(&a);
-        if (n < 0) return false;
-        *need = std::max(*need, (size_t)std::max<int64_t>(n, 1));
-        return true;
-    }
-
-    bool prepare_lane_scratch(LaneWork& w, uint32_t rank, uint32_t rows, uint32_t routes) {
-        if (native_format()) return true; // native Ctx sizes its own declared scratch
-        using namespace r3::moe_shm;
-        size_t need = 1;
-        std::vector<RadParam> aqp = {
-            pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16")
-        };
-        if (!scratch_need(had_quant_,
-                          { tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}),
-                            tensor(w.d_aq.p, RAD_F8E4M3, {rows, shape_.hidden}),
-                            tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}) },
-                          aqp, &need))
-            return false;
-
-        const int64_t w0 = mid_w();
-        const int64_t w1 = mid_w();
-        std::vector<RadParam> gp =
-            gemm_params(rows, 2 * w0, shape_.hidden, 2, "token", 2 * w1, shape_.hidden);
-        if (!scratch_need(moe_,
-                          { tensor(w.d_aq.p, RAD_F8E4M3, {rows, shape_.hidden}),
-                            tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}),
-                            table_tensor(w.gu_code[0].p, gu_code_dtype_, 2 * w0, shape_.hidden),
-                            table_scale_tensor(w.gu_scale[0].p, gu_scale_dtype_, 2 * w0, shape_.hidden),
-                            tensor(w.d_sorted.p, RAD_I32, {routes}),
-                            tensor(w.d_off.p, RAD_I32, {experts() + 1}),
-                            table_tensor(w.gu_code[1].p, gu_code_dtype_, 2 * w1, shape_.hidden),
-                            table_scale_tensor(w.gu_scale[1].p, gu_scale_dtype_, 2 * w1, shape_.hidden),
-                            tensor(w.d_gu.p, RAD_BF16, {routes, 2 * mid_w()}) },
-                          gp, &need))
-            return false;
-
-        std::vector<RadParam> gqp = {
-            pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
-            ps("dtype", "bf16"), ps("act", "silu")
-        };
-        if (!scratch_need(gated_quant_,
-                          { tensor(w.d_gu.p, RAD_BF16, {routes, 2 * mid_w()}),
-                            tensor(w.d_mid.p, RAD_F8E4M3, {routes, mid_w()}),
-                            tensor(w.d_mid_s.p, RAD_F32, {routes, mid_w() / kGroup}),
-                            absent() },
-                          gqp, &need))
-            return false;
-
-        std::vector<RadParam> dp =
-            gemm_params(rows, shape_.hidden, w0, 1, "sorted", shape_.hidden, w1);
-        if (!scratch_need(moe_,
-                          { tensor(w.d_mid.p, RAD_F8E4M3, {routes, mid_w()}),
-                            tensor(w.d_mid_s.p, RAD_F32, {routes, mid_w() / kGroup}),
-                            table_tensor(w.dn_code[0].p, dn_code_dtype_, shape_.hidden, w0),
-                            table_scale_tensor(w.dn_scale[0].p, dn_scale_dtype_, shape_.hidden, w0),
-                            tensor(w.d_sorted.p, RAD_I32, {routes}),
-                            tensor(w.d_off.p, RAD_I32, {experts() + 1}),
-                            table_tensor(w.dn_code[1].p, dn_code_dtype_, shape_.hidden, w1),
-                            table_scale_tensor(w.dn_scale[1].p, dn_scale_dtype_, shape_.hidden, w1),
-                            tensor(w.d_down.p, RAD_BF16, {routes, shape_.hidden}) },
-                          dp, &need))
-            return false;
-
-        return w.scratch.ensure(need);
     }
 
     int launch_on(const RadKernelInfo* r, std::vector<RadTensor> ts, std::vector<RadParam> ps,

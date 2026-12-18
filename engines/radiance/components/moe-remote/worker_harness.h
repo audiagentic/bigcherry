@@ -345,7 +345,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
             break;
         }
 
-        if (gpu.native_format()) store(&h->lane[lane].request_sequence, sequence);
+        store(&h->lane[lane].request_sequence, sequence);
         /* Queue the production lane before publishing the sequence, as the service worker does. */
         const int erc = gpu.enqueue_lane(map, dev_map, lane, sequence,
                                          lane_is_small(lane, h->slot_count) ? h->small_class_rows[lane_class(lane, h->slot_count)] : rows, gpu.int8_pair());
