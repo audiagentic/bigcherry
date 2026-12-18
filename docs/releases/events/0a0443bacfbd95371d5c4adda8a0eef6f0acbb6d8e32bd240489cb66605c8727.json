@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261217_202735_the-native-w4-helpers-small-l_4102",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "N4 PR: the resolver derives handoff.small_rows from the MTP verify width (engine.num_speculative_tokens + 1, below the schema default of 8) only for a native W4 helper (model's experts are W4NL64, prequeue not off) when the config does not state it; an explicit value always wins; private lane and other helper formats keep the default. Also merges the route-report opt-out (rad0111) and the slim native finish into the N4 branch.",
+  "timestamp-utc": "2026-12-17T20:27:35.815139Z",
+  "user-summary-candidate": "The native W4 helper's small lane follows the draft depth."
+}

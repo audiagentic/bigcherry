@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_175122_helpers-on-the-engines-expert_7166",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A native helper marks the combine chunk words on every large-lane request. It did so only when the request carried combine_generation, which the engine sets on helper 0's request alone, so with combine on helper 0 waited forever for the other helpers' chunks.",
+  "timestamp-utc": "2026-12-16T17:51:22.697211Z",
+  "user-summary-candidate": "Helpers on the engine's expert block no longer hang a server that combines two or more helpers' rows."
+}

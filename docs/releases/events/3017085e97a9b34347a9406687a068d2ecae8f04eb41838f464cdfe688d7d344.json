@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261216_173436_qwen3-next-helpers-run-the-eng_4702",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "W4NL64 helper lanes run the engine's expert block through NativeHelperExecutor, fed the rotated E4M3 pair, and qualify for the native pre-queue. The private W4 lane kernels are still in the tree and are deleted only after a card comparison.",
+  "timestamp-utc": "2026-12-16T17:34:36.198887Z",
+  "user-summary-candidate": "Qwen3-Next helpers run the engine's own expert block."
+}

@@ -348,6 +348,23 @@ void type_range_required(Fixture& t) {
         Json few = t.facts;
         few["host"]["cpu_count"] = 4;
         fail(explicit_set, few, "helper.combine_threads exceeds discovered CPU count");
+        // The fixture writes a routed W4NL64 container. Derive the verify
+        // width only for the unstated native lane; honor explicit settings.
+        {
+            const auto plain = tresolve(standard, t.facts);
+            assert(plain.values.at("handoff").at("small_rows") == 4);
+            assert(plain.provenance.at("handoff.small_rows").at("origin") == "derived");
+            Options stated = standard;
+            stated.sets.push_back("handoff.small_rows=6");
+            const auto six = tresolve(stated, t.facts);
+            assert(six.values.at("handoff").at("small_rows") == 6);
+            assert(six.provenance.at("handoff.small_rows").at("origin") == "cli");
+            Options private_lane = standard;
+            private_lane.sets.push_back("handoff.prequeue=off");
+            const auto eight = tresolve(private_lane, t.facts);
+            assert(eight.values.at("handoff").at("small_rows") == 8);
+            assert(eight.provenance.at("handoff.small_rows").at("origin") == "schema-default");
+        }
     }
 }
 

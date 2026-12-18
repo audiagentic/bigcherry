@@ -180,9 +180,10 @@ __global__ void lane_native_rows(const uint4* src, const uint8_t* mask, uint4* d
 // Canceled slots cannot write the result or publish completion.
 __global__ void native_dynamic_finish(r3::moe_shm::Request* q, uint32_t* done,
     const uint32_t* state,const uint4* src,uint4* dst,uint32_t seq,uint32_t hidden) {
-    if(*state==0)return;
-    if(*state==1) {
-        const uint32_t n=q->rows*(hidden/8);
+    const uint32_t st=*state, code=st&3u;
+    if(code==0)return;
+    if(code==1) {
+        const uint32_t n=(st>>2)*(hidden/8);
         for(uint32_t i=threadIdx.x;i<n;i+=blockDim.x)dst[i]=src[i];
         __threadfence_system();
     }
