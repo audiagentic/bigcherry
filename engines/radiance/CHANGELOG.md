@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.31.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.31.0...bc-radiance-2090.31.1) (2026-12-18)
+
+
+### Performance
+
+* **radiance:** helper native lane skips the routing report flush (rad0111, untested) ([#3160](https://github.com/audiagentic/bigcherry/issues/3160)) ([bae58a9](https://github.com/audiagentic/bigcherry/commit/bae58a9338c02f744f943486f8066534a1f1aef7))
+
 ## [2090.31.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.30.12...bc-radiance-2090.31.0) (2026-12-18)
 
 
