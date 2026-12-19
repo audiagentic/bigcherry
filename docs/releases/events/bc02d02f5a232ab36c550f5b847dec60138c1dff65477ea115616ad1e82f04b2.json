@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_141737_planned-retiring-the-fp8-cache_9263",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM55.md"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded the decision to retire fp8 KV in favour of int8, keeping bf16_i8 as standard, with the ordered slices.",
+  "timestamp-utc": "2026-12-19T14:17:37.282959Z",
+  "user-summary-candidate": "Planned retiring the fp8 cache format."
+}
