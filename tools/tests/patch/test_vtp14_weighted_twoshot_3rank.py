@@ -37,7 +37,6 @@ class WeightedTwoshot3Tests(unittest.TestCase):
     def test_settles_at_three_ranks_and_launches_with_the_table(self):
         edits = {e.id: e.text for f in load() for e in f.edits}
         self.assertIn("if (world == 8 || world == 3)", edits["ts3w-settle"])
-        self.assertIn("16, world, in->shard_w)", edits["ts3w-size"])
         launch = edits["ts3w-launch"]
         self.assertIn("ar8_weights_for(c.in, c.numel)", launch)
         self.assertIn("RAD_AR_FN(ar_shard_table)(words16, c.in->world, weights, off)", launch)
@@ -49,8 +48,9 @@ class WeightedTwoshot3Tests(unittest.TestCase):
         if checkout is None:
             self.skipTest("no pinned radiance checkout; set RADIANCE_SRC")
         with patched_pinned_source(checkout, PKG.name) as root:
-            entry = (root / "libr4d/bc_ar_lifecycle_impl.h").read_text()
-            self.assertNotIn(", 8, in->shard_w);", entry)
+            entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
+            # libr4d compiles the extended branch, whose scratch is sized for its own world.
+            self.assertIn("(long)cap_numel * in->esize / 16, world, in->shard_w);", entry)
 
 
 if __name__ == "__main__":

@@ -3,51 +3,6 @@
 # fails the lint, so nothing is added here without a reason.
 
 [[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "ArInst"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "CacheKey"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "CacheSlot"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "DeferRankCleanup"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "ForgetRankCleanup"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "R4D_TRY"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "RankCleanupBridge"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "Rendezvous"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
-name = "kWakeBytes"
-reason = "predates the naming rule"
-
-[[exception]]
 layer = "patch:rad0032_ts3_duplex"
 name = "r4d_ts_push_assemble"
 reason = "predates the naming rule"

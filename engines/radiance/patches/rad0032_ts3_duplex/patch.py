@@ -119,13 +119,13 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
     _edit(
         "ts3p-inst",
         "    int  shard_weighted = 0;\n"
-        "    int  shard_w[R4D_MAX_RANKS] = { 0 };\n",
+        "    int  shard_w[RAD_AR_SYM(MAX_RANKS)] = { 0 };\n",
         "    int  shard_weighted = 0;\n"
-        "    int  shard_w[R4D_MAX_RANKS] = { 0 };\n"
+        "    int  shard_w[RAD_AR_SYM(MAX_RANKS)] = { 0 };\n"
         "    /* BC_VTP36_TS3P_INST (rad0032): the duplex table for the same links (r4d_ar_weights_duplex), settled\n"
         "     * beside shard_w at three ranks; a launch takes it under the `ts_duplex` axis. */\n"
         "    int  shard_wd_ok = 0;\n"
-        "    int  shard_wd[R4D_MAX_RANKS] = { 0 };\n",
+        "    int  shard_wd[RAD_AR_SYM(MAX_RANKS)] = { 0 };\n",
         guard="BC_VTP36_TS3P_INST",
     ),
     _edit(
@@ -137,9 +137,10 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
         "        for (int r = 1; r < world; ++r) same = same && w[r] == w[0];\n"
         "        if (same) return RAD_OK;   /* equal links: the even split, on the unweighted path */\n"
         "        /* BC_VTP36_TS3P_SETTLE (rad0032): every rank derives the same duplex table from the same rates. */\n"
+        "#if RAD_AR_EXTENDED\n"
         "        if (world == 3) {\n"
-        "            int wd[R4D_MAX_RANKS] = { 0 };\n"
-        "            if (r4d_ar_weights_duplex(gbs, world, wd)) {\n"
+        "            int wd[RAD_AR_SYM(MAX_RANKS)] = { 0 };\n"
+        "            if (RAD_AR_FN(ar_weights_duplex)(gbs, world, wd)) {\n"
         "                in->shard_wd_ok = 1;\n"
         "                std::memcpy(in->shard_wd, wd, sizeof(in->shard_wd));\n"
         "                static std::once_flag said_duplex;\n"
@@ -148,7 +149,8 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
         '                                 "%d,%d,%d\\n", wd[0], wd[1], wd[2]);\n'
         "                });\n"
         "            }\n"
-        "        }\n",
+        "        }\n"
+        "#endif\n",
         guard="BC_VTP36_TS3P_SETTLE",
     ),
     _edit(
@@ -194,19 +196,6 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
     ),
 ))
 
-# Follow-on typed shard/weight and lifecycle edits operate on the
-# rad0017-owned implementation, not on the upstream attachment site.
-_LIFECYCLE_EDIT_IDS = frozenset(('ts3p-inst', 'ts3p-settle'))
-ENTRY_OWNED = FilePatch(
-    path="libr4d/bc_ar_lifecycle_impl.h", language="none",
-    description="Follow-on changes to the rad0017-owned lifecycle",
-    edits=tuple(e for e in ENTRY.edits if e.id in _LIFECYCLE_EDIT_IDS),
-)
-ENTRY = FilePatch(
-    path="kernelcommon/rad_ar_entry.h", language="none",
-    description="Unmoved all-reduce launcher attachment",
-    edits=tuple(e for e in ENTRY.edits if e.id not in _LIFECYCLE_EDIT_IDS),
-)
 
 KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none", description="VTP36 three-rank two-shot in pieces", edits=(
     _edit(
@@ -358,4 +347,4 @@ HEADER = FilePatch(path="libr4d/r4d.h", language="none", description="VTP36 thre
     ),
 ))
 
-PATCHES = (ROWS, ARGS, ENTRY, ENTRY_OWNED, KERNEL, HEADER)
+PATCHES = (ROWS, ARGS, ENTRY, KERNEL, HEADER)

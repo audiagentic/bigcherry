@@ -24,14 +24,16 @@ all-reduce has not yet been run on hardware.
     never destroyed, so no callback into an unloaded library remains.
   - A key asked for again with a different size or alignment is refused with the reason.
   - `bc_shared_slot_users(key)` names the libraries that resolved a key.
-- **libr4d `r4d_ar_entry.hip`** (libr3 inherits it through its rewrite):
+- **`kernelcommon/rad_ar_entry.h`** keeps upstream's code. Small hooks, turned on by libr4d's `r4d_ar_entry.hip`
+  (libr3d-bc builds the same unit), call `bc_ar_share.h`: the group's rendezvous from the shared slot, a failed rank
+  waking its peers, and published buffers handed to the engine until the build succeeds.
   - `g_rv` becomes the shared slot. The key records the layout: size, alignment, rank bound, and the mutex, cv and
     link sizes.
   - A host that does not export the service (r4d_selftest, kbench, test binaries) runs a single library and keeps
     a local rendezvous.
   - A host that exports the service but refuses the slot gets a *poisoned* rendezvous: every barrier fails at
     once, with the reason. There is no fallback to the local copy, which would bring the deadlock back.
-  - `rv_barrier` poisons the rendezvous and wakes every waiter on timeout, so the other ranks fail now instead of
+  - The barrier poisons the rendezvous and wakes every waiter on timeout, so the other ranks fail now instead of
     each waiting out its own 60 s.
 - **Engine** (with `--rank-devices`): the rank receipt names the libraries that share the rendezvous.
 
@@ -51,15 +53,7 @@ Activation: the TP3 world over (XTX, XTX, R9700) starts and serves only with thi
 Identity: TP3 6/6/12 against an exact TP2 reference over 42,761 positions: KLD mean 0.00307, p99.9 0.084, top-1 96.80%, PPL x0.9993; the production TP2 wht6 wire scores 0.00391 / 0.111 / 96.57% on the same corpus (VTP14.md, N7, build a0979ca2). Launchers qwen27b-tp3, -int8 and -capacity start from their layouts with greedy output identical to hand-flag runs.
 A/B: control cannot run (mixed-library world hangs without the chain); TP3 6/6/12 serves 64-65 tok/s at about 0.05 s TTFT, correct (VTP14.md milestone table); w8a8 TP3 KLD against BF16 within TP2's median/p99/p99.9 (VTP14.md N6).
 
-### RUM02 slice 4 — owned rendezvous sections on Radiance 2.2
+### RUM58: hooks in upstream's code
 
-`src/bc_ar_rendezvous_impl.h` owns the process-wide rendezvous, poisoned
-barrier and shared-slot lookup. `src/bc_ar_lifecycle_impl.h` owns the typed
-rank allocation, published peers, deferred failure cleanup and retirement.
-rad0017 materializes these files at two bounded include hooks in
-`libr4d/r4d_ar_entry.hip`; hash pins bind source bytes to patch.py.
-rad0021 and rad0032 attach subsequent shard and duplex edits to the owned
-rank header. The three gfx11 native source rewrite files follow their
-new owners. The frozen original entry source reconstructs byte-identically
-when the headers are expanded; existing failed-rank retirement/concurrency
-tests and native rewrite checks remain authoritative. No runtime redesign.
+The rendezvous and lifecycle code is upstream's. rad0017 adds hooks to `kernelcommon/rad_ar_entry.h` that call
+`src/bc_ar_share.h` (hash-pinned in patch.py); rad0021 and rad0032 edit the same upstream header.
