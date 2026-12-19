@@ -4,6 +4,7 @@
 #include "config_loader.h"
 #include "native_tuning_fields.h"
 #include "feature_state.h"
+#include "helper_memory.h"
 #include "helper_vram.h"
 #include "live_policy_ingest.h"
 #include "calibration_watch.h"
@@ -3208,9 +3209,10 @@ void require_segment(const std::string& name) {
 }
 
 void launch_measure_helpers(const std::vector<HelperStart>& helpers, const fs::path& run_dir,
-                            const Hooks& hooks, std::vector<pid_t>* pids) {
+                            const Hooks& hooks, std::vector<pid_t>* pids, std::vector<fs::path>* logs) {
     for (const HelperStart& h : helpers) {
         const fs::path log = run_dir / (h.role + "-measuring-" + stamp() + ".log");
+        logs->push_back(log);
         {
             std::ofstream fresh(log, std::ios::trunc);
             if (!fresh)
@@ -3660,6 +3662,11 @@ struct EngineFirstFallback : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
+// A measuring helper refused and its card-memory record changes the derived budgets: plan again with them.
+struct HelperBudgetChanged : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
 EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_dir, const Hooks& hooks) {
     const Wait& wait = hooks.wait;
     // Monotonic phase durations, summed per phase: O(phases) work, none of it on a hot path.
@@ -3696,7 +3703,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         throw PlanFailed(
             "serve: " + name + " is a layout (" + layouts.at("source").value(name, "") +
             "); bc-serve serves configs (engines/radiance/configs, --configs): convert it first (RSC12)");
-    const Json& processes = r.manifest.at("process_helpers");
+    Json processes = r.manifest.at("process_helpers");
     if (in.lab_experiment) {
         // `quality` and foreground `serve` read a schedule (main.cpp); `start` has no such option.
         try {
@@ -3870,7 +3877,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     // typed manifest and attempt key. The engine still checks explicitly authored pools.
     if (!hooks.admit_power || !wait)
         throw PlanFailed("native v3 measurement requires durable power admission and the owner stop gate");
-    const Json initial_key = plan_key_inputs(
+    Json initial_key = plan_key_inputs(
         native_resolved.values, facts, container_identity(v.at("engine").at("model").get<std::string>()),
         "budgets: default", snapshot);
     // What every manifest write of this start shares: the config as the inspector parsed it from the sealed YAML bytes, the
@@ -3966,6 +3973,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         measured_pools = {measuring_pool};
         return -1;
     };
+    bool budget_replanned = false;
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -4055,7 +4063,30 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             {processes, current_facts}, frozen_runtime_home, helper_binary, verified.parsed, true);
         const auto baseline = measure_helper_baseline(processes, in);
         MeasuringHelpers group(hooks);
-        launch_measure_helpers(measuring_helpers, run_dir, hooks, &group.pids);
+        // Whether the helpers come up or one refuses, what each reported about its card is recorded.
+        std::vector<fs::path> helper_logs;
+        const auto record_helper_memory = [&] {
+            for (size_t i = 0; i < helper_logs.size(); ++i)
+                if (const auto room = helper_memory::reported(helper_logs[i]))
+                    helper_memory::store(in.options.helper_memory,
+                                         helper_memory::key(round_values.at("layout").at("name").get<std::string>(), i,
+                                                            processes.at(i).at("arch").get<std::string>()),
+                                         *room);
+        };
+        try {
+            launch_measure_helpers(measuring_helpers, run_dir, hooks, &group.pids, &helper_logs);
+        } catch (const PlanStopped&) {
+            throw;
+        } catch (const PlanFailed&) {
+            record_helper_memory();
+            const auto budgets = [](const Json& values) { return values.at("memory").at("helper_budgets_mib"); };
+            const Json again = resolve(round_options, detect(round_options.sys_root), &settings).values;
+            if (budget_replanned || budgets(again) == budgets(round_values))
+                throw;
+            throw HelperBudgetChanged("helper budgets " + budgets(round_values).dump() + " MiB do not fit the cards; " +
+                                      budgets(again).dump() + " MiB do");
+        }
+        record_helper_memory();
         measured_helpers_mib = helper_resident_mib(group.pids);
         require_segment(handoff);
         launch.root.require_matches(snapshot.resolution_root());
@@ -4360,6 +4391,18 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         return out;
     } catch (const PlanStopped&) {
         throw;
+    } catch (const HelperBudgetChanged& changed) {
+        // Once a start: the record now caps the derived budgets, which are part of the plan's inputs.
+        std::cerr << "plan: " << changed.what() << "; planning again\n";
+        budget_replanned = true;
+        require_retired_transport();
+        const Json fresh = detect(round_options.sys_root);
+        const Resolved replanned = resolve(in.options, fresh, &settings);
+        processes = replanned.manifest.at("process_helpers");  // each carries its budget
+        initial_key = plan_key_inputs(replanned.values, fresh, initial_key.at("model").get<std::string>(),
+                                      "budgets: default", snapshot);
+        carried.reset();
+        --round;  // not a host-pool change
     } catch (const std::exception& refused) {
         if (engine_first_round) {
             // The remeasure with experts reserved failed: this start must not do worse than the single pass it replaces.

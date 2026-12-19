@@ -111,6 +111,8 @@ struct Options {
     // Internal session-owner context: no CLI flag. Only serve/replay populates
     // it, to derive mutable handoff.histogram under the run directory.
     std::filesystem::path run_dir;
+    // The measuring helpers' card-memory records (helper_memory.h): a derived helper budget is no larger; empty: none.
+    std::filesystem::path helper_memory;
     // A calibration cache (RHP12 refits) layered over the compiled-in seeds; empty: seeds only.
     std::filesystem::path calibration_cache;
     // Why the work root's default store is not used ("" = no reason to give); calibration_cache is empty then.
