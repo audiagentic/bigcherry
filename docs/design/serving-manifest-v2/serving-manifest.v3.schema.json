@@ -1511,11 +1511,6 @@
                   "additionalProperties": false,
                   "required": [],
                   "properties": {
-                    "attn_prefill_fp8": {
-                      "description": "Engine flag `--attn-prefill-fp8` (amendment 13). Value text as the flag takes it (MODE).",
-                      "type": "string",
-                      "minLength": 1
-                    },
                     "busy_prefill_chunk": {
                       "description": "Engine flag `--busy-prefill-chunk` (amendment 13). Value text as the flag takes it (MODE).",
                       "type": "string",
