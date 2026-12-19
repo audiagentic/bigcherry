@@ -107,10 +107,9 @@ AR_ENTRY = FilePatch(
               "#else /* BC_VTP14_N3_RV_UPSTREAM */\n",
               "BC_VTP14_N3_RV_UPSTREAM", "open the upstream rendezvous section's alternative"),
         _wrap("n3-rendezvous-close",
-              re.escape("    return ok ? RAD_OK : RAD_E_STATE;\n}\n\n/* One resolved instance's view of the world:"),
-              "replace",
-              "    return ok ? RAD_OK : RAD_E_STATE;\n}\n#endif /* BC_VTP14_N3_RV_END */\n\n"
-              "/* One resolved instance's view of the world:",
+              re.escape("/* One resolved instance's view of the world:"),
+              "insert_before",
+              "#endif /* BC_VTP14_N3_RV_END */\n\n",
               "BC_VTP14_N3_RV_END", "close the rendezvous alternative before the instance section"),
         _wrap("n3-lifecycle-open", r"struct ArInst \{\n", "insert_before",
               '#if defined(RAD_AR_BC_LIFECYCLE_rad0017)\n#include "bc_ar_lifecycle_impl.h"\n'

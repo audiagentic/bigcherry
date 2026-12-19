@@ -29,25 +29,9 @@ Move the pin from 2.9.0 (acd90986) to v2.10.1: two upstream commits, 538 files, 
 7. Release: merge, pin-release, install, Gate E, evidence row. Close RUM23, RUM50 (after release-time state-path cleanup), RUM52; record the measured bump cost (hours, manual repairs, patches and rewrite blocks removed) in RUM52. Keep separate: RUM14, RUM22, RUM31 (needs inspection), RUM36, RUM51.
 Owners: lead (scope, baseline, card windows, acceptance); bigcherry-2 (MoE argument contract, override libraries, attention, kernel measurements); 27B workers (rad0016-0033 / rad0048-0054 / rad0076-0086 / rad0002,0004,0044,0101 packages, one integration owner per overlapping core file); Codex (integration, tests, composition equality, orchestrator run, independent review). Estimate 16-35 engineering hours, two to three working days elapsed.
 
-## Slices (2026-12-19)
-
-1. **B2 = RUM55 S1** (basic). Accept: compose syntax for both archs and the package tests pass.
-2. **B1, merge rad0033 into rad0032** (intermediate). Accept: compose `--compile syntax` for gfx1100 and gfx1201 passes, and the composed `r4d_ar_twoshot_Nrank_exact.hip` is byte-identical to today's composition apart from the guard-comment text (diff the trees from `materialize_tree` before and after). test_vtp36_ts3_allreduce.py and patch-lint pass, recipes no longer name rad0033, and the ARCHIVE.md row is added. No card: unchanged kernel code, provable by the tree diff.
-
 ## Detailed Solution & Technical Design
 
-## Corrections and merge code, 2026-12-19 (replaces additions A and B1 above where they differ)
 
-**A (diagnostic patches), corrected state.** rad0023 and rad0042 are archived (#3219). rad0081 and rad0085 stay. rad0090 and rad0044 stay through the bump; MRC09 records why neither can move into the recorder under its current contract (see MRC09). rad0054 and rad0053 are not archived whole until RUM55 S4 has moved the base fp8 launchers (RUM55 S5). Nothing else is open under A.
-
-**B1 (rad0032 + rad0033), corrected.** The merged package keeps the id and folder `rad0032_ts3_duplex`; no rename. rad0033 is archived unchanged with an ARCHIVE.md row whose successor is rad0032. The merge is mechanical:
-
-- Its patch.py holds both packages' FilePatches per file (ROWS, ARGS, ENTRY, ENTRY_OWNED, KERNEL, HEADER), with rad0033's edits appended after rad0032's in each.
-- The two chained launch-arg edits (`ts3p-launch-arg`, then `ts3o-launch-arg` anchored on the first one's output) become one edit, `ts3-launch-args`, with `replace_all` over every emit branch. At the pin the macro `R4D_AR_TS_LAUNCH_F` has one emit. At v2.10.1 it has two (chained `r4dchain_ar_twoshot_wide_exact`, which ends in `timeline) \`, and plain, which ends in `timeline))`). One edit covers both, which repairs the v2.10.1 manual triage entries for rad0032 and rad0033 together.
-- rad0033's axis edit anchored on rad0032's `BC_VTP36_TS3P_AXES_*` comment folds into rad0032's `_axes()`, so `ts_once` is declared in the same block.
-- patch.toml: `plan-ids = ["VTP36"]`, `requires = ["rad0024_ts3_decode"]`, and one `units` entry. recipes.toml drops rad0033 from every set. unit-sharing.toml loses one layer. tools/tests/patch/test_vtp36_ts3_allreduce.py keeps its assertions under the merged id.
-
-**B2 (rad0051's two manual anchors).** These are the fence in RUM55 S1, checked at both revisions: compose `--compile syntax` passes at the pin for gfx1100 and gfx1201, and it applies and lexes at v2.10.1. The same slice deletes the sha256 identity check.
 
 ## Code Samples & Guidance
 
@@ -211,6 +195,26 @@ Moving our kernels out of upstream library files is a separate item and does not
 
 2026-12-19: B1 text corrected; the package id stays rad0032_ts3_duplex (the earlier rename line is withdrawn). A is closed apart from the fp8 dependency in RUM55 S4/S5.
 
+Port started on local branch node/bump-port-ts3 (not to be shipped before the bump): rad0017, rad0032 and rad0033 attach to v2.10.1 with rad0021 and rad0024, and libr4d's twoshot unit, r4d_rows.cpp and r4d_ar_entry.hip compile. Upstream launches through R4D_EMIT, once chained and once plain, so each launch argument has one edit per launch. Follow-up: upstream 2.10 wakes peers when a rank fails during all-reduce setup (rv_fail_impl, RvFailGuard); rad0017's replacement section lacks it, as our current build does.
+
+## Slices (2026-12-19)
+
+1. **B2 = RUM55 S1** (basic). Accept: compose syntax for both archs and the package tests pass.
+2. **B1, merge rad0033 into rad0032** (intermediate). Accept: compose `--compile syntax` for gfx1100 and gfx1201 passes, and the composed `r4d_ar_twoshot_Nrank_exact.hip` is byte-identical to today's composition apart from the guard-comment text (diff the trees from `materialize_tree` before and after). test_vtp36_ts3_allreduce.py and patch-lint pass, recipes no longer name rad0033, and the ARCHIVE.md row is added. No card: unchanged kernel code, provable by the tree diff.
+
+## Corrections and merge code, 2026-12-19 (replaces additions A and B1 above where they differ)
+
+**A (diagnostic patches), corrected state.** rad0023 and rad0042 are archived (#3219). rad0081 and rad0085 stay. rad0090 and rad0044 stay through the bump; MRC09 records why neither can move into the recorder under its current contract (see MRC09). rad0054 and rad0053 are not archived whole until RUM55 S4 has moved the base fp8 launchers (RUM55 S5). Nothing else is open under A.
+
+**B1 (rad0032 + rad0033), corrected.** The merged package keeps the id and folder `rad0032_ts3_duplex`; no rename. rad0033 is archived unchanged with an ARCHIVE.md row whose successor is rad0032. The merge is mechanical:
+
+- Its patch.py holds both packages' FilePatches per file (ROWS, ARGS, ENTRY, ENTRY_OWNED, KERNEL, HEADER), with rad0033's edits appended after rad0032's in each.
+- The two chained launch-arg edits (`ts3p-launch-arg`, then `ts3o-launch-arg` anchored on the first one's output) become one edit, `ts3-launch-args`, with `replace_all` over every emit branch. At the pin the macro `R4D_AR_TS_LAUNCH_F` has one emit. At v2.10.1 it has two (chained `r4dchain_ar_twoshot_wide_exact`, which ends in `timeline) \`, and plain, which ends in `timeline))`). One edit covers both, which repairs the v2.10.1 manual triage entries for rad0032 and rad0033 together.
+- rad0033's axis edit anchored on rad0032's `BC_VTP36_TS3P_AXES_*` comment folds into rad0032's `_axes()`, so `ts_once` is declared in the same block.
+- patch.toml: `plan-ids = ["VTP36"]`, `requires = ["rad0024_ts3_decode"]`, and one `units` entry. recipes.toml drops rad0033 from every set. unit-sharing.toml loses one layer. tools/tests/patch/test_vtp36_ts3_allreduce.py keeps its assertions under the merged id.
+
+**B2 (rad0051's two manual anchors).** These are the fence in RUM55 S1, checked at both revisions: compose `--compile syntax` passes at the pin for gfx1100 and gfx1201, and it applies and lexes at v2.10.1. The same slice deletes the sha256 identity check.
+
 ## Additions A and B (owner-approved 2026-12-19), worked out 2026-12-19
 
 This section covers only the two additions. The rest of the bump is in Steps. Evidence comes from recipes.toml, patch.toml requires, a repo-wide search (archive and dated evidence excluded), active plans, and pin-triage v2.10.1 --json.
@@ -248,3 +252,4 @@ Not verified: whether '#if 0' fencing compiles cleanly over the v2.10.1 template
 - 2026-12-19T10:42:42.338280+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T11:04:47.975381+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T11:24:45.117618+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:notes
+- 2026-12-19T22:38:16.848412+00:00 (updated-by): Updated: section:notes
