@@ -24,41 +24,9 @@ Archiving a patch should be moving its folder and removing its recipe line. Toda
 3. Change tests that use a live patch as an example to fixtures; keep a package's own tests in its folder.
 4. Record the dependency chains between patches and which can be broken.
 
-## Slices (2026-12-19)
-
-1. **R1, `patch refs` report** (basic): commit the classifier as `bigcherry patch refs`, report-only, with a unit test on a two-package fixture. Accept: the counts above reproduce; no merge gate.
-2. **R2, unit-sharing generated from `units`** (intermediate): `[[declares.unit-sharing]]` reason + generator; move the 13 ids into their packages. Accept: regenerated unit-sharing.toml is semantically equal to today's (same unit to layer sets), unit_ownership tests pass.
-3. **R3, naming exceptions and constant allows declared** (basic): 9 + 5 ids. Accept: patch-lint and model_constants tests pass with generated files.
-4. **R4, serving options declared** (advanced): 13 ids into `[[declares.serving-option]]`; generator writes the patch block of serving.toml, existing contract generator does the rest. Accept: generated serving.toml, schema JSON and serving-fields.md identical to today's; serving tests pass.
-5. **R5, fixtures** (intermediate): fixture packages + conftest; migrate mechanism tests one directory at a time. Accept: test count unchanged, `patch refs` test class drops toward per-package tests only.
-6. **R6, per-package tests move into packages** (basic, mechanical, can split by range of ids).
-7. **R7, symbol dependency chains** (advanced): composed-tree symbol scan; writes `required-by`. Accept: finds rad0012 and rad0046 consumers, the 11 serving-flag patches.
-
 ## Detailed Solution & Technical Design
 
-## Step 1 done (2026-12-19): classification of every reference outside a patch's folder
 
-Scope: tracked files on origin/main 4dc5dcfc2, excluding patch folders, `patches/archive/`, `docs/`, `releases/`, `experiments/` and `.github/`. 65 live patch ids, 64 referenced. References are counted per line, by class:
-
-| class | refs | patches | what it is |
-|---|---|---|---|
-| list entry | 181 | 63 | recipes.toml 62 ids (the composition authority; stays central) and seven lists a package could declare: unit-sharing.toml 13 ids, serving.toml 13, naming-exceptions.toml 9, model_constant_guard.toml 5, serving-settings-inventory.toml 1, moe-remote component.toml 2, lab helper-ab.json 1 |
-| test using a live patch | 363 | 55 | 79 test files; 83 distinct `radNNNN_name` ids named in tools/tests |
-| comment | 170 | 48 | config YAML comments (rad0022/0032/0033/0038/0082/0083...), component source comments |
-| message string | 21 | 3 | rad0011 (16: serving plan producer string `radiance --plan-memory (rad0011)`, its comments), rad0055, rad0101 |
-| code dependency by id | 0 | 0 | no code branches on a patch id |
-
-Without recipes.toml, **30 distinct patches** appear in lists a package could own. Code dependencies by *symbol* (a component calling a function a patch creates, e.g. `bc_r4d_configure_helper` from rad0012, `r4d_rad_had_quant_act_fp8` from rad0046, the 11 serving flags) are not visible by id grep; that is step 4 (dependency chains), computed from the composed tree instead (code below).
-
-The two text forms that are contracts, not prose: serving.toml's `const = "radiance --plan-memory (rad0011)"` (a wire value checked by bc-serve) and the model_constant_guard `path = engines/radiance/patches/<id>/...` allow entries. Both move to package declarations in step 2; the rad0011 wire string stays a literal (it is a protocol value) but its owner becomes the package.
-
-## Step 2 design: the package declares, generators assemble
-
-Each patch.toml gets optional sections. A generator (`bigcherry patch gen-lists`) writes the central files from them; the central files keep only non-patch entries (component rewrites, tools). Checkers read the generated files as today, so no consumer changes. The generated files carry a header line `# generated from patch.toml [declares] sections; edit the package`; the CI check is "regenerate and diff", informational files are not merge gates (owner rule), only the inputs to patch-lint are.
-
-## Step 3 design: tests to fixtures
-
-Tests that use a live patch as an *example* of a mechanism (anchor, guard, compose, naming) switch to fixture packages under `tools/tests/fixtures/patches/fx00NN_*` with the same layout, loaded by setting the patches root. Tests that test a patch's own behaviour move into that package's `tests/` folder (the archive precedent already does this) and are collected from `engines/radiance/patches/*/tests`. After both, a patch id outside its folder means a real dependency.
 
 ## Code Samples & Guidance
 
@@ -205,8 +173,45 @@ Archiving a patch with no dependents needs no hand edit outside its folder and t
 
 2026-12-19: step 1 done (counts in the solution); recipes.toml stays the composition authority. Steps 2 and 3 designed with code; no owner decision needed unless the generated files should also stop being committed (proposed: keep them committed, regenerate-and-diff check informational).
 
+2026-12-19 owner-approved: every patch summary opens with three plain lines: what it does, who uses it, and when it can be removed. No plan codes in those lines. Include this in the package declaration work.
+
+## Slices (2026-12-19)
+
+1. **R1, `patch refs` report** (basic): commit the classifier as `bigcherry patch refs`, report-only, with a unit test on a two-package fixture. Accept: the counts above reproduce; no merge gate.
+2. **R2, unit-sharing generated from `units`** (intermediate): `[[declares.unit-sharing]]` reason + generator; move the 13 ids into their packages. Accept: regenerated unit-sharing.toml is semantically equal to today's (same unit to layer sets), unit_ownership tests pass.
+3. **R3, naming exceptions and constant allows declared** (basic): 9 + 5 ids. Accept: patch-lint and model_constants tests pass with generated files.
+4. **R4, serving options declared** (advanced): 13 ids into `[[declares.serving-option]]`; generator writes the patch block of serving.toml, existing contract generator does the rest. Accept: generated serving.toml, schema JSON and serving-fields.md identical to today's; serving tests pass.
+5. **R5, fixtures** (intermediate): fixture packages + conftest; migrate mechanism tests one directory at a time. Accept: test count unchanged, `patch refs` test class drops toward per-package tests only.
+6. **R6, per-package tests move into packages** (basic, mechanical, can split by range of ids).
+7. **R7, symbol dependency chains** (advanced): composed-tree symbol scan; writes `required-by`. Accept: finds rad0012 and rad0046 consumers, the 11 serving-flag patches.
+
+## Step 1 done (2026-12-19): classification of every reference outside a patch's folder
+
+Scope: tracked files on origin/main 4dc5dcfc2, excluding patch folders, `patches/archive/`, `docs/`, `releases/`, `experiments/` and `.github/`. 65 live patch ids, 64 referenced. References are counted per line, by class:
+
+| class | refs | patches | what it is |
+|---|---|---|---|
+| list entry | 181 | 63 | recipes.toml 62 ids (the composition authority; stays central) and seven lists a package could declare: unit-sharing.toml 13 ids, serving.toml 13, naming-exceptions.toml 9, model_constant_guard.toml 5, serving-settings-inventory.toml 1, moe-remote component.toml 2, lab helper-ab.json 1 |
+| test using a live patch | 363 | 55 | 79 test files; 83 distinct `radNNNN_name` ids named in tools/tests |
+| comment | 170 | 48 | config YAML comments (rad0022/0032/0033/0038/0082/0083...), component source comments |
+| message string | 21 | 3 | rad0011 (16: serving plan producer string `radiance --plan-memory (rad0011)`, its comments), rad0055, rad0101 |
+| code dependency by id | 0 | 0 | no code branches on a patch id |
+
+Without recipes.toml, **30 distinct patches** appear in lists a package could own. Code dependencies by *symbol* (a component calling a function a patch creates, e.g. `bc_r4d_configure_helper` from rad0012, `r4d_rad_had_quant_act_fp8` from rad0046, the 11 serving flags) are not visible by id grep; that is step 4 (dependency chains), computed from the composed tree instead (code below).
+
+The two text forms that are contracts, not prose: serving.toml's `const = "radiance --plan-memory (rad0011)"` (a wire value checked by bc-serve) and the model_constant_guard `path = engines/radiance/patches/<id>/...` allow entries. Both move to package declarations in step 2; the rad0011 wire string stays a literal (it is a protocol value) but its owner becomes the package.
+
+## Step 2 design: the package declares, generators assemble
+
+Each patch.toml gets optional sections. A generator (`bigcherry patch gen-lists`) writes the central files from them; the central files keep only non-patch entries (component rewrites, tools). Checkers read the generated files as today, so no consumer changes. The generated files carry a header line `# generated from patch.toml [declares] sections; edit the package`; the CI check is "regenerate and diff", informational files are not merge gates (owner rule), only the inputs to patch-lint are.
+
+## Step 3 design: tests to fixtures
+
+Tests that use a live patch as an *example* of a mechanism (anchor, guard, compose, naming) switch to fixture packages under `tools/tests/fixtures/patches/fx00NN_*` with the same layout, loaded by setting the patches root. Tests that test a patch's own behaviour move into that package's `tests/` folder (the archive precedent already does this) and are collected from `engines/radiance/patches/*/tests`. After both, a patch id outside its folder means a real dependency.
+
 ## Change Log
 
 - 2026-12-19T10:59:15.365345+00:00 (created-by): Created by agent
 - 2026-12-19T10:59:28.929873+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-19T11:25:39.310303+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-12-19T11:46:12.519584+00:00 (updated-by): Updated: section:notes
