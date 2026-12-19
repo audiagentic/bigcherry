@@ -9,7 +9,7 @@
   "--radiance-home", "${RAD_HOME}", "--kernels", "libr4d,libr3moe,libref",
   "--placement", "expert_tiered", "--ngram-placement", "ram",
   "--max-num-seqs", "6", "--max-num-batched-tokens", "4096", "--checkpoint-interval", "4096",
-  "--kv-cache-dtype", "fp8", "--num-speculative-tokens", "3",
+  "--kv-cache-dtype", "i8", "--num-speculative-tokens", "3",
   "--tp", "1", "--host-pool-mib", "30720", "--max-model-len", "32768"
  ],
  "environment": {

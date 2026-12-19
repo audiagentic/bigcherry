@@ -13,7 +13,7 @@ models:
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
     placement: expert_tiered
-    kv-cache-dtype: fp8
+    kv-cache-dtype: i8
     # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
     # a 400, so both reach the template's top level.
     reasoning-effort-map: high=xhigh,max=xhigh

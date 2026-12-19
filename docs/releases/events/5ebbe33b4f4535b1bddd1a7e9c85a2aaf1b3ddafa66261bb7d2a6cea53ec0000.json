@@ -1,0 +1,18 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261219_204953_all-flash-next-configurations_2667",
+  "files": [
+    "engines/radiance/configs/flashnext-tp2xtx.yaml",
+    "engines/radiance/configs/flashnext-tp2xtx-r9700.yaml",
+    "tools/lab/radiance/native-arms.json",
+    "tools/lab/radiance/helper-ab.json",
+    "engines/radiance/components/serving/test_config_presets.inc"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The two-card XTX Flash-Next configurations and the helper quality arms use the int8 KV cache instead of fp8. An int8 XTX start was checked on the cards without the gfx1030 helper.",
+  "timestamp-utc": "2026-12-19T20:49:53.433803Z",
+  "user-summary-candidate": "All Flash-Next configurations now use the int8 KV cache."
+}
