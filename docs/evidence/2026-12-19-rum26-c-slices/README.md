@@ -27,3 +27,21 @@ Unit harness (`tools/lab/radiance/w4-replay-hash.sh`, helper0 on a gfx1100 card,
 | layer 10 | 393 | 25ce183a3b6b0381 |
 
 (The 2048-row hash 90571fc20707b93e recorded earlier in RUM26 was taken with another manifest and expert subset, so it is not comparable with these.) 2090.33.2 already contains C1, #3145 and C2, so this compares the C3 slices; the C1/C2 and #3145 legs are the whole-chain reply comparisons above. A/A was run for C1 only. C3c is lab-only and was only test-checked.
+
+## Regression check, all slices together
+
+Baseline: built from tag `bc-radiance-2090.33.1` (before every slice). Current: main with C1-C3 and #3145. flashnext-4gpu, 28476-token prompt, greedy.
+
+| Run | Rounds | ms/step (mean) | Replies |
+|---|---|---|---|
+| A/A baseline | 4 | 20.87, 20.77, 20.76, 20.83 and 20.54, 20.97, 20.80, 21.00 | identical, 240 steps |
+| A/B | 4 | A 20.87, 20.97, 20.82, 20.82 (20.87); B 20.83, 20.77, 20.77, 20.96 (20.83) | differ: B 248 steps |
+| A/B, helper `budget-mib` pinned to the baseline's (23174, 3745) | 1 | A 20.76, B 20.87 | identical, 240 steps |
+
+No speed regression. The unpinned reply difference is the placement change from C2 (helpers own 9723/9723/1583 experts instead of 9587/9587/1549); with placement equal the replies are identical.
+
+`w4-replay-hash` on the baseline and on current (manifests from the pinned round) gave the four hashes in the table above, identical; this covers C1, C2 and #3145 as well as C3.
+
+Patch tests with `RADIANCE_SRC` set: 1552 run, one failure, the stale #3194 assertion fixed by #3208.
+
+Not covered: output quality under the changed placement (no KLD), other models and layouts, long-context or concurrent load, production, and policy calibration (a fresh calibration cannot complete since before #3194; tracked in RUM54).
