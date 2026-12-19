@@ -17,17 +17,12 @@ struct CpuBuffer {
     bool ensure(uint64_t n) { if (n > bytes) bytes = n; return true; }
 };
 struct CpuLane {
-    CpuBuffer d_counts, d_rowmask, d_cursor, d_act, d_flat, d_sorted, d_off, d_ew, d_inv;
-    CpuBuffer d_aq, d_as, d_gu, d_mid, d_mid_s, d_down, d_stats, d_publish_limit, d_chunk_cnt;
-    std::array<CpuBuffer, 2> gu_code, gu_scale, dn_code, dn_scale;
+    CpuBuffer d_counts, d_rowmask, d_act, d_aq, d_as, d_stats, d_publish_limit, d_chunk_cnt;
     uint64_t allocated() const {
-        const CpuBuffer* buffers[] = {&d_counts, &d_rowmask, &d_cursor, &d_act, &d_flat, &d_sorted,
-            &d_off, &d_ew, &d_inv, &d_aq, &d_as, &d_gu, &d_mid, &d_mid_s, &d_down,
+        const CpuBuffer* buffers[] = {&d_counts, &d_rowmask, &d_act, &d_aq, &d_as,
             &d_stats, &d_publish_limit, &d_chunk_cnt};
         uint64_t n = 0;
         for (const CpuBuffer* b : buffers) n += b->bytes;
-        for (unsigned parity = 0; parity < 2; ++parity)
-            n += gu_code[parity].bytes + gu_scale[parity].bytes + dn_code[parity].bytes + dn_scale[parity].bytes;
         return n;
     }
 };
@@ -61,8 +56,10 @@ int main() {
     constexpr uint64_t kMeasuredLanesWithDebug = 959942096, kDebugBytes = 210124800 /* 4 lanes x routes x 2 x intermediate x 2, the compare buffer S3c removed */,
                          kMeasuredLanes = kMeasuredLanesWithDebug - kDebugBytes, kMeasuredBanks = 1612688, kMeasuredMap = 50176;
     const uint64_t lane_bytes = fp::lanes_bytes(flash, lanes);
-    check(lane_bytes <= kMeasuredLanes && kMeasuredLanes - lane_bytes < 1 * MiB,
-          "the footprint's lanes are the measured lanes less the plugin scratch (under 1 MiB of it)");
+    /* The private routing, gate/up, middle, down and pointer-table buffers are gone (the native pass owns its own), so the
+     * footprint is what remains of the measured lanes: the sampled counts, row mask, staged activation, stats and chunk counters. */
+    check(lane_bytes < kMeasuredLanes && lane_bytes > 0,
+          "the footprint's lanes are below the measured lanes of the private-buffer worker");
     check(fp::pointer_bank_bytes(flash) == kMeasuredBanks, "pointer banks as measured");
     check(fp::slot_map_bytes(flash) == kMeasuredMap, "slot map as measured");
 
@@ -70,22 +67,24 @@ int main() {
     constexpr uint64_t kCard = 16368 * MiB, kReserve = 1024 * MiB;
     /* free before the lanes, and free at the arena (the lanes and the lane streams' queues and code taken) */
     constexpr uint64_t kFreeBeforeLanes = 17131634688ull, free_now = 16007561216ull;
-    auto required = [&](uint64_t budget) {
+    /* `lanes_b` is the lane memory the worker takes: the measured private-buffer lanes for the hardware start, the footprint's own
+     * for the worker now (its free memory after the lanes is the measured one plus what the removed buffers no longer take). */
+    auto required = [&](uint64_t budget, uint64_t lanes_b) {
         const auto plan = r3::worker_slots::budget_plan(budget, kStride, uint64_t(flash.layers) * flash.experts);
-        const r3::worker_slots::DeviceMemory m{kMeasuredLanes, kMeasuredBanks, kMeasuredMap, kStride, plan.expert_bytes};
-        return r3::worker_slots::check_device_memory(m, kFreeBeforeLanes, free_now);
+        const r3::worker_slots::DeviceMemory m{lanes_b, kMeasuredBanks, kMeasuredMap, kStride, plan.expert_bytes};
+        return r3::worker_slots::check_device_memory(m, kFreeBeforeLanes, free_now + (kMeasuredLanes - lanes_b));
     };
     /* the old derivation: the whole card less the reserve as the EXPERT budget -- the exact shortfall of the hardware start */
-    const auto old_fit = required(kCard - kReserve);
+    const auto old_fit = required(kCard - kReserve, kMeasuredLanes);
     check(!old_fit.fits && old_fit.shortfall == 85007248, "the old derivation reproduces the measured shortfall");
     /* the derivation now: less the helper's own lanes, banks, slot map and incoming slot */
     const uint64_t fixed = fp::fixed_bytes(flash, lanes, kStride);
     const uint64_t budget = fp::expert_budget_bytes(kCard, kReserve, fixed);
     check(budget > 0 && budget < kCard - kReserve && budget + fixed == kCard - kReserve, "budget = card - reserve - footprint");
     const uint64_t budget_mib = budget / MiB;   /* what bc-serve writes (whole MiB, rounded down) */
-    const auto fit = required(budget_mib * MiB);
+    const auto fit = required(budget_mib * MiB, lane_bytes);
     check(fit.fits, "the derived budget's arena and the helper's own memory fit the card's measured free VRAM");
-    const uint64_t slack = free_now - fit.future;
+    const uint64_t slack = free_now + (kMeasuredLanes - lane_bytes) - fit.future;
     check(slack < kReserve, "and what is left is within the arch reserve (context, queues, code objects, plugin scratch)");
     std::printf("gfx1030 tail: derived %llu MiB (was %llu), %llu experts, %llu MiB unused of the free VRAM\n",
                 (unsigned long long)budget_mib, (unsigned long long)((kCard - kReserve) / MiB),
@@ -127,7 +126,7 @@ int main() {
                 if (!l4.open[lane]) continue;
                 const uint32_t cls = lane_class(lane, slots_for(2,2));
                 const uint64_t cap = cls < kSmallClasses ? four.rows[cls] : 4096;
-                want += fp::lane_bytes(flash, cap, cap * flash.top_k, cls == kSmallClasses);
+                want += fp::lane_bytes(flash, cap, cls == kSmallClasses);
             }
             check(fp::lanes_bytes(flash, l4) == want && want > fp::lanes_bytes(flash, l1), "four classes cost their own lanes");
             /* the worker with power save off opens every lane (lanes_open: all true); a disabled class gets no buffers, so the
@@ -147,33 +146,19 @@ int main() {
      * Audit every per-lane GPU allocation, including the eight pointer tables and small/large differences.
      * Protocol 4096 and configured 64 must not reserve different chunk counts in the worker and the planner. */
     for (const uint32_t cap : {1u, 8u, 64u, 256u, 257u, 4096u}) {
-        const uint64_t routes = uint64_t(cap) * flash.top_k;
         for (const bool large : {false, true}) {
             CpuLane w;
-            check(fp::ensure_lane_buffers(w, flash, cap, routes, routes, large), "CPU lane preparation");
-            const uint64_t E = flash.experts, H = flash.hidden, I = flash.intermediate, G = flash.act_group;
-            check(w.d_counts.bytes == E * 4 && w.d_cursor.bytes == E * 4 && w.d_rowmask.bytes == cap,
-                  "counts, cursor, mask allocations");
-            check(w.d_act.bytes == cap * H * 2 && w.d_flat.bytes == routes * 4 &&
-                  w.d_sorted.bytes == routes * 4 && w.d_off.bytes == (E + 1) * 4,
-                  "activations and routing allocations");
-            check(w.d_ew.bytes == routes * 4 && w.d_inv.bytes == routes * 4 &&
-                  w.d_aq.bytes == cap * H && w.d_as.bytes == cap * (H / G) * 4,
-                  "route weights and quantised activations");
-            check(w.d_gu.bytes == routes * 2 * I * 2 && w.d_mid.bytes == routes * I &&
-                  w.d_mid_s.bytes == routes * (I / G) * 4 && w.d_down.bytes == routes * H * 2,
-                  "gate, middle and down allocations");
+            check(fp::ensure_lane_buffers(w, flash, cap, large), "CPU lane preparation");
+            const uint64_t E = flash.experts, H = flash.hidden, G = flash.act_group;
+            check(w.d_counts.bytes == E * 4 && w.d_rowmask.bytes == cap, "counts and mask allocations");
+            check(w.d_act.bytes == cap * H * 2 && w.d_aq.bytes == cap * H && w.d_as.bytes == cap * (H / G) * 4,
+                  "activations and quantised activations");
             check(w.d_stats.bytes == 3 * sizeof(uint64_t) && w.d_publish_limit.bytes == sizeof(uint32_t),
                   "lane stats and publish limit allocations");
             const uint64_t chunks = large ? ((uint64_t(cap) + 255) / 256) * sizeof(uint32_t) : 0;
             check(w.d_chunk_cnt.bytes == chunks && fp::chunk_counter_bytes(cap) == ((uint64_t(cap) + 255) / 256) * 4,
                   "configured-capacity chunk counters");
-            for (unsigned parity = 0; parity < 2; ++parity)
-                check(w.gu_code[parity].bytes == (E / 2) * sizeof(void*) &&
-                      w.gu_scale[parity].bytes == (E / 2) * sizeof(void*) &&
-                      w.dn_code[parity].bytes == (E / 2) * sizeof(void*) &&
-                      w.dn_scale[parity].bytes == (E / 2) * sizeof(void*), "all eight parity pointer tables");
-            check(w.allocated() == fp::lane_bytes(flash, cap, routes, large),
+            check(w.allocated() == fp::lane_bytes(flash, cap, large),
                   "CPU-prepared buffers equal the planner's lane footprint");
         }
     }
