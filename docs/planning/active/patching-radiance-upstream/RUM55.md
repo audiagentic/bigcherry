@@ -235,6 +235,10 @@ Every listed patch (plus rad0024) has a recorded disposition. The moved ones are
 
 2026-12-19 owner-approved: merge rad0107 and rad0108 into one patch whose name and summary say it keeps the gdn recurrent update from spilling, with one test and one measurement. Both stay as a patch (composed source must be identical before and after the merge).
 
+2026-12-20 ordered step added after S8: S9, move the bf16_i8 (B16) store, prefill and decode kernels of rad0051/rad0052 into the owned libraries (the kernel half of C6b), so rad0051 keeps only the engine's knowledge of the format (arch, shapes, reference, tests). Accept: identical store bytes and attention output hashes against the patched build on gfx1201 (R9700) and gfx1100 (XTX) with the unit harness (card needed); composition and syntax clean.
+
+2026-12-20 owner decision: keep bf16_i8 as the standard KV; upstream libr4d dropped the fp8 paged-attention rows for head 256 GQA 6/12 in v2.0.0, so fp8 users move to i8 and fp8 is retired. This replaces S4 and S5 and the fp8 half of the KV move; S9 (bf16_i8 kernels to the owned libraries) stays. Ordered replacement: F1 i8 canary on gfx1100 and gfx1201 and the i8 / fp8 / bf16_i8 Flash-Next measurement; F2 move the fp8 configs to i8 and retire the 27B fp8 variant; F3 archive rad0054 and rad0053, delete the fp8 rows in the owned libraries and the fp8-only serving settings; F4 split what rad0051 needs out of rad0049 (rad0051 requires rad0049) and archive the rest of rad0049. F3 and F4 only after F2.
+
 ## Ordered slices (2026-12-19)
 
 1. **S1, rad0051 fence and digest removal** (basic). The diff above, plus deleting `_PREFILL_SECTION` and `_DECODE_SECTION`. Accept: `patch-compose-check --source radiance --compile syntax --arch gfx1201,gfx1100` passes, the rad0051 package tests pass, and patch-lint passes. No card.
@@ -488,3 +492,5 @@ tune = ["nblocks=4,nthreads=256", "nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,
 - 2026-12-19T11:07:52.952283+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T11:24:15.676769+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-19T11:46:07.085599+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T14:11:16.979444+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T14:17:37.242657+00:00 (updated-by): Updated: section:notes
