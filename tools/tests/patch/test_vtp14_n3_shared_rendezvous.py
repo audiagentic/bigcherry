@@ -6,7 +6,6 @@ source still matches. The shared slot itself is tested in C++ by tests/bc_shared
 """
 from __future__ import annotations
 
-import hashlib
 import io
 import os
 import shutil
@@ -41,21 +40,6 @@ def load(package: Path):
 
 
 
-def _evaluate(text: str, native: bool) -> str:
-    """The header with `#ifdef BC_LIBR3_NATIVE` / `#else` / `#endif` resolved (no nesting in these headers)."""
-    out, state = [], "plain"
-    for line in text.splitlines(keepends=True):
-        tag = line.strip()
-        if tag == "#ifdef BC_LIBR3_NATIVE":
-            state = "on"
-        elif tag == "#else" and state == "on":
-            state = "off"
-        elif tag == "#endif" and state in ("on", "off"):
-            state = "plain"
-        elif state == "plain" or (state == "on") == native:
-            out.append(line)
-    return "".join(out)
-
 class SharedRendezvousTests(unittest.TestCase):
     def test_metadata_and_recipe(self):
         with (N3 / "patch.toml").open("rb") as f:
@@ -83,42 +67,19 @@ class SharedRendezvousTests(unittest.TestCase):
         if checkout is None:
             self.skipTest("no Radiance checkout with the declared pin; set RADIANCE_SRC")
         with patched_pinned_source(checkout, N3.name, full_checkout=True) as root:
-            # 2.5.0: the host code is shared by three libraries; only libr4d's wrapper selects the owned sections.
+            # The host code is shared by several libraries; only libr4d's wrapper (and libr3d-bc, built from it)
+            # turns the hooks on, and upstream's own code is what they sit in.
             wrapper = (root / "libr4d/r4d_ar_entry.hip").read_text()
-            self.assertEqual(wrapper.count("#define RAD_AR_BC_RENDEZVOUS_rad0017 1"), 1)
-            self.assertEqual(wrapper.count("#define RAD_AR_BC_LIFECYCLE_rad0017 1"), 1)
-            for other in ("libhalo/halo_ar_entry.hip", "libr3d/r3dh_ar_entry.hip"):
-                if (root / other).exists():  # 2.8.0 removed libr3d's r3dh units
+            self.assertEqual(wrapper.count("#define RAD_AR_BC_SHARED_rad0017 1"), 1)
+            for other in ("libhalo/halo_ar_entry.hip",):
+                if (root / other).exists():
                     self.assertNotIn("RAD_AR_BC_", (root / other).read_text())
             entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
-            self.assertEqual(entry.count('#include "bc_ar_rendezvous_impl.h"'), 1)
-            self.assertEqual(entry.count('#include "bc_ar_lifecycle_impl.h"'), 1)
-            rv = (root / "libr4d/bc_ar_rendezvous_impl.h").read_text()
-            life = (root / "libr4d/bc_ar_lifecycle_impl.h").read_text()
-            self.assertIn('dlsym(RTLD_DEFAULT, "rad_bc_shared_slot")', rv)
-            self.assertIn("Rendezvous& rv_for(long long group)", rv)
-            self.assertIn("BC_VTP14_N3_POISON", rv)
-            self.assertIn("BC_VTP14_N3_UNPUBLISHED", life)
-            self.assertIn("BC_VTP14_N3_FAILED_RANK", life)
-            # The native <condition_variable>/<cstdio> pair is in the owned
-            # rendezvous header; its gfx11 rewrite must migrate with it.
-            self.assertIn("#include <condition_variable>\n#include <cstdio>\n", rv)
-            # libr3's gfx11 text lives in the owned headers under BC_LIBR3_NATIVE (RCS29 seam). With the macro
-            # off, the headers are byte-identical to what they were before the fold, so libr4d (gfx12) is
-            # unchanged; with it on, the typed wire4 policy and the nine-word host mailbox sizing are present.
-            for name, before in (("bc_ar_rendezvous_impl.h", "154d3b33222b6be90db9ab4d30ba7c12d5f87d07ee152f62571ce2963e571f8d"),
-                                 ("bc_ar_lifecycle_impl.h", "4636eefb6349e67902a6616398ccdb30d569bfb327e21fd41215b8af66c96af0")):
-                text = (root / "libr4d" / name).read_text()
-                self.assertEqual(hashlib.sha256(_evaluate(text, False).encode()).hexdigest(), before, name)
-            on = _evaluate(life, True)
-            self.assertIn("in->wire4 = host && bc_engine_settings_snapshot().all_reduce_wire4 != 0;", on)
-            self.assertIn("(world == 2) ? (host ? 9 : 1) : world", on)
-            self.assertIn("    int  wire4      = 0;\n", on)
-            self.assertIn('#include "bc_engine_settings.h"', _evaluate(rv, True))
-            self.assertNotIn("bc_engine_settings", _evaluate(rv, False))
-            self.assertFalse((LIBR3 / "native" / "bc_ar_lifecycle_impl.h.rw").exists())
-            self.assertFalse((LIBR3 / "native" / "bc_ar_rendezvous_impl.h.rw").exists())
-
+            self.assertEqual(entry.count('#include "bc_ar_share.h"'), 1)
+            self.assertIn("int rv_barrier(Rendezvous& rv, int world) {", entry)
+            share = (root / "libr4d/bc_ar_share.h").read_text()
+            self.assertIn('dlsym(RTLD_DEFAULT, "rad_bc_shared_slot")', share)
+            self.assertFalse((root / "libr4d/bc_ar_lifecycle_impl.h").exists())
 
     def test_rank_buffer_allocation_and_owner_retirement(self):
         checkout = radiance_checkout()

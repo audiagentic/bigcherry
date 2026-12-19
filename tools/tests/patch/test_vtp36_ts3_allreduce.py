@@ -86,7 +86,7 @@ class Ts3AllReduceTests(unittest.TestCase):
         self.assertIn("for (; ka < la; ka += nt) d_peer[ka] = s_in[ka];", helper)
         self.assertIn("for (; kb < lb; kb += nt) d_out[kb] = s_b[kb];", helper)
         # no model, card or world constant beyond the three-rank row this serves
-        self.assertIn("r4d_ar_weights_duplex(gbs, world, wd)", t["ts3p-settle"])
+        self.assertIn("RAD_AR_FN(ar_weights_duplex)(gbs, world, wd)", t["ts3p-settle"])
         self.assertNotIn("64,64,0", t["ts3p-settle"])
 
     def test_write_once_is_host_mailbox_only_and_off_by_default(self):
