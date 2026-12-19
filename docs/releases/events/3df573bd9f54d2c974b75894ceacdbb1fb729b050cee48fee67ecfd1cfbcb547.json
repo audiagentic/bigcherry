@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_092250_recorded-the-2090333-release_9282",
+  "files": [
+    "docs/evidence/2026-11-24-gate-e-runs/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded the Gate E run for bc-radiance 2090.33.3, including a first run with low flashnext-4gpu rates that did not repeat.",
+  "timestamp-utc": "2026-12-19T09:22:50.606163Z",
+  "user-summary-candidate": "Recorded the 2090.33.3 release check."
+}
