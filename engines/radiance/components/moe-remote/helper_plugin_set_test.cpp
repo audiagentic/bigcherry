@@ -153,14 +153,13 @@ int main(int argc, char** argv) {
     {
         const std::string dir = scenario("config", {"mock_a", "mock_b", "mock_gen"});
         bc::serving::HelperSettings s;
-        s.native = 1; s.fp16 = 0; s.ahalf = 1; s.moe_probe = 2; s.refusal_trace = 1;
+        s.native = 1; s.fp16 = 0; s.ahalf = 1; s.moe_probe = 2;
         rad::Registry r;
         assert(load(r, dir, {"libmock_a.so", "libmock_b.so"}, "gfx1100", &why, s));
         for (const rad::Plugin& p : r.plugins()) {
             if (p.kind != RAD_PLUGIN_KERNEL) continue;
             auto cur = reinterpret_cast<const BcR4dHelperConfig* (*)()>(dlsym(p.handle, "bc_r4d_helper_config"));
-            assert(cur && cur() && cur()->native == 1 && cur()->fp16 == 0 && cur()->ahalf == 1 && cur()->moe_probe == 2 &&
-                   cur()->refusal_trace == 1);
+            assert(cur && cur() && cur()->native == 1 && cur()->fp16 == 0 && cur()->ahalf == 1 && cur()->moe_probe == 2);
         }
         // A named library with no export is skipped when another named library took the configuration (upstream's own library
         // listed after BigCherry's cannot export it); that other library holds the settings.

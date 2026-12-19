@@ -3262,12 +3262,6 @@ values = [0, 1, 2]
 doc = "GEMV probe mode (0, 1 or 2)."
 
 [[field]]
-path = "/spec/experiment/diagnostics/gemv/refusal_trace"
-optional = true
-kind = "boolean"
-doc = "Trace GEMV path refusals."
-
-[[field]]
 path = "/spec/experiment/diagnostics/lanes"
 optional = true
 kind = "object"

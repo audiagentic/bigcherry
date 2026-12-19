@@ -92,7 +92,6 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
         const v2::Diagnostics& d = *m.spec.experiment->diagnostics;
         if (d.gemv) {
             if (d.gemv->probe_mode) s.moe_probe = u32(*d.gemv->probe_mode);
-            if (d.gemv->refusal_trace) s.refusal_trace = *d.gemv->refusal_trace;
         }
         if (d.lanes) {
             if (d.lanes->capture_file && *d.lanes->capture_file) s.capture = **d.lanes->capture_file;
@@ -176,7 +175,6 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["capture_max"] = s.capture_max;
     o["trace"] = s.trace;
     o["moe_probe"] = s.moe_probe;
-    o["refusal_trace"] = s.refusal_trace;
     o["sweep_fast"] = s.sweep_fast;
     o["live_policy"] = s.live_policy ? v2::encode(*s.live_policy) : Json(nullptr);
     o["live_calibration"] = s.live_calibration ? v2::encode(*s.live_calibration) : Json(nullptr);
@@ -248,7 +246,6 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         s.capture_max = w.u32("capture_max");
         s.trace = w.u32("trace");
         s.moe_probe = w.u32("moe_probe");
-        s.refusal_trace = w.boolean("refusal_trace");
         s.sweep_fast = w.boolean("sweep_fast");
         s.live_policy = nested<v2::LivePolicy>(w, "live_policy");
         s.live_calibration = nested<v2::LiveCalibration>(w, "live_calibration");

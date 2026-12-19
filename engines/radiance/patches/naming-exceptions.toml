@@ -3,21 +3,6 @@
 # fails the lint, so nothing is added here without a reason.
 
 [[exception]]
-layer = "patch:rad0012_helper_kernel_config"
-name = "BC_R4D_HELPER_CONFIG_H"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0012_helper_kernel_config"
-name = "BC_R4D_HELPER_CONFIG_IMPLEMENTATION"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0012_helper_kernel_config"
-name = "BcR4dHelperConfig"
-reason = "predates the naming rule"
-
-[[exception]]
 layer = "patch:rad0017_vtp14_n3_shared_rendezvous"
 name = "ArInst"
 reason = "predates the naming rule"
