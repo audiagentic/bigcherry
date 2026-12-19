@@ -374,7 +374,7 @@ paths are never rebuilt. MRC06 global writer retirement remains open.
 `bigcherry.core.retention.plan_cleanup` reports record/blob roots separately
 in `content_decisions` and blocks cleanup if store reachability cannot be
 verified. Unreferenced blobs are informational, not deletion candidates; the
-current run quarantine never deletes content-store objects.
+cleanup never deletes content-store objects.
 
 `tools/bigcherry/__main__.py` remains a supported compatibility entrypoint.
 It delegates the public command surface to `bigcherry.cli`, but it still has
