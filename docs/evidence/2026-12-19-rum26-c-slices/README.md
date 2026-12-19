@@ -17,4 +17,13 @@ C2 replies differ by design: the lane footprint shrank, so the derived helper bu
 
 C3a/C3b show B 0.1-0.2 ms/step above A; earlier A/A pairs on this layout spread 20.82-20.99, so that is inside the run-to-run spread, not a measured regression.
 
-Not exercised: the W4 replay unit-hash harness (`w4-replay-hash.sh`) was not re-run for these slices (no serving kernel row changed except #3145, whose check is the whole-chain reply comparison above); C3c is lab-only and was only test-checked.
+Unit harness (`tools/lab/radiance/w4-replay-hash.sh`, helper0 on a gfx1100 card, the four largest captures of the 2026-12-06 anchor replay set, one manifest layout): installed 2090.33.2 (before C3b) and the C3b build (all of C1-C3 merged) give the same result bytes for every capture:
+
+| Capture | Rows | fnv64 (both builds) |
+|---|---|---|
+| layer 21 | 2048 | ab1818cdc3c8cd42 |
+| layer 10 | 1728 | aaead11702ca584c |
+| layer 32 | 1024 | 32abff84d6e38478 |
+| layer 10 | 393 | 25ce183a3b6b0381 |
+
+(The 2048-row hash 90571fc20707b93e recorded earlier in RUM26 was taken with another manifest and expert subset, so it is not comparable with these.) 2090.33.2 already contains C1, #3145 and C2, so this compares the C3 slices; the C1/C2 and #3145 legs are the whole-chain reply comparisons above. A/A was run for C1 only. C3c is lab-only and was only test-checked.
