@@ -1,0 +1,11 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_074908_removed-unused-run-quarantine_5934",
+  "files": [
+    "tools/bigcherry/cli/workspace_cmds.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed the run quarantine, restore and purge commands and core/quarantine.py (WSL03 deprecated; never used). run new, status and harvest remain.",
+  "timestamp-utc": "2026-12-19T07:49:08.391437Z",
+  "user-summary-candidate": "Removed unused run quarantine commands."
+}
