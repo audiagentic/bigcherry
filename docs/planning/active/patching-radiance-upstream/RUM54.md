@@ -39,8 +39,6 @@ Design:
 
 Slices: (a) worker side (measurement source, driver, effect removal, tests incl. a fresh calibration reaching planner-ready on recorded inputs, derive golden for the payback time, card reply check); (b) registry, schema, docs, calibration record kinds and the migration converter.
 
-
-
 ## Code Samples & Guidance
 
 
@@ -67,9 +65,16 @@ No code path reads a lane service or effect signal. The removed settings and qua
 
 ## Notes
 
+2026-12-19: option 3 (keep the effect gate and feed it native lane timing) was built and card-checked in PR #3228, then closed unmerged. The code is on branch `agent/rum54-signal` (head 70eaaed2a).
 
+What it does: finished large-lane samples feed `LaneServiceSource` (time and routed rows), and the worker sets `RADIANCE_AQL_PROFILE` when live policy is on. Both faults were needed: nothing recorded into the source, and every sample read 0 us without CP profiling. On flashnext-4gpu a fresh calibration completed 14 of 14 quantities and live-policy-off replies matched the base build.
+
+Why it is not merged: with timing restored the gate lets live expert moves happen. Forced moves change later output (KL 0.045 on Flash-Next) and the helper stops at the fifth forced swap. Both happen without this change too, and are recorded in RUM57.
+
+Next: close RUM57 first, then reapply the branch and exercise a kept or reverted gate verdict and reply identity across a move. The description above (fresh calibration cannot reach planner-ready) still holds on main; the removal design in Detailed Solution is the other option and was not built.
 
 ## Change Log
 
 - 2026-12-19T03:48:09.138893+00:00 (created-by): Created by agent
 - 2026-12-19T03:48:18.380629+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-19T22:39:46.498308+00:00 (updated-by): Updated: section:notes
