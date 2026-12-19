@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_003048_removed-branches-unique-work_4717",
+  "files": [
+    "docs/evidence/2026-12-19-branch-cleanup/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Preserve the unmerged commits of eight more removed remote branches.",
+  "timestamp-utc": "2026-12-19T00:30:48.690093Z",
+  "user-summary-candidate": "Removed branches' unique work is archived as evidence."
+}

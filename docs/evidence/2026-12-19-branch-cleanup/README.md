@@ -38,3 +38,11 @@ Local and remote branches with no further use were removed. Branches whose pull 
 | node/rum26-n4-w4-native | 8c3163d68c6c | 18 | MERGED, | perf(moe-remote): the native block's counts are the core's routing table, so its |
 | node/rum38-s2-iqr-admission | 148c840ae993 | 1 | none | docs: evidence yaml path placeholder |
 | node/serving-config-enhancement | f0d9910325ce | 44 | none | docs(serving): record TP3 interleave and admission screen |
+| chatgpt/rel02-240-kickstart | df4431ec8978 | 30 | none | fix(radiance): finish tier verify port and native quality completion guard |
+| feat/rhp24-route-observer | 5a0597f27da9 | 5 | none | chore(radiance): route observer as an experiment until the canary promotes it |
+| node/fix-model-guard-owner | 279f672e0cce | 1 | CLOSED, | fix(lab): model-constant guard entries owned by RSC23 after RSC15 was deferred |
+| node/rum26-n4-lanes | d809d8c0563f | 35 | none | chore(radiance): lab arm, helper small lanes 2,4,8 |
+| node/rum26-n4-slim | 608d438ad17e | 37 | none | perf(radiance): rad0111 route report opt-out patch and the helper's N4NOREPORT a |
+| node/rum36-docs-wording | f48848695d9d | 1 | CLOSED, | docs: heat orientation and engine-first ownership wording |
+| node/rum36-session-two-pass | fe3f575fc111 | 11 | CLOSED, | docs: RUM36 draft-window adaptive vs fixed result |
+| node/slice-measured-sizing | 18e2ae8c824a | 4 | MERGED, | docs(radiance): record the single-block link-latency kernels as the Flash-Next d |
