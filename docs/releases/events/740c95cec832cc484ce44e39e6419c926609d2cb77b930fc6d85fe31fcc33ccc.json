@@ -1,0 +1,11 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261219_202925_radiance-pr-builds-that-time-o_5886",
+  "files": [
+    ".github/workflows/radiance-build.yml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A pull request's Radiance build now saves its compiler cache after a failed or timed-out build too. Before, a PR whose older cache entry predated a shared-header change on main rebuilt from it, hit the 60 minute step limit and saved nothing, so every rerun was as cold.",
+  "timestamp-utc": "2026-12-19T20:29:25.700638Z",
+  "user-summary-candidate": "Radiance PR builds that time out now make progress on the next run."
+}

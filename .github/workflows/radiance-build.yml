@@ -501,7 +501,9 @@ jobs:
       # a rerun or a follow-up push is warm even when the PR changes what main's cache holds (a pin bump recompiles nearly
       # everything). pr-ci deletes the PR's older entry after this save, so the PR holds one entry, not one per run.
       - name: Save ccache (one entry per pull request)
-        if: success() && github.event_name == 'pull_request'
+        # also after a failed or timed-out build: the next run restores this entry ahead of main's, so without a save a PR
+        # whose older entry predates a shared-header change on main rebuilds from it, times out and never gets warmer
+        if: ${{ !cancelled() && steps.restored_ccache.outcome == 'success' && github.event_name == 'pull_request' }}
         uses: actions/cache/save@v4
         with:
           path: work/.ccache
