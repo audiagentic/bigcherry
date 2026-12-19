@@ -64,7 +64,7 @@ class RadianceSourceClassesTests(unittest.TestCase):
         self.assertEqual(recipes.patch_sets["routing-evidence"].required_state, "diagnostic")
         self.assertEqual(set(records), {
             "rad0004_moe_remote_diagnostics", "rad0010_routing_evidence",
-            "rad0042_kv_b16_selftest", "rad0043_expert_stats_protected",
+            "rad0043_expert_stats_protected",
             "rad0044_expert_route_record_replay",
         })
         for patch_id in records:
@@ -98,7 +98,7 @@ class RadianceSourceClassesTests(unittest.TestCase):
 
     def test_production_rejects_validated_diagnostic_kind(self):
         _, recipes, patches, states, records = _data()
-        for patch_id in ("rad0023_ar_timeline", "rad0004_moe_remote_diagnostics"):
+        for patch_id in ("rad0004_moe_remote_diagnostics",):
             with self.subTest(patch_id=patch_id):
                 broken = copy.deepcopy(recipes)
                 core = broken.patch_sets["serving-core"]
@@ -158,7 +158,7 @@ class RadianceSourceClassesTests(unittest.TestCase):
         diag = recipes.sources["radiance-diag"]
         prod = recipes.sources["radiance"]
         self.assertTrue(set(prod.patch_sets) <= set(diag.patch_sets))
-        self.assertEqual(set(diag.patch_sets) - set(prod.patch_sets), {"moe-remote-diag", "ar-timeline", "step-phase-trace"})
+        self.assertEqual(set(diag.patch_sets) - set(prod.patch_sets), {"moe-remote-diag", "step-phase-trace"})
         self.assertIn(("CMAKE_CXX_FLAGS", "-DBC_MOE_REMOTE_DIAG"), recipes.builds["moe-diag"].options)
 
 

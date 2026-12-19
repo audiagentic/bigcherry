@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_105246_archived-two-unused-diagnostic_8588",
+  "files": [
+    "engines/radiance/patches/archive/rad0023_ar_timeline",
+    "engines/radiance/patches/archive/rad0042_kv_b16_selftest",
+    "engines/radiance/recipes.toml",
+    "tools/lab/radiance/ar-timeline.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Archived diagnostic patches rad0023 and rad0042 unchanged, removed their recipe entries and the timeline lab script; neither was in a production source.",
+  "timestamp-utc": "2026-12-19T10:52:46.682893Z",
+  "user-summary-candidate": "Archived two unused diagnostic patches."
+}

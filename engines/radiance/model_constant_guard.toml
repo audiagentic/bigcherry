@@ -128,12 +128,6 @@ category = "E"
 reason = "error message names the container extension"
 
 [[allow]]
-path = "engines/radiance/patches/rad0042_kv_b16_selftest/patch.py"
-anchor = "{ RAD_KVQ_V4, \"fp8_v4\", 400, 256, 0, 384, 32 },"
-category = "B"
-reason = "fixed H256 descriptor fixture oracle for B16I8 row sizing"
-
-[[allow]]
 path = "tools/lab/radiance/capture_upgrade.py"
 anchor = "Files are rewritten in place; Flash-Next is hidden 2560, 512 experts, top-k 10, group 128."
 category = "B"
@@ -509,12 +503,6 @@ path = "engines/radiance/patches/naming-exceptions.toml"
 match = 'patch:rad\d+_qwen4exp'
 category = "T"
 reason = "patch ids in the layer lists name the upstream qwen4exp architecture directory the patches edit (patch id, one architecture); metadata field is the architectures follow-up"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0042_kv_b16_selftest/patch.py"
-match = 'Flash-Next'
-category = "E"
-reason = "the description string of a libr4d selftest edit names the model the packed KV cases come from"
 
 [[name_allow]]
 path = "engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/patch.py"

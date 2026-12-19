@@ -1353,7 +1353,7 @@ class PinBumpProductionLintTests(unittest.TestCase):
                 completed_phases=["preflight", "declare", "pull", "drift", "audit"],
                 next_phase="patch-lint",
             )
-            problem = "source radiance (production): rad0023_ar_timeline kind diagnostic not allowed"
+            problem = "source radiance (production): rad0004_moe_remote_diagnostics kind diagnostic not allowed"
             with (
                 patch.object(pin_bump, "acquire_maintenance_lock", return_value=nullcontext()),
                 patch("bigcherry.patch.catalog.cross_check", return_value=[]) as catalog,

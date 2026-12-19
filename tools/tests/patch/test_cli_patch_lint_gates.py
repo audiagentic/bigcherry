@@ -119,7 +119,7 @@ class PatchLintCliTests(unittest.TestCase):
         legacy_performance.assert_not_called()
 
     def test_production_diagnostic_kind_is_a_cli_error(self) -> None:
-        problem = "source radiance (production): rad0023_ar_timeline kind diagnostic not allowed"
+        problem = "source radiance (production): rad0004_moe_remote_diagnostics kind diagnostic not allowed"
         report = gates.LintGateReport(results=(), problems=(problem,), grandfathered=())
         with (
             mock.patch("bigcherry.cli.patch.patch_catalog.cross_check", return_value=[]),
