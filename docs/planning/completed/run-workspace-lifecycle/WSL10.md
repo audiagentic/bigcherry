@@ -2,7 +2,7 @@
 id: WSL10
 order: 0
 plan: run-workspace-lifecycle
-state: pending
+state: deprecated
 created-at: '2026-12-01T23:07:13.253553+00:00'
 breadth: ''
 skill: ''
@@ -51,6 +51,10 @@ Per-bundle disposition and measured benefit with zero unique data or identity lo
 
 ## Notes
 
+2026-12-19 plan pass: deprecated, not completed. Evidence is about 100 MiB and the pack is small; no history rewrite is warranted.
+
 ## Change Log
 
 - 2026-12-01T23:07:13.253553+00:00 (created-by): Created by agent
+- 2026-12-19T03:28:46.686144+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T03:29:24.313469+00:00 (state-transition): State: pending → deprecated

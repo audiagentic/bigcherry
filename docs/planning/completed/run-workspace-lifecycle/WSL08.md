@@ -2,7 +2,7 @@
 id: WSL08
 order: 0
 plan: run-workspace-lifecycle
-state: pending
+state: deprecated
 created-at: '2026-11-10T13:12:48.345318+00:00'
 breadth: ''
 skill: advanced
@@ -63,6 +63,8 @@ Source: gateway prior-work audit 2026-11-10 (missing item 1) and power review (d
 
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. Stage 0 independent safety gate before detached serving or detached power; no blocker for verified foreground cutover. Preserve actual owner/helper/Fleet lifetime, lease fence until confirmed exit and restore; stale journal refuses new mutation. Use existing lease and process lifecycle, no second scheduler. RCD10/11/12 only actual durable campaign need.
 
+2026-12-19 plan pass: deprecated, not completed. The detaching launcher was retired and the release must not lease (owner 2026-11-30). Open question for the owner: does detached dev serving want a lease wrapper on the lease-tool side.
+
 ## Status 2026-11-19
 
 The launcher that detached serving processes is retired (S16 #1131); `bc-serve serve` is a foreground owner and `agent-lease acquire gpu ... -- <command>` holds the lease for exactly the owner's lifetime (used for every hardware run on 2026-11-19: the lease was held until the owner had stopped its children and restored power, and was free afterwards). What remains of this item is the case of a start that is left running on purpose (`bc-serve start` detached): decide whether the lease should then belong to the owner process, with `bc-serve stop` releasing it.
@@ -79,3 +81,5 @@ The launcher that detached serving processes is retired (S16 #1131); `bc-serve s
 - RV4599
 - 2026-11-25T01:41:03.020836+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:53:03.581659+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T03:28:41.315882+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T03:29:18.984258+00:00 (state-transition): State: pending → deprecated

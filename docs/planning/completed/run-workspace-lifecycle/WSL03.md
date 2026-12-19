@@ -2,7 +2,7 @@
 id: WSL03
 order: 3
 plan: run-workspace-lifecycle
-state: pending
+state: deprecated
 created-at: '2026-10-19T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -29,6 +29,38 @@ creation refuses to start below a free-space floor, naming the largest reclaimab
 2. `--apply` with the cleanup record and the lease check; tests with fixture work roots (protected, unharvested, expired, referenced, in use).
 3. Disk-pressure hook in run creation and a scheduled invocation.
 
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Fixture tests for every protection; a dry run on dev after WSL06 lists the legacy runs without touching them; apply on a harvested test run removes only its bulk.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+2026-12-19 plan pass: deprecated, not completed. Build GC delivered (#1017-#1547); run retention/quarantine is not needed under the evidence-by-PR rule. Follow-up: remove quarantine/restore/purge CLI if it has no callers.
+
 ## Execution gate review (2026-10-23)
 
 - The current `core/quarantine.py` implements verified-harvest file inventory, same-filesystem journaled rename, restore and purge. This is not evidence that host-wide automatic cleanup is safe.
@@ -43,10 +75,6 @@ creation refuses to start below a free-space floor, naming the largest reclaimab
 hygiene is `bigcherry slice finish` after merge and `bigcherry slice prune` at session end. Host-wide automatic
 deletion and the WSL06 legacy adoption are out of scope.
 
-## Validation
-
-Fixture tests for every protection; a dry run on dev after WSL06 lists the legacy runs without touching them; apply on a harvested test run removes only its bulk.
-
 ## Design review (GPT, 2026-10-19) - adopted
 
 - GC roots are typed references (a run naming a run/build/source/object), active runs and leases, release records, administrative holds and the newest K per kind. A plan id in a manifest is metadata and pins
@@ -60,3 +88,8 @@ Fixture tests for every protection; a dry run on dev after WSL06 lists the legac
 - Done in the first slice (PR #311): the read-only inventory and dry-run plan with every protection above that does not need harvest or leases.
 
 Revised order: WSL01 foundation, WSL03 dry-run skeleton, WSL02 harvest, WSL03 quarantine/apply, WSL05 templates and producer migration, WSL04 build/source GC, WSL06 adoption, disk-pressure automation.
+
+## Change Log
+
+- 2026-12-19T03:28:36.004136+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T03:29:13.647469+00:00 (state-transition): State: pending → deprecated

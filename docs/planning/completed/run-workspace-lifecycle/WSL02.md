@@ -2,7 +2,7 @@
 id: WSL02
 order: 2
 plan: run-workspace-lifecycle
-state: pending
+state: deprecated
 created-at: '2026-10-19T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -31,6 +31,39 @@ harvest before the bulk can go, so the stats are never lost.
 3. `bigcherry run harvest` and `run status` (what is unharvested, what is waiting for retention).
 4. Evidence README generation from the manifest (what, why, how to read), so the human-written part is only the interpretation.
 
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
 ## Validation
 
 Harvest of the 1.8.0 acceptance, stream, small-lane and traced runs reproduces the evidence already in docs/evidence/RAD10 and RAD06; a run missing a required evidence file fails harvest with a clear message.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+2026-12-19 plan pass: deprecated, not completed. Replaced by the rule 'evidence by PR, then delete the run'. Follow-up: remove the run harvest CLI if it has no callers.
+
+## Change Log
+
+- 2026-12-19T03:28:30.714360+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T03:29:08.337507+00:00 (state-transition): State: pending → deprecated
