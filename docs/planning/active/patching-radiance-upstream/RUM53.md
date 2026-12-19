@@ -35,15 +35,96 @@ Owners: lead (scope, baseline, card windows, acceptance); bigcherry-2 (MoE argum
 
 ## Code Samples & Guidance
 
+### A. Archive procedure (one PR in RUM53 step 1; the same steps for each of rad0023, rad0042, rad0090)
 
+```sh
+W=<bump worktree>
+cd $W
+git mv engines/radiance/patches/rad0023_ar_timeline engines/radiance/patches/archive/rad0023_ar_timeline
+mkdir -p engines/radiance/patches/archive/rad0023_ar_timeline/tests
+git mv tools/tests/patch/test_vtp31_ar_timeline.py engines/radiance/patches/archive/rad0023_ar_timeline/tests/
+# precedent: rad0005, rad0039 moved their package tests the same way
+# package files stay byte-identical: no edits inside the moved directory
+```
+
+recipes.toml:
+```toml
+# delete [patch-set.ar-timeline]; [source.radiance-diag] patch-sets = ["serving-core", "moe-remote-diag", "step-phase-trace"]
+#   and its description loses "one-shot collective timeline (rad0023)"
+# delete [patch-set.rad0042-diagnostic]; [source.radiance-vtp44-evidence] patch-sets = ["serving-core", "rad0043-diagnostic", "route-record-replay-diagnostic"]
+#   description loses "KV selftest cases"
+# [experiment.tier-offload] patches = ["rad0084_step_time_histogram", "rad0085_recorder", "rad0086_tier_tail_attribution"]; description loses rad0090
+```
+
+Other edits:
+```text
+rad0023: patches/naming-exceptions.toml: delete the 4 layer = "patch:rad0023_ar_timeline" entries
+         tools/lab/radiance/ar-timeline.py: delete (it reads only rad0023's files); TOOL_DISPOSITION.md: delete its row
+         docs/planning/active/run-dense-27b-virtual-tp/VTP36.md step 2: --profile-ops; rad0023 archived (restore = new patch identity)
+rad0042: engines/radiance/model_constant_guard.toml: delete the [[allow]] and [[name_allow]] entries whose path is rad0042's patch.py
+rad0090: components/serving: delete authored_step_probe() and the {"step_probe", ...} report field (native_fleet_config.cpp),
+         {"step_probe", false} (native_tuning_fields.h), the step_probe entry (contract/serving.toml), the step-probe key
+         (gen_fixture_presets.py, session_fake_engine.cpp), the RSC30 plan-key case (manifest_writer_v3_test.cpp), the
+         step_probe assertion (native_fleet_config_test.cpp); move test_rad0090_step_probe.py into the archived package's tests/;
+         test_rad0085_recorder.py and test_rad0086_tier_tail_attribution.py: expected tier-offload order without rad0090;
+         MRC09 notes: rad0090 archived by RUM53 A
+all:     archive/ARCHIVE.md: one row each (final state, 2026-12-xx, reason = no live user, successor none, evidence = SUMMARY.md)
+         docs/reference/engines/radiance/ENHANCEMENTS.md: regenerate (rows go)
+         ledger event (change-class patch-lifecycle or docs)
+```
+
+### B1. Merged rad0032 + rad0033 launch-argument edits (pseudo code against v2.10.1)
+
+```python
+# in the merged package's patch.py
+FOR branch, closer in (("r4dchain_ar_twoshot_wide_exact", ")\\"), ("r4d_ar_twoshot_wide_exact_kernel", "))")):
+    Edit(id=f"ts3-launch-args-{tag(branch)}",
+         anchor=re.escape("(unsigned int*)gate_ctr, np, (long long*)timeline" + closer),   # one statement; expect_matches=1 after scoping to the branch
+         text="(unsigned int*)gate_ctr, np, (long long*)timeline,\\\n (int)ts_fuse, ts_once ? (int4*)my_scratch : nullptr /* BC_VTP36_TS3_LAUNCH_ARGS */" + closer,
+         guard="BC_VTP36_TS3_LAUNCH_ARGS", max_span_lines=2)
+# the two branches differ only in the closing token, so each anchor is unique without a long regex
+Edit("ts3-kernel-params", anchor=<R4D_ARTS_PARAMS define line>, append ", int fuse, int4* once_self")   # both kernels take them
+Edit("ts3-kernel-args",   anchor=<R4D_ARTS_ARGS define line>,   append ", fuse, once_self")
+# rad0032's edits in order: axes x N tables, args, entry, lifecycle, wrapper, body (pieces/fuse); then rad0033's: args, entry, body (kself/once), r4d.h
+# patch.toml: requires = ["rad0024_ts3_decode"]; units = ["r4d_ar_twoshot_Nrank_exact"]; plan-ids = ["VTP36"]
+```
+
+### B2. rad0051 fence (both files with one helper)
+
+```python
+def _fence(path, sig_lines: str, next_def: str, header: str, tag: str) -> FilePatch:
+    return FilePatch(path=path, language="none", edits=(
+        Edit(id=f"b16-{tag}-fence-begin", anchor=re.escape(sig_lines), mode="insert_before",
+             text=f"#if 0 /* BC_B16_UPSTREAM_TEMPLATE_BEGIN (rad0051 {tag}) */\n",
+             guard=f"BC_B16_UPSTREAM_TEMPLATE_BEGIN \\(rad0051 {tag}\\)", expect_matches=1, max_span_lines=sig_lines.count("\n") + 1),
+        Edit(id=f"b16-{tag}-fence-end", anchor=re.escape(next_def), mode="insert_before",
+             text=f"#endif /* BC_B16_UPSTREAM_TEMPLATE_END */\n#include \"{header}\"\n",
+             guard=re.escape(f'#include "{header}"'), expect_matches=1, max_span_lines=1),
+    ))
+PATCHES += (
+    _fence("libr4d/r4d_attn_prefill_h256_gqa6.hip",
+           "template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT, int WIN = 0>\n__global__ __launch_bounds__(NWARPS * 32)\nvoid r4d_attn_prefill_kernel(const R4DArgs a)\n",
+           <first line after the template at v2.10.1: read from the target>, "bc_b16_prefill_impl.h", "prefill"),
+    _fence("libr4d/r4d_attn_decode_h256_gqa6.hip",
+           "template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,\n         int WIN = 0>\n__device__ __forceinline__\nvoid r4d_attn_decode_body(const R4DArgs& a, int splits)\n",
+           "// Vectorised merge, used by the h256 launcher", "bc_b16_decode_impl.h", "decode"),
+)
+# _verified_owned_source(): delete; read the headers with Path(__file__).with_name(name).read_text()
+```
 
 ## Files
 
-
+Addition A: engines/radiance/recipes.toml; engines/radiance/patches/archive/{ARCHIVE.md, rad0023_ar_timeline/, rad0042_kv_b16_selftest/, rad0090_step_probe/}; engines/radiance/patches/naming-exceptions.toml; engines/radiance/model_constant_guard.toml; tools/lab/radiance/ar-timeline.py (deleted); docs/reference/tooling/TOOL_DISPOSITION.md; tools/tests/patch/{test_vtp31_ar_timeline.py, test_rad0090_step_probe.py} (moved into the archived packages), test_rad0085_recorder.py, test_rad0086_tier_tail_attribution.py; engines/radiance/components/serving/{native_fleet_config.cpp, native_fleet_config_test.cpp, native_tuning_fields.h, contract/serving.toml, gen_fixture_presets.py, session_fake_engine.cpp, manifest_writer_v3_test.cpp}; docs/reference/engines/radiance/ENHANCEMENTS.md; docs/planning/active/run-dense-27b-virtual-tp/VTP36.md; docs/planning/active/run-measurement-records/MRC09.md.
+Addition B: engines/radiance/patches/rad0032_ts3_duplex/ (merged), rad0033_ts3_once/ (to archive), rad0051_b16_kv_kernels/{patch.py, bc_b16_prefill_impl.h, bc_b16_decode_impl.h, README.md}, engines/radiance/patches/unit-sharing.toml, the triage repair list.
 
 ## Validation
 
-
+Additions A and B (card-free, before any card):
+- `PYTHONPATH=tools python3 -m bigcherry --engine radiance patch-rebase-check --all` against v2.10.1 and every recipe source (radiance-native, radiance, radiance-diag, radiance-routing-evidence, radiance-vtp44-evidence): archived ids are not discovered, and the remaining sets resolve their requires.
+- `PYTHONPATH=tools python3 -m bigcherry --engine radiance pin-triage v2.10.1 --json`: the manual list loses the rad0033 entry (merged into one rad0032 repair) and the two rad0051 regex entries (replaced by four bounded anchors that apply or report verified). rad0081's entry stays until repaired.
+- B1: composed source of r4d_ar_twoshot_Nrank_exact.hip is byte-equal for (old rad0032 + rad0033) and (merged package) at the current pin; at v2.10.1 both R4D_EMIT branches carry the two arguments. The libr3d-bc collective rows test passes.
+- B2: at the current pin, composed prefill/decode units equal the old composition apart from the fence lines (upstream text compiled out, not deleted); syntax gate and components-build pass; then unit harness attn_prefill_i8 and attn_decode_i8 families on gfx1100 and gfx1201 (hash equal to the installed release, resources not worse).
+- A: serving component tests and tools/tests/patch pass after the deletions; patch-lint clean.
 
 ## Effort & Risk
 
@@ -69,8 +150,39 @@ B. In step 3, merge patches that move together while repairing their anchors: ra
 
 Moving our kernels out of upstream library files is a separate item and does not hold the bump.
 
+2026-12-19 additions detailed (Detailed Solution, Code Samples, Files, Validation). A: archive rad0023, rad0042 and rad0090; keep rad0081 (production-composed, rad0082 requires it and the serving contract carries --kv-tier-verify) and rad0085 (MRC09's engine attachment; rad0086 requires it). The bump keeps rad0081's manual repair. B1: the merged package keeps the id rad0032_ts3_duplex, with no rename. 'renamed rad0032_ts3_twoshot: see open question' in Detailed Solution is withdrawn. B2: fence upstream's two templates with #if 0 between short anchors instead of the 750-line regexes, and remove rad0051's sha256 identity check. The lasting fix is RUM55 C6a. Open: whether the #if 0 fence lexes cleanly over the v2.10.1 text (checked by the syntax gate); whether the owner keeps MRC09's 'preserve rad0090' note over addition A.
+
+## Additions A and B (owner-approved 2026-12-19), worked out 2026-12-19
+
+This section covers only the two additions. The rest of the bump is in Steps. Evidence comes from recipes.toml, patch.toml requires, a repo-wide search (archive and dated evidence excluded), active plans, and pin-triage v2.10.1 --json.
+
+### A. Live-user check of the five diagnostic or optional patches
+
+| patch | recipes | live users found | manual at v2.10.1 | verdict |
+|---|---|---|---|---|
+| rad0081_tier_verify | serving-core (production) | rad0082_kv_cache_method requires it, and several of rad0082's anchors contain rad0081's text (BC_RSC26_TIER_VERIFY_*). The serving component carries --kv-tier-verify end to end: contract/serving.toml (/spec/resources/host/kv_tier_verify), bc_serving_managed_bind.cpp, xbigcherry.cpp, serving.cpp, manifest_writer.cpp, v2/engine_admission.{h,cpp}, v2/s10_resolver.cpp, plus native_config_manifest_test.cpp and session_test.cpp (asserts host.kv_tier_verify). tools/lab/rsc30-reply-stability/make-arms.py uses it. rad0082's promotion evidence rests on its checks (82,428 and 1,209,471 verify checks). | yes: core/runtime/tierexec.cpp tier-verify-tierexec-1 (anchor went greedy; upstream edited the anchor, our edit carried over) | KEEP. It is not a diagnostic: it is a production-composed feature (off by default) with a serving contract and a dependent production patch. Archiving it would mean removing a serving option, re-anchoring rad0082 and dropping the restore-correctness check used in soaks. Repair the one anchor in step 2 (narrow it to the getenv line that rad0081 replaces). |
+| rad0023_ar_timeline | ar-timeline set, source radiance-diag only | No config, build lane or production source. Planned user: VTP36 (pending) step 2 profiles phases with rad0023/rad0031 (rad0031 is already archived). tools/lab/radiance/ar-timeline.py exists only to read its files (TOOL_DISPOSITION: TRANSITIONAL). Test: tools/tests/patch/test_vtp31_ar_timeline.py. naming-exceptions.toml has 4 entries. No patch requires it. | no | ARCHIVE. VTP36's candidate already shipped (the configs pin ts_*). Step 2 is profiling that can use --profile-ops; if it needs the timeline again, revive the idea as a new patch identity. |
+| rad0042_kv_b16_selftest | rad0042-diagnostic set, source radiance-vtp44-evidence only | No config, lane or tool. model_constant_guard.toml has two entries (an [[allow]] and a [[name_allow]]). Mentioned in rad0051/rad0052 READMEs (history). It requires rad0053; nothing requires it. | no | ARCHIVE. The unit harness attention families replace it as the B16 proof (RUM55 C6). |
+| rad0085_recorder | experiment.tier-offload only | rad0086_tier_tail_attribution requires it, a code dependency (bc::recorder::Session and BC_RECORDER_CMAKE in rad0086's edits). rad0090 requires it. MRC09 (active, P1) has it as its engine attachment, and that plan's 2026-12-04 note says to preserve the experiment recipes and rad0090. The recorder component (engines/radiance/components/recorder) and engine.toml repo-paths exist for it. The serving session proxies /admin/recorder/snapshot (session.cpp, session_fake_engine.cpp, session_test.cpp); bc-serve records a missing endpoint as unavailable, so nothing breaks without it. Tests: test_rad0085_recorder.py, test_rad0086_tier_tail_attribution.py. | no | KEEP. It has a live planned user (MRC09) and a dependent patch (rad0086). It costs the bump no manual repair. Revisit when MRC09 is decided. |
+| rad0090_step_probe | experiment.tier-offload only | No config sets step-probe. The serving component has a compile-time optional pass-through: native_fleet_config.cpp authored_step_probe (if constexpr requires cfg.step_probe) and its report field, native_tuning_fields.h, contract/serving.toml (/spec/processes/engine/tuning/step_probe), gen_fixture_presets.py, session_fake_engine.cpp, manifest_writer_v3_test.cpp (the plan-key case), native_fleet_config_test.cpp. Package test: tools/tests/patch/test_rad0090_step_probe.py. test_rad0085_recorder.py and test_rad0086 assert the tier-offload order. MRC09's note asks to preserve it (agent review RV9814, not owner). No patch requires it. | no | ARCHIVE, deleting the serving pass-through (no legacy readers). Update MRC09's note in the same PR. If the owner wants MRC09's preservation note to win, keep it: it costs no manual repair. |
+
+Result: archive rad0023, rad0042, rad0090; keep rad0081 and rad0085. One of the 10 manual repairs is rad0081's, and it stays.
+
+### B. Merges
+
+B1. rad0032 + rad0033 become one package. Both edit the same five files (libr4d/r4d_rows.cpp, r4d_args.h, r4d.h, r4d_ar_twoshot_Nrank_exact.hip, kernelcommon/rad_ar_entry.h). rad0033's ts3o-launch-arg anchors on text that rad0032 writes ('(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */)'). That is why triage reports rad0033 as 'applies only after an earlier edit that is manual'. At v2.10.1, upstream's launch macro R4D_AR_TS_LAUNCH_F has two R4D_EMIT branches (chained r4dchain_ar_twoshot_wide_exact and plain r4d_ar_twoshot_wide_exact_kernel). Each ends in 'np, (long long*)timeline)', and the chained form is new. So the old single-site anchor straddles the change. The merged package keeps id rad0032_ts3_duplex (renamed rad0032_ts3_twoshot: see open question) and carries rad0033's edits after its own, with one launch-arg edit per branch writing both arguments. The kernel parameter macro R4D_ARTS_PARAMS/ARGS gains fuse and once once, so the chained kernel forwards them too. rad0033 is archived unchanged, with successor = the merged package. unit-sharing.toml's r4d_ar_twoshot_Nrank_exact layers lose rad0033. The configs' tune-pin does not change.
+
+B2. The two rad0051 manual anchors (b16-prefill-typed-hook in libr4d/r4d_attn_prefill_h256_gqa6.hip, b16-decode-typed-hook in libr4d/r4d_attn_decode_h256_gqa6.hip) become one shared mechanism. Both replace an upstream template definition with our impl header through an unbounded (?s).* regex. At v2.10.1 the prefill one matches 0 times and the decode one goes greedy (807 lines, limit 750). Do not raise the limit. Replace each with two short anchors that fence upstream's definition and one include:
+- begin: the template's signature lines (3 lines, exact) get '#if 0 /* BC_B16_UPSTREAM_TEMPLATE_BEGIN (rad0051) */' inserted before them;
+- end: the first line of the next upstream definition (prefill: the line after the kernel's closing brace that v2.10.1 has; decode: '// Vectorised merge, used by the h256 launcher') gets '#endif /* BC_B16_UPSTREAM_TEMPLATE_END */\n#include "bc_b16_*_impl.h"' inserted before it.
+Upstream's text then stays byte for byte, compiled out. A bump re-anchors 2 x 2 short anchors instead of 750 lines, and a change in the fenced range is visible to triage as a changed fenced region, not a failed regex. The owned impl headers must still be re-merged with upstream's v2.10.1 template changes (prefill +185, decode +230 lines). That merge is the real work of this repair. Record which upstream changes were taken and which were not in rad0051's README. Delete the sha256 '_verified_owned_source' identity check (no-fingerprint rule). The headers are loaded as plain files. The lasting fix, ending the fork so that our template serves only B16 layouts, is RUM55 C6a.
+
+Not verified: whether '#if 0' fencing compiles cleanly over the v2.10.1 template text (skipped blocks must still lex: unmatched quotes or apostrophes in comments are the risk). Check with the composition-anchor and syntax gate before any build. If it does not compile cleanly, the fallback is a rename fence: the begin anchor renames upstream's template to r4d_attn_prefill_kernel_upstream_unused. That is worse: dead code is compiled.
+
 ## Change Log
 
 - 2026-12-17T21:09:19.305561+00:00 (created-by): Created by bigcherry-1
 - 2026-12-19T00:24:12.441280+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T10:15:45.836951+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T10:28:44.132292+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:validation
+- 2026-12-19T10:29:00.365032+00:00 (updated-by): Updated: section:notes
