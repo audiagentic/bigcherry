@@ -71,21 +71,12 @@ required-state = "diagnostic"
 patches = ["rad0010_routing_evidence"]
 required-state = "diagnostic"
 
-# Validated collective timeline is a diagnostic capability, not a stock build obligation.
-[patch-set.ar-timeline]
-patches = ["rad0023_ar_timeline"]
-required-state = "validated"
-
 # Detailed HIP event timing is selected only by radiance-diag.
 [patch-set.step-phase-trace]
 patches = ["rad0055_step_phase_trace"]
 required-state = "validated"
 
 # VTP44 evidence tools are selected only by radiance-vtp44-evidence.
-[patch-set.rad0042-diagnostic]
-patches = ["rad0042_kv_b16_selftest"]
-required-state = "diagnostic"
-
 [patch-set.rad0043-diagnostic]
 patches = ["rad0043_expert_stats_protected"]
 required-state = "diagnostic"
@@ -114,9 +105,9 @@ patch-sets = ["serving-core"]
 
 [source.radiance-diag]
 class = "diagnostic"
-description = "The pinned upstream source with the production patch sets plus remote-MoE diagnostics (rad0004), one-shot collective timeline (rad0023) and step-phase trace (rad0055); build it with build.moe-diag."
+description = "The pinned upstream source with the production patch sets plus remote-MoE diagnostics (rad0004) and step-phase trace (rad0055); build it with build.moe-diag."
 overlay = false
-patch-sets = ["serving-core", "moe-remote-diag", "ar-timeline", "step-phase-trace"]
+patch-sets = ["serving-core", "moe-remote-diag", "step-phase-trace"]
 
 [source.radiance-routing-evidence]
 class = "diagnostic"
@@ -126,11 +117,10 @@ patch-sets = ["serving-core", "routing-evidence"]
 
 [source.radiance-vtp44-evidence]
 class = "diagnostic"
-description = "Production Radiance plus the VTP44 evidence tools (KV selftest cases, complete expert stats, expert route record and replay); not a production source."
+description = "Production Radiance plus the VTP44 evidence tools (complete expert stats, expert route record and replay); not a production source."
 overlay = false
 patch-sets = [
   "serving-core",
-  "rad0042-diagnostic",
   "rad0043-diagnostic",
   "route-record-replay-diagnostic",
 ]
