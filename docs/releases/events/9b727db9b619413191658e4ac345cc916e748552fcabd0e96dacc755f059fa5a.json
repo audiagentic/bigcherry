@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_034822_follow-up-plan-item-for-the-pl_3590",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM54.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New plan item RUM54: policy calibration without the lane service and effect stage, split out of RUM26 C3.",
+  "timestamp-utc": "2026-12-19T03:48:22.605272Z",
+  "user-summary-candidate": "Follow-up plan item for the placement policy cleanup."
+}
