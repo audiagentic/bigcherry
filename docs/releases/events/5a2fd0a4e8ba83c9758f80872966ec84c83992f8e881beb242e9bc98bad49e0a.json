@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_044812_orphan-plan-reviews-closed_4962",
+  "files": [
+    "docs/planning/completed/patching-r9700-cross-rdna/reviews/RNX01/RV4203.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed 17 orphan reviews whose target items are already closed (llama.cpp R9X/RNX, QFP, FMTP and BU02).",
+  "timestamp-utc": "2026-12-19T04:48:12.677140Z",
+  "user-summary-candidate": "Orphan plan reviews closed."
+}
