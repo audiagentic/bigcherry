@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_143044_two-related-patches-are-now-on_5438",
+  "files": [
+    "engines/radiance/patches/rad0107_gdn_update_no_spill",
+    "engines/radiance/patches/archive",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Merged rad0107 and rad0108 into one patch with byte-identical composed source; the two originals are archived unchanged.",
+  "timestamp-utc": "2026-12-19T14:30:44.629371Z",
+  "user-summary-candidate": "Two related patches are now one, with no change in behaviour."
+}

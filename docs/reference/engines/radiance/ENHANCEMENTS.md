@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (64)
+## Engine patches (63)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -73,8 +73,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0102_native_device_weight_tables](../../../../engines/radiance/patches/rad0102_native_device_weight_tables/SUMMARY.md) | `validated` | A single-stream device-only native helper may claim its prepared pointer tables once after a successful warm step and quiescence. The context retains the allocation and selected kernels; the caller owns stream-ordered table updates and generation-resident weight lifetimes. |
 | [rad0105_candidate_recall](../../../../engines/radiance/patches/rad0105_candidate_recall/SUMMARY.md) | `untested` | Adds an opt-in, default-off DFlash2 candidate-recall diagnostic for matched-context tree-verification analysis. The query-phase probe reuses Radiance binary dumping to record candidate token IDs and unary logits; a target join logs proposed and sampled token IDs only along the accepted prefix through the first mismatch. |
 | [rad0106_moe_route_observer](../../../../engines/radiance/patches/rad0106_moe_route_observer/SUMMARY.md) | `validated` | A second per-layer callback in the remote-MoE plugin table, beside `layer_needed`. For a layer the plugin does not retain in the graph, `route_observer(self, layer)` may name a read-only op the plugin provides; the MoE block declares it with the layer's geometry (reading the routed expert ids) and issues it once per pass after the router. A plugin that returns NULL, or a table without the field, changes nothing. |
-| [rad0107_gdn_update_scalar_bound](../../../../engines/radiance/patches/rad0107_gdn_update_scalar_bound/SUMMARY.md) | `validated` | Keeps the gdn recurrent update's early anchor bound (token count and accepted count) but checks it on wave-uniform scalar copies, which removes the vector spills Radiance 2.7.0 added to the anchor variants on gfx11. |
-| [rad0108_gdn_update_scalar_bound_fused_norm](../../../../engines/radiance/patches/rad0108_gdn_update_scalar_bound_fused_norm/SUMMARY.md) | `validated` | Takes rad0107's scalar anchor bound only in the gdn recurrent update variants with the norm and the conv fused in, the ones that spill on gfx1100; the other variants keep the 2.7.0 vector bound. |
+| [rad0107_gdn_update_no_spill](../../../../engines/radiance/patches/rad0107_gdn_update_no_spill/SUMMARY.md) | `validated` | Keeps the gdn recurrent update kernel from spilling to slower memory, by checking its early bound on wave-uniform copies in the variants that would spill. |
 | [rad0109_qkv_multi_group_256](../../../../engines/radiance/patches/rad0109_qkv_multi_group_256/SUMMARY.md) | `untested` | Lets the fused q/k/v projection of the attention blocks and the DFlash2 drafter take the activation pair's scale group (128 or 256). |
 | [rad0111_moe_route_report_opt_out](../../../../engines/radiance/patches/rad0111_moe_route_report_opt_out/SUMMARY.md) | `validated` | Adds `MoeQ::Config::report_routes` (default 1, behaviour unchanged). |
 

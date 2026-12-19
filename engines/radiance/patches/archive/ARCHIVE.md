@@ -43,3 +43,5 @@ they were when it was retired. One row per patch; the transition is also an unre
 | rad0023_ar_timeline | validated | 2026-12-19 | Diagnostic all-reduce timeline for one investigation; no live user (owner decision: one-off diagnostics are archived). | none | `rad0023_ar_timeline/SUMMARY.md` |
 | rad0042_kv_b16_selftest | diagnostic | 2026-12-19 | Extra packed-KV selftest cases; kernels are proved with the unit harness now (owner decision). | none | `rad0042_kv_b16_selftest/SUMMARY.md` |
 | rad0110_iq8r_multi_row | untested | 2026-12-19 | In no recipe, so no build used it (RUM55 S2). | none | `rad0110_iq8r_multi_row/SUMMARY.md` |
+| rad0107_gdn_update_scalar_bound | validated | 2026-12-20 | Merged into rad0107_gdn_update_no_spill; composed source byte-identical. | rad0107_gdn_update_no_spill | `rad0107_gdn_update_scalar_bound/SUMMARY.md` |
+| rad0108_gdn_update_scalar_bound_fused_norm | validated | 2026-12-20 | Merged into rad0107_gdn_update_no_spill; composed source byte-identical. | rad0107_gdn_update_no_spill | `rad0108_gdn_update_scalar_bound_fused_norm/SUMMARY.md` |
