@@ -26,7 +26,7 @@ const char* bc_extra_op_at(int);
 
 namespace {
 
-// Match rad0046 exactly; no new geometry bound or format.
+// The E4M3 quantiser row: this component owns its contract.
 const RadConstraint kHadConstraints[] = {
     RAD_CDIV("n", R4D_I8_GROUP), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
 };

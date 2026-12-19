@@ -5,6 +5,8 @@
 #include "rad_abi.h"
 #include "r4d_plugin.h"
 
+extern "C" int bc_r3_had_quant_act_fp8(const RadArgs*, RadStream);   // had_quant_act_fp8.hip
+
 namespace {
 
 const RadConstraint k_had_quant_act_fp8[] = {
@@ -16,7 +18,7 @@ const RadKernelInfo kRows[] = {
      "128-wide Hadamard followed by symmetric E4M3 quantisation",
      "n a multiple of 128, group 128", "bf16 input, row-major E4M3 codes and f32 scales",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_had_quant_act_fp8, (int)(sizeof(k_had_quant_act_fp8) / sizeof(k_had_quant_act_fp8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_had_quant_act_fp8, nullptr, nullptr, nullptr, r4d_shape_quant_act_fp8, nullptr, nullptr, 0},
+     bc_r3_had_quant_act_fp8, nullptr, nullptr, nullptr, r4d_shape_quant_act_fp8, nullptr, nullptr, 0},
 };
 
 }  // namespace

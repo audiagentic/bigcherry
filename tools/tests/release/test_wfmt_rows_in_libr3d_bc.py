@@ -46,7 +46,9 @@ class WfmtRows(unittest.TestCase):
         return copy.deepcopy(self.fx["rows"])
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
-        lr.pp_compare(self, lr.owned_rows(self.path), self.want(), ROW_MAP)
+        want = self.want()
+        want["had_quant_act_fp8"]["launch"] = "bc_r3_had_quant_act_fp8"   # the own launcher of had_quant_act_fp8.hip
+        lr.pp_compare(self, lr.owned_rows(self.path), want, ROW_MAP)
 
     def test_row_mutations_are_caught(self):
         text = self.path.read_text(encoding="utf-8")

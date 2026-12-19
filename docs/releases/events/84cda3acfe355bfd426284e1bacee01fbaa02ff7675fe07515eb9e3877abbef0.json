@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_115635_removed-one-patch-against-the_7139",
+  "files": [
+    "engines/radiance/components/libr3d-bc/had_quant_act_fp8.hip",
+    "engines/radiance/components/libr3d-bc/wfmt_rows.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/patches/archive/rad0046_retained_moe_rows"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc owns the rotated E4M3 quantiser launcher over the unchanged upstream unit, and rad0046 is archived. gfx1100 device assembly of that unit is identical before and after.",
+  "timestamp-utc": "2026-12-19T11:56:35.941414Z",
+  "user-summary-candidate": "Removed one patch against the engine; no change in behaviour."
+}

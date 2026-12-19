@@ -50,16 +50,13 @@ class DeclarationTests(unittest.TestCase):
         self.assertNotRegex(cmake, r"v\d+\.\d+\.\d+", "a version literal would pin the component to one release")
         self.assertIn("--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map", cmake)   # the export boundary: the plugin ABI and the IQR overlay's names only
 
-    def test_exact_single_row_contract_matches_rad0046(self):
+    def test_exact_single_row_contract(self):
         registry = (COMP / "registry.cpp").read_text()
-        patch = (ROOT / "engines/radiance/patches/rad0046_retained_moe_rows/patch.py").read_text()
         self.assertIn('"had_quant_act_fp8_bc", "had_quant_act_fp8", "quant"', registry)
-        self.assertIn('ROW_DEV_NOTUNE("had_quant_act_fp8", "had_quant_act_fp8", "quant"', patch)
         for phrase in ("128-wide Hadamard followed by symmetric E4M3 quantisation",
                        "n a multiple of 128, group 128",
                        "bf16 input, row-major E4M3 codes and f32 scales"):
             self.assertIn(phrase, registry)
-            self.assertIn(phrase, patch)
         for entry in ('RAD_CDIV("n", R4D_I8_GROUP)',
                       'RAD_CEQ("group", R4D_I8_GROUP)',
                       'RAD_CIN("dtype", "bf16")'):
