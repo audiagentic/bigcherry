@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.87.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.87.1...bc-platform-2.87.2) (2026-12-19)
+
+
+### Performance
+
+* **radiance:** W4 many-row GEMM zeroes unrouted rows in its own blocks ([#3145](https://github.com/audiagentic/bigcherry/issues/3145)) ([e0913d2](https://github.com/audiagentic/bigcherry/commit/e0913d28e06f6470cb39f461c6ba2de91f112851))
+
 ## [2.87.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.87.0...bc-platform-2.87.1) (2026-12-18)
 
 
