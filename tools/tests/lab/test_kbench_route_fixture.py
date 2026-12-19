@@ -49,7 +49,7 @@ def make_capture(path, *, layer=0, rows=4, route_count=None, hidden=128, experts
         route_count = len(routes)
     slots = default_slots() if slots is None else slots
     # The default codes walk 0..125: legal finite E4M3 encodings only -- the
-    # worker's encoder (moe_lane_quant.h) cannot emit 0x7f/0xff (NaN), so a
+    # quantiser's encoder cannot emit 0x7f/0xff (NaN), so a
     # faithful miniature capture must not either.
     actq = bytes((i * 7 + 3) % 126 for i in range(rows * hidden)) if actq is None else actq
     n_scales = rows * (hidden // act_group) if act_group else 0

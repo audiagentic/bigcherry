@@ -1,0 +1,13 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261219_034247_lab-tooling-cleanup_8135",
+  "files": [
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md",
+    "tools/lab/radiance/kbench_route_fixture.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 C3c: delete the lab oracle and benches that modelled the removed private lane kernels (h08 lane oracle, replay-bench, real-op-bench, lane-pickup-bench) and drop stale moe_lane_quant.h citations.",
+  "timestamp-utc": "2026-12-19T03:42:47.082461Z",
+  "user-summary-candidate": "Lab tooling cleanup."
+}
