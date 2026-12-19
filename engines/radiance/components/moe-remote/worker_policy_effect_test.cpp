@@ -397,12 +397,40 @@ static void test_cross_process_monotonic_slot() {
     munmap(shared,sizeof(PublishedServiceSlot));
 }
 
+// The native path's sampled request timing is the gate's only signal: a finished large-lane sample must reach it
+// with its own time and routed rows; a small lane's, or a call that completed no sample, must not.
+struct FakeTimedGpu {
+    bool finish=true;
+    bool collect_lane_timing(uint32_t,uint32_t,double* us,uint64_t* samples,uint64_t* rows) {
+        *rows=0;
+        if(finish) {*us+=40;++*samples;*rows=25;}
+        return true;
+    }
+};
+static void test_collected_sample_reaches_signal() {
+    LaneServiceSource signal(2);
+    FakeTimedGpu gpu;
+    double us=1000;
+    uint64_t samples=3;
+    const uint32_t small=0,large=r3::moe_shm::lane_of(0,r3::moe_shm::kSmallClasses,2);
+    check(collect_lane_sample(gpu,large,1,2,&us,&samples,&signal),"large collect");
+    check(collect_lane_sample(gpu,small,1,2,&us,&samples,&signal),"small collect");
+    gpu.finish=false;
+    check(collect_lane_sample(gpu,large,2,2,&us,&samples,&signal),"no finished sample");
+    ServiceSnapshot got{};
+    check(signal.snapshot(&got),"collected snapshot");
+    check(got.lane[1].samples==1&&got.lane[1].rows==25&&got.lane[1].time_ns==40000,
+          "the large sample alone reaches the signal, with its own time and rows");
+    check(got.lane[0].samples==0,"a small lane never feeds the signal");
+}
+
 int main() {
     test_cross_process_monotonic_slot();
     test_sparse_peer_and_unavailable_diagnostics();
     test_relative_shift_from_all_published_helpers();
     test_postread_peer_clock();
     test_published_tail_signal();
+    test_collected_sample_reaches_signal();
     LaneServiceSource source(2);
     ServiceSnapshot observed{};
     check(source.snapshot(&observed),"empty snapshot");

@@ -89,6 +89,23 @@ public:
     }
 };
 
+// One lane's sampled-timing collection. A finished LARGE-lane sample also feeds
+// the service signal: its sampled GPU time and the rows its routes named. Large
+// lanes are synced before this with nothing queued behind, so both describe the
+// same request; small lanes prequeue, their row counts may be a later request's,
+// and they never feed it. `Gpu` is a template so the wiring is tested without a card.
+template<class Gpu>
+bool collect_lane_sample(Gpu& gpu,uint32_t lane,uint32_t done,uint32_t slots,
+                         double* sampled_us,uint64_t* samples,LaneServiceSource* signal) {
+    const uint64_t samples_before=*samples;
+    const double us_before=*sampled_us;
+    uint64_t routed_rows=0;
+    if(!gpu.collect_lane_timing(lane,done,sampled_us,samples,&routed_rows))return false;
+    if(signal && *samples>samples_before && !r3::moe_shm::lane_is_small(lane,slots))
+        signal->record(lane,routed_rows,*sampled_us-us_before);
+    return true;
+}
+
 // Helper CPU epoch ticks publish the pre-existing sampled lane counters into
 // the helper's v24 shared slot. The two lane classes are read together under a
 // single-writer sequence. Every field is atomic to avoid racing a CPU reader;

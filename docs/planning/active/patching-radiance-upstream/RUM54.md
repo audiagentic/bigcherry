@@ -11,35 +11,24 @@ work: M
 priority: P2
 ---
 
-# Policy calibration without the lane service and effect stage
+# Feed the placement policy's effect gate from native lane timing
 
 ## Description
 
-The native helper path no longer feeds the lane service signal, so the placement policy's effect gate, relative-service path and the tail_lane_service_ns_per_s / tail_lane_row_ns calibration quantities run on an always-empty signal. Calibration settles only after the effect-window noise ladder (worker_policy_driver.h, worker_policy_effect.h), and SharedTailServiceSource needs a fresh publisher, so removing the producer alone changes decisions. Found by RUM26 C3; named exception there.
+The native helper path stopped feeding the lane service signal, and its timing samples read 0 us, so the effect gate never left effect_not_calibrated and a fresh calibration could not reach planner-ready. Found by RUM26 C3. The owner chose to repair the signal and keep the gate (2026-12-19), over removing it.
 
 ## Steps
 
-1. Define how calibration decides it is settled without the effect stage (quiet windows on measured placement signals only), as a short design note.
-2. Remove LaneServiceSource, SharedTailServiceSource, the effect gate and their settings; rewrite the policy tests to the remaining behaviour.
-3. Remove the registry fields (effect_gate, effect_window_samples, effect_revert_ttl_ns, effect_min_quiet_windows, effect_noise_multiplier_milli, effect_windows), the two derived quantities and the calibration record kind. Migrate stored calibration records with a one-off converter that keeps measured values and re-keys identity: no legacy reader, no re-measure.
-4. Regenerate schema and docs.
-5. Prove with unit tests, derive goldens and one card reply check.
+1. Feed LaneServiceSource from each sampled large-lane request: its event time and the rows its routes named.
+2. Turn AQL queue profiling on in the helper when live policy is enabled, so events carry timestamps.
+3. Prove with a unit test of the wiring and card runs.
 
 ## Detailed Solution & Technical Design
 
-Finding (2026-12-19): `tail_lane_service_ns_per_s` and `tail_lane_row_ns` are planner-required measurements, not effect-only ones. Their only source, the lane service probe, has read zeros since the native path stopped feeding it (latent before #3194, which removed the dead private stage timing). A fresh calibration therefore cannot reach planner-ready and ends as an unqualified partial record; stored records still derive and apply. Derive uses the service rate for `savings_ns_per_s`, then `min_residency_ns`, then the revert ttl.
-
-Design:
-1. Settled means the planner evidence is complete (`calibration_missing_planner` empty). There is no effect stage, no effect timeout, no absence classification and no relative-service comparison; the planner progress watchdog stays the only bound.
-2. The tail service rate is measured from what the native path really times: the sampled large-lane request (`sample_start`/`sample_stop` events, read by `collect_lane_timing` after the lane has synced; no GPU hot-path change, no new HIP query). Each sample covers the requests since the previous sample on that lane, so the lane's busy time is estimated as sampled ns times the requests it covers. The epoch tick reads the cumulative busy ns and wall time; the transaction ack carries their deltas as today (`service_ns`, `service_wall_ns`). The quantity `tail_lane_service_ns_per_s` keeps its meaning (busy ns per wall second of the tail large lane) and now has real data.
-3. `tail_lane_row_ns` is not used by derive; it and `service_rows` are removed.
-4. `LaneServiceSource`'s relative-service, peer-reference and shared-slot machinery (`SharedTailServiceSource`, `WindowNoiseTracker`, `EffectGate`, the `effect_*` settings and manifest fields, `effect_windows`) are removed. Derive no longer produces `effect_*` values; `effect_revert_ttl_ns` was the policy's ban length and is renamed to what it is (`revert_ttl_ns`) only if the registry needs a field for it, else dropped with the effect verdict.
-5. If the lane timing were unavailable the fallback would be the full-busy assumption (1e9 ns/s). It is not needed: the sample is published at the existing tick.
-6. Stored records keep applying: a one-off converter strips the removed fields and keeps the measured values, re-keying any identity that included them. No legacy reader, no re-measure, serving never refuses on a record.
-
-Slices: (a) worker side (measurement source, driver, effect removal, tests incl. a fresh calibration reaching planner-ready on recorded inputs, derive golden for the payback time, card reply check); (b) registry, schema, docs, calibration record kinds and the migration converter.
-
-
+- `collect_lane_sample` (worker_policy_effect.h) records a finished large-lane sample. Small lanes prequeue, so their row counts may belong to a later request; they stay out.
+- Events on Radiance's AQL queues are stamped only under CP profiling. Radiance reads `RADIANCE_AQL_PROFILE` once, and the launcher strips `RADIANCE_` variables, so the worker sets it itself after reading the live-policy setting. Without live policy nothing changes.
+- The sample span ends before chunk publication, so it holds no wait on peers: on the card the combining head (1650.9 us average) and the other XTX helper (1657.2 us) match.
+- Values are comparable in kind with the stored flashnext-4gpu record, not equal: fresh tail_lane_row_ns 5897 against 3900, tail_lane_service_ns_per_s 122777791 against 388929646 (the latter follows the load offered). Stored records still apply unchanged.
 
 ## Code Samples & Guidance
 
@@ -51,11 +40,11 @@ Slices: (a) worker side (measurement source, driver, effect removal, tests incl.
 
 ## Validation
 
-Policy and calibration unit tests pass; stored production calibration records migrate and still apply without re-measuring; a flashnext-4gpu card reply check is identical to main.
+Component tests pass. On flashnext-4gpu: a fresh calibration completes with 14 of 14 quantities; with the stored record the gate takes timings and judges a window; with live policy off, replies are identical to the base build.
 
 ## Effort & Risk
 
-
+With live policy on, expert moves that the gate used to refuse now happen. Kept/reverted verdicts and reply identity across a move were not exercised.
 
 ## Standards
 
@@ -63,7 +52,7 @@ Policy and calibration unit tests pass; stored production calibration records mi
 
 ## Acceptance Criteria
 
-No code path reads a lane service or effect signal. The removed settings and quantities are gone from registry, schema and docs. Stored calibrations are migrated, not invalidated. Serving never refuses on a record.
+The gate and calibration receive non-zero lane timing on a live helper. Stored calibrations apply without re-measuring.
 
 ## Notes
 

@@ -886,8 +886,9 @@ public:
     }
 
     bool collect_lane_timing(uint32_t lane, uint32_t done_sequence,
-                             double* sampled_us, uint64_t* samples) {
-        if (lane >= lane_.size() || !sampled_us || !samples) return false;
+                             double* sampled_us, uint64_t* samples, uint64_t* sample_rows) {
+        if (lane >= lane_.size() || !sampled_us || !samples || !sample_rows) return false;
+        *sample_rows = 0;
         LaneWork& w = lane_[lane];
         if (!w.sample_pending || r3::moe_shm::seq_after(w.sample_sequence, done_sequence))
             return true;
@@ -910,6 +911,7 @@ public:
                 const int b = c == 1 ? 0 : c == 2 ? 1 : c <= 4 ? 2 : c <= 8 ? 3 : c <= 16 ? 4 : c <= 32 ? 5 : c <= 64 ? 6 : 7;
                 ++w.run_hist[b];
             }
+            *sample_rows = routed_rows;
         }
         return true;
     }

@@ -211,6 +211,10 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "r3_moe_worker: manifest: %s\n", why.c_str());
         return 2;
     }
+    /* The effect gate is fed by sampled request timing, and an AQL queue stamps its events only with CP profiling on;
+     * without it every sample reads 0 us. Radiance reads this once, at the first stream, so it is set here. The launcher
+     * strips RADIANCE_ variables from children, so the helper decides for itself. */
+    if (cfg.policy.enabled) (void)::setenv("RADIANCE_AQL_PROFILE", "1", 1);
 
     Container model;
     if (!model.open(model_path) || model.layers > kMaxLayers) {
@@ -591,6 +595,8 @@ int main(int argc, char** argv) {
         }
         r3::policy::LaneServiceSource lane_service_signal(h->slot_count); // process-private sampled service data for this helper
         Lanes lanes(h, map, dev_map, *gpu, lane_classes, cfg, lanes_served, combine);
+        if(cfg.policy.enabled)
+            lanes.set_service_signal(&lane_service_signal);
         if (!lanes.start()) return 1;
         struct EpochClock final : r3::epoch::Clock {
             uint64_t now_ns() const override {

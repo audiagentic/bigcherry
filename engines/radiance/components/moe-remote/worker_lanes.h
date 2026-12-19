@@ -69,6 +69,9 @@ public:
     }
 
 
+    /* The placement policy's service signal; set before start(), or never. */
+    void set_service_signal(r3::policy::LaneServiceSource* signal) { service_signal_ = signal; }
+
     /* One thread per served lane. A thread that cannot start stops and joins the ones that did. */
     bool start() {
         try {
@@ -145,7 +148,8 @@ private:
     bool collect(uint32_t lane, uint32_t done) {
         const uint64_t samples_before=stats_[lane].samples;
         const double sampled_before=stats_[lane].sample_us;
-        const bool ok=gpu_.collect_lane_timing(lane, done, &stats_[lane].sample_us, &stats_[lane].samples);
+        const bool ok=r3::policy::collect_lane_sample(gpu_, lane, done, h_->slot_count, &stats_[lane].sample_us,
+                                                      &stats_[lane].samples, service_signal_);
         // Service totals for every sampled request, with or without the placement policy (worker_service_stats.h):
         // only a request this call just read adds to them, and nothing here touches the device.
         if(ok && stats_[lane].samples>samples_before) {
@@ -357,5 +361,6 @@ private:
     Combine& combine_;
     std::vector<std::thread> threads_;
     std::vector<Stats> stats_;
+    r3::policy::LaneServiceSource* service_signal_ = nullptr;
     r3::service::Stats service_;
 };
