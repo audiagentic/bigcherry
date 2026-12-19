@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_001920_helper-lanes-reserve-less-gpu_9701",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_host.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/worker_footprint.h",
+    "engines/radiance/components/moe-remote/worker_footprint_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 C2: helper lanes no longer allocate the private routing, sort, gate/up, middle, down and pointer-table buffers the native pass does not read; the footprint estimate and its test count only what is allocated.",
+  "timestamp-utc": "2026-12-19T00:19:20.232655Z",
+  "user-summary-candidate": "Helper lanes reserve less GPU memory."
+}

@@ -85,57 +85,33 @@ constexpr uint64_t chunk_counter_bytes(uint64_t rows) {
     return ((rows + r3::moe_shm::kCombineChunkRows - 1) / r3::moe_shm::kCombineChunkRows) * sizeof(uint32_t);
 }
 
-/* One lane's work buffers (moe_remote_gpu.h ensure_lane_buffers, its stats, publish limit, the large lane's chunk counters and the
- * eight per-parity expert pointer tables) for `rows` rows and `routes` dense route slots. */
-inline uint64_t lane_bytes(const Shape& s, uint64_t rows, uint64_t routes, bool large) {
-    const uint64_t tr = routes, I = s.intermediate, H = s.hidden, E = s.experts;
+/* One lane's work buffers (moe_remote_gpu.h ensure_lane_buffers: the sampled request's expert counts, the row mask, the compare path's
+ * staged activation, its stats, publish limit and, on the large lane, the chunk counters) for `rows` rows. The native pass's own
+ * routing, gate/up, middle and down buffers belong to its program and are counted by the plugin scratch, not here. */
+inline uint64_t lane_bytes(const Shape& s, uint64_t rows, bool large) {
+    const uint64_t H = s.hidden, E = s.experts;
     uint64_t n = 0;
-    n += E * 4 + rows + E * 4;                    /* counts, row mask, cursor */
+    n += E * 4 + rows;                            /* counts, row mask */
     n += rows * H * 2;                            /* bf16 activations */
-    n += routes * 4 + tr * 4 + (E + 1) * 4;       /* flat, sorted, offsets */
-    n += tr * 4 + tr * 4;                         /* route weights (f32), inverse */
     n += rows * H + rows * (H / s.act_group) * 4; /* exact E4M3 activations and their scales */
-    n += tr * 2 * I * 2;                          /* gate/up */
-    n += tr * I + tr * (I / s.act_group) * 4;     /* the quantised middle and its scales */
-    n += tr * H * 2;                              /* down rows */
     n += 3 * sizeof(uint64_t) + sizeof(uint32_t); /* stats, publish limit */
     if (large) n += chunk_counter_bytes(rows);
-    n += 8 * (E / 2) * sizeof(void*);             /* gate/up and down code/scale tables, two parities */
     return n;
 }
 
 /* CPU-testable allocation contract shared by the GPU lane preparer and the stub-allocator test.
  * Scratch is plugin-owned and excluded; all other per-lane buffers are requested here. */
 template <typename Work>
-inline bool ensure_lane_buffers(Work& w, const Shape& s, uint64_t rows, uint64_t routes, uint64_t tr, bool large) {
-    const uint64_t E = s.experts, H = s.hidden, I = s.intermediate, G = s.act_group;
-    if (!w.d_counts.ensure(E * sizeof(uint32_t)) ||
-        !w.d_rowmask.ensure(rows) ||
-        !w.d_cursor.ensure(E * sizeof(uint32_t)) ||
-        !w.d_act.ensure(rows * H * sizeof(uint16_t)) ||
-        !w.d_flat.ensure(routes * sizeof(uint32_t)) ||
-        !w.d_sorted.ensure(tr * sizeof(uint32_t)) ||
-        !w.d_off.ensure((E + 1) * sizeof(uint32_t)) ||
-        !w.d_ew.ensure(tr * sizeof(float)) ||
-        !w.d_inv.ensure(tr * sizeof(uint32_t)) ||
-        !w.d_aq.ensure(rows * H) ||
-        !w.d_as.ensure(rows * (H / G) * sizeof(uint32_t)) ||
-        !w.d_gu.ensure(tr * 2 * I * sizeof(uint16_t)) ||
-        !w.d_mid.ensure(tr * I) ||
-        !w.d_mid_s.ensure(tr * (I / G) * sizeof(uint32_t)) ||
-        !w.d_down.ensure(tr * H * sizeof(uint16_t)) ||
-        !w.d_stats.ensure(3 * sizeof(uint64_t)) ||
-        !w.d_publish_limit.ensure(sizeof(uint32_t)) ||
-        (large && !w.d_chunk_cnt.ensure(chunk_counter_bytes(rows))))
-        return false;
-    const uint64_t table_bytes = (E / 2) * sizeof(void*);
-    for (uint32_t parity = 0; parity < 2; ++parity)
-        if (!w.gu_code[parity].ensure(table_bytes) ||
-            !w.gu_scale[parity].ensure(table_bytes) ||
-            !w.dn_code[parity].ensure(table_bytes) ||
-            !w.dn_scale[parity].ensure(table_bytes))
-            return false;
-    return true;
+inline bool ensure_lane_buffers(Work& w, const Shape& s, uint64_t rows, bool large) {
+    const uint64_t E = s.experts, H = s.hidden, G = s.act_group;
+    return w.d_counts.ensure(E * sizeof(uint32_t)) &&
+           w.d_rowmask.ensure(rows) &&
+           w.d_act.ensure(rows * H * sizeof(uint16_t)) &&
+           w.d_aq.ensure(rows * H) &&
+           w.d_as.ensure(rows * (H / G) * sizeof(uint32_t)) &&
+           w.d_stats.ensure(3 * sizeof(uint64_t)) &&
+           w.d_publish_limit.ensure(sizeof(uint32_t)) &&
+           (!large || w.d_chunk_cnt.ensure(chunk_counter_bytes(rows)));
 }
 
 /* Every open lane's work buffers (the plugin scratch is not included; see the header comment). */
@@ -149,7 +125,7 @@ inline uint64_t lanes_bytes(const Shape& s, const Lanes& l) {
         const uint32_t cls = lane_class(lane, slots);
         if (cls < kSmallClasses && cls >= l.small_count) continue;
         const uint64_t cap = cls < kSmallClasses ? l.small_rows[cls] : l.large_rows;
-        n += lane_bytes(s, cap, cap * s.top_k, cls == kSmallClasses);
+        n += lane_bytes(s, cap, cls == kSmallClasses);
     }
     return n;
 }
