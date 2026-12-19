@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_044331_evidence-note_8445",
+  "files": [
+    "docs/evidence/2026-12-19-rum26-c-slices/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 C4 evidence: w4-replay-hash unit harness hashes identical before and after C3 on four captures.",
+  "timestamp-utc": "2026-12-19T04:43:31.211015Z",
+  "user-summary-candidate": "Evidence note."
+}
