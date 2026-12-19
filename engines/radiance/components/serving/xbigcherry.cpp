@@ -36,7 +36,7 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
         {"diagnostics", {{"probe-buffers", Kind::text}, {"log-level", Kind::text}, {"op-oracle", Kind::text},
                          {"op-oracle-from", Kind::text}, {"op-oracle-max", Kind::text},
                          {"aql-stamp", Kind::text}, {"aql-stamp-out", Kind::text}}},
-        {"kernels", {{"all-reduce-wire4", Kind::scalar}, {"attn-native", Kind::scalar},
+        {"kernels", {{"attn-native", Kind::scalar},
                      {"fuse-stage", Kind::scalar},
                      {"moe-ahalf", Kind::scalar}, {"moe-fp16", Kind::scalar}, {"moe-native", Kind::scalar}}},
     };

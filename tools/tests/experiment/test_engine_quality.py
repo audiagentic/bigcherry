@@ -86,7 +86,7 @@ class ActivationTests(unittest.TestCase):
 
     def test_declared_markers_are_printed_by_the_source(self):
         """A marker is a line in the served process's logs, so it may be printed by any component's source, or by a source a
-        patch adds to the engine (the all-reduce wire4 line is rad0017's)."""
+        patch adds to the engine."""
         declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)
         source = chr(10).join(
             p.read_text(encoding="utf-8", errors="replace")
@@ -102,13 +102,11 @@ class ActivationTests(unittest.TestCase):
                     self.assertIn(literal.split(" ")[0], source, setting.name)
 
     def test_executed_only_when_the_subject_logs_the_marker_and_the_control_does_not(self):
-        log = "libr3: R3_AR_WIRE4 active for M>=512\n"
-        self.assertEqual(eq.setting_activation(self.component, "R3_AR_WIRE4", control_log="", subject_log=log).status,
-                         "executed")
-        self.assertEqual(eq.setting_activation(self.component, "R3_AR_WIRE4", control_log=log, subject_log=log).status,
-                         "not_executed")
-        self.assertEqual(eq.setting_activation(self.component, "R3_AR_WIRE4", control_log="", subject_log="").status,
-                         "not_executed")
+        helper = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["moe-remote"]
+        log = "r3_moe_worker: R3_MOE_WORKER_VECIO on\n"
+        for control, subject, status in (("", log, "executed"), (log, log, "not_executed"), ("", "", "not_executed")):
+            self.assertEqual(eq.setting_activation(helper, "R3_MOE_WORKER_VECIO", control_log=control,
+                                                   subject_log=subject).status, status)
 
     def test_a_setting_without_a_marker_is_unobservable(self):
         self.assertEqual(

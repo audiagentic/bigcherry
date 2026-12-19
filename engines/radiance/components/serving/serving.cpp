@@ -1278,7 +1278,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             // runtime can exceed reserve-mib).
             const std::string record = helper_memory::key(name, i, selected[i].at("arch").get<std::string>());
             const uint64_t capped = helper_memory::capped_mib(derived_budgets[i].get<uint64_t>(),
-                                                              helper_memory::recorded(options.helper_memory, record));
+                                                              helper_memory::recorded_room(options.helper_memory, record));
             if (capped != derived_budgets[i].get<uint64_t>()) {
                 tail_note += "; helper " + std::to_string(i) + " measured " + std::to_string(capped) +
                              " MiB free for its experts, under the " + std::to_string(derived_budgets[i].get<uint64_t>()) +
