@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_084054_evidence-note_3541",
+  "files": [
+    "docs/evidence/2026-12-19-rum26-c-slices/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 regression check across all slices: speed level, replies identical with placement pinned, unit hashes identical.",
+  "timestamp-utc": "2026-12-19T08:40:54.089017Z",
+  "user-summary-candidate": "Evidence note."
+}
