@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_034800_planning-note_8832",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM26.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26: C3 ticked with the three landed PRs, their card numbers and the two named exceptions (rad0012, the policy lane service source).",
+  "timestamp-utc": "2026-12-19T03:48:00.999901Z",
+  "user-summary-candidate": "Planning note."
+}
