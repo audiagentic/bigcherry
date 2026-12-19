@@ -61,7 +61,16 @@ Owners: lead (scope, baseline, card windows, acceptance); bigcherry-2 (MoE argum
 
 2026-12-19 precondition (owner): the tree is main-only before the bump starts and at most five worktrees are active at any time; see BRC07. N4 and the private enqueue deletion are merged; RUM26 C1 (#3183) is merging, C2 and C4 card runs continue.
 
+2026-12-19 owner-approved additions, to cut the patches carried into the bump.
+
+A. In step 1, check for a live user of each of these diagnostic or optional patches and archive (unchanged, with ARCHIVE.md) those with none: rad0081 tier verify (one of the 10 manual repairs), rad0023 timing trace, rad0042 KV self-test, rad0085 recorder, rad0090 step probe. All are listed in a recipe today. Tests of rad0086 and rad0090 refer to rad0085, so check that dependency before archiving it.
+
+B. In step 3, merge patches that move together while repairing their anchors: rad0032 with rad0033 (three-rank collectives, same file, one manual repair each), and the two manual anchors in rad0051.
+
+Moving our kernels out of upstream library files is a separate item and does not hold the bump.
+
 ## Change Log
 
 - 2026-12-17T21:09:19.305561+00:00 (created-by): Created by bigcherry-1
 - 2026-12-19T00:24:12.441280+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T10:15:45.836951+00:00 (updated-by): Updated: section:notes

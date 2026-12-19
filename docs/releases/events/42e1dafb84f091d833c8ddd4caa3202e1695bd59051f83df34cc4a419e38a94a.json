@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_101603_planned-ways-to-reduce-upstrea_8926",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM53.md",
+    "docs/planning/active/patching-radiance-upstream/RUM55.md"
+  ],
+  "plan-item-ids": [
+    "RUM53",
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added patch retirement and merging to the bump plan and created a plan to move kernel-library patches into our own library.",
+  "timestamp-utc": "2026-12-19T10:16:03.739317Z",
+  "user-summary-candidate": "Planned ways to reduce upstream bump work."
+}
