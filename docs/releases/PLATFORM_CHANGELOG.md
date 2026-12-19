@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.87.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.87.2...bc-platform-2.87.3) (2026-12-19)
+
+
+### Fixes
+
+* **test:** drop the assertion on the removed helper lane kernels ([#3208](https://github.com/audiagentic/bigcherry/issues/3208)) ([dd88437](https://github.com/audiagentic/bigcherry/commit/dd88437524054bb1c9fa6b80fd557251f0570c0f))
+
 ## [2.87.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.87.1...bc-platform-2.87.2) (2026-12-19)
 
 
