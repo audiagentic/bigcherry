@@ -59,7 +59,9 @@ class BuildIdentityInputsTests(unittest.TestCase):
         shim = ROOT / "engines/radiance/shim"
         shim_sources = {p.relative_to(ROOT).as_posix() for p in shim.iterdir() if p.is_file()}
         self.assertEqual(set(RADIANCE.repo_inputs),
-                         {"engines/radiance/archs.yaml", "engines/radiance/rewrite/r3_rewrite.py"} | shim_sources
+                         # the data files are copied into the build output, so their bytes are part of the build
+                         {"engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",
+                          "engines/radiance/helper_profile.yaml", "engines/radiance/rewrite/r3_rewrite.py"} | shim_sources
                          | sources | recorder_sources | scheduling_sources)
 
     def test_every_out_of_tree_read_is_a_component_a_declared_input_or_test_only(self) -> None:

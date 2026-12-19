@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261219_080900_cached-builds-no-longer-depend_1235",
+  "files": [
+    "engines/radiance/components/serving/data_files.cpp",
+    "engines/radiance/components/serving/data_files.h",
+    "engines/radiance/components/serving/data_files_test.cpp",
+    "engines/radiance/components/serving/CMakeLists.txt"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A build that is not an installed release reads archs.yaml, calibration.yaml and helper_profile.yaml from copies in its own output instead of the source worktree compiled into it, so a cached build no longer depends on that worktree.",
+  "timestamp-utc": "2026-12-19T08:09:00.599314Z",
+  "user-summary-candidate": "Cached builds no longer depend on the source checkout that compiled them."
+}
