@@ -1,0 +1,16 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261219_142843_flash-next-now-uses-the-int8-c_7900",
+  "files": [
+    "engines/radiance/configs",
+    "tools/lab/radiance/native-arms",
+    "tools/lab/radiance/layouts/flashnext-4gpu-no-tail.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Flash-Next configurations and their quality arms use the int8 KV cache instead of fp8.",
+  "timestamp-utc": "2026-12-19T14:28:43.494480Z",
+  "user-summary-candidate": "Flash-Next now uses the int8 cache format."
+}

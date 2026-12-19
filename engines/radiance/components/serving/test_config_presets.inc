@@ -15,7 +15,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
@@ -37,7 +37,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
@@ -60,7 +60,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
@@ -83,7 +83,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
@@ -104,7 +104,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
@@ -113,7 +113,7 @@
     if (name == "flashnext-4gpu-bf16i8") {
         Preset p;
         p.name = "flashnext-4gpu-bf16i8";
-        p.description = "flashnext-4gpu with a bf16_i8 cache at 4 sessions (not the default: fp8 at 8 sessions is)";
+        p.description = "flashnext-4gpu with a bf16_i8 cache at 4 sessions (not the default: i8 at 8 sessions is)";
         p.model = "radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad";
         p.ranks.push_back({"gfx1201", 1});
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
@@ -151,7 +151,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
@@ -170,7 +170,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=64");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");

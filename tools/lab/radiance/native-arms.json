@@ -4,12 +4,14 @@
   "helper-kld/helper-off": {
    "base": "flashnext-r9700",
    "set": [
+    "models.flashnext.kv-cache-dtype=fp8",
     "models.flashnext.num-speculative-tokens=0"
    ]
   },
   "helper-kld/helper-on": {
    "base": "flashnext-2xtx",
    "set": [
+    "models.flashnext.kv-cache-dtype=fp8",
     "models.flashnext.max-model-len=8192",
     "models.flashnext.max-num-seqs=1",
     "models.flashnext.max-num-batched-tokens=64",
@@ -24,6 +26,7 @@
   "helper-combine-kld/combine0": {
    "base": "flashnext-2xtx",
    "set": [
+    "models.flashnext.kv-cache-dtype=fp8",
     "models.flashnext.max-model-len=8192",
     "models.flashnext.max-num-seqs=1",
     "models.flashnext.max-num-batched-tokens=64",
@@ -38,6 +41,7 @@
   "helper-combine-kld/combine1": {
    "base": "flashnext-2xtx-combine",
    "set": [
+    "models.flashnext.kv-cache-dtype=fp8",
     "models.flashnext.max-model-len=8192",
     "models.flashnext.max-num-seqs=1",
     "models.flashnext.max-num-batched-tokens=64",
