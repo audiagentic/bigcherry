@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_100158_closed-the-optional-extension_1374",
+  "files": [
+    "docs/planning/completed/build-radiance-components/RCS30.md"
+  ],
+  "plan-item-ids": [
+    "RCS30"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed RCS30: the owner wrote off the unrecovered historical raw runs.",
+  "timestamp-utc": "2026-12-19T10:01:58.198301Z",
+  "user-summary-candidate": "Closed the optional extension cleanup item."
+}
