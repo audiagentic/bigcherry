@@ -17,8 +17,6 @@ priority: P1
 
 Move the pin from 2.9.0 (acd90986) to v2.10.1: two upstream commits, 538 files, plugin ABI 50 to 51. Triage verdict: patches-affected (64 of 66 managed patches anchored in changed files; two drift failures in the libr3d-bc native rewrite of r4d_moe; upstream removed the MoE block option sh_router_rows). Gains for our rows are unknown: upstream notes name none; the engine-relevant changes are the MoE block (cyclic TP6, gated int8 expert rows, sparse6 W4A8), r4d_moe.hip (+1300 lines), int8 GEMM, hc_bf16 and qsa-pair attention. Most of the diff is other model families and other GPU families. Order: land N4 and delete the private lane first (fewer helper kernels to carry), then bump; RUM52 (cluster merges, anchor-repair suggestions) runs ahead of or alongside.
 
-
-
 ## Steps
 
 0. Baseline. Land N4 and delete the private helper lane (its exclusive kernels, selection paths, tests); finish the rad0111 disposition. Record the installed comparison release. N4 ship gate: speed level with main (met: 21.2-21.3 ms/step both) and KLD/top-1 against a reference recorded from main, with main's own helper layout as the noise floor; the helper top-k combine (engine gather mul+add vs private fmaf) is a one-rounding difference, not a defect; no arithmetic compatibility mode.
@@ -61,6 +59,9 @@ Owners: lead (scope, baseline, card windows, acceptance); bigcherry-2 (MoE argum
 
 ## Notes
 
+2026-12-19 precondition (owner): the tree is main-only before the bump starts and at most five worktrees are active at any time; see BRC07. N4 and the private enqueue deletion are merged; RUM26 C1 (#3183) is merging, C2 and C4 card runs continue.
+
 ## Change Log
 
 - 2026-12-17T21:09:19.305561+00:00 (created-by): Created by bigcherry-1
+- 2026-12-19T00:24:12.441280+00:00 (updated-by): Updated: section:notes

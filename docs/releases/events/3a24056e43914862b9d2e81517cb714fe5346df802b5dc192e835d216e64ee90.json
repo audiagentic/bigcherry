@@ -1,0 +1,12 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_002412_plan-for-keeping-worktrees-und_3591",
+  "files": [
+    "docs/planning/active/build-run-cleanup/BRC07.md",
+    "docs/planning/active/patching-radiance-upstream/RUM53.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add BRC07 for the five-worktree cap and the resume paths of preserved work; note the main-only precondition in RUM53.",
+  "timestamp-utc": "2026-12-19T00:24:12.506226Z",
+  "user-summary-candidate": "Plan for keeping worktrees under control."
+}
