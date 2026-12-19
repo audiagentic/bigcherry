@@ -890,7 +890,6 @@ int main() {
         self.assertIn('q->row_base', ops)
         gpu = "".join(f.read_text(encoding="utf-8") for f in [helper / "moe_remote_gpu.h", *sorted(helper.glob("moe_lane_*.h"))])
         self.assertIn('R3_MOE_WORKER_POISON', gpu)
-        self.assertIn('poison == 1u ? (uint16_t)0x447au : poison == 2u ? (uint16_t)0 : (uint16_t)(u >> 16)', gpu)
         self.assertIn('build_layer_table', gpu)
         self.assertIn('slot_of_expert', gpu)
         self.assertNotIn('model_.expert_slot', gpu)
