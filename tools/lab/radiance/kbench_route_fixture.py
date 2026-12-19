@@ -34,8 +34,7 @@ build_manifest) refuses a capture with any named problem instead of summarising 
 
 Activation contract, derived from the capture producer's quant_act_fp8 /
 had_quant_act_fp8 (libr4d/r4d_quant_act_fp8.hip), with the matching gated
-encoder in engines/radiance/components/moe-remote/moe_lane_quant.h:99-113
-and libr4d q8_top<false>() == 448:
+encoder of the engine's quantiser (E4M3, q8_top<false>() == 448 in libr4d):
   E4M3 codes  the value is clamped to [-448, 448] before encoding, so the signed
               NaN codes 0x7f/0xff are unreachable and +-448 saturates to 0x7e/0xfe;
               every other code is a legal finite encoding (subnormals included).
@@ -84,7 +83,7 @@ ORIGIN = "v3 capture"
 STATUS_ELIGIBLE = "eligible"
 STATUS_INCOMPLETE = "incomplete"
 # The forbidden E4M3 codes: the signed NaNs the encoder cannot produce
-# (moe_lane_quant.h:18-19,107-108, q8_top<false>() == 448).
+# (the quantiser clamps to q8_top<false>() == 448).
 FORBIDDEN_E4M3 = (0x7F, 0xFF)
 # Diagnostic display budget only (not an admission threshold): keep a bad
 # plane from producing an unbounded log while still reporting the total.
@@ -102,7 +101,7 @@ PLANES_ACTIVATION = {
     "contract": ("worker-quantised planes; the bf16 plane is empty in v3; the E4M3 NaN "
                  "codes 0x7f/0xff are forbidden (the encoder clamps to +-448) and the "
                  "f32 scale per act_group is strictly finite and positive "
-                 "(moe_lane_quant.h:100-108, q8_top<false>() = 448)"),
+                 "(q8_top<false>() = 448)"),
 }
 
 # The exact schema 1 key sets (no more, no less, at each level).
@@ -305,7 +304,7 @@ def validate_capture(c: Capture) -> list[str]:
     activation planes are what the fixture preserves, so these run even though
     the worker's load_replay trusts them: a fixture built from a corrupt capture
     is worse than none. Planes are checked against the activation contract in
-    the module docstring, derived from moe_lane_quant.h."""
+    the module docstring, derived from the quantiser's clamp."""
     geometry = {name: getattr(c, name) for name in _GEOMETRY_KEYS}
     problems = _geometry_problems(geometry)
     # Retain the detailed route-grid diagnostic below.
