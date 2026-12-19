@@ -2,7 +2,7 @@
 id: ENG02
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: superseded
 created-at: '2026-11-10T13:11:37.675845+00:00'
 breadth: ''
 skill: basic
@@ -134,3 +134,4 @@ Depth 5 is clearly worse. Depth 4 is +5% over depth 3 on one stream and +1% on s
 - 2026-12-02T01:11:38.721669+00:00 (updated-by): Updated: section:description, section:steps
 - 2026-12-15T20:15:36.575577+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T00:50:16.762932+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:24.562311+00:00 (state-transition): State: pending → superseded

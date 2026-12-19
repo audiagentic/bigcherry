@@ -101,6 +101,8 @@ Extend the single proven LTX native TP3 architecture path to all self, text and 
 
 2026-12-18: Three distinct gates: LTX03 issued graph/TP1 parity, then LTX04 opt-in pre-admitted native Engine serving, identical collective guidance order, leader-owned output, clean cancel/restart, then LTX05 matched strongest TP1 vs TP3 video/audio quality and latency. Preserve 121-frame installed qualification, exact pin/ABI/plugin/recipe/model/seed/power identities, rollback, no promotion without approved quality and >=20% whole-video gain or explicit NO-GO. Existing TP1 stays default. Outside current LLM speed work.
 
+2026-12-19 DEFERRED (owner approved). Resume only for a model or resolution that does not fit one card: TP3 is slower than TP1 in this item's own screen. Before the bump, consider archiving rad0060 unchanged.
+
 ## Change Log
 
 - 2026-11-22T03:06:36.091610+00:00 (created-by): Created by planning-audit
@@ -121,3 +123,4 @@ Extend the single proven LTX native TP3 architecture path to all self, text and 
 - 2026-11-30T05:04:27.105515+00:00 (updated-by): Updated: section:notes
 - RV9838
 - 2026-12-18T08:53:51.674383+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-19T07:41:23.443351+00:00 (updated-by): Updated: section:notes

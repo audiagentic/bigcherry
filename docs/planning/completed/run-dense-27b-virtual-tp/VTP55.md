@@ -2,7 +2,7 @@
 id: VTP55
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-23T21:26:04.398434+00:00'
 breadth: ''
 skill: advanced
@@ -96,3 +96,4 @@ Ceiling basis (2026-11-24): the 6.8 ms gap is a per-request model fitted from wh
 - 2026-11-30T02:48:02.186442+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:48:09.731756+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:48:24.521944+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:19.227099+00:00 (state-transition): State: pending → superseded

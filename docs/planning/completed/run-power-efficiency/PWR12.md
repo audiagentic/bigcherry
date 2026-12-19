@@ -2,7 +2,7 @@
 id: PWR12
 order: 0
 plan: run-power-efficiency
-state: pending
+state: superseded
 created-at: '2026-11-25T22:42:31.992985+00:00'
 breadth: ''
 skill: advanced
@@ -140,6 +140,8 @@ Floor-free mixed resident cohort completed both XTXs: 8/8 pass, 1614848 verified
 
 2026-12-02 consolidation: the R9700 undervolt search, the step probe, the unit harness stress modes and the with-profile operation are tracked in PWR19; PWR12 keeps the platform screening tool for a named profile on one device. The serving-level output comparison is the only detector shown to work.
 
+2026-12-19 superseded (owner approved): the gpu-ai-screen tool is delivered (#1627 and extensions). Step 4 is withdrawn, not passed: the screen missed a silent reply deviation that only serving output comparison caught, which is now the qualification method.
+
 ## Change Log
 
 - 2026-11-25T22:42:31.992985+00:00 (created-by): Created by agent
@@ -191,3 +193,5 @@ Floor-free mixed resident cohort completed both XTXs: 8/8 pass, 1614848 verified
 - 2026-11-29T02:42:36.542108+00:00 (state-transition): State: in_progress → pending
 - 2026-12-02T02:13:15.842459+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:30:27.066828+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:38:49.748942+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:40.683483+00:00 (state-transition): State: pending → superseded

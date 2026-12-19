@@ -113,6 +113,8 @@ Created 2026-11-13 from the VTP36 all-reduce timeline review and the HL01 lspci/
 
 2026-11-30 owner-approved controlling format scope: Use current native IQ8R/IQR matched improved GPU collective control, not historical MXFP4 trunk ABBA as a required new arm. Preserve exact or approved arithmetic order, hardware transfer safety, critical-path latency and serving gates. FP8 KV is separate and may be retained where configured.
 
+2026-12-19 DEFERRED (owner approved). Resume when the VTP36 baseline on the bumped release shows the host link is still an exposed TTFT cost.
+
 ## Change Log
 
 - 2026-11-13T05:14:45.261435+00:00 (created-by): Created by agent
@@ -123,3 +125,4 @@ Created 2026-11-13 from the VTP36 all-reduce timeline review and the HL01 lspci/
 
 - RV4779
 - 2026-11-30T00:19:20.478577+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:42:16.695864+00:00 (updated-by): Updated: section:notes

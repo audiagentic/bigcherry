@@ -69,6 +69,8 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 
 2026-12-19 plan pass: the cross-engine (Strata/GGUF, llama-compatible) comparison arm is paused with llama.cpp work (docs/planning/LLAMACPP_PAUSE.md) and is not a gate. Quality gate: RAD08. Install health gate: Gate E (MEN17 is superseded). Keep the Radiance critical-path measurement; feeds ENG21 and VTP36.
 
+2026-12-19 transfer from RAD43 (its RAD45 text): measure 6 concurrent prompts of about 900 tokens each, time to the last first token, with actual captures.
+
 ## Programme note 2026-12-16 (speed slice list)
 
 Engine-speed programme order (docs/design/radiance-speed-slices-20261216.md): (1) prefill free measurements from /stats and step gaps (stager slack; the 2.1 s outside engine steps on the two-XTX layout stays open); (2) dispatch-stamp attribution over Flash-Next's real decode critical path, before any fusion or prefetch design; (3) Qwen4 tp2 collective (about 1.3 ms of 13.5 ms at IQ8R: collective latency per call, overlap with independent work); (4) Flash-Next hand-off split by stamps and helper route counters. This item owns the measurements; narrow its scope to attribution first.
@@ -92,3 +94,4 @@ Engine-speed programme order (docs/design/radiance-speed-slices-20261216.md): (1
 - 2026-12-15T12:52:44.077151+00:00 (updated-by): Updated: section:notes
 - 2026-12-15T20:15:25.926941+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T00:50:11.596253+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:39:22.475461+00:00 (updated-by): Updated: section:notes

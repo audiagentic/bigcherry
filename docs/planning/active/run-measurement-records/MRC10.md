@@ -55,9 +55,10 @@ An A A session of one build, and a release versus local-build session of one tag
 
 ## Notes
 
-
+2026-12-19 DEFERRED (owner approved). Resume on a false regression between identical sources.
 
 ## Change Log
 
 - 2026-12-05T05:12:11.238145+00:00 (created-by): Created by agent
 - 2026-12-05T05:12:22.237638+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-19T07:42:06.010555+00:00 (updated-by): Updated: section:notes

@@ -85,6 +85,8 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 
 2026-12-06: owner decision: DeepSeek continues on 2.5.0; it was never completed on 2.4. The earlier dependency on RUM19 closing is removed: native IQ2 helper execution merged. The 31.7 s first token on a roughly 700-token prompt needs explaining.
 
+2026-12-19 DEFERRED (owner approved; DeepSeek deprioritised). Resume when the owner reprioritises DeepSeek. First check whether upstream's IQ1_S container fits the XTX pair plus helpers, which would avoid the pinned-host shortfall, then rewrite the steps to the current release.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -111,3 +113,4 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 - 2026-12-04T21:49:02.195271+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T22:12:56.836592+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:04:00.660398+00:00 (updated-by): Updated: priority='P1', section:steps, section:notes
+- 2026-12-19T07:41:39.417946+00:00 (updated-by): Updated: section:notes

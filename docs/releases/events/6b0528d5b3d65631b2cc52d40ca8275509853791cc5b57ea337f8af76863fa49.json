@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_074216_plan-portfolio-pass-applied_1598",
+  "files": [
+    "docs/planning/completed/patching-radiance-upstream/RUM50.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan pass 3, owner approved: RUM50 and BU01 completed; RAD43, VTP55, ENG02, BRC06, VTP60 and PWR12 superseded with transfers; RCS08 and RSC13 deprecated; RAD08 narrowed; RUM36 rewritten; eleven items deferred with resume triggers.",
+  "timestamp-utc": "2026-12-19T07:42:16.740472Z",
+  "user-summary-candidate": "Plan portfolio pass applied."
+}

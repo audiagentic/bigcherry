@@ -121,6 +121,8 @@ Qwen4 RDNA2 follow-up: opt-in R2_I8_TILE_REUSE_B retains lane-local B half and e
 
 2026-12-18 plan review (RV9843): narrowed to combine-method selection. Topology and helper-count acceptance is delivered or owned by RCS12; earlier topology notes below are history.
 
+2026-12-19 DEFERRED (owner approved). Resume GPU or auto combine when an ENG01 or ENG21 split shows exposed combine above about 0.3 ms, or a layout lacks CPU combine. Acceptance text unchanged.
+
 ## Current evidence reconciliation (2026-11-10)
 
 The old future-tense KLD/test notes were written before later runs. The 2G tail is the conservative named default; the 14G+CPU-combine flashnext-4gpu layout exists. RAD46 v1.17.0 4G/14G p99.9 gate failures supersede the earlier pass for current quality decisions. RHP10 closed the long-context tail matrix. See the linked status matrix; do not rerun it.
@@ -616,3 +618,4 @@ the R9700's 16-20 W idle (ASPM, root). Stage A of hot placement is in place reco
 - RV9843
 - 2026-12-18T12:14:53.271730+00:00 (updated-by): Updated: section:acceptance_criteria, section:validation
 - 2026-12-18T12:15:04.460339+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:41:44.786322+00:00 (updated-by): Updated: section:notes
