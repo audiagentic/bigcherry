@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_002824_removed-branches-unique-work_6540",
+  "files": [
+    "docs/evidence/2026-12-19-branch-cleanup/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Preserve the unmerged commits of 34 removed branches as patch bundles.",
+  "timestamp-utc": "2026-12-19T00:28:24.355449Z",
+  "user-summary-candidate": "Removed branches' unique work is archived as evidence."
+}
