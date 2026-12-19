@@ -47,3 +47,4 @@ Each bundle `bundles/<branch with / as __>.tar.xz` holds `commits.patch` (branch
 | refactor/rcs29-stack-s12-gdn | 71d33907155b | 13 | 0 | NOPR | RCS29 libr3 migration stack branch (throwaway merge stack); superseded by the merged RCS29 slices; patch kept for reference |
 | test/rcs29-libr3-test-migration | 9178cb995270 | 4 | 0 | NOPR | RCS29 libr3 migration stack branch (throwaway merge stack); superseded by the merged RCS29 slices; patch kept for reference |
 | test/rsc30-fullsize | b334c2d140e4 | 0 | 2 | NOPR | tracked/untracked edits only: chore(radiance): provider-registered recorder, tier and scheduler figures (rad0085, MRC09  |
+| docs/rum22-canary | cb798c764b71 | 1 | 2 | MERGED#2690 | DeepSeek canary diagnostic retry with explicit tail budget; unmerged README edit, diagnostic script and logs are in the bundle; resume under RUM22 |
