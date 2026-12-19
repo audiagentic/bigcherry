@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_105928_planned-self-contained-patch-p_2069",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM56.md"
+  ],
+  "plan-item-ids": [
+    "RUM56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added RUM56: make patch packages self-contained.",
+  "timestamp-utc": "2026-12-19T10:59:28.966186Z",
+  "user-summary-candidate": "Planned self-contained patch packages."
+}
