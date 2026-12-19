@@ -1,0 +1,14 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261219_152237_the-qwen-27b-fp8-variant-has-b_7160",
+  "files": [
+    "engines/radiance/configs/qwen27b-tp3-long-q8-fp8.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed the Qwen 27B fp8 KV cache variant configuration and its generated fixtures and documentation; the bf16_i8 configuration is the standard.",
+  "timestamp-utc": "2026-12-19T15:22:37.011526Z",
+  "user-summary-candidate": "The Qwen 27B fp8 variant has been retired."
+}

@@ -25,7 +25,6 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 | [qwen27b-tp3-q8](configs/qwen27b-tp3-q8.md) | XTX, XTX, R9700 (TP3) | 8,192 x 8 | bf16 keys / int8 values | Short sessions; the layout the release gate runs |
 | [qwen27b-tp3-q8-capacity](configs/qwen27b-tp3-q8-capacity.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | bf16 keys / int8 values | Resident context; draft depth 3 |
 | [qwen27b-tp3-long-q8-bf16](configs/qwen27b-tp3-long-q8-bf16.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | bf16 | No cache rounding; no host KV tier |
-| [qwen27b-tp3-long-q8-fp8](configs/qwen27b-tp3-long-q8-fp8.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | fp8 | Larger KV pool; no host KV tier |
 | [qwen27b-2xtx](configs/qwen27b-2xtx.md) | two XTX (TP2) | 8,192 x 6 | bf16 keys / int8 values | Two RDNA3 cards only |
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
