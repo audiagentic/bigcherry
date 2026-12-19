@@ -2390,10 +2390,6 @@
                         1,
                         2
                       ]
-                    },
-                    "refusal_trace": {
-                      "description": "Trace GEMV path refusals.",
-                      "type": "boolean"
                     }
                   },
                   "minProperties": 1

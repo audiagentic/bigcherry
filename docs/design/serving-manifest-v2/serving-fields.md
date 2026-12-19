@@ -343,7 +343,6 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/experiment/diagnostics` | object `Diagnostics` |  | diagnostic |  | Lab diagnostics by concern. |
 | `/spec/experiment/diagnostics/gemv` | object `GemvDiagnostics` |  | diagnostic |  | GEMV diagnostics. |
 | `/spec/experiment/diagnostics/gemv/probe_mode` | one of `0`, `1`, `2` |  | diagnostic |  | GEMV probe mode (0, 1 or 2). |
-| `/spec/experiment/diagnostics/gemv/refusal_trace` | boolean |  | diagnostic |  | Trace GEMV path refusals. |
 | `/spec/experiment/diagnostics/lanes` | object `LaneDiagnostics` |  | diagnostic |  | Lane diagnostics. |
 | `/spec/experiment/diagnostics/lanes/capture_file` | string, length ≥ 1 or null |  | diagnostic |  | Lane capture file; null disables capture. |
 | `/spec/experiment/diagnostics/lanes/capture_every` | `positive` |  | diagnostic |  | Capture every Nth request. |

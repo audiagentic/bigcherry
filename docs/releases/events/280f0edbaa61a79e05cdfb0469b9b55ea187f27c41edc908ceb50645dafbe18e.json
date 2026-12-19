@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_161105_one-fewer-patch-to-upstream-co_7234",
+  "files": [
+    "engines/radiance/shim/bc_helper_config.h",
+    "engines/radiance/shim/bc_helper_config.cpp",
+    "engines/radiance/patches/archive/rad0012_helper_kernel_config",
+    "engines/radiance/components"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The helper settings header and implementation live in engines/radiance/shim and our kernel libraries export them; rad0012 is archived and the unused gemv refusal_trace experiment diagnostic is removed.",
+  "timestamp-utc": "2026-12-19T16:11:05.361621Z",
+  "user-summary-candidate": "One fewer patch to upstream code; an unused tracing diagnostic is gone."
+}
