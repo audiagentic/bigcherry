@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261219_093240_live-expert-placement-can-judg_7500",
+  "files": [
+    "engines/radiance/components/moe-remote/worker_policy_effect.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The placement policy's effect gate and service calibration receive sampled large-lane request time and routed rows again; the signal had been empty since the native helper path.",
+  "timestamp-utc": "2026-12-19T09:32:40.348564Z",
+  "user-summary-candidate": "Live expert placement can judge moves again."
+}
