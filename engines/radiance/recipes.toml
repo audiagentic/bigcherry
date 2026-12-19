@@ -27,7 +27,6 @@ patches = [
   "rad0033_ts3_once",
   "rad0028_rank_consistent_block_drafts",
   "rad0029_rank_own_split",
-  "rad0012_helper_kernel_config",
   "rad0030_int8_pipelined_prefill",
   "rad0036_prefill_governor",
   "rad0048_abi44_kv_contract",

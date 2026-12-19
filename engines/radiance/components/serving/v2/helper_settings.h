@@ -52,7 +52,6 @@ struct HelperSettings {
     std::string capture, poison = "0", test_stop_at;
     uint32_t capture_every = 37, capture_max = 16, trace = 0;
     uint32_t moe_probe = 0;
-    bool refusal_trace = false;
     bool sweep_fast = false;
     /* Live placement (spec.handoff.placement.live_policy): present when the manifest runs the policy. */
     std::optional<v2::LivePolicy> live_policy;
