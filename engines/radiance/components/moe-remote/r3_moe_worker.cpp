@@ -39,7 +39,6 @@
 #include "worker_owners.h"
 #include "mailbox_trace_math.h"
 #include "worker_harness.h"
-#include "worker_selftest.h"
 #include "worker_combine.h"
 #include "worker_config.h"
 #include "worker_cpu.h"
@@ -131,7 +130,6 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_SPARSE_ACT on - sparse large-lane activation copy\n");
     if (settings.fuseroute)
         std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FUSEROUTE on - fused small-lane front end\n");
-    if (argc >= 2 && std::strcmp(argv[1], "--route-selftest") == 0) return route_selftest();
     if (argc >= 4 && std::strcmp(argv[1], "--describe") == 0) {
         Container model;
         if (!model.open(argv[2])) {
@@ -597,8 +595,6 @@ int main(int argc, char** argv) {
         }
         r3::policy::LaneServiceSource lane_service_signal(h->slot_count); // process-private sampled service data for this helper
         Lanes lanes(h, map, dev_map, *gpu, lane_classes, cfg, lanes_served, combine);
-        if(cfg.policy.enabled)
-            lanes.set_service_signal(&lane_service_signal);
         if (!lanes.start()) return 1;
         struct EpochClock final : r3::epoch::Clock {
             uint64_t now_ns() const override {

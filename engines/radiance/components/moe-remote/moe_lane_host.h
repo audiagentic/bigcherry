@@ -94,10 +94,7 @@ struct LaneWork {
     hipStream_t stream = nullptr;
     hipEvent_t sample_start = nullptr;
     hipEvent_t sample_stop = nullptr;
-    /* Stage marks inside a sampled request: routes, gate/up GEMM, gated quant, down GEMM (then reduce = stop). */
-    static constexpr int kStages = 4;
-    hipEvent_t stage[kStages] = {};
-    double stage_us[kStages + 1] = {};
+    hipEvent_t done_event = nullptr;   /* ends a large request: query_lane reads it */
     /* Sampled requests: experts by routed rows - 1, 2, 3-4, 5-8, 9-16, 17-32, 33-64, 65+ (RAD06 tile sizing). */
     uint64_t run_hist[8] = {};
     uint32_t sample_sequence = 0;
