@@ -2,7 +2,7 @@
 id: RCS30
 order: 0
 plan: build-radiance-components
-state: pending
+state: completed
 created-at: '2026-11-30T04:23:09.091030+00:00'
 breadth: ''
 skill: ''
@@ -59,6 +59,8 @@ the REL02 carry review: actual candidate archive packed/restored, isolated bc-re
 
 2026-12-15 review. Technically done: ngram-helper archived, bc-gfx12 kept, installed upgrade and rollback verified, Gate E has passed on every release since. The only open condition is the owner's word on the historical raw runs that were never recovered; close on that statement.
 
+2026-12-19 owner decision: the historical raw runs and driver that were never recovered are written off. No re-measurement is needed. The archived source and retirement record stay for re-entry. Closed.
+
 ## Change Log
 
 - 2026-11-30T04:23:09.091030+00:00 (created-by): Created by agent
@@ -66,3 +68,5 @@ the REL02 carry review: actual candidate archive packed/restored, isolated bc-re
 - 2026-11-30T09:32:59.543197+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:39:49.268282+00:00 (updated-by): Updated: section:notes
 - 2026-12-15T12:46:41.766802+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T10:01:50.011170+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T10:01:55.622907+00:00 (state-transition): State: pending → completed
