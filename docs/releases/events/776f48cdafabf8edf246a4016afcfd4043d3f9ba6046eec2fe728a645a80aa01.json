@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_000152_stale-worktree-work-is-archive_1167",
+  "files": [
+    "docs/evidence/2026-12-19-worktree-cleanup/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Preserve the unique work of the remaining stale worktrees as patch bundles before removal.",
+  "timestamp-utc": "2026-12-19T00:01:52.148997Z",
+  "user-summary-candidate": "Stale worktree work is archived as evidence."
+}
