@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.33.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.2...bc-radiance-2090.33.3) (2026-12-19)
+
+
+### Fixes
+
+* **build:** read data files from the build output, not the source worktree ([#3210](https://github.com/audiagentic/bigcherry/issues/3210)) ([2851b61](https://github.com/audiagentic/bigcherry/commit/2851b6176405edf44c5123c0991b73f7fa10ee31))
+
 ## [2090.33.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.1...bc-radiance-2090.33.2) (2026-12-19)
 
 
