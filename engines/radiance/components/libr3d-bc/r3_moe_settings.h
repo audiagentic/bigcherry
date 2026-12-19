@@ -7,5 +7,5 @@
 inline BcR4dHelperConfig r3_moe_settings() {
     if (const auto* c = bc_r4d_helper_config()) return *c;
     const auto s = bc_engine_settings_snapshot();
-    return {sizeof(BcR4dHelperConfig), s.moe_native, s.moe_fp16, s.moe_ahalf, 0u, 0u};
+    return {sizeof(BcR4dHelperConfig), s.moe_native, s.moe_fp16, s.moe_ahalf, 0u};
 }

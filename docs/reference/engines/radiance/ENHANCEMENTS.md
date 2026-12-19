@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (61)
+## Engine patches (60)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -17,7 +17,6 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0004_moe_remote_diagnostics](../../../../engines/radiance/patches/rad0004_moe_remote_diagnostics/SUMMARY.md) | `diagnostic` | Shadow-compare and mask-only diagnostics for the MoE remote hand-off, diagnostic build only (BC_MOE_REMOTE_DIAG). |
 | [rad0010_routing_evidence](../../../../engines/radiance/patches/rad0010_routing_evidence/SUMMARY.md) | `diagnostic` | Opt-in counters at the engine's existing per-layer routing-histogram producer and reader that say how many histograms were issued, completed, credited, overwritten or left pending, per rank and phase (prefill, decode, mixed, draft). Built only into the separate `radiance-routing-evidence` source; off unless `RAD_ROUTING_EVIDENCE=1`. |
 | [rad0011_plan_memory](../../../../engines/radiance/patches/rad0011_plan_memory/SUMMARY.md) | `validated` | The engine's own memory plan (`Engine::plan()`) as a serving manifest v1 `EnginePlan`, measured or checked, through the shared v1 library `bc_serving_v1`. |
-| [rad0012_helper_kernel_config](../../../../engines/radiance/patches/rad0012_helper_kernel_config/SUMMARY.md) | `validated` | Gives the kernel library a mandatory, size-checked, install-once configuration interface, so the helper process hands it the settings it read from the serving manifest instead of the library reading the environment. The engine keeps its own environment read until RSC07. |
 | [rad0016_vtp14_rank_code_selection](../../../../engines/radiance/patches/rad0016_vtp14_rank_code_selection/SUMMARY.md) | `validated` | Lets each tensor-parallel rank select the kernels its own card runs, so XTX (libr3) and R9700 (libr4d) ranks can share one world when named explicitly with `--rank-devices`. |
 | [rad0017_vtp14_n3_shared_rendezvous](../../../../engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/SUMMARY.md) | `validated` | Moves libr4d's all-reduce rendezvous, and with it libr3's, into one process-wide slot that the engine exports, so ranks running different kernel libraries meet at one barrier. A failed share or a timeout poisons the rendezvous and fails fast with the reason. |
 | [rad0018_vtp14_n2_tp_ownership](../../../../engines/radiance/patches/rad0018_vtp14_n2_tp_ownership/SUMMARY.md) | `validated` | Lets a layout put more heads and feed-forward rows on a larger card. Each rank reads its own spans of the container's weights through radiance's shard-span ABI; `geom_from` refuses a spec whose shares do not match the model. |
