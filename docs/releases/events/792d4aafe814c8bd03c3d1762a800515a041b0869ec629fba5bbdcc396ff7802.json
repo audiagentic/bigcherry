@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_104247_planned-the-future-of-the-diag_7557",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM53.md",
+    "MRC09 planning item"
+  ],
+  "plan-item-ids": [
+    "RUM53",
+    "MRC09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded which diagnostic patches are archived at the bump and which move into the recorder.",
+  "timestamp-utc": "2026-12-19T10:42:47.605311Z",
+  "user-summary-candidate": "Planned the future of the diagnostic patches."
+}

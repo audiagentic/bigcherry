@@ -59,6 +59,8 @@ Related: RSC30 (first provider), MRC08 (portable summaries; reconcile default re
 
 2026-12-04 recorder vertical slice (RV9814): pinned fe12b49 has no joint server-route/provider registration extension. Move serving lifecycle, identity, provider registration and HTTP policy into components/recorder; retain narrow managed call sites and adjust only rad0086's directly affected anchor. Preserve experiment-only recipes, rad0090 and exact snapshot/receipt semantics. Validate standalone component, focused patches, exact-pin offline composition and composed host server/provider path (ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99), full masked core/lab suites and touched/catalog guards. Coordinator owns exact-head serial gates, publication and any later GPU qualification; overall MRC09 remains pending.
 
+2026-12-19 owner decision: move the reusable diagnostics into the recorder component, so they are not standalone patches: rad0090 (per-rank step-end buffer hashes) and rad0044 (expert route record and replay). First check for each whether the recorder's hooks can support it; where they cannot, record why and keep the patch. rad0044 is selected only by the radiance-vtp44-evidence diagnostic source, but the serving settings schema still lists its two flags, so carry or remove them with the move. Follow-on after the current recorder work; it does not hold the bump.
+
 ## Change Log
 
 - 2026-12-01T00:49:38.700193+00:00 (created-by): Created by agent
@@ -70,3 +72,4 @@ Related: RSC30 (first provider), MRC08 (portable summaries; reconcile default re
 
 - RV9814
 - 2026-12-04T07:15:57.244639+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T10:42:47.569423+00:00 (updated-by): Updated: section:notes
