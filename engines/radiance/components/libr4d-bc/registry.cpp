@@ -26,7 +26,7 @@ const char* bc_extra_op_at(int);
 
 namespace {
 
-// Match rad0046 exactly; no new geometry bound or format.
+// The E4M3 quantiser row: this component owns its contract.
 const RadConstraint kHadConstraints[] = {
     RAD_CDIV("n", R4D_I8_GROUP), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
 };
@@ -57,10 +57,11 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
     };
     return &info;
 }
-// Schemas are Radiance's, declared for the ops of the extra rows only (a component with none declares none).
+// Schemas are Radiance's, declared for every op a row here names: the pristine libr4d has no quantiser row for had_quant_act_fp8, so this
+// plugin is what declares that op; a re-declaration of an op libr4d also declares is accepted by the loader.
 static const RadKernelSchemaSubset& extra_schemas() {
     static const RadKernelSchemaSubset sub = [] {
-        std::vector<RadKernelInfo> named;
+        std::vector<RadKernelInfo> named{kRow};
         for (int i = 0; i < bc_extra_op_count(); ++i) {
             RadKernelInfo row{};
             row.name = row.op = bc_extra_op_at(i);
