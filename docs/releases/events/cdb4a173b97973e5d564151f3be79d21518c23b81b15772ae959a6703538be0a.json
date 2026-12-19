@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_141117_planned-moving-the-standard-ca_3737",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM55.md"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added the ordered step that moves the bf16_i8 kernels into the owned libraries.",
+  "timestamp-utc": "2026-12-19T14:11:17.008733Z",
+  "user-summary-candidate": "Planned moving the standard cache kernels into our own library."
+}
