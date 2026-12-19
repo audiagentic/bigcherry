@@ -61,6 +61,8 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 
 2026-11-30 RV4798: former RAD39 quality methodology now RAD08. Preserve hard helper limits and separate wire error, byte and throughput gates. Codec candidates cannot define their own tolerance or count as valid perturbations by default.
 
+2026-12-19 DEFERRED (owner approved). The sparse-transfer half is delivered (#3136). Resume when ENG01 prefill attribution shows engine-link result bytes on the critical path; re-capture before any harness work.
+
 ## Change Log
 
 - 2026-11-01T11:26:14.112101+00:00 (created-by): Created by agent
@@ -71,3 +73,4 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 - RV4798
 - 2026-11-30T01:02:33.266045+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T01:06:39.442262+00:00 (updated-by): Updated: section:validation
+- 2026-12-19T07:41:50.088058+00:00 (updated-by): Updated: section:notes

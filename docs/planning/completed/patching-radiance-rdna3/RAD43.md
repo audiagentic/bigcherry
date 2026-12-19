@@ -2,7 +2,7 @@
 id: RAD43
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-11-01T11:26:24.954166+00:00'
 breadth: ''
 skill: advanced
@@ -107,3 +107,4 @@ ms a head request, the heads being last on 62% of prefill layers.
 - 2026-11-30T04:13:23.524378+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T05:08:36.135122+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T00:50:49.462512+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:13.850472+00:00 (state-transition): State: pending → superseded

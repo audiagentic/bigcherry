@@ -61,8 +61,11 @@ Step 1 split recorded with the release, layout and load. Each change: bit-identi
 
 2026-12-17, step 1 done (docs/evidence/2026-12-17-flashnext-handoff-split): wait 90.9 us a layer, mostly helper compute (115-122 us) with a 10-14 us round trip. Step 2: one publish fence saves 5.2-5.5 us a layer on the bench, bit-identical: about 0.25 ms a step (not the 0.7 ms first written); do it, it is small and proven. Step 5 (CPU push): closed for this cost, transfer is not the bound. Step 4: not reopened, every layer still waits. Next: step 3 design (publish the activation before the routes), and the helpers' own small-lane compute time.
 
+2026-12-19 transfers (full text in completed/). From RAD43: build the per-stage harness first and record a tail small-row stage table on captures. From VTP55: its launch and sync table, the rule that a change ships only with a flashnext-4gpu step gain above the seed spread (else NO-GO with the table), and its transferred RAD28 (mapped_direct against VRAM reduction plus DMA), RAD29 (wave-aggregated prefix scan) and RAD54 candidates with their gates. The private helper lane VTP55 targeted is gone, so re-check each candidate against the native path.
+
 ## Change Log
 
 - 2026-12-16T14:06:30.588405+00:00 (created-by): Created by bigcherry-1
 - 2026-12-16T14:06:47.484035+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-16T14:20:58.799188+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:39:17.112343+00:00 (updated-by): Updated: section:notes

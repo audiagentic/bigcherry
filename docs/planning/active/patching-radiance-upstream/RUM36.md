@@ -68,11 +68,7 @@ Medium-high. The provisional pass adds one measuring cycle to a cold start (the 
 
 ## Acceptance Criteria
 
-- Qwen4 helper layout with no budget key plans and serves at 166 tok/s or better on one stream (6 streams 374 or better, 7k prefill 1.46 s or better), KV capacity unchanged, KLD mean within the floor-arm figure (0.0185 to 0.0189 against the stock reference)
-- No numeric tuning constant in the rule; the plan re-derives when cards, KV settings or heat change; the interim knob (budget-mib 1024 plus a cold-first seed) is not shipped in configs
-- Flash-Next and no-helper layouts unchanged within noise
-- Manifest, verifier and worker report the same owner digest
-- The heat comment and log text in experts.cpp match the file form
+One window on the bump candidate answers whether engine-first placement costs speed on Flash-Next: stored-plan engine-first against the single-pass fallback, A B A B. A measured regression is fixed or recorded with its cause; then close.
 
 ## Notes
 
@@ -82,6 +78,8 @@ Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a
 
 2026-12-15 review. Merged: facts seam rad0011 (#2788), engine-first derivation from measured ranks (#2801), helpers keep their experts when the ranks could hold every one (#2920), per-reservation host-pool budget (#2933), heat form declared (#2935). Flash-Next now converges to engine-first (engine_units 1045, host pool 4773 MiB). Remaining acceptance must be rewritten: the Qwen4 numbers (166 tok/s) assumed a helper layout that is now measured slower than no helper (95 against 229 tok/s, docs/evidence/2026-12-15-qwen4-helper-layouts), and the open question is the Flash-Next step that went 136.1 to 131.0 tok/s when release 23.2 switched from single-pass fallback to engine-first. Next slice: a 23.2 engine on the 23.1 stored plan, or 23.2 with the fallback restored, one window, decides if engine-first costs 4 percent on Flash-Next. Close the item when that is answered.
 
+2026-12-19 rewritten (owner approved): the Qwen4 166 tok/s target is obsolete because the shipped Qwen4 layout uses no helper.
+
 ## Change Log
 
 - 2026-12-06T18:52:44.231513+00:00 (created-by): Created by bigcherry-1
@@ -89,3 +87,4 @@ Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a
 - 2026-12-06T19:09:20.545481+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-06T19:33:54.435368+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:notes
 - 2026-12-15T12:46:20.601211+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:39:11.765494+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes

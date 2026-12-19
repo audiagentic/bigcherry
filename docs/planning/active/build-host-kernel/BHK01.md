@@ -53,6 +53,8 @@ The original 7.0.13-gfxoff source tree and GFXOFF edit scripts were lost in the 
 
 2026-11-29: back to pending, not being worked on and not complete. Remaining: reproduce the stock then patched module with matching build dependencies, verify identity and Module.symvers, protected-host latency and long-serving acceptance. The installed kernel is not replaced merely to close this.
 
+2026-12-19 DEFERRED (owner approved). Resume at the next host kernel rebuild or upgrade; steps 4-7 are open.
+
 ## Status 2026-11-19 (step 7 still open)
 
 Step 7 needs two separate confirmations: kernel latency, and long-running serving acceptance. Not done as specified, but there is now serving evidence on the running kernel (`uname -r` = 7.0.13-gfxoff): flashnext-4gpu native starts with the live policy on (a 9-minute warmup run with 14 placement commits, a 2-launch parity run with 256K prefill 3085/3183 tok/s, PR #1179) and a dense TP3 no-regression run the same day (`docs/evidence/2026-11-19-tp3-27b-noregress/` when merged), none with a GPU fault. That is evidence for the serving half; the latency measurement is still to do.
@@ -86,3 +88,4 @@ Reference: `experiments/host-kernel-gfxoff-7.0.13/README.md`; `docs/reference/se
 - 2026-11-19T07:38:16.846140+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:41:34.168962+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:17.129605+00:00 (state-transition): State: in_progress → pending
+- 2026-12-19T07:41:55.423678+00:00 (updated-by): Updated: section:notes

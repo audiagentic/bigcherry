@@ -2,7 +2,7 @@
 id: BRC06
 order: 0
 plan: build-run-cleanup
-state: pending
+state: superseded
 created-at: '2026-12-01T23:13:11.461541+00:00'
 breadth: ''
 skill: ''
@@ -59,3 +59,4 @@ Local scope transferred from BRC03; tracked files and historical Git blobs remai
 
 - 2026-12-01T23:13:11.461541+00:00 (created-by): Created by agent
 - 2026-12-19T00:50:27.178396+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:29.988634+00:00 (state-transition): State: pending → superseded

@@ -2,7 +2,7 @@
 id: RCS08
 order: 8
 plan: build-radiance-components
-state: pending
+state: deprecated
 created-at: '2026-10-18T12:57:58.871719+00:00'
 breadth: ''
 skill: intermediate
@@ -76,7 +76,7 @@ Keep the split from regressing. A component lint (run with patch-lint) checks: e
 2. Wire it into the pin-bump gate and CI.
 3. Tests with fixture components for each failure.
 
-
+2026-12-19 deprecated by owner decision, not completed: no file-size gate and no evidence-gated promotion command are wanted. The existing promotion_problems check stays; promotion is PR plus Gate E.
 
 ## Change Log
 
@@ -93,3 +93,5 @@ Keep the split from regressing. A component lint (run with patch-lint) checks: e
 - 2026-11-30T04:37:25.817326+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:41:53.714388+00:00 (updated-by): Updated: section:validation
 - 2026-11-30T04:42:18.221092+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:38:55.081703+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:46.021036+00:00 (state-transition): State: pending → deprecated
