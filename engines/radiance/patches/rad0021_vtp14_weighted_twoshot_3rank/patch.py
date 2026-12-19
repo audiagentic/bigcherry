@@ -36,7 +36,7 @@ def _edit(id: str, before: str, after: str, *, guard: str, max_span: int | None 
     )
 
 
-ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="VTP14 weighted 3-rank two-shot", edits=(
+ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", description="VTP14 weighted 3-rank two-shot", edits=(
     _edit(
         "ts3w-settle",
         "    if (world == 8) {\n"
@@ -46,12 +46,6 @@ ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="
         "    if (world == 8 || world == 3) {\n"
         "        const int rc8 = ar8_settle(in, rank, world);\n",
         guard="BC_VTP14_TS3W_SETTLE",
-    ),
-    _edit(
-        "ts3w-size",
-        "            2 * r4d_ar_shard_max_bound((long)cap_numel * in->esize / 16, world, in->shard_w);\n",
-        "            2 * r4d_ar_shard_max_bound((long)cap_numel * in->esize / 16, world, in->shard_w); /* BC_VTP14_TS3W_SIZE */\n",
-        guard="BC_VTP14_TS3W_SIZE",
     ),
     _edit(
         "ts3w-launch",
@@ -100,27 +94,14 @@ ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="
     ),
     _edit(
         "ts3w-log",
-        "            std::fprintf(stderr, \"[r4d] eight-rank two-shot shard weights from the slowest PCIe \"\n"
+        "            std::fprintf(stderr, \"[\" RAD_AR_TAG \"] eight-rank two-shot shard weights from the slowest PCIe \"\n"
         "                         \"hop of each card:%s\\n\", l.c_str());\n",
-        "            std::fprintf(stderr, \"[r4d] %d-rank two-shot shard weights from the slowest PCIe \" /* BC_VTP14_TS3W_LOG */\n"
+        "            std::fprintf(stderr, \"[\" RAD_AR_TAG \"] %d-rank two-shot shard weights from the slowest PCIe \" /* BC_VTP14_TS3W_LOG */\n"
         "                         \"hop of each card:%s\\n\", world, l.c_str());\n",
         guard="BC_VTP14_TS3W_LOG",
     ),
 ))
 
-# Follow-on typed shard/weight and lifecycle edits operate on the
-# rad0017-owned implementation, not on the upstream attachment site.
-_LIFECYCLE_EDIT_IDS = frozenset(('ts3w-settle', 'ts3w-size', 'ts3w-log'))
-ENTRY_OWNED = FilePatch(
-    path="libr4d/bc_ar_lifecycle_impl.h", language="none",
-    description="Follow-on changes to the rad0017-owned lifecycle",
-    edits=tuple(e for e in ENTRY.edits if e.id in _LIFECYCLE_EDIT_IDS),
-)
-ENTRY = FilePatch(
-    path="kernelcommon/rad_ar_entry.h", language="none",
-    description="Unmoved all-reduce launcher attachment",
-    edits=tuple(e for e in ENTRY.edits if e.id not in _LIFECYCLE_EDIT_IDS),
-)
 
 KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none", description="VTP14 weighted 3-rank two-shot", edits=(
     _edit(
@@ -165,4 +146,4 @@ HEADER = FilePatch(path="libr4d/r4d.h", language="none", description="VTP14 weig
     ),
 ))
 
-PATCHES = (ENTRY, ENTRY_OWNED, KERNEL, HEADER)
+PATCHES = (ENTRY, KERNEL, HEADER)

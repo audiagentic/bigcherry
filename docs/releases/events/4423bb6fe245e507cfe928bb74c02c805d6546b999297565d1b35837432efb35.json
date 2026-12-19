@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_225813_upstream-all-reduce-fixes-now_2950",
+  "files": [
+    "engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/patch.py",
+    "engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/src/bc_ar_share.h",
+    "engines/radiance/patches/rad0021_vtp14_weighted_twoshot_3rank/patch.py",
+    "engines/radiance/patches/rad0032_ts3_duplex/patch.py",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt"
+  ],
+  "plan-item-ids": [
+    "RUM58"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0017 no longer replaces upstream's all-reduce rendezvous and lifecycle sections with copied headers. Upstream's code stays and small hooks call bc_ar_share.h for the process-wide shared rendezvous, the failed-rank wake-up and the deferred buffer cleanup. rad0021 and rad0032 edit upstream's header only.",
+  "timestamp-utc": "2026-12-19T22:58:13.226544Z",
+  "user-summary-candidate": "Upstream all-reduce fixes now reach mixed-card setups without copying the code again."
+}

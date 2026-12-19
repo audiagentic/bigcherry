@@ -42,8 +42,7 @@ SRC_SHA256 = {
     "bc_shared_slot.cpp": "663c5618be297b2f8b3e9e67f187940e4aaa56cdb2b92e5846aa859d9d832bec",
     "bc_shared_slot.h": "5c68f1b7bc09fa31d846022c6f468e9219197f146f4e7a9b60bd62094d521506",
     "bc_shared_slot_test.cpp": "e820233bf87f51ea8b038e07cb81612be4b226280e1d8424865d74fb62480492",
-    "bc_ar_rendezvous_impl.h": "50aa6e7c69359c80f42d689703b125346e603c0b25935f5b1cb24813b5d4efe1",
-    "bc_ar_lifecycle_impl.h": "33217f2dc98f48774f2142149000e731cf925da5a4032859ed94dc3f43edde9a",
+    "bc_ar_share.h": "57381001c567dc48c58b0142a450fb0103ed8f706ea370f87967cd6fbb50b768",
 }
 
 
@@ -98,36 +97,45 @@ def _wrap(id: str, anchor: str, mode: str, text: str, guard: str, rationale: str
                 max_span_lines=8, rationale=rationale)
 
 
+def _hook(id: str, anchor: str, text: str, guard: str, rationale: str) -> Edit:
+    return _wrap(id, re.escape(anchor), "insert_before",
+                 "#ifdef RAD_AR_BC_SHARED_rad0017 /* " + guard + " */\n" + text + "#endif\n", guard, rationale)
+
+
 AR_ENTRY = FilePatch(
     path="kernelcommon/rad_ar_entry.h", language="none",
-    description="Two typed rad0017 rendezvous/lifecycle implementation hooks",
+    description="rad0017 hooks into upstream's rendezvous; the code they call is bc_ar_share.h",
     edits=(
-        _wrap("n3-rendezvous-open", re.escape("namespace {\n\nstruct Rendezvous {"), "insert_before",
-              '#if defined(RAD_AR_BC_RENDEZVOUS_rad0017)\n#include "bc_ar_rendezvous_impl.h"\n'
-              "#else /* BC_VTP14_N3_RV_UPSTREAM */\n",
-              "BC_VTP14_N3_RV_UPSTREAM", "open the upstream rendezvous section's alternative"),
-        _wrap("n3-rendezvous-close",
-              re.escape("    return ok ? RAD_OK : RAD_E_STATE;\n}\n\n/* One resolved instance's view of the world:"),
-              "replace",
-              "    return ok ? RAD_OK : RAD_E_STATE;\n}\n#endif /* BC_VTP14_N3_RV_END */\n\n"
-              "/* One resolved instance's view of the world:",
-              "BC_VTP14_N3_RV_END", "close the rendezvous alternative before the instance section"),
-        _wrap("n3-lifecycle-open", r"struct ArInst \{\n", "insert_before",
-              '#if defined(RAD_AR_BC_LIFECYCLE_rad0017)\n#include "bc_ar_lifecycle_impl.h"\n'
-              "#else /* BC_VTP14_N3_LC_UPSTREAM */\n",
-              "BC_VTP14_N3_LC_UPSTREAM", "open the upstream rank lifecycle section's alternative"),
-        _wrap("n3-lifecycle-close", re.escape("}  /* namespace */"), "insert_before",
-              "#endif /* BC_VTP14_N3_LC_END */\n\n",
-              "BC_VTP14_N3_LC_END", "close the lifecycle alternative; upstream's namespace close serves both"),
+        _hook("n3-share-include", "namespace {\n\nstruct Rendezvous {",
+              '#include "bc_ar_share.h"\n', "BC_VTP14_N3_INCLUDE", "our additions, at file scope"),
+        _hook("n3-share-owner", "    int  failed = 0;\n};", "    int  owner = 0;\n",
+              "BC_VTP14_N3_OWNER", "the engine that last claimed the group's slot"),
+        _hook("n3-share-rv", "    std::lock_guard<std::mutex> lk(g_rv_mu);",
+              "    if (Rendezvous* shared = bc_ar_shared_rv<Rendezvous>(group)) return *shared;\n",
+              "BC_VTP14_N3_SHARED_RV", "one rendezvous per group across kernel libraries"),
+        _hook("n3-share-poison", "    const int e = rv.epoch;", "    if (rv.failed) return RAD_E_STATE;\n",
+              "BC_VTP14_N3_POISON", "a failed group refuses a new arrival"),
+        _hook("n3-share-wait", "    const bool ok = rv.cv.wait_for(lk",
+              "    return bc_ar_rv_wait(rv, lk, e, world);\n", "BC_VTP14_N3_WAIT",
+              "a failed rank wakes the others"),
+        _hook("n3-share-publish", "        rv.scratch[rank] = sc;",
+              "        if (const int rc_ = bc_ar_before_publish(rv, in, dev, free_allocs)) return rc_;\n",
+              "BC_VTP14_N3_PUBLISH", "published buffers stay alive if the build fails"),
+        _hook("n3-share-free-decl", "/* Build the world.", "void free_allocs(ArInst* in);\n\n",
+              "BC_VTP14_N3_FREE_DECL", "the publish hook names upstream's free function"),
+        _hook("n3-share-result", "    if (rc != RAD_OK) { free_allocs(in); delete in; return rc; }",
+              "    if (rc != RAD_OK) return bc_ar_build_failed(rv_for(k.group), in, rc, free_allocs);\n"
+              "    bc_ar_build_done<ArInst>();\n",
+              "BC_VTP14_N3_FAILED_RANK", "wake the peers of a failed rank"),
     ),
 )
 
 AR_WRAPPER = FilePatch(
-    path="libr4d/r4d_ar_entry.hip", language="none", description="libr4d takes the owned all-reduce sections",
+    path="libr4d/r4d_ar_entry.hip", language="none", description="libr4d turns the rendezvous hooks on",
     edits=(
         _wrap("n3-wrapper-select", re.escape('#include "rad_ar_entry.h"'), "insert_before",
-              "#define RAD_AR_BC_RENDEZVOUS_rad0017 1 /* BC_VTP14_N3_SELECT */\n#define RAD_AR_BC_LIFECYCLE_rad0017 1\n\n",
-              "BC_VTP14_N3_SELECT", "only this wrapper (and libr3's copy) selects the owned sections"),
+              "#define RAD_AR_BC_SHARED_rad0017 1 /* BC_VTP14_N3_SELECT */\n\n",
+              "BC_VTP14_N3_SELECT", "only this wrapper (and libr3's copy) turns the hooks on"),
     ),
 )
 
@@ -214,8 +222,7 @@ ENGINE_RETIRE = FilePatch(path="core/engine.cpp", language="none",
 PATCHES = (
     AR_ENTRY,
     AR_WRAPPER,
-    _created("libr4d/bc_ar_rendezvous_impl.h", "bc_ar_rendezvous_impl.h", "BC_VTP14_N3_OWNER"),
-    _created("libr4d/bc_ar_lifecycle_impl.h", "bc_ar_lifecycle_impl.h", "BC_VTP14_N3_RANK_FREE"),
+    _created("libr4d/bc_ar_share.h", "bc_ar_share.h", "rad0017: what BigCherry adds"),
     AR_IPC,
     ENGINE,
     ENGINE_RETIRE,

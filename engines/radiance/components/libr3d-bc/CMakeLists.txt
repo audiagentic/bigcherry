@@ -166,9 +166,6 @@ foreach(u ${collective_unit_names})
   file(GENERATE OUTPUT ${w} CONTENT "#define BC_LIBR3_NATIVE 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/${u}.hip\"\n")
   list(APPEND collective_units ${w})
 endforeach()
-# kernelcommon/rad_ar_entry.h includes libr4d's bc_ar_*_impl.h by name: the copy in the rewritten tree first (-iquote), or the entry would see two copies of r4d_ar_links.h
-# (one through the unit's own includes, one from libr4d's directory) and redefine its types.
-set_source_files_properties(${collective_units} PROPERTIES COMPILE_OPTIONS "-iquote;${r4d_rw}")
 set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
 # The two MoE form pins are exported for the helper (exports.map): the declarations carry default visibility into the unit's definitions.
 file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_moe_native.h\"\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_prefill(int);\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_down_tile(int);\n#include \"../r4d-src/r4d_moe.hip\"\n")
