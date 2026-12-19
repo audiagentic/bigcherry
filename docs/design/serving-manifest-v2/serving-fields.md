@@ -425,10 +425,8 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/kernels/fp16` | boolean | yes | policy |  | Use fp16 kernels. |
 | `$defs/helperCommon/kernels/ahalf` | boolean | yes | policy |  | Use half-precision activations. |
 | `$defs/helperCommon/kernels/moe_form` | one of `0`, `1`, `2` | yes | policy |  | MoE kernel form (0, 1 or 2). |
-| `$defs/helperCommon/kernels/fuseroute` | boolean | yes | policy |  | Fuse routing into the MoE kernel. |
 | `$defs/helperCommon/kernels/vecio` | boolean | yes | policy |  | Vectorized I/O. |
 | `$defs/helperCommon/kernels/sparse_act` | boolean | yes | policy |  | Sparse activations. |
-| `$defs/helperCommon/kernels/lane_quant` | boolean | yes | policy |  | Quantize per lane. |
 | `$defs/helperCommon/placement` | object `HelperPlacement` | yes | policy |  | Load balancing across helpers. |
 | `$defs/helperCommon/placement/balance` | boolean | yes | policy |  | Balance load across helpers by speed. |
 | `$defs/helperCommon/placement/balance_speeds_milli` | array of integer 1.. |  | policy |  | Per-helper relative speed in thousandths (1000 = 1.0); one value per helper, only when balance is true. |
