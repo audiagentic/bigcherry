@@ -3801,7 +3801,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     const Resolved native_resolved = resolve(in.options, facts, &settings);
     // A lab experiment measures afresh and leaves the named store alone: its manifest is a lab one, which neither
     // replays nor stands in for the production plan.
-    const auto cache = in.lab_experiment
+    auto cache = in.lab_experiment
         ? std::nullopt
         : named_cache(in, native_inspection, native_resolved, facts, engine, helper_binary, run_dir, &snapshot);
     std::optional<CarriedMeasurement> carried;
@@ -4401,6 +4401,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         processes = replanned.manifest.at("process_helpers");  // each carries its budget
         initial_key = plan_key_inputs(replanned.values, fresh, initial_key.at("model").get<std::string>(),
                                       "budgets: default", snapshot);
+        if (cache)  // the named store's key holds the budgets too
+            cache = named_cache(in, native_inspection, replanned, fresh, engine, helper_binary, run_dir, &snapshot);
         carried.reset();
         --round;  // not a host-pool change
     } catch (const std::exception& refused) {
