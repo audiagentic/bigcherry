@@ -98,7 +98,7 @@ Existing BigCherry owners: `1207_rd17_moe_topk_down_fold`, `1215_rd394041_amd_st
 
 Review RV4205 assessment: a possible 1310 fused `b + a * sigmoid(dot(w,x))` tail is a design candidate, but its value depends on graph-capture A/B results and exact PARTIAL ownership. GPT design pass (req_83e7cdc000be4b9e) reinforces launch-fusion-first ordering and warns against duplicate shared-expert/HC implementations. Further analysis required before code.
 
-2026-10-04 consolidation: owner item for shared-expert launch fusion. PRBE13 (shared-expert output-chain fusion, blocked on locating the real anchor) is merged here and superseded. Keep separate: PRBE34/PRBE101 (shared expert on an auxiliary stream - concurrency, not fusion). Online (RV4214): AMD-Ecosystem Set 4 MMV epilogue fusions (sigmoid/SiLU, multiply, residual folded into MMV/MMVQ) cut 1263->1103 launches/token, +1.4% tg; upstream already fuses sigmoid*mul. Flash-Next: Q8_0 shared expert, ~4,176 launches per MTP step per GPU.
+2026-10-04 consolidation: owner item for shared-expert launch fusion. PRBE13 (shared-expert output-chain fusion, blocked on locating the real anchor) is merged here and superseded. Keep separate: PRBE34/PRBE101 (shared expert on an auxiliary stream - concurrency, not fusion). Online (review 4214): AMD-Ecosystem Set 4 MMV epilogue fusions (sigmoid/SiLU, multiply, residual folded into MMV/MMVQ) cut 1263->1103 launches/token, +1.4% tg; upstream already fuses sigmoid*mul. Flash-Next: Q8_0 shared expert, ~4,176 launches per MTP step per GPU.
 
 ## Goal
 
