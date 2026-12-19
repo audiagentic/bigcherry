@@ -24,8 +24,6 @@ jobs:
       core: ${{ steps.core.outputs.run }}
       patch: ${{ steps.patch.outputs.run }}
       compile: ${{ steps.compile.outputs.run }}
-      jobsvc: ${{ steps.jobsvc.outputs.run }}
-      rcd: ${{ steps.rcd.outputs.run }}
       radiance: ${{ steps.radiance.outputs.run }}
     steps:
       - uses: actions/checkout@v4
@@ -117,54 +115,6 @@ jobs:
           tools/bigcherry/build/source_compile_check.py
           tools/tests/build/test_source_compile_check.py
           .github/workflows/patch-compile-validation.yml
-          .github/workflows/pr-ci.yml
-          .github/scripts/changed_paths.py
-          PATTERNS
-      - id: jobsvc
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          python3 .github/scripts/changed_paths.py "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" <<'PATTERNS'
-          tools/bigcherry/jobs/**
-          tools/bigcherry/hardware/**
-          tools/bigcherry/core/host_lock.py
-          tools/bigcherry/experiment/bundle.py
-          tools/bigcherry/patch/campaign/profile.py
-          tools/bigcherry/cli/jobs.py
-          tools/bigcherry/cli/hardware.py
-          tools/bigcherry/__main__.py
-          tools/lab/plan-qualification/**
-          tools/admin/**
-          tools/tests/jobs/**
-          config/jobs/**
-          config/slurm/**
-          .github/workflows/jobs-service-validation.yml
-          .github/workflows/pr-ci.yml
-          .github/scripts/changed_paths.py
-          PATTERNS
-      - id: rcd
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          python3 .github/scripts/changed_paths.py "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" <<'PATTERNS'
-          .github/workflows/rcd-slurm-validation.yml
-          tools/lab/run-campaign-durability/**
-          tools/bigcherry/jobs/**
-          tools/bigcherry/hardware/**
-          tools/bigcherry/cli/jobs.py
-          tools/bigcherry/cli/hardware.py
-          tools/bigcherry/__main__.py
-          tools/bigcherry/core/host_lock.py
-          tools/bigcherry/core/tree_activity.py
-          tools/bigcherry/experiment/bundle.py
-          tools/bigcherry/tuning/journal.py
-          tools/bigcherry/telemetry.py
-          tools/bigcherry/patch/validation_campaign.py
-          tools/bigcherry/patch/campaign/producer.py
-          config/jobs/**
-          config/slurm/**
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py
           PATTERNS
@@ -301,16 +251,6 @@ jobs:
     if: ${{ needs.changes.outputs.compile != 'false' }}
     uses: ./.github/workflows/patch-compile-validation.yml
 
-  offline-control-plane:
-    needs: changes
-    if: ${{ needs.changes.outputs.jobsvc != 'false' }}
-    uses: ./.github/workflows/jobs-service-validation.yml
-
-  control-plane-real:
-    needs: changes
-    if: ${{ needs.changes.outputs.rcd != 'false' }}
-    uses: ./.github/workflows/rcd-slurm-validation.yml
-
   radiance:
     needs: changes
     if: ${{ needs.changes.outputs.radiance != 'false' }}
@@ -350,7 +290,7 @@ jobs:
   ci-pass:
     # The single required gate. Skipped jobs (area not touched) count as passing; failed or cancelled do not.
     if: always()
-    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, offline-control-plane, control-plane-real, radiance]
+    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, radiance]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

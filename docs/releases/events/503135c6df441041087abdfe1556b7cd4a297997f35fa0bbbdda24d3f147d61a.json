@@ -1,0 +1,12 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_074716_retired-the-unused-slurm-jobs_3979",
+  "files": [
+    "tools/bigcherry/__main__.py",
+    ".github/workflows/pr-ci.yml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed the Slurm jobs service (RCD10, deprecated): jobs package, jobs and hardware-inventory CLIs, inventory modules, admin scripts, configs, docs, lab smokes and two CI jobs.",
+  "timestamp-utc": "2026-12-19T07:47:16.105783Z",
+  "user-summary-candidate": "Retired the unused Slurm jobs service."
+}

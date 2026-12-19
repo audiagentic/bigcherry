@@ -483,7 +483,7 @@ class CiBundleTests(unittest.TestCase):
         for path in expected:
             change(path + "/fixture" if path in ("tools/bigcherry/build", ".github/docker/radiance-build")
                    else path, "initial")
-        platform_file = "tools/bigcherry/jobs/scheduler.py"
+        platform_file = "tools/bigcherry/cli/power_cmds.py"
         change(platform_file, "platform-v1")
         git("add", ".")
         git("commit", "-qm", "fixture")

@@ -27,7 +27,6 @@ ALLOWLIST: dict[str, str] = {
     "engine_adapters/": "per-engine adapters name their engine (MEN11)",
     "core/paths.py": "module-level LLAMACPP binding for this checkout's default engine layout",
     "cli/engine_scope.py": "maps not-yet-migrated commands to the llama.cpp-only scope",
-    "cli/hardware.py": "hardware inventory CLI has its own argv and no engine selector (needs only work_root)",
     "release_validate.py": "release probe builds and runs llama.cpp by design",
     "re14_real_run.py": "campaign-build harness (RE14) is llama.cpp-only",
 }
