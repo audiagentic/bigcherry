@@ -122,13 +122,6 @@ summary = "RAD23: on the large lane, a request copies only the activation rows t
 activation = "r3_moe_worker: R3_MOE_WORKER_SPARSE_ACT"
 manifest = "/spec/processes/helper_common/kernels/sparse_act"
 
-[setting.R3_MOE_WORKER_LANE_QUANT]
-default = "1"
-status = "experimental"
-summary = "RAD23: the gated activation and E4M3 requantise between gate/up and down run in a lane kernel (moe_lane_quant.h) that is libr4d's gated_quant_fp8 / gated_had_quant_fp8 with the same arithmetic (libr4d's r4d_q8.h and r4d_fwht.h; libr3's software E4M3 pack where the instruction does not exist) but stops at the request's route count: the plugin's launch quantises every row of the lane's capacity (rows x top_k), since the kernels are queued before the request arrives. 0 launches the plugin's"
-activation = "r3_moe_worker: R3_MOE_WORKER_LANE_QUANT"
-manifest = "/spec/processes/helper_common/kernels/lane_quant"
-
 [setting.R3_MOE_WORKER_VECIO]
 default = "1"
 status = "validated"
@@ -161,14 +154,6 @@ default = ""
 status = "evaluated"
 summary = "RAD06/RHP: with R3_MOE_WORKER_BALANCE, relative speeds of the two helpers as 's0,s1' (default 1,1); a helper's expert cost is divided by its speed, so a slower card takes less (helper 1 measured ~8-10% slower)"
 manifest = "/spec/processes/helper_common/placement/balance_speeds_milli"
-
-[setting.R3_MOE_WORKER_FUSEROUTE]
-default = "1"
-status = "validated"
-summary = "RAD06: the small (decode) lane's routing prologue (four memsets and the route count / prefix / scatter / inverse kernels) runs as one block, lane_route_small; same result, fewer launches and gaps in the request the engine waits for; read per request; 0 keeps the separate kernels"
-activation = "r3_moe_worker: R3_MOE_WORKER_FUSEROUTE on"
-evidence = ["docs/evidence/RAD06/R3_MOE_WORKER_FUSEROUTE.run.json"]
-manifest = "/spec/processes/helper_common/kernels/fuseroute"
 
 [setting.R3_MOE_WORKER_TRACE]
 default = ""

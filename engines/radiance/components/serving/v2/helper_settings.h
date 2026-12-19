@@ -46,7 +46,7 @@ struct HelperSettings {
     std::vector<uint32_t> small_lanes;
     uint64_t budget_mib = 0;
     uint32_t moe_form = 0;
-    bool fuseroute = true, vecio = true, sparse_act = true, lane_quant = true;
+    bool vecio = true, sparse_act = true;
     bool native = true, fp16 = true, ahalf = true;
     bool balance = false;
     std::string capture, poison = "0", test_stop_at;

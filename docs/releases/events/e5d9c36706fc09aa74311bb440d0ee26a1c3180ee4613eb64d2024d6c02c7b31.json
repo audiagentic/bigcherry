@@ -1,0 +1,15 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_025408_two-helper-kernel-switches-tha_3542",
+  "files": [
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/v2/helper_settings.cpp",
+    "engines/radiance/components/serving/records_migrate.cpp",
+    "engines/radiance/components/moe-remote/component.toml",
+    "engines/radiance/helper_profile.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 C3b: remove the helper kernel settings fuseroute and lane_quant (R3_MOE_WORKER_FUSEROUTE, R3_MOE_WORKER_LANE_QUANT) whose kernels were deleted; bc-serve records-migrate drops them from stored manifests.",
+  "timestamp-utc": "2026-12-19T02:54:08.095692Z",
+  "user-summary-candidate": "Two helper kernel switches that no longer do anything are removed from the serving manifest."
+}

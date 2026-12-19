@@ -124,12 +124,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "r3_moe_worker: R3_MOE_AHALF on - activation tile widened to half at staging\n");
     if (settings.vecio)
         std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_VECIO on - 16-byte lane I/O\n");
-    if (settings.lane_quant)
-        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_LANE_QUANT on - gated quantise bounded by the route count\n");
     if (settings.sparse_act)
         std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_SPARSE_ACT on - sparse large-lane activation copy\n");
-    if (settings.fuseroute)
-        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FUSEROUTE on - fused small-lane front end\n");
     if (argc >= 4 && std::strcmp(argv[1], "--describe") == 0) {
         Container model;
         if (!model.open(argv[2])) {

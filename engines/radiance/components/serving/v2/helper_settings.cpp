@@ -74,10 +74,8 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     else
         s.balance_speeds = {1.0, 1.0};
     for (int64_t lane : c.lanes.small_lanes) s.small_lanes.push_back(u32(lane));
-    s.fuseroute = c.kernels.fuseroute;
     s.vecio = c.kernels.vecio;
     s.sparse_act = c.kernels.sparse_act;
-    s.lane_quant = c.kernels.lane_quant;
     s.moe_form = u32(c.kernels.moe_form);
     s.native = c.kernels.native;
     s.fp16 = c.kernels.fp16;
@@ -165,10 +163,8 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["small_lanes"] = s.small_lanes;
     o["budget_mib"] = s.budget_mib;
     o["moe_form"] = s.moe_form;
-    o["fuseroute"] = s.fuseroute;
     o["vecio"] = s.vecio;
     o["sparse_act"] = s.sparse_act;
-    o["lane_quant"] = s.lane_quant;
     o["native"] = s.native;
     o["fp16"] = s.fp16;
     o["ahalf"] = s.ahalf;
@@ -239,10 +235,8 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         s.small_lanes = w.list<uint32_t>("small_lanes");
         s.budget_mib = w.u64("budget_mib");
         s.moe_form = w.u32("moe_form");
-        s.fuseroute = w.boolean("fuseroute");
         s.vecio = w.boolean("vecio");
         s.sparse_act = w.boolean("sparse_act");
-        s.lane_quant = w.boolean("lane_quant");
         s.native = w.boolean("native");
         s.fp16 = w.boolean("fp16");
         s.ahalf = w.boolean("ahalf");

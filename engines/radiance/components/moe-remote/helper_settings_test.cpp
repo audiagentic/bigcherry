@@ -53,7 +53,7 @@ HelperSettings populated() {
     s.balance_speeds = {0.5, 2.25};
     s.small_lanes = {3, 6};
     s.moe_form = 3;
-    s.fuseroute = false; s.vecio = false; s.sparse_act = false; s.lane_quant = false;
+    s.vecio = false; s.sparse_act = false;
     s.native = false; s.fp16 = false; s.ahalf = false; s.balance = true;
     s.capture = "/c"; s.poison = "one"; s.test_stop_at = "stop";
     s.capture_every = 5; s.capture_max = 6; s.trace = 7; s.moe_probe = 8;
@@ -154,7 +154,7 @@ int main() {
         assert((h0.budgets_mib == std::vector<uint64_t>{22528, 22528, 14336}) && h0.budget_mib == 22528);
         assert((h0.shares == std::vector<uint64_t>{1, 1, 0}));
         assert(!h0.balance && h0.small_lanes.empty());
-        assert(h0.native && h0.fp16 && h0.ahalf && h0.lane_quant && h0.vecio && h0.sparse_act && h0.fuseroute);
+        assert(h0.native && h0.fp16 && h0.ahalf && h0.vecio && h0.sparse_act);
         // a production manifest carries no diagnostics: all off
         assert(h0.capture.empty() && h0.poison == "0" && h0.test_stop_at.empty() && h0.trace == 0 && h0.moe_probe == 0);
         assert(!h0.refusal_trace && !h0.sweep_fast);
@@ -165,7 +165,7 @@ int main() {
     }
     {   // lab example: experiment shape overlays (common, then helper2) and typed diagnostics
         const HelperSettings h0 = load("example.lab-experiment.json", "helper0");
-        assert(!h0.lane_quant);
+        assert(!h0.vecio);
         const HelperSettings h2 = load("example.lab-experiment.json", "helper2");
         assert((h2.small_lanes == std::vector<uint32_t>{4, 8}));
         assert(h2.moe_probe == 1 && h2.refusal_trace && h2.trace == 2 && h2.sweep_fast);

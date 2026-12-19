@@ -2845,10 +2845,8 @@
             "fp16",
             "ahalf",
             "moe_form",
-            "fuseroute",
             "vecio",
-            "sparse_act",
-            "lane_quant"
+            "sparse_act"
           ],
           "properties": {
             "native": {
@@ -2871,20 +2869,12 @@
                 2
               ]
             },
-            "fuseroute": {
-              "description": "Fuse routing into the MoE kernel.",
-              "type": "boolean"
-            },
             "vecio": {
               "description": "Vectorized I/O.",
               "type": "boolean"
             },
             "sparse_act": {
               "description": "Sparse activations.",
-              "type": "boolean"
-            },
-            "lane_quant": {
-              "description": "Quantize per lane.",
               "type": "boolean"
             }
           }
@@ -3018,20 +3008,12 @@
                 2
               ]
             },
-            "fuseroute": {
-              "description": "Fuse routing into the MoE kernel.",
-              "type": "boolean"
-            },
             "vecio": {
               "description": "Vectorized I/O.",
               "type": "boolean"
             },
             "sparse_act": {
               "description": "Sparse activations.",
-              "type": "boolean"
-            },
-            "lane_quant": {
-              "description": "Quantize per lane.",
               "type": "boolean"
             }
           },
