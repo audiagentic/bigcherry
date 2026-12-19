@@ -17,7 +17,7 @@ template<class T> T symbol(void* library, const char* name) {
 int main(int argc, char** argv) {
     assert(argc == 2);
     // Each helper is a new process with exactly one immutable plugin configuration.
-    for (unsigned variant = 0; variant != 49; ++variant) {
+    for (unsigned variant = 0; variant != 25; ++variant) {
         const pid_t pid = fork();
         assert(pid >= 0);
         if (pid == 0) {
@@ -26,18 +26,15 @@ int main(int argc, char** argv) {
             auto configure = symbol<int (*)(const BcR4dHelperConfig*)>(library, "bc_r4d_configure_helper");
             auto current = symbol<const BcR4dHelperConfig* (*)()>(library, "bc_r4d_helper_config");
             auto read = symbol<BcR4dHelperConfig (*)()>(library, "test_moe_settings");
-            auto trace = symbol<int (*)()>(library, "test_refusal_trace");
             auto env_reads = symbol<unsigned (*)()>(library, "test_env_reads");
             assert(!current() && env_reads() == 0);
-            if (variant == 48) {
+            if (variant == 24) {
                 // An unconfigured fixture has the typed engine kernel defaults.
-                // The R3_* legacy environment is not consulted. The separate
-                // RAD_R4D_TRACE diagnostic still uses its own trace setting.
+                // The R3_* legacy environment is not consulted.
                 const auto engine = read();
                 assert(engine.native == 1 && engine.fp16 == 1 && engine.ahalf == 1);
-                assert(engine.moe_probe == 0 && engine.refusal_trace == 0);
+                assert(engine.moe_probe == 0);
                 assert(env_reads() == 0);
-                assert(trace() == 1 && env_reads() == 1);
             } else {
                 BcR4dHelperConfig bad{};
                 assert(configure(nullptr) == -1 && configure(&bad) == -1);
@@ -54,7 +51,6 @@ int main(int argc, char** argv) {
                 settings.fp16 = variant & 2;
                 settings.ahalf = variant & 4;
                 settings.moe_probe = (variant / 8) % 3;
-                settings.refusal_trace = variant / 24;
                 assert(r3_serving::configure_plugin(library, settings));
                 const auto installed = *current();
                 // The library copied the input; later mutation cannot change it.
@@ -64,7 +60,6 @@ int main(int argc, char** argv) {
                 assert(selected.fp16 == (variant & 2 ? 1u : 0u));
                 assert(selected.ahalf == (variant & 4 ? 1u : 0u));
                 assert(selected.moe_probe == (variant / 8) % 3);
-                assert(trace() == int(variant / 24));
                 assert(env_reads() == 0);
                 assert(configure(&installed) == -1);
                 assert(!r3_serving::configure_plugin(library, settings));

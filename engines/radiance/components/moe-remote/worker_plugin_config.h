@@ -16,7 +16,7 @@ inline bool configure_plugin(void* library, const bc::serving::HelperSettings& s
         return false;
     }
     const BcR4dHelperConfig config{sizeof(BcR4dHelperConfig), s.native, s.fp16, s.ahalf,
-                                 s.moe_probe, s.refusal_trace};
+                                 s.moe_probe};
     if (configure(&config) != 0) {
         std::fputs("r3_moe_worker: plugin refused helper configuration\n", stderr);
         return false;

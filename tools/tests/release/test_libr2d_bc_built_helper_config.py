@@ -42,7 +42,7 @@ class HelperConfig(unittest.TestCase):
         script = textwrap.dedent(f"""
             import ctypes, sys
             class Cfg(ctypes.Structure):
-                _fields_ = [(n, ctypes.c_uint32) for n in ("struct_size", "native", "fp16", "ahalf", "moe_probe", "refusal_trace")]
+                _fields_ = [(n, ctypes.c_uint32) for n in ("struct_size", "native", "fp16", "ahalf", "moe_probe")]
             lib = ctypes.CDLL({built()!r})
             lib.bc_r4d_helper_config.restype = ctypes.POINTER(Cfg)
             configure = lib.bc_r4d_configure_helper
@@ -50,12 +50,12 @@ class HelperConfig(unittest.TestCase):
             assert not lib.bc_r4d_helper_config(), "configured before any install"
             bad = Cfg(4, 0, 0, 0, 0, 0)
             assert configure(ctypes.byref(bad)) == -1, "a wrong struct_size must be refused"
-            bad = Cfg(ctypes.sizeof(Cfg), 2, 0, 0, 0, 0)
+            bad = Cfg(ctypes.sizeof(Cfg), 2, 0, 0, 0)
             assert configure(ctypes.byref(bad)) == -1, "native 2 must be refused"
-            good = Cfg(ctypes.sizeof(Cfg), 1, 1, 0, 0, 1)
+            good = Cfg(ctypes.sizeof(Cfg), 1, 1, 0, 0)
             assert configure(ctypes.byref(good)) == 0, "a valid configuration must install"
             got = lib.bc_r4d_helper_config()[0]
-            assert (got.native, got.fp16, got.ahalf, got.moe_probe, got.refusal_trace) == (1, 1, 0, 0, 1)
+            assert (got.native, got.fp16, got.ahalf, got.moe_probe) == (1, 1, 0, 0)
             assert configure(ctypes.byref(good)) == -1, "a second installation must be refused"
         """)
         proc = subprocess.run([sys.executable, "-I", "-c", script], capture_output=True, text=True)
