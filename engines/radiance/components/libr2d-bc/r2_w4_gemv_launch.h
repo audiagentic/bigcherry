@@ -52,7 +52,8 @@ inline void launch_gemv_form(const RadArgs* a, const Geometry& g, hipStream_t st
 /* The op's zero fill after a row kernel. */
 inline int finish_zero_fill(const RadArgs* a, const Geometry& g, hipStream_t s) {
     /* The Gemv kernel zeroed its own unrouted rows; only a narrower class leaves columns for a pass of their own. */
-    if (g.form == W4Form::Gemv && g.N == g.N_odd) return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+    /* The row forms with one output width zero the unrouted rows in their own blocks (r2_w4_rows.hip). */
+    if (g.N == g.N_odd) return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
     hipLaunchKernelGGL(r3_moe_gpu::r2_w4_zero_fill, dim3(((uint32_t)g.y_rows + r3_moe_gpu::kZeroRows - 1) / r3_moe_gpu::kZeroRows), dim3(256), 0, s,
                        static_cast<const int32_t*>(a->t[5].data), (uint32_t)g.n_expert, (uint32_t)g.N, (uint32_t)g.N_odd,
                        (uint32_t)g.parts, (uint32_t)g.y_pitch, (uint32_t)g.y_rows, static_cast<uint16_t*>(a->t[8].data));

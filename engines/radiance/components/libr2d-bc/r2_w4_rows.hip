@@ -26,17 +26,31 @@ namespace r3_moe_gpu {
  * dot16, four dot16 values accumulate sequentially per 64 K, then two weighted groups fold
  * under one activation scale per 128 K. No cross-lane arithmetic and no final reduction.
  * This preserves group-fold's operation order; it does not claim libr2 equivalence on all inputs. */
+/* The op's zero rows, folded into the row kernels when every class has one output width (no narrower-class columns to clear):
+ * the rows past off[n_expert] (dropped slots) are zeroed by the kernels' own blocks, spread over the whole grid, so the separate
+ * r2_w4_zero_fill launch (a dispatch of ~3 us at M >= 29) is gone. Routed rows are written only by their compute blocks. */
+__device__ __forceinline__ void zero_unrouted_rows(const int32_t* off, uint32_t n_expert, uint32_t width, uint32_t out_stride,
+                                                   uint32_t out_rows, uint16_t* out, uint32_t tid, uint32_t nthreads) {
+    const uint32_t routed = (uint32_t)off[n_expert];
+    const uint32_t blk = blockIdx.x * gridDim.y + blockIdx.y, nblk = gridDim.x * gridDim.y;
+    for (uint32_t r = routed + blk; r < out_rows; r += nblk) {
+        uint16_t* row = out + (uint64_t)r * out_stride;
+        for (uint32_t c = tid; c < width; c += nthreads) row[c] = 0u;
+    }
+}
+
 constexpr uint32_t kOutputLaneN = 128, kOutputLaneK = 128, kOutputLaneRB = 8;
 template <bool TOKEN, uint32_t RB>
 __global__ __launch_bounds__(128) void lane_moe_rows_w4_outputlane(
     const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
     void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
     uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride,
-    uint16_t* out, uint32_t part_pitch) {
+    uint16_t* out, uint32_t part_pitch, uint32_t zero_rows) {
 #pragma clang fp contract(off)
 #pragma clang fp reassociate(off)
     static_assert(RB > 0 && RB <= 16, "output-lane row batch must fit the staging geometry");
     const uint32_t e = blockIdx.x, tid = threadIdx.x;
+    if (zero_rows) zero_unrouted_rows(off, gridDim.x, n0, out_stride, zero_rows, out, tid, 128u);
     const uint32_t rs = (uint32_t)off[e], re = (uint32_t)off[e + 1];
     if (rs >= re) return;
     const uint32_t cls = e & 1u, ix = e >> 1;
@@ -193,11 +207,12 @@ __global__ __launch_bounds__(128) void lane_moe_rows_w4_quaddpp(
     const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
     void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
     uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride,
-    uint16_t* out, uint32_t part_pitch) {
+    uint16_t* out, uint32_t part_pitch, uint32_t zero_rows) {
 #pragma clang fp contract(off)
 #pragma clang fp reassociate(off)
     static_assert(RB > 0 && RB <= 16, "quad-DPP row batch exceeds staging geometry");
     const uint32_t e = blockIdx.x, tid = threadIdx.x, qlane = tid & 3u;
+    if (zero_rows) zero_unrouted_rows(off, gridDim.x, n0, out_stride, zero_rows, out, tid, 128u);
     const uint32_t rs = (uint32_t)off[e], re = (uint32_t)off[e + 1];
     if (rs >= re) return;
     const uint32_t cls = e & 1u, ix = e >> 1;
@@ -359,7 +374,8 @@ void launch_rows(const RadArgs* a, const Geometry& g, hipStream_t stream) {
                            static_cast<void* const*>(t[2].data), static_cast<void* const*>(t[3].data),
                            static_cast<void* const*>(t[6].data), static_cast<void* const*>(t[7].data),
                            (uint32_t)g.N, (uint32_t)g.N_odd, (uint32_t)g.K, (uint32_t)g.K_odd,
-                           (uint32_t)g.a_pitch, (uint32_t)g.y_pitch, static_cast<uint16_t*>(t[8].data), part_pitch);
+                           (uint32_t)g.a_pitch, (uint32_t)g.y_pitch, static_cast<uint16_t*>(t[8].data), part_pitch,
+                           g.N == g.N_odd ? (uint32_t)g.y_rows : 0u);
     };
     if (g.form == W4Form::Gemv)
         launch_gemv_form<TOKEN>(a, g, stream);
