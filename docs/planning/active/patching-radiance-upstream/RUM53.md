@@ -154,6 +154,8 @@ Moving our kernels out of upstream library files is a separate item and does not
 
 2026-12-19 owner decision on diagnostic patches (supersedes item A above and any step that archives rad0090): one-off diagnostics are archived, reusable ones move into the recorder component or the unit harness, and no diagnostic stays a standalone patch in the long run. At this bump archive rad0023 (with the lab script that reads its timelines) and rad0042 (any KV check still needed goes into the unit harness). rad0081 and rad0085 stay. rad0090 and rad0044 stay for this bump; their move is tracked in MRC09.
 
+2026-12-19: do not archive rad0054 or rad0053 whole. A trial removal showed that rad0054 supplies the base E4M3 (kv-cache-dtype fp8) paged attention launchers, not only the optional prefill mode: without it the gfx11 owned attention units in libr3d-bc fail to compile (r4d_rad_attn_prefill_h256_fp8 and r4d_rad_attn_decode_h256_fp8 undeclared). A release config (qwen27b-tp3-long-q8-fp8) sets kv-cache-dtype fp8. Retiring the V4/K6 formats and the prefill mode needs the base fp8 rows split out first; rad0054 requires rad0053. The rest of the trial (serving setting, owned prefill rows, guard entries, tests) passed patch-lint and the patch, release and core tests.
+
 ## Additions A and B (owner-approved 2026-12-19), worked out 2026-12-19
 
 This section covers only the two additions. The rest of the bump is in Steps. Evidence comes from recipes.toml, patch.toml requires, a repo-wide search (archive and dated evidence excluded), active plans, and pin-triage v2.10.1 --json.
@@ -189,3 +191,4 @@ Not verified: whether '#if 0' fencing compiles cleanly over the v2.10.1 template
 - 2026-12-19T10:28:44.132292+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-19T10:29:00.365032+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T10:42:42.338280+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T11:04:47.975381+00:00 (updated-by): Updated: section:notes

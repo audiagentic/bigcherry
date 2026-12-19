@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_110448_recorded-why-two-kv-patches-st_6227",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM53.md"
+  ],
+  "plan-item-ids": [
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded that rad0054 supplies the base fp8 attention launchers, so rad0053 and rad0054 cannot be archived whole.",
+  "timestamp-utc": "2026-12-19T11:04:48.015317Z",
+  "user-summary-candidate": "Recorded why two KV patches stay for now."
+}
