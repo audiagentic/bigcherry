@@ -1,5 +1,8 @@
 # Run Qwen Flash Next
 
+> **Paused 2026-12-19:** llama.cpp work is paused by the owner (Radiance only since 2026-12-05). Every item of this group is closed; the group is kept as a record, not as live work. To resume, reopen an item or create a successor from `completed/` against the then-current llama.cpp pin.
+
+
 ## Next actions (reconciled 2026-11-10)
 
 1. QFN04: retain the measured R9700 paging and 240K GGUF ceiling; add acceptance before ag-planning closure.

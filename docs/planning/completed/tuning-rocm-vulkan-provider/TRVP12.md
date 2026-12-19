@@ -2,7 +2,7 @@
 id: TRVP12
 order: 0
 plan: tuning-rocm-vulkan-provider
-state: deferred
+state: deprecated
 created-at: '2026-09-09T11:01:00.469466+00:00'
 breadth: ''
 skill: advanced
@@ -127,3 +127,8 @@ PRVP04 (BCOP295) owns only the prospective upstream #30738 Q4_0 KV dequant+trans
 - RV4568
 - 2026-11-22T13:05:55.837858+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T13:10:56.383317+00:00 (state-transition): State: pending → deferred
+- 2026-12-19T00:51:36.760714+00:00 (state-transition): State: deferred → deprecated
+
+## Pause note (2026-12-19)
+
+Parked under the Vulkan pause of 2026-11-22; the llama.cpp work this depended on is paused by the owner (see docs/planning/LLAMACPP_PAUSE.md). Deprecated, not completed: acceptance not met. To resume, create a successor against the then-current pin.

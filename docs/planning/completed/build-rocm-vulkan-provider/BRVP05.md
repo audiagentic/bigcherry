@@ -2,7 +2,7 @@
 id: BRVP05
 order: 0
 plan: build-rocm-vulkan-provider
-state: pending
+state: deprecated
 created-at: '2026-10-26T01:05:54.045568+00:00'
 breadth: ''
 skill: intermediate
@@ -62,6 +62,8 @@ GPT review 2026-10-26 (req_bigcherry_f4da020ee5de): APPROVE WITH CHANGES. Mandat
 
 CONSOLIDATION 2026-11-22 OWNER-REFERENCES: BRVP06 now owns the SDK root/provenance contract formerly tracked under BRVP04; BRVP05 continues to own environment host roles, explicit host selection and physical device-role binding. Do not add an SDK resolver inside BRVP05, reactivate ambient ROCM_PATH workarounds or conflate host roles with build/run identity.
 
+2026-12-19 plan pass: deprecated, not completed. One host; the forbidden-terms CI check covers host names, so separate host-role machinery buys nothing.
+
 ## Change Log
 
 - 2026-10-26T01:05:54.045568+00:00 (created-by): Created by agent
@@ -71,3 +73,5 @@ CONSOLIDATION 2026-11-22 OWNER-REFERENCES: BRVP06 now owns the SDK root/provenan
 
 - RV4535
 - 2026-11-22T11:19:39.416252+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:52:32.151452+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:53:13.531658+00:00 (state-transition): State: pending → deprecated

@@ -2,7 +2,7 @@
 id: PWR16
 order: 0
 plan: run-power-efficiency
-state: pending
+state: superseded
 created-at: '2026-11-26T08:12:38.552070+00:00'
 breadth: ''
 skill: ''
@@ -91,6 +91,8 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 
 2026-12-18: absorb PWR19; applicable historical steps/validation apply, no pass claimed.
 
+2026-12-19 plan pass: superseded by owner decision. Backend #1685, efficient default #1896 and removal of the R9700 undervolt #2071 replaced the qualification campaign; withdrawn by the owner, not passed. Deployed profile: XTX 2500 MHz/-125 mV, R9700 -300 MHz/210 W.
+
 ## Change Log
 
 - 2026-11-26T08:12:38.552070+00:00 (created-by): Created by agent
@@ -118,3 +120,5 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 - 2026-12-02T02:13:37.701636+00:00 (updated-by): Updated: section:notes
 - RV9834
 - 2026-12-18T08:48:40.544351+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-19T00:52:52.748212+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:53:34.285001+00:00 (state-transition): State: pending → superseded

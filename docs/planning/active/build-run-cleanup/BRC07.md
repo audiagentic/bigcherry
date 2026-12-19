@@ -58,7 +58,10 @@ Worktree count stays at or below five; every removed branch's unique work is on 
 
 Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git apply commits.patch` on a fresh worktree of main; `dirty.patch` holds uncommitted edits; `untracked.tar` holds untracked files. Quarantine refs under refs/quarantine/ in the local repository also keep every removed tip. Disk did not shrink: quarantine refs and archives hold the space; freeing it is the open disk-cleanup decision. Rules learned: finish needs `abandon TIP12` for in-main or squash-merged branches without a PR record, and `discard-ignored N` after copying real ignored files; dirty trees need a normal commit first, with forbidden-term hits fixed in the file (placeholders, never a hook bypass).
 
+2026-12-19: llama.cpp work is paused, not dropped (docs/planning/LLAMACPP_PAUSE.md); the llama.cpp pin-bump notes stay in the bundle dot__llamacpp-pin-bump.tar.xz. Branch cleanup is also done: 143 branches removed, 42 bundles in docs/evidence/2026-12-19-branch-cleanup. Open: vendor/ holds about 25 GiB (llama.cpp 2.4 GiB, rocm 10.1.0rc2 22 GiB used only by the deprecated XDP11 stack) and builds/ holds about 374 GiB; disk cleanup is an open owner decision.
+
 ## Change Log
 
 - 2026-12-19T00:23:49.319430+00:00 (created-by): Created by bigcherry-1
 - 2026-12-19T00:24:02.771954+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-19T00:50:32.372768+00:00 (updated-by): Updated: section:notes

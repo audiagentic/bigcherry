@@ -1,5 +1,8 @@
 # Run Multi Engine
 
+> **2026-12-19:** every owner listed below is closed, deferred or superseded (MEN14 and MEN05 deferred, MEN17 displaced by Gate E, MEN24 moved into RUM52). The llama.cpp half of the shared gates is paused, not passed: llama.cpp work is paused by the owner. Quality is owned by RAD08, install health by Gate E.
+
+
 ## Remaining owners (2026-11-30)
 
 - MEN14: finish generic workflow isolation, common adapter/evidence parity and launcher disposition; absorbs MEN03/04/06/08 and MEN10 CLI residual.

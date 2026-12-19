@@ -1,6 +1,9 @@
 # R9X — r9700-stack cross-RDNA extraction campaign
 
-Status: active planning group
+> **Paused 2026-12-19:** llama.cpp work is paused by the owner (Radiance only since 2026-12-05). Every item of this group is closed; the group is kept as a record, not as live work. To resume, reopen an item or create a successor from `completed/` against the then-current llama.cpp pin.
+
+
+Status: closed (llama.cpp work paused 2026-12-19)
 Prefix: `R9X`
 Planning API IDs: `RNX01`–`RNX11` (the original `R9X##` values remain aliases in titles and evidence notes)
 Source baseline: `bkvargyas/r9700-stack@8dfda41f25f8ff6837cce48bd52b7fd249648f0e`

@@ -2,7 +2,7 @@
 id: PRVP03
 order: 0
 plan: patching-rocm-vulkan-provider
-state: deferred
+state: deprecated
 created-at: '2026-10-02T12:35:07.968893+00:00'
 breadth: ''
 skill: ''
@@ -96,3 +96,8 @@ The meta caller invokes generic fallback whenever a provider returns false; **ne
 - 2026-11-22T13:06:51.013564+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T13:12:13.245167+00:00 (state-transition): State: pending → deferred
 - 2026-11-22T13:12:18.213723+00:00 (state-transition): State: deferred → deferred
+- 2026-12-19T00:51:15.285761+00:00 (state-transition): State: deferred → deprecated
+
+## Pause note (2026-12-19)
+
+Parked under the Vulkan pause of 2026-11-22; the llama.cpp work this depended on is paused by the owner (see docs/planning/LLAMACPP_PAUSE.md). Deprecated, not completed: acceptance not met. To resume, create a successor against the then-current pin.

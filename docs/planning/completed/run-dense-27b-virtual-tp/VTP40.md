@@ -2,7 +2,7 @@
 id: VTP40
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-14T06:57:56.876565+00:00'
 breadth: ''
 skill: intermediate
@@ -58,8 +58,12 @@ S. Expected one stream +0% to +20%; nothing or negative at 6-8 streams unless th
 
 Created 2026-11-14 (`docs/evidence/2026-11-14-tp3-long-context/README.md`). ENG02 is the Flash-Next equivalent; VTP37 step 3a changes the cost of rows at 8 streams.
 
+2026-12-19 plan pass: superseded by the ENG18 switch (7 drafts for one request, 3 from two, in the prod config); evidence docs/evidence/2026-12-09-eng18-switch.
+
 ## Change Log
 
 - 2026-11-14T06:57:56.876565+00:00 (created-by): Created by agent
 - 2026-11-14T06:58:48.037448+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-11-30T04:13:47.746280+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-19T00:52:57.895850+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:53:39.460841+00:00 (state-transition): State: pending → superseded

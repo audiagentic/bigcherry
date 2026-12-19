@@ -68,6 +68,8 @@ CORRECTION 2026-11-04: the earlier note that MEN21 were absorbed into this item 
 
 Owner RUM19 correction: expert GEMM, activation, gated quant, gather math and row optimisations must live in shared native Radiance providers and be usable by eligible engine and helper roles, with RCS27 both-role evidence. Retain only genuine mailbox/transport operations here; no new helper-only expert kernel or tuning fork. Preserve performance gates and existing evidence.
 
+2026-12-19 plan pass: MEN05 is not a gate (paused with llama.cpp work). Stages are now owned by RUM51 (helper GEMV), ENG21 (reduce, publish, round trip) and RUM26 (shared rows); merge the remaining acceptance into ENG21 when the owner confirms.
+
 ## Change Log
 
 - 2026-11-01T11:26:24.954166+00:00 (created-by): Created by agent
@@ -104,3 +106,4 @@ ms a head request, the heads being last on 62% of prefill layers.
 - 2026-11-30T03:56:00.639598+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:13:23.524378+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T05:08:36.135122+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:50:49.462512+00:00 (updated-by): Updated: section:notes

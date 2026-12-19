@@ -2,7 +2,7 @@
 id: BRC03
 order: 0
 plan: build-run-cleanup
-state: pending
+state: deprecated
 created-at: '2026-12-01T23:06:50.314765+00:00'
 breadth: ''
 skill: ''
@@ -53,6 +53,8 @@ Evidence-backed per-path/blob disposition (retain, normal removal, investigate h
 
 Owner-directed split: all local filesystem, vendor, caches, worktrees and archived checkout scope transferred to BRC06; BRC04/05/WSL10 unchanged.
 
+2026-12-19 plan pass: deprecated, not completed. Pack is about 109 MiB, no history-rewrite case. Residual: remove the tracked build3.pid in an ordinary commit.
+
 ## Change Log
 
 - 2026-12-01T23:06:50.314765+00:00 (created-by): Created by agent
@@ -62,3 +64,5 @@ Owner-directed split: all local filesystem, vendor, caches, worktrees and archiv
 - RV4904
 - 2026-12-01T23:13:30.660790+00:00 (updated-by): Updated: section:title, section:description, section:steps
 - 2026-12-01T23:13:39.326487+00:00 (updated-by): Updated: section:files, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-19T00:52:37.279732+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:53:18.675329+00:00 (state-transition): State: pending → deprecated
