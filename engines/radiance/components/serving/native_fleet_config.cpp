@@ -83,16 +83,6 @@ std::string authored_cache_method(const EngineConfig& cfg) {
     else
         return {};
 }
-
-// models.<id>.step-probe as the engine parsed it; empty when not stated. The field comes with the step probe (engine
-// patch rad0090); an engine without it refuses the option, so there is never a value to report.
-template <class EngineConfig>
-std::string authored_step_probe(const EngineConfig& cfg) {
-    if constexpr (requires { cfg.step_probe; })
-        return cfg.step_probe;
-    else
-        return {};
-}
 }  // namespace
 
 // Use the same YAML-to-JSON conversion as the sealed power profile; duplicates retain their full YAML path.
@@ -270,7 +260,6 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                       {"prefill_governor", stated("--prefill-governor", cfg.prefill_governor)},
                                       {"tp_ownership", stated("--tp-ownership", cfg.tp_ownership)},
                                       {"expert_split", stated("--expert-split", cfg.expert_split)},
-                                      {"step_probe", stated("--step-probe", authored_step_probe(cfg))},
                                       {"attn_prefill_fp8", stated("--attn-prefill-fp8",
                                           cfg.attn_prefill_fp8 == RAD_ATTN_FP8_QK ? "qk" :
                                           cfg.attn_prefill_fp8 == RAD_ATTN_FP8_PV ? "pv" :
