@@ -463,7 +463,7 @@ int main(int argc, char** argv) {
                          layer);
         else any_map = true;
         if (gpu && load(&h->layer_map_ready[layer]) &&
-            !gpu->adopt_expert_form(h->expert_form, h->expert_forms, h->expert_special)) {
+            !gpu->adopt_expert_form(h->expert_form, h->expert_forms)) {
             raise_fault(h);
             return 1;
         }
