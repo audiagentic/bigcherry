@@ -228,12 +228,6 @@ category = "B"
 reason = "The patched runtime fixture uses a placeholder model to check parser behavior."
 
 [[allow]]
-path = "engines/radiance/patches/rad0054_attn_prefill_fp8/patch.py"
-anchor = "REQUIRE_EQ(fleet::parse(\"models:\\n  main:\\n    model: unused.rad\\n\""
-category = "B"
-reason = "The patched config fixture uses a placeholder model to check parser behavior."
-
-[[allow]]
 path = "tools/lab/radiance/gemv-rows-bench.hip"
 anchor = "constexpr uint32_t hidden = 2560;"
 category = "B"

@@ -29,7 +29,7 @@ SHIM = ENGINE / "shim"
 REWRITE = ENGINE / "rewrite" / "r3_rewrite.py"
 PATCH = ENGINE / "patches" / "rad0051_b16_kv_kernels"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
-ROWS = ['attn_prefill_h256_gqa6_fp8kv', 'attn_prefill_h256_gqa6_fp8_qk8', 'attn_prefill_h256_gqa6_fp8_pv8', 'attn_prefill_h256_gqa6_fp8_qk8pv8', 'attn_prefill_h256_gqa6_bf16kv']
+ROWS = ['attn_prefill_h256_gqa6_bf16kv']
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 UNIT = lr.SRC / "libr4d" / "r4d_attn_paged_h256_gqa6.hip"
@@ -85,9 +85,9 @@ class AttnPrefillRows(unittest.TestCase):
             "priority": ("R4D_PRIO_ATTN_PREFILL,", "R4D_PRIO_ATTN_DECODE,"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
             "constraint count": ('RAD_CEQ("window", 0), ', ""),
-            "declared count": ("(int)(sizeof(kP_fp8kv) / sizeof(kP_fp8kv[0]))", "6"),
-            "declared count form": ("(int)(sizeof(kP_fp8kv) / sizeof(kP_fp8kv[0]))", "(int)(sizeof(kP_bf16kv) / sizeof(kP_bf16kv[0]))"),
-            "constraint dtype": ('RAD_CIN("kv_dtype", "fp8_e4m3")', 'RAD_CIN("kv_dtype", "i4")'),
+            "declared count": ("(int)(sizeof(kP_bf16kv) / sizeof(kP_bf16kv[0]))", "6"),
+            "declared count form": ("(int)(sizeof(kP_bf16kv) / sizeof(kP_bf16kv[0]))", "(int)(sizeof(kRows) / sizeof(kRows[0]))"),
+            "constraint dtype": ('RAD_CIN("kv_dtype", "bf16")', 'RAD_CIN("kv_dtype", "i4")'),
             "constraint value": ('RAD_CEQ("gqa", 6)', 'RAD_CEQ("gqa", 7)'),
             "string inner whitespace": ("paged block 16", "paged  block 16"),
             "launch callback": ("r4d_rad_attn_prefill_h256_bf16", "r4d_rad_attn_prefill_h256_bf17"),
