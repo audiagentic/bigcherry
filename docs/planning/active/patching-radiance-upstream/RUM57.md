@@ -11,11 +11,11 @@ priority: P1
 work: M
 ---
 
-# Fix wrong output and helper stop after forced expert moves
+# Fix the helper stop after forced expert moves and explain the output drift
 
 ## Description
 
-A Flash-Next helper process stops on the shared fault flag during the fifth forced expert swap (four commit); the other helpers follow. Seen on the four-card set, both XTX-to-XTX and XTX-to-6900XT, on the build before the RUM54 effect-gate fix and on it, so the fault is older than that fix. Installed releases do not move experts by live policy; the RUM54 fix would make moves happen, so this must be understood before that fix is served. Root cause not established.
+(The output difference after moves is in Notes; it is not yet shown to be a fault.) A Flash-Next helper process stops on the shared fault flag during the fifth forced expert swap (four commit); the other helpers follow. Seen on the four-card set, both XTX-to-XTX and XTX-to-6900XT, on the build before the RUM54 effect-gate fix and on it, so the fault is older than that fix. Installed releases do not move experts by live policy; the RUM54 fix would make moves happen, so this must be understood before that fix is served. Root cause not established.
 
 ## Steps
 
@@ -51,7 +51,11 @@ No helper stops under repeated forced or policy moves on the four-card set.
 
 ## Notes
 
-2026-12-20 measurements (four-card Flash-Next, rad-kld-corpus-4, 8240 positions, reference recorded on the same layout with no moves; control KL mean 1.25e-7, top1 100%). Four forced XTX-to-XTX swaps committed, none aborted: KL mean 0.0455, p99 0.534, max 3.59, top1 91.7%. XTX-to-6900XT swaps: mean 0.0433, p99 0.54, top1 91.7%. Same figures on the build before the RUM54 effect-gate fix, so both faults are older than it. Same-architecture swaps are as bad as cross-architecture ones, so this is not placement numerics: moved experts are computed or routed wrongly. Schedule: --lab-experiment auto_swap a_layer 0 a_expert 1, repeat 4, pace_requests 16; with repeat 24 helper0 stops at the fifth transaction. Root cause not established.
+2026-12-20/21 measurements (four-card Flash-Next, rad-kld-corpus-4, 8240 positions, reference recorded on the same layout with no moves; control KL mean 1.25e-7, top1 100%). Four forced XTX-to-XTX swaps committed, none aborted: KL mean 0.0455, p99 0.534, max 3.59, top1 91.7%. XTX-to-6900XT swaps: mean 0.0433, p99 0.54, top1 91.7%. Same figures on the build before the RUM54 effect-gate fix. Schedule: --lab-experiment auto_swap a_layer 0 a_expert 1, repeat 4, pace_requests 16; with repeat 24 helper0 stops at the fifth transaction.
+
+The KL figures do not show that moved experts are computed wrongly. A run with no moves and a different static placement (XTX helper budget 22000 MiB, which also shifts experts to the engine) scores mean 0.066, top1 88.5%: on this model a change in arithmetic redraws expert choices (VTP44), so plain KL cannot judge a move.
+
+Checked after swapping two expert pairs and swapping them back: a re-uploaded expert's encoded planes equal the ones built at startup and arrive on the card intact; the placement digest equals the starting one; the engine's resident experts equal the control's. The lab schedule with no swap committed matches the control exactly, and telling Radiance that the host wrote device memory changes nothing. Still unexplained: documents processed after the swap back differ from the control (mean 0.04 to 0.065) though placement and bytes are restored. Not established whether all commits had landed before those documents (the four documents are 8240 positions in about five engine steps), so next: time the commits against the steps, or compare with the expert route replayed.
 
 ## Change Log
 
