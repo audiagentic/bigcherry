@@ -39,7 +39,7 @@ Current state (2026-12-18): N4 merged (#3104, 94c094e5e). All four admitted form
 - [x] C1: prove format admission, delete unreachable private dispatch and lifecycle branches. Preserve completion events, prequeue, cancellation, exact-once and placement.
 - [x] C2: audit scratch consumers; delete unused allocations and reconcile worker/serving footprint estimates atomically. Verify allocated bytes and placement.
 - [x] C3: remove unused launchers, selectors, settings and timing after consumer audit (including replay/lab); preserve native provider rows and transport. Retire rad0012 only after consumer migration; retain rad0102 and rad0111 until equivalent native interfaces exist.
-- [ ] C4: qualify each slice against merged N4, with native-to-native identical replies, A/A and alternating A/B, fixed then normal placement, component tests, production build and CI. Record evidence and merge. Full IQ2 model and release Gate E remain open.
+- [x] C4: qualify each slice against merged N4, with native-to-native identical replies, A/A and alternating A/B, fixed then normal placement, component tests, production build and CI. Record evidence and merge. Full IQ2 model and release Gate E remain open.
 
 ## Detailed Solution & Technical Design
 
