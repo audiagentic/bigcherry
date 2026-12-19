@@ -79,6 +79,8 @@ CONSOLIDATION 2026-11-22 NATIVE-OWNERS: receiving RCS09,RCS13 These are uncomple
 
 RUM19 extends existing guard to forbid new custom helper expert format switches, activation/layout/load/dispatch duplication or fixed model/plane/FP8 assumptions; guard actual native row/provider declaration and role capability instead. Existing guard and all model-constant findings remain. No duplicated parser or standalone registry.
 
+2026-12-18: owns the category D exception for the hard-coded model container path in tools/lab/radiance/rad32-perf.sh (engines/radiance/model_constant_guard.toml), moved from MEN14 when #3172 deferred MEN14 (#3173). Remove it by reading the model from native model/layout identity, or prove the wrapper is retired; never downgrade or waive the entry.
+
 ## Execution staging (2026-11-13)
 
 Historical 2026-11-13 order superseded by delivered v26 and RHP02 deprecation. Current order (2026-11-30): retain remaining RCS13 GEMV and RCS14 topology acceptance already transferred into RCS12; reuse existing card-free tests and representative affected hardware parity. RHP01 independently owns engine routing coverage and admitted-pass tail/MTP parity (including former RHP08); reuse rad0010 diagnostics and actual helper histogram without creating a new observer or replacing the live source. RHP16 owns policy eligibility. Do not schedule abandoned RHP02 slices A-D. Keep actual shared protocol/geometry dependencies and standard affected-path decode/prefill and KLD gates; no new v27 or duplicate collection.
@@ -114,3 +116,4 @@ Historical 2026-11-13 order superseded by delivered v26 and RHP02 deprecation. C
 - 2026-11-30T00:44:12.371505+00:00 (updated-by): Updated: section:execution_staging_2026_11_13, section:notes
 - 2026-11-30T04:13:15.773300+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T05:08:28.331852+00:00 (updated-by): Updated: section:notes
+- 2026-12-18T12:14:20.950709+00:00 (updated-by): Updated: section:notes

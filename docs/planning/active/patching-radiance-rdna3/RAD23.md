@@ -51,7 +51,7 @@ array sized from them in layout_for; result planes [H][R]; combine over H planes
 
 ## Validation
 
-Card-free tests verify current 1/2 engine-rank and supported 0/1/2/3 helper layouts, malformed identity/ticket/replay/epoch, overflow/refusal, no-route-first-token chunk and cancellation/crash. Later leased hardware compares only actually supported methods with output/KLD and MTP checks.
+Card-free tests cover method negotiation (requested versus selected, explicit unavailable method refused at startup, auto fallback, one helper always off) and, if a GPU method is implemented, exactly-once and overflow-marker equivalence against the CPU method on synthetic helper planes. Later leased hardware compares only the methods actually supported, with output/KLD and MTP checks.
 
 ## Effort & Risk
 
@@ -63,7 +63,12 @@ Card-free tests verify current 1/2 engine-rank and supported 0/1/2/3 helper layo
 
 ## Acceptance Criteria
 
-Current source identifies exactly which rank/helper combinations and off/cpu/gpu/auto methods are implemented or fail closed. Supported combinations satisfy layout, ownership, ticket and exactly-once tests; unsupported requests reject before serving. Method selection is cost-gated on measured critical path beyond noise or explicitly rejected. No duplicate RAD42/RAD41/RAD51/RHP09 ownership. Remain pending while unique method-selection criteria are open.
+Scope is combine-method selection only. Helper count and topology as runtime values were delivered in #485/#488; their remaining card-free topology, exactly-once and representative hardware-parity acceptance is owned by RCS12 (transferred RCS14 gate).
+
+- off|cpu|gpu|auto is one negotiated method: requested method, selected method and reason are recorded once through the existing native config/feature-state/run-record path, with no second parser or telemetry system. An explicit unavailable method fails startup with an actionable reason; auto may choose off but never silently substitutes for an explicit method; one helper is always off.
+- A GPU combine method is either implemented (CPU futex handoff for readiness, exactly-once sum of present helper rows, the same FP16 overflow fallback as the CPU method, no consumer reading partially written output) and compared with off and cpu by KLD and per-step latency, or recorded as a documented no-go.
+- Auto selection is cost-gated on measured critical path beyond noise (decode, small and large prefill, session count, using accepted calibration and actual link costs), or explicitly rejected.
+- No duplicate RAD42, RAD41 or RAD51 ownership. Remain pending while these criteria are open.
 
 ## Notes
 
@@ -113,6 +118,8 @@ RUM19 replaces independent expert format admission/dispatch with actual native p
 2026-12-04 Qwen4 requested MTP plus native helpers: libr2 R2_EXPERIMENTAL_I8 (default OFF) adds a signed dot4 wave32 gfx1030 tile in shared moe_gemm_i8a8 and mod4, with a 1024-output exact device selftest. No legacy Runner/archs.yaml changes. Native rewrite and 12 syntax host/device passes (gfx1030 opt-in/default and quant units, gfx1100 regression) plus actual assembled gfx1030 ELF containing v_dot4_i32_i8; no full plugin link or actual device issue. Use RUM19 F1C/F3/F4/H4a exact Qwen4 group128 fwht128 GU [1024,2048], down [2048,512], top8, 256 experts and MTP; no separate executor. See libr2 README. RDNA2 experimental and blocked for production until leased numerical and full native helper tests; no performance claim.
 
 Qwen4 RDNA2 follow-up: opt-in R2_I8_TILE_REUSE_B retains lane-local B half and exchanges its partner; gfx1030 -O2 static counts 32 dot4 unchanged, ds_bpermute_b32 36->34. Original experimental default retained. Both require exact device oracle and native row A/B (few-row decode/MTP versus prefill, sorted-down tile geometry); no speed claim, no W4 threshold transplantation. See libr2 README.
+
+2026-12-18 plan review (RV9843): narrowed to combine-method selection. Topology and helper-count acceptance is delivered or owned by RCS12; earlier topology notes below are history.
 
 ## Current evidence reconciliation (2026-11-10)
 
@@ -606,3 +613,6 @@ the R9700's 16-20 W idle (ASPM, root). Stage A of hot placement is in place reco
 - 2026-12-02T05:08:51.356215+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T10:15:54.263952+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T10:56:17.996615+00:00 (updated-by): Updated: section:notes
+- RV9843
+- 2026-12-18T12:14:53.271730+00:00 (updated-by): Updated: section:acceptance_criteria, section:validation
+- 2026-12-18T12:15:04.460339+00:00 (updated-by): Updated: section:notes
