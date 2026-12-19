@@ -50,6 +50,10 @@ class DeclarationTests(unittest.TestCase):
         self.assertNotRegex(cmake, r"v\d+\.\d+\.\d+", "a version literal would pin the component to one release")
         self.assertIn("--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map", cmake)   # the export boundary: the plugin ABI and the IQR overlay's names only
 
+    def test_the_row_s_own_op_is_declared_here(self):
+        # libr4d declares no schema for had_quant_act_fp8, and the loader refuses a row whose op nothing declares.
+        self.assertIn("std::vector<RadKernelInfo> named{kRow};", (COMP / "registry.cpp").read_text())
+
     def test_exact_single_row_contract(self):
         registry = (COMP / "registry.cpp").read_text()
         self.assertIn('"had_quant_act_fp8_bc", "had_quant_act_fp8", "quant"', registry)
