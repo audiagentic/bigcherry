@@ -99,6 +99,8 @@ int main(int argc, char** argv) {
         const std::string engine_changed = sv::engine_identity(binary, home);
         expect(engine_changed != kernel_changed, "a changed engine binary changes the identity");
 
+        write(home / "data" / "archs.yaml", "arch: {}\n");
+        expect(sv::engine_identity(binary, home) == engine_changed, "a configuration copy is not part of the engine");
         write(home / "helpers" / "extra.bin", "new");
         const std::string added = sv::engine_identity(binary, home);
         expect(added != engine_changed, "an added runtime file changes the identity");

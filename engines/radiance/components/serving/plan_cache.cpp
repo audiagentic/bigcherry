@@ -275,8 +275,12 @@ std::string engine_identity(const fs::path& binary, const fs::path& radiance_hom
     if (!fs::is_directory(radiance_home))
         throw std::runtime_error("engine runtime home " + radiance_home.string() + " is not a directory");
     std::vector<fs::path> files;
-    for (const auto& e : fs::recursive_directory_iterator(radiance_home))
-        if (e.is_regular_file()) files.push_back(fs::relative(e.path(), radiance_home));
+    for (const auto& e : fs::recursive_directory_iterator(radiance_home)) {
+        // data/ holds bc-serve's configuration copies (data_files.h), not the engine: editing one must not re-key
+        // anything measured on this engine.
+        const fs::path relative = fs::relative(e.path(), radiance_home);
+        if (e.is_regular_file() && *relative.begin() != "data") files.push_back(relative);
+    }
     std::sort(files.begin(), files.end());
     // The stamps are taken before the bytes are read: a file that changes while it is hashed no longer matches its
     // stamp, so the next call hashes again rather than trusting a digest of a moving file.
