@@ -117,7 +117,7 @@ Then promote only if one candidate improves total expert-service wall >=10% on t
 
 ## Notes
 
-Original RV4214 estimate was +1-3%, but it considered VDR rather than the full expert-service path. Treat that as an Amdahl warning, not expected performance.
+Original review 4214 estimate was +1-3%, but it considered VDR rather than the full expert-service path. Treat that as an Amdahl warning, not expected performance.
 
 2026-10-05 upstream scan: b11390 remains the latest release visible in the release feed. Fresh PR #29953 (`CUDA: fix inconsistent MMQ ncols selection`, opened 2026-10-04 15:22 UTC) is a direct follow-up to #29941. Its author reports master can round columns down for allocation but up for actual config selection. The proposed fix resolves J once and uses it for both Q8_1 padding and launch, while retaining the RDNA3/RDNA4 MoE average-token heuristic. This is a higher-priority prerequisite than new VDR/MMVDQ tuning because it affects validity of the measured path. #29948 FFN gate/up+GLU fusion remains dense-only; do not duplicate it into routed experts without routed-MMQ evidence.
 

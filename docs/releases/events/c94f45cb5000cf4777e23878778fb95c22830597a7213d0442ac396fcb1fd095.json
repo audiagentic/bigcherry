@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_055732_plan-review-id-clashes-repaire_2216",
+  "files": [
+    "docs/planning/completed/build-run-cleanup/reviews/BRC03/RV9844.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remapped duplicate review id RV4904 on BRC03 to RV9844 and removed stray prose backlinks so RV4210, RV4214 and RV4215 each have one owner; all four reviews closed.",
+  "timestamp-utc": "2026-12-19T05:57:32.794243Z",
+  "user-summary-candidate": "Plan review id clashes repaired."
+}

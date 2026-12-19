@@ -91,7 +91,7 @@ Owner 2026-10-01: link widths: 2x 7900 XTX on PCIe 4.0 x8 each (~13 GB/s effecti
 
 
 2026-10-03 (later) patch and tuning status - every patch below is a package in patches/, committed on patch-refactor:
-- 1291_ar_cpu_root (evaluated): small path keeps decode +5-7%. Large-message host path (prefill) added then made opt-in default off: in-model it lost to RCCL at every chunk size (1/2/4/8 MiB: 1057/1057/1027/937 vs ~1450 t/s prefill, -ts 4,4,3 ub1024); 4 SIMD sum workers changed nothing. Not graph-capture safe (host generation) - RNX11 RV4210.
+- 1291_ar_cpu_root (evaluated): small path keeps decode +5-7%. Large-message host path (prefill) added then made opt-in default off: in-model it lost to RCCL at every chunk size (1/2/4/8 MiB: 1057/1057/1027/937 vs ~1450 t/s prefill, -ts 4,4,3 ub1024); 4 SIMD sum workers changed nothing. Not graph-capture safe (host generation) - RNX11 review 4210.
 - 1292_kpool_tail_truncate (evaluated): Qwen4Exp kpool layout rebuilt O(n_ctx) every MTP step (seq_rm of rejected drafts); truncate instead. -14% ms/MTP step at ~80K (77 -> 65.5-66.4), -2..3% at 10K, two ABBAs; greedy byte-identical at 10K and 80K without MTP on the 1294 base.
 - 1293_sched_single_input_sync (untested, neutral): scheduler syncs an event-less split backend once per split; hipStreamSynchronize -18% but ms/step unchanged; not deployed.
 - 1294_topk_deterministic_ties (evaluated): HIP radix TOP_K picked tied QSA cells in atomic order (ReLU-sum scores, many exact zeros) -> long-context greedy differed between server starts; lowest-index tie-break makes 32K/80K output identical across starts; speed neutral.
