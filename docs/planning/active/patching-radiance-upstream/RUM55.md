@@ -241,6 +241,8 @@ Every listed patch (plus rad0024) has a recorded disposition. The moved ones are
 
 2026-12-20 i8 canary: the four-card Flash-Next set (engine on gfx1201) starts and answers with kv-cache-dtype i8. A gfx1100 engine does not start: attn_paged_gate_quant has only fp8_e4m3 there, in every shipped library list. So the XTX tensor-parallel configurations stay on fp8, and F3 (deleting fp8 rows) keeps the gfx1100 gated attention rows until a gfx1100 i8 kernel exists. The i8 switch of the other configurations ships after a quality and speed comparison with fp8.
 
+XTX int8 card check (two-card Flash-Next, build of 6fafd6429, one start each, no gfx1030 helper): int8 starts and answers like the bf16 control; decode 21.4-21.6 ms/step against 21.9-22.4; draft acceptance 75.2% against 73.0%; 64-67k cold prefill no slower. No KLD: plain KLD cannot rank KV caches on this model. bf16_i8 does not start on gfx11 (no paged attention or kv_store kernel for it). The fp8 XTX Flash-Next configurations therefore use int8. Separate open fault: the shipped tp2 XTX configuration with its gfx1030 helper fails to start in every cache type (12 MB VRAM shortfall on the helper).
+
 ## Ordered slices (2026-12-19)
 
 1. **S1, rad0051 fence and digest removal** (basic). The diff above, plus deleting `_PREFILL_SECTION` and `_DECODE_SECTION`. Accept: `patch-compose-check --source radiance --compile syntax --arch gfx1201,gfx1100` passes, the rad0051 package tests pass, and patch-lint passes. No card.
@@ -497,3 +499,4 @@ tune = ["nblocks=4,nthreads=256", "nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,
 - 2026-12-19T14:11:16.979444+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T14:17:37.242657+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T14:46:55.914192+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T20:49:53.194899+00:00 (updated-by): Updated: section:notes
