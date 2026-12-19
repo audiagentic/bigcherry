@@ -55,6 +55,8 @@ int main() {
         Json legacy = current;
         legacy["spec"]["handoff"]["transport"]["gemv_large_rows"] = 32;
         legacy["spec"]["processes"]["helper_common"]["gemv"] = {{"mode", 1}, {"w4h2", true}};
+        legacy["spec"]["processes"]["helper_common"]["kernels"]["fuseroute"] = true;
+        legacy["spec"]["processes"]["helper_common"]["kernels"]["lane_quant"] = true;
         legacy["provenance"]["/spec/handoff/transport/gemv_large_rows"] = {
             {"class", "derived"}, {"confidence", "estimate"}, {"inputs", Json::array()}, {"origin", "calibration"}};
         legacy["spec"]["plan"]["engine_memory"]["cache_key"] = std::string(64, 'a');   // what the old settings made of it

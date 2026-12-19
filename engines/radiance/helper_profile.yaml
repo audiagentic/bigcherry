@@ -86,11 +86,6 @@ row:
     value: 0
     basis: "component_default"
 
-  - leaf: "kernels/fuseroute"
-    setting: "R3_MOE_WORKER_FUSEROUTE"
-    value: true
-    basis: "component_default"
-
   - leaf: "kernels/vecio"
     setting: "R3_MOE_WORKER_VECIO"
     value: true
@@ -98,11 +93,6 @@ row:
 
   - leaf: "kernels/sparse_act"
     setting: "R3_MOE_WORKER_SPARSE_ACT"
-    value: true
-    basis: "component_default"
-
-  - leaf: "kernels/lane_quant"
-    setting: "R3_MOE_WORKER_LANE_QUANT"
     value: true
     basis: "component_default"
 

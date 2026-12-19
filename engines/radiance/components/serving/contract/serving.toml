@@ -391,11 +391,6 @@ values = [0, 1, 2]
 doc = "MoE kernel form (0, 1 or 2)."
 
 [[field]]
-path = "$defs/helperCommon/kernels/fuseroute"
-kind = "boolean"
-doc = "Fuse routing into the MoE kernel."
-
-[[field]]
 path = "$defs/helperCommon/kernels/vecio"
 kind = "boolean"
 doc = "Vectorized I/O."
@@ -404,11 +399,6 @@ doc = "Vectorized I/O."
 path = "$defs/helperCommon/kernels/sparse_act"
 kind = "boolean"
 doc = "Sparse activations."
-
-[[field]]
-path = "$defs/helperCommon/kernels/lane_quant"
-kind = "boolean"
-doc = "Quantize per lane."
 
 [[field]]
 path = "$defs/helperCommon/placement"
