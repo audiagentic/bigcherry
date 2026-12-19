@@ -65,6 +65,8 @@ Evidence for the gaps: lab build ab39ffd2 CMake cache CMAKE_HIP_COMPILER=/opt/ro
 
 CONSOLIDATION 2026-11-22 PHASE-5: receive BRVP04. BRVP04 is the HIP/ROCm SDK stack-selection and toolchain provenance precursor to BRVP06's existing explicit-SDK-for-every-build contract. Both require the same BuildPlan/SDK environment/launch enforcement surface. Original acceptance still applies; the transferred gate is unfinished. Source is superseded for duplicate planning ownership, not completed on implementation, benchmark or live-hardware criteria. Where Vulkan is involved, implementation remains paused by owner directive.
 
+2026-12-19 plan pass: llama.cpp lanes and the CI job that builds llama-server are out of scope (llama.cpp work paused 2026-12-19, see docs/planning/LLAMACPP_PAUSE.md); migrate Radiance lanes only. Platform pass found most scope delivered by PR #611; close once bc-serve identity refusal is verified. ROCm 7.14 acquisition stays deferred pending approval.
+
 ## Change Log
 
 - 2026-11-04T22:49:46.482473+00:00 (created-by): Created by agent
@@ -82,3 +84,4 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive BRVP04. BRVP04 is the HIP/ROCm SDK sta
 
 - RV4530
 - 2026-11-22T11:09:05.685095+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-19T00:50:06.447379+00:00 (updated-by): Updated: section:notes

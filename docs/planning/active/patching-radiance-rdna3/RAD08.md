@@ -75,6 +75,8 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 
 2026-12-18: absorb RAD46; applicable historical steps/validation apply, no pass claimed.
 
+2026-12-19 plan pass: MEN05 cross-engine quality is paused with llama.cpp work and is not a gate (docs/planning/LLAMACPP_PAUSE.md); this item is the Radiance quality owner. Assessment suggests narrowing to strict KLD JSON validation plus a same-config-repeat noise-floor rule and deferring the sensitivity study; owner decision pending.
+
 ## Change Log
 
 - 2026-10-14T22:16:29.378987+00:00 (created-by): Created by agent
@@ -102,3 +104,4 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 - 2026-11-30T04:14:27.412234+00:00 (updated-by): Updated: section:acceptance_criteria
 - RV9836
 - 2026-12-18T08:50:01.582784+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-19T00:50:44.246332+00:00 (updated-by): Updated: section:notes

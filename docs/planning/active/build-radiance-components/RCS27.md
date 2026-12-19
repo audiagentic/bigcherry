@@ -151,6 +151,8 @@ RSC35 handoff: the current Qwen4 composed-source planner on gfx1100/gfx1201 refu
 
 2026-12-04 RUM16/RCS27 card-free planner repair: actual bc-iqr origin base rows gemm_iqr_nt_m64/gemm_iqr_gated/gemm_iqr_tiled differ from selftest suite alias gemm_iqr (native r4d_selftest.cpp iqr_gemm_case selects row or suite alias; gated path also accepts alias). Added optional exact origin-row to unit_families.toml and resolve only origin identity via it; case still drives selftest and cannot confer row coverage. Red regression reproduced previous refusal; 62 tests + 32 subtests pass across unit_harness/stress/burst. Actual Qwen4 composed scratch tree (prior pinned rad0097+F2/F2s), canonical 135-unit inventory and installed 2041.17.1 reference: gfx1100/gfx1201 plan no longer aborts; both exit 1 diagnostic, moe_gemm_i8a8 and attn_decode_h256_gqa8_bs4_i8 explicitly uncovered, page4 unit uncovered, existing W4 family selected not INT8 evidence. Next add exact independently checked native row families only after actual reference and supported oracle coverage; do not weaken missing/ambiguous or promote from catalogue. No production or GPU changes; RUM19 active owners untouched.
 
+2026-12-19 plan pass: the MEN05 numerical comparison is paused with llama.cpp work and is not a gate (docs/planning/LLAMACPP_PAUSE.md); numerical quality is RAD08. Stale MEN17/MEN24 pointers in this plan mean Gate E and RUM52.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -199,3 +201,4 @@ RSC35 handoff: the current Qwen4 composed-source planner on gfx1100/gfx1201 refu
 - 2026-12-02T23:29:53.437213+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:28.818788+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:55:24.438701+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:50:55.081500+00:00 (updated-by): Updated: section:notes

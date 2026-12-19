@@ -53,6 +53,9 @@ Owner-approved per-path retain/relocate/retire/HOLD register with rollback; no c
 
 Local scope transferred from BRC03; tracked files and historical Git blobs remain BRC03.
 
+2026-12-19 plan pass: the vendor llama.cpp trees are re-clonable (llama.cpp work paused, docs/planning/LLAMACPP_PAUSE.md), so cleanup of them is allowed. Platform pass proposes merging this audit into BRC07 (worktree cap and disk decisions); the branch salvage evidence is in docs/evidence/2026-12-19-worktree-cleanup and 2026-12-19-branch-cleanup. Decision pending.
+
 ## Change Log
 
 - 2026-12-01T23:13:11.461541+00:00 (created-by): Created by agent
+- 2026-12-19T00:50:27.178396+00:00 (updated-by): Updated: section:notes

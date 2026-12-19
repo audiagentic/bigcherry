@@ -2,7 +2,7 @@
 id: BRVP03
 order: 0
 plan: build-rocm-vulkan-provider
-state: deferred
+state: deprecated
 created-at: '2026-10-02T12:34:59.291476+00:00'
 breadth: ''
 skill: ''
@@ -66,3 +66,8 @@ DEFERRED VULKAN PORTFOLIO 2026-11-22: Explicit user-directed Vulkan implementati
 - RV4566
 - 2026-11-22T13:05:30.699021+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T13:10:30.966959+00:00 (state-transition): State: pending → deferred
+- 2026-12-19T00:51:52.697693+00:00 (state-transition): State: deferred → deprecated
+
+## Pause note (2026-12-19)
+
+Parked under the Vulkan pause of 2026-11-22; the llama.cpp work this depended on is paused by the owner (see docs/planning/LLAMACPP_PAUSE.md). Deprecated, not completed: acceptance not met. To resume, create a successor against the then-current pin.

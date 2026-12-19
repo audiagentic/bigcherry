@@ -82,6 +82,8 @@ CONSOLIDATION 2026-11-22 LAB-AND-SOURCES: WSL05 has one canonical owner: WSL01. 
 
 2026-11-25 serving/configuration closure sweep: docs/design/radiance-serve-config-review-20261125.md. run.manifest.json stays output-only. Existing session.json/control socket and run-directory receipt expose actual owner/build/model/endpoint/role and power readback; no new registry or launch input. MEN20/21 migrate benchmark attribution; WSL01 template only records exact run/arm inputs and output, not permission to start from capture.
 
+2026-12-19 plan pass: the clause about llama.cpp tuning outputs gaining a manifest is paused with llama.cpp work (docs/planning/LLAMACPP_PAUSE.md) and is dropped from acceptance. Platform pass proposes deprecating WSL01-03 because the harvest/quarantine/retention machinery is barely used (1 manifest in 10 runs) and the owner rule 'evidence by PR, then delete the run' replaced it; decision pending with the owner.
+
 ## Design review (GPT, 2026-10-19) - adopted
 
 - Layout additions: `work/trash/<deletion-id>/` (quarantine, same filesystem as runs/) and `work/objects/sha256/<xx>/<digest>/` (valuable immutable blobs: captures, KL references; not cache).
@@ -103,3 +105,4 @@ CONSOLIDATION 2026-11-22 LAB-AND-SOURCES: WSL05 has one canonical owner: WSL01. 
 - 2026-11-22T11:26:43.859594+00:00 (updated-by): Updated: section:notes, section:acceptance_criteria
 - 2026-11-25T01:41:32.210127+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T03:32:57.723609+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:50:21.911248+00:00 (updated-by): Updated: section:notes

@@ -2,7 +2,7 @@
 id: TRVP16
 order: 0
 plan: tuning-rocm-vulkan-provider
-state: deferred
+state: deprecated
 created-at: '2026-10-02T12:35:11.094367+00:00'
 breadth: ''
 skill: ''
@@ -127,3 +127,8 @@ Pinned-source structural checks **10/10 passed** (1290 unconditional rank read, 
 - RV4570
 - 2026-11-22T13:06:21.260764+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T13:11:40.587509+00:00 (state-transition): State: pending → deferred
+- 2026-12-19T00:51:47.281087+00:00 (state-transition): State: deferred → deprecated
+
+## Pause note (2026-12-19)
+
+Parked under the Vulkan pause of 2026-11-22; the llama.cpp work this depended on is paused by the owner (see docs/planning/LLAMACPP_PAUSE.md). Deprecated, not completed: acceptance not met. To resume, create a successor against the then-current pin.

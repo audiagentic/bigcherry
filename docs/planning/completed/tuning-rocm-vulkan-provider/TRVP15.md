@@ -2,7 +2,7 @@
 id: TRVP15
 order: 0
 plan: tuning-rocm-vulkan-provider
-state: deferred
+state: deprecated
 created-at: '2026-09-09T11:01:20.673012+00:00'
 breadth: ''
 skill: advanced
@@ -88,3 +88,8 @@ DEFERRED VULKAN PORTFOLIO 2026-11-22: Explicit user-directed Vulkan implementati
 - RV4569
 - 2026-11-22T13:06:08.667821+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T13:11:14.275799+00:00 (state-transition): State: pending → deferred
+- 2026-12-19T00:51:42.025150+00:00 (state-transition): State: deferred → deprecated
+
+## Pause note (2026-12-19)
+
+Parked under the Vulkan pause of 2026-11-22; the llama.cpp work this depended on is paused by the owner (see docs/planning/LLAMACPP_PAUSE.md). Deprecated, not completed: acceptance not met. To resume, create a successor against the then-current pin.

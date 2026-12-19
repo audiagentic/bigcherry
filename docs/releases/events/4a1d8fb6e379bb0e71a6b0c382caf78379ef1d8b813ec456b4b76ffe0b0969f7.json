@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_005344_plan-portfolio-cleaned-up-lla_2970",
+  "files": [
+    "docs/planning/LLAMACPP_PAUSE.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan portfolio pass: llama.cpp work recorded as paused, Vulkan-on-llama.cpp items deprecated, stale platform plans deprecated or superseded, mixed items repointed to RAD08 and Gate E.",
+  "timestamp-utc": "2026-12-19T00:53:44.079395Z",
+  "user-summary-candidate": "Plan portfolio cleaned up: llama.cpp plans paused and closed with resume notes."
+}

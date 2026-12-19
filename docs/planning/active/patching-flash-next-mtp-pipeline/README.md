@@ -1,5 +1,8 @@
 # Flash-Next MTP verification-overlap pipeline
 
+> **Paused 2026-12-19:** llama.cpp work is paused by the owner (Radiance only since 2026-12-05). Every item of this group is closed; the group is kept as a record, not as live work. To resume, reopen an item or create a successor from `completed/` against the then-current llama.cpp pin.
+
+
 ## Next actions (reconciled 2026-11-10)
 
 1. FMTP07 with ENG02: one shared current-build MTP sweep.

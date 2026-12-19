@@ -2,7 +2,7 @@
 id: PRVP05
 order: 5
 plan: patching-rocm-vulkan-provider
-state: deferred
+state: deprecated
 created-at: '2026-10-19T08:13:00+00:00'
 created-by: agent
 priority: P2
@@ -95,3 +95,8 @@ RRVP02 Vulkan implementation pause is a hard dependency. RNX08 HIP RMSNorm and P
 
 - 2026-11-22T13:07:16.681873+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T13:12:48.604718+00:00 (state-transition): State: pending → deferred
+- 2026-12-19T00:51:26.120420+00:00 (state-transition): State: deferred → deprecated
+
+## Pause note (2026-12-19)
+
+Parked under the Vulkan pause of 2026-11-22; the llama.cpp work this depended on is paused by the owner (see docs/planning/LLAMACPP_PAUSE.md). Deprecated, not completed: acceptance not met. To resume, create a successor against the then-current pin.

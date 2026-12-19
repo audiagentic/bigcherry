@@ -2,7 +2,7 @@
 id: VTP57
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: deprecated
 created-at: '2026-11-24T04:47:19.958194+00:00'
 breadth: ''
 skill: advanced
@@ -85,6 +85,8 @@ Historical original scope before 2026-11-30 consolidation (not execution instruc
 
 2026-11-30 RV4853 evidence correction: docs/evidence/2026-11-29-tp3-27b-baseline-2030.8 is full TP3 serving regression evidence for padding skip. q6bc/q4bc reached it; q6bc 1/2/4/8 stream changes -0.4/+0.3/+0.2/+0.1%, same-day 2K/8K/32K TTFT -0.2/-0.5/+0.1%, 255743 prompt passed, BF16 quality 8240 positions. Releases differ beyond this patch; isolated 0.12-0.14ms saving not attributable end-to-end. Raw run folders not retained, summary per seed preserved. Do not repeat merely for padding skip. Stored padding removal conditional on measured recoverable VRAM/compute and exact layout/index/gather proof.
 
+2026-12-19 plan pass: deprecated, not completed. The 27B q4bc/q6/q6bc IQR configs it compared were retired (#2754); every shipped 27B config is IQ8R. Open residual: card-free check whether IQ8R serving reaches the vocab-head tile that spills at 3-4 token tiles; if so, move that to VTP36.
+
 ## Change Log
 
 - 2026-11-24T04:47:19.958194+00:00 (created-by): Created by agent
@@ -107,3 +109,5 @@ Historical original scope before 2026-11-30 consolidation (not execution instruc
 - RV4853
 - 2026-11-30T03:23:18.227685+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:28:55.833692+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:52:47.603769+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T00:53:29.143036+00:00 (state-transition): State: pending → deprecated

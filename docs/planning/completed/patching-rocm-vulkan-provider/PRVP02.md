@@ -2,7 +2,7 @@
 id: PRVP02
 order: 0
 plan: patching-rocm-vulkan-provider
-state: deferred
+state: deprecated
 created-at: '2026-09-09T11:01:11.838320+00:00'
 breadth: ''
 skill: advanced
@@ -103,3 +103,8 @@ Upstream #27952 merged 2026-09-24; #28440 already supplied IQ4_XS in pinned code
 - RV4571
 - 2026-11-22T13:06:38.669202+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T13:12:00.572548+00:00 (state-transition): State: pending → deferred
+- 2026-12-19T00:51:03.067454+00:00 (state-transition): State: deferred → deprecated
+
+## Pause note (2026-12-19)
+
+Parked under the Vulkan pause of 2026-11-22; the llama.cpp work this depended on is paused by the owner (see docs/planning/LLAMACPP_PAUSE.md). Deprecated, not completed: acceptance not met. To resume, create a successor against the then-current pin.
