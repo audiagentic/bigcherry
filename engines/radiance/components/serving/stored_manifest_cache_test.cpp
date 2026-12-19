@@ -181,7 +181,7 @@ int main() {
             s.effective_values["engine"][name] = value;
             changed("engine." + name);
         }
-        for (const char* name : {"tp_ownership", "expert_split", "state_cache_dtype", "attn_prefill_fp8", "p2p", "pipelined_prefill",
+        for (const char* name : {"tp_ownership", "expert_split", "state_cache_dtype", "p2p", "pipelined_prefill",
                                  "pipelined_prefill_min_rows", "prefill_interleave"}) {
             s.effective_values["tuning"][name] = "other";
             changed(std::string("tuning.") + name);

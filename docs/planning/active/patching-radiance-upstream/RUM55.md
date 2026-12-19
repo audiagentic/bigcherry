@@ -243,6 +243,8 @@ Every listed patch (plus rad0024) has a recorded disposition. The moved ones are
 
 XTX int8 card check (two-card Flash-Next, build of 6fafd6429, one start each, no gfx1030 helper): int8 starts and answers like the bf16 control; decode 21.4-21.6 ms/step against 21.9-22.4; draft acceptance 75.2% against 73.0%; 64-67k cold prefill no slower. No KLD: plain KLD cannot rank KV caches on this model. bf16_i8 does not start on gfx11 (no paged attention or kv_store kernel for it). The fp8 XTX Flash-Next configurations therefore use int8. Separate open fault: the shipped tp2 XTX configuration with its gfx1030 helper fails to start in every cache type (12 MB VRAM shortfall on the helper).
 
+F3: rad0053 and rad0054 are archived with the attn_prefill_fp8 serving setting and libr3d-bc's gqa6 fp8 prefill (four) and decode rows. Built plugin: 201 tests pass, no common kernel differs from the reference. Still to do (F4): the gqa12 and h128 gqa4 fp8 rows, which come from rad0049, rad0051 and rad0052.
+
 ## Ordered slices (2026-12-19)
 
 1. **S1, rad0051 fence and digest removal** (basic). The diff above, plus deleting `_PREFILL_SECTION` and `_DECODE_SECTION`. Accept: `patch-compose-check --source radiance --compile syntax --arch gfx1201,gfx1100` passes, the rad0051 package tests pass, and patch-lint passes. No card.
@@ -500,3 +502,4 @@ tune = ["nblocks=4,nthreads=256", "nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,
 - 2026-12-19T14:17:37.242657+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T14:46:55.914192+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T20:49:53.194899+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T22:18:28.539948+00:00 (updated-by): Updated: section:notes

@@ -26,11 +26,10 @@ what an existing default means without expecting stored plans to be sealed again
 
 ## Regenerate
 
+After a change to `serving.toml`, rewrite the two committed copies (seconds, no engine build):
+
 ```
-cmake --build <serving build> --target bc_contract_gen
-<serving build>/bc_contract_gen engines/radiance/components/serving/contract/serving.toml <out dir>
-cp <out dir>/serving-v3.schema.json docs/design/serving-manifest-v2/serving-manifest.v3.schema.json
-cp <out dir>/serving-fields.md docs/design/serving-manifest-v2/serving-fields.md
+python3 engines/radiance/components/serving/contract/refresh.py
 ```
 
 CI runs `bc_contract_check` (a card-free component test): it regenerates in memory and fails, naming the file and the

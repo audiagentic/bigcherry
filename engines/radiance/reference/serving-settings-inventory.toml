@@ -166,15 +166,6 @@ source = "radiance CLI option; runtime default when omitted"
 lifecycle = "startup-only"
 
 [[setting]]
-key = "engine.--attn-prefill-fp8"
-type = "str"
-class = "tuned"
-owner = "radiance/core/config.cpp"
-source = "radiance CLI option; runtime default when omitted"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-
-[[setting]]
 key = "engine.--kv-resident"
 type = "int"
 class = "derived"

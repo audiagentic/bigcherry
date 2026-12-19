@@ -244,7 +244,7 @@ Json static_key_inputs(const StaticResolutionInputs& in) {
 // is either recomputed on every start (owner map, helper footprints, live host room) or makes a start seal the stored
 // measurement again (static_input_digests). A wrong omission is refused by the engine's plan check, which compares its
 // stable memory facts exactly; per-rank demand and helper resident memory are not compared there. kernels, tp_wire,
-// p2p, pipelined_prefill(_min_rows), prefill_interleave, prefix_resume and attn_prefill_fp8 are precautionary: their
+// p2p, pipelined_prefill(_min_rows), prefill_interleave, prefix_resume are precautionary: their
 // effect on the measurement has not been measured setting by setting.
 Json measurement_key_inputs(const StaticResolutionInputs& in) {
     static const std::vector<std::string> kEngine = {
@@ -252,7 +252,7 @@ Json measurement_key_inputs(const StaticResolutionInputs& in) {
         "checkpoint_interval", "no_prefix_cache", "prefix_resume", "placement", "ngram_placement", "tp_wire",
         "kernels", "gpu_headroom_mib"};
     static const std::vector<std::string> kTuning = {
-        "tp_ownership", "expert_split", "state_cache_dtype", "attn_prefill_fp8", "p2p", "pipelined_prefill",
+        "tp_ownership", "expert_split", "state_cache_dtype", "p2p", "pipelined_prefill",
         "pipelined_prefill_min_rows", "prefill_interleave"};
     // validated, and without members at their schema default
     const Json authored = static_key_inputs(in).at("effective_values");

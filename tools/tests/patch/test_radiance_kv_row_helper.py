@@ -20,7 +20,6 @@ PACKAGES = (
     "rad0049_qwen4exp_e4m3_kv",
     "rad0051_b16_kv_kernels",
     "rad0052_b16_kv_geometries",
-    "rad0053_v4_kv_layouts",
 )
 ROWS = "libr4d/r4d_rows.cpp"
 OWNED = "libr4d/bc_kv_rows.h"

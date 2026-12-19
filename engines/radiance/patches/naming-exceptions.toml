@@ -198,26 +198,6 @@ name = "BC_B16_PAGE16"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0053_v4_kv_layouts"
-name = "Format"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0053_v4_kv_layouts"
-name = "PackedV4"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0053_v4_kv_layouts"
-name = "kv_store_fp8v4_kernel"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0054_attn_prefill_fp8"
-name = "BC_H256_PREFILL_FP8"
-reason = "predates the naming rule"
-
-[[exception]]
 layer = "rewrite:libr3d-bc"
 name = "R3KL"
 reason = "carried unchanged from rewrite:libr3 (RCS29 S08a transitional launch-site block, equal to libr3's by test); goes with the block at the RUM42 exit"
