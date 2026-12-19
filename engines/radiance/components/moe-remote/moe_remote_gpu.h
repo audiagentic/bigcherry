@@ -791,10 +791,8 @@ public:
             // request-sized bound, not the manifest's 4096-row serving bound.
             if (dense_route_slots && dense_route_slots > uint64_t(cap) * shape_.top_k)
                 return false;
-            const uint32_t routes = dense_route_slots ? dense_route_slots : cap * shape_.top_k;
             w.cap_rows = cap;
-            if (!r3::worker_footprint::ensure_lane_buffers(w, footprint_shape(), cap, routes, routes,
-                                                            cls == kSmallClasses) ||
+            if (!r3::worker_footprint::ensure_lane_buffers(w, footprint_shape(), cap, cls == kSmallClasses) ||
                 !hip_ok(hipMemset(w.d_publish_limit.p, 0xff, sizeof(uint32_t)), "lane publish limit"))
                 return false;
             if (!prepare_native_lane(lane) ||
@@ -1258,16 +1256,10 @@ private:
     std::vector<uint8_t> layer_loaded_;
     std::vector<void*> persistent_;
     static uint64_t lane_bytes(const LaneWork& w) {
-        const Buffer* b[] = {&w.d_counts, &w.d_cursor, &w.d_flat,
-            &w.d_sorted, &w.d_off, &w.d_ew, &w.d_inv,
-            &w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_gu,
-            &w.d_mid, &w.d_mid_s, &w.d_down, &w.d_stats,
+        const Buffer* b[] = {&w.d_counts, &w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_stats,
             &w.scratch, &w.d_chunk_cnt, &w.d_publish_limit};
         uint64_t n = 0;
         for (const Buffer* p : b) n += p->bytes;
-        for (unsigned i = 0; i < 2; ++i)
-            n += w.gu_code[i].bytes + w.gu_scale[i].bytes +
-                 w.dn_code[i].bytes + w.dn_scale[i].bytes;
         return n;
     }
 

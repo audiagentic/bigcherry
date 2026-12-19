@@ -36,8 +36,8 @@ Current state (2026-12-18): N4 merged (#3104, 94c094e5e). All four admitted form
 - [ ] rad0102 exit (lead decision 2026-12-16): rad0102 stays, promoted and shipped by RUM47. It exits only when upstream exposes a claim API for device weight tables; the proposal is recorded in the RUM34/35/40 style and nothing is invented in vendor. Until then the W4 small-row form (S3) uses the existing claim like the IQ8R and IQ2 small lanes.
 
 - [x] N4 native W4 cutover qualified and merged (#3104); rad0111 promoted (#3169).
-- [ ] C1: prove format admission, delete unreachable private dispatch and lifecycle branches. Preserve completion events, prequeue, cancellation, exact-once and placement.
-- [ ] C2: audit scratch consumers; delete unused allocations and reconcile worker/serving footprint estimates atomically. Verify allocated bytes and placement.
+- [x] C1: prove format admission, delete unreachable private dispatch and lifecycle branches. Preserve completion events, prequeue, cancellation, exact-once and placement.
+- [x] C2: audit scratch consumers; delete unused allocations and reconcile worker/serving footprint estimates atomically. Verify allocated bytes and placement.
 - [ ] C3: remove unused launchers, selectors, settings and timing after consumer audit (including replay/lab); preserve native provider rows and transport. Retire rad0012 only after consumer migration; retain rad0102 and rad0111 until equivalent native interfaces exist.
 - [ ] C4: qualify each slice against merged N4, with native-to-native identical replies, A/A and alternating A/B, fixed then normal placement, component tests, production build and CI. Record evidence and merge. Full IQ2 model and release Gate E remain open.
 
@@ -173,3 +173,7 @@ Replay gate for the private-enqueue deletion now passes with the merged #3179 ha
 - 2026-12-18T13:58:39.853612+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T18:35:58.292957+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T18:43:29.777625+00:00 (updated-by): Updated: section:notes
+
+C1 and C2 card runs (flashnext-4gpu, two_build_check, 240 greedy steps, 28476-token prompt):
+- C1 (#3183): installed 2090.33.1 A/A 20.85/20.97 ms/step; A/B against the C1 build A 20.61/20.89/20.97, B 20.69/20.85/20.97; every reply identical.
+- C2 (#3187): main with C1 (A) against C2 (B): A 20.95/20.84/20.99, B 20.85/20.82/20.87 ms/step. Replies differ (B 248 steps): the smaller lane footprint raises the derived helper budget, so the helpers own 9723/9723/1583 experts instead of 9587/9587/1549 (+306, about 0.72 GiB). Same class as the N4 combine-rounding result.

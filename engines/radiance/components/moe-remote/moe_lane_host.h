@@ -103,28 +103,19 @@ struct LaneWork {
     uint32_t sample_sequence = 0;
     bool sample_pending = false;
     uint32_t cap_rows = 0;
-    Buffer d_counts, d_cursor, d_flat, d_sorted, d_off, d_ew, d_inv;
+    Buffer d_counts;    // per-expert row counts of a sampled request, copied from the native pass's routing counts
     Buffer d_rowmask;   // one byte a row: the rows this request's routes name (sparse activation copy, RAD23)
-    Buffer d_act, d_aq, d_as, d_gu, d_mid, d_mid_s, d_down, d_stats, scratch;
+    Buffer d_act, d_aq, d_as, d_stats, scratch;   // d_act/d_aq/d_as: the compare path's staged activation
     Buffer d_chunk_cnt;       /* uint32[kCombineChunks]: the large-lane reduce's per-chunk row counts (RAD42) */
     Buffer d_publish_limit;   /* uint32: newest sequence lane_publish_done may publish (RAD20 park); UINT32_MAX otherwise */
-    Buffer gu_code[2], gu_scale[2], dn_code[2], dn_scale[2];
 
     // Compare/sweep has no pre-queued serving requests. Once its lane streams
     // drain, discard every per-lane device allocation before the next capture.
     bool release_allocations() {
-        Buffer* buffers[] = {&d_counts, &d_cursor, &d_flat, &d_sorted, &d_off,
-            &d_ew, &d_inv, &d_rowmask, &d_act, &d_aq, &d_as,
-            &d_gu, &d_mid, &d_mid_s, &d_down, &d_stats, &scratch,
+        Buffer* buffers[] = {&d_counts, &d_rowmask, &d_act, &d_aq, &d_as, &d_stats, &scratch,
             &d_chunk_cnt, &d_publish_limit};
         bool ok = true;
         for (Buffer* b : buffers) if (!b->clear()) ok = false;
-        for (unsigned i = 0; i < 2; ++i) {
-            if (!gu_code[i].clear()) ok = false;
-            if (!gu_scale[i].clear()) ok = false;
-            if (!dn_code[i].clear()) ok = false;
-            if (!dn_scale[i].clear()) ok = false;
-        }
         cap_rows = 0;
         sample_pending = false;
         return ok;
