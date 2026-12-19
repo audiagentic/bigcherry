@@ -2,7 +2,7 @@
 // r4d_attn_paged_h256_gqa12 (geometry only; the body is r4d_attn_paged_gqa8.hip). The unit is built in units/attn12.hip from libr4d's text through the shim, with no rewrite of it:
 // libr3 carries no block for this unit. Priority, constraints, launchers, scratch hooks, operand shapes and the fusion hook (r4d_fuse.cpp, libr4d's own, built by fuse.cpp) are
 // libr4d's, row for row; tAttnSplit is libr4d's one tunable. Concurrent 1 is libr4d's answer (no stateful prefix matches), chain 2 for the decode row (libr4d's kChained). No gated form (attn_paged_gate_quant) is here: libr3d has none, so on this card
-// the op is undeclared and the graph runs attention, then gate_quant_fp8.
+// the op is undeclared and the graph runs attention, then gate_quant_fp8 (our row; libr3d has none).
 // tools/tests/release/test_attn_gqa12_in_libr3d_bc.py compares this table, the tunable and the answers with libr4d's after macro expansion, field by field.
 #include <cstring>
 #include "rad_abi.h"
