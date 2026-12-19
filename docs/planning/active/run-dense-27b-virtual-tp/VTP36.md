@@ -175,6 +175,8 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 
 2026-12-18: Current supported 27B IQ8R TP3 layouts only; old MXFP4/Q4/Q6 presets and power settings are historical. Derive per-rank split from measured phase/layer shapes, identify residual collective waits, no metric regression. VTP37 native non-IQR kernel/prefill scope and shared-provider gates retained; no new private kernel path. VTP55 Flash-Next helper and VTP57 IQR remain independent.
 
+2026-12-19 transfer from VTP60 (the governor shipped in rad0036; its qualification framework is not wanted): only the uncovered production concurrency cells remain, using the VTP59 method and the 4096 target on the TP3 q8 and TP2 short configs, reusing compatible existing results.
+
 ## Results (2026-11-13): the all-reduce
 
 Worktree `perf/vtp36-tp3-performance`. Builds (all `radiance:stock:linux-radiance`, rad0016-rad0030 plus the patches
@@ -515,3 +517,4 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - 2026-11-30T04:14:42.752661+00:00 (updated-by): Updated: section:acceptance_criteria
 - RV9839
 - 2026-12-18T08:54:43.231420+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-19T07:39:38.441926+00:00 (updated-by): Updated: section:notes

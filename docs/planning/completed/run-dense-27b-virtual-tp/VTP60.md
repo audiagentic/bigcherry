@@ -2,7 +2,7 @@
 id: VTP60
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-27T10:22:17.436914+00:00'
 breadth: ''
 skill: ''
@@ -120,3 +120,4 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 - 2026-11-30T05:56:38.850296+00:00 (updated-by): Updated: section:notes
 - RV9815
 - 2026-12-04T09:29:06.383664+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:35.312124+00:00 (state-transition): State: pending → superseded

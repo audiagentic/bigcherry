@@ -2,7 +2,7 @@
 id: RSC13
 order: 13
 plan: run-serving-configuration
-state: pending
+state: deprecated
 created-at: '2026-11-17T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -12,6 +12,48 @@ work: M
 ---
 
 # Clang AST inventory of serving injected callables
+
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+2026-11-25 second integration review: docs/design/radiance-integration-review-20261125.md is the exact-source review and controls conflicting earlier wording. Shipping pin remains b6b8751 (2.2.0), upstream observed main 1c104de4 is a development candidate, 119 commits and 327 changed files; no automatic repin or backport. No new compatibility layer, launch manifest, bump driver or identity machinery. Candidate 896ab80f adds Engine::run_quiet caller mutex. Reuse native serialized quiescent callback where available, preserve existing AST/guard audit and negative concurrent-caller/cancel test. It is not safe dynamic power authorization or proof helper generation/drain is qualified. Do not reimplement the native mutex.
+
+2026-12-19 deprecated (owner approved), not completed: an AST CI gate against theoretical bypasses of the callback guard is blocking machinery the owner does not want. The regex guard (tools/tests/core/serving_callback_guard.py) stays.
 
 ## Problem
 
@@ -59,10 +101,6 @@ new C++ injection sites.
 - `engines/radiance/components/serving/callback_guard.py`.
 - Review evidence: `gpt-briefs/out/REVIEW4-rsc02-step4.md`.
 
-## Notes
-
-2026-11-25 second integration review: docs/design/radiance-integration-review-20261125.md is the exact-source review and controls conflicting earlier wording. Shipping pin remains b6b8751 (2.2.0), upstream observed main 1c104de4 is a development candidate, 119 commits and 327 changed files; no automatic repin or backport. No new compatibility layer, launch manifest, bump driver or identity machinery. Candidate 896ab80f adds Engine::run_quiet caller mutex. Reuse native serialized quiescent callback where available, preserve existing AST/guard audit and negative concurrent-caller/cancel test. It is not safe dynamic power authorization or proof helper generation/drain is qualified. Do not reimplement the native mutex.
-
 ## Reviews
 
 - RV4644
@@ -70,3 +108,5 @@ new C++ injection sites.
 ## Change Log
 
 - 2026-11-25T02:46:30.317379+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:39:00.414386+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:40:51.402132+00:00 (state-transition): State: pending → deprecated

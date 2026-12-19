@@ -51,9 +51,10 @@ The three prompts are either right under a justified scorer and wording, or reco
 
 ## Notes
 
-
+2026-12-19 DEFERRED (owner approved). Resume with the next RAM-cache soak run and fold the scorer fixes into the driver then.
 
 ## Change Log
 
 - 2026-12-02T05:52:45.662727+00:00 (created-by): Created by agent
 - 2026-12-02T05:53:01.942550+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-19T07:41:34.089915+00:00 (updated-by): Updated: section:notes

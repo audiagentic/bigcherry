@@ -51,9 +51,10 @@ Every ordinary start records device address, source and status per power field a
 
 ## Notes
 
-
+2026-12-19 DEFERRED (owner approved). Resume with the next joules-per-token measurement.
 
 ## Change Log
 
 - 2026-11-29T23:21:22.263816+00:00 (created-by): Created by agent
 - 2026-11-29T23:21:32.977776+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-19T07:42:11.262342+00:00 (updated-by): Updated: section:notes

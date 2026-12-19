@@ -60,8 +60,11 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 
 2026-12-19: llama.cpp work is paused, not dropped (docs/planning/LLAMACPP_PAUSE.md); the llama.cpp pin-bump notes stay in the bundle dot__llamacpp-pin-bump.tar.xz. Branch cleanup is also done: 143 branches removed, 42 bundles in docs/evidence/2026-12-19-branch-cleanup. Open: vendor/ holds about 25 GiB (llama.cpp 2.4 GiB, rocm 10.1.0rc2 22 GiB used only by the deprecated XDP11 stack) and builds/ holds about 374 GiB; disk cleanup is an open owner decision.
 
+2026-12-19 transfer from BRC06: keep an owner-approved per-path retain, relocate, retire or hold register with rollback for vendor, cache and build trees; nothing is removed or moved without separate execution approval.
+
 ## Change Log
 
 - 2026-12-19T00:23:49.319430+00:00 (created-by): Created by bigcherry-1
 - 2026-12-19T00:24:02.771954+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-19T00:50:32.372768+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:39:33.142704+00:00 (updated-by): Updated: section:notes

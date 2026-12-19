@@ -51,13 +51,7 @@ Card-free existing parser/campaign fixtures plus native-row, role-mask and inval
 
 ## Acceptance Criteria
 
-Native overall JSON, source and row counts reconcile; malformed/nonfinite, missing/duplicate rows, mismatched reference/tokenizer/corpus or invalid labels refuse required qualification. Explicitly labelled role subset metrics and counts from actual scored rows; missing labels => noncomparable. Fixture tests for quantiles, NLL-derived PPL, top1, score_from alignment, bad identities and negative controls. Named helper-layout replay/capture and BF16/F32/F16 valid controls, >=6 predeclared arithmetic perturbations, identical repeat, document/block paired CIs, held-out robustness and poisoned helper failure. Record historical RAD23 re-score where inputs suffice or explain missing data. Keep existing fixed six limits and RHP22 FAIL; proposed absolute bounds are diagnostic until separate owner approval, no post-hoc outlier exclusion or candidate-defined tolerance. Publish exact run/reference identity, metrics and verdict under RAD07; independent MEN17 reference and release gates unchanged.
-
-2026-11-30 Transferred VTP62 correctness: two six-stream draft-off outputs differed from both controls after prefetch movement in VTP51 rejected arms. Preserve summary and rad0075-patch.py.txt under docs/evidence/2026-11-29-vtp51-derived-prefetch-limit. Mandatory explain root cause or demonstrate same difference without change using exact matched repeats, identities and per-position/first divergence; no numerical tolerance waiver or performance no-go as closure. VTP37 owns parameter derivation only after this safety disposition.
-
-2026-11-30 Transferred RAD07 publication: provide source-bound overall and text+assistant helper-layout metrics with exact reference and noncomparability where unavailable; update affected model docs with each accepted numerical disposition. MEN17 owns initial doc reconciliation and ongoing pin/link/version release gate.
-
-Position 117 not helper-specific (2026-11-10 RAD49 sensitivity/shadow/mask tests). Retain six hard quality gates, current-pin tail proof, per-expert error evidence and no speed regression; no automatic waiver or RDNA2 engine enablement.
+Strict KLD JSON validation: non-finite or malformed values, missing or duplicate rows, and a mismatched reference, tokenizer or corpus refuse qualification; source and row counts reconcile. A written rule that a same-config repeat is the noise floor. The RAD46 tail p99.9 is re-measured once on the current release or dropped as stale.
 
 ## Notes
 
@@ -76,6 +70,8 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 2026-12-18: absorb RAD46; applicable historical steps/validation apply, no pass claimed.
 
 2026-12-19 plan pass: MEN05 cross-engine quality is paused with llama.cpp work and is not a gate (docs/planning/LLAMACPP_PAUSE.md); this item is the Radiance quality owner. Assessment suggests narrowing to strict KLD JSON validation plus a same-config-repeat noise-floor rule and deferring the sensitivity study; owner decision pending.
+
+2026-12-19 narrowed by owner decision. Deferred out of this item: the labelled role-subset metrics and the six-perturbation sensitivity study (resume if a quality dispute cannot be settled by the repeat-as-noise-floor rule). Earlier acceptance text is in git history.
 
 ## Change Log
 
@@ -105,3 +101,4 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 - RV9836
 - 2026-12-18T08:50:01.582784+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-19T00:50:44.246332+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:39:05.678753+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes

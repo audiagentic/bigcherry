@@ -70,6 +70,8 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 
 2026-12-09 ENG18 Stage 2 verified on the installed release(Radiance 2.6.0 source): source/default/effective verdicts and GPU evidence at docs/evidence/2026-12-09-eng18-memory/README.md; all 15 cache/checkpoint/prefill arms completed in independent queued leases, including repeat controls. The upstream prefix tier is already active; BigCherry overlap remains a distinct policy on the same tier, early publication and the admission governor are separate upstream gaps; no code deletion is justified. Qwen TP row splitting/shard attention unsupported; state-f16 changes 2/4 isolated outputs; checkpoint bf16/tip-only save pinned host RAM but degrade eight-stream throughput and/or branch retention. Span2 improves cold prefill against the matched 8192-batch control but reduces KV capacity by 8.7% and degrades eight-stream decode against production. Busy-prefill-chunk1024 caps 18 mixed chunks and helps decoding beside a cold long prompt, but its repeat eight-stream decode falls from ~635 to 597.82 tok/s with parity 6/8. Copy-all ABBA at low pressure improves the decode step from ~39.8 to 36.8-37.0 ms, with 651-684 vs ~635 tok/s eight-stream decode; it does not prove overlap code redundant under long-session eviction and restores. The depth3 vs depth7/four-row-shortening ABBA at 2/4/8 streams found +1.12/+0.69/+0.76% only, with baseline concurrent-output noise, so does not reproduce Stage 1's eight-stream loss and cannot justify promotion. No production config or source changed, and no serving canary was triggered. Next: only if prioritized, full 262K and high-pressure restore A/B, in-flight early-publication proof, and explicitly funded TTL/durable restart validation.
 
+2026-12-19 transfer from ENG02 into stage 3 (Flash-Next draft depth): same-prompt multi-seed arms at 1, 6 and 8 streams, decode and prefill reported separately, per-position acceptance, live policy state recorded (not gating), no default change without a paired win and no prefill, TTFT, multistream or quality regression (quality: RAD08 and the coding-task set).
+
 ## Change Log
 
 - 2026-12-08T22:52:24.721438+00:00 (created-by): Created by agent
@@ -86,3 +88,4 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 - 2026-12-09T00:27:13.884493+00:00 (updated-by): Updated: section:notes
 - 2026-12-09T00:28:19.611112+00:00 (updated-by): Updated: section:notes
 - 2026-12-09T00:29:07.139838+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T07:39:27.805032+00:00 (updated-by): Updated: section:notes
