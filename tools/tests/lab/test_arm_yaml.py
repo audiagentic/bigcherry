@@ -43,7 +43,7 @@ def test_each_set_edits_only_its_line(tmp_path):
     assert changed_lines(BASE, out) == [
         "-  port: 36080", "+  port: 18410",
         "-    max-num-seqs: 8", "+    max-num-seqs: 4",
-        "-    kv-cache-dtype: fp8", '+    kv-cache-dtype: "bf16_i8"']
+        "-    kv-cache-dtype: i8", '+    kv-cache-dtype: "bf16_i8"']
 
 
 def test_a_flow_table_entry_changes_alone_and_a_new_leaf_is_added(tmp_path):
