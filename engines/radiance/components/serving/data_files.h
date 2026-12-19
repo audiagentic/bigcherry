@@ -7,8 +7,8 @@
 
 namespace bc::serving {
 
-// Where the files are: the directory given here (bc-serve passes the installed release's data/ directory); without one, for
-// a build that is not an installed release, the repository's engines/radiance/ directory the build was made from.
+// Where the files are: the directory given here (bc-serve passes the installed release's data/ directory); without one, the
+// data/ directory of the build output the executable is in.
 void set_data_dir(const std::filesystem::path& dir);
 
 // This host's overrides: a NAME.yaml in this directory (bc-serve passes the work root) replaces the shipped file of the

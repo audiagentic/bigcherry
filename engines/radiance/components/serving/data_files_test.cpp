@@ -30,6 +30,10 @@ int main() {
     fs::create_directories(root / "host");
     write(root / "release/archs.yaml", "schema: 1\narch: {gfx1100: {plugins: [libr3d-bc.so]}}\n");
     write(root / "release/broken.yaml", "a: [1, 2\n");
+    // With no directory given, the files are the build output's own copies, never the source tree's.
+    const auto beside = fs::read_symlink("/proc/self/exe").parent_path() / "data" / "archs.yaml";
+    expect(bc::serving::data_file_path("archs.yaml") == beside && fs::is_regular_file(beside),
+           "a build-tree executable reads the copy beside it");
     bc::serving::set_data_dir(root / "release");
     expect(data_file("archs.yaml").at("arch").contains("gfx1100"), "the shipped file is read");
     expect(refused("missing.yaml", "cannot read"), "a missing file names itself");

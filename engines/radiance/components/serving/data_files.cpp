@@ -18,11 +18,17 @@ std::map<std::string, nlohmann::json> cache;
 std::filesystem::path find_dir() {
     if (!explicit_dir.empty())
         return explicit_dir;
-#ifdef BC_SOURCE_DATA_DIR
-    return BC_SOURCE_DATA_DIR;
-#else
-    throw std::runtime_error("data files: no data directory (not an installed release)");
-#endif
+    // A build output carries its own copies, so it reads nothing from the source tree it was made from (a cached build
+    // is shared between worktrees): radiance_home/data beside radiance_home/bin, data/ beside a build-tree test.
+    std::error_code error;
+    const auto self = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+        const auto here = self.parent_path();
+        for (const auto& dir : {here.parent_path() / "data", here / "data"})
+            if (std::filesystem::is_directory(dir, error))
+                return dir;
+    }
+    throw std::runtime_error("data files: no data directory beside " + self.string());
 }
 
 std::filesystem::path path_of(const std::string& name) {

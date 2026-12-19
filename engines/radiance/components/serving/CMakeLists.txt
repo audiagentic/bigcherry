@@ -50,9 +50,11 @@ target_compile_features(bc_serving PUBLIC cxx_std_20)
 target_include_directories(bc_serving PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(bc_serving PUBLIC radiance::abi)
 target_include_directories(bc_serving PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
-# A build that is not an installed release reads the data files from the source tree it was built from.
-get_filename_component(bc_source_data_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../archs.yaml" DIRECTORY)
-target_compile_definitions(bc_serving PRIVATE BC_SOURCE_DATA_DIR="${bc_source_data_dir}")
+# The data files bc-serve reads at run time, copied into the build output (the same set as release_archive.cpp kDataFiles).
+foreach(bc_data_file archs.yaml calibration.yaml helper_profile.yaml)
+  configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../${bc_data_file}" "${CMAKE_CURRENT_BINARY_DIR}/data/${bc_data_file}" COPYONLY)
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/data/${bc_data_file}" DESTINATION radiance_home/data)
+endforeach()
 
 # Inactive P1 native live-room publication. This option is linked into
 # bc-serve but does not generate or activate a v2 serving manifest.
