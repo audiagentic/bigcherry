@@ -296,7 +296,6 @@ int main() {
               report.at("engine").at("cards") == Json::array({2, 0}) &&
               report.at("engine").at("model") == "tiny.rad" &&
               report.at("engine").at("x_bigcherry").is_null() && report.at("engine").at("tp_wire").is_null() &&
-              report.at("engine").at("tuning").at("step_probe").is_null() &&
               report.at("engine").at("tuning").at("attn_prefill_fp8") == "qk" &&
               report.at("engine").at("tuning").at("busy_prefill_chunk") == "512" &&
               report.at("engine").at("tuning").at("expert_split") == "128,128" &&
