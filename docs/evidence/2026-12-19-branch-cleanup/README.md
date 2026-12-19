@@ -46,3 +46,4 @@ Local and remote branches with no further use were removed. Branches whose pull 
 | node/rum36-docs-wording | f48848695d9d | 1 | CLOSED, | docs: heat orientation and engine-first ownership wording |
 | node/rum36-session-two-pass | fe3f575fc111 | 11 | CLOSED, | docs: RUM36 draft-window adaptive vs fixed result |
 | node/slice-measured-sizing | 18e2ae8c824a | 4 | MERGED, | docs(radiance): record the single-block link-latency kernels as the Flash-Next d |
+| refactor/rcs29-seam-b16 | f3331a8d0fc1 | 4 | MERGED (earlier head) | Folds libr3 attention and all-reduce gfx11 text into the rad0051 and rad0017 owned headers (RCS29); relevant to the RUM53 manual repairs for rad0017 and rad0051 |
