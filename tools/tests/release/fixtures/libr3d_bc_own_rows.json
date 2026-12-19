@@ -10,9 +10,6 @@
    "qwen27b-tp3-long-q8-bf16": [
     "gemm_iq8r_tiled"
    ],
-   "qwen27b-tp3-long-q8-fp8": [
-    "gemm_iq8r_tiled"
-   ],
    "qwen27b-tp3-q8": [
     "gemm_iq8r_tiled"
    ],
@@ -60,9 +57,6 @@
     "logits_gemm_i8"
    ],
    "qwen27b-tp3-long-q8-bf16": [
-    "logits_gemm_i8"
-   ],
-   "qwen27b-tp3-long-q8-fp8": [
     "logits_gemm_i8"
    ],
    "qwen27b-tp3-q8": [
