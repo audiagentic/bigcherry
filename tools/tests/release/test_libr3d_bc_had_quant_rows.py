@@ -38,15 +38,16 @@ class Row(ctypes.Structure):
 
 
 class DeclarationTests(unittest.TestCase):
-    def test_row_is_libr4ds_entry_and_there_is_no_own_launcher(self):
-        # The own launcher over libr3d's kernel divided the scales by sqrt(128), which the stored weight already carries
-        # (docs/evidence/2026-12-08-rcs29-had-quant-fp8-scale): the row is libr4d's entry, as in libr3.
-        self.assertFalse((COMP / "had_quant_act_fp8.hip").exists())
-        for name in ("registry.cpp", "CMakeLists.txt", "component.toml"):
-            self.assertNotIn("r3d_had_quant", (COMP / name).read_text(), name)
+    def test_the_own_launcher_is_the_rotated_quantiser_and_rescales_nothing(self):
+        # A launcher that divided the scales by sqrt(128), which the stored weight already carries, was wrong
+        # (docs/evidence/2026-12-08-rcs29-had-quant-fp8-scale): the own one only selects the rotated quantiser.
+        launcher = (COMP / "had_quant_act_fp8.hip").read_text()
+        self.assertIn("#include <r4d_quant_act_fp8.hip>", launcher)
+        self.assertIn("return rad_quant_act_fp8(a, s, true);", launcher)
+        self.assertNotIn("sqrt", launcher)
         rows = (COMP / "wfmt_rows.cpp").read_text()
         self.assertIn('"had_quant_act_fp8_bc", "had_quant_act_fp8", "quant"', rows)
-        self.assertIn("r4d_rad_had_quant_act_fp8, nullptr, nullptr, nullptr, r4d_shape_quant_act_fp8", rows)
+        self.assertIn("bc_r3_had_quant_act_fp8, nullptr, nullptr, nullptr, r4d_shape_quant_act_fp8", rows)
 
     def test_row_counts(self):
         registry = (COMP / "registry.cpp").read_text()
