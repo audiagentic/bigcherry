@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_003310_rcs29-fold-work-archived-as-ev_1929",
+  "files": [
+    "docs/evidence/2026-12-19-branch-cleanup/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Preserve the RCS29 seam-b16 folds as a patch bundle before removing the branch.",
+  "timestamp-utc": "2026-12-19T00:33:10.380467Z",
+  "user-summary-candidate": "RCS29 fold work archived as evidence."
+}
