@@ -227,9 +227,12 @@ Every listed patch (plus rad0024) has a recorded disposition. The moved ones are
 
 2026-12-19 detailed: disposition table, mechanism and clusters C1 to C6 (Detailed Solution). Baseline: 18 patch ids anchored under libr4d/, libgeneric/ and kernelcommon/ at v2.10.1 (the listed 17 plus rad0024). Expected after the plan: rad0017 and rad0044 stay; rad0021 and rad0024 shrink to kernelcommon; the arch halves of rad0049/0051/0052 move to the KV contract. Not verified: the moe fp8a8 launch template's tile parameter and how the helper looks up rows (by name or by op) (C4); whether gfx1201 gdn variants spill on pristine source (C2); whether mode off of the fp8 config needs rad0054's rows; no three-rank collective harness case exists (C5). Open for the owner: refusal_trace in pristine libr4d rows after C3 (accept upstream's own switch?); archive rad0044 by the RUM53 A test; archive rad0053/rad0054 (no shipped config reaches them).
 
+2026-12-19 owner-approved: the KV step (cluster C6) also retires the fp8_v4 and k6_v4 formats and the E4M3 prefill mode. First move the base E4M3 (kv-cache-dtype fp8) paged attention launchers that rad0054 supplies into our own library; then archive rad0054 and rad0053 and remove the attn_prefill_fp8 serving setting and the matching owned prefill rows. Prove the fp8 rows with the unit harness before archiving: the release config qwen27b-tp3-long-q8-fp8 depends on them.
+
 ## Change Log
 
 - 2026-12-19T10:15:51.359357+00:00 (created-by): Created by agent
 - 2026-12-19T10:16:03.667728+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-19T10:27:05.539078+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-19T10:29:05.625321+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T11:07:52.952283+00:00 (updated-by): Updated: section:notes

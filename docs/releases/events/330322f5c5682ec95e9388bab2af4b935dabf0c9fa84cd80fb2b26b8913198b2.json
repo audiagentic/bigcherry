@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_110752_planned-how-to-retire-two-old_8759",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM55.md"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added the int4 KV format and prefill mode retirement to RUM55's KV step, after moving the base fp8 rows.",
+  "timestamp-utc": "2026-12-19T11:07:52.989579Z",
+  "user-summary-candidate": "Planned how to retire two old KV patches."
+}
