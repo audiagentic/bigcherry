@@ -365,7 +365,8 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         }
         if (gpu.weight_format() == MOE_FMT_IQ8R) {
             double us = 0; uint64_t samples = 0;
-            if (!gpu.collect_lane_timing(lane, sequence, &us, &samples) || samples != 1) {
+            uint64_t sample_rows = 0;
+            if (!gpu.collect_lane_timing(lane, sequence, &us, &samples, &sample_rows) || samples != 1) {
                 bad = true;
                 break;
             }
