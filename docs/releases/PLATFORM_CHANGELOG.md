@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.87.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.87.4...bc-platform-2.87.5) (2026-12-19)
+
+
+### Fixes
+
+* **ci:** keep a timed-out PR build's compiler cache ([#3237](https://github.com/audiagentic/bigcherry/issues/3237)) ([4d3df66](https://github.com/audiagentic/bigcherry/commit/4d3df667627fae1a12b1b4cec021bead26675588))
+
 ## [2.87.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.87.3...bc-platform-2.87.4) (2026-12-19)
 
 
