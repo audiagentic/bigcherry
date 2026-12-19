@@ -11,7 +11,7 @@ priority: P1
 work: M
 ---
 
-# Fix the helper stop on the fifth forced expert move
+# Fix wrong output and helper stop after forced expert moves
 
 ## Description
 
@@ -51,9 +51,10 @@ No helper stops under repeated forced or policy moves on the four-card set.
 
 ## Notes
 
-
+2026-12-20 measurements (four-card Flash-Next, rad-kld-corpus-4, 8240 positions, reference recorded on the same layout with no moves; control KL mean 1.25e-7, top1 100%). Four forced XTX-to-XTX swaps committed, none aborted: KL mean 0.0455, p99 0.534, max 3.59, top1 91.7%. XTX-to-6900XT swaps: mean 0.0433, p99 0.54, top1 91.7%. Same figures on the build before the RUM54 effect-gate fix, so both faults are older than it. Same-architecture swaps are as bad as cross-architecture ones, so this is not placement numerics: moved experts are computed or routed wrongly. Schedule: --lab-experiment auto_swap a_layer 0 a_expert 1, repeat 4, pace_requests 16; with repeat 24 helper0 stops at the fifth transaction. Root cause not established.
 
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
 - 2026-12-19T15:16:29.417354+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-19T15:36:56.826886+00:00 (updated-by): Updated: section:title, section:notes
