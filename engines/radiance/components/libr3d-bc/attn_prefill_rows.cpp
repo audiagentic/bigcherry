@@ -6,31 +6,14 @@
 // tools/tests/release/test_attn_prefill_in_libr3d_bc.py compares this table with libr4d's descriptors after macro expansion, field by field.
 #include "rad_abi.h"
 #include "r4d_plugin.h"
-#include "rad_builder.h"  // RAD_ATTN_FP8_QK, RAD_ATTN_FP8_PV: the prefill_fp8 values the opt-in rows select on
 
 namespace {
 
 // Constraint arrays: libr4d spells them out per row family; the expanded elements are what tools/tests/release/test_attn_prefill_in_libr3d_bc.py compares.
 
-const RadConstraint kP_fp8kv[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"),
-};
 
-const RadConstraint kP_fp8_qk8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_QK),
-};
 
-const RadConstraint kP_fp8_pv8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_PV),
-};
 
-const RadConstraint kP_fp8_qk8pv8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_QK | RAD_ATTN_FP8_PV),
-};
 
 const RadConstraint kP_bf16kv[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
@@ -38,30 +21,6 @@ const RadConstraint kP_bf16kv[] = {
 };
 
 const RadKernelInfo kRows[] = {
-    {"attn_prefill_h256_gqa6_fp8kv_bc", "attn_paged", "attn",
-     "Native E4M3 paged prefill",
-     "H256/GQA6/page16",
-     "BF16 Q, native E4M3 K and V",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kP_fp8kv, (int)(sizeof(kP_fp8kv) / sizeof(kP_fp8kv[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_fp8, r4d_rad_attn_prefill_h256_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
-    {"attn_prefill_h256_gqa6_fp8_qk8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "fp8_e4m3, qk8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_fp8_qk8, (int)(sizeof(kP_fp8_qk8) / sizeof(kP_fp8_qk8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_fp8_qk8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_fp8_pv8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "fp8_e4m3, pv8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_fp8_pv8, (int)(sizeof(kP_fp8_pv8) / sizeof(kP_fp8_pv8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_fp8_pv8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_fp8_qk8pv8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "fp8_e4m3, qk8pv8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_fp8_qk8pv8, (int)(sizeof(kP_fp8_qk8pv8) / sizeof(kP_fp8_qk8pv8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_fp8_qk8pv8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
     {"attn_prefill_h256_gqa6_bf16kv_bc", "attn_paged", "attn",
      "paged causal attention, query-tiled (prefill / chunked prefill)",
      "head_dim 256, 6 queries per kv head, paged block 16, varlen",

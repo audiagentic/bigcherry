@@ -219,81 +219,6 @@
    "capabilities": "0",
    "count_matches_array": true
   },
-  "attn_decode_h256_gqa6_fp8kv": {
-   "name": "attn_decode_h256_gqa6_fp8kv",
-   "op": "attn_paged",
-   "family": "attn",
-   "computes": "Native E4M3 paged decode",
-   "shape": "H256/GQA6/page16",
-   "dtypes": "BF16 Q, native E4M3 K and V",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ATTN_DECODE",
-   "constraints": [
-    [
-     "window",
-     "RAD_C_EQ",
-     "0",
-     "0"
-    ],
-    [
-     "head_dim",
-     "RAD_C_EQ",
-     "256",
-     "0"
-    ],
-    [
-     "gqa",
-     "RAD_C_EQ",
-     "6",
-     "0"
-    ],
-    [
-     "block_size",
-     "RAD_C_EQ",
-     "16",
-     "0"
-    ],
-    [
-     "causal",
-     "RAD_C_EQ",
-     "1",
-     "0"
-    ],
-    [
-     "q_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ],
-    [
-     "kv_dtype",
-     "RAD_C_IN",
-     "0",
-     "fp8_e4m3"
-    ],
-    [
-     "q_len",
-     "RAD_C_LE",
-     "10",
-     "0"
-    ]
-   ],
-   "n_constraints": "8",
-   "tunables": "tAttnSplit",
-   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_attn_decode_h256_fp8",
-   "scratch": "r4d_rad_attn_decode_h256_scratch",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_attn_paged",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "attn_decode_h256_gqa6_bf16kv": {
    "name": "attn_decode_h256_gqa6_bf16kv",
    "op": "attn_paged",
@@ -542,7 +467,6 @@
  "chained": [
   "attn_decode_h256_gqa6_b16i8",
   "attn_decode_h128_gqa4_fp8kv",
-  "attn_decode_h256_gqa6_fp8kv",
   "attn_decode_h256_gqa6_bf16kv",
   "attn_decode_h128_gqa4_bf16kv"
  ]

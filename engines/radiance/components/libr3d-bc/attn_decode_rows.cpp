@@ -26,10 +26,6 @@ const RadConstraint k_attn_decode_h128_gqa4_fp8kv[] = {
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"),
 };
 
-const RadConstraint k_attn_decode_h256_gqa6_fp8kv[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1), RAD_CIN("q_dtype", "bf16"),
-    RAD_CIN("kv_dtype", "fp8_e4m3"), RAD_CLE("q_len", 10),
-};
 
 const RadConstraint k_attn_decode_h256_gqa6_bf16kv[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1), RAD_CLE("q_len", 10),
@@ -65,12 +61,6 @@ const RadKernelInfo kRows[] = {
      "bf16 query, E4M3 K and V",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h128_gqa4_fp8kv, (int)(sizeof(k_attn_decode_h128_gqa4_fp8kv) / sizeof(k_attn_decode_h128_gqa4_fp8kv[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
      r4d_rad_attn_decode_h128_gqa4_fp8, r4d_rad_attn_decode_h128_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_decode_h256_gqa6_fp8kv_bc", "attn_paged", "attn",
-     "Native E4M3 paged decode",
-     "H256/GQA6/page16",
-     "BF16 Q, native E4M3 K and V",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h256_gqa6_fp8kv, (int)(sizeof(k_attn_decode_h256_gqa6_fp8kv) / sizeof(k_attn_decode_h256_gqa6_fp8kv[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_attn_decode_h256_fp8, r4d_rad_attn_decode_h256_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
     {"attn_decode_h256_gqa6_bf16kv_bc", "attn_paged", "attn",
      "paged causal attention, split-KV (decode / speculative verify)",
      "head_dim 256, 6 queries per kv head, paged block 16, q_len*gqa <= 64",
@@ -94,7 +84,6 @@ const RadKernelInfo kRows[] = {
 const char* const kChainedRows[] = {
     "attn_decode_h256_gqa6_b16i8_bc",
     "attn_decode_h128_gqa4_fp8kv_bc",
-    "attn_decode_h256_gqa6_fp8kv_bc",
     "attn_decode_h256_gqa6_bf16kv_bc",
     "attn_decode_h128_gqa4_bf16kv_bc",
 };

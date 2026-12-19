@@ -346,7 +346,7 @@ configured host pool (`memory.host_pool_mib`) and helper budgets, and the engine
 `no_prefix_cache`, `placement`, `ngram_placement`, `gpu_headroom_mib` and any
 `limits`/`lora`/`vision` settings. `kernels`, `tp_wire`, `p2p`,
 `pipelined_prefill`, `pipelined_prefill_min_rows`, `prefill_interleave`,
-`prefix_resume` and `attn_prefill_fp8` are keyed as a precaution: their effect
+`prefix_resume` are keyed as a precaution: their effect
 on the measurement has **not** been measured one by one. **Known limit:** a
 carried measurement keeps the helper resident memory measured with the helper
 build of the time; the plan check does not compare it, so only the live room

@@ -321,7 +321,7 @@ bool parser_positive_literals(const std::string& config_cpp, std::set<std::strin
         return false;
     }
     const std::string body = code.substr(at, end - at);
-    if (!std::regex_search(body, std::regex(R"rx(rad_kvq_from_name\s*\(\s*v\s*\)\s*==\s*RAD_KVQ_NONE\s*\)\s*\{[^}]*return false;)rx")) ||
+    if (!std::regex_search(body, std::regex(R"rx(configured_b16_kv_layout\s*\(\s*v\s*\)\s*==\s*RAD_KVQ_NONE\s*\)\s*\{[^}]*return false;)rx")) ||
         body.find("c->kv_cache_dtype = v;") == std::string::npos) {
         *why = "parse_kv_cache_dtype no longer refuses unknown names and assigns the value";
         return false;

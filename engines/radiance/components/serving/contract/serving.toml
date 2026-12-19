@@ -2233,15 +2233,6 @@ cpp = "EngineTuning"
 doc = "Prefill, tensor-parallel, expert, draft and cache tuning (amendment 13). Every member is optional and binds to one engine flag; an absent member leaves the engine's own default."
 
 [[field]]
-path = "/spec/processes/engine/tuning/attn_prefill_fp8"
-optional = true
-radiance_option = "--attn-prefill-fp8"
-radiance_config = "Config.attn_prefill_fp8"
-kind = "string"
-min_length = 1
-doc = "Engine flag `--attn-prefill-fp8` (amendment 13). Value text as the flag takes it (MODE)."
-
-[[field]]
 path = "/spec/processes/engine/tuning/busy_prefill_chunk"
 optional = true
 radiance_option = "--busy-prefill-chunk"

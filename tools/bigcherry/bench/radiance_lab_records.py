@@ -244,7 +244,7 @@ TUNING_DIAGNOSTIC_OPTIONS = frozenset({
     "--tp", "--tp-wire", "--tp-wire-min-kb", "--tp-ownership",
     "--pipelined-prefill", "--pipelined-prefill-min-rows", "--prefill-interleave",
     "--mixed-step-target-ms", "--max-num-batched-tokens", "--max-num-seqs",
-    "--kv-cache-dtype", "--state-cache-dtype", "--attn-prefill-fp8",
+    "--kv-cache-dtype", "--state-cache-dtype",
     "--busy-prefill-chunk", "--prefill-governor", "--prefill-room-gate",
     "--long-prefill-token-threshold", "--preempt-wait-ms", "--no-prefix-cache",
 })

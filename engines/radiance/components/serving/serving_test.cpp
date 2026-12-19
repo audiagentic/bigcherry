@@ -1742,7 +1742,7 @@ void session_engine_plan(Fixture& t) {
                     Json{{"tp_ownership", "kv=1,1,2;ffn=5632,5632,6144;lk=5,5,6;lv=15,15,18"},
                          {"expert_split", "128,128"},
                          {"p2p", "off"}, {"pipelined_prefill_min_rows", 256},
-                         {"attn_prefill_fp8", "off"}, {"busy_prefill_chunk", "512"},
+                         {"busy_prefill_chunk", "512"},
                          {"state_cache_dtype", "f32"}, {"tp_wire_min_kb", 128}}
                         .dump();
                 const fs::path tuned_run = run / "native-preflight-tuning";
@@ -1753,7 +1753,7 @@ void session_engine_plan(Fixture& t) {
                 assert(tuning.at("expert_split") == "128,128");
                 assert(tuning.at("p2p") == "off");
                 assert(tuning.at("pipelined_prefill_min_rows") == 256 && !tuning.contains("prefill_governor"));
-                assert(tuning.at("attn_prefill_fp8") == "off" && tuning.at("busy_prefill_chunk") == "512");
+                assert(tuning.at("busy_prefill_chunk") == "512");
                 assert(tuning.at("state_cache_dtype") == "f32" && tuning.at("tp_wire_min_kb") == 128);
             }
             {   // The BigCherry-owned section: one pass with every table, then one refusal per rule.

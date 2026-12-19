@@ -260,10 +260,6 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                       {"prefill_governor", stated("--prefill-governor", cfg.prefill_governor)},
                                       {"tp_ownership", stated("--tp-ownership", cfg.tp_ownership)},
                                       {"expert_split", stated("--expert-split", cfg.expert_split)},
-                                      {"attn_prefill_fp8", stated("--attn-prefill-fp8",
-                                          cfg.attn_prefill_fp8 == RAD_ATTN_FP8_QK ? "qk" :
-                                          cfg.attn_prefill_fp8 == RAD_ATTN_FP8_PV ? "pv" :
-                                          cfg.attn_prefill_fp8 == (RAD_ATTN_FP8_QK | RAD_ATTN_FP8_PV) ? "both" : "off")},
                                       {"busy_prefill_chunk", stated("--busy-prefill-chunk",
                                           cfg.busy_prefill_chunk < 0 ? "auto" : cfg.busy_prefill_chunk == 0 ? "off" :
                                           std::to_string(cfg.busy_prefill_chunk))},

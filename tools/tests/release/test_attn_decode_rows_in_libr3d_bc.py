@@ -23,7 +23,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_decode_rows.json"
-ROWS = ['attn_prefill_h256_gqa6_b16i8', 'attn_decode_h256_gqa6_b16i8', 'attn_decode_h128_gqa4_fp8kv', 'attn_decode_h256_gqa6_fp8kv', 'attn_decode_h256_gqa6_bf16kv', 'attn_decode_h128_gqa4_bf16kv', 'attn_decode_h128_gqa8w_i8']
+ROWS = ['attn_prefill_h256_gqa6_b16i8', 'attn_decode_h256_gqa6_b16i8', 'attn_decode_h128_gqa4_fp8kv', 'attn_decode_h256_gqa6_bf16kv', 'attn_decode_h128_gqa4_bf16kv', 'attn_decode_h128_gqa8w_i8']
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -44,7 +44,7 @@ class DecodeRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 7)
+        self.assertEqual(len(owned), 6)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
@@ -90,7 +90,7 @@ class DecodeRows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
         self.assertEqual(owned, self.fx["chained"])
-        self.assertEqual(len(owned), 5)
+        self.assertEqual(len(owned), 4)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_decode_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_decode_chain(k)", reg.split("rad_kernel_chain")[1])

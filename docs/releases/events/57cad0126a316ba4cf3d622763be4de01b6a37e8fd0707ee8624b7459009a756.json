@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_221828_part-of-the-retired-fp8-kv-cac_4508",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/components/libr3d-bc/attn_prefill_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attn_decode_rows.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/native_fleet_config.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Archived rad0053 (fp8_v4/k6_v4 layouts) and rad0054 (E4M3 prefill precision modes and the gqa6 fp8 launchers), removed the attn_prefill_fp8 serving setting and libr3d-bc's five gqa6 fp8 attention rows. No shipped configuration used them. Also fixed two patch tests that already failed on main.",
+  "timestamp-utc": "2026-12-19T22:18:28.599952Z",
+  "user-summary-candidate": "Part of the retired fp8 KV cache support is removed, including the attn_prefill_fp8 setting."
+}

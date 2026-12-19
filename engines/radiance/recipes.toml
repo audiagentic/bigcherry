@@ -34,8 +34,6 @@ patches = [
   "rad0050_b16_kv_runtime_contract",
   "rad0051_b16_kv_kernels",
   "rad0052_b16_kv_geometries",
-  "rad0053_v4_kv_layouts",
-  "rad0054_attn_prefill_fp8",
   "rad0064_owned_weighted_head",
   "rad0074_session_beyond_pool",
   "rad0073_growth_error_status",
