@@ -483,6 +483,9 @@ public:
         if (!lane_free_sampled_ ||
             !hip_ok(hipMemGetInfo(&free_now, &total_now), "hipMemGetInfo before expert arena"))
             return false;
+        if (!replay)
+            std::fprintf(stderr, "r3_moe_worker: card memory: %llu bytes free for the expert arena\n",
+                         (unsigned long long)r3::worker_slots::arena_room(memory, free_before_lanes_, free_now));
         const auto fit = r3::worker_slots::check_device_memory(memory, free_before_lanes_, free_now);
         if (!fit.fits) {
             std::fprintf(stderr, "r3_moe_worker: insufficient free VRAM for unchanged expert selection: "
@@ -738,6 +741,9 @@ public:
         std::fprintf(stderr, "r3_moe_worker: native experts as the engine declares them: format 0x%x, clamp %g, "
                      "alpha %g, caps %g/%g, flags %u\n", form.format, form.swiglu_limit, form.swiglu_alpha,
                      form.situ_gate_cap, form.situ_up_cap, form.flags);
+        /* The lanes already hold this form. Declaring them again would allocate after the expert arena was fitted to the
+         * card, which a card filled to its measured room cannot serve. */
+        if (r3::is_stored_form(form, weight_format_)) return true;
         for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
             if (!native_lanes_[lane].executor) continue;
             if (!sync_lane(lane)) return false;

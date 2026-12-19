@@ -43,6 +43,12 @@ inline void set_expert_math(rad::arch::MoeQ::Config& config, const moe_shm::Expe
     config.ungated = (form.flags & kExpertUngated) ? 1 : 0;
     config.swiglu_quant = (form.flags & kExpertQuant) ? 1 : 0;
 }
+/* Whether a declared form is the container's stored one with the plain gate: what the lanes are prepared with before any
+ * engine is up (stored_expert_form), so adopting it changes nothing. */
+inline bool is_stored_form(const moe_shm::ExpertForm& form, uint32_t weight_format) {
+    return form.format == stored_expert_form(weight_format) && !form.flags && form.swiglu_limit == 0 &&
+           form.swiglu_alpha == 0 && form.situ_gate_cap == 0 && form.situ_up_cap == 0;
+}
 /* Whether a form reads the engine's int8 activation pair (codes and group scales) rather than BF16 rows: the int8 forms and IQR. */
 inline bool reads_int8_pair(const rad::arch::MoeQ::Config& config) { return config.expert_i8 != 0 || config.expert_iqr != 0; }
 /* Whether a form reads the engine's rotated E4M3 pair: the rotated four-bit forms. */

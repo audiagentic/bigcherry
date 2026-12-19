@@ -3,6 +3,7 @@
 #include "native_tuning_fields.h"
 #include "calibration.h"
 #include "tail_budget.h"
+#include "helper_memory.h"
 #include "config_loader.h"
 #include "moe_remote_shm.h"
 #include "manifest_writer.h"
@@ -1272,6 +1273,17 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                     tail_note += "; tail helper " + std::to_string(i) + " keeps " + std::to_string(share->ppm) + " ppm of " +
                                  std::to_string(budget) + " MiB (" + share->detail + ")";
                 }
+            }
+            // Last, the card itself: what its measuring helper found free for the arena (the plugin's scratch and the
+            // runtime can exceed reserve-mib).
+            const std::string record = helper_memory::key(name, i, selected[i].at("arch").get<std::string>());
+            const uint64_t capped = helper_memory::capped_mib(derived_budgets[i].get<uint64_t>(),
+                                                              helper_memory::recorded(options.helper_memory, record));
+            if (capped != derived_budgets[i].get<uint64_t>()) {
+                tail_note += "; helper " + std::to_string(i) + " measured " + std::to_string(capped) +
+                             " MiB free for its experts, under the " + std::to_string(derived_budgets[i].get<uint64_t>()) +
+                             " MiB derived (" + options.helper_memory.string() + ")";
+                derived_budgets[i] = capped;
             }
         }
         put(values, provenance, *field_for("memory.helper_budgets_mib"), derived_budgets, "derived",

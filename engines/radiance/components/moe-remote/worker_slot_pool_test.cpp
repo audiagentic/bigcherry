@@ -312,7 +312,19 @@ static void free_memory_guards() {
     check(!check_device_memory({0,UINT64_MAX,1,1,1},UINT64_MAX,UINT64_MAX).fits,
           "overflow fails closed");
 }
+static void arena_room_matches_the_check() {
+    const r3::worker_slots::DeviceMemory d{100, 3, 2, 5, 0};
+    const uint64_t room = r3::worker_slots::arena_room(d, 1000, 880);
+    auto fit = d;
+    fit.arena = room;
+    if (!r3::worker_slots::check_device_memory(fit, 1000, 880).fits) std::abort();
+    ++fit.arena;
+    if (r3::worker_slots::check_device_memory(fit, 1000, 880).fits) std::abort();
+    if (r3::worker_slots::arena_room(d, 50, 880) != 0) std::abort();
+}
+
 int main() {
+    arena_room_matches_the_check();
     production_layout_parity();
     empty_bootstrap_can_gain();
     free_memory_guards();
