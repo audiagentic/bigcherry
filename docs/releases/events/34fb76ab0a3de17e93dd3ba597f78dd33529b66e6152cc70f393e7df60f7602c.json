@@ -1,0 +1,11 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261219_080709_fixed-a-stale-patch-test_3317",
+  "files": [
+    "tools/tests/patch/test_radiance_patch_packages.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed a stale assertion on the helper lane kernels deleted in #3194, which left the patch unit tests failing on main.",
+  "timestamp-utc": "2026-12-19T08:07:09.176132Z",
+  "user-summary-candidate": "Fixed a stale patch test."
+}
