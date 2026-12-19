@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_112611_planning-for-the-radiance-patc_8385",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM55.md",
+    "docs/planning/active/patching-radiance-upstream/RUM53.md",
+    "docs/planning/active/patching-radiance-upstream/RUM56.md",
+    "docs/planning/active/run-measurement-records/MRC09.md"
+  ],
+  "plan-item-ids": [
+    "RUM55",
+    "RUM53",
+    "RUM56",
+    "MRC09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Implementation-ready detail: RUM55 slices with code (rad0051 fence checked at the pin and v2.10.1, fp8 base attention rows into libr4d-bc, rad0046/rad0110 archive path, three-rank collective harness case); RUM53 corrections and rad0032+0033 merge code; RUM56 step 1 classification and declaration/fixture design; MRC09 finding that rad0090 and rad0044 stay patches.",
+  "timestamp-utc": "2026-12-19T11:26:11.904029Z",
+  "user-summary-candidate": "Planning for the Radiance patch reduction is now detailed to code and ready to implement."
+}

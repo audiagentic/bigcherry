@@ -31,6 +31,17 @@ priority: P2
 10. After each cluster: recipes, unit-sharing.toml, ENHANCEMENTS.md and the patch catalogue updated in the same PR. No legacy names and no aliases: callers move to the new row and symbol names.
 11. Close: rerun step 2 and report before and after in Notes.
 
+## Ordered slices (2026-12-19)
+
+1. **S1, rad0051 fence and digest removal** (basic). The diff above, plus deleting `_PREFILL_SECTION` and `_DECODE_SECTION`. Accept: `patch-compose-check --source radiance --compile syntax --arch gfx1201,gfx1100` passes, the rad0051 package tests pass, and patch-lint passes. No card.
+2. **S2, rad0110 archive** (basic). Move unchanged and add the ARCHIVE.md row. Accept: compose-check passes and no recipe references it. No card.
+3. **S3, rad0046 off the libr3d-bc path, then archive** (intermediate). Add libr3d-bc had_quant_act_fp8.hip, switch wfmt_rows.cpp, archive rad0046, update naming-exceptions.toml and unit-sharing.toml, and update test_wfmt_rows_in_libr3d_bc.py. Accept: compose-check passes, release tests pass, the dropped-row list and restore point are in ARCHIVE.md, and the gfx1100 had_quant device code is unchanged (objdump diff on scratch copies). No card.
+4. **S4, C6a fp8 base rows into libr4d-bc** (advanced). Add the header, unit, rows, the `tAttnSplit` move, the libr3d-bc fp8kv row deletion, the new release test and the `attn_fp8` harness family. Accept: card-free `unit_harness.py build --family attn_fp8 --arch gfx1201` shows 0 changed kernels against the rad0054 build. **Card (gpu1 or gpu0, short window):** `unit_harness.py measure --family attn_fp8 --arch gfx1100`, libr4d-bc shim against libr3d-bc native. No regression means ship; a regression goes to the owner decision in the notes.
+5. **S5, C6b archive rad0054 and rad0053, remove attn_prefill_fp8** (intermediate). Reapply the trial's file list (notes) and delete fp8_v4/k6_v4. Accept: patch-lint, the patch/release/core tests and compose-check pass, and the fp8 config still resolves its attention rows to libr4d-bc (`bigcherry --engine radiance` row-resolution dry run, card-free).
+6. **S6, rad0012 helper config into libr4d-bc** (intermediate). Add the shared impl header, include it from both libraries, update exports.map, and grep `refusal_trace` consumers to decide on the r4d_args.h trace edit. Accept: helper_plugin_set_test ("exports bc_r4d_configure_helper") passes with libr4d-bc. No card.
+7. **S7, three-rank collective harness case** (advanced). Add collective_case.cpp, the `driver` key and the `ar3` family. Accept: it builds card-free. **Card (one card):** the case runs bit-exact with and without rad0032.
+8. **S8, C6c de-fork rad0051** (advanced), after S5. Per C5. The harness families attn_prefill_i8 and attn_decode_i8 run on gfx1201 and gfx1100 (card).
+
 ## Detailed Solution & Technical Design
 
 Inputs read 2026-12-19: every listed patch package, recipes.toml, unit-sharing.toml, the configs, the libr4d-bc / libr3d-bc / libr2d-bc components, shim/, rewrite/r3_rewrite.py, archs.yaml, and pin-triage v2.10.1 --json (patch_anchors, repair, drift).
@@ -89,6 +100,29 @@ C1 rad0110 -> C2 rad0107+0108 -> C3 rad0012 -> C4 rad0046 -> C5 three-rank colle
 - rad0017 rendezvous and the shared three-rank weight derivation in kernelcommon/rad_ar_entry.h (rad0021, rad0024): the instance is shared by every library and has no hook.
 - rad0049/0051/0052 arch and runtime-contract edits, which belong with rad0048/rad0050 (KV ABI), not with a kernel library.
 - rad0107/0108 on gfx1201, only if the resource records show the gfx1201 variants spill on pristine source (then the block rule in an owned build, not an edit to libr4d.so's source).
+
+## Implementation detail, 2026-12-19 (supersedes the C6 text above where they differ)
+
+Card-free checks run for this pass (throwaway worktree from origin/main, scratch deleted afterwards):
+
+- **rad0051 fence works at both revisions.** The fenced rad0051 (code below) passes `patch-compose-check --source radiance --compile syntax --arch gfx1201,gfx1100` at the current pin (every libr4d, libr3d-bc and libr4d-bc unit, host and device passes), and the full `--compile none` composition passes. Applied to the v2.10.1 prefill and decode files, both fence pairs land once; the fenced regions (797 and 807 lines) lex cleanly under `clang++ -E` (balanced `#if 0`/`#endif`, no unterminated literals). The v2.10.1 repair is therefore the fence, not a wider span limit.
+- **rad0107/rad0108 are still needed on gfx1201.** `unit_harness.py build --family gdn_state --arch gfx1201` without both patches changes 20 kernels against the patched reference: VGPR spills go up on 16 kernels (130 to 154 in total), and 4 kernels gain 2 VGPRs. Neither the bound nor the fused-norm path is upstream at v2.10.1. Both edit lines inside the upstream template, so no extension point exists. They stay as patches (the owner rule allows patching upstream-owned code where an extension cannot work).
+- **rad0046 has one live consumer, and it is not the GEMM.** No component, config, helper profile or tool selects `moe_gemm_q` with dtype `fp8a8`: moe-remote selects `moe_gemm_q` with the W4/int8 dtypes, and libr2d-bc already documents dropping fp8a8. The `fp8-wide-tile-all-classes` edit (the tile parameter) only changes the `W4=0, I8=false` instantiation, which is that fp8a8 row, so it goes away with the row. v2.10.1 still has upstream's plain `wide_n` at r4d_moe.hip:4099. The live consumer is `had_quant_act_fp8`: moe-remote calls `select_row("had_quant_act_fp8", aq)` (moe_remote_gpu.h:1354). libr4d-bc already serves it from its own wrapper (`r4d_quant_act_fp8_bc`). libr3d-bc/wfmt_rows.cpp still points at `r4d_rad_had_quant_act_fp8`, a symbol that only rad0046 adds, so that one launcher must switch before rad0046 can be archived.
+- **C6 arch scoping.** Selection filters device rows per plugin code object (`Registry::row_runs_on_device` calls `plugin_runs_on_device`), and the only device fact is `device.p2p`. A libr4d-bc row therefore serves every card the plugin has code for. libr4d-bc is built for gfx1100 and gfx1201 and listed first in the TP3 configs, so a libr4d-bc fp8 row also wins on the gfx1100 ranks. Building the unit gfx1201-only (the moe_unit trick) is not safe here: the moe rows are reached only through the helper, which loads libr3d-bc on gfx1100, while attention goes through the serving `--kernels` list. Decision taken in this plan: libr4d-bc builds the fp8 attention unit for **both** archs through the shim headers (precedent: `had_quant_act_fp8_bc`), and libr3d-bc's two fp8kv rows are deleted (they would be unreachable). On gfx1100 this drops libr3d-bc's native `.rw` instantiation choice for the fp8 cache only. Its own header notes that no gain was ever measured for it, but a card check is still required (below). If it shows a regression, the fallback needs an owner decision (see notes).
+
+### C6, corrected order
+
+1. **C6a: base fp8 rows into libr4d-bc.** Add the owned header `bc_attn_h256_fp8.h`: rad0054's two launchers, renamed `bc_rad_attn_{prefill,decode}_h256_fp8`, hidden visibility. They use the unit's file-static helpers, so they are compiled in the same TU. Add a generated unit `units/attn_h256_fp8.hip` with the shim includes under `__gfx1100__`, then `<r4d_attn_paged_h256_gqa6.hip>`, then the header. Add the two rows to registry.cpp with rad0054's constraints, priorities, scratch hooks, capability and `tAttnSplit`. Delete `attn_{prefill,decode}_h256_gqa6_fp8kv_bc` from libr3d-bc. While rad0054 is still composed, upstream's unit already contains `r4d_rad_attn_*_h256_fp8`. The owned names carry the `bc_` prefix, so there is no clash. The gfx1201 code is the same source, so the harness build comparison must show 0 changed kernels.
+2. **C6b: archive rad0054 and rad0053, remove the E4M3 prefill mode.** Move both packages unchanged to `patches/archive/`, add ARCHIVE.md rows, and move the package tests into `archive/<id>/tests/`. Delete the serving field `attn_prefill_fp8` and libr3d-bc's `_fp8_qk8_bc`, `_fp8_pv8_bc` and `_fp8_qk8pv8_bc` rows, using the file list of the trial that passed (notes). Configs drop `prefill_fp8`. Also delete fp8_v4/k6_v4 (#3222).
+3. **C6c: de-fork rad0051** (B16 into our library) after C6b, per C5 of the original plan. With rad0053 gone, the owned template only has to serve B16 and I8.
+
+### Other clusters, as implementable now
+
+- **C1: rad0110.** Archive. It is untested, in no recipe, and duplicates libr3d-bc's `bc_i8a8_multi_wide.h`.
+- **C2: rad0046.** (i) Switch libr3d-bc/wfmt_rows.cpp to a hidden wrapper `bc_r3_had_quant_act_fp8` in a new `had_quant_act_fp8.hip` beside the unit it already builds, exactly as libr4d-bc does. (ii) Archive rad0046. The dropped rows are `moe_gemm_fp8a8` (op `moe_gemm_q`, dtype fp8a8) with `r4d_moe_block_fp8_geometry.h`, `r4d_rad_layout_moe_fp8`, `r4d_rad_layout_fp8_rowmajor` and `r4d_shape_moe_gemm_q`, plus upstream libr4d's own `had_quant_act_fp8`. The restore point is the archive folder. Remove its naming-exceptions entry and its `r4d_moe` unit-sharing layer.
+- **C3: rad0012.** Move the helper-config ABI into libr4d-bc: copy our own libr3d-bc/helper_config.cpp body (it is our code, not upstream's) into a shared component header `components/common/bc_helper_config_impl.h`, included by both libr3d-bc and libr4d-bc. Export `bc_r4d_configure_helper` and `bc_r4d_helper_config` from libr4d-bc's exports.map. The `r4d_args.h` trace branch stays a patch until its consumer is found (a grep of `refusal_trace` is in step S5).
+- **C4: collectives (rad0032/0033 merged, RUM53 B1)** stay as one patch until the three-rank harness case exists. That case is designed in code below.
+- **C5: rad0107/0108** stay as patches (see above).
 
 ## Code Samples & Guidance
 
@@ -185,6 +219,216 @@ __global__ void bc_b16_attn_prefill_kernel(const R4DArgs a);   // bc_b16_prefill
 ```
 V4/K6/I4R/R3N branches leave the owned header: I4R and I6R are upstream (2.4.0). V4/K6 go with rad0053's archive decision. R3N (gfx11 native) stays with libr3d-bc's bc_attn_native.h, or upstream's gfx11 path if it serves at parity (prove with the attn_prefill_i8 / attn_decode_i8 families). Remove the sha256 _verified_owned_source check.
 
+## Implementation code, 2026-12-19
+
+### S1: rad0051 fence (checked: compose and syntax pass at the pin; applies and lexes at v2.10.1)
+
+```diff
+--- a/engines/radiance/patches/rad0051_b16_kv_kernels/patch.py
++++ b/engines/radiance/patches/rad0051_b16_kv_kernels/patch.py
+-import hashlib
+@@
+-def _verified_owned_source(filename: str, digest: str) -> str:
+-    data = Path(__file__).with_name(filename).read_bytes()
+-    if hashlib.sha256(data).hexdigest() != digest:
+-        raise ValueError(f"rad0051 owned source identity mismatch: {filename}")
+-    return data.decode("utf-8")
++def _owned_source(filename: str) -> str:
++    """An owned header of this package, read as it stands."""
++    return Path(__file__).with_name(filename).read_text(encoding="utf-8")
+-_B16_PREFILL_IMPL = _verified_owned_source("bc_b16_prefill_impl.h", "2607dc9e...")
+-_B16_DECODE_IMPL = _verified_owned_source("bc_b16_decode_impl.h", "00378f0e...")
++_B16_PREFILL_IMPL = _owned_source("bc_b16_prefill_impl.h")
++_B16_DECODE_IMPL = _owned_source("bc_b16_decode_impl.h")
+@@  (delete _PREFILL_SECTION and _DECODE_SECTION; they become unused)
++_PREFILL_SIG = (r"^template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT, int WIN = 0>\n"
++                r"__global__ __launch_bounds__\(NWARPS \* 32\)[^\n]*\n"   # v2.10.1 adds amdgpu_waves_per_eu here
++                r"void r4d_attn_prefill_kernel\(const R4DArgs a\)\n")
++_DECODE_SIG = (r"^template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,\n"
++               r"         int WIN = 0>\n__device__ __forceinline__\n"
++               r"void r4d_attn_decode_body\(const R4DArgs& a, int splits\)\n")
++_DECODE_NEXT = r"^// Vectorised merge, used by the h256 launcher"
++
++def _fence(path, sig, next_def, header, tag) -> FilePatch:
++    begin = f"#if 0 /* BC_B16_UPSTREAM_TEMPLATE_BEGIN (rad0051 {tag}) */\n"
++    end = f"#endif /* BC_B16_UPSTREAM_TEMPLATE_END (rad0051 {tag}) */\n#include \"{header}\"\n"
++    return FilePatch(path=path, language="none", edits=(
++        Edit(id=f"b16-{tag}-fence-begin", anchor=sig, mode="insert_before", text=begin,
++             guard=re.escape(begin.strip()), expect_matches=1, max_span_lines=sig.count(r"\n") + 1,
++             rationale="fence the upstream template's first lines; the template text stays, compiled out"),
++        Edit(id=f"b16-{tag}-fence-end", anchor=(next_def if next_def else r"\Z"),
++             mode="insert_before" if next_def else "insert_after",
++             text=end if next_def else "\n" + end,
++             guard=re.escape(f'#include "{header}"'), expect_matches=1, max_span_lines=1,
++             rationale="close the fence before upstream's next definition (prefill: end of file)"),
++    ))
+@@ PATCHES += (
+-    FilePatch(path="libr4d/r4d_attn_prefill_h256_gqa6.hip", ... b16-prefill-typed-hook ... max_span_lines=750),
+-    FilePatch(path="libr4d/r4d_attn_decode_h256_gqa6.hip", ... b16-decode-typed-hook ... max_span_lines=750),
++    _fence("libr4d/r4d_attn_prefill_h256_gqa6.hip", _PREFILL_SIG, None, "bc_b16_prefill_impl.h", "prefill"),
++    _fence("libr4d/r4d_attn_decode_h256_gqa6.hip", _DECODE_SIG, _DECODE_NEXT, "bc_b16_decode_impl.h", "decode"),
+```
+
+At the pin the prefill template runs to end of file. At v2.10.1 it also runs to end of file (line 945). The decode body ends at the `// Vectorised merge` comment at both revisions. Leaving the upstream text in place and compiled out means upstream changes to it can no longer break the anchor.
+
+### C6a: libr4d-bc fp8 base rows
+
+`engines/radiance/components/libr4d-bc/bc_attn_h256_fp8.h` (new; included after the pristine unit, so it uses the unit's file-static helpers):
+
+```cpp
+// The base E4M3 (kv-cache-dtype fp8) paged attention for head_dim 256, GQA 6, 16-slot pages: the unit's own
+// prefill and decode paths over a one-byte E4M3 cache (KVP 0 without V4). Included after r4d_attn_paged_h256_gqa6.hip.
+#pragma once
+namespace bc_attn_h256_fp8 {
+inline int fill(const RadArgs* a, R4DArgs* r) {
+    if (check_dims_once() != RAD_OK) return R4D_NO(RAD_E_SHAPE);
+    const RadTensor* cache = r4d_opt(a, AP_KV);
+    if (!cache || cache->dtype != RAD_F8E4M3) return R4D_NO(RAD_E_DTYPE);
+    return fill_paged_row(a, r, A_HEAD_DIM, 512);   // the 8-bit row stride, as the int8 cache
+}
+}  // namespace bc_attn_h256_fp8
+
+extern "C" __attribute__((visibility("hidden")))
+int bc_rad_attn_prefill_h256_fp8(const RadArgs* a, RadStream s) {
+    R4DArgs r;
+    const int rc = bc_attn_h256_fp8::fill(a, &r);
+    if (rc != RAD_OK) return rc;
+    r.splits = prefill_splits(a, &r);
+    return prefill_launch<0>(&r, (hipStream_t)s);
+}
+
+extern "C" __attribute__((visibility("hidden")))
+int bc_rad_attn_decode_h256_fp8(const RadArgs* a, RadStream s) {
+    if (check_dims_once() != RAD_OK) return R4D_NO(RAD_E_SHAPE);
+    const RadTensor* cache = r4d_opt(a, AP_KV);
+    if (!cache || cache->dtype != RAD_F8E4M3) return R4D_NO(RAD_E_DTYPE);
+    R4DArgs r;
+    const int rc = decode_common(a, &r, A_HEAD_DIM, 0);
+    if (rc != RAD_OK) return rc;
+    return decode_launch<0>(&r, (hipStream_t)s);
+}
+```
+
+When implementing, take the exact prefill fill sequence from rad0054's `h256_fill_byte_prefill<RAD_KVQ_NONE>`, which is archived unchanged in C6b. Copy it as `fill` without its Layout template, since only `RAD_KVQ_NONE` remains.
+
+`libr4d-bc/CMakeLists.txt` (beside `moe_unit`):
+
+```cmake
+# The base E4M3 paged attention (RUM55 C6a): the pinned unit plus the owned launchers, both archs. The gfx1100 pass reads the unit
+# through the same shim headers as had_quant_act_fp8.hip; libr3d-bc's native instantiation rewrite is not applied here.
+set(attn_fp8_unit ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h256_fp8.hip)
+file(GENERATE OUTPUT ${attn_fp8_unit} CONTENT "#if defined(__gfx1100__)\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#endif\n#include <r4d_attn_paged_h256_gqa6.hip>\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/bc_attn_h256_fp8.h\"\n")
+r3_unit_flags_for(r4d_attn_paged_h256_gqa6 attn_fp8_flags)   # same r3_read_unit_lines loop as moe_flags
+set_source_files_properties(${attn_fp8_unit} PROPERTIES COMPILE_OPTIONS "${attn_fp8_flags}")
+# add ${attn_fp8_unit} to HIP_SOURCES
+```
+
+`libr4d-bc/registry.cpp` (append to the row table; constraints copied from rad0054):
+
+```cpp
+extern "C" int bc_rad_attn_prefill_h256_fp8(const RadArgs*, RadStream);
+extern "C" int bc_rad_attn_decode_h256_fp8(const RadArgs*, RadStream);
+static const RadConstraint k_attn_prefill_fp8kv[] = {
+    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16),
+    RAD_CEQ("causal", 1), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"),
+};
+static const RadConstraint k_attn_decode_fp8kv[] = {
+    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16),
+    RAD_CEQ("causal", 1), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"), RAD_CLE("q_len", 10),
+};
+// rows: {"attn_prefill_h256_gqa6_fp8kv_bc", "attn_prefill", "attn", ..., RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL,
+//        k_attn_prefill_fp8kv, N, nullptr, 0, nullptr, nullptr, nullptr, bc_rad_attn_prefill_h256_fp8,
+//        r4d_rad_attn_prefill_h256_scratch, ..., RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT}
+//       {"attn_decode_h256_gqa6_fp8kv_bc", "attn_decode", ..., tAttnSplit, ..., bc_rad_attn_decode_h256_fp8,
+//        r4d_rad_attn_decode_h256_scratch, ..., 0}
+```
+
+The scratch hooks `r4d_rad_attn_{prefill,decode}_h256_scratch` are upstream's exported functions at both revisions (prefill file:251, decode file:340), so the rows reference them directly. Move `tAttnSplit` from libr3d-bc/attn_tunables.h into `components/common/` so both libraries include one definition.
+
+libr3d-bc deletions: the `attn_prefill_h256_gqa6_fp8kv_bc` and `attn_decode_h256_gqa6_fp8kv_bc` rows (attn_prefill_rows.cpp, attn_decode_rows.cpp), and in C6b the `_fp8_qk8/_pv8/_qk8pv8_bc` rows. Update tools/tests/release/test_attn_prefill_in_libr3d_bc.py, and add `tools/tests/release/test_attn_fp8_in_libr4d_bc.py`, which compares the libr4d-bc table with rad0054's archived rows (name minus `_bc`, op, constraints, priority, hooks).
+
+Harness family (tools/lab/radiance/unit_families.toml), so C6a is proved the same way the int8 rows are:
+
+```toml
+[family.attn_fp8]
+units = ["r4d_attn_paged_h256_gqa6"]
+kernels = "attn.*h256.*gqa6"
+case = "attn_decode_h256_gqa6_fp8kv"
+rows = ["attn_prefill_h256_gqa6_fp8kv_bc", "attn_decode_h256_gqa6_fp8kv_bc"]
+[family.attn_fp8.hash]
+cases = []
+[family.attn_fp8.hammer]
+kind = "attention"
+row = "attn_decode_h256_gqa6_fp8kv_bc"
+query_rows = 8
+context = 4096
+```
+
+### C2: libr3d-bc wfmt launcher (before archiving rad0046)
+
+`components/libr3d-bc/had_quant_act_fp8.hip` (new; the unit is already in libr3d-bc's `quant_act:r4d_quant_act_fp8` list, so this replaces that generated wrapper):
+
+```cpp
+#include "bc_gfx11_compat.h"
+#include "bc_gfx11_i8.h"
+#include "bc_gfx11_fp8.h"
+#include <r4d_quant_act_fp8.hip>
+extern "C" __attribute__((visibility("hidden")))
+int bc_r3_had_quant_act_fp8(const RadArgs* a, RadStream s) { return rad_quant_act_fp8(a, s, true); }
+```
+
+In wfmt_rows.cpp, replace `r4d_rad_had_quant_act_fp8` with `bc_r3_had_quant_act_fp8`. This is the same function body rad0046 adds, so the generated code is identical. Confirm with a card-free object comparison: `llvm-objdump -d --offloading` on scratch copies, never on an install.
+
+### C4: three-rank collective harness case (design; build is card-free, run needs one card)
+
+The harness has no multi-rank family. The host-mailbox all-reduce keeps every rank's scratch and flags in pinned host memory that all cards map. That means three ranks can run as three concurrent streams on **one** card, with the same kernels and the same handshake. Only the timings are not the three-card ones; bit-exactness is what the case proves.
+
+`tools/lab/radiance/collective_case.cpp` (new, built by `unit_harness.py build --family ar3`):
+
+```cpp
+// Three host-mailbox ranks of one all-reduce row on one card: three streams, pinned scratch/flags, one launch each.
+// Checks every rank's output bit-for-bit against a CPU reduction in the row's documented order; times the slowest rank.
+struct Rank { hipStream_t s; void* in; void* out; void* scratch; void* flags; };
+int main(int argc, char** argv) {
+    Opts o = parse(argc, argv);                // --lib PATH --row NAME --numel N --dtype bf16 --tune AXES --iters K
+    Registry reg; reg.load_one(o.lib);         // rad::Registry over just the built plugin
+    const RadKernelInfo* k = reg.find_row(o.row);
+    std::array<Rank, 3> r;
+    for (int i = 0; i < 3; ++i) {
+        hipStreamCreateWithFlags(&r[i].s, hipStreamNonBlocking);
+        hipMalloc(&r[i].in, bytes(o)); hipMalloc(&r[i].out, bytes(o));
+        hipHostMalloc(&r[i].scratch, k->scratch ? scratch_bytes(k, o) : 0, hipHostMallocMapped);
+        hipHostMalloc(&r[i].flags, 4096, hipHostMallocMapped);
+        fill_seeded(r[i].in, o, /*seed=*/0x51 + i);
+    }
+    for (int it = 0; it < o.iters; ++it) {
+        for (int i = 0; i < 3; ++i) {
+            RadArgs a = ar_args(o, i, /*ws=*/3, r, it);   // peer_scratch/peer_flags point at the other ranks' pinned buffers
+            if (k->launch(&a, (RadStream)r[i].s) != RAD_OK) return fail("launch", i);
+        }
+        for (auto& x : r) hipStreamSynchronize(x.s);  // all three must be resident together: grid <= CUs / 3
+    }
+    std::vector<uint16_t> ref = cpu_reduce_bf16(r, o);        // row's order: shard owner sums ranks 0,1,2 in fixed order
+    for (int i = 0; i < 3; ++i) if (!bit_equal(r[i].out, ref)) return fail("mismatch", i);
+    print_json(o, time_slowest_rank(r, o));
+}
+```
+
+`unit_families.toml`:
+
+```toml
+[family.ar3]
+units = ["r4d_ar_twoshot_Nrank_exact", "r4d_ar_entry"]
+kernels = "ar_twoshot.*3rank|ar_twoshot_wide_exact"
+driver = "collective_case"              # new key: build and run this driver instead of rad-selftest
+rows = ["ar_twoshot_3rank_exact_host"]
+[family.ar3.cases]
+numel = [524289, 4194304, 41943040]    # the row's lower bound, a decode size, a prefill size
+tune = ["nblocks=4,nthreads=256", "nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"]
+```
+
+`unit_harness.py`: add `driver` handling in `build` (compile collective_case.cpp against the built tree's abi/ and core/plugin/ headers, link to the core registry object) and in `run`/`measure` (iterate cases x tune, collect JSON). The `--without rad0032_ts3_duplex` arm then shows what upstream v2.10.1's own pieces-at-any-WS form gives against ours.
+
 ## Files
 
 Read/changed by the clusters (repo-relative):
@@ -209,6 +453,8 @@ Per cluster, card-free first (canary), then the card stages only for the rows a 
 - Composition: `PYTHONPATH=tools python3 -m bigcherry --engine radiance patch-rebase-check --all` and the components-build / component-tests lane steps pass with the archived ids removed from recipes.
 - Release: Gate E on the release that carries each cluster.
 
+2026-12-19 card-free evidence for this pass: the fenced rad0051 passes compose `--compile syntax` for both archs at the pin, applies once and lexes at v2.10.1. The gdn_state gfx1201 build without rad0107/0108 shows 20 changed kernels (spills 130 to 154). Greps showed no fp8a8 consumer and that wfmt_rows.cpp references the rad0046 symbol. The loader code shows device filtering is per plugin.
+
 ## Effort & Risk
 
 C1 S, C2 S, C3 S-M, C4 M (blocked on two unverified facts), C5 L (cross-library rows, tune-pin contract, harness gap), C6 L (1,678-line fork, gfx11 native branch, four dependent patches). Risks: (1) the tune-pin hard error at start if any resolved all_reduce row lacks the ts_* axes; (2) removing a patch also changes libr3d-bc's gfx1100 units, because that build copies the composed libr4d; (3) rad0051's de-fork may expose fp8/bf16 behaviour changes upstream made since 2.2 that our fork hid. That is the point, but it needs the attention hash and replay on both architectures before release; (4) C2 moves an anchored edit into an anchored native block: libr4d is pristine, but the block is still re-checked at a bump.
@@ -229,6 +475,8 @@ Every listed patch (plus rad0024) has a recorded disposition. The moved ones are
 
 2026-12-19 owner-approved: the KV step (cluster C6) also retires the fp8_v4 and k6_v4 formats and the E4M3 prefill mode. First move the base E4M3 (kv-cache-dtype fp8) paged attention launchers that rad0054 supplies into our own library; then archive rad0054 and rad0053 and remove the attn_prefill_fp8 serving setting and the matching owned prefill rows. Prove the fp8 rows with the unit harness before archiving: the release config qwen27b-tp3-long-q8-fp8 depends on them.
 
+2026-12-19 (implementation pass). Still needs a card: (1) S4 gfx1100 fp8 attention, shim against native; (2) S7 collective case run; (3) S8 de-fork numerics. Owner decision only if (1) regresses: either a small core patch adding a `device.arch` constraint fact, so libr4d-bc rows can name gfx1201 (upstream-owned code, used where an extension cannot work), or keep libr3d-bc's native fp8 rows ahead by also building a gfx11 path for them in libr4d-bc through libr3d-bc's rewritten tree (a cross-component build dependency). The trial file list for S5: serving.toml, native_fleet_config.cpp and its test, native_tuning_fields.h, gen_fixture_presets.py, session_fake_engine.cpp, serving_test.cpp, stored_manifest_cache.cpp and its test, serving README, serving-manifest.v3.schema.json, serving-fields.md, serving-settings-inventory.toml, naming-exceptions.toml, unit-sharing.toml, model_constant_guard.toml, radiance_lab_records.py, test_attn_prefill_in_libr3d_bc.py, test_radiance_kv_row_helper.py, test_radiance_rad0053_54.py (moves to the archive).
+
 ## Change Log
 
 - 2026-12-19T10:15:51.359357+00:00 (created-by): Created by agent
@@ -236,3 +484,4 @@ Every listed patch (plus rad0024) has a recorded disposition. The moved ones are
 - 2026-12-19T10:27:05.539078+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-19T10:29:05.625321+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T11:07:52.952283+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T11:24:15.676769+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:notes

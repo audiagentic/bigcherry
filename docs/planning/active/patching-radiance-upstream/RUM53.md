@@ -29,9 +29,25 @@ Move the pin from 2.9.0 (acd90986) to v2.10.1: two upstream commits, 538 files, 
 7. Release: merge, pin-release, install, Gate E, evidence row. Close RUM23, RUM50 (after release-time state-path cleanup), RUM52; record the measured bump cost (hours, manual repairs, patches and rewrite blocks removed) in RUM52. Keep separate: RUM14, RUM22, RUM31 (needs inspection), RUM36, RUM51.
 Owners: lead (scope, baseline, card windows, acceptance); bigcherry-2 (MoE argument contract, override libraries, attention, kernel measurements); 27B workers (rad0016-0033 / rad0048-0054 / rad0076-0086 / rad0002,0004,0044,0101 packages, one integration owner per overlapping core file); Codex (integration, tests, composition equality, orchestrator run, independent review). Estimate 16-35 engineering hours, two to three working days elapsed.
 
+## Slices (2026-12-19)
+
+1. **B2 = RUM55 S1** (basic). Accept: compose syntax for both archs and the package tests pass.
+2. **B1, merge rad0033 into rad0032** (intermediate). Accept: compose `--compile syntax` for gfx1100 and gfx1201 passes, and the composed `r4d_ar_twoshot_Nrank_exact.hip` is byte-identical to today's composition apart from the guard-comment text (diff the trees from `materialize_tree` before and after). test_vtp36_ts3_allreduce.py and patch-lint pass, recipes no longer name rad0033, and the ARCHIVE.md row is added. No card: unchanged kernel code, provable by the tree diff.
+
 ## Detailed Solution & Technical Design
 
+## Corrections and merge code, 2026-12-19 (replaces additions A and B1 above where they differ)
 
+**A (diagnostic patches), corrected state.** rad0023 and rad0042 are archived (#3219). rad0081 and rad0085 stay. rad0090 and rad0044 stay through the bump; MRC09 records why neither can move into the recorder under its current contract (see MRC09). rad0054 and rad0053 are not archived whole until RUM55 S4 has moved the base fp8 launchers (RUM55 S5). Nothing else is open under A.
+
+**B1 (rad0032 + rad0033), corrected.** The merged package keeps the id and folder `rad0032_ts3_duplex`; no rename. rad0033 is archived unchanged with an ARCHIVE.md row whose successor is rad0032. The merge is mechanical:
+
+- Its patch.py holds both packages' FilePatches per file (ROWS, ARGS, ENTRY, ENTRY_OWNED, KERNEL, HEADER), with rad0033's edits appended after rad0032's in each.
+- The two chained launch-arg edits (`ts3p-launch-arg`, then `ts3o-launch-arg` anchored on the first one's output) become one edit, `ts3-launch-args`, with `replace_all` over every emit branch. At the pin the macro `R4D_AR_TS_LAUNCH_F` has one emit. At v2.10.1 it has two (chained `r4dchain_ar_twoshot_wide_exact`, which ends in `timeline) \`, and plain, which ends in `timeline))`). One edit covers both, which repairs the v2.10.1 manual triage entries for rad0032 and rad0033 together.
+- rad0033's axis edit anchored on rad0032's `BC_VTP36_TS3P_AXES_*` comment folds into rad0032's `_axes()`, so `ts_once` is declared in the same block.
+- patch.toml: `plan-ids = ["VTP36"]`, `requires = ["rad0024_ts3_decode"]`, and one `units` entry. recipes.toml drops rad0033 from every set. unit-sharing.toml loses one layer. tools/tests/patch/test_vtp36_ts3_allreduce.py keeps its assertions under the merged id.
+
+**B2 (rad0051's two manual anchors).** These are the fence in RUM55 S1, checked at both revisions: compose `--compile syntax` passes at the pin for gfx1100 and gfx1201, and it applies and lexes at v2.10.1. The same slice deletes the sha256 identity check.
 
 ## Code Samples & Guidance
 
@@ -112,6 +128,43 @@ PATCHES += (
 # _verified_owned_source(): delete; read the headers with Path(__file__).with_name(name).read_text()
 ```
 
+### B1: merged launch-arg edit (rad0032_ts3_duplex/patch.py, KERNEL)
+
+```python
+_TS_TAIL = r"\(unsigned int\*\)gate_ctr, np, \(long long\*\)timeline(?=\)+[ \t]*\\?\n)"
+
+Edit(
+    id="ts3-launch-args",
+    anchor=_TS_TAIL,                  # every emit branch of R4D_AR_TS_LAUNCH_F: 1 at the pin, 2 at v2.10.1
+    mode="replace_all",
+    text=("(unsigned int*)gate_ctr, np, (long long*)timeline, (int)ts_fuse,"
+          " ts_once ? (int4*)my_scratch : nullptr /* BC_VTP36_TS3_LAUNCH_ARGS */"),
+    guard=r"BC_VTP36_TS3_LAUNCH_ARGS",
+    expect_matches=None,              # count differs by revision; the guard makes it idempotent
+    max_span_lines=1,
+    rationale="VTP36: fused step and write-once pointer on every two-shot emit branch",
+)
+```
+
+If `replace_all` rejects `expect_matches=None`, use two edits with `occurrence=1` and `occurrence=2`, and add `applies_if=r"r4dchain_ar_twoshot_wide_exact"` to the second so it only applies where the chained branch exists. The kernel parameter list edits (`R4D_ARTS_PARAMS` / `R4D_ARTS_ARGS` in rad0032's KERNEL edits) already add `int fuse, int4* own` to both the chained and plain kernels. Check during implementation that v2.10.1's `r4dchain_ar_twoshot_wide_exact` forwards those macros; if it does not, add one anchored edit on its parameter list.
+
+```python
+# rad0032_ts3_duplex/patch.py, after the merge
+ROWS = FilePatch(path="libr4d/r4d_rows.cpp", language="none", description="VTP36 three-rank two-shot axes",
+                 edits=_ROWS_0032 + _ROWS_0033)           # _ROWS_0033 = rad0033's ROWS edits, ids unchanged (ts3o-*)
+ARGS = FilePatch(path="libr4d/r4d_args.h", ..., edits=_ARGS_0032 + _ARGS_0033)
+ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", ..., edits=_ENTRY_0032 + _ENTRY_0033)
+KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", ...,
+                   edits=tuple(e for e in _KERNEL_0032 if e.id != "ts3p-launch-arg")
+                         + tuple(e for e in _KERNEL_0033 if e.id != "ts3o-launch-arg") + (TS3_LAUNCH_ARGS,))
+HEADER = FilePatch(path="libr4d/r4d.h", ..., edits=_HEADER_0032 + _HEADER_0033)
+PATCHES = (ROWS, ARGS, ENTRY, ENTRY_OWNED, KERNEL, HEADER)
+```
+
+The module docstring combines both packages' descriptions. SUMMARY.md and README.md are concatenated under two headings, and rad0033's evidence/ folder moves into rad0032/evidence/ts3_once/.
+
+### B2: see RUM55 code sample S1 (fence + `_owned_source`).
+
 ## Files
 
 Addition A: engines/radiance/recipes.toml; engines/radiance/patches/archive/{ARCHIVE.md, rad0023_ar_timeline/, rad0042_kv_b16_selftest/, rad0090_step_probe/}; engines/radiance/patches/naming-exceptions.toml; engines/radiance/model_constant_guard.toml; tools/lab/radiance/ar-timeline.py (deleted); docs/reference/tooling/TOOL_DISPOSITION.md; tools/tests/patch/{test_vtp31_ar_timeline.py, test_rad0090_step_probe.py} (moved into the archived packages), test_rad0085_recorder.py, test_rad0086_tier_tail_attribution.py; engines/radiance/components/serving/{native_fleet_config.cpp, native_fleet_config_test.cpp, native_tuning_fields.h, contract/serving.toml, gen_fixture_presets.py, session_fake_engine.cpp, manifest_writer_v3_test.cpp}; docs/reference/engines/radiance/ENHANCEMENTS.md; docs/planning/active/run-dense-27b-virtual-tp/VTP36.md; docs/planning/active/run-measurement-records/MRC09.md.
@@ -156,6 +209,8 @@ Moving our kernels out of upstream library files is a separate item and does not
 
 2026-12-19: do not archive rad0054 or rad0053 whole. A trial removal showed that rad0054 supplies the base E4M3 (kv-cache-dtype fp8) paged attention launchers, not only the optional prefill mode: without it the gfx11 owned attention units in libr3d-bc fail to compile (r4d_rad_attn_prefill_h256_fp8 and r4d_rad_attn_decode_h256_fp8 undeclared). A release config (qwen27b-tp3-long-q8-fp8) sets kv-cache-dtype fp8. Retiring the V4/K6 formats and the prefill mode needs the base fp8 rows split out first; rad0054 requires rad0053. The rest of the trial (serving setting, owned prefill rows, guard entries, tests) passed patch-lint and the patch, release and core tests.
 
+2026-12-19: B1 text corrected; the package id stays rad0032_ts3_duplex (the earlier rename line is withdrawn). A is closed apart from the fp8 dependency in RUM55 S4/S5.
+
 ## Additions A and B (owner-approved 2026-12-19), worked out 2026-12-19
 
 This section covers only the two additions. The rest of the bump is in Steps. Evidence comes from recipes.toml, patch.toml requires, a repo-wide search (archive and dated evidence excluded), active plans, and pin-triage v2.10.1 --json.
@@ -192,3 +247,4 @@ Not verified: whether '#if 0' fencing compiles cleanly over the v2.10.1 template
 - 2026-12-19T10:29:00.365032+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T10:42:42.338280+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T11:04:47.975381+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T11:24:45.117618+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:notes
