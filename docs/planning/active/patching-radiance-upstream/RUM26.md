@@ -38,8 +38,8 @@ Current state (2026-12-18): N4 merged (#3104, 94c094e5e). All four admitted form
 - [x] N4 native W4 cutover qualified and merged (#3104); rad0111 promoted (#3169).
 - [x] C1: prove format admission, delete unreachable private dispatch and lifecycle branches. Preserve completion events, prequeue, cancellation, exact-once and placement.
 - [x] C2: audit scratch consumers; delete unused allocations and reconcile worker/serving footprint estimates atomically. Verify allocated bytes and placement.
-- [ ] C3: remove unused launchers, selectors, settings and timing after consumer audit (including replay/lab); preserve native provider rows and transport. Retire rad0012 only after consumer migration; retain rad0102 and rad0111 until equivalent native interfaces exist.
-- [ ] C4: qualify each slice against merged N4, with native-to-native identical replies, A/A and alternating A/B, fixed then normal placement, component tests, production build and CI. Record evidence and merge. Full IQ2 model and release Gate E remain open.
+- [x] C3: remove unused launchers, selectors, settings and timing after consumer audit (including replay/lab); preserve native provider rows and transport. Retire rad0012 only after consumer migration; retain rad0102 and rad0111 until equivalent native interfaces exist.
+- [x] C4: qualify each slice against merged N4, with native-to-native identical replies, A/A and alternating A/B, fixed then normal placement, component tests, production build and CI. Record evidence and merge. Full IQ2 model and release Gate E remain open.
 
 ## Detailed Solution & Technical Design
 
@@ -177,3 +177,8 @@ Replay gate for the private-enqueue deletion now passes with the merged #3179 ha
 C1 and C2 card runs (flashnext-4gpu, two_build_check, 240 greedy steps, 28476-token prompt):
 - C1 (#3183): installed 2090.33.1 A/A 20.85/20.97 ms/step; A/B against the C1 build A 20.61/20.89/20.97, B 20.69/20.85/20.97; every reply identical.
 - C2 (#3187): main with C1 (A) against C2 (B): A 20.95/20.84/20.99, B 20.85/20.82/20.87 ms/step. Replies differ (B 248 steps): the smaller lane footprint raises the derived helper budget, so the helpers own 9723/9723/1583 experts instead of 9587/9587/1549 (+306, about 0.72 GiB). Same class as the N4 combine-rounding result.
+
+C3 landed (2026-12-19): #3194 (private lane kernels, selftest, zero-valued service timing, `expert_special`), #3196 (`fuseroute` and `lane_quant` settings, records-migrate strips them), #3198 (lab oracle and benches for the removed kernels). Card A/B on flashnext-4gpu, installed 2090.33.2 against each PR, replies identical: #3194 A 20.72/20.76, B 20.85/20.98 ms/step; #3196 A 20.82/20.84, B 20.93/20.91.
+C3 exceptions, not retired:
+- rad0012 (helper kernel config): live consumer. The worker configures every kernel plugin through `bc_r4d_configure_helper`; retiring it needs the D2-2B work (instance-aware W4 execution, owned gfx1030 and gfx1201 rows, per-instance selection of the two launch pins). rad0102 stays.
+- Policy lane service source (`LaneServiceSource`, `SharedTailServiceSource`, the effect gate and the `tail_lane_*` calibration quantities): the signal has been empty since the native path stopped feeding it, but calibration settles only after the effect-window stage, so removal redefines policy calibration (about 450 effect/service references across the worker policy headers and tests, plus manifest fields, calibration record kinds and stored fixtures). Tracked as RUM54 (policy calibration without the lane service and effect stage).
