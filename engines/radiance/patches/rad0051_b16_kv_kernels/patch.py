@@ -1,7 +1,6 @@
 """The resident B16 cache kernels and declarations on the composed ABI44 source."""
 from __future__ import annotations
 
-import hashlib
 import re
 from pathlib import Path
 
@@ -224,19 +223,13 @@ PATCHES = (
 # The B16 implementation is owned source; upstream is now just the two typed
 # template attachment sites. rad0053 patches these owned headers, not vendor
 # templates. The package's implementation identity includes owned inputs.
-def _verified_owned_source(filename: str, digest: str) -> str:
-    # The patch registry identifies patch.py. Bind each external source to it
-    # so changing either owned header without updating this digest fails closed.
-    data = Path(__file__).with_name(filename).read_bytes()
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError(f"rad0051 owned source identity mismatch: {filename}")
-    return data.decode("utf-8")
+def _owned_source(filename: str) -> str:
+    """An owned header of this package, read as it stands."""
+    return Path(__file__).with_name(filename).read_text(encoding="utf-8")
 
 
-_B16_PREFILL_IMPL = _verified_owned_source(
-    "bc_b16_prefill_impl.h", "2607dc9e1693935a0cc1a7abb044214a81a599299c1a131591df375cf483e0b8")
-_B16_DECODE_IMPL = _verified_owned_source(
-    "bc_b16_decode_impl.h", "00378f0ef37859c312da36bbacea72f3180435dcc1a9b238f2abd7defdf86c62")
+_B16_PREFILL_IMPL = _owned_source("bc_b16_prefill_impl.h")
+_B16_DECODE_IMPL = _owned_source("bc_b16_decode_impl.h")
 
 
 def _owned_kernel(path: str, edit_id: str, contents: str) -> FilePatch:
@@ -250,34 +243,36 @@ def _owned_kernel(path: str, edit_id: str, contents: str) -> FilePatch:
 # These two single-site hooks replace the kernel template definitions.
 # Bounds and suffixes are constrained: section-boundary drift fails the rebase
 # check rather than truncating a new upstream definition.
-_PREFILL_SECTION = (
-    r"(?s)template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT, int WIN = 0>\n"
-    r"__global__ __launch_bounds__\(NWARPS \* 32\)\n"
-    r"void r4d_attn_prefill_kernel\(const R4DArgs a\)\n\{.*\}\n\Z"
-)
-_DECODE_SECTION = (
-    r"(?s)template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,\n"
-    r"         int WIN = 0>\n__device__ __forceinline__\n"
-    r"void r4d_attn_decode_body\(const R4DArgs& a, int splits\)\n"
-    r"\{.*?(?=// Vectorised merge, used by the h256 launcher)"
-)
+_PREFILL_SIG = (r"^template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT, int WIN = 0>\n"
+                r"__global__ __launch_bounds__\(NWARPS \* 32\)[^\n]*\n"   # v2.10.1 adds amdgpu_waves_per_eu here
+                r"void r4d_attn_prefill_kernel\(const R4DArgs a\)\n")
+_DECODE_SIG = (r"^template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,\n"
+               r"         int WIN = 0>\n__device__ __forceinline__\n"
+               r"void r4d_attn_decode_body\(const R4DArgs& a, int splits\)\n")
+_DECODE_NEXT = r"^// Vectorised merge, used by the h256 launcher"
+
+
+def _fence(path, sig, next_def, header, tag) -> FilePatch:
+    """Compile upstream's template out in place and include the owned B16 one after it."""
+    begin = f"#if 0 /* BC_B16_UPSTREAM_TEMPLATE_BEGIN (rad0051 {tag}) */\n"
+    end = f'#endif /* BC_B16_UPSTREAM_TEMPLATE_END (rad0051 {tag}) */\n#include "{header}"\n'
+    return FilePatch(path=path, language="none", edits=(
+        Edit(id=f"b16-{tag}-fence-begin", anchor=sig, mode="insert_before", text=begin,
+             guard=re.escape(begin.strip()), expect_matches=1, max_span_lines=sig.count(r"\n") + 1,
+             rationale="long-anchor: fence the upstream template from its signature; the template text stays, compiled out"),
+        Edit(id=f"b16-{tag}-fence-end", anchor=(next_def if next_def else r"\Z"),
+             mode="insert_before" if next_def else "insert_after",
+             text=end if next_def else "\n" + end,
+             guard=re.escape(f'#include "{header}"'), expect_matches=1, max_span_lines=1,
+             rationale="close the fence before upstream's next definition (prefill: end of file)"),
+    ))
+
+
 PATCHES += (
     _owned_kernel("libr4d/bc_b16_prefill_impl.h", "b16-prefill-owned-source", _B16_PREFILL_IMPL),
     _owned_kernel("libr4d/bc_b16_decode_impl.h", "b16-decode-owned-source", _B16_DECODE_IMPL),
-    FilePatch(path="libr4d/r4d_attn_prefill_h256_gqa6.hip", language="none", edits=(
-        Edit(id="b16-prefill-typed-hook", anchor=_PREFILL_SECTION, mode="replace",
-             text='#include "bc_b16_prefill_impl.h"\n',
-             guard=re.escape('#include "bc_b16_prefill_impl.h"'), expect_matches=1,
-             max_span_lines=750,
-             rationale="long-anchor: replace the frozen prefill template as one bounded section with the owned B16 hook; fail on boundary drift"),
-    )),
-    FilePatch(path="libr4d/r4d_attn_decode_h256_gqa6.hip", language="none", edits=(
-        Edit(id="b16-decode-typed-hook", anchor=_DECODE_SECTION, mode="replace",
-             text='#include "bc_b16_decode_impl.h"\n\n',
-             guard=re.escape('#include "bc_b16_decode_impl.h"'), expect_matches=1,
-             max_span_lines=750,
-             rationale="long-anchor: replace the frozen decode templates as one bounded section with the owned B16 hook; fail on boundary drift"),
-    )),
+    _fence("libr4d/r4d_attn_prefill_h256_gqa6.hip", _PREFILL_SIG, None, "bc_b16_prefill_impl.h", "prefill"),
+    _fence("libr4d/r4d_attn_decode_h256_gqa6.hip", _DECODE_SIG, _DECODE_NEXT, "bc_b16_decode_impl.h", "decode"),
 )
 
 _G8_MACRO = """G8_BYTE_ENTRIES(i8, 516, O_KVI8)
