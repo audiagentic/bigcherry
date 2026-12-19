@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_102912_planning-detail-for-moving-big_5546",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM55.md",
+    "docs/planning/active/patching-radiance-upstream/RUM53.md"
+  ],
+  "plan-item-ids": [
+    "RUM55",
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM55: disposition of the 17 patches anchored in the libr4d/libgeneric kernel libraries (plus rad0024 on kernelcommon). Also the owned-library mechanism (a generated unit that includes the pristine upstream unit, an owned row, hand-back to the upstream launcher), clusters C1 to C6 with pseudo code and validation commands, and findings: rad0051 forks two upstream attention templates for every layout, and the ts_* tune-pin forces owned three-rank collective rows in both libraries. RUM53 additions: live-user check (archive rad0023, rad0042 and rad0090; keep rad0081 and rad0085), the rad0032+rad0033 merge against v2.10.1's chained launch, and a bounded #if 0 fence replacing rad0051's two 750-line regex anchors.",
+  "timestamp-utc": "2026-12-19T10:29:12.858443Z",
+  "user-summary-candidate": "Planning detail for moving BigCherry kernels out of upstream Radiance library patches and for trimming the patches carried into the v2.10.1 bump."
+}
