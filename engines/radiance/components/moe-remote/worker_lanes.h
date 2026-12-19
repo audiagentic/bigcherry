@@ -68,7 +68,6 @@ public:
             if (t.joinable()) { stop_and_join(); break; }
     }
 
-    void set_service_signal(r3::policy::LaneServiceSource* signal) { service_signal_=signal; }
 
     /* One thread per served lane. A thread that cannot start stops and joins the ones that did. */
     bool start() {
@@ -144,28 +143,15 @@ private:
         }
     }
     bool collect(uint32_t lane, uint32_t done) {
-        double stage_us=0;
-        uint64_t routed_rows=0;
         const uint64_t samples_before=stats_[lane].samples;
         const double sampled_before=stats_[lane].sample_us;
-        const bool ok=gpu_.collect_lane_timing(lane, done, &stats_[lane].sample_us,
-                                               &stats_[lane].samples,&stage_us,&routed_rows);
+        const bool ok=gpu_.collect_lane_timing(lane, done, &stats_[lane].sample_us, &stats_[lane].samples);
         // Service totals for every sampled request, with or without the placement policy (worker_service_stats.h):
         // only a request this call just read adds to them, and nothing here touches the device.
         if(ok && stats_[lane].samples>samples_before) {
             if(r3::moe_shm::lane_is_small(lane, h_->slot_count))
                 service_.record_small(lane, stats_[lane].sample_us-sampled_before);
-            else if(routed_rows)
-                service_.record_large(lane, routed_rows, stage_us);
         }
-        // Large lanes are synced before collect(), with no later request
-        // queued: d_counts and sampled HIP events describe the SAME request.
-        // Small lanes prequeue four requests; their reused d_counts may already
-        // hold a later request, so they are excluded from live verdicts until
-        // a per-sample tagged row-count snapshot exists.
-        if(ok && service_signal_ && routed_rows &&
-           !r3::moe_shm::lane_is_small(lane, h_->slot_count))
-            service_signal_->record(lane,routed_rows,stage_us);
         return ok;
     }
     /* Every lane ends here: drain the stream and read the device-side counters. */
@@ -369,7 +355,6 @@ private:
     const WorkerConfig& cfg_;
     const std::vector<bool>& served_;
     Combine& combine_;
-    r3::policy::LaneServiceSource* service_signal_=nullptr;
     std::vector<std::thread> threads_;
     std::vector<Stats> stats_;
     r3::service::Stats service_;

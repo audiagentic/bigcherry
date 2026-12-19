@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_014223_internal-cleanup-of-the-helper_3118",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_front.h",
+    "engines/radiance/components/moe-remote/moe_lane_reduce.h",
+    "engines/radiance/components/moe-remote/moe_lane_host.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/worker_service_stats.h",
+    "engines/radiance/components/moe-remote/moe_remote_shm.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM26 C3a: remove the helper worker's unused private lane kernels, the --route-selftest harness, the service-time plumbing that always carried zero, the stage events, and the shared-header expert_special flag.",
+  "timestamp-utc": "2026-12-19T01:42:23.486860Z",
+  "user-summary-candidate": "Internal cleanup of the helper worker."
+}

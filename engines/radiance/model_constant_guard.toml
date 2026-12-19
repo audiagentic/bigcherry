@@ -116,42 +116,6 @@ category = "E"
 reason = "usage message names the container extension"
 
 [[allow]]
-path = "engines/radiance/components/moe-remote/worker_selftest.h"
-anchor = "const LaneShape lane_shape{kHidden, kTopK, kActGroup, experts, 1u};   // passed to the kernels as an arg"
-category = "B"
-reason = "self-test fixture at Flash-Next's shape"
-
-[[allow]]
-path = "engines/radiance/components/moe-remote/worker_selftest.h"
-anchor = "q.sequence = 1; q.slot = 0; q.world = 1; q.consumer = 0; q.layer = 0; q.rows = rows; q.hidden = kHidden; q.rout"
-category = "B"
-reason = "self-test fixture at Flash-Next's shape"
-
-[[allow]]
-path = "engines/radiance/components/moe-remote/worker_selftest.h"
-anchor = "q.activation_stride = kHidden * (uint32_t)sizeof(uint16_t);"
-category = "B"
-reason = "self-test fixture at Flash-Next's shape"
-
-[[allow]]
-path = "engines/radiance/components/moe-remote/worker_selftest.h"
-anchor = "q.activation_q_stride = kHidden;"
-category = "B"
-reason = "self-test fixture at Flash-Next's shape"
-
-[[allow]]
-path = "engines/radiance/components/moe-remote/worker_selftest.h"
-anchor = "q.activation_s_stride = (kHidden / kActGroup) * (uint32_t)sizeof(float);"
-category = "B"
-reason = "self-test fixture at Flash-Next's shape"
-
-[[allow]]
-path = "engines/radiance/components/moe-remote/worker_selftest.h"
-anchor = "const size_t q_per_row = kHidden / 16, s_per_row = (kHidden / kActGroup) * 4 / 16;"
-category = "B"
-reason = "self-test fixture at Flash-Next's shape"
-
-[[allow]]
 path = "engines/radiance/components/serving/plan_cache.cpp"
 anchor = "if (size < sizeof(RadFileHeader)) throw std::runtime_error(model.string() + \": too small to be a .ra"
 category = "E"

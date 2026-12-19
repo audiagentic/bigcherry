@@ -114,10 +114,6 @@ enum ExpertFormat : uint32_t {
     kExpertW4, kExpertMx, kExpertRot, kExpertNl, kExpertG64, kExpertW5, kExpertW6, kExpertI8, kExpertIqr,
     kExpertBf16, kExpertGgml, kExpertF32Scale, kExpertMxfp4
 };
-/* Whether the experts' product is anything but the plain SiLU gate, which is all the non-native helper kernels compute. */
-constexpr bool expert_gate_special(const ExpertForm& f) {
-    return f.swiglu_limit != 0.0 || f.swiglu_alpha != 0.0 || f.situ_gate_cap != 0.0 || f.situ_up_cap != 0.0 || f.flags != 0u;
-}
 
 enum class PlacementState : uint32_t {
     ACTIVE=0, PROPOSED=1, RESERVING=2, COPYING=3,
@@ -584,11 +580,11 @@ struct alignas(kPage) Header {
     uint32_t owner_map_bytes, layer_map_slot_bytes, generation_slot_bytes;
     uint32_t placement_ack_count;
     /* Written by the engine before a layer's map is released: the first declared form, whether later layers declared
-     * another one (expert_forms: 0 none yet, 1 one form, 2 several), and whether any clamps or gates its product. */
+     * another one (expert_forms: 0 none yet, 1 one form, 2 several). */
     ExpertForm expert_form;
-    uint32_t expert_forms, expert_special;
+    uint32_t expert_forms;
     uint32_t published_helpers; // release-published LAST, after every table
-    uint32_t reserved[8];
+    uint32_t reserved[9];
 };
 static_assert(sizeof(Header) == kPage && alignof(Header) == kPage);
 static_assert(std::is_standard_layout_v<Header> && std::is_trivially_copyable_v<Header>);

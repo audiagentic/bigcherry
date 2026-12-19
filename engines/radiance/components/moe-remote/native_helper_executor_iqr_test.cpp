@@ -41,9 +41,6 @@ int main() {
     r3::set_expert_math(c, ExpertForm{});
     check(c.swiglu_limit == 0.0 && c.swiglu_alpha == 0.0 && c.situ_gate_cap == 0.0 && c.situ_up_cap == 0.0 &&
           c.swiglu_step == 0 && c.situ == 0 && c.ungated == 0 && c.swiglu_quant == 0, "a plain form clears them");
-    check(!expert_gate_special(ExpertForm{}), "a plain gate is plain");
-    check(expert_gate_special(ExpertForm{ 0.0, 1.702 }) && expert_gate_special(ExpertForm{ 0.0, 0.0, 4.0 }) &&
-          expert_gate_special(ExpertForm{ 0.0, 0.0, 0.0, 25.0 }), "a gain or a cap alone is not a plain gate");
 
     if (failures) return 1;
     std::puts("r3_native_helper_executor_iqr_test: ok");

@@ -397,7 +397,6 @@ void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slo
     if (form) {   /* before the layer's release below, which the helper reads it behind */
         if (!g.hdr->expert_forms) { g.hdr->expert_form = *form; g.hdr->expert_forms = 1u; }
         else if (std::memcmp(&g.hdr->expert_form, form, sizeof(*form)) != 0) g.hdr->expert_forms = 2u;
-        g.hdr->expert_special |= expert_gate_special(*form) ? 1u : 0u;
     }
     /* Layers with protected experts stay fully local for now: shadow still disagrees on exactly those
      * layers (34/44/46/47 on Flash-Next) after the runtime map. An all-local map means the helper owns

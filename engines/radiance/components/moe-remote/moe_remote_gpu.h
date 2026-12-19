@@ -4,7 +4,6 @@
 
 #include "moe_lane_common.h"
 #include "moe_lane_front.h"
-#include "moe_lane_quant.h"
 #include "moe_lane_reduce.h"
 #include "moe_lane_host.h"
 #include "weight_footprint.h"
@@ -389,7 +388,7 @@ public:
         }
         if (move_host_) (void)hipHostFree(move_host_);
         for (auto& l : lane_) {
-            for (auto e : {l.sample_start, l.sample_stop, l.stage[0], l.stage[1], l.stage[2], l.stage[3]})
+            for (auto e : {l.sample_start, l.sample_stop, l.done_event})
                 if (e) rad_event_destroy(reinterpret_cast<RadEvent>(e));
             if (l.stream) rad_stream_destroy(reinterpret_cast<RadStream>(l.stream));
         }
@@ -775,7 +774,7 @@ public:
                 RadStream native_stream = nullptr;
                 if (rad_stream_create(&native_stream, 0) != RAD_OK) return false;
                 w.stream = reinterpret_cast<hipStream_t>(native_stream);
-                for (auto* event : {&w.sample_start, &w.sample_stop, &w.stage[0], &w.stage[1], &w.stage[2], &w.stage[3]}) {
+                for (auto* event : {&w.sample_start, &w.sample_stop, &w.done_event}) {
                     RadEvent native = nullptr;
                     if (rad_event_create(&native) != RAD_OK) return false;
                     *event = reinterpret_cast<hipEvent_t>(native);
@@ -887,10 +886,7 @@ public:
     }
 
     bool collect_lane_timing(uint32_t lane, uint32_t done_sequence,
-                             double* sampled_us, uint64_t* samples,
-                             double* service_us = nullptr, uint64_t* service_rows = nullptr) {
-        if (service_us) *service_us = 0;
-        if (service_rows) *service_rows = 0;
+                             double* sampled_us, uint64_t* samples) {
         if (lane >= lane_.size() || !sampled_us || !samples) return false;
         LaneWork& w = lane_[lane];
         if (!w.sample_pending || r3::moe_shm::seq_after(w.sample_sequence, done_sequence))
@@ -918,13 +914,10 @@ public:
         return true;
     }
 
-    /* Sampled small-lane requests, per stage: activation+routes, gate/up GEMM, gated quant, down GEMM, reduce. */
+    /* Sampled requests: the experts a request routes, by rows. */
     void stage_report(uint32_t lane, uint64_t samples) const {
         if (lane >= lane_.size() || !samples) return;
         const LaneWork& w = lane_[lane];
-        std::fprintf(stderr, "r3_moe_worker: lane %u stages (us/request): routes %.1f gate_up %.1f quant %.1f "
-                     "down %.1f reduce %.1f\n", lane, w.stage_us[0] / samples, w.stage_us[1] / samples,
-                     w.stage_us[2] / samples, w.stage_us[3] / samples, w.stage_us[4] / samples);
         uint64_t runs = 0;
         for (uint64_t h : w.run_hist) runs += h;
         if (runs)
@@ -939,8 +932,8 @@ public:
     hipError_t query_lane(uint32_t lane) const {
         if (lane >= lane_.size()) return hipErrorInvalidValue;
         /* A native lane's stream is Radiance's: the HIP runtime cannot take it. enqueue_native ends a large request with
-         * an event in stage[0] (a native program has no stage marks). */
-        const int done = rad_event_query(reinterpret_cast<RadEvent>(lane_[lane].stage[0]));
+         * an event in done_event. */
+        const int done = rad_event_query(reinterpret_cast<RadEvent>(lane_[lane].done_event));
         return done > 0 ? hipSuccess : done == 0 ? hipErrorNotReady : hipErrorUnknown;
     }
     bool sync_lane(uint32_t lane) {
@@ -1199,7 +1192,7 @@ private:
         hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
             dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
         if (!hip_ok(hipGetLastError(), "native completion")) return -EIO;
-        if (rad_event_record(reinterpret_cast<RadEvent>(w.stage[0]), reinterpret_cast<RadStream>(w.stream)) != RAD_OK)
+        if (rad_event_record(reinterpret_cast<RadEvent>(w.done_event), reinterpret_cast<RadStream>(w.stream)) != RAD_OK)
             return -EIO;   /* query_lane's: everything above has run once it completes */
         n.submitted = Clock::now();
         n.host = {sequence, us(t_begin, t_prep), us(t_prep, t_rebind), us(t_rebind, t_stage), us(t_stage, marks[0]),
