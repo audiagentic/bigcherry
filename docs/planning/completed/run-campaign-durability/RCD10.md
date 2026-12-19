@@ -2,7 +2,7 @@
 id: RCD10
 order: 10
 plan: run-campaign-durability
-state: pending
+state: deprecated
 created-at: '2026-09-26T00:52:23.945064+00:00'
 breadth: ''
 skill: intermediate
@@ -68,6 +68,8 @@ All applicable RCD02/03/07/11/12 historical acceptance and validation apply inde
 Consolidated from active RCD08 and RCD09 on 2026-11-20 via RV4247. Their source records remain preserved after supersession; this does not claim real dev/Slurm/hardware/soak acceptance. Legacy shell watcher/queue retirement is still gated on RCD10 end-to-end receipts.
 
 2026-12-18: historical source items superseded; retained requirements are not completed.
+
+2026-12-19 plan pass: deprecated, not completed. The Slurm jobs service (tools/bigcherry/jobs) is untouched since 2026-10-23 and agent-lease --wait queues on one host. Follow-up slice: delete the jobs service, queue scripts and the two CI workflows after checking what hardware/inventory.py, linux_amd.py, model.py and runtime.py import from bigcherry.jobs.
 
 ## Objective
 
@@ -141,3 +143,5 @@ hand-written watcher/switch scripts
 - RV4247
 - RV9837
 - 2026-12-18T08:51:36.198670+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-19T03:28:52.045038+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T03:29:29.594629+00:00 (state-transition): State: pending → deprecated

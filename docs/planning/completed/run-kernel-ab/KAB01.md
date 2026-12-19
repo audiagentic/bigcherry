@@ -2,7 +2,7 @@
 id: KAB01
 order: 0
 plan: run-kernel-ab
-state: pending
+state: superseded
 created-at: '2026-11-04T08:36:20.555693+00:00'
 breadth: ''
 skill: intermediate
@@ -71,6 +71,8 @@ Use implemented tools/lab/radiance/kbench_ab.py for native override qualificatio
 
 H01-H03 finish implements stronger planned coverage, artifact-bound crash-safe resume, complete operand identities and calibration compatibility; statistics extracted into kbench_statistics.py. Resume now requires a registered case plan for reuse, and new aa/abba commands require fixture/BDF/cache/thermal/power/required-case scope. H10 evidence/budget content from 2d0666194 coexists. Main merge and all work intentionally uncommitted/unpushed per finish brief; broader KAB01 remains pending. Ledger chg_20261203_085541_kernel-ab-lab-comparisons-ref_9156 validated.
 
+2026-12-19 plan pass: superseded. Delivered: kbench_ab.py probe/run/compare (#2136, #2157, #2528) and the lab README rule 'kernel A/B before end-to-end A/B'. Obsolete: the 27B MXFP4 fixture and libr3d-vs-libr3 criteria (MXFP4 configs retired 2026-12-13, libr3 deleted in #2490). Remaining libr3d comparisons are owned by RUM32.
+
 ## Change Log
 
 - 2026-11-04T08:36:20.555693+00:00 (created-by): Created by agent
@@ -91,3 +93,5 @@ H01-H03 finish implements stronger planned coverage, artifact-bound crash-safe r
 - RV4951
 - 2026-12-03T08:44:02.779778+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T08:57:17.449539+00:00 (updated-by): Updated: section:validation, section:notes
+- 2026-12-19T03:28:25.299149+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T03:29:03.006290+00:00 (state-transition): State: pending → superseded

@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_032934_more-stale-platform-plans-clos_1920",
+  "files": [
+    "docs/planning/completed/run-workspace-lifecycle/WSL02.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan pass 2: KAB01 superseded; WSL02, WSL03, WSL08, WSL10 and RCD10 deprecated with reasons and follow-up deletions noted.",
+  "timestamp-utc": "2026-12-19T03:29:34.141936Z",
+  "user-summary-candidate": "More stale platform plans closed."
+}
