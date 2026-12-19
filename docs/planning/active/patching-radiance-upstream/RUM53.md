@@ -152,6 +152,8 @@ Moving our kernels out of upstream library files is a separate item and does not
 
 2026-12-19 additions detailed (Detailed Solution, Code Samples, Files, Validation). A: archive rad0023, rad0042 and rad0090; keep rad0081 (production-composed, rad0082 requires it and the serving contract carries --kv-tier-verify) and rad0085 (MRC09's engine attachment; rad0086 requires it). The bump keeps rad0081's manual repair. B1: the merged package keeps the id rad0032_ts3_duplex, with no rename. 'renamed rad0032_ts3_twoshot: see open question' in Detailed Solution is withdrawn. B2: fence upstream's two templates with #if 0 between short anchors instead of the 750-line regexes, and remove rad0051's sha256 identity check. The lasting fix is RUM55 C6a. Open: whether the #if 0 fence lexes cleanly over the v2.10.1 text (checked by the syntax gate); whether the owner keeps MRC09's 'preserve rad0090' note over addition A.
 
+2026-12-19 owner decision on diagnostic patches (supersedes item A above and any step that archives rad0090): one-off diagnostics are archived, reusable ones move into the recorder component or the unit harness, and no diagnostic stays a standalone patch in the long run. At this bump archive rad0023 (with the lab script that reads its timelines) and rad0042 (any KV check still needed goes into the unit harness). rad0081 and rad0085 stay. rad0090 and rad0044 stay for this bump; their move is tracked in MRC09.
+
 ## Additions A and B (owner-approved 2026-12-19), worked out 2026-12-19
 
 This section covers only the two additions. The rest of the bump is in Steps. Evidence comes from recipes.toml, patch.toml requires, a repo-wide search (archive and dated evidence excluded), active plans, and pin-triage v2.10.1 --json.
@@ -186,3 +188,4 @@ Not verified: whether '#if 0' fencing compiles cleanly over the v2.10.1 template
 - 2026-12-19T10:15:45.836951+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T10:28:44.132292+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-19T10:29:00.365032+00:00 (updated-by): Updated: section:notes
+- 2026-12-19T10:42:42.338280+00:00 (updated-by): Updated: section:notes
