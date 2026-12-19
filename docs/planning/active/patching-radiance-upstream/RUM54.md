@@ -27,6 +27,18 @@ The native helper path no longer feeds the lane service signal, so the placement
 
 ## Detailed Solution & Technical Design
 
+Finding (2026-12-19): `tail_lane_service_ns_per_s` and `tail_lane_row_ns` are planner-required measurements, not effect-only ones. Their only source, the lane service probe, has read zeros since the native path stopped feeding it (latent before #3194, which removed the dead private stage timing). A fresh calibration therefore cannot reach planner-ready and ends as an unqualified partial record; stored records still derive and apply. Derive uses the service rate for `savings_ns_per_s`, then `min_residency_ns`, then the revert ttl.
+
+Design:
+1. Settled means the planner evidence is complete (`calibration_missing_planner` empty). There is no effect stage, no effect timeout, no absence classification and no relative-service comparison; the planner progress watchdog stays the only bound.
+2. The tail service rate is measured from what the native path really times: the sampled large-lane request (`sample_start`/`sample_stop` events, read by `collect_lane_timing` after the lane has synced; no GPU hot-path change, no new HIP query). Each sample covers the requests since the previous sample on that lane, so the lane's busy time is estimated as sampled ns times the requests it covers. The epoch tick reads the cumulative busy ns and wall time; the transaction ack carries their deltas as today (`service_ns`, `service_wall_ns`). The quantity `tail_lane_service_ns_per_s` keeps its meaning (busy ns per wall second of the tail large lane) and now has real data.
+3. `tail_lane_row_ns` is not used by derive; it and `service_rows` are removed.
+4. `LaneServiceSource`'s relative-service, peer-reference and shared-slot machinery (`SharedTailServiceSource`, `WindowNoiseTracker`, `EffectGate`, the `effect_*` settings and manifest fields, `effect_windows`) are removed. Derive no longer produces `effect_*` values; `effect_revert_ttl_ns` was the policy's ban length and is renamed to what it is (`revert_ttl_ns`) only if the registry needs a field for it, else dropped with the effect verdict.
+5. If the lane timing were unavailable the fallback would be the full-busy assumption (1e9 ns/s). It is not needed: the sample is published at the existing tick.
+6. Stored records keep applying: a one-off converter strips the removed fields and keeps the measured values, re-keying any identity that included them. No legacy reader, no re-measure, serving never refuses on a record.
+
+Slices: (a) worker side (measurement source, driver, effect removal, tests incl. a fresh calibration reaching planner-ready on recorded inputs, derive golden for the payback time, card reply check); (b) registry, schema, docs, calibration record kinds and the migration converter.
+
 
 
 ## Code Samples & Guidance

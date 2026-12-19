@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_064436_planning-note_9201",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM54.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM54 design note: calibration settles on planner evidence; tail service rate measured from sampled large-lane request timing; effect stage removed.",
+  "timestamp-utc": "2026-12-19T06:44:36.419766Z",
+  "user-summary-candidate": "Planning note."
+}
