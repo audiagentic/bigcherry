@@ -72,8 +72,8 @@ CORE_RAD_CORE_H = FilePatch(path='core/rad_core.h', language="none", description
 
 CORE_RUNTIME_TIEREXEC_CPP = FilePatch(path='core/runtime/tierexec.cpp', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-tierexec-1',
-          '    entry_bytes_ = off;\n\n    /* Nothing is built on the device here; see device_init(). */\n    verify_ = std::getenv("RADIANCE_DEBUG_TIER_VERIFY") != nullptr;\n    verify_rep_ = verify_ && !leader_ && rep_bytes_ > 0;\n\n    /* A group whose blocks are shorter than an entry is listed once per block it holds there. */\n    size_t n_groups = 0;\n',
-          '    entry_bytes_ = off;\n\n    /* Nothing is built on the device here; see device_init(). */\n    verify_ = verify_rep_ = false;   /* BC_RSC26_TIER_VERIFY_INIT: set_verify() */\n\n    /* A group whose blocks are shorter than an entry is listed once per block it holds there. */\n    size_t n_groups = 0;\n',
+          '    verify_ = std::getenv("RADIANCE_DEBUG_TIER_VERIFY") != nullptr;\n    verify_rep_ = verify_ && !leader_ && rep_bytes_ > 0;\n',
+          '    verify_ = verify_rep_ = false;   /* BC_RSC26_TIER_VERIFY_INIT: set_verify() */\n',
           'BC_RSC26_TIER_VERIFY_INIT'),
     _edit('tier-verify-tierexec-2',
           '    entry_bytes_ = 0;\n    rep_bytes_ = own_bytes_ = 0;\n    verify_ = verify_rep_ = false;\n    out_sum_.clear();\n    rep_sum_.clear();\n    enabled_ = false;\n    leader_ = false;\n',
