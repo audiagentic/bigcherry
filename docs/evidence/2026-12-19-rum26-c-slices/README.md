@@ -1,0 +1,20 @@
+# RUM26 C1-C3 card qualification (2026-12-19)
+
+Setup: flashnext-4gpu layout of the 2090.33.1 release, two_build_check (`tools/lab/radiance/two_build_check.py`), greedy 28476-token prompt, alternating builds, replies compared token by token. Builds under `<work-root>/builds/...`; run folders under `<dev-root>/tmp/bigcherry/rum26-c*` (not kept). Baseline for each slice is the previous merged state; Gate E on 2090.33.1 passed (142.2 / 208.0 decode tok/s).
+
+| Slice | PR | A (baseline) | B (slice) | ms/step A | ms/step B | Replies |
+|---|---|---|---|---|---|---|
+| C1 A/A | - | 2090.33.1 | 2090.33.1 | 20.85, 20.97 | - | identical |
+| C1 | #3183 | 2090.33.1 | C1 build | 20.61 / 20.89 / 20.97 | 20.69 / 20.85 / 20.97 | identical |
+| #3145 (many-row GEMM zero fill) | #3145 | main + C1 | #3145 rebased | 20.85 / 20.95 / 20.99 | 20.84 / 20.90 / 20.83 | identical |
+| C2 | #3187 | main + C1 | C2 | 20.95 / 20.84 / 20.99 | 20.85 / 20.82 / 20.87 | differ (see below) |
+| C2 IQ8R (qwen4 tp2xtx + R9700 helper) | #3187 | main + C1 | C2 | 11.33 / 11.31 | 11.33 / 11.32 | identical |
+| C2 IQR | #3187 | main + C1 | C2 | 20.39 / 20.35 | 20.36 / 20.37 | identical |
+| C3a | #3194 | 2090.33.2 | C3a | 20.72 / 20.76 | 20.85 / 20.98 | identical |
+| C3b | #3196 | 2090.33.2 | C3b | 20.82 / 20.84 | 20.93 / 20.91 | identical |
+
+C2 replies differ by design: the lane footprint shrank, so the derived helper budget grew and the helpers own 9723 / 9723 / 1583 experts instead of 9587 / 9587 / 1549 (+306 experts, about 0.72 GiB). Different placement changes the combine rounding (the same class as the N4 result: one bf16 rounding on about 3% of bytes). Speed is level.
+
+C3a/C3b show B 0.1-0.2 ms/step above A; earlier A/A pairs on this layout spread 20.82-20.99, so that is inside the run-to-run spread, not a measured regression.
+
+Not exercised: the W4 replay unit-hash harness (`w4-replay-hash.sh`) was not re-run for these slices (no serving kernel row changed except #3145, whose check is the whole-chain reply comparison above); C3c is lab-only and was only test-checked.
