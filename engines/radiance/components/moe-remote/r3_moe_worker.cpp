@@ -207,6 +207,10 @@ int main(int argc, char** argv) {
     }
 
     WorkerConfig cfg(settings);
+    /* The effect gate is fed by sampled request timing, and an AQL queue stamps its events only with CP profiling on;
+     * without it every sample reads 0 us. Radiance reads this once, at the first stream, so it is set here. The launcher
+     * strips RADIANCE_ variables from children, so the helper decides for itself. */
+    if (cfg.policy.enabled) (void)::setenv("RADIANCE_AQL_PROFILE", "1", 1);
     if (std::string why; !cfg.configure_placement(settings, &why)) {
         std::fprintf(stderr, "r3_moe_worker: manifest: %s\n", why.c_str());
         return 2;
