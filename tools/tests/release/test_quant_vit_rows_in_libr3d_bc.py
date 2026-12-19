@@ -93,10 +93,10 @@ class QuantVitRows(unittest.TestCase):
 
     def test_units_are_built_unchanged(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        for wrapper in ("quant_act:r4d_quant_act_fp8",):
-            unit = wrapper.split(":")[1]
-            self.assertEqual(cm.count(wrapper), 1, wrapper)
-            self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
+        unit = "r4d_quant_act_fp8"
+        self.assertIn("had_quant_act_fp8.hip", cm)
+        self.assertIn(f"#include <{unit}.hip>", (BC / "had_quant_act_fp8.hip").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
         self.assertIn("quant_vit_rows.cpp", cm)
 
 

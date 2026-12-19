@@ -99,17 +99,8 @@ endforeach()
 # Flash-Next's gqa-12, 4-token-page attention unit (RCS29 S08e): libr4d's r4d_attn_paged_h256_gqa12.hip, no rewrite of it, through the same shim headers as the gqa-8 unit.
 set(attn12_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn12.hip)
 file(GENERATE OUTPUT ${attn12_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa12.hip\"\n")
-# libr4d's activation quantiser unit (RCS29 S08e part 2): r4d_quant_act_fp8.hip, no rewrite,
-# through the same shim headers as the attention units.
-set(quant_vit_wrappers)
-foreach(u quant_act:r4d_quant_act_fp8)
-  string(REPLACE ":" ";" parts ${u})
-  list(GET parts 0 wname)
-  list(GET parts 1 src)
-  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${wname}.hip)
-  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"../r4d-src/${src}.hip\"\n")
-  list(APPEND quant_vit_wrappers ${w})
-endforeach()
+# libr4d's activation quantiser unit (RCS29 S08e part 2), no rewrite, with the owned rotated launcher (had_quant_act_fp8.hip).
+set(quant_vit_wrappers ${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip)
 # libr4d's KV-store units (RCS29 S08e part 3): r4d_model_bf16.hip (kv_store_fp8, kv_store_page16_b16i8 launchers) and r4d_qk_norm_rope_gate.hip, no rewrite of either, through the
 # same shim headers as the attention units.
 set(kv_store_wrappers)
