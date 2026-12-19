@@ -63,12 +63,13 @@ class Qwen4expB16Tests(unittest.TestCase):
         for name in ("prefill", "decode"):
             upstream = files[f"libr4d/r4d_attn_{name}_h256_gqa6.hip"]
             owned = files[f"libr4d/bc_b16_{name}_impl.h"]
-            self.assertEqual(len(upstream.edits), 1)
+            self.assertEqual(len(upstream.edits), 2)   # open and close the fence round upstream's template
             self.assertEqual(len(owned.edits), 1)
             self.assertTrue(owned.create)
             source = REPO / "engines/radiance/patches" / PACKAGE / f"bc_b16_{name}_impl.h"
             self.assertEqual(owned.edits[0].text, source.read_text())
-            self.assertIn(f"bc_b16_{name}_impl.h", upstream.edits[0].text)
+            self.assertTrue(upstream.edits[0].text.startswith("#if 0"))
+            self.assertIn(f"bc_b16_{name}_impl.h", upstream.edits[1].text)
 
     def test_promoted_package_requires_both_composition_prerequisites(self):
         expanded = patchset.expand_composition("radiance", (PACKAGE,), directory=PATCHES)

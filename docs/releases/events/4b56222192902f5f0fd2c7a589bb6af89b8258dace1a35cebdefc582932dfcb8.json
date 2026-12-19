@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261219_114618_planned-clearer-patch-packagin_4206",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM55.md",
+    "docs/planning/active/patching-radiance-upstream/RUM56.md"
+  ],
+  "plan-item-ids": [
+    "RUM55",
+    "RUM56",
+    "MRC09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Planned the rad0107/0108 merge, the rad0044 record check against rad0106, and a plain summary format for patches.",
+  "timestamp-utc": "2026-12-19T11:46:18.039400Z",
+  "user-summary-candidate": "Planned clearer patch packaging."
+}
