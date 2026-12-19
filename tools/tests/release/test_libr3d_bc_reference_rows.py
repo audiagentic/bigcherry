@@ -33,7 +33,7 @@ EXPECTED_ROWS = frozenset({
     "attn_decode_h256_gqa6_bf16kv_bc",
     "attn_decode_h128_gqa4_bf16kv_bc",
     "attn_decode_h128_gqa8w_i8_bc",
-    "attn_prefill_h256_gqa12_fp8kv_bc", "attn_decode_h256_gqa12_fp8kv_bc", "attn_decode_gq_h256_gqa12_fp8kv_bc",
+    "attn_prefill_h256_gqa12_fp8kv_bc", "attn_decode_h256_gqa12_fp8kv_bc",
     "quant_act_i8g_bc", "had_quant_act_i8g_bc", 
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
     "ar_gather_2rank_host", "ar_oneshot_2rank_exact_host", "ar_oneshot_2rank_wht6_host", "ar_oneshot_2rank_wht6_lane_host", "ar_rmsnorm_had_quant_iq8r_host", "ar_hc_write_host", "ar_gather_hc_write_host", "ar_gather_3rank_host", "ar_oneshot_3rank_exact_host", "ar_twoshot_3rank_exact_host", "ar_twoshot_8rank_exact_host",
