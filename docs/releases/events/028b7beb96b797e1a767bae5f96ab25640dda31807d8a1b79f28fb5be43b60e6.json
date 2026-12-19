@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261219_140721_live-policy-calibration-comple_4335",
+  "files": [
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "docs/planning/active/patching-radiance-upstream/RUM54.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The helper turns on AQL queue profiling when live policy is enabled; without it every lane timing sample read 0 us, so the effect gate and calibration had no service data.",
+  "timestamp-utc": "2026-12-19T14:07:21.287177Z",
+  "user-summary-candidate": "Live policy calibration completes again."
+}
