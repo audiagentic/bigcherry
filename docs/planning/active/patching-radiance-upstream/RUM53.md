@@ -197,6 +197,8 @@ Moving our kernels out of upstream library files is a separate item and does not
 
 Port started on local branch node/bump-port-ts3 (not to be shipped before the bump): rad0017, rad0032 and rad0033 attach to v2.10.1 with rad0021 and rad0024, and libr4d's twoshot unit, r4d_rows.cpp and r4d_ar_entry.hip compile. Upstream launches through R4D_EMIT, once chained and once plain, so each launch argument has one edit per launch. Follow-up: upstream 2.10 wakes peers when a rank fails during all-reduce setup (rv_fail_impl, RvFailGuard); rad0017's replacement section lacks it, as our current build does.
 
+2026-12-20: pin-bump v2.10.1 completed (build, component tests, hardware checks, CPU smoke). Open before close: unit-harness proof of the hand-ported libr4d-bc IQR GEMM change; Gate E on the published release (compare 2090.34.0); rad0077 (untested, not built) no longer anchors; upstream changed the decode down-projection grid thresholds, which the served int8 rows pick up.
+
 ## Slices (2026-12-19)
 
 1. **B2 = RUM55 S1** (basic). Accept: compose syntax for both archs and the package tests pass.
@@ -253,3 +255,4 @@ Not verified: whether '#if 0' fencing compiles cleanly over the v2.10.1 template
 - 2026-12-19T11:04:47.975381+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T11:24:45.117618+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:notes
 - 2026-12-19T22:38:16.848412+00:00 (updated-by): Updated: section:notes
+- 2026-12-20T06:21:27.042894+00:00 (updated-by): Updated: section:notes
