@@ -1081,6 +1081,16 @@ PATCHES = (
                 expect_matches=1,
                 rationale="issues_ar is the one place every caller (pass and the pipelined prefill callers) asks whether the block runs its own all-reduce; a handed-off step that does not fuse must when a HyperConn write follows, since that write then leaves the reduction (RAD49).",
             ),
+            Edit(
+                id="bc-remote-gated-int8-only",
+                anchor=r"^    if \(cohorts\.size\(\) == 1 && cohorts\[0\]\.len >= 2 && ncls == 2 && !c\.cyclic6 && prot\.empty\(\) && gu == 2 &&$",
+                mode="insert_after",
+                text="""
+        cohorts[0].s[0].f == 10 && cohorts[0].s[1].f == 10 &&   /* BigCherry rad0002: IQR experts have i8a8h activations too: int8 codes, not IQR */""",
+                guard=r"BigCherry rad0002: IQR experts have i8a8h activations too",
+                expect_matches=1,
+                rationale="2.10 requires the fused gate_up op for any i8a8h cohort, but its row reads int8 codes only: an IQR helper (and engine) would fail to declare.",
+            ),
         ),
     ),
     FilePatch(
