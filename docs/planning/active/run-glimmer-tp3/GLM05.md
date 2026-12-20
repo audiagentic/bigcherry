@@ -15,32 +15,30 @@ work: M
 
 ## Description
 
-The XTX ranks run h128 attention at local GQA 8. Most rows exist in history; the windowed decode row needs extending from 8 to 16 query tokens. Design: [docs/design/glimmer15-tp3-copied-kv-head.md](../../../design/glimmer15-tp3-copied-kv-head.md) section 5.
+The XTX ranks run h128 attention at local GQA 8. Read against the v2.11.0 tag and the bump candidate on 2026-12-21: libr3d-bc registers only the window decode row (q_len <= 8) and the GQA 4 drafter rows. Everything else is either already compiled into libr3d-bc and only unregistered, or needs one new wrapper unit over a libr4d body that libr3d-bc does not yet build. No new kernel is needed if the verify width of 16 is served by libr4d's two-group kernel (kv_rep). Design: [docs/design/glimmer15-tp3-copied-kv-head.md](../../../design/glimmer15-tp3-copied-kv-head.md) section 5.
 
 ## Steps
 
-1. Restore from `rcs29-libr3-restore`: `attn_decode_h128_gqa8_i8`, `attn_prefill_h128_gqa8_i8`, `attn_prefill_h128_gqa8w_i8`; from restore point a39968958 (RUM32 D3-2b slice 1), `attn_qrow_h128_gqa8_i8_bc` if the decode row's `q_len` limit is below 16. Class A into libr3d-bc, each in `EXPECTED_ROWS`.
-2. Extend `attn_decode_h128_gqa8w_i8_bc` from `q_len <= 8` to `q_len <= 16`: query tile and LDS sizing, constraint, resource record. Keep a `q_len <= 8` instantiation if the wider one is slower at small M.
-3. Check the drafter's KV format has an `attn_decode_h128_gqa4_*_bc` row at window and `q_len <= 16`.
-4. Check i8 GEMMs select at K = 6,656 for the XTX shapes (FFN N 7,424; Q and gate N 1,024; K and V N 128; O and down K 1,024 and 7,424).
+1. Row table (libr3d-bc, class A, each in EXPECTED_ROWS, descriptors copied from libr4d, not rewritten): (a) attn_prefill_h128_gqa8w_i8 and _bf16kv: registration only; the symbols r4d_rad_attn_prefill_h128_gqa8w_{i8,bf16} are in r4d_attn_paged_h128_gqa8w.hip, which libr3d-bc already compiles; (b) attn_qrow_h128_gqa8_i8 and _bf16kv: registration only; defined in r4d_attn_paged_h256_gqa6.hip (DEF_DEC over the gqa-4 rep kernel), already compiled; window >= 0, causal any, q_len <= 16; (c) attn_decode_h128_gqa8_i8 and attn_prefill_h128_gqa8_i8 (+ bf16kv): one new wrapper unit over r4d_attn_paged_gqa8.hip with R4D_ATTN_GQA 8, R4D_ATTN_H128 1, R4D_ATTN_H256 0 (the pattern of r4d_attn_paged_h128_gqa7.hip and the existing gqa8_bs4 wrapper), through the shim headers, no rewrite block; (d) verify width 9 to 16 under attn_paged: the gqa-8 decode rows stop at q_len 8 (64 rows), so a 9 to 16 row verify goes to the prefill row. Preferred fix, no new kernel: register global and window decode rows under attn_paged that launch the qrow body (gqa-4 kernel with kv_rep 2, q_len <= 16, window >= 0) and keep the q_len <= 8 rows for the lower band; fall back to widening the tile only if (d) measures slower than the prefill row. 2. Check the drafter: attn_decode_h128_gqa4 rows for the drafter's cache format (libr3d-bc has bf16 and fp8; libr3d has bf16 and i8; an i8 drafter cache is covered by libr3d only). 3. Check i8 GEMMs at K 6,656 for the XTX shapes (FFN N 7,424; Q and gate N 1,024; K and V N 128; O and down K 1,024 and 7,424). 4. Row-disposition doc: update each restored row's line in the same PR. 5. Proof for each row (see Validation).
 
 ## Detailed Solution & Technical Design
 
-The R9700 rank runs local GQA 16 on libr4d, which already has the h128 GQA16 rows (#1433 adds their prefill KV split). The XTX ranks run local GQA 8 on gfx1100, where most rows were dropped by RCS29 or later removals. This item makes every XTX attention path select a libr3d-bc row.
+**What exists.** libr3d-bc: attn_decode_h128_gqa8w_i8_bc (q_len <= 8, window >= 1), attn_decode_h128_gqa4_{bf16kv,fp8kv}_bc (q_len <= 16). libr3d (upstream, gfx11): attn_decode_h128_gqa8w_i8 (1 to 8 positions) and attn_decode_h128_gqa4_{bf16kv,i8}. Upstream libhalo carries the rest (decode gqa8, prefill gqa8 and gqa8w, qrow gqa8) but libhalo is not built for gfx1100, so those are source, not rows.
 
-| Path on the XTX ranks | Row | Work |
-|---|---|---|
-| Global decode, verify to 16 | `attn_decode_h128_gqa8_i8` | restore from `rcs29-libr3-restore`; check `q_len` reaches 16 |
-| Global verify if decode stops below 16 | `attn_qrow_h128_gqa8_i8_bc` | restore from a39968958 (RUM32 D3-2b slice 1) |
-| Window decode and verify | `attn_decode_h128_gqa8w_i8_bc` | extend `q_len <= 8` to `<= 16` |
-| Global prefill | `attn_prefill_h128_gqa8_i8` | restore |
-| Window prefill | `attn_prefill_h128_gqa8w_i8` | restore |
-| Drafter, GQA 4, window | `attn_decode_h128_gqa4_*_bc` | check the drafter's KV format has a row |
-| Dense IQ8R GEMMs at K 6,656 | 27B q8 i8 rows | check FFN N 7,424; Q and gate N 1,024; K and V N 128; O and down K 1,024 and 7,424 |
+| path on the XTX ranks | row | state | work |
+|---|---|---|---|
+| window decode, 1 to 8 | attn_decode_h128_gqa8w_i8_bc | present | none |
+| window prefill | attn_prefill_h128_gqa8w_i8 | unit compiled, row unregistered | register (S) |
+| global prefill | attn_prefill_h128_gqa8_i8 | not built | wrapper unit + register (S to M) |
+| global decode 1 to 8 | attn_decode_h128_gqa8_i8 | not built | same wrapper (S) |
+| verify 9 to 16, global and window | qrow body under attn_paged | not registered | register under attn_paged, constraint q_len <= 16, window >= 0 (M, needs timing) |
+| drafter GQA 4, q_len <= 16 | attn_decode_h128_gqa4_* | present | cache-format check (S) |
 
-**The one real kernel change** is the window decode row. DFlash2 verifies up to 15 drafts plus the current token, so M reaches 16. Widening the query tile from 8 to 16 doubles the Q tile's LDS and the accumulators' VGPRs. Steps: raise the constraint, size the Q tile and LDS for 16, recheck occupancy, record resources. If timing at M = 1 regresses, keep both instantiations and select by `q_len`.
+Why no tile widening: libr4d's own answer for gqa 8 at q_len 16 is the qrow row, which maps each KV head onto two query groups of 4 and so reuses the gqa-4 tile (q_len * 4 <= 64). The target model's block asks op attn_paged only (museglimmer.cpp: RAD_RANGE q_len 1..max_tok), never attn_paged_qrow, which only the gemma4 and dflash1 blocks ask for. So the qrow body must be offered under attn_paged to reach it.
 
-**GEMM shapes.** K and V at N = 128 is narrow for the i8 GEMM tiles; if no row selects, the fallback is a GEMV-class row at M <= 16 rather than a new GEMM.
+**Gating risk.** Without (c) every Glimmer prefill and global decode on the XTX falls to libref (the unit is not compiled today); a startup that must not fall back fails closed (spec section 17), so (c) blocks any first run. The window layers alone (39 of 52) need (a) and the existing decode row.
+
+**Compile risk.** gfx1100 attention rows spill heavily already (the h256 prefill rows run at 240 VGPRs with 36 to 317 spilled in both 2.9.0 and 2.11.0): the h128 GQA 8 prefill must be recorded against the old libr3 build before it is accepted.
 
 ## Code Samples & Guidance
 
@@ -58,11 +56,11 @@ Each records VGPRs, spills (must not rise), LDS bytes, replay error against libr
 
 ## Files
 
-`engines/radiance/components/libr3d-bc/attn_decode_rows.cpp`, `attn_prefill_rows.cpp`, `attn_tunables.h`, restored kernel sources through the shim, `EXPECTED_ROWS`.
+engines/radiance/components/libr3d-bc/attn_decode_rows.cpp, attn_prefill_rows.cpp, a new attn_h128_gqa8_rows.cpp, units/ wrapper for r4d_attn_paged_gqa8 (H128 only), CMakeLists.txt, attn_tunables.h, tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py and its fixture, tools/tests/release/test_libr3d_bc_reference_rows.py (EXPECTED_ROWS), docs/design/radiance-libr3-row-disposition.md, docs/evidence/<date>-glm05-h128-gqa8-rows.
 
 ## Validation
 
-Unit harness per row: resources (VGPRs, no new spills, LDS), replay against libref, timing at q_len 1, 8 and 16; the extended window row bit-identical to the restored global row on a case whose window exceeds the context.
+Each row, three kinds of proof, in the order of the RCS29 S08d/S08e precedent (docs/evidence/2026-12-08-rcs29-attn-gqa12): 1. Row table: a fixture of libr4d's descriptors after macro expansion (tools/tests/release/fixtures/libr4d_attn_h128_gqa8_rows.json, a new test_attn_h128_gqa8_in_libr3d_bc.py in the style of test_attn_gqa8_bs4_in_libr3d_bc.py, refreshed with --refresh against the pinned source), field for field including constraints, priority, chain and concurrent answers, with mutation checks; EXPECTED_ROWS in test_libr3d_bc_reference_rows and test_attn_prefill_built_so raised by the new row count; a built-unchanged check (no rewrite block, one wrapper). 2. Resource records: VGPRs, spilled VGPRs, scratch and LDS for every instantiation from the built libr3d-bc.so (co.py and llvm-readelf notes), against the old libr3 build of the same unit at the rcs29-libr3-restore tag; no row may spill more than the original; plus tools/lab/radiance/unit_asm_compare.py for the unchanged-unit assembly compare. 3. Outputs on a card (one gfx1100, gpu0 lease, card window from the lead): tools/tests/release/own_rows_output_compare.py records case, input hash and output hash for each new row and runs rad-kbench against libref; cases: q_len {1, 8, 9, 16} x ctx {512, 2048, 8192} x window {0, 2048} for decode and verify, prefill M {256, 2048} with and without window; identity: gqa8w at window > ctx equals the gqa8 row; qrow body equals the gqa-8 decode row on q_len <= 8 within rad-kbench's tolerance (not bit-identical: a different reduction grouping). Timing at q_len 1, 8, 9 and 16 decides (d): qrow body against the prefill row at 9 to 16.
 
 ## Effort & Risk
 
@@ -83,7 +81,10 @@ Every attention path on the XTX ranks selects a libr3d-bc row in a TP3 Glimmer g
 
 2026-12-20 planned from analysis only.
 
+2026-12-20 planned from analysis only. 2026-12-21 revised from a read of the v2.11.0 tag and node/bump-port-ts3: three of the five rows need registration only, one needs a wrapper unit, and the 16-wide verify can reuse the qrow body instead of a wider tile. Not run: nothing here was built or measured. Dependencies outside this item: GLM03 (kvfirst) and GLM04 (museglimmer opt-in) are needed before a TP3 start; the rows alone allow a TP2 control on the XTX pair to select libr3d-bc rows for prefill. 2.11.0 plugin facts are in tmp notes NCK01 and GLM05 under newmodels (scratch).
+
 ## Change Log
 
 - 2026-12-20T05:39:45.216296+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:20.502960+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
+- 2026-12-20T22:08:27.457877+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:notes

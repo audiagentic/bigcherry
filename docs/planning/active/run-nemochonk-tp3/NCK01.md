@@ -81,7 +81,10 @@ The five design assumptions are confirmed or corrected in the design with source
 
 2026-12-20 planned from analysis only.
 
+2026-12-21 read from the v2.11.0 tag (scratch note NCK01 under newmodels; the design's section 10 still to be updated by a docs PR): indexer and the one KV head are replicated at TP2 (rad_block_sdsa.h:40-43); GDP state fp32, 768 KiB a layer a sequence plus conv 99 KiB, 27.1 MiB a session over 32 layers; shared expert 4096 wide, separate from the 12288 dense FFN; latent all-reduce at the 768 latent before the norm; kv-cache-dtype bf16 or fp8 only; the plugin is new in 2.11.0; plugin ABI 52; TP3 is refused in four places (NCK06 notes); gfx1100 rows missing for wres, gdp and relu2_clamped (NCK03 notes). PR 1357 cannot be proven from the mirror (one snapshot commit a release, no PR metadata); the draft head's gather buffer is declared world * kDraftTopR wide (mistrallarge5.cpp:567), consistent with the fix, and tests/mistrallarge5_test.cpp runs worlds 1, 2 and 4.
+
 ## Change Log
 
 - 2026-12-20T09:23:56.515671+00:00 (created-by): Created by claude
 - 2026-12-20T09:24:07.513867+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-20T22:09:10.544165+00:00 (updated-by): Updated: section:notes

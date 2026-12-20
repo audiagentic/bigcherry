@@ -93,7 +93,10 @@ The TP3 config explains with every span and the per-rank weights within 2% of th
 
 2026-12-20 planned from analysis only.
 
+2026-12-21 (v2.11.0 tag read, work S to M each): the opt-in is five plugin edits, not one. (1) world gate: mistrallarge5.cpp:632 accepts only 1, 2 or 4. (2) experts: expert_window (rad_block_latent_moe.h:380) takes an even share and refuses 512 % 3; the plugin does not read RadBuildCtx::expert_split (it does not include arch/common/rad_expert_split.h, unlike deepseek41, glm5next and ernie55), so the native expert-split named above does not exist for this plugin: add it (step 2 in rad_expert_split.h is 2). Answers the 'check first' line: 2.10.1 has no mistrallarge5 plugin at all (the plugin is new in 2.11.0). (3) sparse attention: rad_block_sdsa.h:171 and 213 require 16 % world == 0 and attn_world == world and refuse attention-zero ranks; NCK05 supplies attn_free_ok. (4) GDP: rad_block_gdp.h:191 requires n_head_all == n_head * world, and mistrallarge5.cpp:657 sets n_head = n_head_all / world: take per-rank heads from lk and lv. (5) shared expert and dense FFN shares: mistrallarge5_shard_mlp shards only when ff % world == 0 and (ff / world) % group == 0: the 4096-wide shared expert does not divide by 3 and would run replicated on every rank; the 40/40/20 row shares need the ownership path. The shared expert is separate from the dense FFN (4096 against 12288), so the shx key is needed. Latent reduce is already at the 768 latent (no change). Details: scratch note NCK01 under newmodels.
+
 ## Change Log
 
 - 2026-12-20T09:25:48.718695+00:00 (created-by): Created by claude
 - 2026-12-20T09:25:59.536958+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-20T22:08:53.001814+00:00 (updated-by): Updated: section:notes

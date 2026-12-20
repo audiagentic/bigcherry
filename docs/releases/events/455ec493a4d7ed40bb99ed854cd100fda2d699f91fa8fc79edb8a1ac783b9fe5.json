@@ -1,0 +1,22 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_220910_plans-for-glimmer-rows-and-nem_2351",
+  "files": [
+    "docs/planning/active/run-glimmer-tp3/GLM05.md",
+    "docs/planning/active/run-glimmer-tp3/GLM06.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK01.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK03.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK06.md"
+  ],
+  "plan-item-ids": [
+    "GLM05",
+    "GLM06",
+    "NCK01",
+    "NCK03",
+    "NCK06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Revise the Glimmer gfx1100 attention row plan and the NemoChonk plugin and row plan from a read of the v2.11.0 tag.",
+  "timestamp-utc": "2026-12-20T22:09:10.578837Z",
+  "user-summary-candidate": "Plans for Glimmer rows and NemoChonk plugin work updated from the 2.11.0 source."
+}
