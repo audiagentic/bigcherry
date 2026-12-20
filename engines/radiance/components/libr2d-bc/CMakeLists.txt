@@ -57,7 +57,8 @@ string(REGEX MATCH "#define R4D_AR_MAX_BLOCKS ([0-9]+)" ar_match "${ar_header}")
 if(NOT ar_match)
   message(FATAL_ERROR "libr2d-bc: r4d_ar_oneshot_2rank_wht6.h at this revision no longer defines R4D_AR_MAX_BLOCKS")
 endif()
-file(GENERATE OUTPUT ${fused_unit} CONTENT "${fused_text}\nint r4d_ar_max_blocks(void) { return ${CMAKE_MATCH_1}; }\n")
+# Likewise r4d_ar_gather_inv, a collective's table build: it reports failure, so a launch that asked for it is refused.
+file(GENERATE OUTPUT ${fused_unit} CONTENT "${fused_text}\nint r4d_ar_max_blocks(void) { return ${CMAKE_MATCH_1}; }\nint r4d_ar_gather_inv(long, long, long, long) { return -1; }\n")
 set_source_files_properties(${fused_unit} PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h;${fused_flags}")
 # The host side of the unit's rows: libr4d's own layout hooks and operand shapes, compiled from RADIANCE_SRC (its CPU SIMD dispatch objects with them).
 include(${RADIANCE_SRC}/cmake/RadSimdLevels.cmake)
