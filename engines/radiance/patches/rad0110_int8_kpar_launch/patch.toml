@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0110_int8_kpar_launch"
+order = 110
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = []
+requires = []
+conflicts = []
+tags = []
+architectures = ["common"]
