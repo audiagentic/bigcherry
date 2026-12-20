@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_022852_ported-the-shared-all-reduce-p_9574",
+  "files": [
+    "engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/patch.py",
+    "engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/src/bc_ar_share.h"
+  ],
+  "plan-item-ids": [
+    "RUM53",
+    "RUM58"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved rad0017 to the v2.10.1 rendezvous (arrival bitmask and failed_epoch): the owner field follows failed_epoch, the shared wait takes the rank bit, returns an error for a failed epoch and takes its arrival back on timeout. pin-triage v2.10.1 shows no manual items; the header is compiled and the collective behaviour tested at the bump build.",
+  "timestamp-utc": "2026-12-20T02:28:52.875773Z",
+  "user-summary-candidate": "Ported the shared all-reduce patch to the next upstream version."
+}

@@ -42,7 +42,7 @@ SRC_SHA256 = {
     "bc_shared_slot.cpp": "663c5618be297b2f8b3e9e67f187940e4aaa56cdb2b92e5846aa859d9d832bec",
     "bc_shared_slot.h": "5c68f1b7bc09fa31d846022c6f468e9219197f146f4e7a9b60bd62094d521506",
     "bc_shared_slot_test.cpp": "e820233bf87f51ea8b038e07cb81612be4b226280e1d8424865d74fb62480492",
-    "bc_ar_share.h": "57381001c567dc48c58b0142a450fb0103ed8f706ea370f87967cd6fbb50b768",
+    "bc_ar_share.h": "fad28f063d151aaebeffc7dfc5d2c30b6edc7b53314afa56256e1543e72e362f",
 }
 
 
@@ -108,7 +108,7 @@ AR_ENTRY = FilePatch(
     edits=(
         _hook("n3-share-include", "namespace {\n\nstruct Rendezvous {",
               '#include "bc_ar_share.h"\n', "BC_VTP14_N3_INCLUDE", "our additions, at file scope"),
-        _hook("n3-share-owner", "    int  failed = 0;\n};", "    int  owner = 0;\n",
+        _hook("n3-share-owner", "    int  failed_epoch = -1;\n};", "    int  owner = 0;\n",
               "BC_VTP14_N3_OWNER", "the engine that last claimed the group's slot"),
         _hook("n3-share-rv", "    std::lock_guard<std::mutex> lk(g_rv_mu);",
               "    if (Rendezvous* shared = bc_ar_shared_rv<Rendezvous>(group)) return *shared;\n",
@@ -116,7 +116,7 @@ AR_ENTRY = FilePatch(
         _hook("n3-share-poison", "    const int e = rv.epoch;", "    if (rv.failed) return RAD_E_STATE;\n",
               "BC_VTP14_N3_POISON", "a failed group refuses a new arrival"),
         _hook("n3-share-wait", "    const bool ok = rv.cv.wait_for(lk",
-              "    return bc_ar_rv_wait(rv, lk, e, world);\n", "BC_VTP14_N3_WAIT",
+              "    return bc_ar_rv_wait(rv, lk, e, world, bit);\n", "BC_VTP14_N3_WAIT",
               "a failed rank wakes the others"),
         _hook("n3-share-publish", "        rv.scratch[rank] = sc;",
               "        if (const int rc_ = bc_ar_before_publish(rv, in, dev, free_allocs)) return rc_;\n",
