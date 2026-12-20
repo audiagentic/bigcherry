@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261220_042639_gate-e-covers-the-qwen-4-confi_4613",
+  "files": [
+    "tools/lab/radiance/gate-e.sh",
+    "docs/evidence/2026-11-24-gate-e-runs/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md",
+    "docs/evidence/2026-12-20-qwen4-power-profile/README.md",
+    "docs/planning/active/run-power-efficiency/PWR20.md"
+  ],
+  "plan-item-ids": [
+    "PWR20"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Gate E also starts qwen4-tp2-xtx-iq8r for releases after 2090.34.0; record that the efficient power profile costs Qwen4 about 9% a decode step and that Gate E measures at stock.",
+  "timestamp-utc": "2026-12-20T04:26:39.101481Z",
+  "user-summary-candidate": "Gate E covers the Qwen 4 configuration; its decode cost under the efficient power profile is recorded."
+}

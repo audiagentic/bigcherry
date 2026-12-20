@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_191251_plan-for-performance-gated-ver_9805",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM60.md"
+  ],
+  "plan-item-ids": [
+    "RUM60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New plan RUM60: baseline before porting, sliced kernel and engine comparison for bumps, and an upstream fix watch with the matching upstream reports.",
+  "timestamp-utc": "2026-12-20T19:12:51.153965Z",
+  "user-summary-candidate": "Plan for performance-gated version bumps."
+}

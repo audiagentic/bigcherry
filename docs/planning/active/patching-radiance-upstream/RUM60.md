@@ -1,0 +1,77 @@
+---
+id: RUM60
+order: 0
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-20T19:12:31.763304+00:00'
+breadth: ''
+skill: intermediate
+created-by: bigcherry-1
+priority: P1
+work: M
+---
+
+# Performance-gated bumps: baseline before porting, sliced comparison, and an upstream fix watch
+
+## Description
+
+The 2.9.0 to 2.11.0 port was done whole and measured at the end, so speed losses had to be traced backwards. Upstream publishes one snapshot commit per release (2.10.0, 2.10.1, 2.11.0), with no intermediate commits or working branches in the mirror, so the slices have to be our own. Scope: how every later bump is measured and accepted, and how upstream fixes for losses we have found are tracked. 2.10.x is not repaired or re-measured; 2.11 stays the target.
+
+## Steps
+
+1. Baseline before porting, on the current release: speed with 1 and 8 requests on the served models, and a per-launch kernel profile of each (start, end, barrier bit, all cards).
+2. Kernel slice, card-light and port-free: replay the served kernel rows, old against new, with rad-kbench; flag every slower row.
+3. Static scan of the upstream diff for the patterns that cost speed in 2.11: forced waves-per-EU counts, changed load hints, new unchained launches and launch occupancy bounds, changed routing thresholds.
+4. Engine slice: new kernels on the old engine or the reverse where the two still load together; otherwise swap single files.
+5. Compare the new profile against the baseline profile (kernel time and barrier count per kernel) before any speed tuning.
+6. One upstream release at a time; none skipped. A release is ported only when it matches the previous one or each gap is recorded with its owner.
+7. Upstream watch, at each check-in while a bump is open: releases, and issues and pull requests matching our findings, with their fix state. Do not re-solve a loss that upstream has accepted a fix for unless it blocks a ship.
+8. Build the baseline capture and profile comparison into the bump tool (follows RUM59), and prove it flags the known 2.9.0 to 2.11.0 losses.
+
+## Detailed Solution & Technical Design
+
+Upstream state read on 2026-12-21 (tracker of the upstream repository):
+
+| Upstream item | Matches | State | Our action |
+|---|---|---|---|
+| issue 1481 and PR 1486: chain occupancy bound makes chained launches wait behind barriers (Qwen4, 12 percent) | rad0113, the chain rule in rad0112, the unchained output heads | accepted, merged by hand, ships in the next release | keep our patches until then; drop the superseded parts at that release |
+| issue 1491: long-prompt prefill slower because prefill passes no longer credit expert heat | possible Flash-Next prefill effect | fix accepted (skip limited to SSD-tiered models), next release | measure long prefill on Flash-Next; take the release |
+| issue 1489: Flash-Next slower since 2.4.1 | our Flash-Next history | open | watch |
+| PR 1531: the chaining off switch still resolves chained kernel forms | affects chaining A/B runs | open | do not use that switch as a control until fixed |
+| gfx1201 forced wave counts and non-temporal activation loads (rad0112) | 27B R9700 loss | no matching upstream report found in the 50 most recently updated items | keep our patch; reporting it upstream needs the owner's approval |
+
+Open losses with no upstream report found: Qwen4 MoE down projection (lowered down-projection row thresholds), Qwen4 long prefill, GDN ordering behind the unchained paired K-parallel int8 kernel.
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+Bump tooling (pin-bump orchestrator and its reference in docs/reference/build), tools/lab/radiance harnesses, rad-kbench replay inputs, evidence records under docs/evidence.
+
+## Validation
+
+Run the gate on the 2.9.0 and 2.11.0 pair: it must flag the R9700 int8 wave and load change, the barrier growth on chained launches and the lower down-projection thresholds, without a full serving comparison for the kernel findings.
+
+## Effort & Risk
+
+Medium. Replay inputs need one capture per served model on the current release. A kernel replay does not see engine scheduling, so the profile comparison stays necessary.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A later bump records a baseline before its first port change; every slower kernel row or added barrier is listed before tuning starts; the upstream watch table is current at ship time; no release is skipped.
+
+## Notes
+
+2026-12-21 (bigcherry-2): concrete checks for steps 3 and 5, found on the 2.9.0 to 2.11.0 port. (a) In the per-launch profile, count dispatches with the barrier bit set per kernel pair: a chained kernel that was unordered on the old release and is ordered on the new one is the loss (GDN update behind gemm_i8_kpar2: 0 of 240 to 270 of 270). (b) In the static scan, grep for a new kernel that has no chained instantiation, and for hard-coded wave or block caps in launch sites (384 waves, 128 blocks): both turn a launch plain and order the next one. (c) Read the gfx1100 and gfx1201 code objects (VGPR count, spill count, requested waves) for every kernel whose waves-per-EU attribute changed. The open losses are tracked in RUM61, the patch policy in RUM62, the bump-branch gate in RUM63.
+
+## Change Log
+
+- 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
+- 2026-12-20T19:12:51.101803+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-20T21:03:54.899041+00:00 (updated-by): Updated: section:notes
