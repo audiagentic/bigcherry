@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_162515_the-2110-decode-fixes-are-pa_5746",
+  "files": [
+    "engines/radiance/patches/rad0112_int8_kpar_launch/patch.py",
+    "engines/radiance/patches/rad0113_aql_chain_exclusive_card/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Renumber the int8 launch and chaining patches to rad0112 and rad0113 (0110 and 0111 were taken) and add them to the serving patch set so builds compose them.",
+  "timestamp-utc": "2026-12-20T16:25:15.101779Z",
+  "user-summary-candidate": "The 2.11.0 decode fixes are part of the serving build."
+}
