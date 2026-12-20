@@ -1748,10 +1748,6 @@
                       "description": "Grouped MoE GEMM stages its activation tile as half in the engine process (`R3_MOE_AHALF`).",
                       "type": "boolean"
                     },
-                    "all_reduce_wire4": {
-                      "description": "4-bit cross-card all-reduce wire at M >= 512 (`R3_AR_WIRE4`; experimental, costs quality).",
-                      "type": "boolean"
-                    },
                     "fuse_stage": {
                       "description": "Stage a decode-sized step (at most 16 rows) in the publish kernel itself (`R3_MOE_WORKER_FUSESTAGE`; amendment 15).",
                       "type": "boolean"

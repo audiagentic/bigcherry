@@ -108,8 +108,8 @@ class Libr3dBcComponentTests(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
             with self.assertRaisesRegex(config.ConfigError, "not a setting any component declares"):
                 config.load(path)
-            path.write_text(text.replace('R3_ATTN_NATIVE = "1"', 'R3_AR_WIRE4 = "1"'), encoding="utf-8")
-            self.assertEqual(dict(config.load(path).runtime_profiles["x"].environment), {"R3_AR_WIRE4": "1"})
+            path.write_text(text.replace('R3_ATTN_NATIVE = "1"', 'R3_MOE_NATIVE = "0"'), encoding="utf-8")
+            self.assertEqual(dict(config.load(path).runtime_profiles["x"].environment), {"R3_MOE_NATIVE": "0"})
 
 
 if __name__ == "__main__":

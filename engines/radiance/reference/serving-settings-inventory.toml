@@ -970,17 +970,6 @@ default = "1"
 status = "production"
 
 [[setting]]
-key = "env.R3_AR_WIRE4"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/components/libr3d-bc/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = "0"
-status = "experimental"
-
-[[setting]]
 key = "env.R3_MOE_NATIVE"
 type = "bool"
 class = "tuned"

@@ -26,7 +26,7 @@ inline nlohmann::json read(const std::filesystem::path& file) {
     return records.is_object() ? records : nlohmann::json::object();
 }
 
-inline std::optional<uint64_t> recorded(const std::filesystem::path& file, const std::string& name) {
+inline std::optional<uint64_t> recorded_room(const std::filesystem::path& file, const std::string& name) {
     const auto records = read(file);
     const auto it = records.find(name);
     if (it == records.end() || !it->is_number_unsigned() || it->get<uint64_t>() == 0) return std::nullopt;
