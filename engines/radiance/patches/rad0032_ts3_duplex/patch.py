@@ -296,8 +296,8 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
     _edit(
         "ts3p-launch-arg",
         "(unsigned int*)gate_ctr, np, (long long*)timeline",
-        "(unsigned int*)gate_ctr, np, (long long*)timeline, (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */",
-        guard="BC_VTP36_TS3P_LAUNCH_ARG",
+        "(unsigned int*)gate_ctr, np, (long long*)timeline, (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_GATED */",
+        guard="BC_VTP36_TS3P_LAUNCH_ARG_GATED",
         matches=2,
         occurrence=0,  # the chained launch
     ),

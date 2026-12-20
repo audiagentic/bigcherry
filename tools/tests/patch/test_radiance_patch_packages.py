@@ -337,7 +337,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 if not p.create and not p.path.startswith("tests/")
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
-            self.assertEqual(sum(core_edits.values()), 45)
+            self.assertEqual(sum(core_edits.values()), 46)
             self.assertEqual(sum(1 for p in patches if p.create), 5)
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:
@@ -356,6 +356,8 @@ class TestRadiancePatchPackages(unittest.TestCase):
                         self.assertIn("bc_remote.after_route(c_, *this, T, r0, rows, ecnt,\n", (root / relative).read_text())
                         continue
                     if line in block_lines:
+                        continue
+                    if line.startswith("cohorts[0].s[0].f == 10 &&"):   # rad0002's int8-only gate on upstream's fused gate_up
                         continue
                     self.assertRegex(
                         line, r"bc_moe_remote|bc_remote|BcMoeRemote", f"{relative}: {line}"

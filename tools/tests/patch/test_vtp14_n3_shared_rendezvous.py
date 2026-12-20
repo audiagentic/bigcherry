@@ -76,7 +76,7 @@ class SharedRendezvousTests(unittest.TestCase):
                     self.assertNotIn("RAD_AR_BC_", (root / other).read_text())
             entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
             self.assertEqual(entry.count('#include "bc_ar_share.h"'), 1)
-            self.assertIn("int rv_barrier(Rendezvous& rv, int world) {", entry)
+            self.assertIn("int rv_barrier(Rendezvous& rv, int rank, int world) {", entry)
             share = (root / "libr4d/bc_ar_share.h").read_text()
             self.assertIn('dlsym(RTLD_DEFAULT, "rad_bc_shared_slot")', share)
             self.assertFalse((root / "libr4d/bc_ar_lifecycle_impl.h").exists())
@@ -131,6 +131,10 @@ class SharedRendezvousTests(unittest.TestCase):
                 "#define __HIP_MEMORY_SCOPE_AGENT 0\n"
                 "#define __hip_atomic_load(p, o, s) __atomic_load_n(p, o)\n"
                 "#define __hip_atomic_fetch_add(p, v, o, s) __atomic_fetch_add(p, v, o)\n"
+            )
+            # r4d_ihc.h (2.10, included through r4d_ar_hc.h) is device code the host allocation path does not call.
+            (root / "libr4d/r4d_ihc.h").write_text(
+                "#pragma once\nnamespace r4d_ihc { struct R4dIhcJunction { int hc; long long ap, M; struct { int n; } r; }; }\n"
             )
             # The IPC allocator lives in a HIP kernel translation unit. Compile its
             # actual function body with the fake runtime, alongside the full init shim.

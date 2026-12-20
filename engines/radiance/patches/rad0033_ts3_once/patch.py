@@ -129,9 +129,9 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
     ),
     _edit(
         "ts3o-launch-arg",
-        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */",
-        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */, ts_once ? (int4*)my_scratch : nullptr /* BC_VTP36_TS3O_LAUNCH_ARG */",
-        guard="BC_VTP36_TS3O_LAUNCH_ARG",
+        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_GATED */",
+        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_GATED */, ts_once ? (int4*)my_scratch : nullptr /* BC_VTP36_TS3O_LAUNCH_ARG_GATED */",
+        guard="BC_VTP36_TS3O_LAUNCH_ARG_GATED",
     ),
     _edit(
         "ts3o-launch-arg-plain",
