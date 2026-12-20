@@ -62,7 +62,7 @@
 #   - A: the weight fragment (gfx12 tile order, as stored) goes through bcg_bytes_12_to_11.
 #   - the eight WMMAs of a 128-K unit sum in the gfx11 layout from zero; the sum moves to the gfx12 layout once and is
 #     added to the caller's accumulator (int32, exact, so a kRbBias start reads as upstream's). The 256-K group path
-#     keeps its sum in the gfx11 layout across the group (kpar_wmma11_128) and moves it once before the fold.
+#     keeps its sum in the gfx11 layout across the group (kpar_wmma11_128_gfx11_bc) and moves it once before the fold.
 @@ find 1
 /* Unpack four 16-byte activation loads (h=0 owns even 16-K steps, h=1 owns odd 16-K steps) into
  * eight WMMA B fragments via four v_permlanex16 swaps, halving activation VMEM load instructions
@@ -115,7 +115,7 @@ __device__ __forceinline__ void kpar_unpack_b(const r4d_u32x4 (&v)[4], uint32_t 
 }
 
 /* libr3 native: one 128-K unit, the sum in the gfx11 layout. */
-__device__ __forceinline__ bcg_i8 kpar_mma11_128(const Stage8 (&a)[2], const bcg_i4 (&bf)[8], bcg_i8 acc11) {
+__device__ __forceinline__ bcg_i8 kpar_mma11_128_gfx11_bc(const Stage8 (&a)[2], const bcg_i4 (&bf)[8], bcg_i8 acc11) {
     const unsigned lane = bcg_lane();
 #pragma unroll
     for (uint32_t ks = 0u; ks < 8u; ++ks)
@@ -126,23 +126,23 @@ __device__ __forceinline__ bcg_i8 kpar_mma11_128(const Stage8 (&a)[2], const bcg
 }
 
 /* libr3 native: one 128-K unit added to a gfx12-layout accumulator. */
-__device__ __forceinline__ f8v kpar_mma_128(const Stage8 (&a)[2], const bcg_i4 (&bf)[8], f8v acc) {
-    const bcg_i8 s11 = kpar_mma11_128(a, bf, bcg_i8{0, 0, 0, 0, 0, 0, 0, 0});
+__device__ __forceinline__ f8v kpar_mma_128_gfx11_bc(const Stage8 (&a)[2], const bcg_i4 (&bf)[8], f8v acc) {
+    const bcg_i8 s11 = kpar_mma11_128_gfx11_bc(a, bf, bcg_i8{0, 0, 0, 0, 0, 0, 0, 0});
     return __builtin_bit_cast(f8v, __builtin_bit_cast(bcg_i8, acc) + bcg_acc_i32_11_to_12(s11, bcg_lane()));
 }
 
-__device__ __forceinline__ bcg_i8 kpar_wmma11_128(const Stage8 (&a)[2], const r4d_u32x4 (&v)[4],
+__device__ __forceinline__ bcg_i8 kpar_wmma11_128_gfx11_bc(const Stage8 (&a)[2], const r4d_u32x4 (&v)[4],
                                                   uint32_t h, bcg_i8 acc11) {
     bcg_i4 bf[8];
     kpar_unpack_b(v, h, bf);
-    return kpar_mma11_128(a, bf, acc11);
+    return kpar_mma11_128_gfx11_bc(a, bf, acc11);
 }
 
 __device__ __forceinline__ f8v kpar_wmma_128(const Stage8 (&a)[2], const r4d_u32x4 (&v)[4],
                                              uint32_t h, f8v acc) {
     bcg_i4 bf[8];
     kpar_unpack_b(v, h, bf);
-    return kpar_mma_128(a, bf, acc);
+    return kpar_mma_128_gfx11_bc(a, bf, acc);
 }
 @@ end
 
@@ -157,7 +157,7 @@ __device__ __forceinline__ f8v kpar_wmma_128(const Stage8 (&a)[2], const r4d_u32
 @@ replace
             bcg_i4 bf[8];
             kpar_unpack_b(bq[j & 1u], h, bf);
-            const f8v r0 = kpar_mma_128(a0, bf, rb_first<1>());   // libr3 native
+            const f8v r0 = kpar_mma_128_gfx11_bc(a0, bf, rb_first<1>());   // libr3 native
 @@ end
 
 @@ find 1
@@ -166,7 +166,7 @@ __device__ __forceinline__ f8v kpar_wmma_128(const Stage8 (&a)[2], const r4d_u32
             for (uint32_t ks = 0u; ks < 8u; ++ks)
                 r1 = mma_i8(frag_of(a1[ks >> 2], ks & 3u), bf[ks], r1);
 @@ replace
-            const f8v r1 = kpar_mma_128(a1, bf, rb_first<1>());   // libr3 native
+            const f8v r1 = kpar_mma_128_gfx11_bc(a1, bf, rb_first<1>());   // libr3 native
 @@ end
 
 @@ find 1
@@ -179,7 +179,7 @@ __device__ __forceinline__ f8v kpar_wmma_128(const Stage8 (&a)[2], const r4d_u32
 @@ replace
             bcg_i4 bf[8];
             kpar_unpack_b(bq[bj], h, bf);
-            const f8v r0 = kpar_mma_128(abuf[0], bf, rb_first<1>());   // libr3 native
+            const f8v r0 = kpar_mma_128_gfx11_bc(abuf[0], bf, rb_first<1>());   // libr3 native
 @@ end
 
 @@ find 1
@@ -188,7 +188,7 @@ __device__ __forceinline__ f8v kpar_wmma_128(const Stage8 (&a)[2], const r4d_u32
             for (uint32_t ks = 0u; ks < 8u; ++ks)
                 r1 = mma_i8(frag_of(abuf[1][ks >> 2], ks & 3u), bf[ks], r1);
 @@ replace
-            const f8v r1 = kpar_mma_128(abuf[1], bf, rb_first<1>());   // libr3 native
+            const f8v r1 = kpar_mma_128_gfx11_bc(abuf[1], bf, rb_first<1>());   // libr3 native
 @@ end
 
 # VTP37: the 256-K group keeps the iu8 sum in the gfx11 layout across its two 128-K units and converts once, before
@@ -207,7 +207,7 @@ __device__ __forceinline__ f8v kpar_wmma_128(const Stage8 (&a)[2], const r4d_u32
 @@ find 1
                 raw[j] = kpar_wmma_128(ac, bq[j & 1u], h, raw[j]);
 @@ replace
-                raw11[j] = kpar_wmma11_128(ac, bq[j & 1u], h, raw11[j]);   // libr3 native
+                raw11[j] = kpar_wmma11_128_gfx11_bc(ac, bq[j & 1u], h, raw11[j]);   // libr3 native
 @@ end
 
 @@ find 1
@@ -246,7 +246,7 @@ __global__ __launch_bounds__(KW * kWave) __attribute__((amdgpu_waves_per_eu(1, (
     const uint32_t nunit = cols / kBlock;
 @@ replace
     constexpr uint32_t kBQ = NT > 1u ? 2u : 1u;
-    constexpr bool kDropAhead = NT > kUG;
+    constexpr bool kDropAhead_gfx11_bc = NT > kUG;
     const uint32_t nunit = cols / kBlock;
 @@ end
 @@ find 1
@@ -259,18 +259,18 @@ __global__ __launch_bounds__(KW * kWave) __attribute__((amdgpu_waves_per_eu(1, (
         bload(0u, kw_id * kUG, bq[0]);
 @@ replace
     if (kw_id < ngrp) {
-        if constexpr (!kDropAhead) aload(kw_id * kUG, ac);
+        if constexpr (!kDropAhead_gfx11_bc) aload(kw_id * kUG, ac);
         qc = saload(kw_id);
     }
     if constexpr (CH::on) r4d_chain_wait_vec();
     if (kw_id < ngrp) {
-        if constexpr (!kDropAhead) bload(0u, kw_id * kUG, bq[0]);
+        if constexpr (!kDropAhead_gfx11_bc) bload(0u, kw_id * kUG, bq[0]);
 @@ end
 @@ find 1
             const uint32_t un = h_u + 1u < kUG ? u + 1u : (g + KW) * kUG;
 @@ replace
             const uint32_t un = h_u + 1u < kUG ? u + 1u : (g + KW) * kUG;
-            if constexpr (kDropAhead) {
+            if constexpr (kDropAhead_gfx11_bc) {
                 aload(u, ac);
                 bload(0u, u, bq[0]);
             }
@@ -279,11 +279,11 @@ __global__ __launch_bounds__(KW * kWave) __attribute__((amdgpu_waves_per_eu(1, (
                     if (un < nunit) {
                         aload(un, an);
 @@ replace
-                    if (!kDropAhead && un < nunit) {
+                    if (!kDropAhead_gfx11_bc && un < nunit) {
                         aload(un, an);
 @@ end
 @@ find 1
                     if (j + 1u == NT && un < nunit) bload(0u, un, bq[NT & 1u]);
 @@ replace
-                    if (!kDropAhead && j + 1u == NT && un < nunit) bload(0u, un, bq[NT & 1u]);
+                    if (!kDropAhead_gfx11_bc && j + 1u == NT && un < nunit) bload(0u, un, bq[NT & 1u]);
 @@ end
