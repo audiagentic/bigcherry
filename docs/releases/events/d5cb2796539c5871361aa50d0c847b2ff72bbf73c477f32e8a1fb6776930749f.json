@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_005956_ci-no-longer-runs-a-near-cold_3837",
+  "files": [
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/radiance-cache-prune.yml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Radiance CI decides whether to split a build from the PR's changes plus what the base gained since the matched compiler cache was saved; cache keys now end in the commit. A build started before main saved its new cache ran on one runner and hit the 60 minute limit.",
+  "timestamp-utc": "2026-12-20T00:59:56.037824Z",
+  "user-summary-candidate": "CI no longer runs a near-cold build on one runner when the compiler cache is out of date."
+}
