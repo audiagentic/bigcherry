@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.34.1...bc-radiance-2110.0.0) (2026-12-20)
+
+
+### New and changed
+
+* **radiance:** bump Radiance 2.9.0 to v2.11.0 (ABI 52) ([#3258](https://github.com/audiagentic/bigcherry/issues/3258)) ([ca0566f](https://github.com/audiagentic/bigcherry/commit/ca0566ffd84fd58c2d22fa30835ec531fc9fb243))
+
 ## [2090.34.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.34.0...bc-radiance-2090.34.1) (2026-12-20)
 
 
