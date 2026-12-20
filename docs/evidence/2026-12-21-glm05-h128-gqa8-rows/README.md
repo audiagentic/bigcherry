@@ -1,6 +1,6 @@
 # GLM05: h128 GQA 8 attention rows in libr3d-bc
 
-Status: row tables, tests and resource records done; card proofs pending.
+Status: row tables, tests, resource records and bf16 card results done. The i8 proof moves to GLM02 (TP2 control on the XTX pair) and GLM07 (KLD against it), end to end, agreed with the lead: rad-kbench cannot describe the operands of an i8 attention case (libr4d's i8 rows carry no operand-shape hook) and its oracle must be a host library, so no i8 replay or hash compare exists for these rows, upstream's included. The rows are libr4d's unchanged i8 kernels with libr4d's descriptors.
 
 Done (no card): the eight rows match libr4d's descriptors field by field after macro expansion
 (`tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py`, fixture `libr4d_attn_h128_gqa8_rows.json` from the pinned v2.11.0 source), with the
