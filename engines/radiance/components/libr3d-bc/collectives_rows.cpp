@@ -22,7 +22,7 @@
 namespace {
 
 const RadConstraint k_ar_gather_2rank_host[] = {
-    RAD_CEQ("world_size", 2), RAD_CIN("dtype", "bf16 fp16 f16 fp32 f32"), RAD_CEQ("device.p2p", 0),
+    RAD_CEQ("world_size", 2), RAD_CIN("dtype", "bf16 fp16 f16 fp32 f32 i8 u8 fp8_e4m3"), RAD_CEQ("device.p2p", 0),
 };
 
 const RadConstraint k_ar_oneshot_2rank_exact_host[] = {
@@ -50,7 +50,7 @@ const RadConstraint k_ar_gather_hc_write_host[] = {
 };
 
 const RadConstraint k_ar_gather_3rank_host[] = {
-    RAD_CEQ("world_size", 3), RAD_CIN("dtype", "bf16 fp16 f16 fp32 f32"), RAD_CEQ("device.p2p", 0),
+    RAD_CEQ("world_size", 3), RAD_CIN("dtype", "bf16 fp16 f16 fp32 f32 i8 u8 fp8_e4m3"), RAD_CEQ("device.p2p", 0),
 };
 
 const RadConstraint k_ar_oneshot_3rank_exact_host[] = {
@@ -70,7 +70,7 @@ const RadKernelInfo kRows[] = {
      "all-gather, one-shot push through a pinned host-memory mailbox, per-block flag handshake",
      "exactly 2 ranks, no peer access needed; y is [2 * numel] with rank r's input at r * numel; scratch sized by the full message; cudagraph-safe",
      "any payload -- the bytes are moved, never summed, so the (u32 id, f32 logit) pairs the vocab-parallel sampler gathers survive intact",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_ONESHOT, k_ar_gather_2rank_host, (int)(sizeof(k_ar_gather_2rank_host) / sizeof(k_ar_gather_2rank_host[0])), tAr, (int)(sizeof(tAr) / sizeof((tAr)[0])), nullptr, r4d_rad_ar_host_init, r4d_rad_ar_fini,
+     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_ONESHOT, k_ar_gather_2rank_host, (int)(sizeof(k_ar_gather_2rank_host) / sizeof(k_ar_gather_2rank_host[0])), tAr, (int)(sizeof(tAr) / sizeof((tAr)[0])), nullptr, r4d_rad_ar_win_host_init, r4d_rad_ar_fini,
      r4d_rad_ar_gather_2rank, nullptr, nullptr, nullptr, r4d_shape_all_gather, nullptr, nullptr, 0},
     {"ar_oneshot_2rank_exact_host", "all_reduce", "ar",
      "all-reduce (sum), one-shot push through a pinned host-memory mailbox",
@@ -82,13 +82,13 @@ const RadKernelInfo kRows[] = {
      "all-reduce (sum) with a Walsh-Hadamard-rotated 6-bit wire payload -- lossy, exchanged through a pinned host-memory mailbox",
      "exactly 2 ranks, no peer access needed; groups of 64 elements; cudagraph-safe",
      "bf16 / fp16 payload, 6 bits + bf16 scale per group on the wire, fp32 accumulate",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_ONESHOT, k_ar_oneshot_2rank_wht6_host, (int)(sizeof(k_ar_oneshot_2rank_wht6_host) / sizeof(k_ar_oneshot_2rank_wht6_host[0])), tAr, (int)(sizeof(tAr) / sizeof((tAr)[0])), nullptr, r4d_rad_ar_host_init, r4d_rad_ar_fini,
+     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_ONESHOT, k_ar_oneshot_2rank_wht6_host, (int)(sizeof(k_ar_oneshot_2rank_wht6_host) / sizeof(k_ar_oneshot_2rank_wht6_host[0])), tAr, (int)(sizeof(tAr) / sizeof((tAr)[0])), nullptr, r4d_rad_ar_win_host_init, r4d_rad_ar_fini,
      r4d_rad_ar_oneshot_2rank_wht6, nullptr, nullptr, nullptr, r4d_shape_all_reduce, nullptr, nullptr, 0},
     {"ar_oneshot_2rank_wht6_lane_host", "all_reduce", "ar",
      "all-reduce (sum) with a Walsh-Hadamard-rotated 6-bit wire payload -- lossy; narrow launch beside compute, exchanged through a pinned host-memory mailbox",
      "exactly 2 ranks, no peer access needed, overlap 1; groups of 64 elements; cudagraph-safe",
      "bf16 / fp16 payload, 6 bits + bf16 scale per group on the wire, fp32 accumulate",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_ONESHOT + 1, k_ar_oneshot_2rank_wht6_lane_host, (int)(sizeof(k_ar_oneshot_2rank_wht6_lane_host) / sizeof(k_ar_oneshot_2rank_wht6_lane_host[0])), tArLane, (int)(sizeof(tArLane) / sizeof((tArLane)[0])), nullptr, r4d_rad_ar_host_init, r4d_rad_ar_fini,
+     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_ONESHOT + 1, k_ar_oneshot_2rank_wht6_lane_host, (int)(sizeof(k_ar_oneshot_2rank_wht6_lane_host) / sizeof(k_ar_oneshot_2rank_wht6_lane_host[0])), tArLane, (int)(sizeof(tArLane) / sizeof((tArLane)[0])), nullptr, r4d_rad_ar_win_host_init, r4d_rad_ar_fini,
      r4d_rad_ar_oneshot_2rank_wht6, nullptr, nullptr, nullptr, r4d_shape_all_reduce, nullptr, nullptr, 0},
     {"ar_rmsnorm_had_quant_iq8r_host", "ar_rmsnorm_had_quant_i8g", "quant",
      "ar_rmsnorm_had_quant_i8g at IQ8R's group: each 128-wide half of a 256-column group rotated on its own, one int8 scale for the pair, exchanged through a pinned host-memory mailbox",

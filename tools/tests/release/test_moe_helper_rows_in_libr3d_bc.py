@@ -337,7 +337,7 @@ class HelperFormsAndPins(_Dispatch):
             for got in self.got[f"setting {setting}"]:
                 words = got.split()
                 self.assertEqual((words[0], len(words)), ("0", 3), (setting, got))
-                self.assertEqual((int(words[2].split("|")[-1]) >> 4) & 15, form, (setting, got))
+                self.assertEqual((int(words[2].split("|")[-1]) >> 24) & 15, form, (setting, got))
 
     def test_each_pin_value_and_never_called(self):
         seen = {pins: self.got[f"pins {pins}"] for pins in PIN_VALUES}
