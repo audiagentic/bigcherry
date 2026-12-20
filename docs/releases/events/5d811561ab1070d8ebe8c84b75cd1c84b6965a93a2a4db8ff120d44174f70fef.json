@@ -1,0 +1,22 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_210401_plans-for-the-2110-speed-los_8723",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM60.md",
+    "docs/planning/active/patching-radiance-upstream/RUM61.md",
+    "docs/planning/active/patching-radiance-upstream/RUM62.md",
+    "docs/planning/active/patching-radiance-upstream/RUM63.md",
+    "docs/planning/active/run-workspace-lifecycle/WSL11.md"
+  ],
+  "plan-item-ids": [
+    "RUM60",
+    "RUM61",
+    "RUM62",
+    "RUM63",
+    "WSL11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan the open 2.11.0 decode losses with their card tests, the patch surface policy, the bump branch patch gate and work-disk retention.",
+  "timestamp-utc": "2026-12-20T21:04:01.864627Z",
+  "user-summary-candidate": "Plans for the 2.11.0 speed losses, patch policy, bump gate and disk retention."
+}

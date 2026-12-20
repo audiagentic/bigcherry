@@ -68,9 +68,10 @@ A later bump records a baseline before its first port change; every slower kerne
 
 ## Notes
 
-
+2026-12-21 (bigcherry-2): concrete checks for steps 3 and 5, found on the 2.9.0 to 2.11.0 port. (a) In the per-launch profile, count dispatches with the barrier bit set per kernel pair: a chained kernel that was unordered on the old release and is ordered on the new one is the loss (GDN update behind gemm_i8_kpar2: 0 of 240 to 270 of 270). (b) In the static scan, grep for a new kernel that has no chained instantiation, and for hard-coded wave or block caps in launch sites (384 waves, 128 blocks): both turn a launch plain and order the next one. (c) Read the gfx1100 and gfx1201 code objects (VGPR count, spill count, requested waves) for every kernel whose waves-per-EU attribute changed. The open losses are tracked in RUM61, the patch policy in RUM62, the bump-branch gate in RUM63.
 
 ## Change Log
 
 - 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
 - 2026-12-20T19:12:51.101803+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-20T21:03:54.899041+00:00 (updated-by): Updated: section:notes
