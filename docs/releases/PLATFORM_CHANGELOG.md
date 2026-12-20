@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.88.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.88.1...bc-platform-2.88.2) (2026-12-20)
+
+
+### Fixes
+
+* **radiance:** stop passes when VRAM above the baseline is held by no process ([#3261](https://github.com/audiagentic/bigcherry/issues/3261)) ([ebbe25d](https://github.com/audiagentic/bigcherry/commit/ebbe25de9dac80d408a1d4ab8ae340e13ff5acaf))
+
 ## [2.88.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.88.0...bc-platform-2.88.1) (2026-12-20)
 
 
