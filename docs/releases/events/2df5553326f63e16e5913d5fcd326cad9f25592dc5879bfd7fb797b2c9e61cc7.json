@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_205921_bump-branch-patch-records-pass_2246",
+  "files": [
+    "engines/radiance/patches/unit-sharing.toml",
+    "engines/radiance/patches/naming-exceptions.toml",
+    "engines/radiance/components/libr3d-bc/native/r4d_gemm_i8a8.hip.rw",
+    "engines/radiance/patches/rad0112_int8_kpar_launch/patch.toml"
+  ],
+  "plan-item-ids": [
+    "RUM60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Patch lint on the bump branch passes again: unit and architecture records for rad0112 to rad0117, unit-sharing entries for the two shared units, layer suffix on the gfx11 names the int8 rewrite introduces, and summary headers.",
+  "timestamp-utc": "2026-12-20T20:59:21.937354Z",
+  "user-summary-candidate": "Bump branch patch records pass lint."
+}

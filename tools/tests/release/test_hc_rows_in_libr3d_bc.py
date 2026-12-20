@@ -129,7 +129,7 @@ class HcRows(unittest.TestCase):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("units/hc_pristine.hip"), 1)
         self.assertIn('"#include \\"bc_gfx11_compat.h\\"\\n"', cm)
-        self.assertIn('string(APPEND hc_p_content "#include <r4d_hc_bf16.hip>\\n")', cm)
+        self.assertIn('string(APPEND hc_p_content "#include <r4d-src/r4d_hc_bf16.hip>\\n")', cm)
         self.assertIn('string(APPEND hc_p_content "#define ${n} ${n}_p\\n")', cm)
         block = cm.split("set(hc_pristine_wrapper")[1].split("set(fused_quant_wrapper")[0]
         for forbidden in ("waves_per_eu", "bc_e4m3", "cvt_pk_f32_fp8"):

@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0115_moe_down_tiles"
+order = 115
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = []
+requires = []
+conflicts = []
+tags = []
+architectures = []
+units = ["r4d_moe"]

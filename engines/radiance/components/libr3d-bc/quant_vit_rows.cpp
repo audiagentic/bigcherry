@@ -35,6 +35,7 @@ const RadKernelInfo kRows[] = {
 
 const char* const kChainedRows[] = {
     "quant_act_i8g_bc",
+    "had_quant_act_i8g_bc",
 };
 
 }  // namespace

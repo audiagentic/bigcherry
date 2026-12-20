@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_180853_recovers-the-decode-speed-lost_6966",
+  "files": [
+    "engines/radiance/patches/rad0112_int8_kpar_launch/patch.py",
+    "engines/radiance/patches/rad0112_int8_kpar_launch/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0112, gfx1201 only: 8/6 waves on the one- and two-token-tile K-parallel int8 rows and 6 on the gated row (2.11.0 forces 8-10), and cached instead of non-temporal activation loads.",
+  "timestamp-utc": "2026-12-20T18:08:53.345601Z",
+  "user-summary-candidate": "Recovers the decode speed lost on the R9700 under Radiance 2.11.0, single and concurrent."
+}

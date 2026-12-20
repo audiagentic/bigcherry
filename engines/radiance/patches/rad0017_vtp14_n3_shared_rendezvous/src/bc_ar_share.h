@@ -33,8 +33,9 @@ Rv* bc_ar_shared_rv(long long group) {
             if (rv.owner != owner) { /* a group's slot is claimed again by a later engine */
                 rv.owner = owner;
                 rv.failed = 0;
-                rv.arrived = 0;
+                rv.arrived_mask = 0;
                 rv.epoch = 0;
+                rv.failed_epoch = -1;
                 std::memset(rv.scratch, 0, sizeof rv.scratch);
                 std::memset(rv.flags, 0, sizeof rv.flags);
                 std::memset(rv.seq, 0, sizeof rv.seq);
@@ -51,13 +52,14 @@ Rv* bc_ar_shared_rv(long long group) {
 
 /* The barrier's wait: a failed rank wakes its peers, and in an engine's group a timeout fails the group. */
 template <class Rv>
-int bc_ar_rv_wait(Rv& rv, std::unique_lock<std::mutex>& lk, int epoch, int world) {
+int bc_ar_rv_wait(Rv& rv, std::unique_lock<std::mutex>& lk, int epoch, int world, uint32_t bit) {
     const bool ok = rv.cv.wait_for(lk, std::chrono::seconds(60), [&] { return rv.epoch != epoch || rv.failed; });
-    if (rv.failed) return RAD_E_STATE;
+    /* failed_epoch: the last rank arrived with a failure and released this epoch (upstream clears `failed` then). */
+    if (rv.failed || rv.failed_epoch == epoch) return RAD_E_STATE;
     if (ok) return RAD_OK;
-    --rv.arrived;
+    rv.arrived_mask &= ~bit;
     if (rv.owner != 0) {
-        std::fprintf(stderr, "[r4d] all-reduce group timed out at %d of %d ranks\n", rv.arrived + 1, world);
+        std::fprintf(stderr, "[r4d] all-reduce group timed out at %d of %d ranks\n", __builtin_popcount(rv.arrived_mask) + 1, world);
         rv.failed = 1;
         rv.cv.notify_all();
     }

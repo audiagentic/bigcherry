@@ -32,14 +32,15 @@ import re
 from bigcherry.patcher import Edit, FilePatch
 
 
-def _edit(id: str, before: str, after: str, *, guard: str, max_span: int | None = None) -> Edit:
+def _edit(id: str, before: str, after: str, *, guard: str, max_span: int | None = None, matches: int = 1, occurrence: int = 0) -> Edit:
     return Edit(
         id=id,
         anchor=re.escape(before),
         mode="replace",
         text=after,
         guard=re.escape(guard),
-        expect_matches=1,
+        expect_matches=matches,
+        occurrence=occurrence,
         max_span_lines=max_span or max(6, before.count("\n") + 1),
         rationale=("long-anchor: the anchor is one whole launch statement; " if (max_span or 0) > 6 else "")
         + "VTP36: three-rank two-shot pieces and duplex weights",
@@ -294,10 +295,19 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
     ),
     _edit(
         "ts3p-launch-arg",
-        "      (unsigned int*)gate_ctr, np, (long long*)timeline)\n",
-        "      (unsigned int*)gate_ctr, np, (long long*)timeline,                          \\\n"
-        "      (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */)\n",
-        guard="BC_VTP36_TS3P_LAUNCH_ARG",
+        "(unsigned int*)gate_ctr, np, (long long*)timeline",
+        "(unsigned int*)gate_ctr, np, (long long*)timeline, (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_GATED */",
+        guard="BC_VTP36_TS3P_LAUNCH_ARG_GATED",
+        matches=2,
+        occurrence=0,  # the chained launch
+    ),
+    _edit(
+        "ts3p-launch-arg-plain",
+        "(unsigned int*)gate_ctr, np, (long long*)timeline",
+        "(unsigned int*)gate_ctr, np, (long long*)timeline, (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_PLAIN */",
+        guard="BC_VTP36_TS3P_LAUNCH_ARG_PLAIN",
+        matches=2,
+        occurrence=1,  # the plain launch
     ),
     _edit(
         "ts3p-wrapper",

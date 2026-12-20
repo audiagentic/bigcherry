@@ -37,12 +37,6 @@ def compile_and_run(testcase: unittest.TestCase, source: str) -> subprocess.Comp
 
 
 class Iq8rTpTests(unittest.TestCase):
-    def test_rmsnorm_plain_uses_probed_code_group(self):
-        norm = edit(PKG30, "plain-norm-fed-pair")
-        self.assertIn("n / (hi8 ? a.g8 : (int64_t)RAD_SCALE_GROUP)", norm)
-        self.assertIn("hi8 ? a.s8 : a.s", norm)
-        self.assertNotIn("n / RAD_SCALE_GROUP),", norm)
-
     def test_fused_mlp_code_scales_follow_pair(self):
         self.assertIn("g.n_embd / w.h.cg()", edit(PKG30, "iq8r-mlp-fold-input-scale"))
         self.assertIn("g.n_ff / w.ffn.cg()", edit(PKG30, "iq8r-mlp-fold-output-scale"))

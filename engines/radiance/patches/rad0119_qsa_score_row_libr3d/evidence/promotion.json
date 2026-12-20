@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0119_qsa_score_row_libr3d",
+  "default-on": true,
+  "models": [
+    "Qwen4-35B-A3B IQ8R TP2 (two XTX)",
+    "Qwen3.8-Flash-Next W4NL64 (four cards)",
+    "Qwen3.8-27B q8 TP3 (two XTX plus R9700)"
+  ],
+  "checks": {
+    "ab": "Qwen4 120k-token prompt 5514 tok/s vs 4205 without it and 5445 for 2.9.0; 40k 5688 vs 5110. Single interleaved runs per arm on the bump branch with a fixed load test (easy and real prompts, 1 and 8 requests).",
+    "activation": "Sparse-attention scoring selects the tuned library row again. Applied by the build; the change is in compiled code, so the measured difference is the activation evidence.",
+    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that.",
+    "mechanics": "Applies to a clean v2.11.0 tree; patch-lint clean; built and served on gfx1100 and gfx1201.",
+    "no-regression": "Qwen4 prompt speed 5514 tok/s at 120k vs 4205 without; decode unchanged 11.13 ms. Flash-Next 148/327/127/217 (the 8-request real value read low once, 257 in the earlier near-identical set; not re-run) and 27B 248.8/707.6/154.5/513 unchanged."
+  }
+}

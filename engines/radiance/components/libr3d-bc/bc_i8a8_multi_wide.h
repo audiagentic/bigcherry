@@ -54,7 +54,7 @@ extern "C" int bc_rad_gemm_iq8r_multi(const RadArgs* a, RadStream stream) {
     const uint32_t ngrp = (uint32_t)(K / (long long)kWide);
     int rc = RAD_OK;
 #define BC_I8M_E(kw_, ch_)                                                                     \
-    rc = R4D_EMIT(stream, (gemm_i8_kpar_multi_kernel<kw_, kWide, 1u, ch_>), dim3(blocks),     \
+    rc = R4D_EMIT(stream, (gemm_i8_kpar_multi_kernel<kw_, kWide, 1u, false, ch_>), dim3(blocks),     \
                   dim3(kw_ * kWave), 0, S, (uint32_t)K, (uint32_t)M)
 #define BC_I8M(kw_)                                                                            \
     do { if (chain) BC_I8M_E(kw_, r4dchain); else BC_I8M_E(kw_, R4dUnchained); } while (0)

@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0117_mtp_grouped_norm"
+order = 117
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = []
+requires = []
+conflicts = []
+tags = []
+architectures = ["qwen4exp_fp8"]

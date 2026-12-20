@@ -1,5 +1,8 @@
 # rad0030_int8_pipelined_prefill
 
+Since radiance 2.11.0 the pipelined-prefill edits described below (VTP37) are upstream's own and are not carried;
+the patch holds only the RUM06 MLP scale edits. The text below records the VTP37 measurements.
+
 ## Summary
 
 The dense Qwen plugin pipelines a wide prefill step: the step's rows run as two pieces, and each block's all-reduce and

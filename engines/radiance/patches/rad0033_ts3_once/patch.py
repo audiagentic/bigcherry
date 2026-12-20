@@ -26,14 +26,15 @@ import re
 from bigcherry.patcher import Edit, FilePatch
 
 
-def _edit(id: str, before: str, after: str, *, guard: str, max_span: int | None = None) -> Edit:
+def _edit(id: str, before: str, after: str, *, guard: str, max_span: int | None = None, matches: int = 1, occurrence: int = 0) -> Edit:
     return Edit(
         id=id,
         anchor=re.escape(before),
         mode="replace",
         text=after,
         guard=re.escape(guard),
-        expect_matches=1,
+        expect_matches=matches,
+        occurrence=occurrence,
         max_span_lines=max_span or max(6, before.count("\n") + 1),
         rationale=("long-anchor: the anchor is one whole construct; " if (max_span or 0) > 6 else "")
         + "VTP36: host-staged three-rank two-shot writes its reduced shard once",
@@ -128,10 +129,15 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
     ),
     _edit(
         "ts3o-launch-arg",
-        "      (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */)\n",
-        "      (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */,                                    \\\n"
-        "      ts_once ? (int4*)my_scratch : nullptr /* BC_VTP36_TS3O_LAUNCH_ARG */)\n",
-        guard="BC_VTP36_TS3O_LAUNCH_ARG",
+        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_GATED */",
+        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_GATED */, ts_once ? (int4*)my_scratch : nullptr /* BC_VTP36_TS3O_LAUNCH_ARG_GATED */",
+        guard="BC_VTP36_TS3O_LAUNCH_ARG_GATED",
+    ),
+    _edit(
+        "ts3o-launch-arg-plain",
+        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_PLAIN */",
+        "(int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG_PLAIN */, ts_once ? (int4*)my_scratch : nullptr /* BC_VTP36_TS3O_LAUNCH_ARG_PLAIN */",
+        guard="BC_VTP36_TS3O_LAUNCH_ARG_PLAIN",
     ),
     _edit(
         "ts3o-kself",

@@ -55,3 +55,16 @@ reason = "rows libr3d-bc dropped because stock libr3d serves the same geometries
 units = [
     "r4d_attn_vit_h72_bf16", "r4d_gdn_kkt_solve_k128_c64_bf16", "r4d_gemm_bf16_nt_tiled", "r4d_qsa_score_bf16",
 ]
+
+[[group]]
+reason = "units new upstream in 2.10 (junction, attention geometries, QSA) that no gfx11 plugin compiles yet; gfx11 serves attention from libr3d and libr3d-bc. Adopting one is measured work after the bump"
+units = [
+    "r4d_ar_ihc_junction", "r4d_attn_embed_h64_bf16", "r4d_attn_paged_h128_gqa6", "r4d_attn_paged_h128_gqa9w",
+    "r4d_attn_qsa_pair_bf16", "r4d_qsa_score_h16_bf16",
+]
+
+[[group]]
+reason = "kernels new in 2.11.0 for models no shipped configuration serves (NemoChonk, Mistral Large 5, sigmoid-routed MoE); a model that needs one gets it built then"
+units = [
+    "r4d_ar_wres_i8g", "r4d_attn_mqa_sparse_h256", "r4d_gdp", "r4d_nemochonk_elem_bf16", "r4d_quant_pow2_e4m3", "r4d_router_sigmoid",
+]

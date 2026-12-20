@@ -170,7 +170,6 @@ __global__ __launch_bounds__((GATED ? 2u : 1u) * KW * kWave) R4D_WAVES(6)
 void iqr_gemv_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restrict__ XS,
                      uint16_t* __restrict__ Y, uint32_t N, uint32_t x_ld, uint32_t xs_ld,
                      GatedOut go) {
-    if (CH::on) r4d_chain_wait();
     using D = Dec<F, true>;
     constexpr uint32_t NW = (GATED ? 2u : 1u) * KW;
     __shared__ __attribute__((aligned(16))) int8_t s_tab[D::kTab];
@@ -197,7 +196,9 @@ void iqr_gemv_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restri
     for (uint32_t m = 0; m < MT; ++m) fsum[m] = 0.0f;
     uint32_t nflush = 0;
 
+    /* Preload constant table + first weight tile before waiting on the preceding chained kernel. */
     typename D::Raw cur = D::fetch(c, rt, wave, lane, wave < c.nkb), nxt;
+    if (CH::on) r4d_chain_wait();
     for (uint32_t kb = wave; kb < c.nkb; kb += KW) {
         if (kb + KW < c.nkb) nxt = D::fetch(c, rt, kb + KW, lane, true);
         uint32_t xv[MT];
@@ -371,7 +372,6 @@ __global__ __launch_bounds__((GATED ? 2u : 1u) * KW * kWave) R4D_WAVES(6)
 void iqr_m16_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restrict__ XS,
                     uint16_t* __restrict__ Y, uint32_t N, uint32_t M, uint32_t x_ld, uint32_t xs_ld,
                     GatedOut go) {
-    if (CH::on) r4d_chain_wait_vec();
     using D = Dec<F>;
     static_assert(!GATED || NT == 1u, "the gated form serves one token tile");
 #if defined(__gfx1100__)  // bc-gfx11
@@ -451,9 +451,10 @@ void iqr_m16_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restric
 #endif  // bc-gfx11
         }
     };
-    /* The weight and the first token tile are asked for a unit ahead of their WMMA steps, each
-     * further tile's fragments a tile ahead (gemm_i8_kpar_kernel's order). */
+    /* Preload constant table + first weight tile before waiting on the preceding chained kernel
+     * (zero extra VGPRs; hides first K-block weight read under hc_up_w / attn_combine_gq). */
     typename D::Raw cur = D::fetch(c, rt, wave, lane, wave < c.nkb), nxt;
+    if (CH::on) r4d_chain_wait_vec();
 #if defined(__gfx1100__)  // bc-gfx11
     bcg_i4 bc[8], bn[8], bq[(kNative && NT > 2u) ? 1u : 2u][8];
     if constexpr (!kNative) bload(0u, wave, bc, wave < c.nkb);
@@ -1217,7 +1218,7 @@ int gemv_launch(const Operands& g, RadStream stream, const GatedOut* go = nullpt
     /* Four waves a tile where the tiles alone nearly fill the card, eight on narrow weights (M = 1,
      * 4 bits: gate_up 146.6 / 147.1 us, down 76.0 / 78.4, the 5120 x 6144 outputs 31.4 / 31.9,
      * attn_k 9.5 / 8.8). */
-    const uint32_t kw = N >= 4096u ? 4u : 8u;
+    const uint32_t kw = (N >= 4096u || (N >= 2048u && c.nkb <= 8u)) ? 4u : 8u;
     const GatedOut gz = go ? *go : GatedOut{};
     uint16_t* const y = go ? nullptr : (uint16_t*)g.y->data;
     int rc = RAD_E_SHAPE;
@@ -1294,7 +1295,7 @@ int m16_launch(const Operands& g, RadStream stream, const GatedOut* go = nullptr
          } else {                                                                                \
              R4D_IQR_M16_E(kw_, R4dUnchained);                                                   \
          } } while (0)
-    if (N >= 4096u) R4D_IQR_M16(4u);
+    if (N >= 4096u || (N >= 2048u && c.nkb <= 8u)) R4D_IQR_M16(4u);
     else R4D_IQR_M16(8u);
 #undef R4D_IQR_M16
 #undef R4D_IQR_M16_E

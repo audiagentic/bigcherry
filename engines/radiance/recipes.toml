@@ -4,8 +4,8 @@
 version = 2
 engine = "radiance"
 # Radiance 2.4.1: upstream ABI46; composed plugin ABI47.
-pinned = "acd90986892f8c6da16342989a24fc4850191d2a"
-pinned-version = "2.9.0"
+pinned = "127f164786e107d2c93c7021d9711db1c06a4a43"
+pinned-version = "2.11.0"
 
 # Validated serving patches, including the production remote-MoE hand-off.
 [patch-set.serving-core]
@@ -50,6 +50,13 @@ patches = [
   "rad0102_native_device_weight_tables",
   "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
+  "rad0112_int8_kpar_launch",
+  "rad0113_aql_chain_upstream",
+  "rad0114_chain_beyond_upstream",
+  "rad0115_moe_down_tiles",
+  "rad0116_kpar2_unchained_only",
+  "rad0117_mtp_grouped_norm",
+  "rad0119_qsa_score_row_libr3d",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -158,6 +165,34 @@ patches = [
 [experiment.tier-karg-shadow]
 description = "RSC26: rad0076 plus a host shadow of each launch's kernel arguments, compared when a queue faults (rad0077)."
 patches = ["rad0077_aql_karg_shadow"]
+
+[experiment.decode-211-moe]
+description = "decode-211 plus rad0115."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles"]
+
+[experiment.decode-211-kpar2]
+description = "decode-211 plus rad0116."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0116_kpar2_unchained_only"]
+
+[experiment.decode-211-mtp]
+description = "decode-211-both plus rad0117."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0117_mtp_grouped_norm"]
+
+[experiment.decode-211-qsa]
+description = "The 2.11.0 decode and prompt-speed set."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0117_mtp_grouped_norm", "rad0119_qsa_score_row_libr3d"]
+
+[experiment.decode-211-both]
+description = "decode-211 plus rad0115 and rad0116."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only"]
+
+[experiment.decode-211-upstream]
+description = "2.11.0 decode: int8 launch settings (rad0112) and upstream chaining fix (rad0113) only."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream"]
+
+[experiment.decode-211]
+description = "2.11.0 decode: int8 launch settings (rad0112), upstream chaining fix (rad0113) and our additions (rad0114)."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream"]
 
 # Profiles list only what they switch; libr3d-bc's runtime defaults (attn_native on, every other switch off) are the
 # component's, never restated here.

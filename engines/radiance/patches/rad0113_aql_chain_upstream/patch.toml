@@ -1,0 +1,15 @@
+schema = 1
+id = "rad0113_aql_chain_upstream"
+order = 113
+state = "validated"
+kind = "enhancement"
+origin = "upstream-pr"
+upstream-ref = "StillDeadcode/radiance#1486"
+retirement = "First upstream release that contains pull request 1486."
+backend = "agnostic"
+plan-ids = []
+requires = []
+conflicts = []
+tags = []
+architectures = []
+units = ["r4d_gemm_i8a8"]

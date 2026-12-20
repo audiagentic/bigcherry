@@ -5,7 +5,8 @@ from bigcherry.patcher import Edit, FilePatch
 
 SOURCE = "arch/qwen4exp_fp8/qwen4exp_fp8.cpp"
 INCLUDE = "#include <arch/rad_block_moe_q.h>"
-PROBE = """        mc.probed_expert = (g.world > 1 && mc.n_expert % g.world == 0)
+PROBE = """        mc.probed_expert = whole_ep ? ep_first
+                         : (g.world > 1 && mc.n_expert % g.world == 0)
                                ? (int64_t)g.rank * (mc.n_expert / g.world) : 0;"""
 EP = """        if (g.world > 1 && (mc.calib || mc.expert_bf16)) {
             int s;
@@ -32,8 +33,9 @@ PROBE_NEW = r"""        // Lab candidate: the existing explicit expert-split lis
                 return RAD_E_INVAL;
             }
         }
-        mc.probed_expert = explicit_ep ? ep_base :
-                           (g.world > 1 && mc.n_expert % g.world == 0)
+        mc.probed_expert = explicit_ep ? ep_base
+                         : whole_ep ? ep_first
+                         : (g.world > 1 && mc.n_expert % g.world == 0)
                                ? (int64_t)g.rank * (mc.n_expert / g.world) : 0;"""
 EP_NEW = r"""        if (explicit_ep && !mc.expert_i8 && !mc.expert_iqr) {
             fprintf(stderr, "radiance: qwen4exp: experimental expert-split requires IQ8R or IQR weights\n");

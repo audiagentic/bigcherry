@@ -12,11 +12,13 @@
 #
 # Bits 4–7 select the gfx11 form. Upstream uses bit 3 for the activation scale group.
 @@ find 1
+     * b >> 1), bits 8+ `parts`. */
     const uint32_t a_sorted = mode & 1u, cshift = (mode >> 1) & 3u, parts = mode >> 8;
 @@ replace
-    const uint32_t a_sorted = mode & 1u, cshift = (mode >> 1) & 3u, parts = mode >> 8;
+     * b >> 1), bits 8+ `parts`. */
+    const uint32_t a_sorted = mode & 1u, cshift = (mode >> 1) & 3u, parts = (mode >> 8) & 0xffffu;
     // 0 = upstream, 1 = native bf16, 2..9 = native f16 (probe plus staging choice).
-    const uint32_t r3_form = (mode >> 4) & 15u;
+    const uint32_t r3_form = (mode >> 24) & 15u;   // above upstream's skip_mod6 (bits 4..6) and parts
     const bool r3n = !I8 && W4 == 2 && r3_form != 0;
     const bool r3h = r3n && r3_form >= 2;
     const uint32_t r3_probe = r3h ? (r3_form - 2u) >> 1 : 0u;
@@ -152,15 +154,16 @@
 @@ end
 
 @@ find 1
-    const uint32_t mode = (a_sorted ? 1u : 0u) | (cshift << 1) |
+    const uint32_t mode = (a_sorted ? 1u : 0u) | (cshift << 1) | ((uint32_t)(skip_mod6 + 1) << 4) |
                           (a_group != (long long)kBlock ? 8u : 0u) | ((uint32_t)parts << 8);
 @@ replace
     const auto r3_settings = r3_moe_settings();
     const bool r3_native = !I8 && W4 == 2 && r3_settings.native;
     const uint32_t r3_form = !r3_native ? 0u : !r3_settings.fp16 ? 1u :
         2u + 2u * (r3_settings.moe_probe & 3u) + (r3_settings.ahalf ? 1u : 0u);
-    const uint32_t mode = (a_sorted ? 1u : 0u) | (cshift << 1) | (r3_form << 4) |
-                          (a_group != (long long)kBlock ? 8u : 0u) | ((uint32_t)parts << 8);
+    if (r3_form && parts > 0xFFFF) return R4D_NO(RAD_E_SHAPE);
+    const uint32_t mode = (a_sorted ? 1u : 0u) | (cshift << 1) | ((uint32_t)(skip_mod6 + 1) << 4) |
+                          (a_group != (long long)kBlock ? 8u : 0u) | ((uint32_t)parts << 8) | (r3_form << 24);
 @@ end
 
 
@@ -171,8 +174,8 @@
 
     __shared__ uint8_t  s_a[FM * lds_pitch<FK>()];
 @@ replace
-    const uint32_t cshift = (mode >> 1) & 3u, parts = mode >> 8, ash = (mode >> 3) & 1u;
-    const bool r3n = !I8 && W4 == 2 && ((mode >> 4) & 15u) != 0; /* down-decode */
+    const uint32_t cshift = (mode >> 1) & 3u, parts = (mode >> 8) & 0xffffu, ash = (mode >> 3) & 1u;
+    const bool r3n = !I8 && W4 == 2 && ((mode >> 24) & 15u) != 0; /* down-decode */
 
     __shared__ uint8_t  s_a[FM * lds_pitch<FK>()];
 @@ end
@@ -266,3 +269,18 @@
                     ? stage8_load_w<UW>(Wp + bc_i8_tile::offset(wn0 + r, cc + sk, K), ok)
                     : stage8_load_w<UW>(Wp + (size_t)(wn0 + r) * w_ld + cc + sk, ok);
 @@ end
+
+# radiance 2.10's int8 expert kernels (moe_i8_sdot_gu_kernel, moe_i8_pf_kernel) read the weight plane row-major; this
+# library stores it tiled (moe_i8_tile.h), so they are not taken: both cases run the moe_gemm_q path, which reads the tiles.
+@@ find 1
+            if (!a_sorted && form == 0 && g_moe_down_dec_pin == 0 &&
+@@ replace
+            if (!a_sorted && form == 0 && g_moe_down_dec_pin == 0 && false /* r3: stored tiled */ &&
+@@ end
+
+@@ find 1
+                if (form == 0 && wide_n && tpin == 0 && g_moe_down_mt_pin <= 0 &&
+@@ replace
+                if (false /* r3: stored tiled */ && form == 0 && wide_n && tpin == 0 && g_moe_down_mt_pin <= 0 &&
+@@ end
+

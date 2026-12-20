@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261219_223816_three-gpu-all-reduce-tuning-ca_9560",
+  "files": [
+    "engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/patch.py",
+    "engines/radiance/patches/rad0032_ts3_duplex/patch.py",
+    "engines/radiance/patches/rad0033_ts3_once/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved the rad0017, rad0032 and rad0033 edits to the v2.10.1 source: the all-reduce rendezvous now closes before the instance section, and the launch arguments are added to both R4D_EMIT launches.",
+  "timestamp-utc": "2026-12-19T22:38:16.878994Z",
+  "user-summary-candidate": "Three-GPU all-reduce tuning carried to the next Radiance release."
+}

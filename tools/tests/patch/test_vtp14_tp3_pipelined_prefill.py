@@ -45,7 +45,8 @@ class Tp3PipelinedPrefillTests(unittest.TestCase):
         self.assertIn("ctx->pipelined_prefill == BC_PIPE_ON ? g.world >= 2", mode)
         self.assertIn("(g.world == 2 || (g.world == 3 && g.tp_owned))", mode)
         self.assertIn("ctx->pipelined_prefill_min_rows > 0 ? ctx->pipelined_prefill_min_rows : kPipeMinRows", mode)
-        self.assertIn("m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows && !m.b_proj_on;", edits["pipe-on"])
+        self.assertIn("m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows && !m.b_proj_on &&", mode)
+        self.assertIn("m.relay_layer < 0;", mode)
         self.assertIn("T < m.pipe_min_rows", edits["pipe-ready-rows"])
         for word in ('"auto"', '"on"', '"off"'):
             self.assertIn(word, edits["pipe-options"])
@@ -57,7 +58,7 @@ class Tp3PipelinedPrefillTests(unittest.TestCase):
             self.skipTest("no pinned radiance checkout; set RADIANCE_SRC")
         with patched_pinned_source(checkout, PKG.name) as root:
             qwen = (root / "arch/qwen35_fp8/qwen35_fp8.cpp").read_text()
-            for guard in ("BC_VTP14_PIPE_MODE", "BC_VTP14_PIPE_ON", "BC_VTP14_PIPE_READY", "BC_VTP14_PIPE_NOTE_ROWS"):
+            for guard in ("BC_VTP14_PIPE_MODE", "BC_VTP14_PIPE_READY", "BC_VTP14_PIPE_NOTE_ROWS"):
                 self.assertIn(guard, qwen)
             # Only the default and the declaration still name the constant; every gate reads the configured rows.
             self.assertNotIn("g.max_tok >= kPipeMinRows", qwen)

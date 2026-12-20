@@ -42,7 +42,7 @@ SRC_SHA256 = {
     "bc_shared_slot.cpp": "663c5618be297b2f8b3e9e67f187940e4aaa56cdb2b92e5846aa859d9d832bec",
     "bc_shared_slot.h": "5c68f1b7bc09fa31d846022c6f468e9219197f146f4e7a9b60bd62094d521506",
     "bc_shared_slot_test.cpp": "e820233bf87f51ea8b038e07cb81612be4b226280e1d8424865d74fb62480492",
-    "bc_ar_share.h": "57381001c567dc48c58b0142a450fb0103ed8f706ea370f87967cd6fbb50b768",
+    "bc_ar_share.h": "fad28f063d151aaebeffc7dfc5d2c30b6edc7b53314afa56256e1543e72e362f",
 }
 
 
@@ -108,7 +108,7 @@ AR_ENTRY = FilePatch(
     edits=(
         _hook("n3-share-include", "namespace {\n\nstruct Rendezvous {",
               '#include "bc_ar_share.h"\n', "BC_VTP14_N3_INCLUDE", "our additions, at file scope"),
-        _hook("n3-share-owner", "    int  failed = 0;\n};", "    int  owner = 0;\n",
+        _hook("n3-share-owner", "    int  failed_epoch = -1;\n};", "    int  owner = 0;\n",
               "BC_VTP14_N3_OWNER", "the engine that last claimed the group's slot"),
         _hook("n3-share-rv", "    std::lock_guard<std::mutex> lk(g_rv_mu);",
               "    if (Rendezvous* shared = bc_ar_shared_rv<Rendezvous>(group)) return *shared;\n",
@@ -116,7 +116,7 @@ AR_ENTRY = FilePatch(
         _hook("n3-share-poison", "    const int e = rv.epoch;", "    if (rv.failed) return RAD_E_STATE;\n",
               "BC_VTP14_N3_POISON", "a failed group refuses a new arrival"),
         _hook("n3-share-wait", "    const bool ok = rv.cv.wait_for(lk",
-              "    return bc_ar_rv_wait(rv, lk, e, world);\n", "BC_VTP14_N3_WAIT",
+              "    return bc_ar_rv_wait(rv, lk, e, world, bit);\n", "BC_VTP14_N3_WAIT",
               "a failed rank wakes the others"),
         _hook("n3-share-publish", "        rv.scratch[rank] = sc;",
               "        if (const int rc_ = bc_ar_before_publish(rv, in, dev, free_allocs)) return rc_;\n",
@@ -178,8 +178,7 @@ AR_IPC = FilePatch(path="libr4d/r4d_ar_oneshot_2rank_exact.hip", language="none"
         r"""  HIPOK(hipMemset(p, 0, size));
   // The zeroes must land before the pointer reaches a peer, or its first push or flag store could
   // race the queued memset.
-  HIPOK(hipStreamSynchronize(nullptr));
-  // The handle is for an out-of-process peer.""",
+  HIPOK(hipStreamSynchronize(nullptr));""",
         r"""  try {  // BC_VTP14_N3_IPC_INIT: ownership passes to ArInst only on return.
     HIPOK(hipMemset(p, 0, size));
     // The zeroes must land before the pointer reaches a peer, or its first push or flag store could
@@ -188,8 +187,7 @@ AR_IPC = FilePatch(path="libr4d/r4d_ar_oneshot_2rank_exact.hip", language="none"
   } catch (...) {
     (void)hipFree(p);
     throw;
-  }
-  // The handle is for an out-of-process peer.""",
+  }""",
         guard="BC_VTP14_N3_IPC_INIT",
         rationale="Free rank-local all-reduce allocations when initialization fails before publication.",
     ),
@@ -219,7 +217,19 @@ ENGINE_RETIRE = FilePatch(path="core/engine.cpp", language="none",
     ),
 ))
 
+CTX_LANE_PRIO = FilePatch(path="core/runtime/ctx.cpp", language="none",
+                          description="Keep the collective overlap queue at normal priority", edits=(
+    _edit(
+        "n3-collective-lane-normal-priority",
+        "    RAD_TRY(rad_stream_create(&lane1_, 1));\n",
+        "    RAD_TRY(rad_stream_create(&lane1_, 0)); /* BC_VTP14_N3_LANE_PRIO: 2.10 raised it; a waiting collective then competes with compute */\n",
+        guard="BC_VTP14_N3_LANE_PRIO",
+        rationale="2.10's high-priority collective queue cost the three-rank 27B a fifth of its decode rate over host-staged collectives",
+    ),
+))
+
 PATCHES = (
+    CTX_LANE_PRIO,
     AR_ENTRY,
     AR_WRAPPER,
     _created("libr4d/bc_ar_share.h", "bc_ar_share.h", "rad0017: what BigCherry adds"),

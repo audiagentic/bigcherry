@@ -243,7 +243,7 @@ RAD_ARCH = FilePatch(path="arch/common/rad_arch.h", language="none", description
     _edit(
         "n2-geom-owned",
         "    int s;\n"
-        "    /* The attention world (see Geom::attn_world): the world itself when it is at most the KV head",
+        "    /* The attention world (see Geom::attn_world): the world itself when it",
         "    /* BC_VTP14_N2_GEOM_OWNED: --tp-ownership SPEC replaces the even division below. Every share is\n"
         "     * checked against this model's own totals and this world; nothing about a model is assumed. */\n"
         "    if (c->tp_ownership && *c->tp_ownership) {\n"
@@ -330,7 +330,7 @@ RAD_ARCH = FilePatch(path="arch/common/rad_arch.h", language="none", description
         "    }\n"
         "\n"
         "    int s;\n"
-        "    /* The attention world (see Geom::attn_world): the world itself when it is at most the KV head",
+        "    /* The attention world (see Geom::attn_world): the world itself when it",
         guard="BC_VTP14_N2_GEOM_OWNED",
     ),
 ))

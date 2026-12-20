@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_021406_ported-the-expert-multiply-rew_8124",
+  "files": [
+    "engines/radiance/components/libr3d-bc/native/r4d_moe.hip.rw"
+  ],
+  "plan-item-ids": [
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved the libr3d-bc grouped MoE rewrite to v2.10.1: upstream now puts skip_mod6+1 in mode bits 4..6, so the native form moved to bits 24..27 and the two kernels that read it mask parts to 16 bits (a native-form launch with more parts is refused). The rewriter check reports no failures; output equality is checked on the built bump.",
+  "timestamp-utc": "2026-12-20T02:14:06.631051Z",
+  "user-summary-candidate": "Ported the expert multiply rewrite to the next upstream version."
+}

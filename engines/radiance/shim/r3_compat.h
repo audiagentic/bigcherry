@@ -103,6 +103,20 @@ __device__ __forceinline__ float r3_dot4_f32_fp8_fp8(int a, int b, float c) {
 }
 #define __builtin_amdgcn_dot4_f32_fp8_fp8 r3_dot4_f32_fp8_fp8
 
+// v_dot4_i32_iu8 (sudot4, radiance 2.10's int8 MoE decode kernel) needs dot8-insts, which gfx10.3 does not have: the four
+// byte products of a and b, each signed or unsigned as the flag says, added to c. Integer, so exact; no saturation is asked.
+#if defined(__gfx1030__)
+__device__ __forceinline__ int r3_sudot4(bool sa, int a, bool sb, int b, int c, bool) {
+#pragma unroll
+    for (int i = 0; i < 4; ++i) {
+        const uint32_t x = ((uint32_t)a >> (8 * i)) & 0xffu, y = ((uint32_t)b >> (8 * i)) & 0xffu;
+        c += (sa ? (int)(int8_t)x : (int)x) * (sb ? (int)(int8_t)y : (int)y);
+    }
+    return c;
+}
+#define __builtin_amdgcn_sudot4 r3_sudot4
+#endif
+
 // ------------------------------------------------------------------ the workgroup barrier
 //
 // gfx12 splits the barrier into s_barrier_signal and s_barrier_wait. libr4d issues them as a pair on the workgroup

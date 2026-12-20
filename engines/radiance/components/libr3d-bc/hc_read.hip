@@ -21,4 +21,4 @@ __device__ __forceinline__ bcg_v2f bc_cvt_pk_f32_fp8(int src, bool hi) {
 #undef __builtin_amdgcn_cvt_pk_f32_fp8
 #define __builtin_amdgcn_cvt_pk_f32_fp8 bc_cvt_pk_f32_fp8
 #define amdgpu_waves_per_eu(lo, hi) amdgpu_waves_per_eu(1, hi)
-#include <r4d_hc_bf16.hip>
+#include <r4d-src/r4d_hc_bf16.hip>

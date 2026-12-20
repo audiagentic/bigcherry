@@ -91,11 +91,15 @@ file(GENERATE OUTPUT ${attn8_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#
 # The geometry units the gqa-6 unit's launchers dispatch to (RCS29 S08c): h128 gqa-4, h128 windowed gqa-2 and gqa-8, h256 gqa-2 (decode, tree, query-row kernels and their
 # scratch sizes). libr4d's text through the same shim headers, no rewrite (libr3 carries no block for any of them).
 set(attn_geo_wrappers "")
-foreach(geo h128_gqa4 h128_gqa2w h128_gqa8w h256_gqa2)
+foreach(geo h128_gqa4 h128_gqa2w h128_gqa4w h128_gqa8w h256_gqa2)
   set(w ${CMAKE_CURRENT_BINARY_DIR}/units/attn_${geo}.hip)
   file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_${geo}.hip\"\n")
   list(APPEND attn_geo_wrappers ${w})
 endforeach()
+# 2.10's INT8 QSA pair unit: the gqa-8 unit's decode launcher calls its r4d_try_attn_qsa_pair_ghq_i8, so it is built with it (no row of ours; same shim headers).
+set(qsa_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_qsa_pair_i8.hip)
+file(GENERATE OUTPUT ${qsa_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_qsa_pair_i8.hip\"\n")
+list(APPEND attn_geo_wrappers ${qsa_wrapper})
 # Flash-Next's gqa-12, 4-token-page attention unit (RCS29 S08e): libr4d's r4d_attn_paged_h256_gqa12.hip, no rewrite of it, through the same shim headers as the gqa-8 unit.
 set(attn12_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn12.hip)
 file(GENERATE OUTPUT ${attn12_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa12.hip\"\n")
@@ -127,7 +131,7 @@ foreach(u s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn
   list(APPEND dense_gdn_wrappers ${w})
 endforeach()
 # libr4d's fused gate / norm quantiser unit (RCS29 S10) with the store-counter rule of rewrites.txt applied by the rewrite step above.
-# libr4d's gated-residual unit a second time (RCS29 S12): through the compat header alone, no register cap and no E4M3 conversion override (hc_read.hip is the capped copy), which assembles
+# libr4d's gated-residual unit (the rewritten r4d-src copy, native/r4d_hc_bf16.hip.rw) a second time (RCS29 S12): through the compat header alone, no register cap and no E4M3 conversion override (hc_read.hip is the capped copy), which assembles
 # to the same text as libr3's build of the unit for all 512 kernels. The macros rename its extern "C" entry points (suffix _p) so the two copies link together; kernels are in an anonymous namespace.
 set(hc_pristine_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/hc_pristine.hip)
 set(hc_p_names r4d_hc_rcp_check r4d_rad_hc_cast_add r4d_rad_hc_cast_route r4d_rad_hc_cast_tgate_add r4d_rad_hc_token_gate_add r4d_rad_hc_token_gate_eval r4d_rad_hc_token_gate_pid r4d_hc_read_pin_decode r4d_hc_read_pin_prefill r4d_rad_hc_enter r4d_rad_hc_project r4d_rad_hc_read r4d_rad_hc_read_scratch r4d_rad_hc_write r4d_rad_hc_write_read r4d_rad_mtp_enter r4d_rad_mtp_enter_scratch)
@@ -135,7 +139,7 @@ set(hc_p_content "#include \"bc_gfx11_compat.h\"\n")
 foreach(n ${hc_p_names})
   string(APPEND hc_p_content "#define ${n} ${n}_p\n")
 endforeach()
-string(APPEND hc_p_content "#include <r4d_hc_bf16.hip>\n")
+string(APPEND hc_p_content "#include <r4d-src/r4d_hc_bf16.hip>\n")
 file(GENERATE OUTPUT ${hc_pristine_wrapper} CONTENT "${hc_p_content}")
 # DeepSeek-V4.1's element and sparse-attention units (RUM22): libr4d's r4d_ds41_elem.hip and r4d_ds41_sparse.hip, no rewrite of either, through the compat header alone;
 # their rows are ds41_rows.cpp.
