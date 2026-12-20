@@ -1611,7 +1611,10 @@ def run_phase_hardware_checks(*, engine: str, out_dir: Path, target_ref: str, ve
             "cpu-smoke", "HARDWARE_CHECKS_FAILED", "an engine hardware check failed on the candidate build",
             evidence={"failed": [f"{r.name}: {r.error}" for r in results if not r.passed], "evidence": str(evidence)},
             recommended_actions=[f"read the check's log under {out_dir}; fix it, then {resume}"])
-    _record_release_note(vendor_root, f"pin-bump hardware checks: PASSED ({', '.join(names)}; evidence {evidence})", phase="cpu-smoke")
+    shown = Path(evidence)
+    # the release record is committed, so it names the evidence without a local path
+    shown = shown.relative_to(_paths.REPO_ROOT).as_posix() if shown.is_relative_to(_paths.REPO_ROOT) else shown.name
+    _record_release_note(vendor_root, f"pin-bump hardware checks: PASSED ({', '.join(names)}; evidence {shown})", phase="cpu-smoke")
 
 
 def _append_release_note(vendor_root: Path, note: str) -> None:
