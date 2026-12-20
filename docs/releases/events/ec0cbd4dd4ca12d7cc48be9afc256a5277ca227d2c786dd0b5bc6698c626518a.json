@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_085822_the-27b-deployment-guide-shows_6229",
+  "files": [
+    "README.md",
+    "docs/reference/engines/radiance/models/qwen3.8-27b.md",
+    "docs/reference/engines/radiance/models/configs/qwen27b-tp3-long-q8.md",
+    "docs/reference/engines/radiance/models/images/qwen27b-tp3-long-q8.svg",
+    "docs/reference/engines/radiance/LIVE_PLACEMENT.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Align the long Qwen 27B context setting with the published 2090.34.0 preset and document the RUM54 fresh-calibration limit.",
+  "timestamp-utc": "2026-12-20T08:58:22.583080Z",
+  "user-summary-candidate": "The 27B deployment guide shows the configured long-context limit; the live-placement guide explains when fresh calibration is unavailable."
+}

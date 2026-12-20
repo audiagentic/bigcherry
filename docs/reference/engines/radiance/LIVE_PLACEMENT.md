@@ -65,7 +65,9 @@ measured under other power or helper settings can describe them less accurately.
 `engines/radiance/components/serving/live_policy_calibration.md` for the one-off migration of version 1 rows. The
 `bigcherry calibration list|show|validate` commands check a store with the same key rule.
 
-**Calibration producer (the supported operator procedure).** A normal `bc-serve serve CONFIG` start only reads a complete matching
+**Fresh calibration on the affected native helper path cannot produce a usable record.** Two required timing measurements are missing, so sending more traffic will not complete it. Complete matching records still work; use `bc-serve explain CONFIG` to check which record is selected without starting the server. See [RUM54](../../../planning/active/patching-radiance-upstream/RUM54.md).
+
+**Calibration producer (for builds with working calibration).** A normal `bc-serve serve CONFIG` start only reads a complete matching
 record from the calibration store through `derive_manifest_live_policy`, or leaves the policy off; it takes no calibration option.
 `bc-serve explain CONFIG` reports the selection without a start. A record is produced by one separate lab command:
 
@@ -174,7 +176,7 @@ path from the immutable manifest and binds publication to the launch nonce. The 
 consumer does not interpret .bcproof as an observation watermark. Radiance 2.x migration should
 retain this typed source distinction rather than hard-code upstream flags.
 
-Re-calibrate only with `bc-serve calibrate` (above) under the GPU lease. The prior CLI recipe belongs to archived pre-S16 evidence (`runs/rhp16-calib9`); do not replay its shell flags as a new native mode or edit the calibration key by hand. See the current RSC12 configuration and S10 producer/consumer contract.
+Where fresh calibration is supported, re-calibrate only with `bc-serve calibrate` (above) under the GPU lease. The prior CLI recipe belongs to archived pre-S16 evidence (`runs/rhp16-calib9`); do not replay its shell flags as a new native mode or edit the calibration key by hand. See the current RSC12 configuration and S10 producer/consumer contract.
 
 ## When measuring
 
