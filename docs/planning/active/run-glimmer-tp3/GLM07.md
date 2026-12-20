@@ -1,0 +1,81 @@
+---
+id: GLM07
+order: 0
+plan: run-glimmer-tp3
+state: pending
+created-at: '2026-12-20T05:40:01.944195+00:00'
+breadth: ''
+skill: advanced
+created-by: claude
+priority: P1
+work: M
+---
+
+# Glimmer 1.5 TP3 against TP2 A/B and FFN split sweep
+
+## Description
+
+Decide between TP3 8/8/16 and the TP2 control on measured numbers through the existing campaign acceptance and measurement-record conventions. Modelled (not measured): TP3 about 21.2 ms a step and 13.3 sessions at 262K against TP2's 27.4 ms and 8.1.
+
+## Steps
+
+1. Same release, same corpus, ABBA order: single-stream tok/s and ms a step, 4- and 8-stream tok/s, TTFT at 8K and 128K (decode and prefill reported separately), sessions admitted at 32K and 262K.
+2. Sweep FFN blocks 30/30/18, 29/29/20, 28/28/22 and 27/27/24 by manifest change only; record step time and sessions for each.
+3. Record a VTP64-style critical-path trace for the winner (per-rank compute and all-reduce wait) and compare with the modelled 17.6 / 17.6 / 17.8 ms and 3.4 ms.
+
+## Detailed Solution & Technical Design
+
+Decide TP3 against TP2 on measurements, through the campaign acceptance and measurement-record conventions, on one release and one corpus.
+
+**A/B.** ABBA order (TP2, TP3, TP3, TP2) on the same build to cancel drift. Record: single-stream tok/s and ms a step; 4- and 8-stream tok/s; TTFT at 8K and 128K with decode and prefill reported apart; sessions admitted at 32K and 262K. Draft acceptance is recorded but does not decide (it moves both arms alike).
+
+**FFN sweep.** The split is configuration only, so each point is a manifest change on the same build: 30/30/18, 29/29/20, 28/28/22, 27/27/24 blocks. Modelled step at 8K and 262K sessions: 21.5 ms and 13.0; 21.2 and 13.3; 22.4 and 13.7; 23.6 and 14.0. The XTX-heavy end trades sessions for step time; if two points are within noise on step time, prefer the one with more sessions.
+
+**Critical path.** For the winner, a VTP64-style trace: per-rank compute and all-reduce wait a step, against the modelled 17.6 / 17.6 / 17.8 ms compute and 3.4 ms waits. Waits near 5 ms cut TP3's lead from about 6 ms to about 4.5; a slower R9700 than the assumed 520 GB/s moves the best point toward 30/30/18.
+
+**Decision.** Proposed rule (owner to confirm): ship TP3 if its single-stream step is at least 10% under TP2's and its 262K sessions are at least TP2's. Otherwise ship TP2 and archive GLM03 and GLM04's packages with the evidence.
+
+## Code Samples & Guidance
+
+Measurement table to fill:
+
+```text
+arm   split     step@8K ms  1s tok/s  4s tok/s  8s tok/s  TTFT 8K  TTFT 128K  sess 32K  sess 262K
+TP2   even
+TP3   30/30/18
+TP3   29/29/20
+TP3   28/28/22
+TP3   27/27/24
+```
+
+## Files
+
+Evidence under `docs/evidence/`; the shipped config's split if TP3 wins.
+
+## Validation
+
+Campaign acceptance on the exact candidate lane; measurement records.
+
+## Effort & Risk
+
+Medium; card windows. Risk: three-rank all-reduce waits above about 5 ms a step remove most of TP3's lead.
+
+## Standards
+
+- Campaign acceptance on the exact candidate lane and the measurement-record conventions (docs/reference/tooling/TOOLING.md).
+- ABBA order, same build, same corpus; any point outside one build is not compared.
+- The ship rule is the owner's to confirm before the decision is recorded.
+- Modelled figures in this item are replaced, not averaged, by measured ones.
+
+## Acceptance Criteria
+
+A decision recorded here. Proposed rule (owner to confirm): ship TP3 if single-stream step time is at least 10% under TP2's and 262K sessions are at least TP2's; otherwise keep TP2 and archive the GLM03/GLM04 packages with the evidence.
+
+## Notes
+
+2026-12-20 planned from analysis only.
+
+## Change Log
+
+- 2026-12-20T05:40:01.944195+00:00 (created-by): Created by claude
+- 2026-12-20T05:51:36.839662+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards

@@ -2002,8 +2002,12 @@ class Owner {
         if (s_.card_sys_root.empty() || cards_baseline_.empty())
             return;
         try {
-            vram::await_release(cards_baseline_, s_.card_sys_root, s_.timing.stop_grace, s_.card_release, "engine");
-            event("cards_released");
+            const auto unowned =
+                vram::await_release(cards_baseline_, s_.card_sys_root, s_.timing.stop_grace, s_.card_release, "engine");
+            Json detail = Json::object();
+            if (!unowned.empty())
+                detail["unowned_bytes"] = unowned;
+            event("cards_released", detail);
         } catch (const vram::Refused& e) {
             failures.push_back(std::string("the engine's cards did not release their VRAM: ") + e.what());
         }

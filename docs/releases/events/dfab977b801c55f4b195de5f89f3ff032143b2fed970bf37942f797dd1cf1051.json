@@ -1,0 +1,30 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_054020_planning-glimmer-15-three-ca_1829",
+  "files": [
+    "docs/design/glimmer15-tp3-copied-kv-head.md",
+    "docs/planning/active/run-glimmer-tp3/README.md",
+    "docs/planning/active/run-glimmer-tp3/GLM01.md",
+    "docs/planning/active/run-glimmer-tp3/GLM02.md",
+    "docs/planning/active/run-glimmer-tp3/GLM03.md",
+    "docs/planning/active/run-glimmer-tp3/GLM04.md",
+    "docs/planning/active/run-glimmer-tp3/GLM05.md",
+    "docs/planning/active/run-glimmer-tp3/GLM06.md",
+    "docs/planning/active/run-glimmer-tp3/GLM07.md",
+    "docs/planning/active/run-glimmer-tp3/GLM08.md"
+  ],
+  "plan-item-ids": [
+    "GLM01",
+    "GLM02",
+    "GLM03",
+    "GLM04",
+    "GLM05",
+    "GLM06",
+    "GLM07",
+    "GLM08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Glimmer 1.5 IQ8R TP3 design (8/8/16 query heads, copied KV head via a kvfirst ownership key) and the run-glimmer-tp3 plan group GLM01-GLM08: window-cache check, TP2 control, ownership patch, plugin opt-in, gfx1100 GQA8 rows, bring-up, A/B.",
+  "timestamp-utc": "2026-12-20T05:40:20.309990Z",
+  "user-summary-candidate": "Planning: Glimmer 1.5 three-card layout design and plan."
+}

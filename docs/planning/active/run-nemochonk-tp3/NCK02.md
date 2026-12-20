@@ -1,0 +1,92 @@
+---
+id: NCK02
+order: 0
+plan: run-nemochonk-tp3
+state: pending
+created-at: '2026-12-20T09:24:18.636305+00:00'
+breadth: ''
+skill: advanced
+created-by: claude
+priority: P1
+work: L
+---
+
+# TP1 control on the R9700: own IQ8R conversion, host-pool cost, identity reference
+
+## Description
+
+Bring NemoChonk Nano up on one R9700 on the 2.11.0 bump candidate with stock upstream rows, as the control and the exact reference for every later identity gate. Measures the one cost the design cannot model: decode time as the share of experts in the host pool grows. Design: [docs/design/nemochonk-nano-tp3-attention-rank.md](../../../design/nemochonk-nano-tp3-attention-rank.md) sections 1 and 10.
+
+## Steps
+
+1. Add a conversion recipe under `engines/radiance/model-recipes/` for IQ8R trunk + int8 LM head + MXFP4 experts unchanged, from mistralai/NemoChonk-Nano-95B-A7B-Preview pinned by revision and file hashes.
+2. Add a model entry (size, hash) and a TP1 config: `placement: expert_tiered`, explicit `host-pool-mib`, `vision-tower-placement: ram`, `kv-cache-dtype: bf16`, MTP auto.
+3. `bc-serve explain`, then serve: greedy text, 4-stream correctness, a 13K needle.
+4. Measure decode ms/step at 1 and 4 streams, TTFT at 8K, 32K, 128K and 262K, and sessions admitted at 262K.
+5. Host-pool curve: step time and routes to non-resident experts per step at three KV reservations (resident share about 28%, 40%, 49%).
+6. Record top-k logits on the 27B identity corpus as the TP1 reference for NCK04 and NCK07.
+
+## Detailed Solution & Technical Design
+
+TP1 on the R9700 needs no BigCherry kernel work: every mistrallarge5 row in #1394 is libr4d. It is the same-architecture exact reference that the mixed TP3 world is gated against.
+
+**Conversion.** Upstream's "IQ8R + int8 head" recipe: int8 with a u8 scale per 256 of K and fwht128 on the trunk linears (`gdp_in`, `gdp_out`, `attn_qkv`, `attn_output`, `attn_idx_wq_b`, `ffn_up`, `ffn_down`, `ffn_latent_in`, `ffn_up_shexp`, MTP equivalents); `ffn_latent_out`, router, `attn_idx_wkw`, norms and `eh_proj` stay bf16; `output.weight` int8 with a bf16 scale per 128; experts copied as MXFP4. Modelled size about 55.3 GiB with the tower. Do not use the community "derisked" checkpoint.
+
+**Host-pool curve.** Modelled resident share at 1, 4 and 8 sessions of 262K: 49%, 40%, 28%. Upstream's 2 x R9700 TP2 kept about 13 GiB in the host pool at 130 tok/s, so routing may be skewed enough that residency matters little; NemoChonk's load-balancing bias argues the other way. The curve decides how much of the TP3 case rests on residency.
+
+## Code Samples & Guidance
+
+Config outline (keys to confirm against the tag's config reference):
+
+```yaml
+models:
+  nemochonk:
+    model: nemochonk-nano/rad/nemochonk-nano-iq8r-i8head.rad
+    tp: 1
+    placement: expert_tiered
+    host-pool-mib: 40960
+    vision-tower-placement: ram
+    kv-cache-dtype: bf16
+    max-model-len: 262144
+    num-speculative-tokens: auto
+    long-prefill-token-threshold: 256
+```
+
+Measurement table:
+
+```text
+resident%  KV MiB  ms/step 1s  ms/step 4s  host routes/step  TTFT 8K/32K/128K/262K  sessions@262K
+```
+
+## Files
+
+engines/radiance/model-recipes/nemochonk-nano-iq8r-i8head.recipe; config/models.toml; engines/radiance/configs/nemochonk-r9700.yaml; docs/evidence/<date>-nck02-tp1-control/.
+
+## Validation
+
+Greedy output correct with a 13K needle found; 4 streams correct; the measurement table filled from one build; the reference logits stored with their build id.
+
+## Effort & Risk
+
+Large: depends on the 2.11.0 bump candidate, which is not yet planned. Risk: `host-pool-mib` auto is too small (upstream note); set it explicitly. Raise `ulimit -n` (io_uring refusal shows as an OOM).
+
+## Standards
+
+- Card time only under the exclusive GPU lease; evidence under `docs/evidence/` with build id and activation marker.
+- The 2.11.0 bump is owned by patching-radiance-upstream (after RUM53); this item does not change the pin.
+- Model recipes are pinned by revision and file hash; the container hash goes in config/models.toml.
+- docs/reference/testing/STANDARDIZED_PATCH_VALIDATION_CRITERIA.md for the run record.
+- Modelled figures in this item are replaced, not averaged, by measured ones; any figure not measured stays marked as modelled.
+
+## Acceptance Criteria
+
+TP1 serves correctly and the control table, the host-pool curve and the identity reference are recorded.
+
+## Notes
+
+2026-12-20 planned from analysis only.
+
+## Change Log
+
+- 2026-12-20T09:24:18.636305+00:00 (created-by): Created by claude
+- 2026-12-20T09:24:29.468639+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
