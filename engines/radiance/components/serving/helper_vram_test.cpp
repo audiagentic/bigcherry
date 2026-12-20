@@ -65,6 +65,51 @@ int main() {
         unreadable_after = std::string(e.what()).find(bdf) != std::string::npos;
     }
     assert(unreadable_after);
+    // At the deadline ownership decides: bytes the driver keeps with no process holding them release the card.
+    {
+        const fs::path node = root / "sys/class/kfd/kfd/topology/nodes/1";
+        const fs::path proc = root / "sys/class/kfd/kfd/proc";
+        fs::create_directories(node);
+        fs::create_directories(proc);
+        std::ofstream(node / "gpu_id") << "4242\n";
+        std::ofstream(node / "properties")
+            << "location_id " << ((std::stoul(bdf.substr(5, 2), nullptr, 16) << 8) |
+                                  (std::stoul(bdf.substr(8, 2), nullptr, 16) << 3) | std::stoul(bdf.substr(11), nullptr, 16))
+            << "\ndomain " << std::stoul(bdf.substr(0, 4), nullptr, 16) << "\n";
+        const auto hold = [&](int pid, uint64_t bytes) {
+            fs::create_directories(proc / std::to_string(pid));
+            std::ofstream(proc / std::to_string(pid) / "vram_4242", std::ios::trunc) << bytes << "\n";
+        };
+        hold(11, 4 * mib); // another process, there before the start
+        write(128 * mib);
+        const auto owned = hv::snapshot({bdf}, root, {});
+        assert(owned.at(bdf).held_bytes == 4 * mib);
+        write(128 * mib + 32768);
+        const auto kept = hv::await_release(owned, root, 20ms, {});
+        assert(kept.size() == 1 && kept.at(bdf) == 32768);
+        const auto refused = [&](const hv::Baseline& from, const std::string& expect) {
+            try {
+                (void)hv::await_release(from, root, 20ms, {});
+            } catch (const hv::Refused& e) {
+                return std::string(e.what()).find(expect) != std::string::npos;
+            }
+            return false;
+        };
+        hold(12, 32768); // a process holds them: still refused, naming it
+        assert(refused(owned, "pid=12:32768"));
+        fs::remove_all(proc / "12");
+        uint64_t falling = 256 * mib;
+        hv::Hardware draining; // a counter still falling at the deadline is not released
+        draining.read_used = [&](const fs::path&) { return falling -= 4096; };
+        try {
+            (void)hv::await_release(owned, root, 20ms, draining);
+            assert(false);
+        } catch (const hv::Refused&) {
+        }
+        fs::remove_all(proc); // no accounting: the level alone decides
+        assert(refused(owned, "ceiling="));
+        fs::remove_all(root / "sys/class/kfd");
+    }
     // Noise is observed, not a hand-picked MiB allowance.
     int samples = 0;
     hv::Hardware noisy;
