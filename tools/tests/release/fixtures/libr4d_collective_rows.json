@@ -20,7 +20,7 @@
      "dtype",
      "RAD_C_IN",
      "0",
-     "bf16 fp16 f16 fp32 f32"
+     "bf16 fp16 f16 fp32 f32 i8 u8 fp8_e4m3"
     ],
     [
      "device.p2p",
@@ -33,7 +33,7 @@
    "tunables": "tAr",
    "n_tunables": "(int)(sizeof(tAr) / sizeof((tAr)[0]))",
    "tune_valid": "0",
-   "init": "r4d_rad_ar_host_init",
+   "init": "r4d_rad_ar_win_host_init",
    "fini": "r4d_rad_ar_fini",
    "launch": "r4d_rad_ar_gather_2rank",
    "scratch": "0",
@@ -141,7 +141,7 @@
    "tunables": "tAr",
    "n_tunables": "(int)(sizeof(tAr) / sizeof((tAr)[0]))",
    "tune_valid": "0",
-   "init": "r4d_rad_ar_host_init",
+   "init": "r4d_rad_ar_win_host_init",
    "fini": "r4d_rad_ar_fini",
    "launch": "r4d_rad_ar_oneshot_2rank_wht6",
    "scratch": "0",
@@ -204,7 +204,7 @@
    "tunables": "tArLane",
    "n_tunables": "(int)(sizeof(tArLane) / sizeof((tArLane)[0]))",
    "tune_valid": "0",
-   "init": "r4d_rad_ar_host_init",
+   "init": "r4d_rad_ar_win_host_init",
    "fini": "r4d_rad_ar_fini",
    "launch": "r4d_rad_ar_oneshot_2rank_wht6",
    "scratch": "0",
@@ -443,7 +443,7 @@
      "dtype",
      "RAD_C_IN",
      "0",
-     "bf16 fp16 f16 fp32 f32"
+     "bf16 fp16 f16 fp32 f32 i8 u8 fp8_e4m3"
     ],
     [
      "device.p2p",

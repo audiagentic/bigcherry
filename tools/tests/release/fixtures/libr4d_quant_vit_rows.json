@@ -110,6 +110,7 @@
   "seg_mean_bf16_sum"
  ],
  "chained": [
-  "quant_act_i8g"
+  "quant_act_i8g",
+  "had_quant_act_i8g"
  ]
 }
