@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0118_prefill_credits_heat"
+order = 118
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = []
+requires = []
+conflicts = []
+tags = []
+architectures = []
+units = []
