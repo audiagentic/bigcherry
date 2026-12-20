@@ -19,18 +19,42 @@ First TP3 Glimmer world with the GLM03-GLM05 chain and the existing three-rank c
 
 ## Steps
 
-1. Add `engines/radiance/configs/glimmer15-tp3-iq8r.yaml` from `qwen27b-tp3-q8` with `scheduler.tp_ownership: "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"`, TP3 all-reduce tunables pinned as in the 27B configs, i8 KV, DFlash2, tower in host RAM.
+1. Add `engines/radiance/configs/glimmer15-tp3-iq8r.yaml` from `qwen27b-tp3-q8` with `tp-ownership: "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"`, TP3 all-reduce tunables pinned as in the 27B configs, i8 KV, DFlash2, tower in host RAM.
 2. Start and read the ledger: per-rank weights and KV pools, rad0029's own-split lines, the common token count, the R9700's pool cut and free memory.
 3. Greedy text on the fixed prompts equal to the GLM02 control; 4 concurrent streams correct; one 262K session; image and video prompts.
 4. Identity: KLD and top-1 against the GLM02 TP2 control on the 42,761-position corpus used for the 27B TP3 promotion.
 
 ## Detailed Solution & Technical Design
 
+First serving TP3 Glimmer world. Inputs: GLM02's control release and corpus outputs, GLM03 and GLM04's packages, GLM05's rows. Collectives are the existing three-rank chain: rad0016, rad0017, rad0021 (link-weighted two-shot; the R9700 behind its Gen4 x4 root port owns no prefill shard), rad0032 (rad0033 merged into it under RUM53).
 
+**Config.** From `qwen27b-tp3-q8.yaml`: cards [0, 1, 2], the same kernels list, `tp: 3`, `tp-wire: exact`, `p2p: "off"`, `pipelined-prefill` as the 27B (re-measure later), the 27B's all-reduce `tune-pin`, and `tp-ownership: "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"`. i8 KV, DFlash2, tower in host RAM, context 262,144.
+
+**Startup checks.** Ledger: per-rank weights within 2% of 11,237 / 11,237 / 9,649 MiB; KV pools 11,791 / 11,791 / 21,613 MiB before rad0029's own split; rad0029 sets the common token count from the XTX pools and cuts the R9700's; about 9.6 GiB left free on the R9700. Admission is checked on every rank (rad0018 N5), never rank 0 alone.
+
+**Identity.** The XTX copies of head 0 must be bit-identical (same arithmetic, same arch); a cross-rank KV checksum on the first 1,024 tokens catches a span bug. Against the TP2 control: greedy text on the fixed prompts, then KLD and top-1 on the 42,761-position corpus used for the 27B TP3 promotion. The gate is the 27B TP3 bands: KLD mean 0.00307, p99.9 0.084, top-1 96.80%, or better.
+
+**Stability.** 4 concurrent streams with correct text, one full 262K session, image and video prompts, all without GPU faults.
 
 ## Code Samples & Guidance
 
-
+```yaml
+cards: [0, 1, 2]
+models:
+  glimmer15:
+    tp: 3
+    tp-wire: exact
+    p2p: "off"
+    max-model-len: 262144
+    tp-ownership: "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"
+x-bigcherry:
+  tuning:
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+    - {arch: "gfx1201", count: 1}
+  memory: {host-pool-mib: 0, host-kv-mib: auto}
+```
 
 ## Files
 
@@ -46,7 +70,9 @@ Medium; card windows under the exclusive lease. Risk: mixed-arch drift beyond wh
 
 ## Standards
 
-
+- docs/reference/testing/MULTI_GPU_LARGE_MODEL_VALIDATION.md and RCCL_HETEROGENEOUS_RUNBOOK.md for the three-rank run.
+- Evidence directory under `docs/evidence/` with build id, activation marker (the copied-head line of the ownership report), the KLD table and the ledger.
+- Exclusive GPU lease for every card step; no config ships from this item (GLM07 decides).
 
 ## Acceptance Criteria
 
@@ -59,3 +85,4 @@ KLD mean, p99.9 and top-1 inside the 27B TP3 bands (0.00307, 0.084, 96.80%) or b
 ## Change Log
 
 - 2026-12-20T05:39:53.707628+00:00 (created-by): Created by claude
+- 2026-12-20T05:51:28.696073+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards, section:steps
