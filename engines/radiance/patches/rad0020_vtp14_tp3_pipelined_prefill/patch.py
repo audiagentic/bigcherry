@@ -13,7 +13,6 @@ This patch makes both choices configuration, carried in the build context:
   pipelines at any world of two or more ranks; `off` never pipelines.
 - `--pipelined-prefill-min-rows N`: the narrowest step that pipelines; 0 (the default) is the plugin's own 1024.
 
-A trunk whose norms write rotated int8 codes (a_h.q8_fed) still prefills serially whatever the mode, as upstream.
 Without either option the plugin behaves as upstream plus the three-rank ownership case.
 Source-pinned to radiance v1.17.0 (19d4e8fe), applied after rad0019.
 """
@@ -158,24 +157,18 @@ QWEN = FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", descrip
     ),
     _edit(
         "pipe-mode",
-        "    if (m.a_h.q8_fed) {\n"
-        "        if (g.world == 2 && g.max_tok >= kPipeMinRows && ctx->rank == 0)\n",
-        "    /* BC_VTP14_PIPE_MODE (rad0020): --pipelined-prefill. auto is the two-rank rule above, and also\n"
+        "    m.pipe_on = g.world == 2 && g.max_tok >= kPipeMinRows && !m.b_proj_on &&\n"
+        "                m.relay_layer < 0;\n",
+        "    /* BC_VTP14_PIPE_MODE (rad0020): --pipelined-prefill. auto is upstream's two ranks, and also\n"
         "     * three ranks under --tp-ownership; on is any world of two or more; off never. The narrowest\n"
         "     * step is --pipelined-prefill-min-rows, or kPipeMinRows. */\n"
         "    m.pipe_min_rows = ctx->pipelined_prefill_min_rows > 0 ? ctx->pipelined_prefill_min_rows : kPipeMinRows;\n"
         "    const bool pipe_want = ctx->pipelined_prefill == BC_PIPE_OFF ? false\n"
         "                         : ctx->pipelined_prefill == BC_PIPE_ON ? g.world >= 2\n"
         "                         : (g.world == 2 || (g.world == 3 && g.tp_owned));\n"
-        "    if (m.a_h.q8_fed) {\n"
-        "        if (pipe_want && g.max_tok >= m.pipe_min_rows && ctx->rank == 0)\n",
+        "    m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows && !m.b_proj_on &&\n"
+        "                m.relay_layer < 0;\n",
         guard="BC_VTP14_PIPE_MODE",
-    ),
-    _edit(
-        "pipe-on",
-        "        m.pipe_on = g.world == 2 && g.max_tok >= kPipeMinRows && !m.b_proj_on;\n",
-        "        m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows && !m.b_proj_on; /* BC_VTP14_PIPE_ON */\n",
-        guard="BC_VTP14_PIPE_ON",
     ),
     _edit(
         "pipe-ready-rows",

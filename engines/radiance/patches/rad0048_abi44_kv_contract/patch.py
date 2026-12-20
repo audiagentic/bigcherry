@@ -222,28 +222,28 @@ PATCHES = (
         _replace("abi44-layout-probe", "ABI_FIELD(RadArchProbe, step_rows)\n",
                  "ABI_FIELD(RadArchProbe, step_rows)\n"
                  "ABI_FIELD(RadArchProbe, kv_layout_ok)\n", "ABI_FIELD(RadArchProbe, kv_layout_ok)"),
-        _replace("abi44-layout-batch", "ABI_FIELD(RadBatch, filt_b)\n",
-                 "ABI_FIELD(RadBatch, filt_b)\n"
+        _replace("abi44-layout-batch", "ABI_FIELD(RadBatch, mm_cu)\n",
+                 "ABI_FIELD(RadBatch, mm_cu)\n"
                  "ABI_FIELD(RadBatch, cu_seqlens_h)\n", "ABI_FIELD(RadBatch, cu_seqlens_h)"),
     )),
     FilePatch(path="tests/abi_layout_test.cpp", language="none", description="Check ABI49 layout", edits=(
         _replace("abi44-test-doc", "taken at RAD_ABI_VERSION 38 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 51 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 51 and RAD_FORMAT_VER 2"),
+                 "taken at RAD_ABI_VERSION 52 and RAD_FORMAT_VER 2",
+                 "taken at RAD_ABI_VERSION 52 and RAD_FORMAT_VER 2"),
         _replace("abi44-test-context-size", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)240);",
                  "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);"),
-        _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)552);",
-                 "CHECK_EQ(sizeof(RadBatch), (size_t)560);", "CHECK_EQ(sizeof(RadBatch), (size_t)560);"),
+        _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)560);",
+                 "CHECK_EQ(sizeof(RadBatch), (size_t)568);", "CHECK_EQ(sizeof(RadBatch), (size_t)568);"),
         _replace("abi44-test-probe-size", "CHECK_EQ(sizeof(RadArchProbe), (size_t)200);",
                  "CHECK_EQ(sizeof(RadArchProbe), (size_t)208);", "CHECK_EQ(sizeof(RadArchProbe), (size_t)208);"),
     )),
     FilePatch(path="tests/abi_layout_table.h", language="none", description="Pin ABI49 layout extensions", edits=(
-        _replace("abi44-table-batch-size", '{ "RadBatch", "", 0, 552 },',
-                 '{ "RadBatch", "", 0, 560 },', '{ "RadBatch", "", 0, 560 },'),
-        _replace("abi44-table-batch", '{ "RadBatch", "filt_b", 544, 8 },\n',
-                 '{ "RadBatch", "filt_b", 544, 8 },\n'
-                 '{ "RadBatch", "cu_seqlens_h", 552, 8 },\n',
-                 '{ "RadBatch", "cu_seqlens_h", 552, 8 },'),
+        _replace("abi44-table-batch-size", '{ "RadBatch", "", 0, 560 },',
+                 '{ "RadBatch", "", 0, 568 },', '{ "RadBatch", "", 0, 568 },'),
+        _replace("abi44-table-batch", '{ "RadBatch", "mm_cu", 552, 8 },\n',
+                 '{ "RadBatch", "mm_cu", 552, 8 },\n'
+                 '{ "RadBatch", "cu_seqlens_h", 560, 8 },\n',
+                 '{ "RadBatch", "cu_seqlens_h", 560, 8 },'),
         _replace("abi44-table-context-size", '{ "RadBuildCtx", "", 0, 240 },',
                  '{ "RadBuildCtx", "", 0, 272 },', '{ "RadBuildCtx", "", 0, 272 },'),
         _replace("abi44-table-context", '{ "RadBuildCtx", "attn_shard", 236, 4 },\n',

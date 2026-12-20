@@ -1,4 +1,5 @@
-"""VTP37 (rad0030): the pipelined prefill on a rotated-int8 trunk, under --pipelined-prefill on.
+"""rad0030: the fused MLP fold's code-pair scales at their declared group (RUM06). The VTP37 pipeline half is
+upstream's since radiance 2.11.0.
 
 Card-free. The pinned-source test applies the production serving-core chain up to rad0030 to the pinned Radiance source when a checkout
 with that tag is reachable (RADIANCE_SRC, or the workspace's vendor/radiance), and is skipped otherwise.
@@ -44,22 +45,6 @@ class Int8PipelinedPrefillTests(unittest.TestCase):
             self.assertLess(names.index(earlier), names.index(PKG.name))
         self.assertIn("**Plan item:** VTP37", (PKG / "SUMMARY.md").read_text())
 
-    def test_plain_norm_writes_the_pair_step_writes(self):
-        text = {e.id: e.text for f in load(PKG) for e in f.edits}["plain-norm-fed-pair"]
-        self.assertIn("brow_slice(hi8 ? a.q8 : a.q, r0, rows, n),", text)
-        self.assertIn("brow_slice(hi8 ? a.s8 : a.s, r0, rows, n / (hi8 ? a.g8 : (int64_t)RAD_SCALE_GROUP)),", text)
-
-    def test_int8_trunk_is_opt_in(self):
-        edits = {e.id: e.text for f in load(PKG) for e in f.edits}
-        # auto (the default) keeps a rotated-int8 trunk serial; only `on` pipelines it, and never unrotated int8 codes
-        self.assertIn("if (m.a_h.q8_fed && (ctx->pipelined_prefill != BC_PIPE_ON || !m.a_h.q8_rot)) {",
-                      edits["pipe-i8-mode"])
-        self.assertIn("under --pipelined-prefill on", edits["pipe-i8-note"])
-        # the second lane's buffers are the pair the norms write, not the E4M3 pair by name
-        self.assertIn("rad_buf_concurrent(b, m.a_h.cq())", edits["pipe-i8-concurrent"])
-        self.assertIn("rad_buf_concurrent(b, m.a_h.cs())", edits["pipe-i8-concurrent"])
-        self.assertNotIn("m.a_h.q)", edits["pipe-i8-concurrent"])
-
     def test_guards_are_unique_and_not_prefixes(self):
         guards = [e.guard for f in load(PKG) for e in f.edits]
         self.assertEqual(len(guards), len(set(guards)))
@@ -80,14 +65,9 @@ class Int8PipelinedPrefillTests(unittest.TestCase):
                 text = (root / f.path).read_text()
                 for e in f.edits:
                     self.assertIn(e.text, text, e.id)
-            norm = (root / "arch/common/rad_linear.h").read_text()
-            plugin = (root / "arch/qwen35_fp8/qwen35_fp8.cpp").read_text()
-            self.assertEqual(norm.count("BC_VTP37_PLAIN_FED"), 1)
-            # no issue of the plain norm names the E4M3 pair outright any more
-            self.assertNotIn("brow_slice(a.q, r0, rows, n),", norm)
-            for guard in ("BC_VTP37_PIPE_I8", "BC_VTP37_PIPE_NOTE", "BC_VTP37_PIPE_BUFS"):
-                self.assertEqual(plugin.count(guard), 1, guard)
-            self.assertNotIn("rad_buf_concurrent(b, m.a_h.q)", plugin)
+            mlp = (root / "arch/common/rad_block_mlp_q.h").read_text()
+            for guard in ("BC_RUM06_MLP_H_SCALE", "BC_RUM06_MLP_FFN_SCALE"):
+                self.assertEqual(mlp.count(guard), 1, guard)
             again = apply_all(load(PKG), root)
             self.assertTrue(all(e.status == "already-applied" for f in again for e in f.results))
 

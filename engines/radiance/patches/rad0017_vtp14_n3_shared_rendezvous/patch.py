@@ -178,8 +178,7 @@ AR_IPC = FilePatch(path="libr4d/r4d_ar_oneshot_2rank_exact.hip", language="none"
         r"""  HIPOK(hipMemset(p, 0, size));
   // The zeroes must land before the pointer reaches a peer, or its first push or flag store could
   // race the queued memset.
-  HIPOK(hipStreamSynchronize(nullptr));
-  // The handle is for an out-of-process peer.""",
+  HIPOK(hipStreamSynchronize(nullptr));""",
         r"""  try {  // BC_VTP14_N3_IPC_INIT: ownership passes to ArInst only on return.
     HIPOK(hipMemset(p, 0, size));
     // The zeroes must land before the pointer reaches a peer, or its first push or flag store could
@@ -188,8 +187,7 @@ AR_IPC = FilePatch(path="libr4d/r4d_ar_oneshot_2rank_exact.hip", language="none"
   } catch (...) {
     (void)hipFree(p);
     throw;
-  }
-  // The handle is for an out-of-process peer.""",
+  }""",
         guard="BC_VTP14_N3_IPC_INIT",
         rationale="Free rank-local all-reduce allocations when initialization fails before publication.",
     ),

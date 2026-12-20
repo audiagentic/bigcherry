@@ -3,15 +3,14 @@
 **Status:** validated
 **Plan item:** VTP37
 
-Scope: tensor-parallel prefill of a model whose trunk norms write rotated int8 codes (the w8a8 Qwen plugin on kernel
-libraries that serve the `_had_quant_i8g` forms).
+Scope: the fused MLP fold on a trunk whose code pairs have a scale group other than 128 (IQ8R: 256).
 
 ## Summary
 
-The pipelined prefill (two pieces a step, every block's all-reduce and the next norm on a second lane) now runs on a
-rotated-int8 trunk when `--pipelined-prefill on` is given. Before this such a trunk always prefilled serially, because
-the second lane's norm issued its op with the E4M3 code pair instead of the int8 pair the trunk reads. Under `auto`
-(the default) nothing changes.
+The fold takes each pair's scale plane at the pair's declared group (RUM06). The VTP37 change this patch was made for,
+the pipelined prefill on a rotated-int8 trunk, is upstream's own since radiance 2.11.0 and is no longer carried. One
+difference: upstream pipelines such a trunk under `auto` too, where this patch kept it serial unless
+`--pipelined-prefill on` was given.
 
 ## Outcome
 
