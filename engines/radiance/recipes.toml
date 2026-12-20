@@ -167,6 +167,10 @@ patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_ch
 description = "decode-211 plus rad0116."
 patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0116_kpar2_unchained_only"]
 
+[experiment.decode-211-mtp]
+description = "decode-211-both plus rad0117."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0117_mtp_grouped_norm"]
+
 [experiment.decode-211-both]
 description = "decode-211 plus rad0115 and rad0116."
 patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only"]
