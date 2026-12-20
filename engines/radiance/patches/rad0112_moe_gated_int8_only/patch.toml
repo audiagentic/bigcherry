@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0112_moe_gated_int8_only"
+order = 112
+state = "validated"
+kind = "fix"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM53"]
+requires = []
+conflicts = []
+tags = ["moe-routing"]
+architectures = ["common"]
