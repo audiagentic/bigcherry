@@ -59,6 +59,6 @@ units = [
 [[group]]
 reason = "units new upstream in 2.10 (junction, attention geometries, QSA) that no gfx11 plugin compiles yet; gfx11 serves attention from libr3d and libr3d-bc. Adopting one is measured work after the bump"
 units = [
-    "r4d_ar_ihc_junction", "r4d_attn_embed_h64_bf16", "r4d_attn_paged_h128_gqa4w", "r4d_attn_paged_h128_gqa6", "r4d_attn_paged_h128_gqa9w",
-    "r4d_attn_qsa_pair_bf16", "r4d_attn_qsa_pair_i8", "r4d_qsa_score_h16_bf16",
+    "r4d_ar_ihc_junction", "r4d_attn_embed_h64_bf16", "r4d_attn_paged_h128_gqa6", "r4d_attn_paged_h128_gqa9w",
+    "r4d_attn_qsa_pair_bf16", "r4d_qsa_score_h16_bf16",
 ]

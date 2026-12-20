@@ -91,11 +91,15 @@ file(GENERATE OUTPUT ${attn8_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#
 # The geometry units the gqa-6 unit's launchers dispatch to (RCS29 S08c): h128 gqa-4, h128 windowed gqa-2 and gqa-8, h256 gqa-2 (decode, tree, query-row kernels and their
 # scratch sizes). libr4d's text through the same shim headers, no rewrite (libr3 carries no block for any of them).
 set(attn_geo_wrappers "")
-foreach(geo h128_gqa4 h128_gqa2w h128_gqa8w h256_gqa2)
+foreach(geo h128_gqa4 h128_gqa2w h128_gqa4w h128_gqa8w h256_gqa2)
   set(w ${CMAKE_CURRENT_BINARY_DIR}/units/attn_${geo}.hip)
   file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_${geo}.hip\"\n")
   list(APPEND attn_geo_wrappers ${w})
 endforeach()
+# 2.10's INT8 QSA pair unit: the gqa-8 unit's decode launcher calls its r4d_try_attn_qsa_pair_ghq_i8, so it is built with it (no row of ours; same shim headers).
+set(qsa_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_qsa_pair_i8.hip)
+file(GENERATE OUTPUT ${qsa_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_qsa_pair_i8.hip\"\n")
+list(APPEND attn_geo_wrappers ${qsa_wrapper})
 # Flash-Next's gqa-12, 4-token-page attention unit (RCS29 S08e): libr4d's r4d_attn_paged_h256_gqa12.hip, no rewrite of it, through the same shim headers as the gqa-8 unit.
 set(attn12_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn12.hip)
 file(GENERATE OUTPUT ${attn12_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa12.hip\"\n")
