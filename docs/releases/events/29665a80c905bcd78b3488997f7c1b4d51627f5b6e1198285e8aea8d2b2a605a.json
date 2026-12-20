@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_011413_ported-the-kv-layout-contract_5641",
+  "files": [
+    "engines/radiance/patches/rad0048_abi44_kv_contract/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved rad0048 to the v2.10.1 source: kv_layout_ok follows upstream's new RadArchProbe.step_rows (offset 200, struct 208 bytes); the two edits to upstream's frozen ABI table for the probe are removed, since both fields are appends past its 192 bytes. Anchors pass pin-triage; the layout test itself runs at the bump build.",
+  "timestamp-utc": "2026-12-20T01:14:13.372991Z",
+  "user-summary-candidate": "Ported the KV layout contract patch to the next upstream version."
+}
