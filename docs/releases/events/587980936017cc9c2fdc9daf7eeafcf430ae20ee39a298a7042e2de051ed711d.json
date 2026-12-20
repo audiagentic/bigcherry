@@ -1,0 +1,29 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_055220_planning-fuller-detail-in-the_2889",
+  "files": [
+    "docs/design/glimmer15-tp3-copied-kv-head.md",
+    "docs/planning/active/run-glimmer-tp3/GLM01.md",
+    "docs/planning/active/run-glimmer-tp3/GLM02.md",
+    "docs/planning/active/run-glimmer-tp3/GLM03.md",
+    "docs/planning/active/run-glimmer-tp3/GLM04.md",
+    "docs/planning/active/run-glimmer-tp3/GLM05.md",
+    "docs/planning/active/run-glimmer-tp3/GLM06.md",
+    "docs/planning/active/run-glimmer-tp3/GLM07.md",
+    "docs/planning/active/run-glimmer-tp3/GLM08.md"
+  ],
+  "plan-item-ids": [
+    "GLM01",
+    "GLM02",
+    "GLM03",
+    "GLM04",
+    "GLM05",
+    "GLM06",
+    "GLM07",
+    "GLM08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Fill the Detailed Solution, Code Samples and Standards sections of GLM01-GLM08 from the Glimmer 1.5 TP3 design; correct the config key to tp-ownership and the new package's order.",
+  "timestamp-utc": "2026-12-20T05:52:20.896322Z",
+  "user-summary-candidate": "Planning: fuller detail in the Glimmer 1.5 three-card plan items."
+}
