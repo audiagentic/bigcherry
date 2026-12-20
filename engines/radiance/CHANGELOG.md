@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.34.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.4...bc-radiance-2090.34.0) (2026-12-20)
+
+
+### New and changed
+
+* **configs:** 819,200-token sessions on the long Qwen 27B configuration ([361daff](https://github.com/audiagentic/bigcherry/commit/361daffee89125922c66bf17fcc0a33bbb1190e3))
+
 ## [2090.33.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.3...bc-radiance-2090.33.4) (2026-12-19)
 
 
