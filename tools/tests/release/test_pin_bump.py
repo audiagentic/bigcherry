@@ -711,6 +711,7 @@ class OverlaySelfHealTests(unittest.TestCase):
             clean_report = {"checks": [], "summary": {}}
 
             with (
+                patch.object(pin_bump, "_adopt_selection_change", return_value=False),
                 patch.object(
                     pin_bump, "acquire_maintenance_lock", return_value=nullcontext()
                 ),
@@ -1130,6 +1131,63 @@ class WriteReleaseDocReportBindingTests(unittest.TestCase):
             fresh_resolve.assert_not_called()
 
 
+class CheaperBumpRoundTests(unittest.TestCase):
+    """RUM59: one round reports every failing check, and a fix resumes without hand work."""
+
+    def test_compile_phase_reports_every_check_that_fails(self):
+        def cannot_run():
+            raise pin_bump.BumpCheckError("not built")
+
+        def check(name, code, run):
+            return SimpleNamespace(id=name, failure_code=code, tools=(), patch_attributed=False, run=run)
+
+        checks = (check("syntax", "COMPOSITION_COMPILE_FAILED", lambda: ["a"]),
+                  check("abi", "PLUGIN_ABI_MISMATCH", cannot_run),
+                  check("tests", "COMPONENT_TEST_FAILED", lambda: ["b"]))
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "rebase-recipe.json"
+            report.write_text(json.dumps({"selector": {"patch_ids": []}}), encoding="utf-8")
+            with (patch.object(pin_bump, "adapter", return_value=SimpleNamespace(compile_checks=lambda *a, **k: checks)),
+                  patch.object(pin_bump.ProjectContext, "resolve", return_value=None)):
+                with self.assertRaises(pin_bump.PinBumpStop) as stopped:
+                    pin_bump.run_phase_compile(engine="radiance", vendor_root=Path(directory), workdir=Path(directory),
+                                               recipe_report_path=report, target_ref="v2", platform_name=None)
+        self.assertEqual(stopped.exception.code, "COMPOSITION_COMPILE_FAILED")
+        self.assertEqual([f["check"] for f in stopped.exception.evidence["also_failed"]], ["tests"])
+        self.assertEqual(stopped.exception.evidence["not_run"], ["abi"])
+
+    def test_lane_run_id_changes_with_the_controller_commit(self):
+        state = SimpleNamespace(run_id="f" * 32)
+        with patch.object(pin_bump, "_git", side_effect=["a" * 40, "b" * 40]):
+            first, second = (pin_bump._lane_run_id(state, Path(".")) for _ in range(2))
+        self.assertNotEqual(first, second)
+
+    def test_a_stop_commits_the_runs_release_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _init_repo(root)
+            (root / "releases").mkdir()
+            (root / "releases" / "v2.json").write_text("{}\n", encoding="utf-8")
+            (root / "releases" / "index.json").write_text("[]\n", encoding="utf-8")
+            with self.assertRaises(pin_bump.PinBumpStop):
+                with pin_bump._records_committed_on_stop(root, "v2"):
+                    raise pin_bump.PinBumpStop("compile", "X", "stop")
+            pin_bump.require_clean_controller_checkout(root)
+
+    def test_resume_takes_a_changed_patch_list_and_goes_back_to_the_pull(self):
+        state = SimpleNamespace(selector_patch_ids=("0100_x",), completed_phases=["preflight", "declare", "pull", "apply"])
+        with (patch.object(pin_bump, "_selector_patch_ids", return_value=("0100_x", "0200_y")),
+              patch.object(pin_bump, "require_clean_controller_checkout") as clean,
+              patch.object(pin_bump, "_remove_bigcherry_untracked_source"),
+              patch("bigcherry.patch.catalog.load_catalog", return_value={"0100_x": None})):
+            self.assertTrue(pin_bump._adopt_selection_change(
+                state, repo_root=Path("."), engine="radiance", vendor_root=Path("."),
+                selector_kind="source", selector_name="radiance"))
+        clean.assert_called_once()
+        self.assertEqual(state.selector_patch_ids, ("0100_x", "0200_y"))
+        self.assertEqual((state.next_phase, state.completed_phases), ("pull", ["preflight", "declare"]))
+
+
 class CommitReleaseRecordsTests(unittest.TestCase):
     """gpt-dev-agent review, 2026-08-31: a successful bump used to leave its
     own releases/<tag>.json etc uncommitted, blocking the very next
@@ -1356,6 +1414,7 @@ class PinBumpProductionLintTests(unittest.TestCase):
             problem = "source radiance (production): rad0004_moe_remote_diagnostics kind diagnostic not allowed"
             with (
                 patch.object(pin_bump, "acquire_maintenance_lock", return_value=nullcontext()),
+                patch.object(pin_bump, "_adopt_selection_change", return_value=False),
                 patch("bigcherry.patch.catalog.cross_check", return_value=[]) as catalog,
                 patch("bigcherry.patch.source_policy.repository_source_problems",
                       return_value=(problem,)) as source_gate,
@@ -1409,6 +1468,7 @@ class CoverageProbeOrderTests(unittest.TestCase):
 
             with (
                 patch.object(pin_bump, "acquire_maintenance_lock", return_value=nullcontext()),
+                patch.object(pin_bump, "_adopt_selection_change", return_value=False),
                 patch.object(pin_bump, "_require_selector_membership_unchanged"),
                 patch.object(pin_bump.patch_rebase, "run_rebase_check", side_effect=probe),
                 patch("bigcherry.patch.catalog.load_catalog", return_value={
