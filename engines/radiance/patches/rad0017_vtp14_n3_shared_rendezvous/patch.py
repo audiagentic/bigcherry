@@ -219,7 +219,19 @@ ENGINE_RETIRE = FilePatch(path="core/engine.cpp", language="none",
     ),
 ))
 
+CTX_LANE_PRIO = FilePatch(path="core/runtime/ctx.cpp", language="none",
+                          description="Keep the collective overlap queue at normal priority", edits=(
+    _edit(
+        "n3-collective-lane-normal-priority",
+        "    RAD_TRY(rad_stream_create(&lane1_, 1));\n",
+        "    RAD_TRY(rad_stream_create(&lane1_, 0)); /* BC_VTP14_N3_LANE_PRIO: 2.10 raised it; a waiting collective then competes with compute */\n",
+        guard="BC_VTP14_N3_LANE_PRIO",
+        rationale="2.10's high-priority collective queue cost the three-rank 27B a fifth of its decode rate over host-staged collectives",
+    ),
+))
+
 PATCHES = (
+    CTX_LANE_PRIO,
     AR_ENTRY,
     AR_WRAPPER,
     _created("libr4d/bc_ar_share.h", "bc_ar_share.h", "rad0017: what BigCherry adds"),
