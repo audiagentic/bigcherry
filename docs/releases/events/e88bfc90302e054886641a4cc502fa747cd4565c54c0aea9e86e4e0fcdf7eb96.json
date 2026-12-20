@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_001340_ported-the-uneven-tensor-split_4303",
+  "files": [
+    "engines/radiance/patches/rad0018_vtp14_n2_tp_ownership/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved rad0018 to the v2.10.1 source: the ownership-spec block anchors on the unchanged start of the attention-world comment, which upstream rewrote. The ownership path still returns before upstream's new attention-world selection.",
+  "timestamp-utc": "2026-12-20T00:13:40.359123Z",
+  "user-summary-candidate": "Ported the uneven tensor-split patch to the next upstream version."
+}
