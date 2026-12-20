@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_000025_ported-the-kv-tier-verificatio_4645",
+  "files": [
+    "engines/radiance/patches/rad0081_tier_verify/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved rad0081 to the v2.10.1 source: the tier-verify initialisation anchor covers only the two replaced lines, because upstream rewrote the comment beside them. pin-triage no longer lists rad0081 as manual; the patch has no unit tests of its own.",
+  "timestamp-utc": "2026-12-20T00:00:25.667963Z",
+  "user-summary-candidate": "Ported the KV tier verification patch to the next upstream version."
+}
