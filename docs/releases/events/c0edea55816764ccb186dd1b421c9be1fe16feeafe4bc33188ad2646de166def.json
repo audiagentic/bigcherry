@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_012833_ported-the-whole-expert-split_9660",
+  "files": [
+    "engines/radiance/patches/rad0101_qwen4_whole_expert_split/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved rad0101 to the v2.10.1 source: upstream added its own whole-expert case (whole_ep, only when ranks exceed an expert's blocks) to the Qwen4 probe; the explicit expert-split list keeps precedence over it. All four anchors match once; build and behaviour are checked at the bump.",
+  "timestamp-utc": "2026-12-20T01:28:33.028501Z",
+  "user-summary-candidate": "Ported the whole-expert split patch to the next upstream version."
+}
