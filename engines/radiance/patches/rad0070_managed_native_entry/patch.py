@@ -139,7 +139,7 @@ PATCHES = (
                 id="managed-chosen-cards",
                 anchor=r"^    cfg\.devices = chosen;$",
                 text=('    if (const std::string w = bc_serving_managed_chosen(chosen); !w.empty()) {   /* BigCherry rad0070 */\n'
-                      '        fail(m, w);\n'
+                      '        fail(m, w, "unsupported");\n'
                       '        return;\n'
                       '    }\n'),
                 mode="insert_before",
