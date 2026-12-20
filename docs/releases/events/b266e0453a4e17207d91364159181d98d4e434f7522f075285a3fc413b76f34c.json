@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_161603_recovers-most-of-the-decode-sp_4381",
+  "files": [
+    "engines/radiance/patches/rad0110_int8_kpar_launch/patch.py",
+    "engines/radiance/patches/rad0111_aql_chain_exclusive_card/patch.py",
+    "engines/radiance/components/libr3d-bc/native/r4d_hc_bf16.hip.rw"
+  ],
+  "status": "unreleased",
+  "technical-summary": "On Radiance 2.11.0: chain int8 K-parallel launches to 64 rows and use 8 waves a SIMD on gfx1201 for the wide-block one-tile row (rad0110); drop the chain residency budget and order behind a peer collective only on a shared card (rad0111); hc fold rule in libr3d-bc. Hang soak open.",
+  "timestamp-utc": "2026-12-20T16:16:03.959577Z",
+  "user-summary-candidate": "Recovers most of the decode speed lost in the 2.11.0 port."
+}
