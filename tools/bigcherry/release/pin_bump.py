@@ -7,6 +7,7 @@ structured failure envelope. Multi-tree completion remains the authority of
 
 from __future__ import annotations
 
+import contextlib
 import difflib
 import hashlib
 import json
@@ -1203,6 +1204,42 @@ def _compile_failure_evidence(
     return errors
 
 
+def _run_compile_check(check: Any, *, engine: str, vendor_root: Path, patch_ids: Sequence[str],
+                       resume: str) -> PinBumpStop | None:
+    """Run one compile check: the stop for its failures, None when it passes; raises when it cannot run."""
+    try:
+        failures = check.run()
+    except (OSError, BumpCheckError) as exc:
+        raise PinBumpStop(
+            "compile",
+            "SOURCE_COMPILE_FAILED",
+            f"source compile check {check.id} could not run: {type(exc).__name__}: {exc}",
+            evidence={"check": check.id, "error": str(exc)},
+            recommended_actions=[
+                "fix the source or compile-check failure in the owning production patch",
+                f"rerun {resume}",
+            ],
+        ) from exc
+    if not failures:
+        return None
+    if check.patch_attributed:
+        evidence: dict[str, Any] = {
+            "check": check.id,
+            "errors": _compile_failure_evidence(failures, _build_patch_line_ownership(engine, vendor_root, patch_ids)),
+        }
+        actions = ["fix each error inside the named owning patch; for an upstream line, start with related_patches"]
+    else:
+        evidence = {"check": check.id, "failures": failures}
+        actions = [f"fix the component or the patch that broke {check.id}, then rerun the bump"]
+    return PinBumpStop(
+        "compile",
+        check.failure_code,
+        f"{len(failures)} failure(s) in compile check {check.id} on the patched tree",
+        evidence=evidence,
+        recommended_actions=[*actions, f"rerun {resume}"],
+    )
+
+
 def run_phase_compile(
     *,
     engine: str,
@@ -1215,7 +1252,7 @@ def run_phase_compile(
 ) -> str:
     """Run the engine's compile checks (its adapter's ``compile_checks``) and return the checked tree OID.
 
-    The first check that cannot run or finds failures STOPs the bump under the check's own failure code."""
+    Every check that can run does; the STOP carries the first failing check's code and lists the others."""
 
     resume = f"python -m bigcherry --engine {engine} pin-bump {target_ref} --resume"
     try:
@@ -1259,38 +1296,30 @@ def run_phase_compile(
             recommended_actions=[f"rerun {resume}"],
         ) from exc
 
+    # Every check that can still run does, so one round reports everything: the first failure names the stop, the rest
+    # go in its evidence. A check that cannot run after an earlier failure (nothing was built) is listed as not run.
+    stops: list[tuple[str, PinBumpStop]] = []
+    not_run: list[str] = []
     for check in checks:
         try:
-            failures = check.run()
-        except (OSError, BumpCheckError) as exc:
-            raise PinBumpStop(
-                "compile",
-                "SOURCE_COMPILE_FAILED",
-                f"source compile check {check.id} could not run: {type(exc).__name__}: {exc}",
-                evidence={"check": check.id, "error": str(exc)},
-                recommended_actions=[
-                    "fix the source or compile-check failure in the owning production patch",
-                    f"rerun {resume}",
-                ],
-            ) from exc
-        if not failures:
-            continue
-        if check.patch_attributed:
-            evidence: dict[str, Any] = {
-                "check": check.id,
-                "errors": _compile_failure_evidence(failures, _build_patch_line_ownership(engine, vendor_root, patch_ids)),
-            }
-            actions = ["fix each error inside the named owning patch; for an upstream line, start with related_patches"]
-        else:
-            evidence = {"check": check.id, "failures": failures}
-            actions = [f"fix the component or the patch that broke {check.id}, then rerun the bump"]
-        raise PinBumpStop(
-            "compile",
-            check.failure_code,
-            f"{len(failures)} failure(s) in compile check {check.id} on the patched tree",
-            evidence=evidence,
-            recommended_actions=[*actions, f"rerun {resume}"],
-        )
+            stop = _run_compile_check(check, engine=engine, vendor_root=vendor_root, patch_ids=patch_ids, resume=resume)
+        except PinBumpStop as exc:
+            if not stops:
+                raise
+            if exc.code == "SOURCE_COMPILE_FAILED":
+                not_run.append(check.id)
+                continue
+            stop = exc
+        if stop is not None:
+            stops.append((check.id, stop))
+    if stops:
+        first = stops[0][1]
+        if len(stops) > 1:
+            first.evidence["also_failed"] = [
+                {"check": check_id, "code": stop.code, "evidence": stop.evidence} for check_id, stop in stops[1:]]
+        if not_run:
+            first.evidence["not_run"] = not_run
+        raise first
 
     return _compile_tree_oid(engine, vendor_root, patch_ids)
 
@@ -1838,19 +1867,70 @@ def _rewind_compile_resume_if_inputs_changed(
         # cmd_pull's forced checkout restores every tracked patched/overlay
         # file. From there re-run every controller-side proof that can have
         # changed with a patch fix before composing again.
-        state.completed_phases = [
-            phase for phase in state.completed_phases
-            if phase in {"preflight", "declare"}
-        ]
-        state.next_phase = "pull"
-        state.coverage_report_sha256 = ""
-        state.compile_tree_oid = ""
-        state.compile_status = ""
-        state.evidence_gate = {}
-        state.cpu_smoke_status = ""
-        state.accept_status = ""
-        state.hardware_checks_status = ""
+        _rewind_to_pull(state)
         return True
+
+
+def _lane_run_id(state: PinBumpState, repo_root: Path) -> str:
+    """The lane build's artifact run id. Its artifacts are immutable, so each controller commit gets its own: a resume
+    after a fix builds beside the failed attempt instead of colliding with it."""
+    return f"pin-bump-{state.run_id[:12]}-{_git(repo_root, 'rev-parse', 'HEAD')[:12]}"
+
+
+@contextlib.contextmanager
+def _records_committed_on_stop(repo_root: Path, target_ref: str):
+    """A run that stops commits the release records it wrote, so the next start does not refuse its own files as a dirty
+    checkout. A preflight stop wrote nothing."""
+    try:
+        yield
+    except BaseException as exc:
+        if not (isinstance(exc, PinBumpStop) and exc.phase == "preflight"):
+            # Best effort: the original stop is what the caller must see.
+            with contextlib.suppress(Exception):
+                _commit_release_records(repo_root=repo_root, target_ref=target_ref)
+        raise
+
+
+def _adopt_selection_change(
+    state: PinBumpState, *, repo_root: Path, engine: str, vendor_root: Path,
+    selector_kind: str, selector_name: str,
+) -> bool:
+    """On resume, take a committed change to the selector's patch list: remove what the old composition created and go
+    back to the pull, so every check runs on the new list. Uncommitted changes are refused."""
+    current = tuple(sorted(_selector_patch_ids(engine, selector_kind=selector_kind, selector_name=selector_name)))
+    recorded = tuple(sorted(state.selector_patch_ids))
+    if current == recorded:
+        return False
+    require_clean_controller_checkout(repo_root)
+    print(f"pin-bump: the patch list changed: added {sorted(set(current) - set(recorded))}, "
+          f"removed {sorted(set(recorded) - set(current))}; recomposing")
+    if "pull" in state.completed_phases:
+        from ..patch import catalog as patch_catalog
+
+        known = patch_catalog.load_catalog(engine)
+        _remove_bigcherry_untracked_source(engine, vendor_root, [p for p in recorded if p in known])
+        _rewind_to_pull(state)
+    state.selector_patch_ids = current
+    return True
+
+
+def _rewind_to_pull(state: PinBumpState) -> None:
+    """Forget everything checked on the composed tree; the next phase restores pristine upstream and composes again."""
+    state.completed_phases = [phase for phase in state.completed_phases if phase in {"preflight", "declare"}]
+    state.next_phase = "pull"
+    state.coverage_report_sha256 = ""
+    state.compile_tree_oid = ""
+    state.compile_status = ""
+    state.evidence_gate = {}
+    state.lane_build_status = ""
+    state.lane_build_lane = ""
+    state.lane_build_plan_id = ""
+    state.lane_build_dir = ""
+    state.lane_build_binary_sha256 = ""
+    state.lane_build_payload_sha256 = ""
+    state.cpu_smoke_status = ""
+    state.accept_status = ""
+    state.hardware_checks_status = ""
 
 
 def _require_coverage_report(state: PinBumpState, report_path: Path) -> None:
@@ -2112,7 +2192,7 @@ def _run_phases(
     from ..source import audit as source_audit
 
     context = ProjectContext.resolve(engine=engine)
-    with acquire_maintenance_lock(repo_root, engine):
+    with acquire_maintenance_lock(repo_root, engine), _records_committed_on_stop(repo_root, target_ref):
         if state is None:
             from_ref, to_sha = run_phase_preflight(
                 repo_root=repo_root, engine=engine, vendor_root=vendor_root, target_ref=target_ref
@@ -2129,6 +2209,9 @@ def _run_phases(
                 selector_kind=selector_kind, selector_name=selector_name, selector_patch_ids=selector_patch_ids,
                 build_name=build_name, platform_name=platform_name, cpu_smoke_build=cpu_smoke_build,
             )
+            state.save(report_dir)
+        elif _adopt_selection_change(state, repo_root=repo_root, engine=engine, vendor_root=vendor_root,
+                                     selector_kind=selector_kind, selector_name=selector_name):
             state.save(report_dir)
 
         if _rewind_compile_if_tree_changed(state, engine=engine, vendor_root=vendor_root):
@@ -2374,7 +2457,7 @@ def _run_phases(
                 if canonical_outcome is None:
                     _commit_release_records(repo_root=repo_root, target_ref=target_ref)
                     canonical_outcome = run_phase_lane_build(
-                        engine=engine, lane=canonical_lane, run_id=f"pin-bump-{state.run_id[:12]}",
+                        engine=engine, lane=canonical_lane, run_id=_lane_run_id(state, repo_root),
                         target_ref=target_ref)
                 return canonical_outcome.build_dir
 
@@ -2447,7 +2530,7 @@ def _run_phases(
                                                state.lane_build_binary_sha256, state.lane_build_payload_sha256)
                 else:
                     outcome = run_phase_lane_build(
-                        engine=engine, lane=lane, run_id=f"pin-bump-{state.run_id[:12]}", target_ref=target_ref)
+                        engine=engine, lane=lane, run_id=_lane_run_id(state, repo_root), target_ref=target_ref)
                 state.lane_build_status = "passed"
                 state.lane_build_lane = lane
                 state.lane_build_plan_id = outcome.build_plan_id

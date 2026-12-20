@@ -521,6 +521,11 @@ build and does not build again.
   `lane_build.status = "skipped-by-override"` (and `cpu_smoke.build_override`), and that directory is smoked.
 - `--skip-cpu-smoke` is the only way past the smoke itself and needs no build; it is saved as
   `cpu_smoke.status = "skipped"` (`lane_build.status = "skipped"`) and printed in the final summary.
+- One stop reports everything the compile phase can find: the first failing check names the stop, the other failing
+  checks are in `evidence.also_failed`, and checks that could not run without an earlier one are in `evidence.not_run`.
+- To continue after a fix, commit it and `--resume`. Each commit's lane build has its own artifact run, a stopped run
+  has already committed its own release records, and a committed change to the patch list is taken: the run removes what
+  the old list created and starts again from the pull. Nothing needs moving by hand.
 - On `--resume`, `--build` and `--cpu-smoke-build` follow the `--platform` rule: omitted, the saved value is reused; a
   different `--build` is refused (`RESUME_BUILD_MISMATCH`), as is a different `--cpu-smoke-build`, or any
   `--cpu-smoke-build` once the lane build passed (`RESUME_CPU_SMOKE_BUILD_MISMATCH`).

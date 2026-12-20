@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261220_054141_engine-bumps-need-fewer-rounds_9947",
+  "files": [
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/tests/release/test_pin_bump.py",
+    "docs/reference/build/PIN_BUMP.md",
+    "docs/planning/active/patching-radiance-upstream/RUM59.md"
+  ],
+  "plan-item-ids": [
+    "RUM59"
+  ],
+  "status": "unreleased",
+  "technical-summary": "pin-bump: the compile phase runs every check before stopping; the lane-build run id includes the controller commit; a stopping run commits its release records; resume accepts a committed patch-list change by recomposing from the pull.",
+  "timestamp-utc": "2026-12-20T05:41:41.151809Z",
+  "user-summary-candidate": "Engine bumps need fewer rounds and no hand work to resume after a fix."
+}
