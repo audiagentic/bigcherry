@@ -5,7 +5,7 @@ schema = 1
 name = "libr3d"
 engine = "radiance"
 targets = ["gfx1100"]
-built-against = "fb0b4a3cfdf4f810592f1bdb3d02dd1f10fa8949"
+built-against = "127f164786e107d2c93c7021d9711db1c06a4a43"
 outputs = ["kernels/libr3d.so"]
 
 [build]
@@ -19,4 +19,4 @@ patch-provided-files = []
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 51
+abi-version = 52

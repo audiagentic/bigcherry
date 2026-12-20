@@ -51,7 +51,7 @@
       ]
     },
     "engines/radiance": {
-      "release-as": "2101.0.0",
+      "release-as": "2110.0.0",
       "release-type": "simple",
       "component": "bc-radiance",
       "changelog-path": "CHANGELOG.md",
