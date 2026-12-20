@@ -56,7 +56,7 @@ about 620 GB/s, R9700 about 520 GB/s: VTP64 compute time over the RSC17 weights 
 | 27/27/24 | 23.6 | 14.0 |
 | 26/26/26 | 24.7 | 14.3 |
 
-The split is configuration (`scheduler.tp_ownership`), so the GLM07 sweep needs no rebuild.
+The split is configuration (the model's `tp-ownership` key), so the GLM07 sweep needs no rebuild.
 
 Sessions with the tower on the cards instead of host RAM: 9.5 at 262K (TP2: 4.2). If window layers keep the whole
 context (section 4, open): 3.4 (TP2: 2.1).

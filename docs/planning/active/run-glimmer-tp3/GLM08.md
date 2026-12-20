@@ -24,11 +24,17 @@ After rad0029's own split the R9700 keeps about 9.6 GiB free in the 8/8/16 layou
 
 ## Detailed Solution & Technical Design
 
+After rad0029's own split the R9700 keeps about 9.6 GiB unused in the 8/8/16 layout, because its KV pool is cut to the XTX token count. Two optional uses, each measured alone against GLM07's winner.
 
+**Token table.** The bf16 token table is 2.69 GB. A lookup is a gather, so holding all of it on the R9700 (`emb=0,0,202048`) adds almost nothing to a step: the XTX ranks contribute zeros to the embedding all-reduce. It frees about 855 MiB on each XTX, which goes to KV: modelled 14.3 sessions at 262K against 13.3. Needs GLM03's `emb` key; refused for a plugin that ties the table to the output head.
+
+**Vision tower.** The 3.35 GiB tower in host RAM leaves image and video first-token time unmeasured and probably slow. On the R9700 alone, with its output broadcast to the other ranks, it would fit in the free memory. Radiance has no single-rank tower mode today, so this starts with a design, and only if GLM06's image TTFT is a problem.
 
 ## Code Samples & Guidance
 
-
+```yaml
+    tp-ownership: "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120;emb=0,0,202048"
+```
 
 ## Files
 
@@ -44,7 +50,9 @@ Medium. Optional follow-up.
 
 ## Standards
 
-
+- Each change measured on its own against GLM07's winner, same build, ABBA.
+- Kept only with a sessions or image-TTFT gain and no step-time regression.
+- A single-rank tower mode is a new design document before any code.
 
 ## Acceptance Criteria
 
@@ -57,3 +65,4 @@ Kept only if it improves sessions or image TTFT without a step-time regression.
 ## Change Log
 
 - 2026-12-20T05:40:10.234708+00:00 (created-by): Created by claude
+- 2026-12-20T05:51:45.023366+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards

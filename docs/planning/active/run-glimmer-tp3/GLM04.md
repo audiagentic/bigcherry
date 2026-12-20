@@ -26,11 +26,34 @@ work: M
 
 ## Detailed Solution & Technical Design
 
+GLM03 makes the spec legal; this item makes `museglimmer` honour it. Only `qwen35_bf16` (rad0018) and `qwen35_fp8` / `qwen35_w8a8` (rad0019) set `Geom::tp_owned_ok` today, so every spec for Glimmer is refused before any block runs.
 
+**Attention (gated).** Per rank: Q and gate rows for the query range (rank 0 heads 0-7, rank 1 heads 8-15, rank 2 heads 16-31, 128 rows a head); K and V rows for the head at `own_kv_first[r]`; O columns for the query range. Q/K norm and RoPE are per head and unchanged. The two XTX ranks compute the same K and V for head 0; their pools hold identical copies. O's partial sums go to the existing all-reduce (M x 6,656 bf16).
+
+**IQ8R alignment.** Check which axis IQ8R's 256-wide scale groups run on for K and V. Along the input (K = 6,656 = 26 x 256) a single 128-row head is fine. If a group spans output rows, a one-head K/V shard of 128 rows cuts a group: then K and V for the held head must load whole groups and slice after dequant, or the copied layout is refused for this container. Record the answer before writing the spans; it is the largest unknown in this item.
+
+**FFN.** Gate, up and down by `own_ff_split` in whole 256-row blocks (7,424 / 7,424 / 5,120 = 29 / 29 / 20), #1445's block-aligned uneven split, carried here if not upstream.
+
+**Vocabulary.** The IQ8R head is vocabulary-weighted (width classes). Follow rad0064: each rank keeps the same rows a class, padded, and only `token_embd` and the id-to-row map take an explicit span of the rank's vocabulary share.
+
+**Drafter (DFlash2).** 32 query and 8 KV heads (GQA 4). Under rad0019 a drafter scales from `own_kv_split`, here 1/1/1, which would give each rank 8/2.67 heads. With `kv_copied` set, scale from the query split 8:8:16 instead: 8/2, 8/2, 16/4, local GQA 4 everywhere, no copies. Its FFN follows `own_ff_split` rounded to its own blocks.
+
+**Kept as is.** Calibration stays refused under an uneven split. rad0028 (rank-consistent block drafts) must be in the recipe: gfx1100 and gfx1201 round the selector's scores differently and drafts would diverge across ranks.
+
+**Package.** One package beside GLM03's, or merged with it if review prefers one; `requires` the GLM03 package and rad0028; `architectures` lists `museglimmer`.
 
 ## Code Samples & Guidance
 
+Expected startup ownership report (shape, not exact text):
 
+```text
+tp-ownership kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120 (kv copied)
+  rank 0 gfx1100  kv head 0 (copy)  q 0-7    ffn 7424  vocab ~1/3  draft q 8 kv 2
+  rank 1 gfx1100  kv head 0 (copy)  q 8-15   ffn 7424  vocab ~1/3  draft q 8 kv 2
+  rank 2 gfx1201  kv head 1         q 16-31  ffn 5120  vocab ~1/3  draft q 16 kv 4
+```
+
+Weights ledger targets (tower in host RAM, within 2%): 11,237 / 11,237 / 9,649 MiB.
 
 ## Files
 
@@ -46,7 +69,10 @@ Medium, card-free. Risk: the plugin's block structure differs from the Qwen bloc
 
 ## Standards
 
-
+- docs/reference/patches/PATCH_AUTHORING.md for the package; new package `state = "untested"` until GLM06 passes.
+- Generic code never branches on a model name; the opt-in is the plugin's own `tp_owned_ok` flag.
+- Card-free first: geometry dump and, where the CPU smoke runs `--tp 3` on libref, greedy text equal to `--tp 1` before any card time.
+- Note in the package README that the museglimmer source was first read in this item, not at planning time.
 
 ## Acceptance Criteria
 
@@ -59,3 +85,4 @@ The engine builds a TP3 Glimmer world from the spec; the startup report shows th
 ## Change Log
 
 - 2026-12-20T05:39:36.809673+00:00 (created-by): Created by claude
+- 2026-12-20T05:51:12.291923+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
