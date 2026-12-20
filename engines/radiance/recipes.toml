@@ -159,6 +159,10 @@ patches = [
 description = "RSC26: rad0076 plus a host shadow of each launch's kernel arguments, compared when a queue faults (rad0077)."
 patches = ["rad0077_aql_karg_shadow"]
 
+[experiment.decode-211-upstream]
+description = "2.11.0 decode: int8 launch settings (rad0112) and upstream chaining fix (rad0113) only."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream"]
+
 [experiment.decode-211]
 description = "2.11.0 decode: int8 launch settings (rad0112), upstream chaining fix (rad0113) and our additions (rad0114)."
 patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream"]
