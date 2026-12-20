@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "ea1f8c46ead395f5c044a30cdce177d1207750b0",
+  "bigcherry_revision": "8ecdb394dfcf1c8e53796511978abf83a68177b3",
   "evidence_gate": {},
   "first_seen": "2026-12-20T04:31:51.355891+00:00",
   "manifest_hash": "",
@@ -75,8 +75,7 @@
         "iq8r-mlp-fold-output-scale": "applied"
       },
       "arch/common/rad_block_moe_q.h": {
-        "route-report-flag": "applied",
-        "route-report-skip": "applied"
+        "moe-gated-int8-only": "applied"
       },
       "arch/common/rad_linear.h": {
         "plain-norm-fed-pair": "applied"
@@ -541,5 +540,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-20T05:27:13.185034+00:00"
+  "updated_at": "2026-12-20T05:28:37.216522+00:00"
 }
