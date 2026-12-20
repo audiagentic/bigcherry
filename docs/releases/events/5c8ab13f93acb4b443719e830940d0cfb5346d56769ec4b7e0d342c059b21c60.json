@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_191913_gate-e-load-test-baseline-reco_9019",
+  "files": [
+    "docs/evidence/2026-12-21-gate-e-load-2090-34-1/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Gate E with the fixed load test passed on bc-radiance-2090.34.1 for three layouts; result row recorded as the 2.9.0 baseline.",
+  "timestamp-utc": "2026-12-20T19:19:13.860268Z",
+  "user-summary-candidate": "Gate E load-test baseline recorded."
+}

@@ -1,7 +1,8 @@
 # Gate E: install, verify, start, canary and stop of each radiance release (2020.8.1 to 2020.23.1)
 
 Gate E takes a published release, downloads its archive, checksum and receipt, installs it into an isolated root with the ROCm SDK (7.2.4),
-verifies the root, then starts, canaries and stops two production layouts under a short GPU lease: `flashnext-4gpu` and `qwen27b-tp3`.
+verifies the root, then starts, canaries and stops the production layouts under a short GPU lease: `flashnext-4gpu` and `qwen27b-tp3`, and, for releases after
+2090.34.0, `qwen4-tp2-xtx-iq8r` (its figures are in the last column).
 The canary is a temperature-0 completion of "The capital of France is" for eight tokens; the expected text begins " Paris". A second 128-token completion of the same prompt is timed and its decode rate (completion tokens over wall seconds) is appended to the result as `decode tok/s`; it is read against the previous row by eye, so a large drop shows without a separate benchmark. A prompt of about a thousand tokens with one generated token is timed the same way for a `prefill tok/s` figure. Every release below passed
 all of it: the archive checksum matched, `bc-release install` and `bc-release verify` both reported `verified`, both layouts reached running, both
 canaries answered, and both stopped cleanly (stop and serve exit codes 0).
@@ -204,7 +205,24 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 
 - The archive id is the content id of the engine runtime payload. Two releases with the same id (2020.8.7 and 2020.9.0) ship byte-identical runtimes:
   the second needs no new start, canary and stop; its install and checksum can be compared with the first's instead.
+- Gate E starts every layout at the `stock` power profile. An ordinary start applies `efficient`, which is slower (about 9% a decode step on
+  Qwen4, `../2026-12-20-qwen4-power-profile/`; 2-4% on the 27B). Compare a figure from another run with these only if it was taken at `stock`.
 - A superseded release is not re-run. Gate E runs on the newest release only, and only when its archive id differs from the last verified one.
 - The flashnext-4gpu start time is dominated by the helper expert load (about 195 to 240 s); the qwen27b-tp3 start is about 24 s. A start time more than
   about 25% above these ranges on a new release is worth a look; none of the releases above showed one.
 - The raw logs of these runs were kept in the task scratch only and are not reproduced here.
+
+## Qwen4 with an R9700 helper (2026-12-20, release 2090.34.0)
+
+Gate E runs Qwen4 without a helper because the helper does not yet pay. Median decode ms per step, one run per arm:
+
+| arm | 1 session | 4 sessions |
+|---|---:|---:|
+| no helper | 10.97 | 15.67 |
+| 1 GiB helper, default 8-row small lane | 11.32 | 20.00 |
+| 1 GiB helper, `x-bigcherry.handoff.small-rows: 16` | 11.37 | 16.31 |
+
+With depth 3, four sessions verify up to 16 rows, which the default 8-row small lane sends down the large, slower path.
+The 16-row setting recovers most of the loss but not all of it. A run with a derived (larger) helper share was far worse
+(41.4 ms at four sessions). Not yet tried: choosing for the helper only experts that would otherwise stream from host
+memory, and prefill-only ownership. Recheck when those, or the fixed hand-off cost, change.

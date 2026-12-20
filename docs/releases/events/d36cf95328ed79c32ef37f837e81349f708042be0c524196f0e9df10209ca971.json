@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261220_185758_gate-e-now-includes-a-load-tes_6158",
+  "files": [
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/gate_e_load.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Gate E runs a fixed load test on every layout (easy and real prompts at 1 and 8 requests, a long prompt beside four decoding requests, a temperature-0 repeat) and takes locally packed assets with --from.",
+  "timestamp-utc": "2026-12-20T18:57:58.225352Z",
+  "user-summary-candidate": "Gate E now includes a load test with easy and real prompts."
+}
