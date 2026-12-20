@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0115_moe_down_tiles"
 order = 115
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"

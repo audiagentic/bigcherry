@@ -50,6 +50,13 @@ patches = [
   "rad0102_native_device_weight_tables",
   "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
+  "rad0112_int8_kpar_launch",
+  "rad0113_aql_chain_upstream",
+  "rad0114_chain_beyond_upstream",
+  "rad0115_moe_down_tiles",
+  "rad0116_kpar2_unchained_only",
+  "rad0117_mtp_grouped_norm",
+  "rad0119_qsa_score_row_libr3d",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -171,13 +178,9 @@ patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_ch
 description = "decode-211-both plus rad0117."
 patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0117_mtp_grouped_norm"]
 
-[experiment.decode-211-heat]
-description = "decode-211-both plus rad0118."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0118_prefill_credits_heat"]
-
 [experiment.decode-211-qsa]
-description = "decode-211-both plus rad0119 (the candidate for the 2.11.0 serving set)."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0119_qsa_score_row_libr3d"]
+description = "The 2.11.0 decode and prompt-speed set."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0117_mtp_grouped_norm", "rad0119_qsa_score_row_libr3d"]
 
 [experiment.decode-211-both]
 description = "decode-211 plus rad0115 and rad0116."

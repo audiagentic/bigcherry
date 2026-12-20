@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0113_aql_chain_upstream"
 order = 113
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "upstream-pr"
 upstream-ref = "StillDeadcode/radiance#1486"

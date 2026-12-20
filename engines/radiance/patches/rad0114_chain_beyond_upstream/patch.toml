@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0114_chain_beyond_upstream"
 order = 114
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"

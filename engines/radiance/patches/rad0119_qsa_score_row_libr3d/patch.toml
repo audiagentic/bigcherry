@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0119_qsa_score_row_libr3d"
 order = 119
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"
