@@ -283,14 +283,14 @@
     if (name == "qwen27b-tp3-long-q8") {
         Preset p;
         p.name = "qwen27b-tp3-long-q8";
-        p.description = "qwen27b-tp3-q8 at 262,144 tokens a session with the prefill governor: about 942 K tokens of cache";
+        p.description = "qwen27b-tp3-q8 at 819,200 tokens a session (yarn:4) with the prefill governor: about 942 K tokens of cache";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_context=262144");
+        p.sets.push_back("service.max_context=819200");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -299,7 +299,7 @@
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=7");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"none\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
         p.sets.push_back("tuning.p2p=\"off\"");
         p.sets.push_back("tuning.pipelined_prefill=\"on\"");
         p.sets.push_back("tuning.pipelined_prefill_min_rows=256");
