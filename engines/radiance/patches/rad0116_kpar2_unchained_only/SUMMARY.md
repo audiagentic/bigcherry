@@ -1,6 +1,6 @@
 # rad0116_kpar2_unchained_only
 
-**Status:** untested
+**Status:** validated
 **Plan item:** none
 
 ## Summary

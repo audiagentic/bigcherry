@@ -1,6 +1,6 @@
 # rad0119_qsa_score_row_libr3d
 
-**Status:** untested
+**Status:** validated
 **Plan item:** none
 
 ## Summary

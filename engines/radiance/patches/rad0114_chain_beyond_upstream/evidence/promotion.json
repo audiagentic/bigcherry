@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0114_chain_beyond_upstream",
+  "default-on": true,
+  "models": [
+    "Qwen3.8-27B q8 TP3 (two XTX plus R9700)",
+    "Qwen4-35B-A3B IQ8R TP2 (two XTX)",
+    "Qwen3.8-Flash-Next W4NL64 (four cards)"
+  ],
+  "checks": {
+    "ab": "Qwen4 11.51 ms vs 11.98 ms with upstream alone; 27B 248/706/155/529; Flash-Next 150/336/121/243. Single interleaved runs per arm on the bump branch with a fixed load test (easy and real prompts, 1 and 8 requests).",
+    "activation": "Peer barrier only on shared cards; output heads and w2a8 chained. Applied by the build; the change is in compiled code, so the measured difference is the activation evidence.",
+    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that.",
+    "mechanics": "Applies to a clean v2.11.0 tree; patch-lint clean; built and served on gfx1100 and gfx1201.",
+    "no-regression": "27B 248/706/155/529 vs 245/698/152/510; Qwen4 step 11.51 ms (upstream alone 11.98); Flash-Next 150/336/121/243. Not soaked for hangs yet."
+  }
+}

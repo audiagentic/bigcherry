@@ -1,6 +1,6 @@
 # rad0113_aql_chain_upstream
 
-**Status:** untested
+**Status:** validated
 **Plan item:** none
 
 ## Summary

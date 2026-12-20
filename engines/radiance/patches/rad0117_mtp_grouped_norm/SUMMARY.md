@@ -1,6 +1,6 @@
 # rad0117_mtp_grouped_norm
 
-**Status:** untested
+**Status:** validated
 **Plan item:** none
 
 ## Summary

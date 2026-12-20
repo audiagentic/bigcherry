@@ -1,6 +1,6 @@
 # rad0115_moe_down_tiles
 
-**Status:** untested
+**Status:** validated
 
 ## Summary
 

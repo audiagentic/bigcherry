@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0117_mtp_grouped_norm",
+  "default-on": true,
+  "models": [
+    "Qwen3.8-Flash-Next W4NL64 (four cards)",
+    "Qwen4-35B-A3B IQ8R TP2 (two XTX)"
+  ],
+  "checks": {
+    "ab": "Flash-Next tokens per step 3.16/2.75 vs 3.09/2.61 without it, exactly the 2.9.0 acceptance. Single interleaved runs per arm on the bump branch with a fixed load test (easy and real prompts, 1 and 8 requests).",
+    "activation": "MTP pre-FC norm grouped by head-chain again, as in 2.9.0. Applied by the build; the change is in compiled code, so the measured difference is the activation evidence.",
+    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that.",
+    "mechanics": "Applies to a clean v2.11.0 tree; patch-lint clean; built and served on gfx1100 and gfx1201.",
+    "no-regression": "Flash-Next 152/351/133/273 tok/s with acceptance 3.16/2.75 per step = 2.9.0 (3.09/2.61 without); Qwen4 unchanged (3.42/2.60); 27B not affected (different drafter)."
+  }
+}

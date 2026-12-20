@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0115_moe_down_tiles",
+  "default-on": true,
+  "models": [
+    "Qwen4-35B-A3B IQ8R TP2 (two XTX)",
+    "Qwen3.8-Flash-Next W4NL64 (four cards)",
+    "Qwen3.8-27B q8 TP3 (two XTX plus R9700)"
+  ],
+  "checks": {
+    "ab": "Qwen4 11.36/11.29 ms vs 11.51/11.45 ms without it. Single interleaved runs per arm on the bump branch with a fixed load test (easy and real prompts, 1 and 8 requests).",
+    "activation": "MoE down-projection column-tile thresholds back to the 2.9.0 values. Applied by the build; the change is in compiled code, so the measured difference is the activation evidence.",
+    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that.",
+    "mechanics": "Applies to a clean v2.11.0 tree; patch-lint clean; built and served on gfx1100 and gfx1201.",
+    "no-regression": "Qwen4 step 11.36/11.29 ms (11.51/11.45 without); Flash-Next 19.78/19.65 ms with 0115+0116 (20.17/20.08 without); 27B unchanged (no MoE)."
+  }
+}

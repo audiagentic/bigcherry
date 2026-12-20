@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0116_kpar2_unchained_only",
+  "default-on": true,
+  "models": [
+    "Qwen4-35B-A3B IQ8R TP2 (two XTX)",
+    "Qwen3.8-Flash-Next W4NL64 (four cards)",
+    "Qwen3.8-27B q8 TP3 (two XTX plus R9700)"
+  ],
+  "checks": {
+    "ab": "Qwen4 real-prompt 221 vs 211 tok/s; combined with 0115 step 11.12/11.09 ms. Single interleaved runs per arm on the bump branch with a fixed load test (easy and real prompts, 1 and 8 requests).",
+    "activation": "The kpar2 int8 kernel only on unchained launches. Applied by the build; the change is in compiled code, so the measured difference is the activation evidence.",
+    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that.",
+    "mechanics": "Applies to a clean v2.11.0 tree; patch-lint clean; built and served on gfx1100 and gfx1201.",
+    "no-regression": "Qwen4 real prompts 221 vs 211 tok/s; Flash-Next with 0115+0116 real 127/257 vs 121/243; 27B unchanged."
+  }
+}

@@ -1,6 +1,6 @@
 # rad0112_int8_kpar_launch
 
-**Status:** untested
+**Status:** validated
 
 ## Summary
 

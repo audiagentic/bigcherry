@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0113_aql_chain_upstream",
+  "default-on": true,
+  "models": [
+    "Qwen3.8-27B q8 TP3 (two XTX plus R9700)",
+    "Qwen4-35B-A3B IQ8R TP2 (two XTX)",
+    "Qwen3.8-Flash-Next W4NL64 (four cards)"
+  ],
+  "checks": {
+    "ab": "Qwen4 step 11.98 ms with 0112+0113 vs 11.08 ms for 2.9.0 before 0114; 27B 248/697/155/522. Single interleaved runs per arm on the bump branch with a fixed load test (easy and real prompts, 1 and 8 requests).",
+    "activation": "Backport of upstream pull request 1486 (chain occupancy bound). Applied by the build; the change is in compiled code, so the measured difference is the activation evidence.",
+    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that.",
+    "mechanics": "Applies to a clean v2.11.0 tree; patch-lint clean; built and served on gfx1100 and gfx1201.",
+    "no-regression": "27B 248/697/155/522 vs 245/698/152/510; Flash-Next 147.5/335/121/243 vs 152/353/131/251 (the remaining Flash-Next gap was acceptance, fixed by rad0117); Qwen4 step 11.98 ms vs 11.08 ms before rad0114."
+  }
+}
