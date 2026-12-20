@@ -1,9 +1,9 @@
 schema = 1
-id = "rad0113_aql_chain_exclusive_card"
+id = "rad0113_aql_chain_upstream"
 order = 113
 state = "untested"
 kind = "enhancement"
-origin = "local"
+origin = "upstream"
 backend = "agnostic"
 plan-ids = []
 requires = []

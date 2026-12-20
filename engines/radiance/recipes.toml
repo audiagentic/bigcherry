@@ -160,8 +160,8 @@ description = "RSC26: rad0076 plus a host shadow of each launch's kernel argumen
 patches = ["rad0077_aql_karg_shadow"]
 
 [experiment.decode-211]
-description = "2.11.0 decode: int8 launch settings (rad0112) and chaining on an unshared card (rad0113)."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_exclusive_card"]
+description = "2.11.0 decode: int8 launch settings (rad0112), upstream chaining fix (rad0113) and our additions (rad0114)."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream"]
 
 # Profiles list only what they switch; libr3d-bc's runtime defaults (attn_native on, every other switch off) are the
 # component's, never restated here.

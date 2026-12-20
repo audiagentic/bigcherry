@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0114_chain_beyond_upstream"
+order = 114
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = []
+requires = ["rad0113_aql_chain_upstream"]
+conflicts = []
+tags = []
+architectures = ["common"]
