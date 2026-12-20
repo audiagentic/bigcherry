@@ -46,7 +46,8 @@ name = "r4d_gemm_8a8_prefill.h"
 upstream-path = "libr4d/r4d_gemm_8a8_prefill.h"
 owned-source = "bc_gemm_8a8_prefill.h"
 base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
-last-integrated = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
+# 2.11.0 reviewed, not taken: upstream restructured the prefill tile; the owned copy keeps the earlier structure (follow-up: re-extract).
+last-integrated = "127f164786e107d2c93c7021d9711db1c06a4a43"
 strategy = "extracted-family"
 base-rows = []
 overlay-rows = []
@@ -60,7 +61,8 @@ name = "r4d_8a8_host_helpers"
 upstream-path = "libr4d/r4d_gemm_i8a8.hip"
 owned-source = "bc_8a8_host.cpp"
 base-commit = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
-last-integrated = "fb0b4a3cfdf4f810592f1bdb3d02dd1f10fa8949"
+# 2.11.0 reviewed: the extracted host rules (narrow_mw, narrow_fk) are unchanged upstream.
+last-integrated = "127f164786e107d2c93c7021d9711db1c06a4a43"
 strategy = "extracted-family"
 base-rows = []
 overlay-rows = []
