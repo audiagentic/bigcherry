@@ -42,13 +42,12 @@ file(GENERATE OUTPUT ${moe_unit} CONTENT "extern \"C\" __attribute__((visibility
 set_source_files_properties(${moe_unit} PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h;${moe_flags}")
 set(fused_unit ${CMAKE_CURRENT_BINARY_DIR}/units/fused_unit.hip)
 # The one residual rewrite of this component: upstream's fused all-reduce quantiser spells gfx12's store wait (s_wait_storecnt) in an inline asm, which gfx10.3
-# rejects at compile time (it waits on the same counter with s_waitcnt_vscnt, as gfx11 does). The literal is replaced in a build-tree copy, exactly once and
+# rejects at compile time (it waits on the same counter with s_waitcnt_vscnt, as gfx11 does). Every occurrence is replaced in a build-tree copy,
 # failing the configure if upstream's text no longer has it; the unit is otherwise upstream's. Exit: an upstream guard on the mnemonic (RUM42 list).
 file(READ ${r4d}/r4d_fused_quant.hip fused_text)
 string(FIND "${fused_text}" "s_wait_storecnt 0x0" fused_at)
-string(FIND "${fused_text}" "s_wait_storecnt 0x0" fused_last REVERSE)
-if(fused_at EQUAL -1 OR NOT fused_at EQUAL fused_last)
-  message(FATAL_ERROR "libr2d-bc: r4d_fused_quant.hip at this revision no longer has the one s_wait_storecnt literal this build replaces")
+if(fused_at EQUAL -1)
+  message(FATAL_ERROR "libr2d-bc: r4d_fused_quant.hip at this revision no longer has the s_wait_storecnt literal this build replaces")
 endif()
 string(REPLACE "s_wait_storecnt 0x0" "s_waitcnt_vscnt null, 0x0" fused_text "${fused_text}")
 # The unit's fused all-reduce forms size their flag array from r4d_ar_max_blocks(), which upstream defines in its all-reduce unit (a header with gfx12-only asm, not includable
