@@ -13,6 +13,15 @@ VGPR 168 to 228 (decode), 192 to 199 (prefill), LDS 6,144 to 7,024 (decode) and 
 (VGPR 240 to 256, spills 15 to 83, a dead part of the module) are not reachable; turning the leg off needs a define the unit does not take unchanged.
 The old libr3 build of the same kernels was not rebuilt; the comparison is against what the unit compiles to today, and the new rows have no spill.
 
+Card results (gfx1100 card 0, 2026-12-21, rad-kbench with the plugin built from this branch; reports under `<dev-root>/tmp/bigcherry/glm05/`):
+
+- bf16 replay, `--all-rows` on the recorded cases moved into the new rows' constraints (`--record-rows`): libr3d-bc 12 cases, 12 pass, worst rel_l2 1.56e-3
+  (query-row body at q_len 9); the prefill rows 8.5e-4 and 1.2e-3. The four failed cases of that run are libr3d's own gqa 6 rows.
+- Timing, same cases (`--timing-only`, median): query-row body at q_len 9 9.48 us against the prefill row 18.00 us (1.9 times faster); decode at q_len 1 8.92 us;
+  prefill at q_len 64 32.8 us. q_len 16 was not in the recorded cases.
+- i8 replay: not done. Recording i8 cases from a Glimmer skeleton recorded 0 cases (libref cannot oracle the i8 cache, and libr3d recorded none), so the i8 rows have no kbench
+  replay yet; they are libr4d's unchanged i8 kernels and their descriptors equal libr4d's field by field (test_attn_h128_gqa8_in_libr3d_bc).
+
 Pending, in this order, each recorded here under `<work-root>` paths when run:
 
 1. Resource records: done above (the assembly compare against the old libr3 build, `unit_asm_compare.py`, is optional).
