@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_191737_upstreams-chained-launch-fix_2040",
+  "files": [
+    "engines/radiance/patches/rad0112_int8_kpar_launch/patch.py",
+    "engines/radiance/patches/rad0113_aql_chain_upstream/patch.py",
+    "engines/radiance/patches/rad0114_chain_beyond_upstream/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RUM60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0113 is now upstream pull request 1486 ahead of its release (no occupancy bound on chained launches); rad0114 holds our additions (peer barrier only on a shared card, int8 and 2-bit output heads chain); rad0112 keeps only the gfx1201 wave and load settings. Applies to clean 2.11.0; not built or measured yet.",
+  "timestamp-utc": "2026-12-20T19:17:37.668734Z",
+  "user-summary-candidate": "Upstream's chained-launch fix applied ahead of the next release."
+}
