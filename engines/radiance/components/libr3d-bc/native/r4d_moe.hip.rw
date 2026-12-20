@@ -269,3 +269,18 @@
                     ? stage8_load_w<UW>(Wp + bc_i8_tile::offset(wn0 + r, cc + sk, K), ok)
                     : stage8_load_w<UW>(Wp + (size_t)(wn0 + r) * w_ld + cc + sk, ok);
 @@ end
+
+# radiance 2.10's int8 expert kernels (moe_i8_sdot_gu_kernel, moe_i8_pf_kernel) read the weight plane row-major; this
+# library stores it tiled (moe_i8_tile.h), so they are not taken: both cases run the moe_gemm_q path, which reads the tiles.
+@@ find 1
+            if (!a_sorted && form == 0 && g_moe_down_dec_pin == 0 &&
+@@ replace
+            if (!a_sorted && form == 0 && g_moe_down_dec_pin == 0 && false /* r3: stored tiled */ &&
+@@ end
+
+@@ find 1
+                if (form == 0 && wide_n && tpin == 0 && g_moe_down_mt_pin <= 0 &&
+@@ replace
+                if (false /* r3: stored tiled */ && form == 0 && wide_n && tpin == 0 && g_moe_down_mt_pin <= 0 &&
+@@ end
+
