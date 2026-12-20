@@ -1,7 +1,17 @@
 {
   "artifact_version": 1,
-  "audit": {},
-  "bigcherry_revision": "2f650f5ce194e12e2e6caf2c27c5bbb725049785",
+  "audit": {
+    "failed_checks": [],
+    "passed": true,
+    "strict": true,
+    "summary": {
+      "errors": 0,
+      "passed": 4,
+      "total": 4,
+      "warnings": 0
+    }
+  },
+  "bigcherry_revision": "4f03b97ce02cb4c745fdc9fa01e9519b98aa20f4",
   "evidence_gate": {},
   "first_seen": "2026-12-20T04:31:51.355891+00:00",
   "manifest_hash": "",
@@ -11,7 +21,7 @@
   "release_tag": "v2.10.1",
   "revision": "fb0b4a3cfdf4f810592f1bdb3d02dd1f10fa8949",
   "runtime_assets": {},
-  "stage": "pulled",
+  "stage": "audited",
   "tree_state": "",
-  "updated_at": "2026-12-20T04:31:51.355891+00:00"
+  "updated_at": "2026-12-20T04:34:00.668299+00:00"
 }
