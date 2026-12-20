@@ -1,0 +1,59 @@
+---
+id: RUM61
+order: 0
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-20T21:02:38.084053+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-2
+work: M
+priority: P1
+---
+
+# 2.11.0 decode losses on the 7900 XTX and R9700: confirmed causes, open candidates, and the card test for each
+
+## Description
+
+The 2.11.0 port lost decode speed on Qwen4 (two 7900 XTX), the 27B and Flash-Next. This item holds the causes found so far and the open candidates, each with the one test that settles it, so none is lost between sessions. Card-free reads came from the AQL stamp captures (bump-2101/bisect), the code objects and the upstream source at v2.9.0, v2.10.1 and v2.11.0. Notes: tmp/bigcherry/qwen4-gap/findings.md, opus-kernel-audit.md and kpar/summary.md (scratch; copy the evidence into docs/evidence when a row is closed).
+
+## Steps
+
+1. GDN ordering (confirmed from stamps, fix not yet carded): gemm_i8_kpar2_kernel (libr4d/r4d_gemm_i8a8.hip, new in 2.11.0) has no chained form and launches unchained for decode shapes (!wide, knt<=2, N>2048, N%512==0, ngrp>=8). It is ordered on every launch and leaves plain_inflight set (core/device/aql.cpp), so the next dependent chained launch (the GDN update) is barriered too: ordered 0 of 240 on 2.10.1, 270 of 270 on 2.11, 16.0 to 26.8 us a layer on Qwen4. rad0116 exists for it; card-test it on Qwen4 and the 27B and check ordered drops to 0 on the GDN rows. 2. Unchained heads: lm_wmma_kernel (LM head, M>2) and r4d_gemm_w2a8_nt_kernel (2-bit draft head) keep a kernel-side 384-wave cap that rad0113 does not remove, so they are plain launches that also order the next kernel (audit C2, C3: about 7 to 11 us a verify pass). rad0114 targets them; card-test. 3. MoE down projection on Qwen4: kMoeDownDecG2Rows 200 to 24 and G4Rows 480 to 120 (r4d_moe.hip, in 2.10.1) halve the workgroups at a 32-row verify pass (audit D1). rad0115 reverts them; the 2.9.0 against patched 2.11 stamps behind the 22 to 27 us figure were deleted, so capture both again in one window. 4. gfx1201 spills: with rad0112, the wide SB256 rows at NT 3 and 4 spill 88 to 150 VGPRs (2.10.1 ran them at 6 waves with at most 1 spilled). Reached at M 33 to 64 only. Try 6 waves for NT 3 and 4 on gfx1201 and compare with rad-kbench at M=33..64. 5. Small or unmeasured: group-128 kpar rows at 10 waves spill 2 VGPRs at NT2 on gfx1201; relu2 kpar KW2/4/8 NT2 at 10 waves spill 17 to 28 on gfx1100; non-temporal weight loads on gfx1100 (audit W4) were never measured. 6. Qwen4 prefill is about 36 percent slower (5629 against 3626 prompt tokens a second, one run each); suspects W8, W9, W10, C5 and the rewritten r4d_gemm_8a8_prefill.h, none tested. 7. rad0117 (draft acceptance, grouped norm) is a separate loss: acceptance, not step time. 8. Close each row with a before and after on Qwen4 and the 27B at 1 and 8 requests (gate_e_load.py) and a stamp capture showing the ordered bit.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+engines/radiance/patches/rad0112 to rad0117, engines/radiance/components/libr3d-bc/native/r4d_gemm_i8a8.hip.rw, upstream libr4d/r4d_gemm_i8a8.hip, libr4d/r4d_moe.hip, libr4d/r4d_logits_gemm_i8.hip, libr4d/r4d_gemm_w2a8_nt.hip, core/device/aql.cpp.
+
+## Validation
+
+Per row: card A/B, Qwen4 (qwen4-tp2-xtx-iq8r) and the 27B (qwen27b-tp3-q8) at 1 and 8 requests with gate_e_load.py, interleaved, ranges separated; plus an AQL stamp capture compared with the 2.10.1 capture (ordered bit and exclusive time per kernel). Output identity by rad-kbench replay for any kernel change.
+
+## Effort & Risk
+
+Medium. Each kernel change needs a card window the lead schedules. A patch that edits upstream launch rules can be lost at the next bump (see RUM62).
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+Each row above is either fixed with a measured gain, accepted upstream (RUM60 table), or recorded as no-effect with its measurement. Ms/step on 2.11.0 is at or within noise of 2.9.0 for Qwen4, the 27B and Flash-Next, or each remaining gap names its cause and owner.
+
+## Notes
+
+Stamps from the Qwen4 captures predate rad0112; recapture on the current branch head before judging any row. Related: RUM60 (gate and upstream watch), RUM62 (patch policy).
+
+## Change Log
+
+- 2026-12-20T21:02:38.084053+00:00 (created-by): Created by bigcherry-2
+- 2026-12-20T21:03:33.508686+00:00 (updated-by): Updated: section:description, section:steps, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
