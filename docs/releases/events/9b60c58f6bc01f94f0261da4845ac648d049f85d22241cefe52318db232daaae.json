@@ -1,0 +1,32 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261220_092806_planning-nemochonk-nano-three_4527",
+  "files": [
+    "docs/design/nemochonk-nano-tp3-attention-rank.md",
+    "docs/planning/active/run-nemochonk-tp3/README.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK01.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK02.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK03.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK04.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK05.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK06.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK07.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK08.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK09.md"
+  ],
+  "plan-item-ids": [
+    "NCK01",
+    "NCK02",
+    "NCK03",
+    "NCK04",
+    "NCK05",
+    "NCK06",
+    "NCK07",
+    "NCK08",
+    "NCK09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NemoChonk Nano 95B-A7B TP3 design (all attention, the single KV head and the indexer on the R9700; attention-free XTX ranks with GDP, FFN and whole-expert shares 215/215/82) and the run-nemochonk-tp3 plan group NCK01-NCK09: upstream read, TP1 control, gfx1100 non-attention rows, i8 sparse-MQA KV, attention-free ownership, plugin opt-in, bring-up, A/B, optional arms.",
+  "timestamp-utc": "2026-12-20T09:28:06.232163Z",
+  "user-summary-candidate": "Planning: NemoChonk Nano three-card layout design and plan."
+}
