@@ -159,7 +159,7 @@ int main(void) {
 
 _CTX_END = "    int64_t pipelined_prefill_min_rows;\n} RadBuildCtx;"
 _GROUP_END = "     * rad_kv_block_size() after declaring the attention op that consumes this group. */\n} RadKVGroupDecl;"
-_PROBE_END = "    int32_t gen_filter;\n} RadArchProbe;"
+_PROBE_END = "    int64_t step_rows;\n} RadArchProbe;"
 
 
 _ABI44_LOADER_TESTS = r"""/* ABI49 migration gates: a real ABI44 plugin and an ABI49 plugin without the
@@ -207,7 +207,7 @@ PATCHES = (
                  "    RadKVLayout kv_layout;  /* packed rows keep logical head_dim and use dtype RAD_U8 */\n"
                  "} RadKVGroupDecl;", "RadKVLayout kv_layout;  /* packed rows keep logical head_dim"),
         _replace("abi44-arch-probe", _PROBE_END,
-                 "    int32_t gen_filter;\n"
+                 "    int64_t step_rows;\n"
                  "    uint32_t kv_layout_ok;  /* bit (1u << layout) for each supported packed format */\n"
                  "} RadArchProbe;", "uint32_t kv_layout_ok;"),
     )),
@@ -219,8 +219,8 @@ PATCHES = (
         _replace("abi44-layout-group", "ABI_FIELD(RadKVGroupDecl, conv_width)\n",
                  "ABI_FIELD(RadKVGroupDecl, conv_width)\n"
                  "ABI_FIELD(RadKVGroupDecl, kv_layout)\n", "ABI_FIELD(RadKVGroupDecl, kv_layout)"),
-        _replace("abi44-layout-probe", "ABI_FIELD(RadArchProbe, gen_filter)\n",
-                 "ABI_FIELD(RadArchProbe, gen_filter)\n"
+        _replace("abi44-layout-probe", "ABI_FIELD(RadArchProbe, step_rows)\n",
+                 "ABI_FIELD(RadArchProbe, step_rows)\n"
                  "ABI_FIELD(RadArchProbe, kv_layout_ok)\n", "ABI_FIELD(RadArchProbe, kv_layout_ok)"),
         _replace("abi44-layout-batch", "ABI_FIELD(RadBatch, filt_b)\n",
                  "ABI_FIELD(RadBatch, filt_b)\n"
@@ -234,16 +234,10 @@ PATCHES = (
                  "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);"),
         _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)552);",
                  "CHECK_EQ(sizeof(RadBatch), (size_t)560);", "CHECK_EQ(sizeof(RadBatch), (size_t)560);"),
-        _replace("abi44-test-probe-size", "CHECK_EQ(sizeof(RadArchProbe), (size_t)192);",
-                 "CHECK_EQ(sizeof(RadArchProbe), (size_t)200);", "CHECK_EQ(sizeof(RadArchProbe), (size_t)200);"),
+        _replace("abi44-test-probe-size", "CHECK_EQ(sizeof(RadArchProbe), (size_t)200);",
+                 "CHECK_EQ(sizeof(RadArchProbe), (size_t)208);", "CHECK_EQ(sizeof(RadArchProbe), (size_t)208);"),
     )),
     FilePatch(path="tests/abi_layout_table.h", language="none", description="Pin ABI49 layout extensions", edits=(
-        _replace("abi44-table-probe-size", '{ "RadArchProbe", "", 0, 192 },',
-                 '{ "RadArchProbe", "", 0, 200 },', '{ "RadArchProbe", "", 0, 200 },'),
-        _replace("abi44-table-probe", '{ "RadArchProbe", "gen_filter", 188, 4 },\n',
-                 '{ "RadArchProbe", "gen_filter", 188, 4 },\n'
-                 '{ "RadArchProbe", "kv_layout_ok", 192, 4 },\n',
-                 '{ "RadArchProbe", "kv_layout_ok", 192, 4 },'),
         _replace("abi44-table-batch-size", '{ "RadBatch", "", 0, 552 },',
                  '{ "RadBatch", "", 0, 560 },', '{ "RadBatch", "", 0, 560 },'),
         _replace("abi44-table-batch", '{ "RadBatch", "filt_b", 544, 8 },\n',
