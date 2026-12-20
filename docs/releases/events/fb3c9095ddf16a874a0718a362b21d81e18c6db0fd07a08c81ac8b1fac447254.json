@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261220_112831_stopping-a-model-no-longer-fai_6796",
+  "files": [
+    "engines/radiance/components/serving/helper_vram.cpp",
+    "engines/radiance/components/serving/helper_vram.h",
+    "engines/radiance/components/serving/helper_vram_test.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "VRAM release check: at the deadline a card above baseline plus observed noise is released when its counter is unchanged since the previous poll and the KFD processes hold no more than at the snapshot; the unowned bytes go to the log and the cards_released event. Unreadable KFD accounting keeps the level-only check.",
+  "timestamp-utc": "2026-12-20T11:28:31.228138Z",
+  "user-summary-candidate": "Stopping a model no longer fails when a few KiB of GPU memory stay allocated to no process."
+}

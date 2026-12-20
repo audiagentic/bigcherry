@@ -293,7 +293,8 @@ struct Session {
     // Cards released before `stop` answers. Just before an engine child (measuring or serving) is launched the owner reads
     // the VRAM counter of each card it takes, once per card and session (the baseline); once every child is verified gone
     // it waits until each of those cards is back to its baseline (vram::await_release: the baseline plus the idle noise
-    // observed then). Only the cards an engine takes are read, so a card nothing here uses can neither delay nor block a
+    // observed then; at the deadline,
+    // a card still above that is released when it has stopped moving and no process holds more of it than before). Only the cards an engine takes are read, so a card nothing here uses can neither delay nor block a
     // start. `stop_grace` is a PER-STAGE allowance here, as it is for the children: each child's termination gets it, then
     // the card release gets it again (the stop client's own wait, 10 min in main.cpp, covers the engine and the helpers of
     // a tp3 session with room to spare at the 60 s default). Empty root: no wait (owner-only fakes).

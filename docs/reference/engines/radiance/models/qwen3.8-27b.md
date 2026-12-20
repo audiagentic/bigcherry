@@ -21,7 +21,7 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 
 | Config | Cards | Context per session x sessions | KV cache | Notes |
 | --- | --- | --- | --- | --- |
-| [qwen27b-tp3-long-q8](configs/qwen27b-tp3-long-q8.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | bf16 keys / int8 values | Recommended; prefill governor, host KV tier |
+| [qwen27b-tp3-long-q8](configs/qwen27b-tp3-long-q8.md) | XTX, XTX, R9700 (TP3) | 819,200 x 8 | bf16 keys / int8 values | Recommended; YaRN ×4, prefill governor, host KV tier |
 | [qwen27b-tp3-q8](configs/qwen27b-tp3-q8.md) | XTX, XTX, R9700 (TP3) | 8,192 x 8 | bf16 keys / int8 values | Short sessions; the layout the release gate runs |
 | [qwen27b-tp3-q8-capacity](configs/qwen27b-tp3-q8-capacity.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | bf16 keys / int8 values | Resident context; draft depth 3 |
 | [qwen27b-tp3-long-q8-bf16](configs/qwen27b-tp3-long-q8-bf16.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | bf16 | No cache rounding; no host KV tier |
