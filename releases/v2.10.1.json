@@ -11,8 +11,18 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "6f3050753e8ec662c95d5780c06f18884ea5d1af",
-  "evidence_gate": {},
+  "bigcherry_revision": "f8acdba98707c8fe313d6e9c777a4e5ae6dfb0d2",
+  "evidence_gate": {
+    "failures": [],
+    "first_five_patch_ids": [],
+    "message": "",
+    "mode": "enforced",
+    "pending_count": 0,
+    "pin": "v2.10.1",
+    "result": "passed",
+    "skipped_sets": [],
+    "validated_count": 40
+  },
   "first_seen": "2026-12-20T04:31:51.355891+00:00",
   "manifest_hash": "",
   "notes": "",
@@ -541,5 +551,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-20T06:02:04.223212+00:00"
+  "updated_at": "2026-12-20T06:07:36.977383+00:00"
 }
