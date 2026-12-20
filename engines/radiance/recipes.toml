@@ -50,6 +50,8 @@ patches = [
   "rad0102_native_device_weight_tables",
   "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
+  "rad0112_int8_kpar_launch",
+  "rad0113_aql_chain_exclusive_card",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.

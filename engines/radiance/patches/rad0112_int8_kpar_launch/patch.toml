@@ -1,6 +1,6 @@
 schema = 1
-id = "rad0111_aql_chain_exclusive_card"
-order = 111
+id = "rad0112_int8_kpar_launch"
+order = 112
 state = "untested"
 kind = "enhancement"
 origin = "local"
