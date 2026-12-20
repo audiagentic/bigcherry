@@ -50,8 +50,6 @@ patches = [
   "rad0102_native_device_weight_tables",
   "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
-  "rad0112_int8_kpar_launch",
-  "rad0113_aql_chain_exclusive_card",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -160,6 +158,10 @@ patches = [
 [experiment.tier-karg-shadow]
 description = "RSC26: rad0076 plus a host shadow of each launch's kernel arguments, compared when a queue faults (rad0077)."
 patches = ["rad0077_aql_karg_shadow"]
+
+[experiment.decode-211]
+description = "2.11.0 decode: int8 launch settings (rad0112) and chaining on an unshared card (rad0113)."
+patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_exclusive_card"]
 
 # Profiles list only what they switch; libr3d-bc's runtime defaults (attn_native on, every other switch off) are the
 # component's, never restated here.
