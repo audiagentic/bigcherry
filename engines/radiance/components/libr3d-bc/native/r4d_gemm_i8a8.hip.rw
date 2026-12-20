@@ -237,3 +237,53 @@ __global__ __launch_bounds__(KW * kWave) R4D_WAVES(kpar2_waves(KW, NT))
 @@ replace
 __global__ __launch_bounds__(KW * kWave) __attribute__((amdgpu_waves_per_eu(1, (kpar2_waves(KW, NT)))))
 @@ end
+/* Group-256 decode with more token tiles than 128-K units a group (NT > kUG): the weight and token
+ * look-ahead rings do not fit the 256 VGPRs a wave can address and spill to scratch. Load each unit
+ * at the top of its own step there; the scale look-ahead stays. The boundary is the compiled
+ * kernel's: NT 1-2 fit with the look-ahead, NT 3-4 do not. */
+@@ find 1
+    constexpr uint32_t kBQ = NT > 1u ? 2u : 1u;
+    const uint32_t nunit = cols / kBlock;
+@@ replace
+    constexpr uint32_t kBQ = NT > 1u ? 2u : 1u;
+    constexpr bool kDropAhead = NT > kUG;
+    const uint32_t nunit = cols / kBlock;
+@@ end
+@@ find 1
+    if (kw_id < ngrp) {
+        aload(kw_id * kUG, ac);
+        qc = saload(kw_id);
+    }
+    if constexpr (CH::on) r4d_chain_wait_vec();
+    if (kw_id < ngrp) {
+        bload(0u, kw_id * kUG, bq[0]);
+@@ replace
+    if (kw_id < ngrp) {
+        if constexpr (!kDropAhead) aload(kw_id * kUG, ac);
+        qc = saload(kw_id);
+    }
+    if constexpr (CH::on) r4d_chain_wait_vec();
+    if (kw_id < ngrp) {
+        if constexpr (!kDropAhead) bload(0u, kw_id * kUG, bq[0]);
+@@ end
+@@ find 1
+            const uint32_t un = h_u + 1u < kUG ? u + 1u : (g + KW) * kUG;
+@@ replace
+            const uint32_t un = h_u + 1u < kUG ? u + 1u : (g + KW) * kUG;
+            if constexpr (kDropAhead) {
+                aload(u, ac);
+                bload(0u, u, bq[0]);
+            }
+@@ end
+@@ find 1
+                    if (un < nunit) {
+                        aload(un, an);
+@@ replace
+                    if (!kDropAhead && un < nunit) {
+                        aload(un, an);
+@@ end
+@@ find 1
+                    if (j + 1u == NT && un < nunit) bload(0u, un, bq[NT & 1u]);
+@@ replace
+                    if (!kDropAhead && j + 1u == NT && un < nunit) bload(0u, un, bq[NT & 1u]);
+@@ end
