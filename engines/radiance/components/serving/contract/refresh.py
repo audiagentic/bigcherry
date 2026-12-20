@@ -31,7 +31,7 @@ def main(argv: list[str]) -> int:
     if not compiler:
         print("refresh: no C++ compiler", file=sys.stderr)
         return 2
-    with tempfile.TemporaryDirectory() as temp:
+    with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT")) as temp:
         generator, out = Path(temp) / "bc_contract_gen", Path(temp) / "out"
         sources = [CONTRACT / "generate.cpp", CONTRACT / "registry.cpp", SERVING / "jcs.cpp", SERVING / "sha256.cpp"]
         subprocess.run([compiler, "-std=c++20", f"-I{CONTRACT}", f"-I{SERVING}", "-isystem", str(SERVING / "third_party"),

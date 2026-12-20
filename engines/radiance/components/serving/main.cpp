@@ -212,6 +212,8 @@ int power_recover_command(int argc, char** argv) {
 
 // The one default calibration store: the work root's. --calibration is the override; there is no search list.
 void default_calibration_store(bc::serving::Options& opts, const std::filesystem::path& work_root) {
+    if (!work_root.empty())
+        opts.helper_memory = std::filesystem::absolute(work_root) / "cache" / "helper-memory.json";
     if (!opts.calibration_cache.empty()) return;
     const auto found = bc::serving::work_root_calibration_store(work_root);
     opts.calibration_cache = found.path;

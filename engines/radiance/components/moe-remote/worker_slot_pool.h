@@ -48,6 +48,14 @@ inline MemoryCheck check_device_memory(const DeviceMemory& d, uint64_t initial_f
     return {total, future, shortfall, shortfall == 0};
 }
 
+/* The largest expert arena the check above accepts: what the card had free, less the helper's other device memory.
+ * bc-serve records it (card_memory_line) and derives no larger budget. */
+inline uint64_t arena_room(const DeviceMemory& d, uint64_t initial_free, uint64_t current_free) {
+    const uint64_t pending = d.tables + d.slot_map + d.staging;
+    const uint64_t left = std::min(initial_free > d.lanes ? initial_free - d.lanes : 0, current_free);
+    return left > pending ? left - pending : 0;
+}
+
 template<class Allocator>
 class Pool {
     residency::Ledger ledger_;

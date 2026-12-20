@@ -216,18 +216,28 @@ jobs:
       - id: scope
         # A change to what composes into the engine (patches, the pin, the build tooling) recompiles much of the engine,
         # so a matching cache is not warm for it: one runner then takes about 38 minutes where the stages take about 27.
+        # The same holds for such changes landed since the matched cache was saved (its key ends in the commit), which
+        # this change's own diff does not show: a build started before the new main cache ran past its 60 minutes.
         env:
           GH_TOKEN: ${{ github.token }}
+          MATCHED: ${{ steps.lookup.outputs.cache-matched-key }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           engine=false
-          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ]; then
-            files=$(gh api "repos/${{ github.repository }}/compare/${BASE}...${HEAD_SHA}" --paginate --jq '.files[].filename' 2>/dev/null || echo UNKNOWN)
+          changed() {  # the files of one comparison; UNKNOWN when it cannot be listed whole (the API stops at 300)
+            local list
+            list=$(gh api "repos/${{ github.repository }}/compare/$1...$2" --jq '.files[].filename' 2>/dev/null) || list=UNKNOWN
+            if [ "$(printf '%s\n' "$list" | wc -l)" -ge 300 ]; then list=UNKNOWN; fi
+            printf '%s\n' "$list"
+          }
+          saved=${MATCHED##*-}
+          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] && [[ "$saved" =~ ^[0-9a-f]{40}$ ]]; then
+            files="$(changed "$BASE" "$HEAD_SHA")"$'\n'"$(changed "$saved" "$BASE")"
           else
             files=UNKNOWN
           fi
-          if [ "$files" = UNKNOWN ] || echo "$files" | grep -Eq '^(engines/radiance/(patches/|recipes\.toml|rewrites)|tools/bigcherry/(campaign|build|patch|engine_adapters)/|tools/bigcherry/bin/bc-ccache$)'; then engine=true; fi
+          if echo "$files" | grep -Eq '^(UNKNOWN$|engines/radiance/(patches/|recipes\.toml|rewrites)|tools/bigcherry/(campaign|build|patch|engine_adapters)/|tools/bigcherry/bin/bc-ccache$)'; then engine=true; fi
           echo "engine inputs changed: $engine"
           echo "engine=$engine" >> "$GITHUB_OUTPUT"
       - id: decide
@@ -495,7 +505,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: work/.ccache
-          key: radiance-ccache-${{ needs.probe.outputs.pin }}-${{ github.run_id }}
+          key: radiance-ccache-${{ needs.probe.outputs.pin }}-${{ github.run_id }}-${{ inputs.source_ref || github.sha }}
 
       # A pull request keeps one cache of its own, readable only by its later runs (GitHub scopes PR caches to the PR), so
       # a rerun or a follow-up push is warm even when the PR changes what main's cache holds (a pin bump recompiles nearly
@@ -507,7 +517,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: work/.ccache
-          key: radiance-ccache-${{ needs.probe.outputs.pin }}-pr${{ github.event.pull_request.number }}-${{ github.run_id }}
+          key: radiance-ccache-${{ needs.probe.outputs.pin }}-pr${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.event.pull_request.head.sha }}
 
       - name: Save the upstream radiance clone (main only)
         if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

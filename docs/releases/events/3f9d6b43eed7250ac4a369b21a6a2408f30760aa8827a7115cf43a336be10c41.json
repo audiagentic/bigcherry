@@ -1,0 +1,14 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261220_015921_the-long-qwen-27b-configuratio_2893",
+  "files": [
+    "engines/radiance/configs/qwen27b-tp3-long-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml",
+    "engines/radiance/components/serving/test_config_presets.inc",
+    "docs/evidence/2026-12-20-long-context-800k/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "qwen27b-tp3-long-q8 serves 819,200-token sessions with yarn:4; the bf16 comparison variant stays at 262,144. Retrieval check at 737K tokens: 5 of 5.",
+  "timestamp-utc": "2026-12-20T01:59:21.958114Z",
+  "user-summary-candidate": "The long Qwen 27B configuration now takes prompts up to 800K tokens."
+}

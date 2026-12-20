@@ -1,5 +1,19 @@
 # Changelog
 
+## [2090.34.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.4...bc-radiance-2090.34.0) (2026-12-20)
+
+
+### New and changed
+
+* **configs:** 819,200-token sessions on the long Qwen 27B configuration ([361daff](https://github.com/audiagentic/bigcherry/commit/361daffee89125922c66bf17fcc0a33bbb1190e3))
+
+## [2090.33.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.3...bc-radiance-2090.33.4) (2026-12-19)
+
+
+### Fixes
+
+* **radiance:** fit a helper's expert budget to the room its card really has ([#3243](https://github.com/audiagentic/bigcherry/issues/3243)) ([40ec4dd](https://github.com/audiagentic/bigcherry/commit/40ec4ddfcd90c7c1acd42902aa7447c7a6a65e45))
+
 ## [2090.33.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.33.2...bc-radiance-2090.33.3) (2026-12-19)
 
 

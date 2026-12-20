@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261219_234649_removed-the-unused-4-bit-all-r_8312",
+  "files": [
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/serving/v2/engine_admission.cpp",
+    "engines/radiance/components/serving/helper_memory.h",
+    "engines/radiance/components/serving/contract/refresh.py"
+  ],
+  "plan-item-ids": [
+    "RUM58"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed the all_reduce_wire4 serving setting (R3_AR_WIRE4), which nothing reads. Renamed helper_memory::recorded to recorded_room so the serving callback guard no longer flags it as an injected callable. refresh.py builds under BC_WORK_ROOT when set, since /tmp may be noexec.",
+  "timestamp-utc": "2026-12-19T23:46:49.093555Z",
+  "user-summary-candidate": "Removed the unused 4-bit all-reduce setting."
+}

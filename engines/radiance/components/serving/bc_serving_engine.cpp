@@ -101,7 +101,6 @@ void bc_serving_install_engine_state(const bc::serving::EngineAdmission& a, cons
     settings.moe_ahalf = a.moe_ahalf ? 1u : 0u;
     settings.fuse_stage = a.fuse_stage ? 1u : 0u;
     settings.attn_native = a.attn_native ? 1u : 0u;
-    settings.all_reduce_wire4 = a.all_reduce_wire4 ? 1u : 0u;
     settings.shadow = a.shadow ? 1u : 0u;
     settings.mask_only = a.mask_only;
     settings.mailbox_trace_every = a.mailbox_trace_every;

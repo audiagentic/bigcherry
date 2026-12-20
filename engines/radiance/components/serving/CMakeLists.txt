@@ -145,6 +145,9 @@ if(BUILD_TESTING)
   add_executable(bc_tail_budget_test EXCLUDE_FROM_ALL tail_budget_test.cpp)
   target_link_libraries(bc_tail_budget_test PRIVATE bc_serving)
   add_test(NAME bc_tail_budget_test COMMAND bc_tail_budget_test)
+  add_executable(bc_helper_memory_test EXCLUDE_FROM_ALL helper_memory_test.cpp)
+  target_link_libraries(bc_helper_memory_test PRIVATE bc_serving)
+  add_test(NAME bc_helper_memory_test COMMAND bc_helper_memory_test)
 
   # RSC02: a card-free stand-in for the engine (/health, /v1/completions, --plan-memory), for the session owner's tests.
   add_executable(bc_fake_engine EXCLUDE_FROM_ALL session_fake_engine.cpp sha256.cpp)

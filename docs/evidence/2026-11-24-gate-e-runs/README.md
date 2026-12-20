@@ -197,6 +197,8 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.33.1 | e300825a | 97 s | 23 s | PASS (decode tok/s: flashnext-4gpu 142.2, qwen27b-tp3-q8 208.0; prefill tok/s at about 1k tokens: 3861, 2634). Carries the native W4 expert block on the helper lanes (N4) and removal of the private enqueue body. |
 | 2090.33.2 | 85e3fe5d | 351 s | 23 s | PASS (decode tok/s: flashnext-4gpu 148.6, qwen27b-tp3-q8 206.1; prefill tok/s at about 1k tokens: 3841, 2489). Carries the C1 and C2 helper cleanups of RUM26 and the W4 zero-fill change. |
 | 2090.33.3 | f3864115 | 97 s | 20 s | PASS (decode tok/s: flashnext-4gpu 146.0, qwen27b-tp3-q8 214.9; prefill tok/s at about 1k tokens: 3891, 2534). Removes two helper kernel switches and reads data files from the build output. A first run of the same archive passed with flashnext-4gpu at 78.2 decode and 3226 prefill (310 s start); the drop did not repeat and its cause is not known. |
+| 2090.33.4 | 3bbbe893 | 370 s | 21 s | PASS (decode tok/s: flashnext-4gpu 148.4, qwen27b-tp3-q8 210.7; prefill tok/s at about 1k tokens: 3855, 2444). Carries the helper fit to measured card room, the shared all-reduce through hooks on upstream's code, the fp8 prefill and V4 KV layout retirement, and int8 KV cache for Flash-Next configs. The flashnext start may include measuring: not checked. |
+| 2090.34.0 | 24e2b49e | 94 s | 20 s | PASS (decode tok/s: flashnext-4gpu 150.8, qwen27b-tp3-q8 211.9; prefill tok/s at about 1k tokens: 3850, 2437). Carries the removal of the unused all-reduce wire setting and 819,200-token sessions on the long 27B configuration. |
 
 ## How to read this, and when Gate E need not be run again
 

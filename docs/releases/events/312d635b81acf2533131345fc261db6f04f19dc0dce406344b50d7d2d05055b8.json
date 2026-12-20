@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261219_205935_fixed-a-radiance-helper-card_4322",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/helper_memory.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/worker_slot_pool.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A derived helper budget is capped to the room the measuring helper found on its card (recorded under the work root, one re-plan per start), and the helper no longer re-declares its lanes when the engine declares the form they already hold.",
+  "timestamp-utc": "2026-12-19T20:59:35.838483Z",
+  "user-summary-candidate": "Fixed: a Radiance helper card no longer fails to start when its working memory exceeds the reserved margin."
+}
