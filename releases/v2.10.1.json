@@ -1,0 +1,17 @@
+{
+  "artifact_version": 1,
+  "audit": {},
+  "bigcherry_revision": "2f650f5ce194e12e2e6caf2c27c5bbb725049785",
+  "evidence_gate": {},
+  "first_seen": "2026-12-20T04:31:51.355891+00:00",
+  "manifest_hash": "",
+  "notes": "",
+  "patches": {},
+  "promotion": null,
+  "release_tag": "v2.10.1",
+  "revision": "fb0b4a3cfdf4f810592f1bdb3d02dd1f10fa8949",
+  "runtime_assets": {},
+  "stage": "pulled",
+  "tree_state": "",
+  "updated_at": "2026-12-20T04:31:51.355891+00:00"
+}
