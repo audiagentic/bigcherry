@@ -8,14 +8,14 @@ from bigcherry.patcher import Edit, FilePatch
 PATCHES = (
     FilePatch(
         path="libgeneric/gen_rows.cpp",
-        description="Make the generic qsa_score row match no head count.",
+        description="Add a head-count bound of zero to the generic qsa_score row so it matches nothing.",
         edits=(
             Edit(
                 id="qsa-score-generic-off",
-                anchor=r'C_GE\("heads", 1\), C_LE\("heads", 8\),\n\s*C_GE\("blocks", 1\), C_IN\("dtype", "bf16"\),',
+                anchor=r"^static const RadConstraint cQsaScoreBf16\[\] = \{$",
                 mode="replace",
-                text='C_GE("heads", 1), C_LE("heads", 0),\n    C_GE("blocks", 1), C_IN("dtype", "bf16"),',
-                guard=r'C_LE\("heads", 0\),\n\s*C_GE\("blocks", 1\)',
+                text='static const RadConstraint cQsaScoreBf16[] = {\n    C_LE("heads", 0),',
+                guard=r"cQsaScoreBf16\[\] = \{\n\s*C_LE\(\s*,\s*0\),",
                 expect_matches=1,
                 rationale="Exact constraint lines of the generic qsa_score row; a drift fails closed.",
             ),
