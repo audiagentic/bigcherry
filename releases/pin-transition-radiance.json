@@ -1,8 +1,8 @@
 {
-  "declaring_commit": "6559e37b345400009249941f0f91201b1756203d",
-  "from_sha": "fb0b4a3cfdf4f810592f1bdb3d02dd1f10fa8949",
+  "declaring_commit": "c5d6d444b16e4f3ae501561d065982ee181de81c",
+  "from_sha": "127f164786e107d2c93c7021d9711db1c06a4a43",
   "schema_version": 1,
-  "set_at": "2026-12-20T05:34:09.612785+00:00",
-  "tag": "v2.10.1",
-  "to_sha": "fb0b4a3cfdf4f810592f1bdb3d02dd1f10fa8949"
+  "set_at": "2026-12-20T08:14:42.140950+00:00",
+  "tag": "v2.11.0",
+  "to_sha": "127f164786e107d2c93c7021d9711db1c06a4a43"
 }
