@@ -11,12 +11,13 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 ## Gate E: a release's install, start, canary and stop
 
 ```sh
-# Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu and
-# qwen27b-tp3-q8 (one short GPU lease each), runs the canary, stops, prints one result line, deletes its temp files.
+# Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-q8 and
+# qwen4-tp2-xtx-iq8r (one short GPU lease each), runs the canary and the load test (gate_e_load.py), stops and prints one
+# result line. --discard deletes its temp files after a pass; --from DIR tests locally packed assets.
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt
 ```
 
-The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-q8 start seconds, PASS or FAIL with reasons). See `gate-e.sh` for the checks.
+The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
 
 ## bump-sweep: OLD against NEW after a release bump
 

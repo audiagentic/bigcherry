@@ -1,14 +1,15 @@
 #!/bin/bash
 # Gate E for a published radiance release: install it into an isolated root, verify the root, then start, canary and
-# stop two production layouts (flashnext-4gpu and qwen27b-tp3-q8), one short GPU lease per start.
+# stop the production layouts (flashnext-4gpu, qwen27b-tp3-q8 and qwen4-tp2-xtx-iq8r), one short GPU lease per start.
 #
 # Usage:
-#   bash tools/lab/radiance/gate-e.sh TAG [--wait [--wait-timeout MIN]] [--result FILE] [--keep]
+#   bash tools/lab/radiance/gate-e.sh TAG [--wait [--wait-timeout MIN]] [--from DIR] [--result FILE] [--keep]
 #
 #   TAG              the release tag, e.g. bc-radiance-2020.11.2 (or the bare version 2020.11.2)
 #   --wait           poll the GitHub release until its three assets exist (archive, .sha256, .receipt.json); safe to run
 #                    detached before the release is published. Without it, missing assets are an error.
 #   --wait-timeout   minutes to wait for the assets (default 240; only with --wait)
+#   --from DIR       take the three assets from DIR (packed by `release-bundle` from a local build) instead of the release
 #   --result FILE    also append the one-line result to FILE (the only thing kept; keep it next to the evidence)
 #   --keep           keep the temp directory and install root (the default; accepted for old callers' scripts)
 #   --discard        delete the temp directory and install root at the end when the run passes (a failed run always keeps them)
@@ -21,17 +22,19 @@
 # `bc-serve serve` of the bundle's config at stock power (an arm copy of its YAML: a gate writes no power setting, and
 # its fresh work root holds no qualifying receipt) with that fresh work root (so the start includes planning), seconds
 # until state=running, a
-# temperature-0 canary ("The capital of France is", eight tokens, the text must contain "Paris"), and a clean stop (stop
+# temperature-0 canary ("The capital of France is", eight tokens, the text must contain "Paris"), decode and prefill rate
+# samples, the fixed load test in gate_e_load.py (every request must complete; its rates are recorded), and a clean stop (stop
 # and serve exit codes 0).
 #
 # The start wait has no fixed cap: it ends when the layout is running or its serve process exits (a first start on a fresh work root measures).
 #
 # Output, one line to stdout (and to --result):
 #   TAG | archive id (first 8) | flashnext-4gpu to running (s) | qwen27b-tp3-q8 to running (s) | PASS or FAIL: reasons
-# the same columns as the Gate E evidence table. Exit 0 only if every check passed.
+# the same columns as the Gate E evidence table. The last column also carries, in parentheses, the decode and prefill
+# rates, each layout's load test line, and the Qwen4 layout's start time. Exit 0 only if every check passed.
 #
 # Needs: gh (authenticated), agent-lease, curl, the ROCm SDK at $ROCM_PATH (default /opt/rocm-7.2.4) and the model
-# store ($BC_MODEL_ROOT) with the two layouts' models. It deletes only the temp directory it created.
+# store ($BC_MODEL_ROOT) with the layouts' models. It deletes only the temp directory it created.
 # The layouts keep their measured plans in $GATE_E_STATE (default $BC_WORK_ROOT/gate-e-state, one directory a layout), so only
 # the first run measures; delete that directory to force a measuring start.
 # Each start serves on a free port: the first of $GATE_E_PORTS (LOW-HIGH) when the host limits them, else one the OS assigns.
@@ -39,7 +42,7 @@ set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
 REPO=${GATE_E_REPO:-audiagentic/bigcherry}
-LAYOUTS=(flashnext-4gpu qwen27b-tp3-q8)
+LAYOUTS=(flashnext-4gpu qwen27b-tp3-q8 qwen4-tp2-xtx-iq8r)
 TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=1
 
 usage() {
@@ -50,6 +53,7 @@ usage() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --wait) WAIT=1; shift ;;
+    --from) [ $# -ge 2 ] || usage; FROM=$2; shift 2 ;;
     --wait-timeout) [ $# -ge 2 ] || usage; WAIT_MIN=$2; shift 2 ;;
     --result) [ $# -ge 2 ] || usage; RESULT=$2; shift 2 ;;
     --keep) KEEP=1; shift ;;
@@ -88,7 +92,8 @@ have_all() {
   grep -q '\.tar\.gz$' <<<"$a" && grep -q '\.tar\.gz\.sha256$' <<<"$a" && grep -q '\.receipt\.json$' <<<"$a"
 }
 deadline=$(( $(date +%s) + WAIT_MIN * 60 ))
-until have_all; do
+# --from DIR: assets packed by `release-bundle` from a local lane build; nothing is waited for or downloaded
+until [ -n "${FROM:-}" ] || have_all; do
   if [ "$WAIT" != 1 ]; then echo "gate-e: $TAG does not have its three assets yet (use --wait)" >&2; exit 1; fi
   [ "$(date +%s)" -lt "$deadline" ] || { echo "gate-e: gave up waiting for $TAG's assets" >&2; exit 1; }
   sleep 60
@@ -97,7 +102,11 @@ done
 # ---- 2. download, checksum, install, verify ------------------------------------------------------------------------
 DL=$TMP/dl X=$TMP/x ROOT=$TMP/root
 mkdir -p "$DL" "$X"
-(cd "$DL" && gh release download "$TAG" --repo "$REPO" --clobber >/dev/null 2>&1) || { echo "gate-e: download failed" >&2; exit 1; }
+if [ -n "${FROM:-}" ]; then
+  cp -- "$FROM"/*.tar.gz "$FROM"/*.tar.gz.sha256 "$FROM"/*.receipt.json "$DL"/ || { echo "gate-e: $FROM lacks the three assets" >&2; exit 1; }
+else
+  (cd "$DL" && gh release download "$TAG" --repo "$REPO" --clobber >/dev/null 2>&1) || { echo "gate-e: download failed" >&2; exit 1; }
+fi
 ARC=$(ls "$DL"/*.tar.gz 2>/dev/null | head -1)
 REC=$(ls "$DL"/*.receipt.json 2>/dev/null | head -1)
 [ -n "$ARC" ] && [ -n "$REC" ] || { echo "gate-e: the release's archive or receipt is missing after download" >&2; exit 1; }
@@ -160,7 +169,7 @@ while true; do
 done
 t1=$(date +%s)
 port=$(grep -o '"port": *[0-9]*' "$o/status.json" 2>/dev/null | head -1 | grep -o '[0-9]*$')
-canary=""; tps=""; pps=""
+canary=""; tps=""; pps=""; load=""; load_rc=""
 if [ "$state" = running ] && [ -n "$port" ]; then
   model=$(curl -s -m 30 "http://127.0.0.1:$port/v1/models" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
   canary=$(curl -s -m 180 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' \
@@ -182,21 +191,25 @@ if [ "$state" = running ] && [ -n "$port" ]; then
     | grep -o '"prompt_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
   p1=$(date +%s.%N)
   [ -z "$ptok" ] || pps=$(awk -v n="$ptok" -v a="$p0" -v b="$p1" 'BEGIN { if (b > a) printf "%.0f", n / (b - a) }')
+  # the fixed load test (easy and real prompts, 1 and 8 at once, a long prompt beside four decoding, a repeat)
+  python3 "$LOAD" "$port" >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
+  load=$(tail -1 "$o/load.txt")
 fi
 "$BS" stop --run-dir "$o/run" >"$o/stop.log" 2>&1; stop_rc=$?
 wait "$sp"; serve_rc=$?
-printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\npps=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" "$pps" >"$o/result"
+printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\npps=%s\nload=%s\nload_rc=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" "$pps" "$load" "$load_rc" >"$o/result"
 EOF
 chmod +x "$TMP/start-one.sh"
 
-declare -A SECS TPS PPS
+declare -A SECS TPS PPS LOADS
 if [ -x "$BS" ]; then
   ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
   BUNDLE_CONFIGS=$ROOT/releases/$TAG/configs
   # the layouts keep their measured plans between releases (one directory a layout), so a start after the first reuses the
   # last good plan and admission remains the safety net, instead of measuring again every run
   STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
-  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE
+  LOAD=$PWD/tools/lab/radiance/gate_e_load.py
+  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE LOAD
   for cfg in "${LAYOUTS[@]}"; do
     o=$TMP/out-$cfg
     agent-lease acquire gpu --ttl 15m --est 10m --wait --wait-timeout 4h \
@@ -205,9 +218,10 @@ if [ -x "$BS" ]; then
     r=$o/result
     if [ ! -f "$r" ]; then SECS[$cfg]="-"; continue; fi
     get() { sed -n "s/^$1=//p" "$r" | head -1; }
-    SECS[$cfg]=$(get seconds); TPS[$cfg]=$(get tps); PPS[$cfg]=$(get pps)
+    SECS[$cfg]=$(get seconds); TPS[$cfg]=$(get tps); PPS[$cfg]=$(get pps); LOADS[$cfg]=$(get load)
     [ "$(get state)" = running ] || fail "$cfg: never reached running"
     grep -q 'Paris' <<<"$(get canary)" || fail "$cfg: the canary text lacks Paris ($(get canary))"
+    [ "$(get load_rc)" = 0 ] || fail "$cfg: the load test did not complete (${LOADS[$cfg]:-no output})"
     [ "$(get stop)" = 0 ] || fail "$cfg: stop exit code $(get stop)"
     [ "$(get serve)" = 0 ] || fail "$cfg: serve exit code $(get serve)"
   done
@@ -215,7 +229,9 @@ fi
 
 # ---- 4. the result line ----------------------------------------------------------------------------------------------
 if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; echo "${FAILS[*]}")"; fi
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--})"
+c=qwen4-tp2-xtx-iq8r
+q4="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-q8: ${LOADS[qwen27b-tp3-q8]:--}$q4)"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
 [ ${#FAILS[@]} -eq 0 ]
