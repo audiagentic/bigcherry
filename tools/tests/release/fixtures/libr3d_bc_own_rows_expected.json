@@ -25,6 +25,17 @@
     "logits_gemm"
    ]
   },
+  "qwen27b-iq8r-tails": {
+   "extra": [
+    "--max-tok",
+    "17"
+   ],
+   "kv": "i8",
+   "model": "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad",
+   "ops": [
+    "gemm_nt_q"
+   ]
+  },
   "qwen4-iq4r": {
    "extra": [
     "--max-ctx",
