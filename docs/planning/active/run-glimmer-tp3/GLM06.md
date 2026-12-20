@@ -82,7 +82,10 @@ KLD mean, p99.9 and top-1 inside the 27B TP3 bands (0.00307, 0.084, 96.80%) or b
 
 2026-12-20 planned from analysis only.
 
+2026-12-21 minimal first run (staged, each stage must pass before the next): config glimmer15-tp3-iq8r.yaml from qwen27b-tp3-q8: cards [0, 1, 2]; kernels libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref; tp 3; tp-wire exact; p2p off; tune-pin as the 27B; tp-ownership kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120; x-bigcherry ranks gfx1100 x2 then gfx1201; kv-cache-dtype i8; vision tower in host RAM. Stage 1: max-model-len 8192, max-num-seqs 1, num-speculative-tokens 0, no pipelined prefill, no checkpoint or prefix options: ledger, greedy text on the GLM02 fixed prompts against the TP2 control, check the selection report shows no libref row. Stage 2: DFlash2 on (7 drafts, then 15) with rad0028; the verify width of 9 to 16 rows exercises GLM05 row (d). Stage 3: 4 streams, then max-model-len 262144 and one long session, then image and video. KLD against the control only after stage 2 passes. Requires GLM03, GLM04 and GLM05 first; a TP2 control on the XTX pair needs only GLM05 and tells whether the new rows select.
+
 ## Change Log
 
 - 2026-12-20T05:39:53.707628+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:28.696073+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards, section:steps
+- 2026-12-20T22:08:47.694765+00:00 (updated-by): Updated: section:notes

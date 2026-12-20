@@ -84,7 +84,10 @@ All attention-free XTX ops of mistrallarge5 run on libr3d-bc rows that pass the 
 
 2026-12-20 planned from analysis only.
 
+2026-12-21 gfx1100 row families from the v2.11.0 tag (no row in libr3d, libhalo, libgeneric or libr3d-bc/libgeneric-gfx11 builds), rough sizes: (1) wide residual: wres_read, wres_write, wres_read_had_quant_i8g (+ _dual), ar_wres_write, ar_wres_write_read_had_quant_i8g, ar_gather_rmsnorm_had_quant_i8g: 7 rows, M to L; our hc rows are a different residual. (2) gated DeltaProduct: gdp_update (anchor and verify forms), gdp_chunk, gdp_gate_norm_had_quant_i8g, the fused gdp projection rows: 4 rows plus a prep kernel, L (our r4d_gdn_* rows are one Householder step and cannot be reused as is). (3) clamped relu2: relu2_clamped_had_quant_i8g, relu2_clamped_quant_fp8, gemm_nt_q_relu2_had_i8g: 3 rows, S to M (libr3d-bc has gemm_i8_kpar_relu2_had_i8g without the tanh clamp 16: start from it). Already present for gfx1100, so not part of this item except to check shapes: moe_gemm_mxfp4a8 (libr3d: m16, mrow, tiled kernels, K % 128, equal classes; NOT in libr3d-bc, whose not-built list drops the r4d mxfp4 units: check #1426's a_group 32 and E8M0 code 0 against it), ple_conv, hc_enter, logits_gemm, rmsnorm_had_quant_i8g, ar_rmsnorm_had_quant_i8g, router sigmoid top-k, IQ8R GEMMs, all-reduce rows. The MTP couple ops (mtp_couple_*, eh_proj) were not found by name in any gfx1100 library.
+
 ## Change Log
 
 - 2026-12-20T09:24:41.041722+00:00 (created-by): Created by claude
 - 2026-12-20T09:24:53.057366+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-20T22:08:58.326586+00:00 (updated-by): Updated: section:notes
