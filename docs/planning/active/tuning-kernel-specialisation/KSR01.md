@@ -22,7 +22,7 @@ Audit KSR02; refactor KSR03 and specialise KSR04 incrementally. Reuse RUM26/32/5
 
 ## Detailed Solution & Technical Design
 
-
+Adopt RUM32 ordered native kernel libraries and existing ABI/registration. Model libraries only where justified; no parallel dispatch. Audit each group before refactor and specialisation.
 
 ## Code Samples & Guidance
 
@@ -50,6 +50,8 @@ All targets assessed equally; existing owners reconciled; correctness and perfor
 
 ## Notes
 
+
+
 ## Change Log
 
 - 2026-12-21T12:44:13.122592+00:00 (created-by): Created by agent
@@ -57,3 +59,5 @@ All targets assessed equally; existing owners reconciled; correctness and perfor
 ## Reviews
 
 - RV9849
+- RV9850
+- 2026-12-21T13:24:40.762478+00:00 (updated-by): Updated: section:detailed_solution

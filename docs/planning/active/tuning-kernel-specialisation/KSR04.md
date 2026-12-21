@@ -22,7 +22,7 @@ Develop shape and architecture-specific fused paths for decode, prefill, specula
 
 ## Detailed Solution & Technical Design
 
-
+Profile each equal target before selecting fusion: Qwen4 35B attention/expert preparation; Qwen3.8 27B IQ8R/GDN/TP; FlashNext grouped experts and handoff; Glimmer 1.5 window attention/KV/FFN; NemoChonk MXFP4/GDP/latent reduction. Qualify upstream fused quant, QK norm/rope/gate, collective fusion, GDP and MXFP4 rows before replacements. Record one measured candidate per target.
 
 ## Code Samples & Guidance
 
@@ -50,6 +50,8 @@ Promoted variants show measured gains, correctness, speculative acceptance where
 
 ## Notes
 
+
+
 ## Change Log
 
 - 2026-12-21T12:44:46.153248+00:00 (created-by): Created by agent
@@ -57,3 +59,5 @@ Promoted variants show measured gains, correctness, speculative acceptance where
 ## Reviews
 
 - RV9848
+- RV9853
+- 2026-12-21T13:25:15.275778+00:00 (updated-by): Updated: section:detailed_solution
