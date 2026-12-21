@@ -58,6 +58,8 @@ patches = [
   "rad0117_mtp_grouped_norm",
   "rad0119_qsa_score_row_libr3d",
   "rad0122_muse_channel_parser",
+  "rad0120_glm03_kvfirst",
+  "rad0121_glm04_museglimmer_owned",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -274,8 +276,8 @@ patches = ["rad0105_candidate_recall"]
 
 [experiment.glm03-kvfirst]
 description = "GLM03: kvfirst in --tp-ownership (a copied KV head), card-free until GLM04 opts Muse Glimmer in."
-patches = ["rad0120_glm03_kvfirst"]
+patches = []
 
 [experiment.glm04-museglimmer]
 description = "GLM04: museglimmer honours --tp-ownership (uneven TP3 with a copied KV head); untested on cards."
-patches = ["rad0120_glm03_kvfirst", "rad0121_glm04_museglimmer_owned"]
+patches = []
