@@ -103,7 +103,7 @@ PLUGIN = FilePatch(
         _edit(
             "glm10-defaults",
             "static Model g_model[MAX_SLOTS];\n",
-            "/* BC_GLM10_DEFAULTS: qwen35's existing floor and compute bands. */\n"
+            "/* BC_GLM10_DEFAULTS: the existing pipelined floor and compute bands. */\n"
             "static const int64_t kPipeMinRows = 1024;\n"
             "static int64_t pipe_rows(int64_t T) { return ((T + 1) / 2 + 63) / 64 * 64; }\n\n"
             "static Model g_model[MAX_SLOTS];\n",
