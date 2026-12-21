@@ -3,6 +3,7 @@
 // No chained or concurrent launches until those paths have device evidence.
 #pragma once
 #include "r4d_plugin.h"
+#include "r3d_plugin.h"
 #include "rad_row_macros.h"
 
 extern "C" {
@@ -14,6 +15,16 @@ int r4d_shape_router_sigmoid_gemm_topk_scatter(const RadParam*, int, int, RadOpd
 
 #include "bc_nck_mx.h"
 namespace nck {
+// Both launchers consume the same canonical MXFP4 planes and group-32
+// activations. Operand 8 is the BF16 output in sorted (M * top_k) order.
+// Limit the native 16-row run-walk to prefill. At small M its mostly empty
+// tiles were the dominant cost on both XTX ranks.
+inline int grouped_mx(const RadArgs* a, RadStream stream) {
+    if (!a || !a->t || a->n_t < 9) return RAD_E_INVAL;
+    if (a->t[8].shape[0] > 64 * 10) return r3d_rad_moe_gemm_mxfp4a8(a, stream);
+    return r4d_rad_moe_mxfp4(a, stream);
+}
+
 constexpr RadConstraint router[] = {
     C_GE("M",1), C_LE("M",64), C_DIV("K",16), C_GE("n_expert",1), C_LE("n_expert",512),
     C_EQ("top_k",10), C_IN("dtype","bf16"),
@@ -53,7 +64,7 @@ constexpr RadConstraint gate[] = {
 const RadKernelInfo rows[] = {
     ROW_DEV_NOTUNE("moe_gemm_mxfp4a8_nck_bc", "moe_gemm_q", "moe",
         "Nano up and down", "group 32", "mxfp4a8", 85, nck_mx::mx,
-        r4d_rad_moe_mxfp4, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, r4d_shape_moe_mxfp4),
+        grouped_mx, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, r4d_shape_moe_mxfp4),
     ROW_DEV_NOTUNE("moe_mxfp4_relu2_fp8_nck_bc", "moe_gemm_q_relu2_fp8", "moe",
         "Nano fused up and squared ReLU", "group 32", "mxfp4a8", 85, nck_mx::fused,
         r4d_rad_moe_mxfp4_relu2_fp8, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, nck_mx::shape_moe_mxfp4_relu2_fp8),

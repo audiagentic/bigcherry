@@ -224,3 +224,41 @@ Use `--arm three` for B or omit the flag for both. Repeat with `--draft 3`
 only after draft-off qualification. At 1M the trial allows a 16 GiB host
 pool. Inspect actual residency before accepting the result. A single retrieval
 pass does not establish long-context accuracy or concurrency.
+
+### Isolate the cache and helper effects
+
+Use an identical three-rank control on the same build for each comparison.
+The first command records BF16 logits then tests BF16/I8. The second records
+helper-off logits then tries 2, 4, 6 and 8 GiB on gfx1030. Each writes
+`incremental-gates.json`. Also run the independent `--mode quality` test
+against the single-rank BF16 reference before promotion. A good incremental
+score can coexist with excessive drift in the three-rank control.
+
+```bash
+"${trial[@]}" --out "$RUN/cache-a" --mode cache --arm pair --experts 164 --corpus "$CORPUS"
+"${trial[@]}" --out "$RUN/helper-b" --mode helper --arm three --experts 184 --corpus "$CORPUS"
+"${trial[@]}" --auto-port --out "$RUN/cold4" --mode load --arm pair --experts 164 \
+  --sizes 32768 32768 32768 32768 --output 1536 --interleave 0
+```
+
+Inspect the helper worker log and dispatch counters for actual work. The
+synthetic heat map selects R9700 experts for a controlled comparison. Measure
+a representative heat map before choosing a production budget. For the load
+test, omit `--interleave` for the scheduler default. Require simultaneous
+decoding and completed replies. The server's advertised slot count alone
+cannot establish concurrency. Check for three `Nano resident rank` lines
+during startup and zero promotions, demotions and staged transfers at shutdown.
+See the [per-rank allocation measurements](../evidence/2026-12-21-nck08-resident/README.md).
+
+Check `max_gap_s` in each client reply as well as the aggregate inter-token
+histogram. With interleaving disabled, late clients start sooner but an early
+stream can pause while their prompts load. Try `--busy-chunk 512 --interleave 1`
+in load mode to limit the size of each mixed prefill step and add a decode
+step between chunks. The regular prefill chunk remains unchanged.
+
+For the shared-prefix trial, use a new output directory and append `--reuse`
+to the load command. This closes a live stream after visible output, waits for
+one server abort and idle counters, then replays the prefix. Each client gets
+a different suffix. The shortest prompt has 1024 unique tokens. Check the
+recorded cached counts at resume and for every client. A partial checkpoint
+hit counts as reuse. Never mix these timings with the cold trial.

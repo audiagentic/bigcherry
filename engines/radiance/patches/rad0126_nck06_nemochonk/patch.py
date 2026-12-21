@@ -385,4 +385,58 @@ MTP = plugin(
             }""",
     ),
 )
-PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES)
+# The common expert_tiered split charges the least card for the largest
+# expert plane AND the only attention cache. Reprice actual rank footprints
+# together. A partial change would invalidate the shared block table.
+RESIDENT = FilePatch(
+    path="core/engine_bringup.cpp",
+    language="none",
+    description="Nano per-rank expert residency and paged capacity",
+    edits=(
+        edit(
+            "resident",
+            "/* ---- uneven worlds: each rank's own prefill staging ring",
+            """if (meta_.arch_id && std::string(meta_.arch_id) == "mistrallarge5" &&
+            !cfg_.tp_ownership.empty() && cfg_.placement == "expert_tiered" &&
+            ranks_.size() == 3 && facts.size() == 3 && wfs.size() == 3 &&
+            !broker_ && cfg_.vram_claim <= 0 && cfg_.gpu_memory_mib <= 0 &&
+            !cfg_.copyless_residents && !cfg_.weights_disk_tier && !cfg_.kv_streams &&
+            kept.empty() && T > 0 && cheaper.size() == 2) {
+            const auto nano_resident = [&]() {
+                // Recompute from the original common pools. Named headroom and
+                // arena savings above must not count twice.
+                int64_t weights[3], pools[3], target = (int64_t)cfg_.max_seqs * ctx;
+                for (int i = 0; i < 3; ++i) {
+                    const auto& f = facts[i];
+                    if (!probes[i] || f.unified || !f.experts) return;
+                    weights[i] = (f.statics + expert_vram_floor(wfs[i], 0) + kMiB - 1) / kMiB;
+                    const int64_t room = cfg_.vram_weights_mib + cfg_.vram_kv_mib +
+                        vram_budget_rank_spare_mib(cfg_, facts, i, false) +
+                        std::max<int64_t>(vb.arena - f.arena, 0) / kMiB;
+                    pools[i] = room - weights[i];
+                    if (pools[i] < 1) return;
+                    const int64_t count = probes[i]->paged_tokens(pools[i] * kMiB);
+                    if (count != KVManager::kUnboundedTokens) target = std::min(target, count);
+                }
+                // Preserve the common pool's rounded-up token count even
+                // when it already holds all full-length sessions.
+                target = std::max(target, T);
+                for (int i = 0; i < 3; ++i) {
+                    pools[i] = probes[i]->pool_mib_for_tokens(target, pools[i]);
+                    if (pools[i] < 1) return;
+                }
+                for (int i = 0; i < 3; ++i) {
+                    rank_cfg_[i].vram_weights_mib = weights[i];
+                    rank_cfg_[i].vram_kv_mib = pools[i];
+                    RAD_INFO("Nano resident rank %d: weights %lld MiB, KV %lld MiB, target %lld tokens",
+                             i, (long long)weights[i], (long long)pools[i], (long long)target);
+                }
+                kv_planned_tokens_ = target;
+            };
+            nano_resident();
+        }
+        /* ---- uneven worlds: each rank's own prefill staging ring""",
+        ),
+    ),
+)
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT)

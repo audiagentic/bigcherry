@@ -65,6 +65,8 @@ TP3 serves correctly at 4 streams and 262K, deterministic over 100 repeats, with
 
 First diagnostic A loaded XTX/XTX/R9700 after four gfx1100 registrations and explicit vocabulary spans. BF16 draft-off measured 20.45 single and 33.27 aggregate at 4, 631072 pooled tokens. See docs/evidence/2026-12-21-nck07-bringup. B retry and profiles queued. Matched build, quality, repeats, high water, MTP, long fills and soak remain open.
 
+The managed nck10-qualified-01 control, BF16 draft off, recorded 7104 positions from four documents on the same IQ8R head. A mean KL 0.0062484, p99.9 0.107741, agreement 96.27%. B 0.0061640 / 0.114203 / 96.42%. Both fail the adopted bands. Exclude encoder placement in text-only KL. Investigating projection and reduction drift. Keep this gate open.
+
 ## Change Log
 
 - 2026-12-20T09:26:10.746786+00:00 (created-by): Created by claude
@@ -78,3 +80,4 @@ First diagnostic A loaded XTX/XTX/R9700 after four gfx1100 registrations and exp
 - 2026-12-21T13:41:11.145482+00:00 (updated-by): Updated: section:steps
 - 2026-12-21T14:24:33.089117+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T15:06:13.068313+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T16:33:32.772926+00:00 (updated-by): Updated: section:notes
