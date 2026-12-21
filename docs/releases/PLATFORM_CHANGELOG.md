@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.95.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.94.0...bc-platform-2.95.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** stage NemoChonk TP3 ownership and paired deployment trials ([#3317](https://github.com/audiagentic/bigcherry/issues/3317)) ([0134e92](https://github.com/audiagentic/bigcherry/commit/0134e92d1afcda5ffe3374ce4ef161bc79e2ea15))
+
 ## [2.94.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.93.0...bc-platform-2.94.0) (2026-12-21)
 
 
