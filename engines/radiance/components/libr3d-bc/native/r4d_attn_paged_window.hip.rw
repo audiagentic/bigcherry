@@ -303,6 +303,7 @@ int64_t r4d_rad_attn_window_h512_scratch(const RadArgs*) { return r4d_win::scrat
 
 #ifdef BC_WIN_NATIVE_LAUNCH
 /* GLM09: the packed 16/8 window row, Muse Glimmer's sliding layers (bigcherry's own row; the int8 row's scratch and shape rules) */
+int bc_rad_attn_window_h128_gqa8_b16i8(const RadArgs* a, RadStream s) { return r4d_win::launch_attn<128, 8, 3>(a, s); }
 int bc_rad_attn_window_h128_gqa16_b16i8(const RadArgs* a, RadStream s) { return r4d_win::launch_attn<128, 16, 3>(a, s); }
 #endif
 @@ end

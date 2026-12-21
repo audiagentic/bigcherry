@@ -66,8 +66,28 @@ class Gqa8Rows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), len(ROWS))
+        self.assertEqual(len(owned), len(ROWS) + 3)
+        owned = {n: r for n, r in owned.items() if n in ROW_MAP}
         lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
+
+    def test_packed_gqa8_rows(self):
+        rows = {n: r for n, r in lr.owned_rows(self.path).items() if n not in ROW_MAP}
+        self.assertEqual(set(rows), {
+            "attn_prefill_h128_gqa8_b16i8_bc", "attn_decode_h128_gqa8_b16i8_bc",
+            "attn_window_h128_gqa8_b16i8kv_bc",
+        })
+        for row in rows.values():
+            constraints = row["constraints"]
+            for key, op, value in (("head_dim", "RAD_C_EQ", "128"),
+                                   ("gqa", "RAD_C_EQ", "8"),
+                                   ("block_size", "RAD_C_EQ", "16")):
+                self.assertTrue(any(list(c[:3]) == [key, op, value] for c in constraints))
+            self.assertTrue(any(c[0] == "kv_dtype" and "bf16_i8" in str(c) for c in constraints))
+        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        wrapper = cm.split("GENERATE OUTPUT ${attn_h128_gqa8_wrapper}")[1].split("\n")[0]
+        self.assertIn("attn_h128_gqa16_b16.inc", wrapper)
+        native = (BC / "native/r4d_attn_paged_window.hip.rw").read_text(encoding="utf-8")
+        self.assertIn("launch_attn<128, 8, 3>", native)
 
     def test_tunable_table_matches_libr4d(self):
         got = owned_tunables(BC / "attn_tunables.h")
@@ -101,7 +121,7 @@ class Gqa8Rows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
+                    lr.pp_compare(self, {n: r for n, r in lr.owned_rows(p).items() if n in ROW_MAP}, self.rows_as_registered(), ROW_MAP)
 
     def test_tunable_mutations_are_caught(self):
         text = (BC / "attn_tunables.h").read_text(encoding="utf-8")
