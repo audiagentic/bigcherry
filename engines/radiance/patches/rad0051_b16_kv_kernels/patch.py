@@ -69,13 +69,13 @@ __device__ __forceinline__ uint32_t r4d_b16_f8_pair(float a, float b) {
 """
 
 _STANDALONE = r"""// Resident B16 stores: BF16 K bytes followed by V codes and optional group scales.
-template<RadKVLayout Layout>
+template<RadKVLayout Layout, uint32_t HD = 256>
 __global__ __launch_bounds__(kThreads) void kv_store_b16_kernel(
     const uint16_t* __restrict__ k, const uint16_t* __restrict__ v,
     const int32_t* __restrict__ slot, uint8_t* __restrict__ kv,
     uint32_t heads, uint32_t page, uint32_t blocks, uint32_t k_ld, uint32_t v_ld) {
     using Format = R4dKvBytes<Layout>;
-    constexpr uint32_t hd = 256, row = hd / 16 * Format::row16;
+    constexpr uint32_t hd = HD, row = hd / 16 * Format::row16;
     constexpr uint32_t value = hd / 16 * Format::value16;
     constexpr uint32_t scale = hd / 16 * Format::value_scale16;
     const uint32_t t = blockIdx.x;
@@ -117,9 +117,16 @@ static int kv_store_b16(const RadArgs* a, RadStream stream) {
     const int rc = kv_store_geom(a, &g, R4dKvBytes<Layout>::row16);
     if (rc != RAD_OK) return rc;
     if (g.kv->dtype != RAD_U8) return R4D_NO(RAD_E_DTYPE);
-    if (g.head_dim != 256 || (g.block_size != 4 && g.block_size != 16))
+    const bool h128 = g.head_dim == 128 && Layout == RAD_KVQ_B16I8;   // the packed 16/8 row also at head_dim 128 (GLM09)
+    if ((g.head_dim != 256 && !h128) || (g.block_size != 4 && g.block_size != 16))
         return R4D_NO(RAD_E_SHAPE);
-    return R4D_EMIT(stream, kv_store_b16_kernel<Layout>, dim3((uint32_t)g.T), dim3(kThreads), 0,
+    if (h128)
+        return R4D_EMIT(stream, (kv_store_b16_kernel<Layout, 128>), dim3((uint32_t)g.T), dim3(kThreads), 0,
+                        (const uint16_t*)r4d_p(g.k), (const uint16_t*)r4d_p(g.v),
+                        (const int32_t*)r4d_p(g.sm), (uint8_t*)r4d_wp(g.kv),
+                        (uint32_t)g.kv_heads, (uint32_t)g.block_size, (uint32_t)g.n_blocks,
+                        (uint32_t)g.k_ld, (uint32_t)g.v_ld);
+    return R4D_EMIT(stream, (kv_store_b16_kernel<Layout, 256>), dim3((uint32_t)g.T), dim3(kThreads), 0,
                     (const uint16_t*)r4d_p(g.k), (const uint16_t*)r4d_p(g.v),
                     (const int32_t*)r4d_p(g.sm), (uint8_t*)r4d_wp(g.kv),
                     (uint32_t)g.kv_heads, (uint32_t)g.block_size, (uint32_t)g.n_blocks,
@@ -224,8 +231,8 @@ PATCHES = (
 # template attachment sites. rad0053 patches these owned headers, not vendor
 # templates. The package's implementation identity includes owned inputs.
 # NB the registry's implementation_digest is the hash of this file only, not of the owned headers: a change to an owned header must also change
-# this file (the revision below), or a cached patched source tree is reused. Owned-header revision: 6 (GLM11 exact native form, O_R3EXACT; macro-off text unchanged).
-_OWNED_HEADER_REVISION = 6
+# this file (the revision below), or a cached patched source tree is reused. Owned-header revision: 7 (GLM09: the asserts admit HEAD_DIM 128 under BC_LIBR3_NATIVE; 6 was the GLM11 exact native form).
+_OWNED_HEADER_REVISION = 7
 def _owned_source(filename: str) -> str:
     """An owned header of this package, read as it stands."""
     return Path(__file__).with_name(filename).read_text(encoding="utf-8")

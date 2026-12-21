@@ -102,7 +102,7 @@ file(GENERATE OUTPUT ${attn_h128_gqa8_wrapper} CONTENT "#include \"bc_gfx11_comp
 # Muse Glimmer at two ranks (GLM02): local gqa 16. The global prefill and decode unit (libr4d's r4d_attn_paged_h128_gqa16.hip, its h128 leg only) and the any-window
 # unit (r4d_attn_paged_window.hip, every geometry it builds), libr4d's text through the same shim headers, no rewrite.
 set(attn_h128_gqa16_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h128_gqa16.hip)
-file(GENERATE OUTPUT ${attn_h128_gqa16_wrapper} CONTENT "#define BC_G8_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h128_gqa16.hip\"\n")
+file(GENERATE OUTPUT ${attn_h128_gqa16_wrapper} CONTENT "#define BC_G8_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h128_gqa16.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_b16.inc\"\n")
 set(attn_window_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_window.hip)
 file(GENERATE OUTPUT ${attn_window_wrapper} CONTENT "#define BC_WIN_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_window.hip\"\n")
 # 2.10's INT8 QSA pair unit: the gqa-8 unit's decode launcher calls its r4d_try_attn_qsa_pair_ghq_i8, so it is built with it (no row of ours; same shim headers).

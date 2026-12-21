@@ -72,6 +72,8 @@ class BuiltPlugin(unittest.TestCase):
         owned = set()
         for t in TABLES:
             owned |= set(source_null_pattern(BC / t))
+        # GLM09: the head-128 packed 16/8 rows, our own table beside the libr4d-mirrored one of attn_h128_gqa16_rows.cpp
+        owned |= {"attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc"}
         attn = {n for n in self.rows if n.startswith("attn_")}
         self.assertEqual(attn - owned, set(), "attention rows registered but not in an owned table")
         self.assertEqual(owned - set(self.rows), set())
@@ -129,7 +131,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_kv_store_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_kv_store_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "kv_store_rows.cpp"))
-        self.assertEqual(len(names), 3)
+        self.assertEqual(len(names), 4)   # the fourth is GLM09's head-128 store, which answers as libr4d's head-256 one does
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -192,7 +194,7 @@ class BuiltPlugin(unittest.TestCase):
                               ("libr4d_quant_vit_rows.json", "quant_vit_rows.cpp"), ("libr4d_kv_store_rows.json", "kv_store_rows.cpp"), ("libr4d_moe_bf16_rows.json", "moe_bf16_rows.cpp"), ("libr4d_fused_quant_rows.json", "fused_quant_rows.cpp"), ("libr4d_dense_gdn_rows.json", "dense_gdn_rows.cpp")):
             fx = json.loads((FX_DIR / fxname).read_text(encoding="utf-8"))
             for name in source_null_pattern(BC / table):
-                want = fx["priority_values"][fx["rows"][name[: -len("_bc")]]["priority"]]
+                want = fx["priority_values"][fx["rows"][name[: -len("_bc")].replace("page16_h128_", "page16_")]["priority"]]
                 self.assertEqual(self.rows[name][1].priority, want, name)
 
     def test_fuse_include_adds_no_row_outside_the_slice(self):

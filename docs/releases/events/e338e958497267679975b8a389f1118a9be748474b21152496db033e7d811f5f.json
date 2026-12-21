@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_154830_muse-glimmer-can-use-a-168-kv_4899",
+  "files": [
+    "engines/radiance/components/libr3d-bc",
+    "engines/radiance/patches/rad0050_b16_kv_runtime_contract/patch.py",
+    "engines/radiance/patches/rad0051_b16_kv_kernels",
+    "engines/radiance/patches/rad0052_b16_kv_geometries/patch.py"
+  ],
+  "plan-item-ids": [
+    "GLM09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Muse Glimmer (head_dim 128, gqa 16) serves a packed bf16-key int8-value KV cache: store, prefill, decode and sliding-window rows, engine gates and the museglimmer plugin opt-in. int8 stays the default.",
+  "timestamp-utc": "2026-12-21T15:48:30.401379Z",
+  "user-summary-candidate": "Muse Glimmer can use a 16/8 KV cache (--kv-cache-dtype bf16_i8) on the two-card layout; output quality against bf16 is not yet measured."
+}

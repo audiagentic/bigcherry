@@ -67,6 +67,18 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-21 (AEDT) window K, KV quality (two 7900 XTX, Glimmer TP2, long corpus, 146329 positions, reference = bf16 keys and values): int8 KV (8/8) KLD mean 0.002905, median 0.000336, p99 0.02574, p99.9 0.10595, top-1 agreement 98.35%, perplexity ratio 1.000174; a repeat of the bf16 run scores exactly 0 (no run-to-run noise). This is the gap 16/8 has to close; 16/8 itself has not been measured.
 
+2026-12-22 (AEDT) scoping of the window unit (libr4d r4d_attn_paged_window.hip, the last kernel without 16/8; 39 of 52 layers). It selects the cache form with KV8 (0 bf16, 1 e4m3, 2 int8) and assumes keys and values have one element width (ESZ). The packed row (bf16 K 256 bytes, int8 V 128, four f16 V scales 8; 392 bytes a slot at head 128) needs a new form at every place that depends on it: slot and tile sizes (KEY_BYTES / SLOT), the LDS tile loads of the decode body (lds2 / lds4, K and V scales), the WMMA prefill body (attn_wmma_kernel: key and value loads, per-key scales, one V scale per 32 values), and launch_attn's checks (dtype RAD_U8, slot width 392, strides in bytes), then catalogue rows and the exact native form for the new instantiation. Gate: unit harness against a double-precision reference, then KLD and serving. Not started.
+
+2026-12-22 (AEDT) card window V6 (one 7900 XTX, unit harness): the packed 16/8 prefill in the exact native form is byte-identical to the shim-form build (V5) in all eight cases, and the decode and int8 prefill controls are identical too. Time, V5 then V6: q2048 at ctx 32768 20.3 to 9.8 ms, at ctx 131072 77.9 to 37.8 ms (int8 row in the same run: 9.8 and 36.8). The earlier 2x gap of the packed prefill was the shim form.
+
+2026-12-22 (AEDT) window row: the packed 16/8 form is written (KV8 3 in native/r4d_attn_paged_window.hip.rw, row attn_window_h128_gqa16_b16i8kv_bc), built, not yet run on a card (window V7 queued: accuracy, native against shim, and the store row read back). Packed h128 attention rows exist for gqa 16 only; the cache gate keys on kind and head_dim, so a rank layout with another local gqa passes it and then finds no attention row. 16/8 KLD is unmeasured and needs a serving run.
+
+2026-12-22 (AEDT) card window V7 (one 7900 XTX, unit harness): PASS. Packed window row rel_l2 1.39e-3 to 2.03e-3 (int8 row 1.62e-3 to 1.85e-3), native bytes identical to the shim form for both rows, packed window time equal to int8 (q2048 at ctx 131072: 1.618 vs 1.622 ms), store row read back PASS (160 rows, K exact, worst V error 0.500 codes). Open before merge: the int8 window row's hashes differ from the GLM11 S-run in the three short-query cases; window V9 (old plugin against new, same harness) is queued to settle it.
+
+2026-12-22 (AEDT) card window V9: PASS. The int8 window row from the old plugin (so-168d) and the new one, same harness: 16 cases each, byte-identical, so the hash difference against the GLM11 S-run came from the harness (it now gives the row scratch memory). Merged main (with rad0127) builds and the release and patch tests pass (2448). PR #3327.
+
+2026-12-22 (AEDT) after the model reviews: the museglimmer plugin refuses the packed cache unless the local gqa is 16 (only gqa-16 attention rows exist; a TP3 layout with gqa 8 needs its rows before this opens), and museglimmer_test covers that refusal and that a DFlash2 drafter's cache stays int8. Not covered by the harness: non-causal window, several sequences or KV heads, ragged batches; the serving run has to cover them.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
@@ -74,3 +86,4 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 - 2026-12-21T11:02:33.180577+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T12:50:10.441301+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T12:50:24.508290+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T13:32:50.764277+00:00 (updated-by): Updated: section:notes

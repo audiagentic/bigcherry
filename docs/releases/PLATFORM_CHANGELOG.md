@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.98.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.97.0...bc-platform-2.98.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** Muse Glimmer serves a packed 16/8 KV cache at head_dim 128 ([#3327](https://github.com/audiagentic/bigcherry/issues/3327)) ([17d35e3](https://github.com/audiagentic/bigcherry/commit/17d35e3a56de287b02d5fde5ac650eff1968b6f5))
+
+
+### Performance
+
+* **radiance:** accelerate Nano MXFP4 experts on gfx11 and extend TP3 qualification ([#3330](https://github.com/audiagentic/bigcherry/issues/3330)) ([eff3f22](https://github.com/audiagentic/bigcherry/commit/eff3f2268c7ec674429b44efdbb7f39b21de6ddd))
+
 ## [2.97.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.96.0...bc-platform-2.97.0) (2026-12-21)
 
 
