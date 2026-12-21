@@ -52,4 +52,10 @@ __device__ __forceinline__ r3_v16h r3_pair8_f16_native(r3_u4 own, unsigned lane)
     return __builtin_bit_cast(r3_v16h, row);
 }
 
+// The order the gfx12 -> gfx11 operand conversion gives a CONTIG fragment (keys or dims 0-3, 8-11, 4-7, 12-15). Dword moves only.
+__device__ __forceinline__ r3_v16h r3_perm16(r3_v16h x) {
+    const r3_u8 w = __builtin_bit_cast(r3_u8, x);
+    return __builtin_bit_cast(r3_v16h, r3_u8{w[0], w[1], w[4], w[5], w[2], w[3], w[6], w[7]});
+}
+
 #endif

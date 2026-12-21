@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_092817_faster-long-prompt-processing_5306",
+  "files": [
+    "engines/radiance/patches/rad0051_b16_kv_kernels/bc_b16_prefill_impl.h",
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_gqa8.hip.rw",
+    "engines/radiance/shim/bc_attn_native.h"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc: the Muse Glimmer int8 global prefill attention row launches the exact native gfx1100 form (O_R3EXACT) instead of the gfx11 shim form; output bytes identical.",
+  "timestamp-utc": "2026-12-21T09:28:17.007919Z",
+  "user-summary-candidate": "Faster long-prompt processing for Muse Glimmer with identical output (128K prefill about 28% faster on two 7900 XTX)."
+}

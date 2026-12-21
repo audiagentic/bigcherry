@@ -11,3 +11,8 @@
 
 #define BC_LIBR3_NATIVE 1
 #define O_R3NATIVE 8388608
+
+// GLM11: the exact form of the native prefill, for the Glimmer int8-cache rows. One option bit; with O_R3NATIVE it makes the kernel add each WMMA product to the
+// accumulator afterwards (as the shim's gfx12 WMMA does), sum the row's P pairs in key order, and feed every WMMA its sixteen values in the shim's CONTIG order, so the
+// output bytes equal the shim form's. It reuses O_KRAW, a bit only the decode kernels read; the prefill implementation never looks at it.
+#define O_R3EXACT 16777216
