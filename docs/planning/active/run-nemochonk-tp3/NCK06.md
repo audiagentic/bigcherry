@@ -15,57 +15,23 @@ work: M
 
 ## Description
 
-Opt the mistrallarge5 plugin into uneven ownership (`tp_owned_ok`, `attn_free_ok`) for its IQ8R path: GDP rows by `lk`/`lv`, dense FFN and shared expert by row shares, routed experts by the native whole-expert `expert-split` (215,215,82), head vocabulary-weighted per rad0064 and the token table whole on the R9700. Design: [docs/design/nemochonk-nano-tp3-attention-rank.md](../../../design/nemochonk-nano-tp3-attention-rank.md) sections 3 and 6.
+Implement opt-in uneven TP3 for both XTX-only and three-way compute with fixed R9700 attention. Depends on NCK05 and rad0064.
 
 ## Steps
 
-1. Patch package requiring NCK05 and rad0064; `plan-ids` NCK06.
-2. GDP: `bc_own_linear_heads` with 24/24 heads; spans for `gdp_in` (q, k, v, gate, beta, decay rows), conv weights and state, `gdp_out` columns.
-3. Dense FFN and shared expert by whole 256-row blocks (`shx` key only if NCK01 shows a different width).
-4. Routed experts: accept the native `expert-split` with uneven counts; router and `latent_in` replicated; latent out per rank before the FFN reduce.
-5. Vocabulary spans: head weighted 40/40/20; token table via GLM03's `emb`; MTP head and `eh_proj` follow.
-6. Startup report per rank: weights within 2% of 21,976 / 21,976 / 10,515 MiB (modelled).
+1. Replace the equal-world assumptions listed in Notes only under validated ownership. Include MTP, probe, plan keys and startup reports.
+2. Implement independent GDP, dense and shared spans from design section 5. For zero shares skip kernels, weights and state while contributing zeros to the same collectives.
+3. Map contiguous whole-expert windows by prefix sums over 512 for all 29 layers. Reduce the routed 768-wide partial before norm and latent out. Preserve shared math.
+4. Keep token table on R9700 and vocabulary shares fixed. Test both head recipes separately.
+5. Explain per-rank bytes and reconcile each discrepancy with the actual checkpoint and allocator.
 
 ## Detailed Solution & Technical Design
 
-**Split at the design point.**
-
-| part | XTX0 | XTX1 | R9700 |
-|---|---|---|---|
-| GDP QK/V heads | 10 | 10 | 4 |
-| dense FFN rows | 4,864 | 4,864 | 2,560 |
-| routed experts a layer | 215 | 215 | 82 |
-| head vocabulary | 40% | 40% | 20% |
-| token table | none | none | whole |
-| attention, indexer, MTP attention | none | none | all |
-
-Expert ownership is by stored heat (the RHP heat tools), hottest experts spread so each rank's routed reads track its count; the first bring-up may use index order. MXFP4 experts are whole, so no scale group ever straddles ranks. IQ8R trunk rows split in whole 256-wide K blocks. Calibration stays refused under the uneven split, as in rad0018.
-
-**Check first:** whether upstream's derived whole-expert ownership (2.10.1) already covers mistrallarge5; if it does, this item only accepts the uneven counts. rad0101 (Qwen4) is the precedent for the opt-in shape.
+Use the matrix in design section 5. Start at 205/205/102 and allow 215/215/82 only after fitting. Test uniform and heat-remapped IDs for exact coverage. Keep calibration refused under uneven ownership.
 
 ## Code Samples & Guidance
 
-Model config outline:
-
-```yaml
-models:
-  nemochonk:
-    model: nemochonk-nano/rad/nemochonk-nano-iq8r-i8head.rad
-    tp: 3
-    tp-ownership: "kv=0,0,1;kvfirst=0,0,0;q=0,0,16;lk=10,10,4;lv=10,10,4;ffn=4864,4864,2560;emb=0,0,262144"
-    expert-split: "215,215,82"
-    kv-cache-dtype: i8
-    vision-tower-placement: ram
-```
-
-Rank weight check:
-
-```text
-rank  expected MiB (modelled)  reported  delta
-0     21,976
-1     21,976
-2     10,515
-```
+XTX-only dense ffn=6144,6144,0 versus weighted ffn=4864,4864,2560. Hold lk=lv=(10,10,4) and shared rows constant first. Then vary each independently.
 
 ## Files
 
@@ -87,7 +53,7 @@ Medium, card-free. Risk: GDP rows are head-major in the checkpoint per #1394, bu
 
 ## Acceptance Criteria
 
-The TP3 config explains with every span and the per-rank weights within 2% of the modelled split.
+Both endpoints and the dense-only crossover explain correctly. Tests prove gap-free coverage, aligned groups, absence of empty local launches, valid collective shapes, refusal of invalid spans and unchanged TP1/2.
 
 ## Notes
 
@@ -100,3 +66,4 @@ The TP3 config explains with every span and the per-rank weights within 2% of th
 - 2026-12-20T09:25:48.718695+00:00 (created-by): Created by claude
 - 2026-12-20T09:25:59.536958+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-20T22:08:53.001814+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T11:50:28.573675+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:acceptance_criteria

@@ -19,12 +19,11 @@ Port to libr3d-bc the mistrallarge5 ops an attention-free XTX rank runs: GDP upd
 
 ## Steps
 
-1. From NCK01's row list, write the gfx1100 table (op, local shape at TP3, existing row or new).
-2. Carry #1426 as a managed patch: `moe_gemm_mxfp4a8` honours `a_group` 32 and decodes E8M0 code 0 as 2^-127; archive it when upstream merges.
-3. Port `gdp_update` and `gdp_chunk` (with its prep kernel) at 10 local heads, K 128, V 64, 3 Householder steps.
-4. MXFP4 latent-MoE decode (768 in, 4,096 hidden) and a prefill path; router top-10 normalized sigmoid with bias; latent RMS norm.
-5. `relu2_clamped` (tanh clamp 16), `wres_read`/`wres_write`; IQ8R GEMMs at K 3,072 for the TP3 N shares; `logits_gemm_i8_bc` span.
-6. Unit harness: each row against libref, resources and timing at M 1, 4 and 16.
+1. Reconcile NCK01 and the tag inventory in Notes. Check #1426 group 32 and E8M0 zero handling in libr3d and carry fixes only where missing.
+2. Cover GDP update, verify and chunk at 12 and 10 XTX heads, plus intermediate or balanced shapes before timing them.
+3. Verify dense 6144 and 4864 rows and shared 2048 and 1536, including group boundaries, projections, wide residual and MTP.
+4. Check MXFP4 latent 768 to 4096 and back, clamped squared ReLU, top-10 sigmoid routing, IQ8R and head spans.
+5. Run the harness against libref at M=1,4,16 and prefill tiles. Record spills, dispatch and timing.
 
 ## Detailed Solution & Technical Design
 
@@ -91,3 +90,4 @@ All attention-free XTX ops of mistrallarge5 run on libr3d-bc rows that pass the 
 - 2026-12-20T09:24:41.041722+00:00 (created-by): Created by claude
 - 2026-12-20T09:24:53.057366+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-20T22:08:58.326586+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T11:49:54.131907+00:00 (updated-by): Updated: section:steps
