@@ -2,7 +2,7 @@
 id: RUM64
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-21T21:42:44.634373+00:00'
 breadth: ''
 skill: advanced
@@ -56,3 +56,4 @@ Clean current-pin control, resolved ancestry and an explicit disposition or bloc
 ## Change Log
 
 - 2026-12-21T21:42:44.634373+00:00 (created-by): Created by codex
+- 2026-12-21T22:08:55.975123+00:00 (state-transition): State: pending → in_progress
