@@ -211,3 +211,7 @@ Device selection and parity are pending for every entry.
 | `wres_read_had_quant_i8g_nck_bc` | quant | nck06-tp3 only |
 | `wres_read_had_quant_i8g_dual_nck_bc` | quant | nck06-tp3 only |
 | `wres_write_nck_bc` | norm | nck06-tp3 only |
+| `embed_attn_nck_bc` | attn | nck06-tp3 only |
+| `router_sigmoid_gemm_topk_scatter_nck_bc` | moe | nck06-tp3 only |
+| `moe_scatter_inv_nck_bc` | moe | nck06-tp3 only |
+| `moe_gather_inv_nck_bc` | moe | nck06-tp3 only |

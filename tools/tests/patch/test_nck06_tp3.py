@@ -88,7 +88,7 @@ class NemoRanks(unittest.TestCase):
                     "-",
                 ],
                 cwd=root,
-                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(nck::count == 11);\n',
+                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(nck::count == 15);\n',
                 text=True,
                 check=True,
             )
@@ -224,6 +224,12 @@ RANKS = r"""
         ctx.expert_split=std::getenv("NCK_EXPERTS");
         REQUIRE_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_OK);
         auto& m=*mistrallarge5::models[rank];
+        for (auto w : {m.token, m.head}) {
+            auto& weight=b.weights.at(w-1);
+            CHECK_EQ(weight.span_set,true);
+            CHECK_EQ(weight.span_lo,m.g.vocab_off);
+            CHECK_EQ(weight.span_hi,m.g.vocab_off+m.g.n_vocab);
+        }
         CHECK_EQ(m.moe_cfg.expert_base,rank*204);
         CHECK_EQ(m.moe_cfg.n_expert,rank==2 ? 104 : 204);
         CHECK_EQ(m.gdp_cfg.n_head,rank==2 ? 4 : 10);

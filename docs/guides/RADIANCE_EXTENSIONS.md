@@ -131,3 +131,24 @@ against [its BF16 control](../../engines/radiance/configs/candidates/nemochonk-r
 Keep the same executable, checkpoint, batch size and prompt lengths. Use a new session
 directory for every arm. Discard any comparison that silently reuses a different cache.
 See the [preflight and device checklist](../evidence/2026-12-21-nck04-sparse-i8/README.md).
+
+### Reproduce the Nano trials
+
+Set BUILD to the matched build directory and MODEL_ROOT as above. In the leased shell
+use a fresh output directory for each mode. The driver checks the resolved ownership,
+rank logs and loopback port, saves metrics and stops each session before the next.
+
+```bash
+trial=(python3 tools/lab/radiance/nck07_trial.py --build "$BUILD" --model-root "$MODEL_ROOT")
+"${trial[@]}" --out "$RUN/check" --explain-only
+"${trial[@]}" --out "$RUN/ab" --mode ab
+"${trial[@]}" --out "$RUN/ops" --mode profile
+"${trial[@]}" --out "$RUN/kld" --mode quality --corpus "$CORPUS"
+"${trial[@]}" --out "$RUN/repeat" --mode repeat
+"${trial[@]}" --out "$RUN/abba" --mode abba
+```
+
+Use a fixed KLD corpus. Quality captures TP1 first with the same engine and head.
+Profile runs separate decode and prefill and include profiling overhead. Compare
+wall time only across unprofiled runs. See [first activation](../evidence/2026-12-21-nck07-bringup/README.md)
+for the limits of the initial sample.
