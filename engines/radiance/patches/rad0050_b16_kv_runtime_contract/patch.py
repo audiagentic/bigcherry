@@ -290,6 +290,50 @@ TEST(config_to_resident_page) {
     }
 }
 
+// GLM09: Muse Glimmer's sliding group, packed 16/8 at head_dim 128: a RAD_KV_WINDOW group that is not named kv_attn, so the plugin sets the layout.
+TEST(h128_packed_window_group_plans_and_binds) {
+    Registry reg;
+    REQUIRE_EQ(reg.load_dir(home() + "/testkernels", {"radtest_base"}), RAD_OK);
+    RadModelMeta meta{};
+    meta.n_layers = 2;
+    Config cfg;
+    REQUIRE_EQ(parse_cli("bf16_i8", &cfg), RAD_OK);
+    cfg.max_seqs = 1;
+    cfg.max_ctx = 65536;
+    RadBuildCtx ctx{};
+    set_build_kv_format("bf16_i8", &ctx);
+
+    RadKVGroupDecl d{};
+    d.kind = RAD_KV_WINDOW;
+    d.window = 2048;
+    d.dtype = ctx.kv_dtype;
+    d.head_dim = 128;
+    d.n_head_kv = 2;
+    d.kv_layout = ctx.kv_layout;
+    Builder b(reg, meta, ctx);
+    const rad_kvgroup group = b.decl_kv_group("kv_sliding", &d);
+    REQUIRE(group);
+    const RadParam p[] = { RAD_INT("q_len", 1), RAD_INT("head_dim", 128),
+                           RAD_INT("window", 2048), RAD_INT("block_size", 16),
+                           RAD_INT("causal", 1), RAD_INT("n_head", 32),
+                           RAD_STR("kv_dtype", "bf16_i8") };
+    b.decl_op("t_attn_ref", p, 7, nullptr, 0);
+    b.bind_layer_kv(0, group);
+    b.bind_layer_kv(1, group);
+    CHECK_EQ(b.kv_layer_bytes(group), 2 * 16 * 392);
+    REQUIRE_EQ(b.finish(), RAD_OK);
+    const Program& prog = b.program();
+    CHECK_EQ(prog.kv_groups[group].decl.kv_layout, RAD_KVQ_B16I8);
+
+    KVManager manager;
+    REQUIRE_EQ(manager.plan_groups(prog.kv_groups, cfg), RAD_OK);
+    REQUIRE(manager.plan(group));
+    std::vector<KVPoolBinding> pools;
+    bind_kv_pools(prog, [&](int32_t g) { return g ? manager.plan(g) : nullptr; }, &pools);
+    CHECK_EQ(pools[group].dtype, uint32_t(RAD_U8));
+    CHECK_EQ(pools[group].shape[3], 392);
+}
+
 TEST(invalid_layout_refused_before_pool_setup) {
     Config cfg;
     CHECK_EQ(parse_cli("bf16_typo", &cfg), RAD_E_INVAL);

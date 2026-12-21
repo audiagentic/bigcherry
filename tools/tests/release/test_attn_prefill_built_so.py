@@ -73,7 +73,7 @@ class BuiltPlugin(unittest.TestCase):
         for t in TABLES:
             owned |= set(source_null_pattern(BC / t))
         # GLM09: the head-128 packed 16/8 rows, our own table beside the libr4d-mirrored one of attn_h128_gqa16_rows.cpp
-        owned |= {"attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc"}
+        owned |= {"attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc"}
         attn = {n for n in self.rows if n.startswith("attn_")}
         self.assertEqual(attn - owned, set(), "attention rows registered but not in an owned table")
         self.assertEqual(owned - set(self.rows), set())

@@ -1,7 +1,7 @@
 // GLM11 byte harness for the Glimmer attention rows: loads a libr3d-bc.so, finds one attention row by name, launches it on seeded inputs and prints an
 // FNV-1a hash of the output bytes per case (optionally dumps them), so two builds (shim form and native form) can be compared byte for byte, which rad-kbench
 // (error against a reference) cannot do. Inputs are generated here (own LCG), never read from a model. One card, set by the caller (HIP_VISIBLE_DEVICES).
-//   hipcc -O2 -std=c++17 -I<radiance>/abi attn_bytes.cpp -o attn_bytes -ldl
+//   hipcc -O2 -std=c++17 -I<radiance>/abi -I../../serving -rdynamic attn_bytes.cpp -o attn_bytes -ldl
 //   attn_bytes <libr3d-bc.so> <row name> <window> [dump_dir]      cases: q_len x context below, head_dim 128, 16 query heads over 1 kv head, page 16, i8 cache
 #include <dlfcn.h>
 #include <hip/hip_runtime.h>
@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 #include "rad_abi.h"
+#include "bc_engine_settings.h"   // ../../serving
 
 static uint64_t g_s = 0x9e3779b97f4a7c15ull;
 static uint32_t rnd() { g_s = g_s * 6364136223846793005ull + 1442695040888963407ull; return (uint32_t)(g_s >> 33); }
@@ -24,6 +25,16 @@ static uint16_t f16_of(float f) {  // finite positive values only (cache scales)
     return (uint16_t)((e << 10) | ((u >> 13) & 0x3ff));
 }
 #define HC(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, hipGetErrorString(e_)); return 2; } } while (0)
+
+// The settings symbol the engine exports, so one build can run both forms of a kernel: BC_HARNESS_ATTN_NATIVE=0 launches the shim form (link with -rdynamic).
+extern "C" __attribute__((visibility("default"))) int bc_serving_engine_settings(BcEngineSettings* out) {
+    const char* e = std::getenv("BC_HARNESS_ATTN_NATIVE");
+    BcEngineSettings s{};
+    s.manifest = 1;
+    s.attn_native = e && !std::strcmp(e, "0") ? 0u : 1u;
+    *out = s;
+    return 1;
+}
 
 int main(int argc, char** argv) {
     if (argc < 4) { std::fprintf(stderr, "usage: attn_bytes <so> <row> <window> [dump_dir]\n"); return 1; }
@@ -41,10 +52,13 @@ int main(int argc, char** argv) {
     // The cache row: int8 (K and V codes, one f16 scale each) or, for a b16i8 row, packed 16/8 (bf16 K, int8 V, one f16 V scale per 32 values).
     const bool b16 = std::strstr(argv[2], "b16i8") != nullptr;
     const int ROW = b16 ? 2 * HD + HD + HD / 16 : 2 * HD + 4;
-    struct Case { int q_len, ctx; } cases[] = {{16, 64}, {16, 4096}, {1373, 1373}, {1373, 32768}, {2048, 2048}, {2048, 32768}, {2048, 131072}, {37, 5000}};
+    struct Case { int q_len, ctx; };
+    std::vector<Case> cases = {{16, 64}, {16, 4096}, {1373, 1373}, {1373, 32768}, {2048, 2048}, {2048, 32768}, {2048, 131072}, {37, 5000}};
     // A decode row takes a few query rows (q_len * heads <= 128) and may ask for scratch.
-    const Case dec[] = {{1, 64}, {1, 4096}, {4, 1373}, {8, 32768}, {8, 2048}, {1, 131072}, {4, 131072}, {5, 5000}};
-    if (std::strstr(argv[2], "decode")) std::memcpy(cases, dec, sizeof cases);
+    const std::vector<Case> dec = {{1, 64}, {1, 4096}, {4, 1373}, {8, 32768}, {8, 2048}, {1, 131072}, {4, 131072}, {5, 5000}};
+    if (std::strstr(argv[2], "decode")) cases = dec;
+    // A window row serves both: prefill-sized chunks (the WMMA kernel) and decode-sized ones (the split scalar kernel).
+    if (std::strstr(argv[2], "window")) cases.insert(cases.end(), dec.begin(), dec.end());
     void* scratch = nullptr;
     uint64_t all = 0xcbf29ce484222325ull;
     for (const Case& c : cases) {

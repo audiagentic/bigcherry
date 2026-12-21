@@ -209,9 +209,47 @@ _MUSE = FilePatch(path="arch/museglimmer/museglimmer.cpp", language="none", edit
 """, guard="out->kv_layout_ok = hd == 128", mode="insert_before"),
 ))
 
+_MUSE_TEST = r"""/* BC_GLM09: --kv-cache-dtype bf16_i8 on the trunk's two groups, head_dim 128 only. */
+TEST(museglimmer_declares_the_packed_cache_at_head_dim_128_only) {
+    MetaKV mk = muse_meta();
+    RadBuildCtx ctx = muse_ctx(0, 1);
+    ctx.kv_dtype = RAD_U8;
+    ctx.kv_layout = RAD_KVQ_B16I8;
+    {
+        RadBuilder b;   /* the fixture's head_dim is 8 */
+        CHECK_EQ(stderr_of_rc([&] { return museglimmer::declare(&b, mk.meta(), &ctx); }), RAD_E_UNSUPPORTED);
+    }
+    RadModelMeta wide = *mk.meta();
+    wide.head_dim = 128;
+    RadArchProbe probe{};
+    CHECK_OK(museglimmer::probe(&wide, &probe));
+    CHECK_EQ(probe.kv_layout_ok, 1u << RAD_KVQ_B16I8);
+    RadBuilder b;
+    REQUIRE_EQ(museglimmer::declare(&b, &wide, &ctx), RAD_OK);
+    REQUIRE_EQ(b.kv_groups.size(), (size_t)2);
+    for (const auto& g : b.kv_groups) {
+        CHECK_EQ(g.d.kv_layout, RAD_KVQ_B16I8);
+        CHECK_EQ(g.d.dtype, (uint32_t)RAD_U8);
+    }
+    int attn = 0;
+    for (const auto& op : b.ops)
+        if (op.op == "attn_paged") {
+            CHECK_EQ(pstr(&op, "kv_dtype"), std::string("bf16_i8"));
+            ++attn;
+        }
+    CHECK_EQ(attn, 8);
+}
+
+"""
+_MUSE_TESTS = FilePatch(path="tests/museglimmer_test.cpp", language="none", edits=(
+    _edit("b16-muse-test", "TEST(museglimmer_refuses_a_trunk_it_does_not_serve) {", _MUSE_TEST,
+          "museglimmer_declares_the_packed_cache_at_head_dim_128_only", mode="insert_before"),
+))
+
 
 PATCHES = (
     _MUSE,
+    _MUSE_TESTS,
     FilePatch(path="libr4d/r4d_attn_paged_gqa8.hip", language="none", edits=(
         _edit("b16-gqa6-page4", "#if G8_BLOCK_SIZE == 4 && R4D_ATTN_GQA == 12\nG8_BYTE_ENTRIES(b16f8,",
               "#if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 12 || R4D_ATTN_GQA == 6)\nG8_BYTE_ENTRIES(b16f8,"),
