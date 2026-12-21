@@ -1,6 +1,7 @@
 #!/bin/bash
 # Gate E for a published radiance release: install it into an isolated root, verify the root, then start, canary and
-# stop the production layouts (flashnext-4gpu, qwen27b-tp3-q8 and qwen4-tp2-xtx-iq8r), one short GPU lease per start.
+# stop the production layouts (flashnext-4gpu, qwen27b-tp3-q8, qwen4-tp2-xtx-iq8r and glimmer15-tp2-xtx-iq8r), one short GPU
+# lease per start.
 #
 # Usage:
 #   bash tools/lab/radiance/gate-e.sh TAG [--wait [--wait-timeout MIN]] [--from DIR] [--result FILE] [--keep]
@@ -31,7 +32,7 @@
 # Output, one line to stdout (and to --result):
 #   TAG | archive id (first 8) | flashnext-4gpu to running (s) | qwen27b-tp3-q8 to running (s) | PASS or FAIL: reasons
 # the same columns as the Gate E evidence table. The last column also carries, in parentheses, the decode and prefill
-# rates, each layout's load test line, and the Qwen4 layout's start time. Exit 0 only if every check passed.
+# rates, each layout's load test line, and the Qwen4 and Glimmer layouts' start times. Exit 0 only if every check passed.
 #
 # Needs: gh (authenticated), agent-lease, curl, the ROCm SDK at $ROCM_PATH (default /opt/rocm-7.2.4) and the model
 # store ($BC_MODEL_ROOT) with the layouts' models. It deletes only the temp directory it created.
@@ -42,7 +43,7 @@ set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
 REPO=${GATE_E_REPO:-audiagentic/bigcherry}
-LAYOUTS=(flashnext-4gpu qwen27b-tp3-q8 qwen4-tp2-xtx-iq8r)
+LAYOUTS=(flashnext-4gpu qwen27b-tp3-q8 qwen4-tp2-xtx-iq8r glimmer15-tp2-xtx-iq8r)
 TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=1
 
 usage() {
@@ -229,9 +230,10 @@ fi
 
 # ---- 4. the result line ----------------------------------------------------------------------------------------------
 if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; echo "${FAILS[*]}")"; fi
-c=qwen4-tp2-xtx-iq8r
-q4="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-q8: ${LOADS[qwen27b-tp3-q8]:--}$q4)"
+# the layouts after the two that have their own columns
+rest=""
+for c in "${LAYOUTS[@]:2}"; do rest+="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"; done
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-q8: ${LOADS[qwen27b-tp3-q8]:--}$rest)"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
 [ ${#FAILS[@]} -eq 0 ]
