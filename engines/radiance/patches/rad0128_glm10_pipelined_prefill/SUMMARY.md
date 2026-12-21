@@ -13,3 +13,10 @@ Preserves per-group KV coordinates, combined mixed attention launches and the se
 Opt-in glm10-pipelined-prefill experiment only. Card runs so far give identical output in fixed-mix controls
 (see docs/evidence/2026-12-22-glm10-pipelined-prefill); promotion is not requested. Packed KV retains the local
 GQA16 gate and uneven TP3 requires int8 KV.
+
+## Detail
+
+- Wide prefill steps run as two pieces: each attention, feed-forward and embedding all-reduce runs at overlap 1 on the second lane beside the other piece's compute; post-norm, residual add and the next pre-norm keep the serial order.
+- A single prefill splits inside the sequence; several prefills split between whole sequences; a mixed step keeps its decode rows in the first piece.
+- Sliding-window layers read their context end from kv_len_trim per KV group, because a window group's seqused is table-relative.
+- Steps with drafter rows, a checkpoint cut, media, a piece under 64 rows or a lossy wire stay serial.
