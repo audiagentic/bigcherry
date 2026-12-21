@@ -1,6 +1,6 @@
 # rad0120_glm03_kvfirst
 
-**Status:** untested
+**Status:** validated
 **Plan item:** GLM03
 
 ## Summary

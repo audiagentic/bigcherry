@@ -529,6 +529,11 @@ __device__ __forceinline__ r3_v16bf r3_ld16_bf16(const unsigned short* p) {
     typedef unsigned r3_u8h __attribute__((ext_vector_type(8), aligned(2)));
     return __builtin_bit_cast(r3_v16bf, *reinterpret_cast<const r3_u8h*>(p));
 }
+// The order the gfx12 -> gfx11 operand conversion gives a CONTIG fragment (keys or dims 0-3, 8-11, 4-7, 12-15); dword moves only (GLM11).
+__device__ __forceinline__ r3_v16h r3_perm16(r3_v16h x) {
+    const r3_u8 w = __builtin_bit_cast(r3_u8, x);
+    return __builtin_bit_cast(r3_v16h, r3_u8{w[0], w[1], w[4], w[5], w[2], w[3], w[6], w[7]});
+}
 
 // A native attention QK leaves a lane-pair holding alternating keys: lower-half lanes own
 // 0,2,...,14 and upper-half lanes own 1,3,...,15. Rebuild the 16-value P row once before

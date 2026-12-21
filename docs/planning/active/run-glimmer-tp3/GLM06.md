@@ -86,9 +86,12 @@ KLD mean, p99.9 and top-1 inside the 27B TP3 bands (0.00307, 0.084, 96.80%) or b
 
 2026-12-21 (AEDT) windows G and H (Glimmer TP3 on XTX, XTX, R9700, stock power, engine with rad0120/rad0121, config glimmer15-tp3-iq8r.yaml, kernels list with libr4d): started in 30 s, 8.06 sessions at 262,144 tokens, 0 GPU faults. Decode one stream 206 tok/s (TP2 193); no drafter 53.8 (TP2 47). Prefill 32K 1672 tok/s (TP2 1530), 128K 1739 (TP2 1363); no drafter 1644 / 1722. A 260,116-token session in 221.6 s (TP2 299 s). Tool calls 6/6, needle at 32K/128K/260K, image and video answered. 8-stream check: near-ties as on TP2 (margins 0.0002-0.106 against 0.002-0.048); 3/8 single-stream texts identical to TP2. Not done: KLD/top-1 against the TP2 control (owner's reference pending). Queued: W1 draft-short-from 2, W2 chunk 4096, P decode profile at 100K per rank, C2/C3 chain_pays and tune-pin. The config is on branch node/glm06-tp3 (not pushed); it ships after PR #3298 promotes rad0120/rad0121.
 
+2026-12-21 (AEDT) window C2 TP3 (pin already in config): 32K prefill 1664 base vs 1663 with chain_pays; decode 1/2/4/8 streams 216/356/199/267 vs 222/360/204/269 (+1-3%, noise). Window C3 on TP2 shows the tune-pin is worth +5.5% prefill (1525 to 1609) and +3-6% decode at 8 streams: add it to glimmer15-tp2-xtx-iq8r.yaml (config only, exact).
+
 ## Change Log
 
 - 2026-12-20T05:39:53.707628+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:28.696073+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards, section:steps
 - 2026-12-20T22:08:47.694765+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T06:46:54.424810+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T07:17:33.303761+00:00 (updated-by): Updated: section:notes
