@@ -4,7 +4,7 @@ server:
   port: 36080
   kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
 models:
-  glimmer15:
+  glimmer:
     model: muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad
     tp: 2
     tp-wire: exact
