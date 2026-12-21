@@ -16,3 +16,4 @@
 // kernels read (O_KRAW, O_QLD); the prefill implementation never looks at them, and a variant bit is only ever set together with O_R3NATIVE.
 #define O_R3ADD 16777216
 #define O_R3KEY 134217728
+#define O_R3PERM 268435456   // also O_KVREP, which the prefill implementation does not read

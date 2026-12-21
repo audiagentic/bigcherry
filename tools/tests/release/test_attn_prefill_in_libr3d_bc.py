@@ -181,7 +181,7 @@ class LaunchSiteBlocks(unittest.TestCase):
 class NativeDefines(unittest.TestCase):
     def test_one_header_owns_both_defines_tu_local(self):
         h = (SHIM / "bc_attn_native.h").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r"#define (\w+) (\w+)", h), [("BC_LIBR3_NATIVE", "1"), ("O_R3NATIVE", "8388608"), ("O_R3ADD", "16777216"), ("O_R3KEY", "134217728")])
+        self.assertEqual(re.findall(r"#define (\w+) (\w+)", h), [("BC_LIBR3_NATIVE", "1"), ("O_R3NATIVE", "8388608"), ("O_R3ADD", "16777216"), ("O_R3KEY", "134217728"), ("O_R3PERM", "268435456")])
         self.assertIn("rad0051", h)
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertIn('#include \\"bc_attn_native.h\\"', cm)

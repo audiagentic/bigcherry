@@ -52,6 +52,9 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     //         instead of the alternating keys the native accumulator layout gives each lane.
     constexpr int R3ADD = (R3N && (OPT & O_R3ADD)) ? 1 : 0;
     constexpr int R3KEY = (R3N && (OPT & O_R3KEY)) ? 1 : 0;
+    //  R3PERM every WMMA takes its sixteen k values in the order the shim's operand conversion gives them under CONTIG
+    //         (keys or dims 0-3, 8-11, 4-7, 12-15), so the hardware sums them in the same sequence; the native form feeds them in natural order.
+    constexpr int R3PERM = (R3N && (OPT & O_R3PERM)) ? 1 : 0;
     static_assert(!R3N || F16, "gfx11 native attention uses the f16 operand form");
     static_assert(!R3N || !(OPT & (O_QK8 | O_PV8)), "gfx11 native attention has no e4m3 legs");
     // O_PSPLIT is allowed: the KV split's partial store expects the gfx12 accumulator layout, and the epilogue
@@ -183,6 +186,7 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     const uint32_t w = *(const uint32_t*)(qp + 16 * t + 2 * d);
                     qw[d] = r4d_qcvt<D, FOLDQ, F16>(w, mul);
                 }
+                if constexpr (R3PERM) qw = r3_u8{qw[0], qw[1], qw[4], qw[5], qw[2], qw[3], qw[6], qw[7]};
                 qn[t] = __builtin_bit_cast(r3_v16h, qw);
 #endif
             } else {
@@ -640,7 +644,10 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     r3_v16h kb[PF];
                     #pragma unroll
                     for (int j = 0; j < PF; ++j)
+                    {
                         kb[j] = r3_ld16_f16(krow + 16 * (g + j));
+                        if constexpr (R3PERM) kb[j] = r3_perm16(kb[j]);
+                    }
                     if (SGB) sched_barrier();
                     #pragma unroll
                     for (int j = 0; j < PF; ++j)
@@ -758,11 +765,12 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                 const uint2 hi2 = make_uint2(pw[2], pw[3]);
                 if constexpr (R3N) {
                     const r3_u4 po = {pw[0], pw[1], pw[2], pw[3]};
-                    const r3_v16h p16n = r3_pair8_f16_native(po, lane);
+                    const r3_v16h p16nat = r3_pair8_f16_native(po, lane);
+                    const r3_v16h p16n = R3PERM ? r3_perm16(p16nat) : p16nat;
                     if constexpr (R3KEY) {
                         static_assert(DOT2, "the key-order row sum is the fdot2 form");
                         const v2hf one = {(__fp16)1.0f, (__fp16)1.0f};
-                        const auto rw = __builtin_bit_cast(r3_u8, p16n);   // dword i holds keys 2i, 2i+1
+                        const auto rw = __builtin_bit_cast(r3_u8, p16nat);   // dword i holds keys 2i, 2i+1
                         #pragma unroll
                         for (int e = 0; e < 4; ++e)
                             l_i = __builtin_amdgcn_fdot2(__builtin_bit_cast(v2hf, h ? rw[4 + e] : rw[e]), one, l_i, false);
@@ -773,7 +781,10 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                         r3_v16h vb[PF];
                         #pragma unroll
                         for (int j = 0; j < PF; ++j)
+                        {
                             vb[j] = r3_ld16_f16(vbase + (g + j) * 16 * VSTR);
+                            if constexpr (R3PERM) vb[j] = r3_perm16(vb[j]);
+                        }
                         if (SGB) sched_barrier();
                         #pragma unroll
                         for (int j = 0; j < PF; ++j)

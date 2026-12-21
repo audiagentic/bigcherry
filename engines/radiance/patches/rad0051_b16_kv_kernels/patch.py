@@ -224,8 +224,8 @@ PATCHES = (
 # template attachment sites. rad0053 patches these owned headers, not vendor
 # templates. The package's implementation identity includes owned inputs.
 # NB the registry's implementation_digest is the hash of this file only, not of the owned headers: a change to an owned header must also change
-# this file (the revision below), or a cached patched source tree is reused. Owned-header revision: 3 (GLM11 order-preserving native variants; non-native R3KEY).
-_OWNED_HEADER_REVISION = 3
+# this file (the revision below), or a cached patched source tree is reused. Owned-header revision: 4 (GLM11 order-preserving native variants: add, key, perm).
+_OWNED_HEADER_REVISION = 4
 def _owned_source(filename: str) -> str:
     """An owned header of this package, read as it stands."""
     return Path(__file__).with_name(filename).read_text(encoding="utf-8")
