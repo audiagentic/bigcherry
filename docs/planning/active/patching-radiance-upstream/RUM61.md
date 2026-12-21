@@ -63,8 +63,20 @@ Stamps from the Qwen4 captures predate rad0112; recapture on the current branch 
 Ruled out for the Qwen4 acceptance gap: MTP head norm (rad0117 changes nothing on Qwen4), mtp-draft-head-q2 (default is already on in the source), greedy block-drafter rewrite (metadata only).
 Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-request temperature packed into the draft law, confidence readback skipped for greedy batches. Next test: capture proposed tokens and drafter logits on the same prompts on 2.9.0 and 2.11.0 and find the first divergence.
 
+2026-12-21 (AEDT), Qwen4 acceptance, card window on bc-radiance-2110.3.0 at stock power (two XTX), only libgeneric_gfx11 differing between arms: installed plugin, unmodified rebuild, gen_rowtopk_bf16 with use_u32 = false, and with the rerank's ord = false. All four gave the same 16 of 16 texts at temperature 0 (eight easy, eight real prompts) and easy tok/step 3.41 to 3.44, real 2.59 to 2.61. So neither the packed top-K nor the rerank's four accumulators cause the gap. Not reachable by reading (not carded): libr3d's split-KV change (Qwen4's decode attention ops select libr3d-bc rows built from libr4d units) and the greedy confidence readback (needs --draft-depth adaptive; the default is fixed). Next: the same 16 texts and graph on 2.9.0 (release 2090.34.1) for a first diverging position and a row-selection diff.
+
+2026-12-21 (AEDT), window 2: 2.9.0 (release 2090.34.1) against 2.11.0 (2110.3.0), same Qwen4 config, stock power, confirms the gap: easy tok/step 3.62 against 3.42; real 2.38 against 2.60. Greedy texts differ on 15 of 16, some within the first 10 characters, so the two generate different text and tok/step is not yet shown to be a drafter loss. Graph exports: the same 72 issued ops and geometries; the only row renamed among them is hc_enter (libr3d hc_enter_bf16 to libgeneric gen_hc_enter_bf16), a copy; kernel code under unchanged names can still differ. Window 3 prepared: the 16 texts without drafting on both, and KL recorded on 2.9.0 and scored on 2.9.0 (self), 2.9.0 at another prefill chunk (yardstick) and 2.11.0.
+
+2026-12-21 (AEDT), window 3: with num-speculative-tokens=0 the two releases still give different text on 15 of 16, at nearly the same first positions as with drafting. So the difference is in the target model's forward pass (the trunk plugin or kernel code under unchanged row names, or libr3 on 2.9.0 against libr3d-bc on 2.11.0), not in the drafter; the tok/step gap is at least partly the different text. Its size is not measured yet: the KL record on 2.9.0 stopped at startup out of memory (one sequence at 8192 tokens left a 485 MiB host pool, full, with 104 MiB of experts not fitting); window 4 repeats it with x-bigcherry.memory.host-pool-mib 2048.
+
+2026-12-21 (AEDT), windows 4 and 5, KL with the reference recorded on 2.9.0 (release 2090.34.1), Qwen4 TP2, no drafting, the serving memory shape (4 x 262144), 4 documents, 8240 positions: 2.9.0 scored on itself mean KLD 1.4e-7, top-1 1.0; 2.11.0 (2110.3.0) mean 0.0134, median 0.0022, p99 0.125, max 1.74, top-1 0.9516, perplexity ratio 1.000006. So the two forward passes differ numerically with equal perplexity on this corpus. There is no yardstick for a harmless re-ordering on this routed model: the arm at another prefill chunk stopped out of memory (as did the record at 1 x 8192; x-bigcherry.memory.host-pool-mib does not reach the engine there, the planner re-derives 0).
+
 ## Change Log
 
 - 2026-12-20T21:02:38.084053+00:00 (created-by): Created by bigcherry-2
 - 2026-12-20T21:03:33.508686+00:00 (updated-by): Updated: section:description, section:steps, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-21T02:02:46.891299+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T03:41:17.128091+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T03:46:29.743528+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T03:50:24.988796+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T03:54:48.027845+00:00 (updated-by): Updated: section:notes
