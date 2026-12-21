@@ -1,12 +1,15 @@
 # Tuning Radiance Engine
 
-## Next actions (reconciled 2026-11-30)
+## Priorities from the 22 December 2026 roster
 
-1. ENG01: one critical-path attribution campaign (absorbs ENG03/VTP54), matched unprofiled controls, valid engine/helper clocks.
-2. VTP55: only measured helper launch-chain opportunities; RAD10 remains independent correctness.
-3. ENG02: current native policy-ON speculation depth 0..5, absorbs ENG08 fixed3/4 ABBA; preserve independent quality and actual ON gate.
-4. ENG04: KV format/capacity/quality for 262K concurrent and 1M single-session.
+See the [27 configurations, historical baselines and test criteria](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use [ENG18](ENG18.md) for existing engine features and [RSC41](../run-serving-configuration/RSC41.md) for shared coverage. These rankings order tests within each objective. Existing model owners retain their work.
 
-ENG07 and ENG10 are deferred research, with selection/retrieval and native streaming feasibility gates preserved. ENG04 resident KV and RSC26 idle host tier remain active; no new streaming allocator.
+| Order | Cache | Throughput |
+|---|---|---|
+| 1 | Qwen4 TP2 IQ4R full fills at 393216 × 4 then 1048576 × 2 | [GLM10](../run-glimmer-tp3/GLM10.md) finish pipeline qualification before new tuning |
+| 2 | Qwen27B long eviction and restore under pressure with [RSC31](../run-serving-configuration/RSC31.md) | Flash-Next adaptive draft and [ENG21](ENG21.md) helper wait attribution |
+| 3 | Flash-Next equal-slot i8 vs BF16/I8 | Glimmer and Qwen4 DFlash2 policy only where live acceptance warrants it |
 
-See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for item states, evidence paths and tail sizes.
+NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. [ENG01](ENG01.md) owns critical-path attribution with unprofiled controls. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.
+
+ENG18 absorbed ENG02 speculation work. Keep deferred ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.
