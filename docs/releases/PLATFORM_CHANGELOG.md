@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.92.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.91.0...bc-platform-2.92.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** exact native gfx1100 global attention for Muse Glimmer (libr3d-bc) ([#3303](https://github.com/audiagentic/bigcherry/issues/3303)) ([223e9d4](https://github.com/audiagentic/bigcherry/commit/223e9d49fe39ed07de93bc0d2e34cead7f882e13))
+
 ## [2.91.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.90.1...bc-platform-2.91.0) (2026-12-21)
 
 
