@@ -187,43 +187,14 @@ LINEAR = FilePatch(path="arch/common/rad_linear.h", language="none", description
         "        RAD_ARCH_TRY(rad_weight_shard_span(b, w, lo, hi));\n"
         "        /* Two-level int8 scales have logical [N,K] views, one-level scales [N,K/group]. */\n"
         "        if (s) RAD_ARCH_TRY(rad_weight_shard_span(b, s,\n"
-        "            (w8h && (rows || w8h_s_full)) ? lo : lo / div,\n"
-        "            (w8h && (rows || w8h_s_full)) ? hi : hi / div));\n"
+        "            (w8h && (rows || w8h_two)) ? lo : lo / div,\n"
+        "            (w8h && (rows || w8h_two)) ? hi : hi / div));\n"
         "        if (ref) RAD_ARCH_TRY(rad_weight_shard_span(b, ref, lo / div, hi / div));\n"
         "        return RAD_OK;\n"
         "    }\n"
         "    /* Rows [lo, hi) of the stored block-fp8 weight `src_wn` (codes and scale plane; mapped by\n",
         guard="BC_VTP14_N2F_DENSE_SPAN",
         max_span=2,
-    ),
-    _edit(
-        "n2f-dense-scale-view-field",
-        "    int64_t    g8 = RAD_SCALE_GROUP;\n"
-        "    int64_t    w_rb = 0;\n",
-        "    int64_t    g8 = RAD_SCALE_GROUP;\n"
-        "    bool       w8h_s_full = false; /* BC_RUM06_DENSE_SCALE_VIEW: two-level [N,K] scale view. */\n"
-        "    int64_t    w_rb = 0;\n",
-        guard="BC_RUM06_DENSE_SCALE_VIEW",
-    ),
-    # v2.5.0 extracted the w8h view construction into decl_w8h_views (rad_linear.h:1428), which
-    # computes the probe's value itself (`two`, :1442) and exports it through the new `two_out`
-    # parameter (:1431). DenseQ's call site (declare_w8h, :2064) passed nullptr; it now passes &two,
-    # and w8h_s_full (n2f-dense-scale-view-field) takes that value. The LinearQ call site (:1679)
-    # already passes &two, so this mirrors it.
-    _edit(
-        "n2f-dense-scale-view-probe",
-        "    return decl_w8h_views(b, wn, sn, enc, N, K, g8, false, access, shard, grp, rp,\n"
-        "                          &w, &s, nullptr, &w_rb);\n",
-        "    bool two = false;\n"
-        "    RAD_ARCH_TRY(decl_w8h_views(b, wn, sn, enc, N, K, g8, false, access, shard, grp, rp,\n"
-        "                                &w, &s, &two, &w_rb));\n"
-        "    /* BC_RUM06_DENSE_SCALE_PROBE: span() (n2f-dense-span) slices the scale view at its full [N,K]\n"
-        "     * extent exactly when it is two-level (scale2 or row-fp8, IQ8R included) -- the probe\n"
-        "     * decl_w8h_views computes and exports through two_out. */\n"
-        "    w8h_s_full = two;\n"
-        "    return RAD_OK;\n",
-        guard="BC_RUM06_DENSE_SCALE_PROBE",
-        max_span=3,
     ),
     _edit(
         "n2f-span-parts-wref",

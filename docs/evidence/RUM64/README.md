@@ -40,3 +40,36 @@ qwen4-tp2-xtx-iq8r and glimmer15-tp2-xtx-iq8r.
 
 Raw preflight reports use run `RUM64-cc1f90bea`. Runtime, quality and
 paired performance remain unverified.
+
+## Port checkpoint
+
+The orchestrator declared the pin on this branch, then stopped at
+`OWNED_ORIGIN_CHANGED`. Host C++20 layout probes returned
+`6ad4a0331bd6b6bf` for upstream 2.11, `c2f0ea07fa17b3f1` for upstream
+2.12 and `5ed9820a92d227a7` for the composed 2.12 source. An unchanged
+ABI version cannot certify a plugin from the prior release.
+
+| Historical package | Source comparison and remaining check |
+|---|---|
+| rad0113 | All eight I8A8 guards and eight of nine AQL guards match. The remaining comment names the two models in the hang example. Check ordered launches and soak. |
+| rad0114 | Keep 2.12 peer barriers and row eligibility for both output heads during comparison. The earlier unshared-card and unconditional-chain variants remain in the archive. Measure both effects before deciding. |
+| rad0117 | The upstream MTP group count matches the patch guard. Compare draft acceptance by position. |
+| rad0122 | All six parser guards match. The upstream parallel-call test differs. The local newline case is a separate test-only experiment, rad0128. Replay GLM02 before acceptance. |
+| rad0123 | The host test compiles the upstream E8M0 expression and the three scale indices. Device projections and signed boundary rows still need comparison. |
+| rad0124 | The host test exercises the scheduler cap and SDSA allocation including partial pages. Verify both group pitches during long-context resume. |
+
+All five source selections passed individual rebase checks. The catalog
+probe found 68 clean packages. Production rewrite checks passed with
+compilation disabled. Focused tests for Glimmer, IQ8R, KV and Nano passed
+13 tests and two subtests. These checks do not establish device parity.
+
+## Control model hashes
+
+| Container | SHA-256 |
+|---|---|
+| `Muse-Glimmer-1.5-30B-IQ8R.rad` | `1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48` |
+| `qwen4-35b-a3b-iq4r-v4-df2.rad` | `4c352ed3c09b60c9f5846059f29b21cf05da381ecc34822845ef3a1cf98924d1` |
+| `qwen4-35b-a3b-iq8r-df2.rad` | `0d1e5635e201971665c6e304e85fe039d8a2bbbe8d857a19f70318e9b0428494` |
+| `qwen3.8-27b-iq8r-dflash.rad` | `9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc` |
+| `qwen3.8-next-flash-fp8-iq4r-moe.rad` | `0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20` |
+| `qwen3.8-next-flash-hcbf16.rad` | `2e84b0fc9af2567ce7319ccaafaaabcfee6e92b496c26d3893156c4f4e1345be` |

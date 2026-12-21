@@ -114,9 +114,15 @@ ATTN = file(
         'RAD_STR("kv_dtype", cfg.b16i8 ? "bf16_i8" : "bf16")',
     ),
     edit(
+        "resident",
+        "core_bs = stream_core ? kCoreBlockStream : kKvBlock;",
+        """if (stream_core && cfg.b16i8) return RAD_E_UNSUPPORTED;
+        core_bs = stream_core ? kCoreBlockStream : kKvBlock;""",
+    ),
+    edit(
         "read",
-        'cfg.fp8_kv ? "fp8_ds" : "bf16"',
-        'cfg.b16i8 ? "bf16_i8" : cfg.fp8_kv ? "fp8_ds" : "bf16"',
+        'RAD_STR("dtype", "bf16"),\n                                          RAD_STR("kv_dtype", cfg.fp8_kv ? "fp8_ds" : "bf16")',
+        'RAD_STR("dtype", "bf16"),\n                                          RAD_STR("kv_dtype", cfg.b16i8 ? "bf16_i8" : cfg.fp8_kv ? "fp8_ds" : "bf16")',
     ),
 )
 BUILDER = file(
