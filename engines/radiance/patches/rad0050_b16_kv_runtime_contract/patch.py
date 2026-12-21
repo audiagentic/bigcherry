@@ -116,7 +116,7 @@ _DECL_PACKED = '''    g.decl = *d;
         g.decl.kv_layout = prog_.ctx.kv_layout;
     }
     if (g.decl.kv_layout != RAD_KVQ_NONE && !packed_kv_group_supported(g.decl))
-        return err(RAD_E_UNSUPPORTED, "kv group '%s': packed B16 needs a full H256 RAD_U8 cache",
+        return err(RAD_E_UNSUPPORTED, "kv group '%s': packed B16 needs a RAD_U8 cache, full H256 or bf16_i8 H128",
                    name);'''
 
 # Insert after the native positive block-size check; do not match or copy
@@ -400,7 +400,7 @@ PATCHES = (
                  '#include "mem/kv.h"\n#include "mem/packed_kv.h"\n'),
         _replace("b16-preallocation-geometry", '        const int64_t elt = rad_dtype_bytes(g.decl.dtype, 1);',
                  '''        if (g.decl.kv_layout != RAD_KVQ_NONE && !packed_kv_group_supported(g.decl)) {
-            RAD_ERR("KV group '%s': packed B16 needs a full H256 RAD_U8 cache", p.name.c_str());
+            RAD_ERR("KV group '%s': packed B16 needs a RAD_U8 cache, full H256 or bf16_i8 H128", p.name.c_str());
             return RAD_E_UNSUPPORTED;
         }
         const int64_t elt = rad_dtype_bytes(g.decl.dtype, 1);''', "re:packed_kv_group_supported\\(g\\.decl\\)"),
