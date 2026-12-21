@@ -42,4 +42,11 @@ matched the shim (about 27 % of elements differ, rel_l2 2.1e-3), although it was
 
 ## Serving check
 
-Pending: greedy identity, 32K and 128K prefill, needle and the long session on TP2.
+TP2 on the two XTX through bc-serve, shim build then exact build (2026-12-21, AEDT). Greedy text, tokens and logprobs are IDENTICAL at all five prompts
+(11, 3,254, 12,694, 35,827 and 110,526 tokens). The needle was found in every step of both arms; no GPU fault lines.
+
+| Step | shim | exact |
+|---|---|---|
+| 32K cold prefill, tok/s | 1518 | 1615 |
+| 128K cold prefill, tok/s | 1353 | 1733 |
+| 260K-token session, s | 298.8 | 216.7 |
