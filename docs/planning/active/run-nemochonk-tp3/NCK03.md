@@ -86,6 +86,8 @@ All attention-free XTX ops of mistrallarge5 run on libr3d-bc rows that pass the 
 
 Matched wave-per-output screening across 160 rotating experts, ten per launch, now includes packed E4M3 through FP16 dot pairs. The gap to DOT4 is within run variation on XTX. Keep both packed paths for routed tests. Pre-expanding full weights to INT8 costs 33 vs 17 bytes per group and lost on all four cards with rotating weights. See rotating.txt in the NCK02 evidence.
 
+Linked eleven opt-in gfx1100 rows in an isolated component check with cached objects. Device coverage, selection and parity remain pending the shared GPU lease.
+
 ## Change Log
 
 - 2026-12-20T09:24:41.041722+00:00 (created-by): Created by claude
@@ -100,3 +102,4 @@ Matched wave-per-output screening across 160 rotating experts, ten per launch, n
 - 2026-12-21T12:30:07.716488+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-21T12:51:50.022736+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:07:04.483460+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T13:57:43.042644+00:00 (updated-by): Updated: section:notes

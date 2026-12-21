@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0126_nck06_nemochonk"
+order = 126
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["NCK06"]
+requires = ["rad0125_nck05_ownership", "rad0064_owned_weighted_head", "rad0124_nck02_sparse_pitch"]
+conflicts = []
+tags = ["tensor-parallel"]
+architectures = ["mistrallarge5"]
+units = []

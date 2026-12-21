@@ -2,11 +2,15 @@
 
 Updated 2026-12-21. NCK01 complete. [TP1 measurements and kernel diagnostics](../../../evidence/2026-12-21-nck02-tp1-control/README.md) are underway. See the [design and memory model](../../../design/nemochonk-nano-tp3-attention-rank.md).
 
+[TP3 preflight](../../../evidence/2026-12-21-nck06-tp3/README.md) covers both dense layouts.
+The [deployment guide](../../../guides/RADIANCE_EXTENSIONS.md) describes the opt-in build and leased trials.
+Device validation and helper integration remain open.
+
 ## Objective
 
 Maximize sustained accepted output tokens/s and usable cache at 262K and 1M. Keep attention, the indexer,
 MTP attention and the only KV pool on the R9700. Compare dense work on the two XTX cards against all three
-engine cards while holding routed ownership fixed. Start with 205/205/102 whole experts per layer.
+engine cards while holding routed ownership fixed. Start with 204/204/104 whole experts per layer.
 Test the RX 6900 XT as a fourth-card expert helper outside TP. Its inclusion in the experiment is required.
 Use it in service only if the measured capacity or throughput gain justifies the latency cost.
 
@@ -25,6 +29,7 @@ Use it in service only if the measured capacity or throughput gain justifies the
 | [NCK09](NCK09.md) | Optional copied-KV and vision controls | NCK08 |
 | [NCK10](NCK10.md) | 6900 XT latent helper correctness and off/2/4/6/8 GiB sweep | NCK07, NCK08 finalists for timing |
 | [NCK11](NCK11.md) | Same-build throughput and full-context capacity decision | NCK04, NCK08, NCK10 |
+| [NCK12](NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
 
 ## Decision and evidence
 
