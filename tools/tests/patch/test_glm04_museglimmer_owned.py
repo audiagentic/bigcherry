@@ -79,10 +79,10 @@ class MuseGlimmerOwnershipTests(unittest.TestCase):
             meta = tomllib.load(f)
         with (REPO / "engines/radiance/recipes.toml").open("rb") as f:
             recipe = tomllib.load(f)
-        self.assertEqual((meta["order"], meta["state"]), (121, "untested"))
+        self.assertEqual((meta["order"], meta["state"]), (121, "validated"))
         self.assertIn(PARENT, meta["requires"])
-        self.assertEqual(recipe["experiment"]["glm04-museglimmer"]["patches"], [PARENT, NAME])
-        self.assertNotIn(NAME, recipe["patch-set"]["serving-core"]["patches"])
+        self.assertEqual(recipe["experiment"]["glm04-museglimmer"]["patches"], [])
+        self.assertIn(NAME, recipe["patch-set"]["serving-core"]["patches"])
         # rank-consistent block drafts: gfx1100 and gfx1201 round the selector's scores differently
         self.assertTrue(any(p.startswith("rad0028") for p in recipe["patch-set"]["serving-core"]["patches"]))
 
@@ -96,12 +96,10 @@ class MuseGlimmerOwnershipTests(unittest.TestCase):
                                  capture_output=True).stdout
             with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
                 archive.extractall(root, filter="data")
-            for name in (*read_recipe()["patch-set"]["serving-core"]["patches"], PARENT):
+            for name in read_recipe()["patch-set"]["serving-core"]["patches"]:
                 done = apply_all(load_patch_files(name), root)
                 self.assertTrue(all(f.ok for f in done), (name, done))
             mine = load_patch_files(NAME)
-            first = apply_all(mine, root)
-            self.assertTrue(all(e.status == "applied" for f in first for e in f.results), first)
             again = apply_all(mine, root)
             self.assertTrue(all(f.ok and all(e.status == "already-applied" for e in f.results) for f in again), again)
 

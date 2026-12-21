@@ -38,7 +38,7 @@ struct Geom {
     int64_t n_ff = 0, n_ff_all = 0, n_vocab = 0, n_vocab_all = 0, vocab_off = 0;
     int64_t own_q_lo = 0, own_kv_lo = 0, own_ff_lo = 0;
     int64_t own_gdn_k_lo = 0, own_gdn_v_lo = 0, own_gdn_k = 0, own_gdn_v = 0, own_gdn_k_all = 0, own_gdn_v_all = 0;
-    int64_t own_kv_split[MAX_RANKS] = {}, own_ff_split[MAX_RANKS] = {}, own_kv_first[MAX_RANKS] = {};
+    int64_t own_kv_split[MAX_RANKS] = {}, own_ff_split[MAX_RANKS] = {}, own_kv_first[MAX_RANKS] = {}, own_q_split[MAX_RANKS] = {};
 };
 struct Ctx { const char* tp_ownership; const char* calib_dir; };
 static int64_t shard_extent(int64_t n, int w, int r) { return n / w + (r < n %% w ? 1 : 0); }
@@ -76,9 +76,9 @@ class Glimmer3RankSpecTests(unittest.TestCase):
             meta = tomllib.load(f)
         with (REPO / "engines/radiance/recipes.toml").open("rb") as f:
             recipe = tomllib.load(f)
-        self.assertEqual((meta["order"], meta["state"]), (120, "untested"))
-        self.assertEqual(recipe["experiment"]["glm03-kvfirst"]["patches"], [NAME])
-        self.assertNotIn(NAME, recipe["patch-set"]["serving-core"]["patches"])
+        self.assertEqual((meta["order"], meta["state"]), (120, "validated"))
+        self.assertEqual(recipe["experiment"]["glm03-kvfirst"]["patches"], [])
+        self.assertIn(NAME, recipe["patch-set"]["serving-core"]["patches"])
 
     def test_no_model_is_built_in(self):
         for f in load_patch_files(NAME):
@@ -92,7 +92,7 @@ class Glimmer3RankSpecTests(unittest.TestCase):
         checkout, cxx = radiance_checkout(), shutil.which("g++") or shutil.which("clang++")
         if checkout is None or cxx is None:
             self.skipTest("needs the pinned Radiance checkout (RADIANCE_SRC) and a C++ compiler")
-        # rad0120 is not in the production chain: the pinned source, the whole chain, then rad0120 (twice)
+        # rad0120 is in the production chain: the pinned source, the whole chain, then rad0120 again (already applied)
         chain = read_recipe()["patch-set"]["serving-core"]["patches"]
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as temp:
             root = Path(temp)
@@ -104,8 +104,6 @@ class Glimmer3RankSpecTests(unittest.TestCase):
                 done = apply_all(load_patch_files(name), root)
                 self.assertTrue(all(f.ok for f in done), (name, done))
             mine = load_patch_files(NAME)
-            first = apply_all(mine, root)
-            self.assertTrue(all(e.status == "applied" for f in first for e in f.results), first)
             again = apply_all(mine, root)
             self.assertTrue(all(f.ok and all(e.status == "already-applied" for e in f.results) for f in again), again)
             arch = (root / "arch/common/rad_arch.h").read_text()
