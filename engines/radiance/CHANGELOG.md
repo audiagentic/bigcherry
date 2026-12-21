@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.2.0...bc-radiance-2110.2.1) (2026-12-21)
+
+
+### Fixes
+
+* **radiance:** Muse Glimmer 1.5 two-call replies no longer leak channel framing into content (rad0122) ([#3284](https://github.com/audiagentic/bigcherry/issues/3284)) ([e47f49a](https://github.com/audiagentic/bigcherry/commit/e47f49abb369c86e5bd96844fc410b0da722c0a9))
+
 ## [2110.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.1.0...bc-radiance-2110.2.0) (2026-12-21)
 
 
