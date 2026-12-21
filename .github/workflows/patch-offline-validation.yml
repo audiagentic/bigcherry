@@ -294,7 +294,8 @@ jobs:
         env:
           PYTHONPATH: tools
           RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
-        run: python -m unittest discover -v -s tools/tests/patch -t .
+        # pytest, not unittest discover: several patch tests are plain `def test_` functions, which discover does not collect.
+        run: python -m pytest -q -p no:cacheprovider tools/tests/patch
 
       - name: Run tuning and catalog tests
         env:

@@ -158,7 +158,7 @@ class FixtureTests(unittest.TestCase):
         shutil.copytree(self.base, tree, symlinks=True)
         header = tree / HEADER
         text = header.read_text(encoding="utf-8")
-        marker = "bf[j] = frag<kPFK>(s_a[half % 2u], arow + j * 16u, ks * kK, lane);"   # a required block of libr3d-bc's header rewrite
+        marker = "bf[j] = ld_b(s_a[H % 2u], j, ks);"   # a required block of libr3d-bc's header rewrite
         self.assertIn(marker, text)
         header.write_text(text.replace(marker, marker.replace("bf[j]", "bf2[j]"), 1), encoding="utf-8")
         report = self.check(tree, ["gfx1201"], [HEADER])
