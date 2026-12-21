@@ -115,6 +115,10 @@ int bc_attn_h128_gqa8_row_count();
 const RadKernelInfo* bc_attn_h128_gqa8_row_at(int);
 int bc_attn_h128_gqa8_owns(const RadKernelInfo*);
 int bc_attn_h128_gqa8_chain(const RadKernelInfo*);
+// attn_h128_gqa16_rows.cpp: the libr4d h128 gqa-16 attention rows (global prefill and decode, and the any-window row), Muse Glimmer at two ranks (GLM02).
+int bc_attn_h128_gqa16_row_count();
+const RadKernelInfo* bc_attn_h128_gqa16_row_at(int);
+int bc_attn_h128_gqa16_owns(const RadKernelInfo*);
 // attn_gqa12_rows.cpp: the libr4d Flash-Next E4M3 attention rows of r4d_attn_paged_h256_gqa12 (RCS29 S08e).
 int bc_attn_gqa12_row_count();
 const RadKernelInfo* bc_attn_gqa12_row_at(int);
@@ -195,6 +199,7 @@ const RadKernelInfo* moved_row_at(int j) {
     const int ng = bc_attn_gqa8_row_count();
     const int nd = bc_attn_decode_row_count();
     const int nh = bc_attn_h128_gqa8_row_count();
+    const int n16 = bc_attn_h128_gqa16_row_count();
     const int n12 = bc_attn_gqa12_row_count();
     const int nv = bc_quant_vit_row_count();
     const int nk = bc_kv_store_row_count();
@@ -203,7 +208,7 @@ const RadKernelInfo* moved_row_at(int j) {
     const int nx = bc_dense_gdn_row_count();
     return j < n8 ? bc_i8a8_row_at(j) : j < n8 + ni ? bc_moe_iqr_row_at(j - n8)
          : j < n8 + ni + nw ? bc_moe_w4i8_row_at(j - n8 - ni)
-         : j < n8 + ni + nw + na ? bc_attn_prefill_row_at(j - n8 - ni - nw) : j < n8 + ni + nw + na + ng ? bc_attn_gqa8_row_at(j - n8 - ni - nw - na) : j < n8 + ni + nw + na + ng + nd ? bc_attn_decode_row_at(j - n8 - ni - nw - na - ng) : j < n8 + ni + nw + na + ng + nd + n12 ? bc_attn_gqa12_row_at(j - n8 - ni - nw - na - ng - nd) : j < n8 + ni + nw + na + ng + nd + n12 + nv ? bc_quant_vit_row_at(j - n8 - ni - nw - na - ng - nd - n12) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk ? bc_kv_store_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm ? bc_moe_bf16_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq ? bc_fused_quant_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq + nx ? bc_dense_gdn_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq + nx + bc_hc_row_count() ? bc_hc_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq - nx) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq + nx + bc_hc_row_count() + nh ? bc_attn_h128_gqa8_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq - nx - bc_hc_row_count()) : bc_collectives_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq - nx - bc_hc_row_count() - nh);
+         : j < n8 + ni + nw + na ? bc_attn_prefill_row_at(j - n8 - ni - nw) : j < n8 + ni + nw + na + ng ? bc_attn_gqa8_row_at(j - n8 - ni - nw - na) : j < n8 + ni + nw + na + ng + nd ? bc_attn_decode_row_at(j - n8 - ni - nw - na - ng) : j < n8 + ni + nw + na + ng + nd + n12 ? bc_attn_gqa12_row_at(j - n8 - ni - nw - na - ng - nd) : j < n8 + ni + nw + na + ng + nd + n12 + nv ? bc_quant_vit_row_at(j - n8 - ni - nw - na - ng - nd - n12) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk ? bc_kv_store_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm ? bc_moe_bf16_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq ? bc_fused_quant_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq + nx ? bc_dense_gdn_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq + nx + bc_hc_row_count() ? bc_hc_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq - nx) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq + nx + bc_hc_row_count() + nh ? bc_attn_h128_gqa8_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq - nx - bc_hc_row_count()) : j < n8 + ni + nw + na + ng + nd + n12 + nv + nk + nm + nq + nx + bc_hc_row_count() + nh + n16 ? bc_attn_h128_gqa16_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq - nx - bc_hc_row_count() - nh) : bc_collectives_row_at(j - n8 - ni - nw - na - ng - nd - n12 - nv - nk - nm - nq - nx - bc_hc_row_count() - nh - n16);
 }
 
 // Expose only the plugin ABI; the source-included r3dh_* functions remain
@@ -238,7 +243,7 @@ extern "C" int rad_kernel_schema_count(void) { return bc_schemas().count; }
 // one in under a --kernels list that names none. Without this, a list with no libr3 resolves those bands to no kernel.
 extern "C" int rad_plugin_uses_generic(void) { return 1; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < bc_schemas().count ? bc_schemas().items[i] : nullptr; }
-extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_attn_h128_gqa8_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count() + bc_w4_gemv_row_count(); }
+extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_attn_h128_gqa8_row_count() + bc_attn_h128_gqa16_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count() + bc_w4_gemv_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
 // operands and its scratch): the logits head and the moved rows. The own IQ8R halo tile and hc_read answer 0 as before, since they are served in
@@ -248,7 +253,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i
 // derives it from the served graphs.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return k && (k == &kLogitsI8Row || bc_i8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_gqa8_owns(k) || bc_attn_decode_owns(k) || bc_attn_gqa12_owns(k) || bc_attn_h128_gqa8_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k) || bc_ds41_owns(k) || bc_w4_gemv_owns(k)) ? 1 : 0;
+    return k && (k == &kLogitsI8Row || bc_i8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_gqa8_owns(k) || bc_attn_decode_owns(k) || bc_attn_gqa12_owns(k) || bc_attn_h128_gqa8_owns(k) || bc_attn_h128_gqa16_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k) || bc_ds41_owns(k) || bc_w4_gemv_owns(k)) ? 1 : 0;
 }
 extern "C" int rad_kernel_collective(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);

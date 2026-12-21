@@ -180,3 +180,15 @@ positions has an answer on gfx1100; libr4d serves the same body under `attn_page
 
 The two query-row rows were in the 39 removed above for `graph_bands == 0`; the matrix predates Glimmer, and `test_libr3d_bc_skeleton` lists them as
 asked for by a model the matrix does not hold.
+## Restored for Muse Glimmer at two ranks (GLM02)
+
+Six rows return to libr3d-bc from libr4d's own descriptors, in `attn_h128_gqa16_rows.cpp`: two ranks put one kv head and its 16 query heads on each card, so
+the local ratio is 16, not the 8 of GLM05's three-rank layout. None was a libr3 row and none is a new kernel; two more units are compiled through the same
+shim headers, libr4d's text unchanged: `r4d_attn_paged_h128_gqa16.hip` (`units/attn_h128_gqa16.hip`, its head_dim 128 leg only) and
+`r4d_attn_paged_window.hip` (`units/attn_window.hip`, every geometry the unit builds; only the h128 gqa 16 rows are registered). Decode takes `q_len` up to 8
+(a workgroup holds 128 query rows); the window row, any window and any `q_len`, serves the sliding layers and the global layers' verify of 9 to 16 positions.
+None of these rows is chained in libr4d.
+- `attn_prefill_h128_gqa16_i8_bc`, `attn_prefill_h128_gqa16_bf16kv_bc`
+- `attn_decode_h128_gqa16_i8_bc`, `attn_decode_h128_gqa16_bf16kv_bc`
+- `attn_window_h128_gqa16_i8kv_bc`, `attn_window_h128_gqa16_bf16kv_bc`
+
