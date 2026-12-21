@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.7.0...bc-radiance-2110.8.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** stage sparse BF16-key INT8-value cache for Nano ([#3321](https://github.com/audiagentic/bigcherry/issues/3321)) ([e97f85a](https://github.com/audiagentic/bigcherry/commit/e97f85a0d854b95e11ad89f3a586ce0e77893040))
+
 ## [2110.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.6.0...bc-radiance-2110.7.0) (2026-12-21)
 
 
