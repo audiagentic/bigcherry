@@ -573,3 +573,29 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 
 `LOG_DIR/steps` has one line per step with its exit code and UTC time. `engines/radiance/examples/qwen27b-tp3-2x440k.yaml` is an EXPERIMENTAL local lab config (2 x 450,560 tokens, static YaRN x4, trained context 262,144); its header states what was and was not verified. It is not a shipped config.
 
+
+## Nano qualification
+
+NCK04, NCK07, NCK08 and NCK11 use the [Radiance extension guide](../../../docs/guides/RADIANCE_EXTENSIONS.md).
+The lab drivers require Python, PyYAML, a matched experimental engine, its native
+owner and the IQ8R-head Nano container. Keep one whole-machine GPU lease around
+each live run and reserve an unused output path. No candidate is installed.
+Use the maintained trial driver to launch and stop the owner. Keep the log and
+config receipts with the run. These scripts stay in the lab until qualification.
+
+For an already running, otherwise idle leased Nano owner, the following sends
+four distinct 32K windows with 1536 generated tokens inside each window.
+
+```bash
+python3 tools/lab/radiance/nck11_load.py --port "$PORT" --out "$RUN/four.jsonl" \
+  --sizes 32768 32768 32768 32768 --output 1536 --seed 10
+```
+
+Use disjoint seeds across rounds on a reused owner. Sampled running and
+waiting counts, active prefill, decode overlap, VRAM peaks, cache usage and
+counter deltas accompany the final responses' token counts and timings.
+Inter-token percentiles are histogram bucket upper bounds. Wall rate includes
+cold prompt processing. A client can finish before another starts decoding.
+Such a run cannot verify the requested simultaneous sessions. A rejected run
+exits nonzero and retains its trace. This synthetic load exercises capacity.
+Use the separate retrieval and quality probes to check answers.

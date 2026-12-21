@@ -71,6 +71,16 @@ class NemoRanks(unittest.TestCase):
                             for f in apply_all(files, root)
                         )
                     )
+            bringup = (root / "core/engine_bringup.cpp").read_text()
+            block = bringup.split("/* NCK06_RESIDENT */", 1)[1].split(
+                "/* ---- uneven worlds: each rank's own prefill staging ring", 1
+            )[0]
+            fixture = Path(__file__).parent / "fixtures/nck08_resident.cpp"
+            cpp = root / "resident.cpp"
+            cpp.write_text(fixture.read_text().replace("// NCK08_BODY", block))
+            binary = root / "resident"
+            subprocess.run(["g++", "-std=c++17", cpp, "-o", binary], check=True)
+            subprocess.run([binary], check=True)
             packed = experiment == "nck04-sparse-i8"
             if packed:
                 check_sparse(root)
