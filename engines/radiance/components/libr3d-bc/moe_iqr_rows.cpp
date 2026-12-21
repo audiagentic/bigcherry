@@ -11,8 +11,8 @@ const RadConstraint kMoeIqr[] = {
     RAD_CGE("top_k", 1), RAD_CEQ("group", 128), RAD_CIN("dtype", "i8a8h"), RAD_CIN("a_group", "128 256"),
 };
 
-constexpr const char* kCompat = "N a multiple of 16 a part and of the trellis's run, K a multiple of 128, group 128, at most 512 experts; a computed "
-                                "trellis (tcq_code=mad) of two to six bits under one f32 scale a row";
+constexpr const char* kCompat = "N a multiple of 16 per part with whole trellis runs across the weight, K a multiple of 128, group 128, at most 512 experts; a computed "
+                                "trellis (tcq_code=mad) of one to six bits under one f32 scale a row";
 constexpr const char* kDtypes = "i8 activation with an f32 scale per (row, 128 or 256 of K), each expert an IQR weight (codes, the code's constants) "
                                 "and its scales (f32 a row, f32 a 128-K block), /fwht128 against had_quant_act_i8g's activation; bf16 out, the "
                                 "product within f32 rounding";

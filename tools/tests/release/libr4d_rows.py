@@ -310,6 +310,15 @@ def pp_extract_r4d(src_root, names):
     return {n: rows[n] for n in names}
 
 
+def reserve_gqa8_verify_rows(row):
+    """Glimmer routes 9-16 positions to qrow under attn_paged, including windowed layers."""
+    limit = next(c for c in row["constraints"] if c[0] == "q_len")
+    if limit != ["q_len", "RAD_C_LE", "16", "0"] or "q_len*gqa <= 128" not in row["shape"]:
+        raise AssertionError("review the upstream GQA8 decode range against the qrow lower bound")
+    limit[2] = "8"
+    row["shape"] = row["shape"].replace("q_len*gqa <= 128", "q_len*gqa <= 64")
+
+
 def pp_compare(case, owned_rows, want, row_map):
     """owned_rows: pp_rows of the owned table; want: {libr4d name: descriptor}; row_map: owned name -> libr4d name."""
     case.assertEqual(sorted(owned_rows), sorted(row_map))

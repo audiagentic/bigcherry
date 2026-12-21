@@ -42,10 +42,15 @@ class DecodeRows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.path = BC / "attn_decode_rows.cpp"
 
+    def rows_as_registered(self):
+        rows = json.loads(json.dumps(self.fx["rows"]))
+        lr.reserve_gqa8_verify_rows(rows["attn_decode_h128_gqa8w_i8"])
+        return rows
+
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
         self.assertEqual(len(owned), 6)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
@@ -72,7 +77,7 @@ class DecodeRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}

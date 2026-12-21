@@ -9,6 +9,10 @@ units = [
 ]
 
 [[group]]
+reason = "Radiance 2.12 adds head dimension 128 with three queries per KV head for the Nano DFlash2 draft. No deployed gfx11 profile uses that geometry."
+units = ["r4d_attn_paged_h128_gqa3"]
+
+[[group]]
 reason = "paged and general attention geometries no shipped configuration selects on gfx11; libr3's rows were dropped"
 units = [
     "r4d_attn_dense_bf16", "r4d_attn_gen", "r4d_attn_paged_h128_gqa1", "r4d_attn_paged_h128_gqa2",
