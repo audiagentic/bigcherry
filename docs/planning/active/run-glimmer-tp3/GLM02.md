@@ -98,6 +98,8 @@ TP2 serves with correct greedy output and 4-stream correctness. Single-stream to
 
 2026-12-21 (AEDT) window C (same build and layout as window B; 262,144 context, 4 sequences). CORRECTION of the previous note: the chat endpoint works at 2.11.0; the empty reply at a 64-token budget was the budget running out in reasoning_content (at 512 tokens: content 391, finish ok), so it is not evidence that upstream PR 1433 is needed. No speculation: 47.4 tok/s single, 4 streams 170 and 173 tok/s, both rounds identical to the single-stream texts; long session passed (limit read from /v1/models, 260,116 prompt tokens, needle found, 297 s). DFlash2 draft widths 3, 7, 15: 131.5, 192.6, 235.0 tok/s single; 323, 309, 161 tok/s on 4 streams. With speculation some texts differ from the single-stream or no-speculation text at every width, at the same few positions across runs and mostly with the same alternative: consistent with near-tie tokens flipping between the verify and plain decode paths, NOT proven (needs logits or a KLD); it occurs at widths 3 and 7, where the global layers' verify uses the decode rows, so the 9 to 16 window path on those layers is not needed to cause it. Image and video: not yet shown either way (driver token budget too small; rerun prepared).
 
+2026-12-21 (AEDT) window D (same build and layout; four starts, draft widths 0, 3, 7, 15). Logprob margins at the differing tokens: each differing stream is a near tie (top-two margin 0.002 to 0.083 nats on both paths), inside the difference the two paths already show on identical text (chosen-token logprob up to about 0.10, also concurrent against single without speculation). Whether that numeric difference is expected for this i8 build needs the KLD against a bf16 reference. Image passed (reads GLIMMER, red circle). Video partial: the frames reach the model (it describes a growing square), but the 768-token budget ran out while it was still reasoning, so there is no answer; rerun inside a later window with a larger budget or thinking off. The six gqa 16 rows are PR #3278.
+
 ## Change Log
 
 - 2026-12-20T05:39:20.031609+00:00 (created-by): Created by claude
@@ -105,3 +107,4 @@ TP2 serves with correct greedy output and 4-stream correctness. Single-stream to
 - 2026-12-20T23:56:20.026770+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:34:39.402220+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:45:29.954846+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T00:56:14.514760+00:00 (updated-by): Updated: section:notes

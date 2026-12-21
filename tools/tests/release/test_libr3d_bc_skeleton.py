@@ -92,7 +92,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
-        self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count() + bc_w4_gemv_row_count(); }", registry)
+        self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_attn_h128_gqa8_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count() + bc_w4_gemv_row_count(); }", registry)
         self.assertIn("i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
 
     def test_unreached_coverage_rows_are_not_registered(self):
@@ -108,6 +108,9 @@ class DeclarationTests(unittest.TestCase):
         # The matrix predates this row: the shipped blocks already issue gemm_nt_q_multi at group 128 where a row serves it, and on gfx11
         # none did, so the matrix counted no band. The row now serves them; the matrix row is re-recorded on the next coverage run.
         recorded_by_helper_starts.add("gemm_i8a8_multi_m16_bc")
+        # Muse Glimmer (GLM05, after the matrix): its verify of 9 to 16 positions asks attn_paged at q_len up to 16, which only the query-row body serves
+        # on gfx1100 (registered under attn_paged, q_len >= 9); no graph recorded before it reached them.
+        recorded_by_helper_starts.update({"attn_qrow_h128_gqa8_i8_bc", "attn_qrow_h128_gqa8_bf16kv_bc"})
         for row in coverage["rows"]:
             if row["row"] in recorded_by_helper_starts:
                 continue

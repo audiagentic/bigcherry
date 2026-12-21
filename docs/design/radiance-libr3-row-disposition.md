@@ -165,3 +165,18 @@ dispatcher references all four scratch-byte functions even for retained rows.
 The compiled dispatcher has relocations to the h128/gqa2w and h256/gqa2
 functions, so those units are shared dependencies, not exclusive dropped-row
 wrappers. Upstream text is unchanged.
+
+## Restored for Muse Glimmer (GLM05)
+
+Eight rows return to libr3d-bc from libr4d's own descriptors, in `attn_h128_gqa8_rows.cpp`; none of them was a libr3 row, and none is a new kernel.
+The window prefill rows and the query-row body are registrations over units libr3d-bc already compiled (`r4d_attn_paged_h128_gqa8w`,
+`r4d_attn_paged_h256_gqa6`); the global prefill and decode rows need one more unit, `r4d_attn_paged_gqa8.hip` as upstream builds it, through the
+same shim headers (`units/attn_h128_gqa8.hip`). The query-row rows are registered under `attn_paged` and start at `q_len` 9 so a verify of 9 to 16
+positions has an answer on gfx1100; libr4d serves the same body under `attn_paged_qrow`, which no Glimmer block asks for.
+- `attn_prefill_h128_gqa8_i8_bc`, `attn_prefill_h128_gqa8_bf16kv_bc`
+- `attn_decode_h128_gqa8_i8_bc`, `attn_decode_h128_gqa8_bf16kv_bc` (chain 2, as libr4d's chain list)
+- `attn_prefill_h128_gqa8w_i8_bc`, `attn_prefill_h128_gqa8w_bf16kv_bc`
+- `attn_qrow_h128_gqa8_i8_bc`, `attn_qrow_h128_gqa8_bf16kv_bc` (op `attn_paged`, `q_len` 9 to 16)
+
+The two query-row rows were in the 39 removed above for `graph_bands == 0`; the matrix predates Glimmer, and `test_libr3d_bc_skeleton` lists them as
+asked for by a model the matrix does not hold.
