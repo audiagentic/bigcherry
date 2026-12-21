@@ -293,3 +293,7 @@ patches = ["rad0124_nck02_sparse_pitch"]
 [experiment.nck06-tp3]
 description = "Experimental Nano TP3 with one attention rank and two or three dense ranks."
 patches = ["rad0123_nck03_mxfp4_scales", "rad0124_nck02_sparse_pitch", "rad0125_nck05_ownership", "rad0126_nck06_nemochonk"]
+
+[experiment.nck04-sparse-i8]
+description = "Nano TP1 and TP3 packed BF16-key INT8-value sparse MQA with BF16 draft and unchanged index."
+patches = ["rad0123_nck03_mxfp4_scales", "rad0124_nck02_sparse_pitch", "rad0125_nck05_ownership", "rad0126_nck06_nemochonk", "rad0127_nck04_sparse_i8"]
