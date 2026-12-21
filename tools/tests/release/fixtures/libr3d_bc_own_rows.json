@@ -1,6 +1,9 @@
 {
  "gemm_nt_q_iq8r_halo_tiled_bc": {
   "graphs": {
+   "glimmer15-tp2-xtx-iq8r": [
+    "gemm_nt_q_iq8r_halo_tiled_bc"
+   ],
    "qwen27b-2xtx": [
     "gemm_iq8r_tiled"
    ],
@@ -49,6 +52,9 @@
    ],
    "flashnext-tp2xtx-r9700": [
     "logits_gemm_i8"
+   ],
+   "glimmer15-tp2-xtx-iq8r": [
+    "logits_gemm_i8_bc"
    ],
    "qwen27b-2xtx": [
     "logits_gemm_i8"
