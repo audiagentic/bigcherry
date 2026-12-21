@@ -132,7 +132,9 @@ class Gqa16Rows(unittest.TestCase):
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_h128_gqa16.hip\\"'), 1)
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_window.hip\\"'), 1)
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa16*")), [])
-        self.assertEqual(sorted(p.name for p in (BC / "native").glob("*window*")), [])
+        # the window unit's one rewrite (GLM11) changes only what BC_WIN_NATIVE_LAUNCH guards, which its wrapper alone defines
+        self.assertEqual(sorted(p.name for p in (BC / "native").glob("*window*")), ["r4d_attn_paged_window.hip.rw"])
+        self.assertEqual(cm.count("#define BC_WIN_NATIVE_LAUNCH"), 1)
         sharing = (ENGINE / "patches" / "unit-sharing.toml").read_text(encoding="utf-8")
         for unit in ("r4d_attn_paged_h128_gqa16", "r4d_attn_paged_window"):
             self.assertNotIn(f"[unit.{unit}]", sharing, unit)

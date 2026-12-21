@@ -17,7 +17,7 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
 @@ replace
 #ifdef BC_WIN_NATIVE_LAUNCH
 /* sixteen 16-bit values in the order the shim's operand conversion gives a WMMA: 0-3, 8-11, 4-7, 12-15 (16-byte aligned source) */
-__device__ __forceinline__ bcg_u8 r3_perm_row16(const void* p) {
+__device__ __forceinline__ bcg_u8 perm_row16_gfx11_bc(const void* p) {
     typedef unsigned u8a __attribute__((ext_vector_type(8), aligned(16)));
     const u8a v = *reinterpret_cast<const u8a*>(p);
     bcg_u8 r;
@@ -45,7 +45,7 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
                              (long long)(kh * GQA + g) * A.q_hs + sl * DQ;
 #pragma unroll
         for (int kc = 0; kc < DQ / 16; ++kc)
-            qn[kc] = rval ? __builtin_bit_cast(bcg_v16bf, r3_perm_row16(qp + kc * 16)) : __builtin_bit_cast(bcg_v16bf, bcg_u8{});
+            qn[kc] = rval ? __builtin_bit_cast(bcg_v16bf, perm_row16_gfx11_bc(qp + kc * 16)) : __builtin_bit_cast(bcg_v16bf, bcg_u8{});
     }
 #endif
 @@ end
@@ -65,7 +65,7 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
                 const bcg_v8f zero = acc11;
 #pragma unroll
                 for (int kc = 0; kc < DQ / 16; ++kc)
-                    acc11 = acc11 + bcg_mma16_bf16(__builtin_bit_cast(bcg_v16bf, r3_perm_row16(row + kc * 32)), qn[kc], zero);
+                    acc11 = acc11 + bcg_mma16_bf16(__builtin_bit_cast(bcg_v16bf, perm_row16_gfx11_bc(row + kc * 32)), qn[kc], zero);
                 sacc = __builtin_bit_cast(win_v8f, bcg_acc_11_to_12(acc11, (unsigned)lane));
             } else
 #endif
@@ -94,7 +94,7 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
 #pragma unroll
                 for (int mc = 0; mc < DQ / 16; ++mc)
                     oacc[mc] = __builtin_bit_cast(win_v8f, __builtin_bit_cast(bcg_v8f, oacc[mc]) +
-                               bcg_mma16_f16(__builtin_bit_cast(bcg_v16h, r3_perm_row16(row + mc * 16 * VS)), p11, zero));
+                               bcg_mma16_f16(__builtin_bit_cast(bcg_v16h, perm_row16_gfx11_bc(row + mc * 16 * VS)), p11, zero));
             } else
 #endif
 #pragma unroll
