@@ -53,7 +53,18 @@ Each row above is either fixed with a measured gain, accepted upstream (RUM60 ta
 
 Stamps from the Qwen4 captures predate rad0112; recapture on the current branch head before judging any row. Related: RUM60 (gate and upstream watch), RUM62 (patch policy).
 
+2026-12-21, measured on bc-radiance-2110.2.0 (Gate E load test; tok/s easy 1, easy 8, real 1, real 8):
+
+- 27B TP3: 249/709/155/524 against 245/698/152/510 on 2.9.0. No loss.
+- Flash-Next: 152/350/133/271 against 152/353/131/251. No loss (MTP grouped-norm patch rad0117).
+- Qwen4 TP2: 301/757/224/530 against 318/802/207/512. OPEN: easy prompts 5-6% slower; step time matches (11.15 against 11.08 ms), tokens per step 3.42 against 3.61. Real prompts are faster (2.61 against 2.38 tokens per step).
+- Qwen4 prompt speed: restored by rad0119 (5514 tok/s at 120k against 5445; 4205 without it).
+
+Ruled out for the Qwen4 acceptance gap: MTP head norm (rad0117 changes nothing on Qwen4), mtp-draft-head-q2 (default is already on in the source), greedy block-drafter rewrite (metadata only).
+Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-request temperature packed into the draft law, confidence readback skipped for greedy batches. Next test: capture proposed tokens and drafter logits on the same prompts on 2.9.0 and 2.11.0 and find the first divergence.
+
 ## Change Log
 
 - 2026-12-20T21:02:38.084053+00:00 (created-by): Created by bigcherry-2
 - 2026-12-20T21:03:33.508686+00:00 (updated-by): Updated: section:description, section:steps, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-21T02:02:46.891299+00:00 (updated-by): Updated: section:notes
