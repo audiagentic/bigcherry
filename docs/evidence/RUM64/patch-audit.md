@@ -1,6 +1,6 @@
 # Radiance 2.12 patch audit
 
-Of the 73 packages at preflight, 67 remain in the catalog. The [six archived candidates](README.md#port-checkpoint) await device comparisons. The new parser test brings the catalog to 68. All 68 applied cleanly at `45bdf760`. All 19 named experiments passed composition checks, including the four decode arms and mixed architecture arm on the native source.
+Of the 73 packages at preflight, 67 remain in the catalog. The [six archived candidates](README.md#port-checkpoint) await device comparisons. The new parser test and the GLM10 experiment from main bring the catalog to 69. All 69 applied cleanly at `45bdf760`. All 20 named experiments passed composition checks, including the four decode arms and mixed architecture arm on the native source.
 
 Each link opens the package implementation. The table identifies one integration point and edit per package. Dependency IDs omit the rad prefix and leading zeros. Keep the listed local behavior in its current selection during qualification. The positive and refusal cases below describe outstanding runtime checks. A clean application alone covers neither.
 
@@ -69,6 +69,7 @@ Compare serial and pipelined decode and interleaved prefill. Stress uneven ranks
 | [`rad0032_ts3_duplex`](../../../engines/radiance/patches/rad0032_ts3_duplex/patch.py) | `libr4d/r4d_rows.cpp` | `ts3p-values` | 24 |
 | [`rad0033_ts3_once`](../../../engines/radiance/patches/rad0033_ts3_once/patch.py) | `libr4d/r4d_rows.cpp` | `ts3o-axis-ar` | 32 |
 | [`rad0036_prefill_governor`](../../../engines/radiance/patches/rad0036_prefill_governor/patch.py) | `core/CMakeLists.txt` | `scheduling-cmake` | — |
+| [`rad0128_glm10_pipelined_prefill`](../../../engines/radiance/patches/rad0128_glm10_pipelined_prefill/patch.py) | `arch/museglimmer/rad_museglimmer_pipeline.h` | `glm10-pipeline-file` | 20, 27, 30, 52, 121 |
 
 ## Draft and parser
 

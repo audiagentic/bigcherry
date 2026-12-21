@@ -110,3 +110,17 @@ at overlay configuration. The harness had left the base's reduced unit
 list in place. Commit `1085536b9` restores the complete list before
 overlay configuration so the MoE flags come from the pin. The harness
 suite passed 28 tests and eight subtests.
+
+## Main through `83e8a5570`
+
+The GLM10 pipeline experiment landed on main as rad0128 during qualification.
+Preserve that ID and use rad0129 for the parser test. GLM10 passed composition,
+all five source selections passed again and the catalog passed 69 of 69.
+The GLM12 efficient-power fault investigation is separate from stock-power
+parity. Keep the GLM10 arm experimental.
+
+The newer installed `bc-radiance-2110.12.0` reports archive SHA-256
+`91a95cdc3ba95a62562e89867788b39843920318af1c0ba37f00f47db6e88549`.
+Recursive content checks of bin, radiance_home and configs found no differences
+from the frozen 2110.11.0 control. Their installer records agree on engine and
+bc-serve hashes. Continue using the frozen control.
