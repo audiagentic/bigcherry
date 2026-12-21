@@ -61,9 +61,10 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 ## Notes
 
-
+2026-12-21 (AEDT), folded in from a duplicate item: the owner chose 16/8 (bf16 keys, int8 values) and asked for it to be built; plain bf16 serves as the quality reference. Findings: r4d_attn_paged_gqa8.hip (the h128 gqa8/gqa16 body) already includes the h256 gqa6 prefill and decode templates that rad0051 extends with the packed forms, and its launchers carry the Layout parameter, so head 128 needs the HEAD_DIM asserts relaxed and launchers, not new kernels (a probe unit compiled). Branch agent/glm12-kv168 has the gqa16 prefill and decode rows (attn_*_h128_gqa16_b16i8_bc), a harness b16i8 mode and a build; not yet run on a card. museglimmer also names its groups kv_full / kv_sliding, so rad_builder never applies the deployment's packed layout to them, and bf16_i8 turns into dtype U8 with no layout; bc-serve explain passes such a config. The window unit has no packed support and is the largest piece.
 
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
 - 2026-12-21T02:26:23.457920+00:00 (updated-by): Updated: section:description, section:steps
+- 2026-12-21T11:02:33.180577+00:00 (updated-by): Updated: section:notes
