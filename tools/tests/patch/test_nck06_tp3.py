@@ -21,6 +21,41 @@ from test_glm03_kvfirst import GLIMMER, HARNESS
 from test_vtp14_n1_rank_code_selection import radiance_checkout
 
 
+def compile_dot_oracle(root, hip, binary):
+    """Compile only. The operator runs the device test under a GPU lease."""
+    shim = ROOT / "engines/radiance/shim"
+    fixture = Path(__file__).parent / "fixtures/nck03_dot.hip"
+    source = root / "dot.hip"
+    start = hip.index("struct MxMeta {")
+    stop = hip.index("\n}", hip.index("float mx_relu2c_f32(", start)) + 2
+    load = hip.index("typedef r4d_u32x4 mx_g16")
+    end = hip.index("\n}", hip.index("r4d_u32x4 mx_ldg16(", load)) + 2
+    source.write_text(
+        '#include "bc_gfx11_fp8.h"\n#include "r4d_mxfp4.h"\n#include "r4d_q8.h"\nnamespace {\n'
+        + hip[start:stop]
+        + "\n"
+        + hip[load:end]
+        + "\n"
+        + fixture.read_text()
+    )
+    subprocess.run(
+        [
+            "hipcc",
+            "--offload-arch=gfx1100",
+            "-O3",
+            "-ffp-contract=off",
+            f"-I{shim}",
+            f"-I{shim.parent}/components/libr3d-bc",
+            f"-I{root}/libr4d",
+            f"-I{root}/kernelcommon",
+            source,
+            "-o",
+            binary,
+        ],
+        check=True,
+    )
+
+
 def model(name):
     path = ROOT / f"engines/radiance/configs/candidates/nemochonk-tp3-{name}.yaml"
     return yaml.safe_load(path.read_text())["models"]["nemochonk"]
@@ -72,6 +107,11 @@ class NemoRanks(unittest.TestCase):
                             for f in apply_all(files, root)
                         )
                     )
+            hip = (root / "libr4d/r4d_moe_mxfp4.hip").read_text()
+            self.assertEqual(hip.count("#ifdef BC_NCK_DOT"), 3)
+            self.assertEqual(hip.count("nck_dot::dot_decode<"), 2)
+            if experiment == "nck06-tp3" and (binary := os.getenv("NCK_DOT_TEST_OUT")):
+                compile_dot_oracle(root, hip, binary)
             bringup = (root / "core/engine_bringup.cpp").read_text()
             block = bringup.split("/* NCK06_RESIDENT */", 1)[1].split(
                 "/* ---- uneven worlds: each rank's own prefill staging ring", 1
@@ -87,7 +127,9 @@ class NemoRanks(unittest.TestCase):
                 check_sparse(root)
             shim = ROOT / "engines/radiance/shim"
             script = root / "nano_shape.cmake"
-            script.write_text(f'include("{shim}/nck_mx_shape.cmake")\nnck_mx_shape("{root}/libr4d")\n')
+            script.write_text(
+                f'include("{shim}/nck_mx_shape.cmake")\nnck_mx_shape("{root}/libr4d")\n'
+            )
             subprocess.run(["cmake", "-P", script], cwd=root, check=True)
             rows = ROOT / "engines/radiance/components/libr3d-bc/nck_rows.h"
             subprocess.run(
@@ -214,8 +256,10 @@ class NemoRanks(unittest.TestCase):
             ):
                 m = model(arm)
                 if empty:
-                    m["tp-ownership"] = m["tp-ownership"].replace("10,10,4", "12,12,0").replace(
-                        "1536,1536,1024", "2048,2048,0"
+                    m["tp-ownership"] = (
+                        m["tp-ownership"]
+                        .replace("10,10,4", "12,12,0")
+                        .replace("1536,1536,1024", "2048,2048,0")
                     )
                 subprocess.run(
                     [exe, "nck06_release"],

@@ -59,6 +59,8 @@ Four cold clients at 32K, A with 184/184/144, 1536 decode tokens each. Default s
 
 4x32K cold at 184/184/144 A with busy chunk 512 and one decode-only step had 64.12 aggregate tok/s, max stream gap 0.74s and four active decoders for 39.57s. Separate disconnect acknowledged in 105 ms. Replay and four shared-prefix requests hit 28672 tokens apiece, 162.09 aggregate including partial prefill.
 
+After waiting for the running journal state, nck04-masked-02 completed two independent cold 1048576-token BF16 sessions (1047552 input + 1024 output each). A 204/204/104, zero preemptions, no staging, 26.74 s of concurrent decode, 35.4 and 38.2 tok/s. The R9700 KV pool holds 2097248 tokens in 18.07 GiB. Use the experimental nemochonk-tp3-pair-2x1m configuration. Capacity is separate from the open NCK07 gate.
+
 ## Change Log
 
 - 2026-12-21T11:49:12.834772+00:00 (created-by): Created by codex
@@ -66,3 +68,4 @@ Four cold clients at 32K, A with 184/184/144, 1536 decode tokens each. Default s
 - 2026-12-21T16:33:55.687004+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T16:45:43.095298+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:17:12.907019+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T18:47:20.134288+00:00 (updated-by): Updated: section:notes
