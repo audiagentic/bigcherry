@@ -73,6 +73,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-22 (AEDT) external candidates from a community single-R9700 Glimmer tuning (github.com/Spizzerp/muse-glimmer-1.5-r9700-radiance, Apache-2.0; its numbers are for IQ4R, one gfx1201, not measured here). Test, in order: (1) draft-verify: block, a config setting already in 2.11.0 (authors: same output distribution, +4 to 5% code tok/s at sampling); (2) upstream PR 1433, two libr4d commits (decode h128 gqa16 up to 16 query rows, prefill KV split for h128 gqa16), after checking whether our gfx1100 selections reach those rows; (3) a 4-bit DFlash-2 drafter (authors: 1.5 ms less a step, same acceptance). Not taken: the 3-bit MLP trunk (lossy), the parser patches (only needed for a third-party edit of the model), chained launches off (our chain A/B was noise).
 
+2026-12-22 (AEDT) owner: raise Glimmer prefill further, and test an IQ4 file. Queued on release 2.110.5.0 (exact native global attention, native window row), stock power, 32K and 128K cold prompts: IQ8R two XTX, IQ8R three cards, IQ4R two XTX, IQ4R on the R9700 alone, and draft-verify block for decode. IQ4R is lossy against IQ8R: it is measured for speed, adoption is a separate owner decision. After the matrix: profile the fastest IQ8R arm to see what is left (pipelined prefill, the packed 16/8 rows).
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -88,3 +90,4 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T09:28:16.931649+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T12:39:16.059155+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:58:36.020627+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T14:02:54.914828+00:00 (updated-by): Updated: section:notes
