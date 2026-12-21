@@ -153,6 +153,16 @@ class NemoRanks(unittest.TestCase):
                 source = (
                     source[:at] + head + "{ return " + enabled + "; " + source[end:]
                 )
+            needle = "const BcMoeRemoteExpert*) { return 0; }"
+            self.assertIn(needle, source)
+            source = source.replace(
+                needle,
+                """const BcMoeRemoteExpert* expert) {
+    if (!std::getenv("NCK_REMOTE")) return 0;
+    return expert && expert->swiglu_limit == 16.0 && expert->flags == 4u &&
+           expert->format == ((1u << 1) | (1u << 12)) ? 0 : -1;
+}""",
+            )
             fake.write_text("#include <cstdlib>\n" + source)
             fixture = root / "tests/mistrallarge5_test.cpp"
             baseline = '#include "../core/mem/packed_kv.h"\n' + fixture.read_text()

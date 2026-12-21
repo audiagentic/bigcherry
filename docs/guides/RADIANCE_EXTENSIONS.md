@@ -152,3 +152,25 @@ Use a fixed KLD corpus. Quality captures TP1 first with the same engine and head
 Profile runs separate decode and prefill and include profiling overhead. Compare
 wall time only across unprofiled runs. See [first activation](../evidence/2026-12-21-nck07-bringup/README.md)
 for the limits of the initial sample.
+
+### Experiment with a single Nano helper
+
+Use the Nano trial command above with a matched NCK10 experimental build.
+Leave the three engine ranks unchanged. The driver generates a site-local
+uint32 ordering file and attaches one gfx1030 helper through `x-bigcherry.helpers`.
+A single helper uses `placement: head`, which resolves to round-robin service.
+The `tail` setting requires a preceding helper group. The generated file ranks
+high IDs first to move experts off the R9700. It is synthetic and carries no
+observed popularity data. The TP1 quality reference stays helper-free.
+
+```bash
+for budget in 0 2 4 6 8; do
+  "${trial[@]}" --out "$RUN/plan-$budget" --helper-gib "$budget" --explain-only || exit 1
+done
+```
+
+Run off first under the GPU lease. Repeat each budget with a fresh output
+directory and `--mode quality --corpus "$CORPUS"` before throughput trials.
+Check the resolved devices, owner map, hits and per-card memory. Fail closed
+if the native worker cannot provide all device rows. See the
+[helper preflight](../evidence/2026-12-21-nck10-latent-helper/README.md).

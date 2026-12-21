@@ -55,10 +55,11 @@ Publish measured helper-off and four-card results including net KV, quality and 
 
 ## Notes
 
-
+Implemented experimental native ungated MXFP4 up/down, BF16 latent publication, group-32 re-quantization, gfx1030 device rows, and a deterministic four-budget driver. Offline graph declarations passed at 1/4/16/2048 rows. Verified all 14848 stored expert pairs and R9700-only placement up to 8 GiB. See docs/evidence/2026-12-21-nck10-latent-helper. GPU qualification remains open after A/B.
 
 ## Change Log
 
 - 2026-12-21T11:49:04.726255+00:00 (created-by): Created by codex
 - 2026-12-21T11:51:01.969845+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria
 - 2026-12-21T15:07:44.487386+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T15:28:39.562880+00:00 (updated-by): Updated: section:notes

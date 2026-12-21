@@ -34,6 +34,15 @@ add_executable(r3_moe_worker ${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp)
 set_property(TARGET r3_moe_worker PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
 target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../../shim $ENV{ROCM_PATH}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_args.h, r4d_plugin.h
 target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__ RAD_ARCH_HAVE_GGML=1)
+# A stock Nano graph can omit the BF16 latent before it would be published.
+set(nck_latent "${RADIANCE_SRC}/arch/mistrallarge5/rad_block_latent_moe.h")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${nck_latent}")
+if(EXISTS "${nck_latent}")
+  file(STRINGS "${nck_latent}" nck_helper REGEX "NCK06_LATENT_PUBLISH")
+  if(nck_helper)
+    target_compile_definitions(r3_moe_worker PRIVATE BC_NCK_MX=1)
+  endif()
+endif()
 # The native IQ8R prequeue caller compiles in whenever the core carries the managed device weight-table ownership patch
 # (rad0102: ctx.h declares claim_device_weight_tables). Whether a helper uses it is the manifest's
 # helper_common/runtime/prequeue (auto or off); there is no separate build selection.

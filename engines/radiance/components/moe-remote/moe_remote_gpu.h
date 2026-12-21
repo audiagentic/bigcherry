@@ -261,9 +261,14 @@ public:
     }
     bool select_weight_format(uint32_t fmt) {
         if (fmt == MOE_FMT_MXFP4_UP) {
+#ifndef BC_NCK_MX
+            std::fprintf(stderr, "r3_moe_worker: MXFP4 up requires the Nano latent publication experiment\n");
+            return false;
+#else
             // The native lane checks all required device bands in declare().
             dtype_ = "mxfp4a8";
             return true;
+#endif
         }
         if (fmt == MOE_FMT_IQ2_XXS) {
             if (!moe_ggml_) {

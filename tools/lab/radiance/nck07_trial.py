@@ -10,6 +10,7 @@ import json
 import re
 import resource
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -225,9 +226,43 @@ def wait_for_port():
             time.sleep(1)
 
 
+def helper_config(text, run, budget):
+    doc = yaml.safe_load(text)
+    model = doc["models"]["nemochonk"]
+    if budget not in (2, 4, 6, 8) or model["tp"] != 3:
+        raise ValueError("expected TP3 and a 2/4/6/8 GiB helper")
+    # The native heat ABI stores uint32 keys for kMaxLayers x experts.
+    # Select high expert IDs across trunk layers before touching the draft.
+    experts = sum(map(int, model["expert-split"].split(",")))
+    seed = run / "id-order.hot-first"
+    row = struct.Struct(f"<{experts}I")
+    with seed.open("xb") as out:
+        for layer in range(128):
+            offset = experts if layer >= 72 else 0
+            out.write(row.pack(*(offset + i for i in reversed(range(experts)))))
+    bc = doc["x-bigcherry"]
+    bc["helpers"] = [
+        {
+            "arch": "gfx1030",
+            "count": 1,
+            "placement": "head",
+            "budget-mib": budget * 1024,
+        }
+    ]
+    bc["handoff"] = {
+        "heat": str(seed.resolve()),
+        "heat-form": "hot-first",
+        "histogram-period-s": 1,
+    }
+    return yaml.safe_dump(doc, sort_keys=False)
+
+
 def trial(args, run, arm, kind):
     run.mkdir()
     name, text, model = config(arm, kind)
+    budget = getattr(args, "helper_gib", 0)
+    if budget and arm != "reference":
+        text = helper_config(text, run, budget)
     cfg = run / (name + ".yaml")
     cfg.write_text(text)
     owner = args.build / "radiance_home/bin/bc-serve"
@@ -244,7 +279,13 @@ def trial(args, run, arm, kind):
     ]
     explain = subprocess.check_output([owner, "explain", *common, "--json"], text=True)
     (run / "explain.json").write_text(explain)
-    tuning = json.loads(explain)["values"].get("tuning", {})
+    values = json.loads(explain)["values"]
+    if budget and arm != "reference":
+        layout = values["layout"]
+        cards, helpers = layout["engine_cards"], layout["helper_cards"]
+        if len(cards) != 3 or len(helpers) != 1 or len(set(cards + helpers)) != 4:
+            raise RuntimeError(f"unexpected helper topology {layout}")
+    tuning = values.get("tuning", {})
     for key in () if arm == "reference" else ("expert-split", "tp-ownership"):
         if tuning[key.replace("-", "_")] != model[key]:
             raise ValueError(f"{name} lost {key}")
@@ -302,6 +343,7 @@ def main():
     p.add_argument(
         "--mode", choices=["ab", "abba", "profile", "quality", "repeat"], default="ab"
     )
+    p.add_argument("--helper-gib", type=int, choices=(0, 2, 4, 6, 8), default=0)
     p.add_argument("--explain-only", action="store_true")
     p.add_argument("--corpus", type=Path, help="KLD corpus, required for quality mode")
     args = p.parse_args()
