@@ -41,3 +41,20 @@ Only on-card measurements can establish net cache growth. Still required
 are numerical parity, no-hit and mixed routes, cancellation, actual hits,
 ownership and memory release, queue and link timing, MTP, throughput and
 long-context qualification. Discard a run if the helper never contributes.
+
+### Dense prefix during worker startup
+
+The managed `nck08-resident-01` run with 204/204/104 experts reached
+the helper-off control. On the 2 GiB arm the gfx1030 measuring worker
+stopped after preparing its lanes. See the helper log under
+`nck-profile/h5204-quality/2-three-helper/session`. The diagnostic
+`expert size disagrees with the device layout (contract -1, layout -1)`
+meant that neither side found a weight pair at layer zero, expert zero.
+The first layer can be dense.
+
+The worker now probes the first populated pair in the container's
+layer-major order. The planner and device must still agree on that same
+pair. Empty slots are skipped. A partial pair or an empty directory fails
+the check. The GPU-free slot pool test covers both dense and routed starts,
+a missing half and an empty directory. The worker also compiled for all
+three targets. This startup fix alone supplies no evidence of helper hits.

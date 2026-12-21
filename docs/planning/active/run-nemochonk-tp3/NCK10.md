@@ -59,6 +59,8 @@ Implemented experimental native ungated MXFP4 up/down, BF16 latent publication, 
 
 Initial helper-off matched KL control at 184/184/144 stopped before worker use. Native owner derived a zero host pool, but the engine needed 44.62 MiB more for expert units. Retry at 204 per XTX and with the per-rank rounding correction. No helper verdict yet.
 
+Managed h5204-quality passed helper-off startup but the 2 GiB gfx1030 measurement stopped before engine activation. The worker checked layout at (0,0), which is dense on Nano. Check the first actual routed pair, reject incomplete or absent pairs, preserve the byte comparison. The CPU slot pool fixture passes. Remote execution still requires on-device proof.
+
 ## Change Log
 
 - 2026-12-21T11:49:04.726255+00:00 (created-by): Created by codex
@@ -66,3 +68,4 @@ Initial helper-off matched KL control at 184/184/144 stopped before worker use. 
 - 2026-12-21T15:07:44.487386+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T15:28:39.562880+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:45:53.182521+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T18:13:42.161119+00:00 (updated-by): Updated: section:notes
