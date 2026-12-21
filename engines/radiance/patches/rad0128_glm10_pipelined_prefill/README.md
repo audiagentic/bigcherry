@@ -23,9 +23,9 @@ pipeline. Narrow pieces, speculative rows, checkpoints inside a step,
 media, calibration, missing paged bindings and nonexact wires retain the
 serial path. Encoder and drafter dispatch precede pipeline selection.
 
-The companion component changes instantiate the existing packed H128
-attention templates at GQA8, which the uneven TP3 ownership needs. GQA16
-symbols and existing int8/BF16 rows retain their implementations.
+Packed bf16_i8 retains rad0052's local GQA16 gate. The uneven TP3 split
+has GQA8 on ranks 0 and 1 and is therefore refused with packed KV.
+Packed GQA8 readers are outside GLM10; TP3 qualification uses int8 KV.
 
 Card-free validation:
 
@@ -35,7 +35,7 @@ Card-free validation:
 - Build the Muse Glimmer plugin and libr3d-bc for both card architectures.
 
 Card qualification must compare pipeline on/off on the same build and
-ownership, separately for int8 and bf16_i8. Require identical tokens and
+ownership: int8 at TP2/TP3 and bf16_i8 at TP2. Require identical tokens and
 logprob bytes, including cold 32K/128K prompts, continuation beyond the
 2048-token window, recorded-pass replay and mixed serving. Measure overlap
 with tracing separately from unprofiled throughput. No speedup or numerical

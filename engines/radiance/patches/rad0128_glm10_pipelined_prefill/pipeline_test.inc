@@ -7,6 +7,8 @@ TEST(museglimmer_pipeline_schedule_and_cache_bindings) {
                 RadModelMeta meta = *mk.meta();
                 meta.n_embd = 6656; meta.n_head = 32; meta.n_head_kv = 2;
                 meta.head_dim = 128; meta.n_ff = 19968;
+                // Keep every TP3 rank's aligned vocabulary shard nonempty.
+                meta.n_vocab = 1536;
                 RadBuilder b;
                 b.encs = muse_iq8r_encs();
                 RadBuildCtx ctx = muse_ctx(rank, world);
@@ -16,6 +18,15 @@ TEST(museglimmer_pipeline_schedule_and_cache_bindings) {
                 ctx.pipelined_prefill_min_rows = 128;
                 if (world == 3)
                     ctx.tp_ownership = "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120";
+                if (packed && world == 3 && rank < 2) {
+                    // These ranks have local GQA8. rad0052 deliberately
+                    // admits packed KV only at GQA16; packed GQA8 readers
+                    // are outside GLM10. Rank 2 retains GQA16.
+                    REQUIRE_EQ(stderr_of_rc([&] {
+                        return museglimmer::declare(&b, &meta, &ctx);
+                    }), RAD_E_UNSUPPORTED);
+                    continue;
+                }
                 REQUIRE_EQ(museglimmer::declare(&b, &meta, &ctx), RAD_OK);
                 const auto& m = museglimmer::g_model[rad_build_slot(&ctx)];
                 REQUIRE(m.pipe_on);

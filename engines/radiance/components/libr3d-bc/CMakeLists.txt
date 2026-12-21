@@ -98,7 +98,7 @@ foreach(geo h128_gqa4 h128_gqa2w h128_gqa4w h128_gqa8w h256_gqa2)
 endforeach()
 # Glimmer / MiniCPM5-2B global h128 gqa-8 unit (GLM05): libr4d's r4d_attn_paged_gqa8.hip as upstream builds it (its defaults), no rewrite, same shim headers.
 set(attn_h128_gqa8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h128_gqa8.hip)
-file(GENERATE OUTPUT ${attn_h128_gqa8_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_gqa8.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_b16.inc\"\n")
+file(GENERATE OUTPUT ${attn_h128_gqa8_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_gqa8.hip\"\n")
 # Muse Glimmer at two ranks (GLM02): local gqa 16. The global prefill and decode unit (libr4d's r4d_attn_paged_h128_gqa16.hip, its h128 leg only) and the any-window
 # unit (r4d_attn_paged_window.hip, every geometry it builds), libr4d's text through the same shim headers, no rewrite.
 set(attn_h128_gqa16_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h128_gqa16.hip)

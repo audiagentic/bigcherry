@@ -116,16 +116,6 @@ PLUGIN = FilePatch(
             "    m = Model{};\n",
         ),
         _edit(
-            "glm10-packed-gqa",
-            r"""    if (packed && (ctx->kv_layout != RAD_KVQ_B16I8 || g.head_dim != 128 || g.gqa() != 16)) {   /* only gqa-16 rows exist */
-        fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 with 16 queries a KV head on each rank\n");
-""",
-            r"""    if (packed && (ctx->kv_layout != RAD_KVQ_B16I8 || g.head_dim != 128 ||
-                   (g.gqa() != 8 && g.gqa() != 16))) { /* BC_GLM10_PACKED_GQA */
-        fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 with 8 or 16 queries a KV head on each rank\n");
-""",
-        ),
-        _edit(
             "glm10-window-begin",
             "                    {}, {m.b_x});\n    if (g.world > 1)\n",
             "                    {}, {m.b_x});\n"

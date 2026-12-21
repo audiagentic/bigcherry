@@ -579,8 +579,7 @@
  },
  "priority_values": {
   "R4D_PRIO_ATTN_DECODE": 70,
-  "R4D_PRIO_ATTN_PREFILL": 60,
-  "R4D_PRIO_ATTN_WINDOW": 50
+  "R4D_PRIO_ATTN_PREFILL": 60
  },
  "tunables": [
   {
