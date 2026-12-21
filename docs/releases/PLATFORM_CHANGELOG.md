@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.94.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.93.0...bc-platform-2.94.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** bring up NemoChonk TP1 and probe packed MXFP4 decode ([#3310](https://github.com/audiagentic/bigcherry/issues/3310)) ([7faf2ca](https://github.com/audiagentic/bigcherry/commit/7faf2caf87e5c60897ff84e1c2670893c7575188))
+* **radiance:** Muse Glimmer's window prefill takes the exact native gfx11 form ([#3308](https://github.com/audiagentic/bigcherry/issues/3308)) ([e472b5e](https://github.com/audiagentic/bigcherry/commit/e472b5e483c525dcba68e3ec689e3249f92e1281))
+
 ## [2.93.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.92.0...bc-platform-2.93.0) (2026-12-21)
 
 
