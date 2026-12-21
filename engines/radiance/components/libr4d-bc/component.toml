@@ -4,7 +4,7 @@ schema = 1
 name = "libr4d-bc"
 engine = "radiance"
 targets = ["gfx1100", "gfx1201"]
-built-against = "127f164786e107d2c93c7021d9711db1c06a4a43"
+built-against = "45bdf760b6269c60f172a84ff5cad84107717569"
 outputs = ["kernels/libr4d-bc.so"]
 
 [build]
