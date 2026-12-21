@@ -35,3 +35,24 @@ fastA, fastB, fastP and fast11.run. The XTX plugin SHA-256 values were
 `5a72cc790d0f2235f1d6fcd00720daa85241881a477c45f8d1c6eb8c19ae649e`.
 Repeat with the [managed trial](../../guides/RADIANCE_EXTENSIONS.md), same-head
 quality gates, placement sweeps, ABBA and real cold retrieval before choosing.
+
+## Expert placement screen
+
+Same scratch port and prompts, fresh engines under a new GPU lease.
+Host compilation continued during the screen. Rank spans were checked at
+startup. Counts below measure the engine's reported pool, before long fills.
+
+| Experts | Arm | Single tok/s | ms/step | Four tok/s | ms/step | 8K s | 32K s | Pool tokens |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 184/184/144 | A | 60.60 | 16.207 | 147.94 | 25.585 | 3.972 | 16.020 | 833472 |
+| 184/184/144 | B | 60.77 | 16.159 | 148.95 | 25.388 | 3.988 | 16.128 | 837440 |
+| 194/194/124 | A | 59.98 | 16.362 | 142.69 | 26.150 | 4.074 | 16.524 | 732224 |
+| 194/194/124 | B | 60.25 | 16.292 | 145.71 | 25.941 | 4.110 | 16.634 | 736304 |
+| 214/214/84 | A | 59.07 | 16.599 | 141.10 | 26.722 | 4.267 | 17.299 | 529824 |
+| 214/214/84 | B | 59.27 | 16.541 | 140.52 | 26.842 | 4.279 | 17.371 | 533904 |
+
+All six short trials reported zero expert staging, promotions, demotions, KV
+stream misses and preemptions. The strongest point here was 184 per XTX.
+Test 164 as a further capacity point. At 164 the 184 experts on the R9700
+can compete with attention for memory. Recheck traffic with real long prompts.
+Manual log names follow `e184-pair` and `e184-three` with the respective counts.
