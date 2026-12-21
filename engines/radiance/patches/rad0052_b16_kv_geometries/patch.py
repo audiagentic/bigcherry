@@ -186,8 +186,8 @@ _DRAFTER_ROW = """{ "attn_decode_h128_gqa4_fp8kv", "attn_paged", "attn",
 _MUSE = FilePatch(path="arch/museglimmer/museglimmer.cpp", language="none", edits=(
     _edit("b16-muse-groups", "    const uint32_t kvdt = rad_kv_cache_dtype(ctx, RAD_BF16);\n",
           """    const bool packed = ctx->kv_layout != RAD_KVQ_NONE;   /* BC_GLM09 */
-    if (packed && (ctx->kv_layout != RAD_KVQ_B16I8 || g.head_dim != 128)) {
-        fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 only\\n");
+    if (packed && (ctx->kv_layout != RAD_KVQ_B16I8 || g.head_dim != 128 || g.gqa() != 16)) {   /* only gqa-16 rows exist */
+        fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 with 16 queries a KV head on each rank\\n");
         return RAD_E_UNSUPPORTED;
     }
     RadBuildCtx draft_ctx = *ctx;
@@ -221,6 +221,11 @@ TEST(museglimmer_declares_the_packed_cache_at_head_dim_128_only) {
     }
     RadModelMeta wide = *mk.meta();
     wide.head_dim = 128;
+    {
+        RadBuilder b;   /* the fixture's gqa is 2: no attention row would serve it */
+        CHECK_EQ(stderr_of_rc([&] { return museglimmer::declare(&b, &wide, &ctx); }), RAD_E_UNSUPPORTED);
+    }
+    wide.n_head = 32;
     RadArchProbe probe{};
     CHECK_OK(museglimmer::probe(&wide, &probe));
     CHECK_EQ(probe.kv_layout_ok, 1u << RAD_KVQ_B16I8);
@@ -238,11 +243,30 @@ TEST(museglimmer_declares_the_packed_cache_at_head_dim_128_only) {
             ++attn;
         }
     CHECK_EQ(attn, 8);
+
+    /* a drafter over the packed trunk keeps its own int8 cache */
+    MetaKV dk = muse_dflash2_meta();
+    RadModelMeta dw = *dk.meta();
+    dw.head_dim = 128;
+    dw.n_head = 32;
+    RadBuildCtx spec = spec_ctx(0, 1, 3);
+    spec.kv_dtype = RAD_U8;
+    spec.kv_layout = RAD_KVQ_B16I8;
+    RadBuilder d;
+    REQUIRE_EQ(museglimmer::declare(&d, &dw, &spec), RAD_OK);
+    int draft = 0;
+    for (const auto& g : d.kv_groups)
+        if (g.name != "kv_sliding" && g.name != "kv_full") {
+            CHECK_EQ(g.d.kv_layout, RAD_KVQ_NONE);
+            CHECK_EQ(g.d.dtype, (uint32_t)RAD_I8);
+            ++draft;
+        }
+    CHECK_EQ(draft, 1);
 }
 
 """
 _MUSE_TESTS = FilePatch(path="tests/museglimmer_test.cpp", language="none", edits=(
-    _edit("b16-muse-test", "TEST(museglimmer_refuses_a_trunk_it_does_not_serve) {", _MUSE_TEST,
+    _edit("b16-muse-test", "RAD_TEST_MAIN()", _MUSE_TEST,
           "museglimmer_declares_the_packed_cache_at_head_dim_128_only", mode="insert_before"),
 ))
 

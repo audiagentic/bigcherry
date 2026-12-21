@@ -77,6 +77,8 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-22 (AEDT) card window V9: PASS. The int8 window row from the old plugin (so-168d) and the new one, same harness: 16 cases each, byte-identical, so the hash difference against the GLM11 S-run came from the harness (it now gives the row scratch memory). Merged main (with rad0127) builds and the release and patch tests pass (2448). PR #3327.
 
+2026-12-22 (AEDT) after the model reviews: the museglimmer plugin refuses the packed cache unless the local gqa is 16 (only gqa-16 attention rows exist; a TP3 layout with gqa 8 needs its rows before this opens), and museglimmer_test covers that refusal and that a DFlash2 drafter's cache stays int8. Not covered by the harness: non-causal window, several sequences or KV heads, ragged batches; the serving run has to cover them.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
