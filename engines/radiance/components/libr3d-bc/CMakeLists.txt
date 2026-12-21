@@ -104,7 +104,7 @@ file(GENERATE OUTPUT ${attn_h128_gqa8_wrapper} CONTENT "#include \"bc_gfx11_comp
 set(attn_h128_gqa16_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h128_gqa16.hip)
 file(GENERATE OUTPUT ${attn_h128_gqa16_wrapper} CONTENT "#define BC_G8_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h128_gqa16.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_b16.inc\"\n")
 set(attn_window_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_window.hip)
-file(GENERATE OUTPUT ${attn_window_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_window.hip\"\n")
+file(GENERATE OUTPUT ${attn_window_wrapper} CONTENT "#define BC_WIN_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_window.hip\"\n")
 # 2.10's INT8 QSA pair unit: the gqa-8 unit's decode launcher calls its r4d_try_attn_qsa_pair_ghq_i8, so it is built with it (no row of ours; same shim headers).
 set(qsa_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_qsa_pair_i8.hip)
 file(GENERATE OUTPUT ${qsa_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_qsa_pair_i8.hip\"\n")

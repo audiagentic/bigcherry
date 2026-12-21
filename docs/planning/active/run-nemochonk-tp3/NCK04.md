@@ -8,60 +8,42 @@ breadth: ''
 skill: advanced
 created-by: claude
 priority: P1
-work: M
+work: L
 ---
 
-# i8 K and V for sparse MQA on libr4d
+# Qualify native FP8 and BF16-key/INT8-value sparse KV at 1M
 
 ## Description
 
-Upstream serves sparse-MQA KV in bf16 only (`kv-cache-dtype` not wired for mistrallarge5). Add i8 K and V with a per-token scale to the KV store and `mqa_attn_sparse` in libr4d, keeping the FP8 indexer keys. Halves KV per token from about 10.16 to 5.73 KiB (modelled). Only the R9700 holds KV in the design. Design: [docs/design/nemochonk-nano-tp3-attention-rank.md](../../../design/nemochonk-nano-tp3-attention-rank.md) section 7.
+After NCK02 use BF16 as reference, qualify native FP8 first and build a separate bf16_i8 sparse MQA trial on R9700. FP8 can proceed to NCK07 independently. Compare quality at actual depth before recommending mixed precision.
 
 ## Steps
 
-1. Wire `kv-cache-dtype` for mistrallarge5: bf16 (default) and i8; refuse fp8 with a reason until fp8_ds is chosen.
-2. i8 store: per token and layer, 256 i8 K + 256 i8 V with one scale each, under the rad0048 KV contract.
-3. `mqa_attn_sparse` i8 row for decode, verify (up to 4 rows a stream) and prefill at 16 local heads.
-4. Pool sizing and admission from the i8 row bytes (rad0029, rad0074 paths).
-5. Quality: KLD and top-1 against bf16 KV on NCK02's reference.
+1. Verify selected store and gather kernels, core and index strides, MTP overrides and allocator bytes on TP1. Refuse unsupported combinations explicitly.
+2. Extend the plugin, store, sparse gather, decode, speculative verify and prefill for rad0048 bf16_i8. Preserve the FP8 indexer and a common BF16 MTP policy for matched trials.
+3. Test group scales, ragged pages, page reuse and prefix resume against an independent reference. Check pool sizing and admission.
+4. Compare identical prompts at 32K, 262K and up to 1,048,576 total tokens with output space reserved. Score multi-needle retrieval at 10/50/90%, distractors, multi-hop answers, KLD, top-1 and draft acceptance. Repeat on finalists in NCK11.
+5. Consider symmetric i8 only if quality or capacity results justify another kernel.
 
 ## Detailed Solution & Technical Design
 
-KV rows today: bf16, 8 layers x (256 K + 256 V) x 2 B = 8 KiB, plus 8 x 132 B FP8 indexer keys and the MTP layer. With i8: 8 x 520 B (plus scales) = 4,160 B, total about 5.73 KiB a token. The indexer selects 2,048 tokens per query, so attention reads 2,048 i8 rows a layer and dequantises in registers.
-
-BigCherry's i8 KV convention (rad0048 contract, rad0050-0052 kernels and geometries) gives the scale layout; reuse it rather than the 528-byte fp8_ds row. If upstream wires fp8_ds first, compare both on the same reference and keep the better at equal size.
+See design section 7 for byte accounting. BF16 keys preserve core attention score inputs but cannot recover a token omitted by the separate FP8 indexer. Trace selected IDs and compare scores on identical selections to distinguish the two effects.
 
 ## Code Samples & Guidance
 
-Row layout (per token, per attention layer):
-
-```text
-offset  bytes  field
-0       256    K codes i8
-256     256    V codes i8
-512     4      K scale f32 (or 2 B bf16 + 2 B pad)
-516     4      V scale
-```
-
-Quality gate:
-
-```text
-arm          KLD mean   p99.9   top-1
-bf16 KV      ref        ref     ref
-i8 KV        <= 0.003   <= 0.08  >= 97%   (proposed, owner to confirm)
-```
+At head dimension 256 use 512 B BF16 K, 256 B INT8 V and 16 B group scales (32 values/group). Native FP8 uses 528 B per core row. Log effective types by cache group.
 
 ## Files
 
-engines/radiance/patches/<next>_mistrallarge5_i8_kv/; engines/radiance/components/kv-cache; tools/tests/patch.
+arch/mistrallarge5 via managed patches, libr4d-bc, rad0048 contract and admission tests, tools/tests/patch and docs/evidence/<date>-nck04-kv/.
 
 ## Validation
 
-Patch tests and patch-lint pass; the i8 row passes the unit harness against a libref dequantised reference; KLD measured on NCK02's reference.
+Patch lint, compose, libref and device tests. Compare same-build TP1 logits to BF16 with proposed mean KLD ≤0.003, p99.9 ≤0.08 and top-1 ≥97% pending owner confirmation. Report per-depth misses and exact token counts.
 
 ## Effort & Risk
 
-Medium. Risk: the sparse kernel's tiling assumes bf16 rows; an i8 row may need its own select-and-gather.
+Large. Sparse gathering and page strides differ from standard paged attention. Never infer activation from a config key.
 
 ## Standards
 
@@ -71,7 +53,7 @@ Medium. Risk: the sparse kernel's tiling assumes bf16 rows; an i8 row may need i
 
 ## Acceptance Criteria
 
-i8 KV serves on TP1 with the quality gate met and admission sized from the i8 row; bf16 stays the default.
+Record activation, measured bytes, admission, quality and speed for BF16, FP8 and bf16_i8. Require passing quality and no reproducible depth regression for promotion. Publish the native result early for NCK07. Document any failed arm and retain a qualified fallback.
 
 ## Notes
 
@@ -81,3 +63,4 @@ i8 KV serves on TP1 with the quality gate met and admission sized from the i8 ro
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude
 - 2026-12-20T09:25:15.487062+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-21T11:50:02.850869+00:00 (updated-by): Updated: section:title, work='L', section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria

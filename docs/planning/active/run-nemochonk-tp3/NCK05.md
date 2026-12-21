@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-Extend GLM03's `kvfirst` ownership so a rank may hold no attention (`kv=0`, `q=0`). With one KV head, every attention rank holds all KV, so putting all attention on the R9700 stores KV once. Target spec: `kv=0,0,1;kvfirst=0,0,0;q=0,0,16;lk=10,10,4;lv=10,10,4;ffn=4864,4864,2560;emb=0,0,262144`. Design: [docs/design/nemochonk-nano-tp3-attention-rank.md](../../../design/nemochonk-nano-tp3-attention-rank.md) section 5.
+Extend GLM03 ownership for one attention rank. Independently allow zero GDP, dense or shared work on the R9700 under explicit plugin capabilities for NCK06. Keep all three ranks participating in collectives.
 
 ## Steps
 
@@ -60,7 +60,7 @@ arch/common/rad_arch.h; core KV pool and admission; tools/tests/patch.
 
 ## Validation
 
-Patch tests for every case; patch-lint; compose check for gfx1100 and gfx1201; the 27B TP3 startup ownership report byte-identical.
+Test the existing cases and both matrix endpoints in design section 5. Reject mismatched zero lk/lv, missing opt-ins, misaligned or incomplete spans and all-zero totals. Skip absent state and weights, preserve zero contributions and check admission. Run patch-lint and compose for both architectures and compare legacy reports.
 
 ## Effort & Risk
 
@@ -68,10 +68,7 @@ Medium, card-free. Risk: tier code assumes rank 0 holds KV; rad0018 limit N5 alr
 
 ## Standards
 
-- docs/reference/patches/PATCH_AUTHORING.md: anchored `patch.py`, one anchor per hunk, explicit already-applied no-op, `SUMMARY.md` metadata matching `patch.toml`, new package `state = "untested"`.
-- First failing test before production code.
-- Generic code never names a model; the path is reached only through `attn_free_ok`.
-- Waits for GLM03; does not fork its parser.
+Follow PATCH_AUTHORING.md. Tests first. Use GLM03's parser and separate generic capability checks for empty attention and compute shares.
 
 ## Acceptance Criteria
 
@@ -85,3 +82,4 @@ The NemoChonk spec parses for a plugin that opts in; malformed variants are refu
 
 - 2026-12-20T09:25:26.662383+00:00 (created-by): Created by claude
 - 2026-12-20T09:25:37.830972+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-21T11:50:20.326168+00:00 (updated-by): Updated: section:description, section:validation, section:standards
