@@ -59,6 +59,10 @@ Publish both dense endpoints, independent GDP and shared effects, expert sweep a
 
 Leased diagnostic A then B on the IQ8R head and MXFP4 body, BF16 KV, draft off. With the gfx1100 grouped port A reached 59.50 single and 143.47 four aggregate, B 59.67 and 142.80. The original XTX down projection cost 7197 of 13121 profiled ms. See docs/evidence/2026-12-21-nck08-ab for the 32K prefill regression, build limitations and remaining qualification. Keep both arms and the 204/204/104 control through same-build quality, ABBA, placement, helper and depth checks.
 
+At 164/164/184 the original common split incurred 41.26 / 43.78 GiB incoming on the R9700 in diagnostic A/B. A local rank-resident allocator used 9267 MiB KV on that rank, restored all experts and reported 1048672 pooled tokens. Diagnostic A 61.71 single / 158.27 aggregate, 4.22 GiB R9700 free. See docs/evidence/2026-12-21-nck08-resident. Matched qualification remains open.
+
+Same grouped kernel with a per-rank resident allocator eliminated 41.26/43.78 GiB of H2D traffic on R9700 at 164/164/184. A then B delivered 61.71/158.27 and 61.97/158.69 tokens/s with 1048672 pooled tokens, zero expert transfers on all three ranks. See docs/evidence/2026-12-21-nck08-resident. Diagnostic only.
+
 ## Change Log
 
 - 2026-12-20T09:26:33.374400+00:00 (created-by): Created by claude
@@ -72,3 +76,5 @@ Leased diagnostic A then B on the IQ8R head and MXFP4 body, BF16 KV, draft off. 
 - 2026-12-21T13:41:58.874946+00:00 (updated-by): Updated: section:steps
 - 2026-12-21T15:56:53.953773+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T15:57:11.004438+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T16:33:41.619540+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T16:45:31.102153+00:00 (updated-by): Updated: section:notes

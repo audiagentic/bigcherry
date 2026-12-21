@@ -78,11 +78,16 @@ def sample(url):
     return counters
 
 
-def payload(size, output, key):
+def payload(size, output, key, prefix=()):
     # The first token changes across clients and rounds, including mixed lengths.
     if not 0 <= key < 30000 or not 1 <= output < size:
         raise ValueError("invalid client key or token budget")
-    prompt = [1000 + (key + 317 * j) % 30000 for j in range(size - output)]
+    if len(prefix) >= size - output:
+        raise ValueError("shared prefix leaves no unique tail")
+    prompt = [
+        *prefix,
+        *(1000 + (key + 317 * j) % 30000 for j in range(size - output - len(prefix))),
+    ]
     return json.dumps(
         {
             "model": "nemochonk",
@@ -141,7 +146,7 @@ def client(url, body, start):
     )
 
 
-def summarize(sizes, output, replies, before, peak, after):
+def summarize(sizes, output, replies, before, peak, after, shared=0):
     if not sizes or len(replies) != len(sizes):
         raise ValueError("missing reply")
     reasons = []
@@ -150,9 +155,13 @@ def summarize(sizes, output, replies, before, peak, after):
         if (
             u["prompt_tokens"] != size - output
             or u["completion_tokens"] != output
-            or u["prompt_tokens_details"]["cached_tokens"] != 0
+            or not valid_cache(u["prompt_tokens_details"]["cached_tokens"], shared)
         ):
-            reasons.append("short or cached request")
+            reasons.append(
+                "short or cached request"
+                if not shared
+                else "short request or shared prefix miss"
+            )
     if len({r["sha256"] for r in replies}) != len(sizes):
         reasons.append("duplicate request")
     delta = {k: after[k] - before[k] for k in COUNTERS}
@@ -186,6 +195,7 @@ def summarize(sizes, output, replies, before, peak, after):
         "itl_p50_upper_s": itl_upper_bound(before, after, 0.50),
         "itl_p95_upper_s": itl_upper_bound(before, after, 0.95),
         "sizes": sizes,
+        "shared_prefix": shared,
         "replies": replies,
         "peak": peak,
         "delta": delta,
@@ -199,10 +209,92 @@ def summarize(sizes, output, replies, before, peak, after):
     }
 
 
-def run(url, sizes, output, key, path):
-    bodies = [payload(size, output, key + i) for i, size in enumerate(sizes)]
+def valid_cache(cached, shared):
+    return cached == 0 if not shared else 0 < cached <= shared
+
+
+def aborts(url):
+    with urllib.request.urlopen(url + "/metrics", timeout=10) as res:
+        rows = [
+            int(float(line.split()[-1]))
+            for line in res
+            if line.startswith(b"vllm:request_success_total{")
+            and b'finished_reason="abort"' in line
+        ]
+    if len(rows) != 1:
+        raise ValueError("expected one abort series")
+    return rows[0]
+
+
+def cancel_and_resume(url, prefix, log):
+    """Abort after visible output, wait for server acknowledgement, then replay."""
+    start = sample(url)
+    if start[RUN] or start[QUEUE]:
+        raise RuntimeError("owner already busy")
+    baseline = aborts(url)
+    body = {
+        "model": "nemochonk",
+        "prompt": prefix,
+        "temperature": 0,
+        "ignore_eos": True,
+    }
+
+    def request(**fields):
+        return urllib.request.Request(
+            url + "/v1/completions",
+            json.dumps(dict(body, **fields)).encode(),
+            {"Content-Type": "application/json"},
+        )
+
+    with urllib.request.urlopen(
+        request(stream=True, max_tokens=512), timeout=7200
+    ) as response:
+        for line in response:
+            if not line.startswith(b"data:") or line[5:].strip() == b"[DONE]":
+                continue
+            if any(c.get("text") for c in json.loads(line[5:]).get("choices") or ()):
+                break
+        else:
+            raise RuntimeError("no visible token to cancel")
+    closed = time.monotonic()
+    while True:
+        point = sample(url)
+        if not point[RUN] and not point[QUEUE] and aborts(url) == baseline + 1:
+            break
+        if time.monotonic() - closed > 30:
+            raise TimeoutError("client cancellation unconfirmed")
+        time.sleep(0.1)
+    print(json.dumps({"abort_ack_s": time.monotonic() - closed}), file=log, flush=True)
+    with urllib.request.urlopen(
+        request(stream=False, max_tokens=2), timeout=7200
+    ) as response:
+        usage = json.load(response)["usage"]
+    print(json.dumps({"resume": usage}), file=log, flush=True)
+    if (
+        usage["prompt_tokens"] != len(prefix)
+        or usage["completion_tokens"] != 2
+        or not valid_cache(usage["prompt_tokens_details"]["cached_tokens"], len(prefix))
+    ):
+        raise RuntimeError("prefix resume unconfirmed")
+    end = sample(url)
+    if any(end[k] != start[k] for k in FAULTS):
+        raise RuntimeError("fault during cancel or resume")
+
+
+def run(url, sizes, output, key, path, reuse=False):
+    prefix = []
+    if reuse:
+        length = min(sizes) - output - 1024
+        if length < 2048 or output < 512:
+            raise ValueError(
+                "reuse needs room for a prefix, unique tail and cancellation"
+            )
+        prefix = [32000 + (key + 317 * j) % 30000 for j in range(length)]
+    bodies = [payload(size, output, key + i, prefix) for i, size in enumerate(sizes)]
     start = threading.Barrier(len(sizes) + 1)
     with path.open("x") as log, ThreadPoolExecutor(len(sizes)) as pool:
+        if reuse:
+            cancel_and_resume(url, prefix, log)
         before = sample(url)
         if before[RUN] or before[QUEUE]:
             raise RuntimeError("owner already busy")
@@ -233,7 +325,7 @@ def run(url, sizes, output, key, path):
             if not pending:
                 break
         result = summarize(
-            sizes, output, [j.result() for j in jobs], before, peak, point
+            sizes, output, [j.result() for j in jobs], before, peak, point, len(prefix)
         )
         print(json.dumps({"result": result}), file=log)
         print(
@@ -260,13 +352,23 @@ def main():
         required=True,
     )
     p.add_argument("--output", type=int, default=512)
+    p.add_argument(
+        "--reuse",
+        action="store_true",
+        help="cancel, resume, then fan out a shared prefix",
+    )
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     if len(args.sizes) > 16 or args.output < 2:
         p.error("use at most 16 clients and at least 2 output tokens")
     return run(
-        f"http://127.0.0.1:{args.port}", args.sizes, args.output, args.seed, args.out
+        f"http://127.0.0.1:{args.port}",
+        args.sizes,
+        args.output,
+        args.seed,
+        args.out,
+        args.reuse,
     )
 
 

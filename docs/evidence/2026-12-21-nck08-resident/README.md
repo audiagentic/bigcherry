@@ -17,6 +17,12 @@ Use the [original protocol](../2026-12-21-nck08-ab/README.md) for the short work
 | Native down prefill | B | 204 | 59.59 | 142.57 | 3.855 | 15.587 | 635056 | 0.00 |
 | Native down prefill | A | 184 | 60.55 | 147.95 | 3.661 | 14.792 | 833472 | 0.00 |
 | Native down prefill | B | 184 | 60.79 | 148.31 | 3.644 | 14.759 | 837440 | 0.00 |
+| Native up and down prefill | A | 204 | 59.55 | 144.01 | 3.664 | 14.884 | 631072 | 0.00 |
+| Native up and down prefill | B | 204 | 59.69 | 143.95 | 3.692 | 14.980 | 635056 | 0.00 |
+| Native up and down prefill | A | 184 | 60.61 | 149.82 | 3.523 | 14.340 | 833472 | 0.00 |
+| Native up and down prefill | B | 184 | 60.78 | 149.48 | 3.502 | 14.185 | 837440 | 0.00 |
+| Grouped, per-rank sizing | A | 164 | 61.71 | 158.27 | 3.808 | 15.347 | 1048672 | 0.00 |
+| Grouped, per-rank sizing | B | 164 | 61.97 | 158.69 | 3.827 | 15.395 | 1048672 | 0.00 |
 | Managed baseline | A | 204 | 19.03 | 33.26 | 3.640 | 14.741 | 322224 | 0.00 |
 | Managed baseline | B | 204 | 19.05 | 32.96 | 3.634 | 14.790 | 326304 | 0.00 |
 
@@ -39,3 +45,54 @@ reasoning boundary in returned token IDs.
 Local manual log set `nck-profile` includes `opt204-pair-wall` through
 `opt164-three-wall`, `hy204-pair-wall` through `hy184-three-wall`,
 `opt164-pair-depth`, and `q-ab`. None of these results qualify a release.
+
+## Recheck with per-rank sizing
+
+The last grouped pair used the same XTX kernel as the original grouped rows.
+Only the engine allocation changed. With 164/164/184 experts the new plan
+allocates 16382/16382/17680 MiB of weights and 46/46/9267 MiB of KV.
+All three movers reported zero promotions, demotions and staged transfers.
+The small throughput difference between A and B needs repeated measurements.
+The native up and down experiment bypassed fused up on XTX prefill tiles
+above 64 rows, saving about 3–4% on the 32K prompt at 184 per XTX.
+See local runs `full{204,184}-{pair,three}-wall` and `res164-{pair,three}-wall`.
+
+A fresh single-slot owner for each depth used the grouped A build with
+per-rank sizing at 1048576, host pool 16384 MiB, seed 20261221 and the
+token-ID scorer. Both cold requests returned all three facts in order.
+All ranks reported zero expert traffic. A configured window and the number
+of live sessions are separate measurements.
+
+| Run | Prompt | Generated | TTFT s | Total s | Cached |
+|---|---:|---:|---:|---:|---:|
+| res164-pair-depth | 32256 | 284 | 15.67 | 20.32 | 0 |
+| res164-pair-long | 261632 | 228 | 130.11 | 134.21 | 0 |
+
+## Four cold 32K sessions
+
+Use the native down prefill A arm at 184/184/144 with 2048-token chunks and
+four 262144-token slots. Send four distinct 31232-token prompts concurrently
+with 1536 tokens of generation each. Local logs `hy184-pair-load` and
+`overlap184-pair-load` include a sample stream and final summary in
+`live.jsonl`. Wall tok/s includes all prefill time.
+
+| Interleave | Wall tok/s | Peak decoding | All four decoding s | p95 TTFT s | Worst stream gap s | Last finish s |
+|---|---:|---:|---:|---:|---:|---:|
+| auto:1 | 53.07 | 3 | 0 | 86.11 | 0.95 | 115.77 |
+| 0 | 64.87 | 4 | 36.22 | 57.82 | 1.89 | 94.71 |
+
+Both had the same inter-token p50 and p95 histogram upper bounds of 25 and
+50 ms. The worst client-visible pause almost doubled with interleaving off.
+Test smaller busy chunks before selecting a latency-sensitive default.
+Only the second trial demonstrated simultaneous decoding across all clients.
+
+## XTX correctness screen
+
+The selected real-container rad-kbench cases passed against libref on GPU 0.
+The 16-token cap passed 75 cases, worst relative L2 1.261e-4. The 128-token
+cap passed 119, worst relative L2 1.920e-4. These included the grouped latent
+MXFP4 projections in both directions, fused clamped squared ReLU and GDP.
+The 128-token run exercised 12 of 137 libr3d-bc rows. Coverage was filtered
+to selected operators with one case per geometry and a 4096 MiB memory cap.
+See local `bench/check16.md` and `bench/check128.md`. The full-model shapes
+provide a control for testing the rank-local shapes separately.

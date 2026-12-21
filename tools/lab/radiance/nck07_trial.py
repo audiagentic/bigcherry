@@ -153,7 +153,11 @@ def check_quality(result, mixed=False):
 
 def quality(args, run, arm, owner, common, model):
     ref = args.out / "ref"
-    if arm == "reference":
+    if (
+        arm == "reference"
+        or (args.mode == "helper" and not args.helper_gib)
+        or (args.mode == "cache" and args.cache == "bf16")
+    ):
         ref.mkdir()
         flags = ["--kld-record", ref, "--kld-corpus", args.corpus.resolve()]
     else:
@@ -305,6 +309,8 @@ def variant(args, arm, kind):
         model["tp-ownership"] = ";".join(f"{k}={v}" for k, v in layout.items())
         if getattr(args, "interleave", None) is not None and kind == "load":
             model["prefill-interleave"] = args.interleave
+        if getattr(args, "busy_chunk", None) is not None and kind == "load":
+            model["busy-prefill-chunk"] = args.busy_chunk
         model["kv-cache-dtype"] = getattr(args, "cache", "bf16")
         if kind != "quality":
             model["num-speculative-tokens"] = getattr(args, "draft", 0)
@@ -378,11 +384,9 @@ def trial(args, run, arm, kind):
     for key in () if arm == "reference" else ("expert-split", "tp-ownership"):
         if tuning[key.replace("-", "_")] != model[key]:
             raise ValueError(f"{name} lost {key}")
-    if (
-        "prefill-interleave" in model
-        and str(tuning.get("prefill_interleave")) != model["prefill-interleave"]
-    ):
-        raise ValueError(f"{name} lost prefill interleave")
+    for key in ("prefill-interleave", "busy-prefill-chunk"):
+        if key in model and str(tuning.get(key.replace("-", "_"))) != model[key]:
+            raise ValueError(f"{name} lost {key}")
     if args.explain_only:
         return
     session = run / "session"
@@ -412,6 +416,7 @@ def trial(args, run, arm, kind):
                             [
                                 sys.executable,
                                 HERE / "nck11_load.py",
+                                *(["--reuse"] if args.reuse else []),
                                 "--port",
                                 str(port),
                                 "--sizes",
@@ -491,13 +496,48 @@ def trial(args, run, arm, kind):
             raise RuntimeError(f"incomplete profile in {log}")
 
 
+def incremental_kl(args):
+    """Measure one change against the identical TP3 geometry."""
+    option, values = (
+        ("helper_gib", (0, 2, 4, 6, 8))
+        if args.mode == "helper"
+        else ("cache", ("bf16", "bf16_i8"))
+    )
+    for value in values:
+        entry = argparse.Namespace(**{**vars(args), option: value})
+        run = args.out / f"{value}-{args.arm}-{args.mode}"
+        print(run, flush=True)
+        trial(entry, run, args.arm, "quality")
+    if args.explain_only:
+        return
+    outcomes = {}
+    for path in sorted(args.out.glob(f"*-{args.mode}/kld.json")):
+        result = json.loads(path.read_text())
+        outcomes[path.parent.name] = check_quality(
+            result, args.mode == "cache" or args.cache == "bf16_i8"
+        )
+    (args.out / "incremental-gates.json").write_text(json.dumps(outcomes) + "\n")
+    if len(outcomes) != len(values) - 1 or not all(outcomes.values()):
+        raise SystemExit(f"{args.mode} incremental quality failed {outcomes}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for flag in ("build", "model-root", "out"):
         p.add_argument("--" + flag, type=Path, required=True)
     p.add_argument(
         "--mode",
-        choices=["ab", "abba", "profile", "quality", "repeat", "depth", "load"],
+        choices=[
+            "ab",
+            "abba",
+            "profile",
+            "quality",
+            "repeat",
+            "depth",
+            "load",
+            "helper",
+            "cache",
+        ],
         default="ab",
     )
     p.add_argument(
@@ -530,8 +570,18 @@ def main():
     )
     p.add_argument(
         "--interleave",
-        choices=("0", "auto:0.25", "auto:1"),
+        choices=("0", "1", "2", "auto:0.25", "auto:1"),
         help="decode-only steps after each prefill chunk in load mode",
+    )
+    p.add_argument(
+        "--busy-chunk",
+        choices=("256", "512", "1024"),
+        help="bound mixed prefill chunks while clients decode",
+    )
+    p.add_argument(
+        "--reuse",
+        action="store_true",
+        help="test cancellation, resume and shared prefix in load mode",
     )
     p.add_argument("--seed", type=int, default=20261221)
     p.add_argument(
@@ -547,7 +597,7 @@ def main():
     p.add_argument("--corpus", type=Path, help="KLD corpus, required for quality mode")
     args = p.parse_args()
     if (
-        args.mode == "quality"
+        args.mode in ("quality", "helper", "cache")
         and not args.explain_only
         and (not args.corpus or not args.corpus.is_file())
     ):
@@ -558,22 +608,40 @@ def main():
         args.gdp_pair or args.shared_pair or args.arm == "pair" or args.mode == "abba"
     ):
         p.error("--even is a separate three-way experiment")
-    if args.arm and args.mode not in ("depth", "load"):
-        p.error("--arm is only valid for depth or load runs")
-    if args.interleave is not None and args.mode != "load":
-        p.error("--interleave requires load mode")
+    if args.mode == "helper" and (
+        not args.arm or args.helper_gib or args.experts > 204
+    ):
+        p.error(
+            "helper mode needs an --arm, at most 204 experts per XTX and no fixed budget"
+        )
+    if args.mode == "cache" and (
+        not args.arm or args.helper_gib or args.cache != "bf16"
+    ):
+        p.error("cache mode needs --arm and sets both cache types with helpers off")
+    if args.arm and args.mode not in ("depth", "load", "helper", "cache"):
+        p.error("--arm is only valid for depth, load, cache or helper runs")
+    if (args.interleave or args.busy_chunk) and args.mode != "load":
+        p.error("scheduler options require load mode")
     if (args.mode == "load") != bool(args.sizes):
         p.error("--sizes is required only in load mode")
     if args.sizes and (len(args.sizes) > 16 or not 2 <= args.output < min(args.sizes)):
         p.error(
             "use at most 16 clients and reserve at least 2 output tokens inside each window"
         )
-    if args.draft and args.mode == "quality":
+    if args.reuse and (
+        not args.sizes or args.output < 512 or min(args.sizes) - args.output < 3072
+    ):
+        p.error(
+            "--reuse requires load mode with at least 3072 prompt and 512 generated tokens"
+        )
+    if args.draft and args.mode in ("quality", "helper", "cache"):
         p.error("quality mode always disables MTP")
     args.out.mkdir(parents=True)
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     if soft < 65536 and hard >= 65536:
         resource.setrlimit(resource.RLIMIT_NOFILE, (65536, hard))
+    if args.mode in ("helper", "cache"):
+        return incremental_kl(args)
     for i, (arm, kind) in enumerate(schedule(args.mode)):
         if args.even and arm == "pair":
             continue

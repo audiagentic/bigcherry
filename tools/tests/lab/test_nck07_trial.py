@@ -150,10 +150,14 @@ class NanoTrial(unittest.TestCase):
         self.assertIn("vision-tower-placement", trial.config("pair", "wall")[2])
 
     def test_mixed_lengths(self):
-        args = SimpleNamespace(sizes=[32768, 262144, 32768, 1048576])
+        args = SimpleNamespace(
+            sizes=[32768, 262144, 32768, 1048576], busy_chunk="512", interleave="1"
+        )
         for arm, kind in trial.schedule("load"):
             self.assertEqual(kind, "load")
             m = trial.variant(args, arm, kind)[2]
+            self.assertEqual(m["busy-prefill-chunk"], "512")
+            self.assertEqual(m["prefill-interleave"], "1")
             self.assertEqual(m["max-model-len"], 1048576)
             self.assertEqual(m["max-num-seqs"], 4)
 
@@ -183,6 +187,35 @@ class NanoTrial(unittest.TestCase):
             bind.side_effect = OSError(trial.errno.EACCES, "denied")
             with self.assertRaises(PermissionError):
                 trial.wait_for_port()
+
+    def test_helper_control(self):
+        args = SimpleNamespace(
+            mode="helper",
+            out=Path("trial"),
+            arm="three",
+            helper_gib=0,
+            explain_only=True,
+        )
+        with patch.object(trial, "trial") as schedule:
+            trial.incremental_kl(args)
+        self.assertEqual(
+            [call.args[0].helper_gib for call in schedule.call_args_list],
+            [0, 2, 4, 6, 8],
+        )
+        for call in schedule.call_args_list:
+            self.assertEqual(call.args[2:], ("three", "quality"))
+        self.assertEqual(args.helper_gib, 0)
+
+    def test_cache_control(self):
+        args = SimpleNamespace(
+            mode="cache", out=Path("trial"), arm="pair", cache="bf16", explain_only=True
+        )
+        with patch.object(trial, "trial") as schedule:
+            trial.incremental_kl(args)
+        self.assertEqual(
+            [(c.args[0].cache, *c.args[2:]) for c in schedule.call_args_list],
+            [("bf16", "pair", "quality"), ("bf16_i8", "pair", "quality")],
+        )
 
     def test_helper_placement(self):
         for arm in ("pair", "three"):

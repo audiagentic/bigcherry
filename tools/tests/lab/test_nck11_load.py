@@ -110,3 +110,56 @@ class Sessions(unittest.TestCase):
         for bad in [rows[:-1], rows + rows[:1]]:
             with self.assertRaises(ValueError):
                 load.parse_metrics("\n".join(bad))
+
+    def test_reuse_is_separate(self):
+        prefix = [32000] * 2048
+        a, b = [
+            json.loads(load.payload(32768, 512, i, prefix))["prompt"] for i in (0, 1)
+        ]
+        self.assertEqual(a[:2048], prefix)
+        self.assertNotEqual(a[2048], b[2048])
+        self.assertEqual(len(a), 32768 - 512)
+        for cached, expected in ((0, 0), (1024, 2), (2048, 2), (2049, 0)):
+            for reply in self.records:
+                reply["usage"]["prompt_tokens_details"]["cached_tokens"] = cached
+            result = load.summarize(
+                self.sizes,
+                256,
+                self.records,
+                self.before,
+                self.peak,
+                self.after,
+                len(prefix),
+            )
+            self.assertEqual(result["qualified_sessions"], expected)
+            self.assertEqual(self.summary()["qualified_sessions"], 0 if cached else 2)
+
+    def test_abort_and_resume(self):
+        import io
+        from unittest.mock import patch
+
+        for cached in (0, 2048):
+            log = io.StringIO()
+            streamed = io.BytesIO(b'data: {"choices":[{"text":"one"}]}\n')
+            usage = {
+                "prompt_tokens": 2048,
+                "completion_tokens": 2,
+                "prompt_tokens_details": {"cached_tokens": cached},
+            }
+            resumed = io.BytesIO(json.dumps({"usage": usage}).encode())
+            with (
+                patch.object(load, "sample", return_value=self.before),
+                patch.object(load, "aborts", side_effect=[2, 3]),
+                patch.object(
+                    load.urllib.request, "urlopen", side_effect=[streamed, resumed]
+                ),
+            ):
+                if cached:
+                    load.cancel_and_resume("http://localhost", [32000] * 2048, log)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "resume unconfirmed"):
+                        load.cancel_and_resume("http://localhost", [32000] * 2048, log)
+            self.assertTrue(streamed.closed)
+            self.assertEqual(
+                json.loads(log.getvalue().splitlines()[1])["resume"], usage
+            )
