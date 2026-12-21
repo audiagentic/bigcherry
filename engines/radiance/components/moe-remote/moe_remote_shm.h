@@ -102,7 +102,7 @@ constexpr uint8_t kOwnerLocal = 0xff;
 /* What the engine's MoE block computes per expert, as its declare states it (abi BcMoeRemoteExpert, same layout): the
  * helper declares its own block from this and refuses by name what it cannot declare. */
 struct ExpertForm {
-    double swiglu_limit; /* clamp of the gated product; 0: none */
+    double swiglu_limit; /* relu2_limit for ungated MX, otherwise swiglu_limit; 0: none */
     double swiglu_alpha; /* GPT-OSS SwiGLU gain; 0: none */
     double situ_gate_cap, situ_up_cap; /* the situ product's caps; 0: the quantiser's defaults */
     uint32_t flags;      /* kExpertStep | kExpertSitu | kExpertUngated | kExpertQuant */

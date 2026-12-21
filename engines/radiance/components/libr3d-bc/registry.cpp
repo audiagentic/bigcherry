@@ -12,6 +12,9 @@
 #include <string_view>
 #include <vector>
 
+#ifdef BC_NCK_TP3
+#include "nck_rows.h"
+#endif
 #include "bc_schema_ops.inc"  // generated: the ops of libr4d's row table
 
 namespace {
@@ -182,7 +185,11 @@ int bc_w4_gemv_chain(const RadKernelInfo*);
 int bc_ds41_row_count();
 const RadKernelInfo* bc_ds41_row_at(int);
 int bc_ds41_owns(const RadKernelInfo*);
+#ifdef BC_NCK_TP3
+constexpr int kOwnRows = 3 + nck::count;
+#else
 constexpr int kOwnRows = 3;
+#endif
 extern "C" int rad_kernel_count(void);
 // The rows moved from libr4d, after the three own rows: the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the Qwen4 gqa-8 attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
 const RadKernelInfo* moved_row_at(int j) {
@@ -244,7 +251,11 @@ extern "C" int rad_kernel_schema_count(void) { return bc_schemas().count; }
 extern "C" int rad_plugin_uses_generic(void) { return 1; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < bc_schemas().count ? bc_schemas().items[i] : nullptr; }
 extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_attn_h128_gqa8_row_count() + bc_attn_h128_gqa16_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count() + bc_w4_gemv_row_count(); }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) {
+#ifdef BC_NCK_TP3
+    if (i >= 3 && i < kOwnRows) return &nck::rows[i-3];
+#endif
+    return i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
 // operands and its scratch): the logits head and the moved rows. The own IQ8R halo tile and hc_read answer 0 as before, since they are served in
 // production already and a change needs its own measurement (S13 checklist: compare every row's concurrent and chain answer with the libr3 row it

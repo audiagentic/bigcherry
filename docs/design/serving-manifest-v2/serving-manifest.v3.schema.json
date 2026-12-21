@@ -1808,7 +1808,8 @@
                         "w4nl64",
                         "iq8r",
                         "iq2_xxs",
-                        "iqr"
+                        "iqr",
+                        "mxfp4_up"
                       ]
                     },
                     "minItems": 1,

@@ -44,7 +44,8 @@ class KvStoreRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 3)
+        self.assertEqual(len(owned), 4)
+        owned.pop("kv_store_page16_h128_b16i8_bc")   # GLM09: our own head-128 row, libr4d has none
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):

@@ -14,6 +14,7 @@ namespace r3 {
  * (the block refuses an unrotated int8 or IQR expert). */
 inline uint32_t stored_expert_form(uint32_t weight_format) {
     using namespace r3::moe_shm;
+    if (weight_format == MOE_FMT_MXFP4_UP) return (1u << kExpertMx) | (1u << kExpertMxfp4);
     return weight_format == MOE_FMT_W4NL64 ? (1u << kExpertW4) | (1u << kExpertRot) | (1u << kExpertNl) | (1u << kExpertG64)
          : weight_format == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot)
          : weight_format == MOE_FMT_IQR ? (1u << kExpertIqr) | (1u << kExpertRot)
@@ -34,7 +35,9 @@ inline void set_expert_form(rad::arch::MoeQ::Config& config, uint32_t format) {
 /* Set what the config computes per expert between its two GEMMs from the engine's declared form. */
 inline void set_expert_math(rad::arch::MoeQ::Config& config, const moe_shm::ExpertForm& form) {
     using namespace r3::moe_shm;
-    config.swiglu_limit = form.swiglu_limit;
+    const bool mx_up = (form.flags & kExpertUngated) && (form.format & (1u << kExpertMx));
+    config.swiglu_limit = mx_up ? 0.0 : form.swiglu_limit;
+    config.relu2_limit = mx_up ? form.swiglu_limit : 0.0;
     config.swiglu_alpha = form.swiglu_alpha;
     config.situ_gate_cap = form.situ_gate_cap;
     config.situ_up_cap = form.situ_up_cap;
@@ -72,7 +75,10 @@ public:
         using namespace rad;
         using namespace rad::arch;
         auto g = geometry;
-        g.w_bf16 = !pair_ && !coded_;
+        const bool mx = config.expert_mx && config.ungated;
+        if (config.expert_mx && (!mx || pair_ || coded_ || !config.allow_mxfp4 ||
+            !(config.relu2_limit > 0) || !config.relu2_round)) return RAD_E_UNSUPPORTED;
+        g.w_bf16 = !pair_ && !coded_ && !mx;
         config.ext_router = 1;
         /* The helper's per-expert counts are the lane's own (the registered route table below), and no heat engine reads the core's host bank
          * for this block: the end-of-step report would only add a copy to that bank and an event behind every request. */
@@ -102,6 +108,14 @@ public:
         const int64_t d = g.n_embd, f = config.n_ff_exp, e = config.n_expert;
         MoeQ::Wire w{};
         w.h.x = buffer("result", RAD_BF16, {m, d});
+        if (mx) {
+            if (d % RAD_MX_GROUP || f % RAD_MX_GROUP) return RAD_E_SHAPE;
+            w.h.q = buffer("latent.q", RAD_F8E4M3, {m, d});
+            w.h.s = buffer("latent.s", RAD_F32, {m, d / RAD_MX_GROUP});
+            w.h.group = RAD_MX_GROUP;
+            w.h.ue8m0 = true;
+            RAD_ARCH_TRY(latent_.declare(&b, g, w.h, d));
+        }
         if (pair_) {   /* the engine publishes this native pair without conversion */
             w.h.q = buffer("input.q", RAD_F8E4M3, {m, d});
             w.h.s = buffer("input.s", RAD_F32, {m, d / RAD_SCALE_GROUP});
@@ -125,8 +139,14 @@ public:
         w.ecnt_pitch = e;
         if (int rt = rad_route_table(&b, w.ecnt); rt != RAD_OK) return rt;
         w.sorted = buffer("sorted", RAD_I32, {n * k});
-        w.egu = buffer("gate_up", RAD_BF16, {n * k, 2 * f});
+        w.egu = buffer("gate_up", RAD_BF16, {n * k, config.ungated ? f : 2 * f});
         w.eff.x = buffer("gated", RAD_BF16, {n * k, f});
+        if (mx) {
+            w.eff.q = buffer("relu2.q", RAD_F8E4M3, {n * k, f});
+            w.eff.s = buffer("relu2.s", RAD_F32, {n * k, f / RAD_MX_GROUP});
+            w.eff.group = RAD_MX_GROUP;
+            w.eff.ue8m0 = true;
+        }
         if (pair_) {
             w.eff.q8 = buffer("gated.q", RAD_I8, {n * k, f});
             w.eff.s8 = buffer("gated.s", RAD_F32, {n * k, f / RAD_SCALE_GROUP});
@@ -328,9 +348,11 @@ private:
     bool ext_scatter_ = false;   /* the caller writes sorted, offsets and counts before every step (see sort_outputs) */
     static void step(RadCtx* c, const RadBatch* batch) {
         auto* self = static_cast<NativeHelperExecutor*>(static_cast<rad::Ctx*>(c));
+        if (self->latent_.op) self->latent_.step(c, batch->n_tok);
         self->block_.step(c, batch, self->ext_scatter_);
     }
     rad::Registry* registry_ = nullptr;
+    rad::arch::QuantAct latent_;
     rad::arch::MoeQ block_;
     rad::Program program_;
     std::vector<std::string> errors_;

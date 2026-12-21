@@ -192,3 +192,28 @@ None of these rows is chained in libr4d.
 - `attn_decode_h128_gqa16_i8_bc`, `attn_decode_h128_gqa16_bf16kv_bc`
 - `attn_window_h128_gqa16_i8kv_bc`, `attn_window_h128_gqa16_bf16kv_bc`
 
+## NCK03 experimental additions
+
+These gfx1100 rows are opt-in ports from libr4d. They leave the historical libr3 counts above
+unchanged. See [Nano preflight](../evidence/2026-12-21-nck06-tp3/README.md) for the link check.
+Device selection and parity are pending for every entry.
+
+| Registered name | Family | Disposition |
+|---|---|---|
+| `gdp_update_nck_bc` | gdn | nck06-tp3 only |
+| `gdp_chunk_nck_bc` | gdn | nck06-tp3 only |
+| `gdp_gate_norm_had_quant_i8g_nck_bc` | quant | nck06-tp3 only |
+| `relu2_clamped_nck_bc` | elem | nck06-tp3 only |
+| `relu2_clamped_quant_fp8_nck_bc` | quant | nck06-tp3 only |
+| `relu2_clamped_had_quant_i8g_nck_bc` | quant | nck06-tp3 only |
+| `quant_act_fp8_nck_bc` | quant | nck06-tp3 only |
+| `wres_read_nck_bc` | norm | nck06-tp3 only |
+| `wres_read_had_quant_i8g_nck_bc` | quant | nck06-tp3 only |
+| `wres_read_had_quant_i8g_dual_nck_bc` | quant | nck06-tp3 only |
+| `wres_write_nck_bc` | norm | nck06-tp3 only |
+| `embed_attn_nck_bc` | attn | nck06-tp3 only |
+| `router_sigmoid_gemm_topk_scatter_nck_bc` | moe | nck06-tp3 only |
+| `moe_scatter_inv_nck_bc` | moe | nck06-tp3 only |
+| `moe_gather_inv_nck_bc` | moe | nck06-tp3 only |
+| `moe_gemm_mxfp4a8_nck_bc` | moe | Nano top-10 group-32 up and down |
+| `moe_mxfp4_relu2_fp8_nck_bc` | moe | Nano fused up, squared ReLU and E4M3 quantization |

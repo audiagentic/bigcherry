@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_154659_the-native-serving-manifest-ac_4278",
+  "files": [
+    "docs/design/serving-manifest-v2/serving-fields.md",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json",
+    "engines/radiance/components/serving/contract/serving.toml"
+  ],
+  "plan-item-ids": [
+    "NCK10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Include mxfp4_up in the serving helper format enumeration and regenerate the schema and field reference.",
+  "timestamp-utc": "2026-12-21T15:46:59.486070Z",
+  "user-summary-candidate": "The native serving manifest accepts the experimental Nano helper format."
+}

@@ -1,0 +1,24 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_144048_add-an-experimental-nano-cache_3246",
+  "files": [
+    "docs/evidence/2026-12-21-nck04-sparse-i8/README.md",
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK04.md",
+    "engines/radiance/configs/candidates/nemochonk-r9700-1m-bf16i8.yaml",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/README.md",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/SUMMARY.md",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/patch.py",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/fixtures/nck04_sparse.cpp",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK04"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Opt-in Nano sparse bf16_i8 cache using the ABI44 store and gfx1201 sparse H256 value unpack, BF16 draft core and FP8 index. Include libref, host tests, a single-slot 1M trial and device qualification notes.",
+  "timestamp-utc": "2026-12-21T14:40:48.971567Z",
+  "user-summary-candidate": "Add an experimental Nano cache layout that preserves BF16 keys and packs values into INT8. Hardware quality and capacity tests are pending."
+}

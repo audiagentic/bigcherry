@@ -148,6 +148,20 @@ struct HelperConfig {
     std::string arch, placement = "head";
     uint32_t share = 1, count = 1;
 };
+static void first_routed_pair() {
+    bc::experts::Container f;
+    make_model(f, 2);
+    uint32_t l = 7, e = 7;
+    check(f.first_expert(l,e) && l == 0 && e == 0, "routed first layer");
+    for (size_t i = 0; i <= f.experts; ++i) f.expert[i] = {};
+    check(f.first_expert(l,e) && l == 1 && e == 1 &&
+          bc::experts::laid_out_bytes(f,true,l,e) > 0, "dense prefix and empty first slot");
+    f.expert[f.experts+1][0] = nullptr;
+    check(!f.first_expert(l,e), "partial pair is not a dense slot");
+    for (auto& slot : f.expert) slot = {};
+    check(!f.first_expert(l,e), "no routed experts");
+}
+
 static void production_layout_parity() {
     const auto s = fixture_shape();
     constexpr uint32_t layers = 49; // Flash-Next routed layer count
@@ -325,6 +339,7 @@ static void arena_room_matches_the_check() {
 
 int main() {
     arena_room_matches_the_check();
+    first_routed_pair();
     production_layout_parity();
     empty_bootstrap_can_gain();
     free_memory_guards();

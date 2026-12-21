@@ -48,7 +48,7 @@ class HelperConfig(unittest.TestCase):
             configure = lib.bc_r4d_configure_helper
             configure.argtypes = [ctypes.POINTER(Cfg)]
             assert not lib.bc_r4d_helper_config(), "configured before any install"
-            bad = Cfg(4, 0, 0, 0, 0, 0)
+            bad = Cfg(4, 0, 0, 0, 0)
             assert configure(ctypes.byref(bad)) == -1, "a wrong struct_size must be refused"
             bad = Cfg(ctypes.sizeof(Cfg), 2, 0, 0, 0)
             assert configure(ctypes.byref(bad)) == -1, "native 2 must be refused"

@@ -1,0 +1,18 @@
+# Only Nano experiment builds have the latent publication patch.
+set(latent "${RADIANCE_SRC}/arch/mistrallarge5/rad_block_latent_moe.h")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${latent}")
+if(EXISTS "${latent}")
+  file(STRINGS "${latent}" nck_helper REGEX "NCK06_LATENT_PUBLISH")
+endif()
+if(nck_helper)
+  foreach(unit r4d_moe_mxfp4 r4d_nemochonk_elem_bf16)
+    set(wrapper "${CMAKE_CURRENT_BINARY_DIR}/units/${unit}.hip")
+    file(GENERATE OUTPUT "${wrapper}" CONTENT "#include <${unit}.hip>\n")
+    set_source_files_properties("${wrapper}" PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h")
+    list(APPEND nck_units "${wrapper}")
+  endforeach()
+  include("${compat}/nck_mx_shape.cmake")
+  nck_mx_shape("${r4d}")
+  set_source_files_properties(extra_rows.cpp PROPERTIES COMPILE_DEFINITIONS BC_NCK_MX=1
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
+endif()

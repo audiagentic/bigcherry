@@ -20,6 +20,15 @@ static Backend backend(const char* name, const char* formats) {
 }
 
 int main() {
+    {
+        MoeWeightDesc w{MOE_FMT_MXFP4_UP, MOE_ACT_BF16, MOE_SCALE_E8M0, 1, 32, 0};
+        const MoeShape s{28, 512, 768, 10, 4096, 0, 1};
+        check(expert_bytes(expert_for(s, w)) == 3342336, "two ungated MXFP4 matrices");
+        check(matrix_bytes(w, 1, 31) == MOE_BAD_GEOMETRY, "reject partial scale groups");
+        check(matrix_bytes(w, UINT64_MAX, 32) == MOE_OVERFLOW, "reject MXFP4 overflow");
+        w.scale_dtype = MOE_SCALE_E4M3;
+        check(matrix_bytes(w, 1, 32) == MOE_BAD_GEOMETRY, "reject wrong MX scale");
+    }
     // Flash-Next: hidden 2560, 512 experts, top-k 10, expert width 640 (gate+up fused to 1280 rows), read from the container 2026-10-19.
     const MoeShape flash{49, 512, 2560, 10, 640, 1, 64};
     const MoeWeightDesc w4{MOE_FMT_W4NL64, MOE_ACT_FP8_E4M3_GROUP, MOE_SCALE_E4M3, 0, 64, 0};

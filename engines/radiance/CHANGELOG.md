@@ -1,5 +1,67 @@
 # Changelog
 
+## [2110.10.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.1...bc-radiance-2110.10.2) (2026-12-21)
+
+
+### Fixes
+
+* **radiance:** cover masked Nano KV reads and reject invalid TP3 expert shares ([#3337](https://github.com/audiagentic/bigcherry/issues/3337)) ([026e651](https://github.com/audiagentic/bigcherry/commit/026e6519d61a5b0499859b395632e70b468ae804))
+
+## [2110.10.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.0...bc-radiance-2110.10.1) (2026-12-21)
+
+
+### Performance
+
+* **radiance:** keep Nano experts resident at 1M and verify concurrent decode ([#3334](https://github.com/audiagentic/bigcherry/issues/3334)) ([aa40c6e](https://github.com/audiagentic/bigcherry/commit/aa40c6eb12590d16db784a2d9cb63db3c111e488))
+
+## [2110.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.9.0...bc-radiance-2110.10.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** Muse Glimmer serves a packed 16/8 KV cache at head_dim 128 ([#3327](https://github.com/audiagentic/bigcherry/issues/3327)) ([17d35e3](https://github.com/audiagentic/bigcherry/commit/17d35e3a56de287b02d5fde5ac650eff1968b6f5))
+* **radiance:** stage native Nano MXFP4 experts on the 6900 helper ([#3326](https://github.com/audiagentic/bigcherry/issues/3326)) ([a31cafe](https://github.com/audiagentic/bigcherry/commit/a31cafec198697d69a88871bca5b8a9dec2130bb))
+
+
+### Performance
+
+* **radiance:** accelerate Nano MXFP4 experts on gfx11 and extend TP3 qualification ([#3330](https://github.com/audiagentic/bigcherry/issues/3330)) ([eff3f22](https://github.com/audiagentic/bigcherry/commit/eff3f2268c7ec674429b44efdbb7f39b21de6ddd))
+
+## [2110.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.8.0...bc-radiance-2110.9.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** load Nano TP3 with uneven vocabulary and complete XTX routing ([#3324](https://github.com/audiagentic/bigcherry/issues/3324)) ([4121304](https://github.com/audiagentic/bigcherry/commit/4121304237c0b5a4b4413dc912e72c281b5e87e4))
+
+## [2110.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.7.0...bc-radiance-2110.8.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** stage sparse BF16-key INT8-value cache for Nano ([#3321](https://github.com/audiagentic/bigcherry/issues/3321)) ([e97f85a](https://github.com/audiagentic/bigcherry/commit/e97f85a0d854b95e11ad89f3a586ce0e77893040))
+
+## [2110.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.6.0...bc-radiance-2110.7.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** stage NemoChonk TP3 ownership and paired deployment trials ([#3317](https://github.com/audiagentic/bigcherry/issues/3317)) ([0134e92](https://github.com/audiagentic/bigcherry/commit/0134e92d1afcda5ffe3374ce4ef161bc79e2ea15))
+
+## [2110.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.5.0...bc-radiance-2110.6.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** bring up NemoChonk TP1 and probe packed MXFP4 decode ([#3310](https://github.com/audiagentic/bigcherry/issues/3310)) ([7faf2ca](https://github.com/audiagentic/bigcherry/commit/7faf2caf87e5c60897ff84e1c2670893c7575188))
+
+## [2110.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.4.0...bc-radiance-2110.5.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** Muse Glimmer's window prefill takes the exact native gfx11 form ([#3308](https://github.com/audiagentic/bigcherry/issues/3308)) ([e472b5e](https://github.com/audiagentic/bigcherry/commit/e472b5e483c525dcba68e3ec689e3249f92e1281))
+
 ## [2110.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.3.0...bc-radiance-2110.4.0) (2026-12-21)
 
 

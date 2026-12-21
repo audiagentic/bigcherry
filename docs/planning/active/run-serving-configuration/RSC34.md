@@ -53,6 +53,17 @@ The shipped config starts, passes the canary and reproduces about 13.6 ms a step
 
 Owner called model Qwen4 35B; current project and public records identify Qwen3.6-35B-A3B. Confirm identity before a different conversion. Recipe/source anchors read in rum19 scratch copy, reverify installed matched tool. RUM16 remains roadmap; no duplicate native helper implementation.
 
+2026-12-22 (AEDT) scoping only: a 16/8 (bf16_i8) KV cache for this layout. Nothing is built, and the lead is told before any building.
+
+- Why it is refused now: the trunk is head_dim 256 with 16 query heads over 2 KV heads, so 8 queries a KV head (one KV head a rank at TP2). qwen4exp's probe and declare admit the packed cache only at gqa 6 or 12. The probe shares that geometry test with the E4M3 cache, so widening it has to leave E4M3 as it is.
+- Attention rows missing at gqa 8, page 4, packed: prefill, decode and verify, and the gated Hadamard decode (attn_paged_gate_had_quant, which the rotated int8 trunk takes). Today's int8 rows for that geometry are libr3d-bc's gqa8_bs4 set. The packed store and fused store at head 256 / page 4 do not depend on gqa and exist.
+- Native form: the packed templates already assert head 256, but the gqa-8 page-4 unit does not select a native prefill (the native launch switch covers the head-128 gqa-16 unit only), and the accumulate-once decode form is head 256 gqa 6 only. Matching int8 speed without the shim needs the native launch for this unit and a measurement of decode.
+- Drafter: qwen4exp declares DFlash2 with the trunk's context, so over a packed trunk its group would get dtype U8 with no layout. It needs its own int8 cache, as the other packed plugins do (the existing option forces E4M3 at head 128 / gqa 4). This drafter's head geometry has not been read.
+- Also to check while building: the QSA selection over a packed full group (wired for gqa 6 and 12, not run at 8), tree verify rows for n-gram drafting, and that packed groups stay resident (no KV stream writer).
+- Harness: attn_bytes covers head 128, gqa 16, page 16; it needs a head-256, gqa-8, page-4 form and a gated-decode case.
+- Memory: 10 full-attention layers, one KV head a rank, 516 B (int8) against 784 B (16/8) a token. For 1,048,712 tokens that is 5.0 against 7.7 GiB a card, about 2.6 GiB more, which displaces more experts to host memory. Arithmetic only, not measured.
+- Gates, in order: unit harness against a double reference, output bytes native against shim, KL against the reference on the standard document set, serving speed with the extra displaced experts.
+
 ## Change Log
 
 - 2026-12-04T04:25:29.808246+00:00 (created-by): Created by agent

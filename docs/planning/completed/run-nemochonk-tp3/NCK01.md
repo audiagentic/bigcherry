@@ -2,7 +2,7 @@
 id: NCK01
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-20T09:23:56.515671+00:00'
 breadth: ''
 skill: intermediate
@@ -19,26 +19,14 @@ Card-free source read that settles the design's open inputs before any code: how
 
 ## Steps
 
-1. Fetch the v2.11.0 tag source (no pin change) and confirm the `mistrallarge5` plugin, #1357 and the plugin ABI (52) are in it.
-2. Read the plugin's `Geom` and block code for TP2: per-rank spans for Q/K/V/O, indexer `wq_b`/`wkw`, GDP rows and state, latent in/out, shared expert, routed experts, vocabulary.
-3. Record GDP state dtype and bytes per session, conv state, shared-expert width, KV row bytes (bf16 and the unused fp8_ds row).
-4. List every kernel the plugin selects and whether a gfx1100 (libr3d) row exists; note the local-shape limits (GDP heads, MQA heads, GEMM N/K).
-5. Read the expert_tiered host path: what a route to a non-resident expert costs and whether a whole-expert `expert-split` is accepted for this plugin.
-6. Update the design's open items through a docs PR.
+1. Reconcile the tag findings in Notes with the composed candidate. Verify ABI, gather bounds and tests directly where PR provenance is missing.
+2. Cite TP2 replication, GDP and conv state, shared width, latent reduction and even expert windows. Trace host misses.
+3. Check BF16 and FP8 selection, indexer and MTP metadata, group allocation and actual row strides. Compare the local IQ8R manifest and head with the conversion target.
+4. Confirm gfx1100 coverage for both dense splits and inventory gfx1030 latent helper gaps for NCK10. Record evidence in design section 10.
 
 ## Detailed Solution & Technical Design
 
-The design's memory and kernel tables rest on five unread facts. Each is answered from the tag source, file and line, not from the PR thread:
-
-| question | design assumption | why it matters |
-|---|---|---|
-| TP2 indexer split | replicated on each attention rank | TP3 runs it on the R9700 alone; if TP2 splits heads, long-context TTFT may double |
-| KV head at TP2 | replicated | confirms the per-rank KV cost |
-| GDP state | fp32, 32 x 24 x 128 x 64 (about 25 MiB a session) | GDP reserve on every rank |
-| Shared-expert width | separate from the dense FFN | whether a `shx` ownership key is needed |
-| Latent MoE reduce | after latent out, M x 3,072 | whether the FFN reduce can move to the 768 latent |
-
-Also record whether the gfx1100 community port (around #1426) is in the tag, and whether upstream 2.10.1's derived whole-expert ownership covers mistrallarge5 (the native `expert-split`).
+Publish the tag evidence summarized in Notes with source locations, including limits of the snapshot history. Verify the composed 2.11.0 pin against these findings. Carry remaining hardware questions into NCK02–04 and NCK10.
 
 ## Code Samples & Guidance
 
@@ -83,8 +71,15 @@ The five design assumptions are confirmed or corrected in the design with source
 
 2026-12-21 read from the v2.11.0 tag (scratch note NCK01 under newmodels; the design's section 10 still to be updated by a docs PR): indexer and the one KV head are replicated at TP2 (rad_block_sdsa.h:40-43); GDP state fp32, 768 KiB a layer a sequence plus conv 99 KiB, 27.1 MiB a session over 32 layers; shared expert 4096 wide, separate from the 12288 dense FFN; latent all-reduce at the 768 latent before the norm; kv-cache-dtype bf16 or fp8 only; the plugin is new in 2.11.0; plugin ABI 52; TP3 is refused in four places (NCK06 notes); gfx1100 rows missing for wres, gdp and relu2_clamped (NCK03 notes). PR 1357 cannot be proven from the mirror (one snapshot commit a release, no PR metadata); the draft head's gather buffer is declared world * kDraftTopR wide (mistrallarge5.cpp:567), consistent with the fix, and tests/mistrallarge5_test.cpp runs worlds 1, 2 and 4.
 
+2026-12-21 verified v2.11.0 127f1647 source and IQ8R metadata. Design section 10 records the findings, host miss path, activation scale and GDP alignment constraints. NCK03 device qualification remains open.
+
 ## Change Log
 
 - 2026-12-20T09:23:56.515671+00:00 (created-by): Created by claude
 - 2026-12-20T09:24:07.513867+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-20T22:09:10.544165+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T11:49:39.335593+00:00 (updated-by): Updated: section:steps
+- 2026-12-21T11:51:27.923054+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-21T12:09:16.671941+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T12:14:42.415773+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T12:14:50.634841+00:00 (state-transition): State: in_progress → completed

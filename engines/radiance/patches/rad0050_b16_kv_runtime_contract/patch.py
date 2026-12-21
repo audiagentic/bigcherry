@@ -61,8 +61,10 @@ inline bool packed_kv_model_supported(RadKVLayout layout, const RadArchProbe& pr
 }
 
 inline bool packed_kv_group_supported(const RadKVGroupDecl& d) {
-    return b16_kv_layout(d.kv_layout) && d.kind == RAD_KV_FULL &&
-           d.head_dim == 256 && d.n_head_kv > 0 && d.dtype == RAD_U8;
+    /* head_dim 256 on full groups; head_dim 128 (BC_GLM09) takes the 16/8 row, on full and sliding-window groups */
+    const bool h256 = d.kind == RAD_KV_FULL && d.head_dim == 256;
+    const bool h128 = (d.kind == RAD_KV_FULL || d.kind == RAD_KV_WINDOW) && d.head_dim == 128 && d.kv_layout == RAD_KVQ_B16I8;
+    return b16_kv_layout(d.kv_layout) && (h256 || h128) && d.n_head_kv > 0 && d.dtype == RAD_U8;
 }
 
 /* A paged group's block covers all bound layers. Validate before multiplying so invalid
@@ -114,7 +116,7 @@ _DECL_PACKED = '''    g.decl = *d;
         g.decl.kv_layout = prog_.ctx.kv_layout;
     }
     if (g.decl.kv_layout != RAD_KVQ_NONE && !packed_kv_group_supported(g.decl))
-        return err(RAD_E_UNSUPPORTED, "kv group '%s': packed B16 needs a full H256 RAD_U8 cache",
+        return err(RAD_E_UNSUPPORTED, "kv group '%s': packed B16 needs a RAD_U8 cache, full H256 or bf16_i8 H128",
                    name);'''
 
 # Insert after the native positive block-size check; do not match or copy
@@ -288,6 +290,50 @@ TEST(config_to_resident_page) {
     }
 }
 
+// GLM09: Muse Glimmer's sliding group, packed 16/8 at head_dim 128: a RAD_KV_WINDOW group that is not named kv_attn, so the plugin sets the layout.
+TEST(h128_packed_window_group_plans_and_binds) {
+    Registry reg;
+    REQUIRE_EQ(reg.load_dir(home() + "/testkernels", {"radtest_base"}), RAD_OK);
+    RadModelMeta meta{};
+    meta.n_layers = 2;
+    Config cfg;
+    REQUIRE_EQ(parse_cli("bf16_i8", &cfg), RAD_OK);
+    cfg.max_seqs = 1;
+    cfg.max_ctx = 65536;
+    RadBuildCtx ctx{};
+    set_build_kv_format("bf16_i8", &ctx);
+
+    RadKVGroupDecl d{};
+    d.kind = RAD_KV_WINDOW;
+    d.window = 2048;
+    d.dtype = ctx.kv_dtype;
+    d.head_dim = 128;
+    d.n_head_kv = 2;
+    d.kv_layout = ctx.kv_layout;
+    Builder b(reg, meta, ctx);
+    const rad_kvgroup group = b.decl_kv_group("kv_sliding", &d);
+    REQUIRE(group);
+    const RadParam p[] = { RAD_INT("q_len", 1), RAD_INT("head_dim", 128),
+                           RAD_INT("window", 2048), RAD_INT("block_size", 16),
+                           RAD_INT("causal", 1), RAD_INT("n_head", 32),
+                           RAD_STR("kv_dtype", "bf16_i8") };
+    b.decl_op("t_attn_ref", p, 7, nullptr, 0);
+    b.bind_layer_kv(0, group);
+    b.bind_layer_kv(1, group);
+    CHECK_EQ(b.kv_layer_bytes(group), 2 * 16 * 392);
+    REQUIRE_EQ(b.finish(), RAD_OK);
+    const Program& prog = b.program();
+    CHECK_EQ(prog.kv_groups[group].decl.kv_layout, RAD_KVQ_B16I8);
+
+    KVManager manager;
+    REQUIRE_EQ(manager.plan_groups(prog.kv_groups, cfg), RAD_OK);
+    REQUIRE(manager.plan(group));
+    std::vector<KVPoolBinding> pools;
+    bind_kv_pools(prog, [&](int32_t g) { return g ? manager.plan(g) : nullptr; }, &pools);
+    CHECK_EQ(pools[group].dtype, uint32_t(RAD_U8));
+    CHECK_EQ(pools[group].shape[3], 392);
+}
+
 TEST(invalid_layout_refused_before_pool_setup) {
     Config cfg;
     CHECK_EQ(parse_cli("bf16_typo", &cfg), RAD_E_INVAL);
@@ -300,7 +346,7 @@ TEST(invalid_layout_refused_before_pool_setup) {
     RadKVGroupDecl d{};
     d.kind = RAD_KV_FULL;
     d.dtype = RAD_U8;
-    d.head_dim = 128;
+    d.head_dim = 64;
     d.n_head_kv = 2;
     Builder wrong_head(reg, meta, ctx);
     CHECK_EQ(wrong_head.decl_kv_group("kv_attn", &d), RAD_NULL_HANDLE);
@@ -398,7 +444,7 @@ PATCHES = (
                  '#include "mem/kv.h"\n#include "mem/packed_kv.h"\n'),
         _replace("b16-preallocation-geometry", '        const int64_t elt = rad_dtype_bytes(g.decl.dtype, 1);',
                  '''        if (g.decl.kv_layout != RAD_KVQ_NONE && !packed_kv_group_supported(g.decl)) {
-            RAD_ERR("KV group '%s': packed B16 needs a full H256 RAD_U8 cache", p.name.c_str());
+            RAD_ERR("KV group '%s': packed B16 needs a RAD_U8 cache, full H256 or bf16_i8 H128", p.name.c_str());
             return RAD_E_UNSUPPORTED;
         }
         const int64_t elt = rad_dtype_bytes(g.decl.dtype, 1);''', "re:packed_kv_group_supported\\(g\\.decl\\)"),

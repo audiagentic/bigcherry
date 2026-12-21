@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_131334_muse-glimmer-slightly-faster_6379",
+  "files": [
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_window.hip.rw",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc: the head-128, gqa-16 int8 sliding-window prefill row takes the exact gfx11 native form (O_R3NATIVE | O_R3EXACT), with bytes equal to the shim form on the unit harness and identical greedy output in serving.",
+  "timestamp-utc": "2026-12-21T13:13:34.741794Z",
+  "user-summary-candidate": "Muse Glimmer: slightly faster long-context prefill on RDNA3 with identical output."
+}

@@ -1,0 +1,30 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_172156_experimental-nano-tp3-now-chec_5610",
+  "files": [
+    "docs/evidence/2026-12-21-nck-decode/README.md",
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK04.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK07.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK08.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK11.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/patch.py",
+    "engines/radiance/shim/bc_nck_mx.h",
+    "tools/lab/radiance/nck07_trial.py",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK04",
+    "NCK06",
+    "NCK07",
+    "NCK08",
+    "NCK11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Decode packed sparse FP16 scales and I8 values on full and masked slots under both address modes. Reject undersized local expert counts on every Nano rank before collective setup. Add experimental 150 and 154 expert sweeps and record reference, latency and profiling evidence.",
+  "timestamp-utc": "2026-12-21T17:21:56.707777Z",
+  "user-summary-candidate": "Experimental Nano TP3 now checks every expert share before startup and decodes packed cache values in partial sparse groups. Performance and quality qualification continue."
+}

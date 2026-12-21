@@ -1,0 +1,29 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_150632_the-experimental-nano-layout-n_7901",
+  "files": [
+    "docs/design/radiance-libr3-row-disposition.md",
+    "docs/evidence/2026-12-21-nck07-bringup/README.md",
+    "docs/evidence/2026-12-21-nck07-bringup/pair.jsonl",
+    "docs/evidence/2026-12-21-nck07-bringup/pair.sha256",
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK07.md",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/nck_rows.h",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "tools/lab/radiance/nck07_trial.py",
+    "tools/tests/lab/test_nck07_trial.py",
+    "tools/tests/patch/test_nck06_tp3.py",
+    "tools/tests/release/test_libr3d_bc_skeleton.py"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK06",
+    "NCK07"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Register Nano routing, inverse gather/scatter and vision rows on gfx1100, assign explicit TP3 vocabulary spans and add a leased trial driver with rank verification and quality gates.",
+  "timestamp-utc": "2026-12-21T15:06:32.500345Z",
+  "user-summary-candidate": "The experimental Nano layout now loads on both XTX cards and the R9700. Includes diagnostic throughput evidence and repeatable comparison tooling."
+}
