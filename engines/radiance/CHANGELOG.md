@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.1.0...bc-radiance-2110.2.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** GLM02 h128 gqa16 attention rows in libr3d-bc ([#3278](https://github.com/audiagentic/bigcherry/issues/3278)) ([2e2315b](https://github.com/audiagentic/bigcherry/commit/2e2315bee94277d637ea2b7e5355469707ac5d8b))
+
 ## [2110.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.0.0...bc-radiance-2110.1.0) (2026-12-21)
 
 
