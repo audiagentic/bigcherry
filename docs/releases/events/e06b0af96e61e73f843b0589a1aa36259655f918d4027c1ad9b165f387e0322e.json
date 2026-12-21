@@ -1,0 +1,37 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261221_115317_nemochonk-plans-now-compare-th_8571",
+  "files": [
+    "docs/design/nemochonk-nano-tp3-attention-rank.md",
+    "docs/planning/active/run-nemochonk-tp3/README.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK01.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK02.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK03.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK04.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK05.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK06.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK07.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK08.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK09.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK10.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK11.md",
+    "docs/planning/completed/run-nemochonk-tp3/reviews/NCK08/RV9845.md"
+  ],
+  "plan-item-ids": [
+    "NCK01",
+    "NCK02",
+    "NCK03",
+    "NCK04",
+    "NCK05",
+    "NCK06",
+    "NCK07",
+    "NCK08",
+    "NCK09",
+    "NCK10",
+    "NCK11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan independent two- and three-way dense, GDP and shared spans, an RX 6900 XT latent MXFP4 helper sweep and native FP8 versus BF16 and bf16_i8 sparse cache qualification at 1M. Separate matched throughput from real admission.",
+  "timestamp-utc": "2026-12-21T11:53:17.920346Z",
+  "user-summary-candidate": "NemoChonk plans now compare three and four GPUs for sustained throughput and long-context quality and capacity."
+}

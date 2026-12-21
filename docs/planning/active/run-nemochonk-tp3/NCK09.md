@@ -11,17 +11,16 @@ priority: P3
 work: M
 ---
 
-# Optional: copied-KV fallback arm, vision tower on a card, fp8_ds KV
+# Optional copied-KV and vision placement controls
 
 ## Description
 
-Follow-ups kept only if they help: the fallback arm with the KV head copied on every rank (GLM03 alone, q 6/6/4, needs gfx1100 sparse attention and FP8 indexer rows), the vision tower on the R9700 instead of host RAM, and fp8_ds KV against i8 if upstream wires it. Design: [docs/design/nemochonk-nano-tp3-attention-rank.md](../../../design/nemochonk-nano-tp3-attention-rank.md) sections 5, 7 and 10.
+After NCK08 evaluate copied KV if gfx1100 attention becomes available and test vision tower placement. Cache qualification belongs to NCK04.
 
 ## Steps
 
-1. Fallback arm only if a gfx1100 sparse-attention port lands upstream: modelled 4.3 sessions at 262K and 16.6 ms; A/B against the design.
-2. Vision tower: measure image TTFT with the tower in host RAM; try the tower on the R9700 at the cost of about 3 GiB of KV (about 2 sessions at 262K).
-3. fp8_ds KV (528-byte row) against i8 at equal size on the TP1 reference, if upstream selects it.
+1. Compare replicated KV with the single pool if supported, including memory, TTFT and throughput.
+2. Compare RAM and R9700 tower placement for image TTFT and lost session capacity.
 
 ## Detailed Solution & Technical Design
 
@@ -41,7 +40,7 @@ Each arm measured against the design on the same build, or recorded as not run w
 
 ## Effort & Risk
 
-Medium; depends on upstream work for two of the three arms.
+Medium. Copied KV needs gfx1100 sparse attention and indexer support.
 
 ## Standards
 
@@ -60,3 +59,4 @@ Each arm kept only if it helps with no step-time cost, or closed with its reason
 
 - 2026-12-20T09:26:55.963830+00:00 (created-by): Created by claude
 - 2026-12-20T09:27:07.303277+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-21T11:50:53.022030+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:effort_risk
