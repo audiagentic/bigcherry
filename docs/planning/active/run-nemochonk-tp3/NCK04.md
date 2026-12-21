@@ -61,6 +61,8 @@ Record activation, measured bytes, admission, quality and speed for BF16, FP8 an
 
 2026-12-21 native FP8 compared with BF16 on the same corrected 2.11.0 IQ8R model and 7104 positions, no MTP for quality. Mean KL 0.006761, p99.9 0.12035, top-1 96.06%. All miss the proposed thresholds. Keep BF16 as reference and measure bf16_i8, including depth probes, before any promotion.
 
+Implemented nck04-sparse-i8 as an opt-in serving chain. Packed sparse trunk uses the ABI44 writer, H256/16-head WMMA reader, separate BF16 draft core and unchanged FP8 index. Verified host unpack and libref, TP1/TP3 synthetic declare and three-rank collective schedules. Compiled the gfx1201 reader. Device KLD, retrieval, page reuse and sustained depth tests remain open.
+
 ## Change Log
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude
@@ -68,3 +70,4 @@ Record activation, measured bytes, admission, quality and speed for BF16, FP8 an
 - 2026-12-21T11:50:02.850869+00:00 (updated-by): Updated: section:title, work='L', section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-21T12:41:24.697181+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T12:41:44.233638+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T14:39:52.126244+00:00 (updated-by): Updated: section:notes

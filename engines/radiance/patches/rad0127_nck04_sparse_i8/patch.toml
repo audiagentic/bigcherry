@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0127_nck04_sparse_i8"
+order = 127
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["NCK04"]
+requires = ["rad0126_nck06_nemochonk", "rad0048_abi44_kv_contract"]
+conflicts = []
+tags = ["kv-cache"]
+architectures = ["mistrallarge5"]
+units = ["r4d_attn_mqa_sparse_h256"]

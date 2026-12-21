@@ -40,11 +40,17 @@ class NemoRanks(unittest.TestCase):
         self.assertEqual(a, b)
 
     def test_ownership(self):
+        self.chain("nck06-tp3")
+
+    def test_packed_sparse(self):
+        self.chain("nck04-sparse-i8")
+
+    def chain(self, experiment):
         source = radiance_checkout()
         if not source or not shutil.which("g++"):
             self.skipTest("set RADIANCE_SRC and install g++")
         core = recipe()["patch-set"]["serving-core"]["patches"]
-        extra = recipe()["experiment"]["nck06-tp3"]["patches"]
+        extra = recipe()["experiment"][experiment]["patches"]
         self.assertFalse(set(core) & set(extra))
         with tempfile.TemporaryDirectory(dir=os.getenv("TMPDIR")) as tmp:
             root = Path(tmp)
@@ -65,6 +71,9 @@ class NemoRanks(unittest.TestCase):
                             for f in apply_all(files, root)
                         )
                     )
+            packed = experiment == "nck04-sparse-i8"
+            if packed:
+                check_sparse(root)
             rows = ROOT / "engines/radiance/components/libr3d-bc/nck_rows.h"
             subprocess.run(
                 [
@@ -130,7 +139,7 @@ class NemoRanks(unittest.TestCase):
             (root / "inc/arch").symlink_to(root / "arch/common")
             # Use the pin's recording builder, actual 72 sublayers and IQ8R encodings.
             fixture = root / "tests/mistrallarge5_test.cpp"
-            baseline = fixture.read_text()
+            baseline = '#include "../core/mem/packed_kv.h"\n' + fixture.read_text()
             begin = baseline.index(
                 "    RadEncoding i8h =",
                 baseline.index("TEST(mistrallarge5_mtp_fusions"),
@@ -163,6 +172,7 @@ class NemoRanks(unittest.TestCase):
                     env={
                         **os.environ,
                         "NCK_SPEC": m["tp-ownership"],
+                        "NCK_PACKED": str(int(packed)),
                         "NCK_EXPERTS": m["expert-split"],
                     },
                     check=True,
@@ -173,12 +183,43 @@ class NemoRanks(unittest.TestCase):
 RANKS = r"""
     Chonk f;
     f.release();
+    const bool packed_trial = std::atoi(std::getenv("NCK_PACKED"));
+    if (packed_trial) {
+        RadArchProbe probe{};
+        REQUIRE_EQ(mistrallarge5::probe(f.meta(),&probe),RAD_OK);
+        CHECK_EQ(probe.kv_layout_ok,1u<<RAD_KVQ_B16I8);
+        for (int spec : {0,3}) {
+            RadBuilder b;
+            set_full_iq8r_128(b);
+            RadBuildCtx ctx=build_ctx(0,1);
+            ctx.kv_dtype=RAD_U8;
+            ctx.kv_layout=RAD_KVQ_B16I8;
+            ctx.max_spec=spec;
+            REQUIRE_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_OK);
+            auto batch=kit(b,{1,1},{8});
+            auto passes=run_passes(b,mistrallarge5::step,{batch.get()},0,1);
+            CHECK_PASSES(b,passes);
+        }
+        for (int world : {1,2,4}) {
+            RadBuilder b;
+            set_full_iq8r_128(b);
+            RadBuildCtx ctx=build_ctx(0,world);
+            ctx.kv_dtype=RAD_U8;
+            ctx.kv_layout=world==1 ? RAD_KVQ_B16F8 : RAD_KVQ_B16I8;
+            CHECK_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_E_UNSUPPORTED);
+        }
+    }
     std::vector<std::string> reference;
     for (int spec : {0, 3}) for (int rank = 0; rank < 3; ++rank) {
         RadBuilder b;
         set_full_iq8r_128(b);
         RadBuildCtx ctx=build_ctx(rank,3);
         ctx.max_spec=spec;
+        const bool mixed = packed_trial;
+        if (mixed) {
+            ctx.kv_layout=RAD_KVQ_B16I8;
+            ctx.kv_dtype=RAD_U8;
+        }
         ctx.tp_ownership=std::getenv("NCK_SPEC");
         ctx.expert_split=std::getenv("NCK_EXPERTS");
         REQUIRE_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_OK);
@@ -192,7 +233,25 @@ RANKS = r"""
             ++paged;
             CHECK_EQ(kv.zero,rank!=2);
         }
-        CHECK_EQ(paged,2);
+        CHECK_EQ(paged,2+int(mixed && spec));
+        if (mixed) {
+            int packed=0, index=0, draft=0;
+            for (const auto& kv:b.kv_groups) if (kv.d.kind==RAD_KV_FULL) {
+                if (kv.d.kv_layout==RAD_KVQ_B16I8) {
+                    CHECK_EQ(kv.d.dtype,RAD_U8);
+                    CHECK_EQ(kv.d.head_dim,256);
+                    CHECK_EQ(bc_kv_group_row_elems(kv.d.kv_layout,kv.d.dtype,kv.d.head_dim),784);
+                    CHECK_EQ(rad::packed_kv_block_bytes(kv.d,16,8),784*16*8);
+                    ++packed;
+                } else if (kv.d.dtype==RAD_U8) {
+                    CHECK_EQ(kv.d.head_dim,66);
+                    ++index;
+                } else if (kv.d.dtype==RAD_BF16) ++draft;
+            }
+            CHECK_EQ(packed,1);
+            CHECK_EQ(index,1);
+            CHECK_EQ(draft,int(spec!=0));
+        }
         const bool pair = std::string(ctx.tp_ownership).find("ffn=6144") != std::string::npos;
         CHECK_EQ(m.g.n_ff,rank==2 ? (pair ? 0 : 2560) : (pair ? 6144 : 4864));
         CHECK_EQ(m.g.own_ff_lo,rank*(pair ? 6144 : 4864));
@@ -238,3 +297,68 @@ RANKS = r"""
     }
 }
 """
+
+
+def check_sparse(root):
+    # Exercise libref's operand validation with the pin's tensor helpers.
+    base = (root / "tests/ref_test.cpp").read_text()
+    helpers = base[base.index("int64_t dt_bytes(") : base.index("struct T {")]
+    for name in ("T", "A"):
+        begin = base.index("struct " + name + " {")
+        helpers += base[begin : base.index("\n};", begin) + 3] + "\n"
+    # Compile the actual value unpacker on the host. Only the device qualifiers
+    # and vector declarations are adapted, keeping all byte offsets unchanged.
+    hip = (root / "libr4d/r4d_attn_mqa_sparse_h256.hip").read_text()
+    begin = hip.index(
+        "template <bool Packed>\n__device__ __forceinline__ r4d_u32x4 nck_value_rad0127"
+    )
+    unpack = hip[begin : hip.index("template <bool H8, bool Packed>", begin)]
+    unpack = unpack.replace("__device__ __forceinline__", "inline").replace(
+        "ext_vector_type(8)", "vector_size(8)"
+    )
+    fmt = (root / "libr4d/r4d_b16_kv.h").read_text()
+    fmt = fmt[
+        fmt.index("template<RadKVLayout Layout> struct R4dKvBytes") : fmt.index(
+            "constexpr bool r4d_b16_layout"
+        )
+    ]
+    path = root / "mixed.cpp"
+    source = (
+        r"""
+#include "rad_builder.h"
+#include "ref_common.h"
+#include "ref_ops.h"
+#include <cassert>
+#include <deque>
+#include <string>
+#include <vector>
+using namespace ref;
+constexpr int kD=256;
+using r4d_u32x4 = uint32_t __attribute__((vector_size(16)));
+using g_cu32x4 = const r4d_u32x4*;
+using v8s_t = short __attribute__((vector_size(16)));
+"""
+        + fmt
+        + unpack
+        + helpers
+        + (Path(__file__).parent / "fixtures/nck04_sparse.cpp").read_text()
+    )
+    path.write_text(source)
+    exe = root / "mixed"
+    subprocess.run(
+        [
+            "g++",
+            "-std=c++20",
+            "-Iabi",
+            "-Ilibref",
+            "-Ilibquant",
+            "-ffp-contract=off",
+            path,
+            "libref/ref_sdsa.cpp",
+            "-o",
+            exe,
+        ],
+        cwd=root,
+        check=True,
+    )
+    subprocess.run([exe], check=True)

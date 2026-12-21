@@ -111,9 +111,23 @@ exit
    then add simultaneous sessions. Reserve room for generated tokens. Validate retrieval near
    the beginning, middle and end, cache resume and sustained generation. BF16 is the reference.
    Native FP8 missed the [quality gates](../evidence/2026-12-21-nck02-tp1-control/README.md).
-   BF16 keys with INT8 values are worth testing after sparse Nano support lands. Measure actual
+   Use the experimental mixed-cache path below for BF16 keys with INT8 values. Measure actual
    savings including index and scale storage.
 5. Promote a winner only after restart, saturation and same-build quality checks. Retain the
    previous release and config. For rollback, stop the trial owner, verify released memory and
    restore the prior service under its lease. Use the [R9700 control](../../engines/radiance/configs/candidates/nemochonk-r9700.yaml)
    with its matched build for regression checks.
+
+## Sparse Nano mixed cache experiment
+
+Build with `--experiment nck04-sparse-i8` and a new run ID. For initial quality tests,
+make a copy of the BF16 trial and change only `kv-cache-dtype` to `bf16_i8`. This format
+requires a full 16-head query group on one R9700, with one KV head, a head width of 256
+and 16-token pages. TP1 and the two owned TP3 layouts are supported by the experimental
+declaration. Check the selected rows for both decode and prefill.
+
+At depth three use the [single-slot candidate](../../engines/radiance/configs/candidates/nemochonk-r9700-1m-bf16i8.yaml)
+against [its BF16 control](../../engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml).
+Keep the same executable, checkpoint, batch size and prompt lengths. Use a new session
+directory for every arm. Discard any comparison that silently reuses a different cache.
+See the [preflight and device checklist](../evidence/2026-12-21-nck04-sparse-i8/README.md).
