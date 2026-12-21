@@ -65,6 +65,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-21 (AEDT) added options from the lead's outside-analysis check. NATIVE ATTENTION (see GLM04 for the source evidence): Glimmer's attention rows use libr4d's WMMA kernels through the shim (about 12 cross-lane moves and an extra add per WMMA); the native form (rad0051, O_R3NATIVE) is wired only for the h256_gqa6 launch site. Exact option, bound 3.5%/11% (1.5x) to 5.5%/17% (2x) of 32K/128K prefill for the global rows plus 1.5-2.5% at 32K for the sliding rows. GEMM GEOMETRY: not started; rows to time with rad-kbench --graph at 256/512/1024/2048/4096 tokens: ffn_gate_up (6656 to 2x19968), ffn_down (19968 to 6656; about 24% slower per FLOP than gate_up), attn q/gate/o. Needs a card window (the lead runs it) and the kernel list of the TP2 row (libr3d-bc IQ8R tiled row, M>=65).
 
+2026-12-21 (AEDT) WINDOWS C3 and C2 (lead's run, stock power, 0 faults). TP2 (32K prefill tok/s; decode tok/s at 1,2,4,8 streams): base 1525 / 219, 395, 248, 293. tune-pin (the 27B's two-shot all-reduce pin) 1609 (+5.5%) / 219, 400, 253, 301 (+3% at 8): REAL, config only, ship in the TP2 config. chain_pays (rad0124) alone with libr4d in the kernel list: 1524 / 220, 392, 250, 295: NO EFFECT. Both: 1604 / 219, 402, 255, 311 (+6% at 8). TP3 (already pinned): base 1664 / 216, 356, 199, 267; chain 1663 / 222, 360, 204, 269 (+1-3%, noise level). Reading: chain_pays does nothing on Glimmer, most likely because the attention rows are not chained in libr4d (attn_h128_gqa16_rows.cpp: 'None of these rows is chained in libr4d'), so the chain never forms; chained forms of our own native attention rows (GLM11) are the next test. rad0124 stays untested/not promoted.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -76,3 +78,4 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T06:45:17.601141+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T06:46:38.083375+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T06:57:49.938925+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T07:17:27.817134+00:00 (updated-by): Updated: section:notes
