@@ -56,6 +56,29 @@ class NanoTrial(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             trial.check_spans(PAIR, trial.config("three", "wall")[2])
 
+    def test_residency(self):
+        lines = [
+            f"I[{n}] mover: 33 dispatches, 0 promotions, 0 demotions, 0 staged"
+            for n in range(3)
+        ]
+        log = "\n".join(lines)
+        self.assertTrue(trial.resident(log))
+        for bad in (
+            log.replace("0 promotions", "1 promotions"),
+            lines[0],
+            log + "note experts-from-host:",
+        ):
+            self.assertFalse(trial.resident(bad))
+
+    def test_even(self):
+        args = SimpleNamespace(even=True)
+        m = trial.variant(args, "three", "wall")[2]
+        self.assertIn(
+            "lk=8,8,8;lv=8,8,8;ffn=4096,4096,4096;shx=1280,1280,1536", m["tp-ownership"]
+        )
+        with self.assertRaises(ValueError):
+            trial.variant(args, "pair", "wall")
+
     def test_placement(self):
         args = SimpleNamespace(experts=184, chunk=4096, gdp_pair=True, shared_pair=True)
         model = trial.variant(args, "pair", "wall")[2]
@@ -122,6 +145,17 @@ class NanoTrial(unittest.TestCase):
         ):
             self.assertEqual(len({m[key] for m in samples}), 1)
         self.assertEqual(samples[0]["num-speculative-tokens"], 0)
+        for m in samples:
+            self.assertNotIn("vision-tower-placement", m)
+        self.assertIn("vision-tower-placement", trial.config("pair", "wall")[2])
+
+    def test_mixed_lengths(self):
+        args = SimpleNamespace(sizes=[32768, 262144, 32768, 1048576])
+        for arm, kind in trial.schedule("load"):
+            self.assertEqual(kind, "load")
+            m = trial.variant(args, arm, kind)[2]
+            self.assertEqual(m["max-model-len"], 1048576)
+            self.assertEqual(m["max-num-seqs"], 4)
 
     def test_quality_gate(self):
         for mean, tail, top, verdict in (

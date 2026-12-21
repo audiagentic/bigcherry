@@ -97,6 +97,7 @@ class NemoRanks(unittest.TestCase):
                     f"-I{shim}",
                     "-I.",
                     "-Iabi",
+                    "-Ilibr3d",
                     "-Ilibr4d",
                     "-Ikernelcommon",
                     "-x",

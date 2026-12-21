@@ -10,6 +10,19 @@ spec.loader.exec_module(depth)
 
 
 class Depth(unittest.TestCase):
+    def test_boundary_in_ids(self):
+        with (
+            patch.object(depth, "encode", return_value=[9]),
+            patch.object(depth, "post", return_value={"content": "42"}) as call,
+        ):
+            self.assertEqual(
+                depth.answer_text("", {"token_ids": [7, 8, 9, 42]}, 4), "42"
+            )
+            call.assert_called_once_with("", "/detokenize", tokens=[42])
+            self.assertEqual(depth.answer_text("", {"token_ids": [7, 9]}, 2), "")
+            with self.assertRaises(ValueError):
+                depth.answer_text("", {"token_ids": [7]}, 2)
+
     def test_exact(self):
         for size in (32768, 262144, 1048576):
             ids, pos = depth.assemble(size, [8], [9, 10], [44] * size, [[3], [4], [5]])

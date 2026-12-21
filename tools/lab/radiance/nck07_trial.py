@@ -40,7 +40,7 @@ DENSE = ("pair", "three")
 def schedule(mode):
     if mode == "quality":
         return [(a, "quality") for a in ("reference", "pair", "three")]
-    if mode in ("repeat", "depth"):
+    if mode in ("repeat", "depth", "load"):
         return [(a, mode) for a in DENSE]
     if mode == "abba":
         return [(a, "wall") for a in ("pair", "three", "three", "pair")]
@@ -61,6 +61,8 @@ def config(arm, kind):
     doc = yaml.safe_load(text)
     model = doc["models"]["nemochonk"]
     if kind == "quality":
+        # Native KL evaluation disables media and declares no encoder tower.
+        model.pop("vision-tower-placement", None)
         model.update(
             {"num-speculative-tokens": 0, "max-model-len": 8192, "max-num-seqs": 1}
         )
@@ -290,22 +292,44 @@ def variant(args, arm, kind):
         count = getattr(args, "experts", 204)
         model["expert-split"] = f"{count},{count},{512 - 2 * count}"
         layout = dict(entry.split("=") for entry in model["tp-ownership"].split(";"))
+        if getattr(args, "even", False):
+            if arm != "three":
+                raise ValueError("even endpoint is a separate three-rank trial")
+            layout.update(
+                lk="8,8,8", lv="8,8,8", ffn="4096,4096,4096", shx="1280,1280,1536"
+            )
         if getattr(args, "gdp_pair", False):
             layout["lk"] = layout["lv"] = "12,12,0"
         if getattr(args, "shared_pair", False):
             layout["shx"] = "2048,2048,0"
         model["tp-ownership"] = ";".join(f"{k}={v}" for k, v in layout.items())
+        if getattr(args, "interleave", None) is not None and kind == "load":
+            model["prefill-interleave"] = args.interleave
         model["kv-cache-dtype"] = getattr(args, "cache", "bf16")
         if kind != "quality":
             model["num-speculative-tokens"] = getattr(args, "draft", 0)
-        if kind == "depth":
-            model["max-model-len"] = args.depth
-            model["max-num-seqs"] = 1
-            if args.depth == 1048576:
+        if kind in ("depth", "load"):
+            sizes = args.sizes if kind == "load" else [args.depth]
+            model["max-model-len"] = max(sizes)
+            model["max-num-seqs"] = len(sizes)
+            if max(sizes) == 1048576:
                 # Reserve overflow room during the common TP split. Verify
                 # actual local expert residency after the per-rank split.
                 doc["x-bigcherry"]["memory"]["host-pool-mib"] = 16384
     return name, yaml.safe_dump(doc, sort_keys=False), model
+
+
+def resident(log):
+    # Wait for the owner to stop before using the mover shutdown summaries.
+    rows = re.findall(
+        r"I\[(\d+)\] mover: (\d+) dispatches, (\d+) promotions, (\d+) demotions, (\d+) staged",
+        log,
+    )
+    return (
+        sorted(r[0] for r in rows) == ["0", "1", "2"]
+        and all(int(r[1]) > 0 and not any(map(int, r[2:])) for r in rows)
+        and "note experts-from-host:" not in log
+    )
 
 
 def trial(args, run, arm, kind):
@@ -354,6 +378,11 @@ def trial(args, run, arm, kind):
     for key in () if arm == "reference" else ("expert-split", "tp-ownership"):
         if tuning[key.replace("-", "_")] != model[key]:
             raise ValueError(f"{name} lost {key}")
+    if (
+        "prefill-interleave" in model
+        and str(tuning.get("prefill_interleave")) != model["prefill-interleave"]
+    ):
+        raise ValueError(f"{name} lost prefill interleave")
     if args.explain_only:
         return
     session = run / "session"
@@ -378,7 +407,26 @@ def trial(args, run, arm, kind):
                 ) as response:
                     (run / (phase + ".metrics")).write_bytes(response.read())
                 if phase == "before":
-                    if kind == "depth":
+                    if kind == "load":
+                        subprocess.run(
+                            [
+                                sys.executable,
+                                HERE / "nck11_load.py",
+                                "--port",
+                                str(port),
+                                "--sizes",
+                                *map(str, args.sizes),
+                                "--output",
+                                str(args.output),
+                                "--seed",
+                                str(args.seed % 29984),
+                                "--out",
+                                run / "load.jsonl",
+                            ],
+                            check=True,
+                            timeout=7800,
+                        )
+                    elif kind == "depth":
                         subprocess.run(
                             [
                                 sys.executable,
@@ -411,6 +459,28 @@ def trial(args, run, arm, kind):
                         except subprocess.TimeoutExpired:
                             proc.terminate()
                             proc.wait(timeout=60)
+    if kind in ("load", "depth"):
+        if not resident(log.read_text(errors="replace")):
+            raise RuntimeError(f"expert residency unconfirmed in {log}")
+        for metric in (
+            "vllm:num_preemptions_total",
+            "radiance:preempt_forced_total",
+            "radiance:kv_stream_misses_total",
+            "radiance:kv_stream_bytes_total",
+        ):
+
+            def value(phase, key=metric):
+                rows = [
+                    float(line.split()[-1])
+                    for line in (run / (phase + ".metrics")).read_text().splitlines()
+                    if line.startswith(key + "{")
+                ]
+                if len(rows) != 1:
+                    raise RuntimeError(f"expected one {key} in {run}")
+                return rows[0]
+
+            if value("before") != value("after"):
+                raise RuntimeError(f"{metric} changed in {run}")
     if kind in ("prefill", "decode"):
         summary = subprocess.check_output(
             [sys.executable, HERE / "tp-profile-split.py", log, "--top", "12"],
@@ -427,7 +497,7 @@ def main():
         p.add_argument("--" + flag, type=Path, required=True)
     p.add_argument(
         "--mode",
-        choices=["ab", "abba", "profile", "quality", "repeat", "depth"],
+        choices=["ab", "abba", "profile", "quality", "repeat", "depth", "load"],
         default="ab",
     )
     p.add_argument(
@@ -438,14 +508,34 @@ def main():
         help="experts per XTX",
     )
     p.add_argument("--chunk", type=int, choices=(2048, 4096), default=2048)
+    p.add_argument(
+        "--even",
+        action="store_true",
+        help="run the near-even endpoint on the three arm",
+    )
     p.add_argument("--gdp-pair", action="store_true", help="12/12/0 GDP heads")
     p.add_argument("--shared-pair", action="store_true", help="2048/2048/0 shared FFN")
     p.add_argument("--cache", choices=("bf16", "bf16_i8"), default="bf16")
     p.add_argument("--draft", type=int, choices=(0, 3), default=0)
     p.add_argument("--depth", type=int, choices=(32768, 262144, 1048576), default=32768)
+    p.add_argument(
+        "--sizes",
+        type=int,
+        nargs="+",
+        choices=(32768, 131072, 262144, 1048576),
+        help="one token budget per concurrent request in load mode",
+    )
+    p.add_argument(
+        "--output", type=int, default=512, help="generated tokens per load client"
+    )
+    p.add_argument(
+        "--interleave",
+        choices=("0", "auto:0.25", "auto:1"),
+        help="decode-only steps after each prefill chunk in load mode",
+    )
     p.add_argument("--seed", type=int, default=20261221)
     p.add_argument(
-        "--arm", choices=DENSE, help="limit depth testing to a validated arm"
+        "--arm", choices=DENSE, help="limit depth or load testing to a validated arm"
     )
     p.add_argument("--helper-gib", type=int, choices=(0, 2, 4, 6, 8), default=0)
     p.add_argument(
@@ -464,8 +554,20 @@ def main():
         p.error("quality needs an existing --corpus")
     for attr in ("build", "model_root", "out"):
         setattr(args, attr, getattr(args, attr).resolve())
-    if args.arm and args.mode != "depth":
-        p.error("--arm is only valid for depth runs")
+    if args.even and (
+        args.gdp_pair or args.shared_pair or args.arm == "pair" or args.mode == "abba"
+    ):
+        p.error("--even is a separate three-way experiment")
+    if args.arm and args.mode not in ("depth", "load"):
+        p.error("--arm is only valid for depth or load runs")
+    if args.interleave is not None and args.mode != "load":
+        p.error("--interleave requires load mode")
+    if (args.mode == "load") != bool(args.sizes):
+        p.error("--sizes is required only in load mode")
+    if args.sizes and (len(args.sizes) > 16 or not 2 <= args.output < min(args.sizes)):
+        p.error(
+            "use at most 16 clients and reserve at least 2 output tokens inside each window"
+        )
     if args.draft and args.mode == "quality":
         p.error("quality mode always disables MTP")
     args.out.mkdir(parents=True)
@@ -473,6 +575,8 @@ def main():
     if soft < 65536 and hard >= 65536:
         resource.setrlimit(resource.RLIMIT_NOFILE, (65536, hard))
     for i, (arm, kind) in enumerate(schedule(args.mode)):
+        if args.even and arm == "pair":
+            continue
         if args.arm and arm != args.arm:
             continue
         run = args.out / f"{i + 1}-{arm}-{kind}"
@@ -486,7 +590,7 @@ def main():
             for path in args.out.glob("*-quality/kld.json")
         }
         (args.out / "gates.json").write_text(json.dumps(outcomes) + "\n")
-        if len(outcomes) != 2 or not all(outcomes.values()):
+        if len(outcomes) != (1 if args.even else 2) or not all(outcomes.values()):
             raise SystemExit(f"quality failed {outcomes}")
 
 

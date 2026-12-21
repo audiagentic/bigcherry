@@ -121,16 +121,35 @@ def score(answer, codes):
     return numbers == list(map(str, codes))
 
 
+def answer_text(url, choice, count):
+    # The text completion API strips special tokens, joining reasoning and
+    # answer without a delimiter. Locate the boundary in the generated IDs.
+    ids = choice["token_ids"]
+    if not ids or len(ids) != count:
+        raise ValueError("completion token IDs missing or incomplete")
+    end = encode(url, content="[/THINK]", parse_special=True)
+    if len(end) != 1:
+        raise ValueError("Nano thinking boundary is not a single special token")
+    if end[0] in ids:
+        ids = ids[ids.index(end[0]) + 1 :]
+    return post(url, "/detokenize", tokens=ids)["content"] if ids else ""
+
+
 def probe(url, size, seed, out):
     ids, positions, codes = build(url, size, seed)
     signature = hashlib.sha256(struct.pack(f"<{len(ids)}I", *ids)).hexdigest()
     start = time.monotonic()
     response = post(
-        url, "/v1/completions", prompt=ids, temperature=0, max_tokens=RESERVE
+        url,
+        "/v1/completions",
+        prompt=ids,
+        temperature=0,
+        max_tokens=RESERVE,
+        return_token_ids=True,
     )
     elapsed = time.monotonic() - start
     usage = response["usage"]
-    answer = response["choices"][0]["text"]
+    answer = answer_text(url, response["choices"][0], usage["completion_tokens"])
     ok = score(answer, codes) and response["choices"][0]["finish_reason"] != "length"
     cold = usage["prompt_tokens"] == len(ids) and not usage.get(
         "prompt_tokens_details", {}
