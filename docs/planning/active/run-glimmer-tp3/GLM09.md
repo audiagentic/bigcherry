@@ -73,6 +73,8 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-22 (AEDT) window row: the packed 16/8 form is written (KV8 3 in native/r4d_attn_paged_window.hip.rw, row attn_window_h128_gqa16_b16i8kv_bc), built, not yet run on a card (window V7 queued: accuracy, native against shim, and the store row read back). Packed h128 attention rows exist for gqa 16 only; the cache gate keys on kind and head_dim, so a rank layout with another local gqa passes it and then finds no attention row. 16/8 KLD is unmeasured and needs a serving run.
 
+2026-12-22 (AEDT) card window V7 (one 7900 XTX, unit harness): PASS. Packed window row rel_l2 1.39e-3 to 2.03e-3 (int8 row 1.62e-3 to 1.85e-3), native bytes identical to the shim form for both rows, packed window time equal to int8 (q2048 at ctx 131072: 1.618 vs 1.622 ms), store row read back PASS (160 rows, K exact, worst V error 0.500 codes). Open before merge: the int8 window row's hashes differ from the GLM11 S-run in the three short-query cases; window V9 (old plugin against new, same harness) is queued to settle it.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
