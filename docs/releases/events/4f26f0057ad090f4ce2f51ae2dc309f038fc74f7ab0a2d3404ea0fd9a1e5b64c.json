@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_192950_draft-block-verification-and_2027",
+  "files": [
+    "engines/radiance/components/libgeneric-gfx11/CMakeLists.txt",
+    "engines/radiance/components/libgeneric-gfx11/component.toml",
+    "engines/radiance/components/libgeneric-gfx11/bc_spechub_info.cpp",
+    "engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml",
+    "engines/radiance/configs/glimmer15-tp3-iq8r.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Build upstream plugin/spechub for gfx1100 as spechub_gfx11 in the libgeneric-gfx11 component and list it in the Glimmer configs. Unit parity on a 7900 XTX: verify and block-verify rows agree with the host rows; block verify 31-123 us a call.",
+  "timestamp-utc": "2026-12-21T19:29:50.687609Z",
+  "user-summary-candidate": "Draft block verification (and coupled drafting) can now run on 7900 XTX layouts."
+}
