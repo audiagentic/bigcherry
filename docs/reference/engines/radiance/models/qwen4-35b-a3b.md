@@ -2,7 +2,7 @@
 
 A mixture-of-experts model (256 routed experts a layer) with a DFlash2 drafter and a built-in n-gram embedding table
 in its containers. Three configs ship: the IQ8R and IQ4R-V4 containers tensor-parallel on two RX 7900 XTX cards, and
-IQ4R-V4 on one Radeon AI PRO R9700. None uses a helper card. See [GPU layouts](../LAYOUTS.md).
+IQ4R-V4 on one Radeon AI PRO R9700. None uses a helper card. See [GPU layouts](../LAYOUTS.md), and [context length](README.md) for the window.
 
 ## Performance
 
@@ -20,6 +20,10 @@ Single-stream tokens per second follows draft acceptance, so compare configs on 
 figure is the stream-bench aggregate. The IQ4R-V4 container scored a KL divergence of 0.031 and top-1 agreement of
 0.916 against the stock IQ8R reference in an earlier record (the IQ8R floor: 0.019 and 0.934). Full tables and earlier
 records: [Qwen4-35B-A3B metrics](metrics/qwen4-35b-a3b.md).
+
+The release gate's run of `qwen4-tp2-xtx-iq8r` on release 2110.11.0 gave 240.6 tok/s decode on one stream, about
+5,808 tok/s prefill at about 1,000 tokens, and 515.2 tok/s aggregate on eight requests ([Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md)). It is a different
+workload from the table above.
 
 ## Configurations
 

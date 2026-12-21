@@ -11,4 +11,4 @@
 5. **Deferred:** [HL03](HL03.md), [HL05](HL05.md), [RAD51](../patching-radiance-rdna3/RAD51.md). Reopen only after HL02 safety (former RAD50) and measured exposed benefit in the relevant consumer. RAD42 remains completed; VTP38 remains active.
 6. **[HL04](HL04.md) — completed:** ~0.1–0.2 ms exposed CPU combine, no MoE result-push integration. This is *not* a TP3 host-reduce NO-GO.
 
-Historical results and exact source references: [2026-11-13 slot swap, RAD50 and VTP36 candidate receipts](../../../evidence/2026-11-13-hl02-vtp38-consolidation/README.md). See also [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md); preserve original raw lab logs and pending experiments under their separate owners.
+Historical results and exact source references: [2026-11-13 slot swap, RAD50 and VTP36 candidate receipts](../../../evidence/2026-11-13-hl02-vtp38-consolidation/README.md). See also [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md); preserve original raw lab logs and pending experiments under their separate owners.

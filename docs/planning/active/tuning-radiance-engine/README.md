@@ -12,4 +12,4 @@ See the [27 configurations, historical baselines and test criteria](../../../evi
 
 NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. [ENG01](ENG01.md) owns critical-path attribution with unprofiled controls. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.
 
-ENG18 absorbed ENG02 speculation work. Keep deferred ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.
+ENG18 absorbed ENG02 speculation work. Keep deferred ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.

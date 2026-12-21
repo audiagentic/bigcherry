@@ -8,4 +8,4 @@
 2. TK01/TK02 and TK04 completed; TK03 no-go; do not re-implement.
 3. HL04 establishes warmed policy makes tail kernel less critical: profile first.
 
-See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for item states, evidence paths and tail sizes.
+See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for item states, evidence paths and tail sizes.

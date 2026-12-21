@@ -37,6 +37,9 @@ def test_current_entry_page_links() -> None:
         "docs/reference/engines/radiance/models/qwen3.8-flash-next.md",
         "docs/reference/engines/radiance/models/qwen3.8-27b.md",
         "docs/reference/engines/radiance/models/qwen3.6-35b-a3b.md",
+        "docs/reference/engines/radiance/models/qwen4-35b-a3b.md",
+        "docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md",
+        "docs/reference/engines/radiance/models/README.md",
     ]
     for path in pages:
         page = ROOT / path
