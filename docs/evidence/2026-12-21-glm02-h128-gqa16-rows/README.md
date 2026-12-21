@@ -1,6 +1,6 @@
 # GLM02: h128 GQA 16 attention rows in libr3d-bc
 
-Status: row tables, tests, plugin build, bf16 card results and the first TP2 runs done. Open: the speculative text differences below, and a KLD against a reference.
+Status: row tables, tests, plugin build, bf16 card results and the first TP2 runs done. Open: a KLD against a reference.
 XTX pair, then GLM07's KLD): rad-kbench cannot describe the operands of an i8 attention case.
 
 Muse Glimmer 1.5 at two ranks has one kv head and its 16 query heads on each card (local gqa 16); GLM05 covered the three-rank layout (gqa 8). libr4d serves gqa 16
@@ -31,4 +31,11 @@ Card results (gfx1100 card 0, 2026-12-21, rad-kbench with the plugin built from 
 End-to-end runs (Muse Glimmer 1.5 30B IQ8R, two gfx1100 cards, TP2, i8 KV, the plugin built from this branch, 2026-12-21): the three i8 rows (decode, prefill, window)
 are selected and no attention or GEMM op resolves to libref. 262,144 context, 4 sequences, no speculation: 47.4 tok/s single stream (21.1 ms a step), 4 concurrent
 streams identical to their single-stream texts, a 260,116-token prompt returns the passcode placed at its start. With DFlash2 drafts (3, 7, 15) some greedy texts
-differ from the no-speculation ones at a few fixed positions; the cause is not established (no logits or KLD compare yet).
+differ from the no-speculation ones at a few fixed positions (see the margins below).
+
+Logprob margins at the differing tokens (2026-12-21, same build; four stream prompts, 128 tokens, 5 alternatives a token; draft widths 0, 3, 7, 15, single stream twice
+and one concurrent round, each against the no-speculation single stream): every first differing token has a top-two margin of 0.002 to 0.083 nats on both paths, while
+the chosen token's logprob over the identical prefix already differs between paths by up to 0.02 to 0.11 nats, including concurrent against single without speculation
+(where no text changed). So the differences are near ties decided by numeric differences between execution paths. Whether differences of that size are expected for this
+i8 build is not established; that needs the KLD against a bf16 reference.
+
