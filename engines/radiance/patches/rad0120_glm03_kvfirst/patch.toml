@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0120_glm03_kvfirst"
+order = 120
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["GLM03"]
+requires = ["rad0018_vtp14_n2_tp_ownership", "rad0019_vtp14_n2_tp_ownership_fp8"]
+conflicts = []
+tags = ["tensor-parallel"]
+architectures = ["common"]

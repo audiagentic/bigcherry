@@ -100,7 +100,10 @@ The Glimmer spec parses for a two-KV-head model; every malformed variant is refu
 
 2026-12-20 planned from analysis only.
 
+2026-12-21 (AEDT) implemented as rad0120_glm03_kvfirst (state untested, experiment glm03-kvfirst, not in serving-core). Upstream #1445 and #1433 are not in v2.11.0: both were closed on 2026-12-20 as being merged by hand, no tag yet. This patch does not need #1445's span (the ownership path computes each rank's KV offset itself); the next bump must be checked for overlap in museglimmer. Card-free done: specs through the patched geometry (Glimmer spec, a spec without kvfirst unchanged, each malformed variant refused with its reason), host syntax check of config.cpp, config_test.cpp and the bf16/fp8 Qwen plugins, patch-lint. A head held by no rank is refused by the per-rank range check (it cannot pass it), so it has no message of its own. A DFlash2 drafter under a copied head is refused until GLM04. The optional emb key is not included. Not done: the 27B TP3 startup ownership report on cards.
+
 ## Change Log
 
 - 2026-12-20T05:39:28.465522+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:03.991803+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards, section:steps
+- 2026-12-21T01:15:23.867906+00:00 (updated-by): Updated: section:notes
