@@ -57,6 +57,8 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     // O_PSPLIT is allowed: the KV split's partial store expects the gfx12 accumulator layout, and the epilogue
     // below converts the native accumulator before it (the split rule at the end of this file). The partial's other
     // two values, m_ref and l_i, are row quantities combined over both half-waves and do not depend on the layout.
+#else
+    constexpr int R3KEY = 0;   // the order-preserving variants exist only in the native form
 #endif
     // fp8_v4 takes none of the three (KLATE, the assume, the scale pack): they gain at 100k but lose
     // 3-7 % at 25k and 50k.
