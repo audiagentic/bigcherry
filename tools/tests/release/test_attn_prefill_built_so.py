@@ -20,7 +20,7 @@ SO = os.environ.get("BC_LIBR3D_BC_SO")
 FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
-TABLES = ["i8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "moe_helper_rows.cpp", "wfmt_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp", "hc_rows.cpp", "collectives_rows.cpp"]
+TABLES = ["i8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "moe_helper_rows.cpp", "wfmt_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_h128_gqa8_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp", "hc_rows.cpp", "collectives_rows.cpp"]
 
 
 def source_null_pattern(path):
