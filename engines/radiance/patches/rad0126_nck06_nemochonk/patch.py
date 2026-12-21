@@ -1,0 +1,336 @@
+"""Nano TP3. Limit the first runtime path to BF16 KV and exact wire."""
+
+import re
+
+from bigcherry.patcher import Edit, FilePatch
+
+
+def edit(tag, old, new):
+    # A dedicated marker makes insertion edits idempotent even when they retain the anchor.
+    marker = "NCK06_" + tag.upper().replace("-", "_")
+    return Edit(
+        id="nck06-" + tag,
+        anchor=re.escape(old),
+        mode="replace",
+        text="/* " + marker + " */ " + new,
+        guard=re.escape("/* " + marker + " */"),
+        expect_matches=1,
+        max_span_lines=6,
+        rationale="NCK06: span a Nano branch only under explicit ownership.",
+    )
+
+
+def plugin(path, *edits):
+    return FilePatch(
+        path="arch/mistrallarge5/" + path,
+        language="none",
+        description="Nano ownership",
+        edits=edits,
+    )
+
+
+MAIN = plugin(
+    "mistrallarge5.cpp",
+    edit(
+        "header",
+        '#include "rad_block_wide_resid.h"',
+        '#include <arch/rad_expert_split.h>\n#include "rad_block_wide_resid.h"',
+    ),
+    edit(
+        "vocab",
+        "if (!m.token || !m.head) return RAD_E_INVAL;",
+        """if (!m.token || !m.head) return RAD_E_INVAL;
+    if (g.tp_owned) {
+        RAD_ARCH_TRY(rad_weight_shard_span(b, m.token, g.vocab_off, g.vocab_off + g.n_vocab));
+        RAD_ARCH_TRY(rad_weight_shard_span(b, m.head, g.vocab_off, g.vocab_off + g.n_vocab));
+    }""",
+    ),
+    edit(
+        "world",
+        "if (world != 1 && world != 2 && world != 4) {",
+        """const bool owned = world == 3 && ctx->tp_ownership && *ctx->tp_ownership;
+    if (owned && (!ctx->expert_split || !*ctx->expert_split ||
+                  rad_kv_cache_dtype(ctx, RAD_BF16) != RAD_BF16)) {
+        fprintf(stderr, "Nano TP3 requires expert-split, BF16 KV\\n");
+        return RAD_E_UNSUPPORTED;
+    }
+    g.tp_owned_ok = g.nck_owned_ok = owned;
+    if (!owned && world != 1 && world != 2 && world != 4) {""",
+    ),
+    edit("equal", "&& s.moe.experts % world", "&& !owned && s.moe.experts % world"),
+    # A local KV table cannot drive a branch that changes collective sizes.
+    edit(
+        "mtp-prune",
+        "m.mtp_sdsa_cfg.prune_history = g.max_seqs > 1;",
+        "m.mtp_sdsa_cfg.prune_history = !g.tp_owned && g.max_seqs > 1;",
+    ),
+    edit(
+        "mtp-cache",
+        "m.mtp_sdsa.step_kv_only(c, batch);",
+        "if (!m.g.attn_zero) m.mtp_sdsa.step_kv_only(c, batch);",
+    ),
+    edit(
+        "mtp-tail",
+        "if (batch->draft_pass < 0 && batch->n_draft_out == 1",
+        "if (!m.g.tp_owned && batch->draft_pass < 0 && batch->n_draft_out == 1",
+    ),
+    edit(
+        "gdp",
+        "m.gdp_cfg.n_head = s.gdp.n_head_all / world;",
+        """m.gdp_cfg.n_head = owned ? g.own_gdn_k : s.gdp.n_head_all / world;
+    if (owned && (g.own_gdn_k_all != s.gdp.n_head_all || g.own_shared_all != s.moe.shared_ff ||
+                  g.kv_copied || g.n_head_all != 16 || g.n_head_kv_all != 1 ||
+                  g.own_q_split[2] != g.n_head_all || !g.wire_exact))
+        return RAD_E_UNSUPPORTED;""",
+    ),
+    edit(
+        "experts",
+        """if (s.n_moe || m.want_mtp)
+        RAD_ARCH_TRY(NemoChonkMoe::expert_window(s.moe, world, ctx->rank, &m.moe_cfg));""",
+        """if (owned) {
+        bool given = false;
+        if (!rad_expert_split(s.moe.experts, world, g.rank, 2, ctx->expert_split,
+                              &m.moe_cfg.n_expert, &m.moe_cfg.expert_base, &given) || !given)
+            return RAD_E_INVAL;
+        fprintf(stderr, "Nano rank %d q=%lld gdp=%lld@%lld dense=%lld@%lld shared=%lld@%lld experts=%lld@%lld\\n",
+                g.rank, (long long)g.n_head, (long long)g.own_gdn_k, (long long)g.own_gdn_k_lo,
+                (long long)g.n_ff, (long long)g.own_ff_lo, (long long)g.own_shared,
+                (long long)g.own_shared_lo, (long long)m.moe_cfg.n_expert, (long long)m.moe_cfg.expert_base);
+    } else if (s.n_moe || m.want_mtp)
+        RAD_ARCH_TRY(NemoChonkMoe::expert_window(s.moe, world, ctx->rank, &m.moe_cfg));""",
+    ),
+    edit(
+        "group",
+        "g.i8_group = m.trunk_i8 ? m.trunk_g8 : 0;",
+        """g.i8_group = m.trunk_i8 ? m.trunk_g8 : 0;
+    if (owned && g.i8_group != 128) return RAD_E_UNSUPPORTED;""",
+    ),
+)
+
+GDP = plugin(
+    "rad_block_gdp.h",
+    edit(
+        "heads",
+        "cfg.n_head_all != cfg.n_head * g.world",
+        "(!g.tp_owned && cfg.n_head_all != cfg.n_head * g.world)",
+    ),
+    edit(
+        "parts",
+        'op_ab = rw(b, RAD_OP(b, "gemm_nt",',
+        """if (g.tp_owned) {
+        // q, three Householder k and v components, then one gate per value channel.
+        const int64_t first = g.own_gdn_k_lo, total = cfg.n_head_all;
+        const int64_t unit[] = {cfg.head_k, n*cfg.head_k, n*cfg.head_v, cfg.head_v};
+        int64_t lo[4], hi[4], all[4];
+        for (int i=0; i<4; ++i) {
+            lo[i] = first*unit[i];
+            hi[i] = (first+H)*unit[i];
+            all[i] = total*unit[i];
+        }
+        RAD_ARCH_TRY(in.span_parts(b, lo, hi, all, 4));
+        RAD_ARCH_TRY(rad_weight_shard_span_parts(b, w_conv, lo, hi, all, 3));
+        const int64_t ab_lo[] = {first, first*n}, ab_hi[] = {first+H, (first+H)*n};
+        const int64_t ab_all[] = {total, total*n};
+        RAD_ARCH_TRY(rad_weight_shard_span_parts(b, w_ab, ab_lo, ab_hi, ab_all, 2));
+        RAD_ARCH_TRY(rad_weight_shard_span(b, w_dt_bias, first, first+H));
+        RAD_ARCH_TRY(rad_weight_shard_span(b, w_a_log, first, first+H));
+        RAD_ARCH_TRY(rad_weight_shard_span(b, w_gain, lo[3], hi[3]));
+    }
+    op_ab = rw(b, RAD_OP(b, "gemm_nt",""",
+    ),
+    edit(
+        "out",
+        "{ s.wo }, w.o,\n                             w.out));",
+        """{ s.wo }, w.o,
+                             w.out, 0, {}, g.tp_owned ? g.own_gdn_v_lo * cfg.head_v : 0,
+                             g.tp_owned ? (g.own_gdn_v_lo + H) * cfg.head_v : 0));""",
+    ),
+)
+
+FFN = plugin(
+    "rad_block_latent_moe.h",
+    edit(
+        "divide",
+        "return g.world > 1 && ff % g.world",
+        "return g.tp_owned || (g.world > 1 && ff % g.world",
+    ),
+    edit("divide-end", "(ff / g.world) % grp == 0;", "(ff / g.world) % grp == 0);"),
+    edit(
+        "fill",
+        "rad_op    op_up_relu2_i8g = 0;",
+        """rad_op    op_up_relu2_i8g = 0, empty = 0;
+""",
+    ),
+    edit(
+        "rows",
+        "n_ff = sharded ? width / g.world : width;",
+        """const bool dense = width == g.n_ff_all;
+        const int64_t lo = g.tp_owned ? (dense ? g.own_ff_lo : g.own_shared_lo) : 0;
+        n_ff = g.tp_owned ? (dense ? g.n_ff : g.own_shared) : (sharded ? width / g.world : width);
+        const int64_t hi = g.tp_owned ? lo + n_ff : 0;
+        if (g.tp_owned && !n_ff) {
+            empty = rw(b, RAD_OP(b, "fill", RAD_PARAMS(RAD_RANGE("M", 1, g.max_tok),
+                       RAD_INT("n", g.n_embd), RAD_STR("dtype", g.dtype)), RAD_NOWEIGHTS), {}, {out});
+            return empty ? RAD_OK : RAD_E_INVAL;
+        }""",
+    ),
+    edit("up", "{ src_up }, in, hup));", "{ src_up }, in, hup, 0, {}, lo, hi));"),
+    edit("down", "{ src_down }, ff, out);", "{ src_down }, ff, out, 0, {}, lo, hi);"),
+    edit(
+        "zero-step",
+        "if (op_up_relu2_i8g && T <= up_relu2_rows) {",
+        """if (empty) {
+            RAD_ISSUE_N(c, empty, T, brows(out, T));
+            return;
+        }
+        if (op_up_relu2_i8g && T <= up_relu2_rows) {""",
+    ),
+    edit(
+        "dense-wire",
+        "const int64_t F = mistrallarge5_shard_mlp",
+        """if (g.tp_owned && !g.n_ff) return RAD_OK;
+        const int64_t F = g.tp_owned ? g.n_ff : mistrallarge5_shard_mlp""",
+    ),
+    edit(
+        "empty-dense",
+        "!w.out || !w.up || !w.ff.x)",
+        "!w.out || ((!g.tp_owned || g.n_ff) && (!w.up || !w.ff.x)))",
+    ),
+    edit(
+        "shared-wire",
+        "const int64_t SF = mistrallarge5_shard_mlp",
+        """const int64_t SF = g.tp_owned ? g.own_shared : mistrallarge5_shard_mlp""",
+    ),
+    edit("shared-empty", "w->sup = decl_b", "if (SF) w->sup = decl_b"),
+    edit("shared-act", "w->sff.x = decl_b", "if (SF) w->sff.x = decl_b"),
+    edit(
+        "shared-check",
+        "if (!w->sup || !w->sff.x || !w->sout",
+        "if ((SF && (!w->sup || !w->sff.x)) || !w->sout",
+    ),
+    edit(
+        "shared-buffers",
+        "!w.sout || !w.sup ||\n            !w.sff.x ||",
+        "!w.sout || ((!g.tp_owned || g.own_shared) && (!w.sup || !w.sff.x)) ||",
+    ),
+    edit(
+        "shared-pair",
+        "RAD_ARCH_TRY(w->sff.declare_pair",
+        "if (SF) RAD_ARCH_TRY(w->sff.declare_pair",
+    ),
+)
+
+SDSA = plugin(
+    "rad_block_sdsa.h",
+    edit(
+        "wire",
+        "g.world < 1 || kHeads % g.world)",
+        "g.world < 1 || (!g.tp_owned && kHeads % g.world))",
+    ),
+    edit(
+        "local",
+        "const int64_t T = g.max_tok, lq = kQDim / g.world;",
+        """if (g.attn_zero) return RAD_OK;
+        const int64_t T = g.max_tok, lq = g.tp_owned ? kQDim : kQDim / g.world;""",
+    ),
+    edit("empty-op", "rad_op op_kv_store = 0,", "rad_op zero = 0, op_kv_store = 0,"),
+    edit(
+        "empty",
+        "if (kHeads % g.world || g.attn_world != g.world || g.attn_zero) {",
+        """if (g.tp_owned && g.attn_zero) {
+            // Keep group and layer numbering identical on every rank, with no paged storage.
+            if (!out_caches->core) {
+                RadKVGroupDecl d{};
+                d.kind = RAD_KV_FULL;
+                d.dtype = RAD_BF16;
+                d.n_head_kv = 1;
+                d.head_dim = kHeadDim;
+                out_caches->core = rad_decl_kv_group(b, nm.f("kv_sdsa_core"), &d);
+                RAD_ARCH_TRY(rad_kv_group_zero(b, out_caches->core));
+                d.dtype = RAD_U8;
+                d.head_dim = kIdxBytes / 2;
+                out_caches->index = rad_decl_kv_group(b, nm.f("kv_sdsa_index"), &d);
+                RAD_ARCH_TRY(rad_kv_group_dense_read(b, out_caches->index));
+                RAD_ARCH_TRY(rad_kv_group_zero(b, out_caches->index));
+            }
+            RAD_ARCH_TRY(rad_bind_layer_kv(b, l, out_caches->core));
+            RAD_ARCH_TRY(rad_bind_layer_kv(b, l, out_caches->index));
+            zero = rw(b, RAD_OP(b, "fill", RAD_PARAMS(RAD_RANGE("M", 1, g.max_tok),
+                      RAD_INT("n", kEmbd), RAD_STR("dtype", g.dtype)), RAD_NOWEIGHTS), {}, {w.out});
+            if (cfg.reduce_out) op_ar = decl_all_reduce(b, g, w.out);
+            return zero && (!cfg.reduce_out || op_ar) ? RAD_OK : RAD_E_INVAL;
+        }
+        if (!g.tp_owned && (kHeads % g.world || g.attn_world != g.world || g.attn_zero)) {""",
+    ),
+    edit(
+        "local-q",
+        "local_q = kQDim / g.world;",
+        "local_q = g.tp_owned ? kQDim : kQDim / g.world;",
+    ),
+    edit(
+        "unique",
+        "const bool rep = g.world > 1;",
+        "const bool rep = !g.tp_owned && g.world > 1;",
+    ),
+    edit(
+        "q-span",
+        "(int64_t)g.rank * local_q, 0, 0",
+        "g.tp_owned ? 0 : (int64_t)g.rank * local_q, 0, 0",
+    ),
+    edit(
+        "heads-count",
+        'RAD_INT("heads", kHeads / g.world)',
+        'RAD_INT("heads", g.tp_owned ? kHeads : kHeads / g.world)',
+    ),
+    edit(
+        "wo",
+        '{ nm.ckpt("%s.wo.weight", ckpt) }, w.attn,\n                                w.out));',
+        """{ nm.ckpt("%s.wo.weight", ckpt) }, w.attn,
+                                w.out, 0, {}, 0, g.tp_owned ? local_q : 0));""",
+    ),
+    edit(
+        "zero-issue",
+        """void step(RadCtx* ctx, const RadBatch* batch) const {
+        if (!ctx || !batch || batch->n_tok < 1) return;""",
+        """void step(RadCtx* ctx, const RadBatch* batch) const {
+        if (!ctx || !batch || batch->n_tok < 1) return;
+        if (zero) {
+            const int64_t rows = batch->n_tok;
+            RAD_ISSUE_N(ctx, zero, rows, brows(w.out, rows));
+            if (op_ar) RAD_ISSUE_N(ctx, op_ar, rows*kEmbd, brows(w.out, rows), RAD_NONE);
+            return;
+        }""",
+    ),
+)
+
+# Zero ranks declare no store kernel from which the builder could infer the page size.
+PAGES = FilePatch(
+    path="core/build/rad_builder.cpp",
+    language="none",
+    description="Zero SDSA groups have no local consumer",
+    edits=(
+        edit(
+            "page",
+            "prog_.kv_groups[h].zero = true;",
+            """prog_.kv_groups[h].zero = true;
+    auto& group = prog_.kv_groups[h];
+    if (group.name == "kv_sdsa_core" || group.name == "kv_sdsa_index")
+        group.block_size = 16; // Sdsa::kKvBlock""",
+        ),
+    ),
+)
+MTP = plugin(
+    "rad_block_ml5_mtp.h",
+    edit(
+        "draft-vocab",
+        "dh_split, grp_layer(layer), false, true));",
+        """dh_split, grp_layer(layer), false, true));
+            if (g.tp_owned && dh_shard) {
+                const auto end = g.vocab_off + g.n_vocab;
+                RAD_ARCH_TRY(rad_weight_shard_span(b, dhead.w_dh, g.vocab_off, end));
+                if (dhead.w_dhs)
+                    RAD_ARCH_TRY(rad_weight_shard_span(b, dhead.w_dhs, g.vocab_off, end));
+            }""",
+    ),
+)
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES)

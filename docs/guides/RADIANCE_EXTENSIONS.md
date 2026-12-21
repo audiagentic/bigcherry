@@ -1,0 +1,154 @@
+# Deploying a Radiance model on BigCherry
+
+Use the [native profiles](../../engines/radiance/configs/README.md) as working examples. Start in
+[configs/candidates](../../engines/radiance/configs/candidates/) so a trial cannot replace a shipped default.
+Radiance reads server and model settings. The BigCherry owner reads `x-bigcherry`, resolves cards,
+helpers and memory, and launches the selected engine. Passing `explain` checks configuration.
+It cannot establish that a plugin accepts the model or that kernels cover every rank.
+
+## What to reuse
+
+| Existing implementation | Controls | What to verify on a new model |
+|---|---|---|
+| [Glimmer](../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml) | `cards` in TP order, `ranks` by architecture, `tp-wire: exact`, `p2p: "off"`, `tp-ownership` | Match physical devices. `kvfirst` sets the first local KV head, so overlapping slices can copy KV. Verify each query maps to a resident head. Zero owners require explicit plugin support. |
+| [Qwen long](../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml) | Independent `lk`, `lv`, `ffn` counts, `kv-cache-dtype: bf16_i8`, host KV, checkpoint and draft scheduling | Check recurrent state and KV separately. Measure cold fill, prefix reuse, resume after eviction and concurrent decode during prefill. Verify the cache reader, writer and attention kernel agree on dtype. Keep RoPE settings model specific. |
+| [Flash-Next TP2](../../engines/radiance/configs/flashnext-tp2xtx-r9700.yaml) | `placement: expert_tiered`, `helpers`, `handoff.heat`, `prefix-resume` | Only engine ranks count towards TP. Supply a heat file for the exact model and measure routed bytes, hit rate and stalls. A populated helper stanza alone cannot add a missing architecture path. |
+| [Flash-Next four cards](../../engines/radiance/configs/flashnext-4gpu-bf16i8.yaml) | Helper head/tail placement and combine | Verify the helper supports the expert format, input width, activation and reduction. Compare helper off against the same engine ranks and workload. |
+| [BigCherry gfx1100 plugin](../../engines/radiance/components/libr3d-bc/) | `server.kernels`, per-architecture library, registration, shape and scratch callbacks | Inspect selected rows for decode, verify and prefill. Compare each new shape to libref. A successful link can still leave a reference fallback on the critical path. |
+
+For a new architecture, inspect its declaration, tensor slicing, cache groups, graph and dispatch
+before copying a flag. Keep optional patches in a named [recipe experiment](../../engines/radiance/recipes.toml).
+Exercise rejection cases and a second patch application. For new GPU rows check target ISA, launch
+constraints, scratch, and numerical parity before enabling graph capture or concurrent execution.
+Record the source pin, patch list, model hash, owner explanation, device order, row selections,
+memory by rank and raw measurements. Recheck tuning pins after any of those inputs changes.
+
+## Nano 95B-A7B deployment trial
+
+Use the [plan](../planning/active/run-nemochonk-tp3/README.md) and
+[CPU evidence](../evidence/2026-12-21-nck06-tp3/README.md). Both arms use the corrected IQ8R
+head conversion with packed MXFP4 experts, exact host transfers, BF16 KV and drafting off.
+The first trial requests four slots with a 262,144 token limit and an 8 GiB host pool.
+Measure actual pooled tokens, host movement and peak memory before promising any concurrency.
+
+| Rank | Device | Query / KV | GDP heads | [Pair](../../engines/radiance/configs/candidates/nemochonk-tp3-pair.yaml) dense | [Three](../../engines/radiance/configs/candidates/nemochonk-tp3-three.yaml) dense | Shared rows | Whole experts per layer |
+|---|---|---|---|---|---|---|---|
+| 0 | XTX | 0 / 0 | 10 | 6144 | 4864 | 1536 | 204 |
+| 1 | XTX | 0 / 0 | 10 | 6144 | 4864 | 1536 | 204 |
+| 2 | R9700 | 16 / 1 | 4 | 0 | 2560 | 1024 | 104 |
+
+The R9700 owns the sparse indexer and draft attention too. Token and vocabulary tables use
+the engine's normal sharding. The new `shx` field splits shared rows independently of dense
+`ffn`. The two XTX ranks still join collectives when their local attention contribution is zero.
+Use even expert counts and positive even GDP shares. A zero GDP share needs further implementation.
+
+### Build and inspect
+
+Run from an isolated checkout. Use an unused run ID and schedule a full build outside other
+agents' measurement windows. Set SERVE and ENGINE to the matching experimental owner and engine,
+MODEL_ROOT to the directory containing the relative model path, and RUN to a new evidence directory.
+Keep the experimental libraries with their engine.
+
+```bash
+PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance \
+  --experiment nck06-tp3 --run-id "$BUILD_ID"
+mkdir -p "$RUN"
+cfg="$PWD/engines/radiance/configs/candidates"
+for arm in pair three; do
+  name="nemochonk-tp3-$arm"
+  "$SERVE" explain "$name" --native-config "$cfg/$name.yaml" \
+    --model-root "$MODEL_ROOT" --engine-binary "$ENGINE" --json > "$RUN/$arm.json" || exit 1
+  jq '.values.tuning | {tp_ownership,expert_split}' "$RUN/$arm.json"
+done
+```
+
+### Run one arm at a time
+
+Use a named agent instance and a whole-machine GPU lease. If busy, defer to the holder and queue.
+In the leased shell confirm devices and free loopback port 18416 before launching. Export the
+variables above and set ARM to pair or three. Use a distinct RUN for each repeat.
+
+```bash
+agent-lease status
+agent-lease acquire gpu --ttl 2h --est 40m --purpose "Nano TP3 comparison" -- bash
+```
+
+Run the following only after successful acquisition, inside the leased shell.
+
+```bash
+rocm-smi --showmeminfo vram --showpids
+ss -ltn 'sport = :18416'
+name="nemochonk-tp3-${ARM:?}"
+"$SERVE" serve "$name" --run-dir "$RUN/session" \
+  --native-config "$PWD/engines/radiance/configs/candidates/$name.yaml" \
+  --model-root "$MODEL_ROOT" --engine-binary "$ENGINE" > "$RUN/server.log" 2>&1 &
+owner=$!
+echo "$owner" > "$RUN/owner.pid"
+# After checking readiness and rank logs
+curl -fsS http://127.0.0.1:18416/v1/models
+python3 tools/lab/radiance/nck02_control.py 18416 --lengths 8192 32768 > "$RUN/control.jsonl"
+# Stop only this foreground owner and confirm its children have exited before leaving the lease
+kill -TERM "$owner"
+wait "$owner"
+exit
+```
+
+### Decide what to deploy
+
+1. Check startup ownership and memory. Reject missing rows, unexpected host expert traffic,
+   invalid cache groups, diverging collectives or OOM. Compare logits to TP1, including a cache
+   resume. Verify drafts off first, then depth three and rejection rollback.
+2. Alternate pair and three with matching prompts and seeds. Record at least three repeats,
+   accepted wall tokens/s for one and four clients, p95 latency, cold prefill tokens/s,
+   draft acceptance, collective time and rank idle time. The control script reports wall rate,
+   decode step time and cold first output. Use separate engine counters for prefill.
+   Targets are 80 single, 180 aggregate and 2,000 prefill, with stretch goals of 130, 300 and 4,000.
+3. Tune GDP, shared rows and expert allocation one at a time. Sweep the RX 6900 XT outside TP
+   at off, 2, 4, 6 and 8 GiB only after validating the 768-wide latent gather, expert computation
+   and reduction against local execution. Keep it if it improves sustained speed or usable cache
+   within the latency budget. This adapter is pending. Neither trial launches a helper.
+4. Increase cold fills to 131072 and 262144. Test 1048576 in a separate one-slot configuration,
+   then add simultaneous sessions. Reserve room for generated tokens. Validate retrieval near
+   the beginning, middle and end, cache resume and sustained generation. BF16 is the reference.
+   Native FP8 missed the [quality gates](../evidence/2026-12-21-nck02-tp1-control/README.md).
+   Use the experimental mixed-cache path below for BF16 keys with INT8 values. Measure actual
+   savings including index and scale storage.
+5. Promote a winner only after restart, saturation and same-build quality checks. Retain the
+   previous release and config. For rollback, stop the trial owner, verify released memory and
+   restore the prior service under its lease. Use the [R9700 control](../../engines/radiance/configs/candidates/nemochonk-r9700.yaml)
+   with its matched build for regression checks.
+
+## Sparse Nano mixed cache experiment
+
+Build with `--experiment nck04-sparse-i8` and a new run ID. For initial quality tests,
+make a copy of the BF16 trial and change only `kv-cache-dtype` to `bf16_i8`. This format
+requires a full 16-head query group on one R9700, with one KV head, a head width of 256
+and 16-token pages. TP1 and the two owned TP3 layouts are supported by the experimental
+declaration. Check the selected rows for both decode and prefill.
+
+At depth three use the [single-slot candidate](../../engines/radiance/configs/candidates/nemochonk-r9700-1m-bf16i8.yaml)
+against [its BF16 control](../../engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml).
+Keep the same executable, checkpoint, batch size and prompt lengths. Use a new session
+directory for every arm. Discard any comparison that silently reuses a different cache.
+See the [preflight and device checklist](../evidence/2026-12-21-nck04-sparse-i8/README.md).
+
+### Reproduce the Nano trials
+
+Set BUILD to the matched build directory and MODEL_ROOT as above. In the leased shell
+use a fresh output directory for each mode. The driver checks the resolved ownership,
+rank logs and loopback port, saves metrics and stops each session before the next.
+
+```bash
+trial=(python3 tools/lab/radiance/nck07_trial.py --build "$BUILD" --model-root "$MODEL_ROOT")
+"${trial[@]}" --out "$RUN/check" --explain-only
+"${trial[@]}" --out "$RUN/ab" --mode ab
+"${trial[@]}" --out "$RUN/ops" --mode profile
+"${trial[@]}" --out "$RUN/kld" --mode quality --corpus "$CORPUS"
+"${trial[@]}" --out "$RUN/repeat" --mode repeat
+"${trial[@]}" --out "$RUN/abba" --mode abba
+```
+
+Use a fixed KLD corpus. Quality captures TP1 first with the same engine and head.
+Profile runs separate decode and prefill and include profiling overhead. Compare
+wall time only across unprofiled runs. See [first activation](../evidence/2026-12-21-nck07-bringup/README.md)
+for the limits of the initial sample.

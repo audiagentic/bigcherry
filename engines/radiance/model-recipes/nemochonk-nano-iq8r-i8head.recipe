@@ -1,0 +1,35 @@
+# NCK02 conversion target. Radiance v2.11.0 (127f164786e107d2c93c7021d9711db1c06a4a43),
+# data/recipes/nemochonk-nano-iq8r-head.recipe rules. Leave all MXFP4 expert planes intact.
+# mistralai/NemoChonk-Nano-95B-A7B-Preview revision 001e8a39c5a0559a4da5683056bcc5547f0a2a18
+# SHA256 from upstream for consolidated-00001 through 00004-of-00004.safetensors in order
+# f7a6ffbcbe96242076b318ede8d13e9e38564722a32408d8518a8120ba25ba3e
+# 6b7d762f3d42c0814af95b8072eeb80cf6fdf84bce5a11872cc76d8d7b5f156e
+# c223213ae9037270e62d21d140c9df7dea0811c7f7cd5586b2cb1eeb59e3e1c5
+# 259048d286b6ba23b26c9664336be73976a7d9f296ac975420152c9a26b5bf54
+# tekken.json 27aeaa4a09f008272de4fb4636d39e11822ac0fe6b6c7431344a191d8f1bb70c
+# params.json 71eac6d54e6636845b090254b840e7950992e0be5ff4a0fe0ef5e8fa03b4a297
+# consolidated.safetensors.index.json 9e0350894488e0523c593261ce9a952fb89ef2c8b086ad75cba7943c848bd36c
+
+blk.*.gdp_in.weight                 rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.gdp_out.weight                rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.attn_qkv.weight               rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.attn_output.weight            rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.attn_idx_wq_b.weight          rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_up.weight                 rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_down.weight               rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_latent_in.weight          rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_latent_out.weight         rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_up_shexp.weight           rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_down_shexp.weight         rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+
+mtp.eh_proj.weight                  rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+mtp.blk.*.attn_qkv.weight           rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+mtp.blk.*.attn_output.weight        rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+mtp.blk.*.attn_idx_wq_b.weight      rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+mtp.blk.*.ffn_latent_in.weight      rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+mtp.blk.*.ffn_latent_out.weight     rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+mtp.blk.*.ffn_up_shexp.weight       rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+mtp.blk.*.ffn_down_shexp.weight     rtn  codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+
+output.weight                       rtn  codes=i8 group=128 scale=bf16 clamp=sym rule=search
+mtp.draft_head.weight               rtn  codes=u2 zero=u8 group=128 scale=f16 rule=search

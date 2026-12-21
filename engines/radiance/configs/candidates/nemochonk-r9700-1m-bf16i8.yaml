@@ -1,0 +1,25 @@
+# NCK04 single-slot trial. Requires nck04-sparse-i8. Full context and quality pending.
+# Use --native-config for qualification. Keep this outside the release profiles.
+cards: [0]
+server:
+  host: 127.0.0.1
+  port: 18416
+  kernels: libr4d-bc,libr4d,libgeneric,libref
+models:
+  nemochonk:
+    model: nemochonk-nano-95B-A7B/rad/nemochonk-nano-iq8r-head.rad
+    tp: 1
+    placement: expert_tiered
+    vision-tower-placement: ram
+    kv-cache-dtype: bf16_i8
+    rope-scaling: none
+    max-model-len: 1048576
+    max-num-seqs: 1
+    max-num-batched-tokens: 2048
+    num-speculative-tokens: 3
+    reasoning-effort-map: medium=high,xhigh=max
+x-bigcherry:
+  schema: 1
+  description: "NemoChonk Nano 95B-A7B IQ8R TP1 R9700 BF16 K INT8 V trunk cache single 1M slot"
+  ranks: [{arch: "gfx1201", count: 1}]
+  memory: {host-pool-mib: 49888, host-kv-mib: 0}

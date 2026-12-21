@@ -101,3 +101,27 @@ size-bytes = 8239067840
 mtp = false
 benchmark-topology = "single"
 notes = "PVPS02 (2026-09-11): standard benchmark-matrix Mistral-family lane, real file size confirmed on dev (not invented). 7.7GiB fits gfx1030/gfx1100/gfx1201 single-GPU with headroom for KV, same sizing logic as tierB-qwen9b-q6k. Not MTP-capable -- decode/prefill paired benchmarking only, no speculative-verify workload."
+
+[[models]]
+id = "nemochonk-nano-iq8r-bf16head"
+family = "mistrallarge5"
+path = "nemochonk-nano-95B-A7B/rad/nemochonk-nano-iq8r.rad"
+quantisation = "IQ8R-MXFP4"
+parameters = "95B-A7B"
+size-bytes = 60242751488
+sha256 = "d8959467493e8efd48735039b60c66a79fda444732cbaee9522e23ce675f9067"
+mtp = false
+benchmark-topology = "single"
+notes = "NCK02 TP1 control, BF16 output head. Draft projections incompatible with 2.11.0. 1337Hero/nemochonk-nano-native-radiance revision da6228f8050f9076389350758d7f396badcaa5f6."
+
+[[models]]
+id = "nemochonk-nano-iq8r-i8head"
+family = "mistrallarge5"
+path = "nemochonk-nano-95B-A7B/rad/nemochonk-nano-iq8r-head.rad"
+quantisation = "IQ8R-MXFP4"
+parameters = "95B-A7B"
+size-bytes = 59214630912
+sha256 = "d56c59dbd7310c4dac42d69878b84bea2504abb2f764d742548e9a3561c4da29"
+mtp = true
+benchmark-topology = "single"
+notes = "NCK02 Radiance 2.11.0 IQ8R trunk and INT8 head. 1337Hero/nemochonk-nano-native-radiance revision a917529abc0e5ae385d600b3dcab8bd0980ad584, saved with the -head suffix to distinguish the earlier BF16-head file."

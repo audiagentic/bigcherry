@@ -2,7 +2,7 @@
 id: NCK07
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-20T09:26:10.746786+00:00'
 breadth: ''
 skill: advanced
@@ -20,7 +20,7 @@ Use the pinned 2.11.0 lane with NCK02–06, including at least one qualified nat
 ## Steps
 
 1. Build NCK02–06 with the native NCK04 result. Keep the same model and head as the control.
-2. Start 205/205/102 with weighted compute. Verify only R9700 allocates attention KV, measure peak scratch, GDP, weights and free memory. Advance to 215/215/82 only with safe measured margins under load.
+2. Start 204/204/104 with weighted compute. Verify only R9700 allocates attention KV, measure peak scratch, GDP, weights and free memory. Advance to 214/214/84 only with safe measured margins under load.
 3. Exercise both compute endpoints and the dense-only crossover at a common fitting split. Check 4 streams, 262K, rank draft agreement and actual dispatch.
 4. Check BF16 and each qualified cache separately against matching TP1 and the BF16 reference. Repeat after any new kernel.
 5. Check #1416 fence and shuffle risks, 100 repeats and 30 minutes under load without faults.
@@ -63,9 +63,18 @@ TP3 serves correctly at 4 streams and 262K, deterministic over 100 repeats, with
 
 2026-12-20 planned from analysis only.
 
+First diagnostic A loaded XTX/XTX/R9700 after four gfx1100 registrations and explicit vocabulary spans. BF16 draft-off measured 20.45 single and 33.27 aggregate at 4, 631072 pooled tokens. See docs/evidence/2026-12-21-nck07-bringup. B retry and profiles queued. Matched build, quality, repeats, high water, MTP, long fills and soak remain open.
+
 ## Change Log
 
 - 2026-12-20T09:26:10.746786+00:00 (created-by): Created by claude
 - 2026-12-20T09:26:21.920658+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-21T11:50:36.174898+00:00 (updated-by): Updated: section:steps, section:code_samples, section:effort_risk
 - 2026-12-21T11:51:44.484681+00:00 (updated-by): Updated: section:description
+
+## Reviews
+
+- RV9855
+- 2026-12-21T13:41:11.145482+00:00 (updated-by): Updated: section:steps
+- 2026-12-21T14:24:33.089117+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T15:06:13.068313+00:00 (updated-by): Updated: section:notes

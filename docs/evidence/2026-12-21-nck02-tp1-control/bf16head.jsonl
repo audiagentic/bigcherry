@@ -1,0 +1,8 @@
+{"clients": 1, "replies": [[256, 10.161]], "wall_tps": 25.19}
+{"clients": 4, "replies": [[256, 14.552], [256, 14.578], [256, 14.577], [256, 14.577]], "wall_tps": 70.24}
+{"target": 8192, "usage": {"prompt_tokens": 8190, "completion_tokens": 1, "total_tokens": 8191, "prompt_tokens_details": {"cached_tokens": 0}}, "first_s": 14.438}
+{"depth": 0.1, "tokens": 12855, "hit": true, "answer": "quartz-4376-cobalt", "seconds": 25.27}
+{"depth": 0.5, "tokens": 12855, "hit": true, "answer": "onyx-7831-umber", "seconds": 24.36}
+{"depth": 0.9, "tokens": 12856, "hit": true, "answer": "zephyr-1826-amber", "seconds": 24.17}
+{"target": 32768, "usage": {"prompt_tokens": 32766, "completion_tokens": 1, "total_tokens": 32767, "prompt_tokens_details": {"cached_tokens": 0}}, "first_s": 58.729}
+{"target": 131072, "usage": {"prompt_tokens": 131070, "completion_tokens": 1, "total_tokens": 131071, "prompt_tokens_details": {"cached_tokens": 0}}, "first_s": 241.918}
