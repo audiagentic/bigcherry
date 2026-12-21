@@ -1,0 +1,14 @@
+Nano rank 0 q=0 gdp=10@0 dense=6144@0 shared=1536@0 experts=204@0
+Nano rank 1 q=0 gdp=10@10 dense=6144@6144 shared=1536@1536 experts=204@204
+Nano rank 2 q=16 gdp=4@20 dense=0@12288 shared=1024@3072 experts=104@408
+Nano rank 0 q=0 gdp=10@0 dense=6144@0 shared=1536@0 experts=204@0
+Nano rank 1 q=0 gdp=10@10 dense=6144@6144 shared=1536@1536 experts=204@204
+Nano rank 2 q=16 gdp=4@20 dense=0@12288 shared=1024@3072 experts=104@408
+121 check(s) over 1 case(s) in 0.33 s, 0.33 s of CPU
+Nano rank 0 q=0 gdp=10@0 dense=4864@0 shared=1536@0 experts=204@0
+Nano rank 1 q=0 gdp=10@10 dense=4864@4864 shared=1536@1536 experts=204@204
+Nano rank 2 q=16 gdp=4@20 dense=2560@9728 shared=1024@3072 experts=104@408
+Nano rank 0 q=0 gdp=10@0 dense=4864@0 shared=1536@0 experts=204@0
+Nano rank 1 q=0 gdp=10@10 dense=4864@4864 shared=1536@1536 experts=204@204
+Nano rank 2 q=16 gdp=4@20 dense=2560@9728 shared=1024@3072 experts=104@408
+121 check(s) over 1 case(s) in 0.33 s, 0.33 s of CPU

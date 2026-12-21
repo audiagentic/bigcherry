@@ -1,6 +1,6 @@
 # NemoChonk Nano IQ8R on three cards: TP3 with attention on the R9700
 
-Revised 2026-12-21 for the Radiance 2.11.0 pin. [NCK01–11](../planning/active/run-nemochonk-tp3/README.md)
+Revised 2026-12-21 for the Radiance 2.11.0 pin. [NCK01–12](../planning/active/run-nemochonk-tp3/README.md)
 include [TP1 measurements](../evidence/2026-12-21-nck02-tp1-control/README.md). Multi-card capacities and timings remain estimates. Section 10 distinguishes
 source findings from the earlier model based on the 27B VTP64 trace, RSC17 ledger and upstream calibration.
 
@@ -11,7 +11,9 @@ Maximize sustained accepted output tokens/s at each usable context target. Measu
 Keep one copy of attention, the indexer, KV and draft attention on the R9700. Compare XTX-only dense work
 with three-way dense work inside the same TP3 engine. Keep every routed expert resident across the GPUs.
 
-Start with 205/205/102 experts per layer, weighted compute and native FP8 against a BF16 control.
+Start with 204/204/104 experts per layer and BF16 KV. See the [trial guide](../guides/RADIANCE_EXTENSIONS.md).
+Odd expert allocations below are historical estimates. The current partitioner requires even shares.
+Native FP8 missed the initial quality gate.
 The earlier 215/215/82 INT8-head model leaves only about 80 MiB per XTX. Approach it after measuring
 peak allocations. Pure XTX TP2 would also change attention placement and force host overflow, so it is
 only a secondary control. The required fourth-card trial adds a 6900 XT helper outside the collective.
@@ -141,15 +143,17 @@ GLM03 (run-glimmer-tp3) adds `kvfirst` to rad0018's `--tp-ownership` so ranks ma
 more step: a rank may hold **no** attention. The design spec:
 
 ```
-kv=0,0,1;kvfirst=0,0,0;q=0,0,16;lk=10,10,4;lv=10,10,4;ffn=4864,4864,2560;emb=0,0,262144
+kv=0,0,1;kvfirst=0,0,0;q=0,0,16;lk=10,10,4;lv=10,10,4;ffn=4864,4864,2560;shx=1536,1536,1024
 ```
 
-with proposed `expert-split: "205,205,102"` and separate shared spans. NCK06 must add plugin support.
+with `expert-split: "204,204,104"` in the nck06-tp3 experiment. Embedding and output
+tables keep default sharding. The first implementation requires positive even GDP spans.
+The remaining design below includes goals beyond this experiment.
 
 New checks, added to GLM03's in `geom_from` (each refused with its reason):
 
 1. `kv[r] = 0` is allowed only with `q[r] = 0`, only when `kvfirst` is given, and only for a plugin that declares
-   attention-free ranks (`Geom::attn_free_ok`). At least one rank holds attention.
+   attention-free ranks (`Geom::nck_owned_ok`). At least one rank holds attention.
 2. An attention-free rank allocates no KV pool, pages no tokens and has no attention or indexer weights. rad0029's own
    split and admission count only attention ranks; GDP state is still checked on every rank (rad0018 limit N5).
 3. A layer whose attention is all on other ranks contributes zeros to the attention all-reduce, so the reduce stays

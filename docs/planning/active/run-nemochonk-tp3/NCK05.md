@@ -2,7 +2,7 @@
 id: NCK05
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-20T09:25:26.662383+00:00'
 breadth: ''
 skill: advanced
@@ -78,8 +78,12 @@ The NemoChonk spec parses for a plugin that opts in; malformed variants are refu
 
 2026-12-20 planned from analysis only.
 
+Added opt-in shx and zero-owner validation plus even GDP constraints. Tested both candidate geometries against pinned source with malformed controls. Runtime parity still pending.
+
 ## Change Log
 
 - 2026-12-20T09:25:26.662383+00:00 (created-by): Created by claude
 - 2026-12-20T09:25:37.830972+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-21T11:50:20.326168+00:00 (updated-by): Updated: section:description, section:validation, section:standards
+- 2026-12-21T13:38:44.689365+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T13:57:54.874970+00:00 (updated-by): Updated: section:notes

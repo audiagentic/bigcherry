@@ -21,7 +21,7 @@ After NCK07 isolate dense participation inside the same TP3 engine. Feed the bes
 
 1. Hold model, cache, MTP, vocabulary, batch, routing map, expert counts and R9700 attention fixed. Compare 6144/6144/0 against 4864/4864/2560 with GDP 10/10/4 and shared 1536/1536/1024 unchanged.
 2. Cross GDP 12/12/0 with 10/10/4 and shared 2048/2048/0 with 1536/1536/1024. Include both full endpoints. Screen intermediate and balanced cases in design section 5.
-3. Sweep 185,195,205,215 whole experts per XTX on finalists, remainder on R9700. Compare index and heat placement. Retain safe margins.
+3. Sweep 184,194,204,214 whole experts per XTX on finalists, remainder on R9700. Compare index and heat placement. Retain safe margins.
 4. Measure 1 and 4 streams, 8K/32K/128K/262K TTFT, indexer time, rank compute and waits. Tune 2K/4K chunks separately. Include TP1 and feasible standalone TP2 controls.
 5. Record finalists and repeat their controls on the NCK11 build.
 
@@ -66,3 +66,5 @@ Publish both dense endpoints, independent GDP and shared effects, expert sweep a
 
 - RV9845
 - 2026-12-21T11:50:45.624041+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:standards, section:acceptance_criteria
+- RV9856
+- 2026-12-21T13:41:58.874946+00:00 (updated-by): Updated: section:steps
