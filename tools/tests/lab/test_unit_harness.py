@@ -212,7 +212,8 @@ class HarnessTests(unittest.TestCase):
         owned = uh.overlays()["iqr_gemm_m64"]
         self.assertTrue({"r4d_fused_quant", "r4d_quant_act_fp8"} <= set(owned["base-units"]))   # the gated chain's quantiser
         owned_cases = set(uh.hash_cases(owned["hash"]).split(","))
-        self.assertTrue({"13312:5120:64", "3072:2560:6", "4096:2560:6"} <= owned_cases)
+        self.assertTrue({"13312:5120:64", "3072:3072:6", "4096:3072:6"} <= owned_cases)
+        self.assertNotIn("4096:2560:16", owned_cases)  # already in libr4d kIqrShapes
         draft = uh.families()["draft_u2"]
         self.assertEqual(draft["case"], "gemm_w2a8_nt")
         self.assertNotIn("expected_skips", draft)                    # no skip is part of this case's contract
