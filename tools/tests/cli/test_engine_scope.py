@@ -29,9 +29,15 @@ class EngineScopeTests(unittest.TestCase):
         for command in sub.choices:
             self.assertIn(
                 engine_scope.scope(command),
-                {engine_scope.ENGINE, engine_scope.LANE, engine_scope.PLATFORM, engine_scope.SELF, "llamacpp"},
+                {engine_scope.ENGINE, engine_scope.LANE, engine_scope.PLATFORM, engine_scope.SELF,
+                 engines.LLAMACPP, engines.RADIANCE},
                 command,
             )
+
+    def test_feature_report_only_inspects_radiance(self):
+        self.assertEqual(_resolve(["feature-report"]).engine, engines.RADIANCE)
+        with self.assertRaises(SystemExit):
+            _resolve(["--engine", engines.LLAMACPP, "feature-report"])
 
     def test_llamacpp_tool_settles_its_engine_without_the_flag(self):
         self.assertEqual(_resolve(["status"]).engine, "llamacpp")

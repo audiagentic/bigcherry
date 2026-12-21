@@ -168,7 +168,7 @@ patches = ["rad0077_aql_karg_shadow"]
 # Earlier chain and grouped-norm arms are historical at 2.11.0.
 [experiment.muse-newline-test]
 description = "GLM02 newline between Muse tool calls on the 2.12 parser."
-patches = ["rad0128_muse_newline_test"]
+patches = ["rad0129_muse_newline_test"]
 
 [experiment.decode-212-moe]
 description = "2.12 int8 launch settings with MoE down tiles."
@@ -278,3 +278,7 @@ patches = ["rad0125_nck05_ownership", "rad0126_nck06_nemochonk"]
 [experiment.nck04-sparse-i8]
 description = "Nano TP1 and TP3 packed BF16-key INT8-value sparse MQA with BF16 draft and unchanged index."
 patches = ["rad0125_nck05_ownership", "rad0126_nck06_nemochonk", "rad0127_nck04_sparse_i8"]
+
+[experiment.glm10-pipelined-prefill]
+description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
+patches = ["rad0128_glm10_pipelined_prefill"]

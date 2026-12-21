@@ -1,5 +1,9 @@
 # serving
 
+For current native YAML, init, explain and feature discovery, start with the
+[configuration guide](../../configs/README.md) and
+[diagnostics workflow](../../../../docs/guides/RADIANCE_EXTENSIONS.md#trace-a-feature-from-implementation-to-run).
+
 ## Summary
 
 The `bc_serving` C++ library and `bc-serve` tool provide a strict typed

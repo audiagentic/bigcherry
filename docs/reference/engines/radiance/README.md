@@ -7,6 +7,11 @@ the model, VRAM and bandwidth across the cards.
 
 ## What BigCherry adds
 
+Run `PYTHONPATH=tools python -m bigcherry feature-report --inventory`
+to see upstream options alongside BigCherry providers. The
+[feature review guide](../../../guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
+also covers an unfamiliar container and verified diagnostics from a run.
+
 - **[Use different generations of Radeon GPUs together.](FEATURES.md#mixed-generation-gpus)** Run the model on newer hardware while older cards contribute useful processing power.
 - **[Share large models across cards.](FEATURES.md#distributed-inference)** Split model calculations across GPUs, or send selected expert calculations to helper cards according to available memory and bandwidth.
 - **[Store models more compactly.](FEATURES.md#model-compression)** Additional low-precision kernels, including IQR and IQ8R, support compressed model weights.

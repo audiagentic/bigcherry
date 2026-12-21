@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.100.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.99.0...bc-platform-2.100.0) (2026-12-21)
+
+
+### New and changed
+
+* **platform:** review Radiance capabilities and verified tuning receipts offline ([#3354](https://github.com/audiagentic/bigcherry/issues/3354)) ([63e0d0a](https://github.com/audiagentic/bigcherry/commit/63e0d0a924c9cb49b8e7708fb2fede424cb2b4b6))
+
 ## [2.99.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.98.3...bc-platform-2.99.0) (2026-12-21)
 
 

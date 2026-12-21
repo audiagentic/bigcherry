@@ -4,6 +4,8 @@ A serving config is **one native Radiance YAML file**, `engines/radiance/configs
 (`bc-serve start NAME`). There is no other catalogue: the RSC12 TOML files and the layout files are gone. Plan: RUM04, design:
 [radiance-native-config-x-bigcherry.md](../../../docs/design/radiance-native-config-x-bigcherry.md).
 
+Start with [the offline feature report](../../../docs/guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
+for a new container or to compare two candidate files.
 See [Deploying a Radiance model](../../../docs/guides/RADIANCE_EXTENSIONS.md) for kernel selection,
 ownership, cache, helpers and the experimental Nano deployment. Check the selected rows on each rank.
 

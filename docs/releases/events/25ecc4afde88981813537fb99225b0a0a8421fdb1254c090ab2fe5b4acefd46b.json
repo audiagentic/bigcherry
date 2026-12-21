@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_214423_2106",
+  "files": [
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_glm10_pipelined_prefill.py",
+    "docs/evidence/2026-12-22-glm10-pipelined-prefill/README.md",
+    "docs/planning/active/run-glimmer-tp3/GLM10.md"
+  ],
+  "plan-item-ids": [
+    "GLM10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experiment glm10-pipelined-prefill (rad0128): Muse Glimmer wide prefill runs as two pieces with every block all-reduce on the second lane; exact wire, window layers trimmed per KV group. On cards, fixed-mix controls give identical output with TP2 32K prefill 21.8 to 15.6 s and TP3 32K 1760 to 2190 tok/s. Experiment only; production unchanged until the remaining card controls are read.",
+  "timestamp-utc": "2026-12-21T21:44:23.658935Z",
+  "user-summary-candidate": ""
+}

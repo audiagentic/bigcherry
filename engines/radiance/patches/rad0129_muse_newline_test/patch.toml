@@ -1,6 +1,6 @@
 schema = 1
-id = "rad0128_muse_newline_test"
-order = 128
+id = "rad0129_muse_newline_test"
+order = 129
 state = "untested"
 kind = "diagnostic"
 origin = "local"

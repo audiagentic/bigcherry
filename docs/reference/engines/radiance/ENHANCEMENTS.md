@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (68)
+## Engine patches (69)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -80,7 +80,8 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0125_nck05_ownership](../../../../engines/radiance/patches/rad0125_nck05_ownership/SUMMARY.md) | `untested` | Opt in to attention-free ranks and independent dense and shared FFN spans. |
 | [rad0126_nck06_nemochonk](../../../../engines/radiance/patches/rad0126_nck06_nemochonk/SUMMARY.md) | `untested` | Declare uneven GDP, sparse attention, dense rows and whole experts on three Nano ranks. |
 | [rad0127_nck04_sparse_i8](../../../../engines/radiance/patches/rad0127_nck04_sparse_i8/SUMMARY.md) | `untested` | Use the ABI44 BF16-key and INT8-value writer for the sparse Nano trunk. Expand eight signed values per lane before the existing BF16 WMMA product. Keep the draft core in BF16 and reuse the FP8 index group. |
-| [rad0128_muse_newline_test](../../../../engines/radiance/patches/rad0128_muse_newline_test/SUMMARY.md) | `untested` | Retain GLM02 window F from rad0122 after Radiance 2.12 adopted the parser fixes. The host chatparse test checks that two calls separated by a newline before the end marker leave content empty and preserve reasoning. No runtime edits. |
+| [rad0128_glm10_pipelined_prefill](../../../../engines/radiance/patches/rad0128_glm10_pipelined_prefill/SUMMARY.md) | `untested` | Adds the full two-piece Muse Glimmer prefill schedule, including the embedding, attention and FFN collectives. Preserves per-group KV coordinates, combined mixed attention launches and the serial block-boundary arithmetic. |
+| [rad0129_muse_newline_test](../../../../engines/radiance/patches/rad0129_muse_newline_test/SUMMARY.md) | `untested` | Retain GLM02 window F from rad0122 after Radiance 2.12 adopted the parser fixes. The host chatparse test checks that two calls separated by a newline before the end marker leave content empty and preserve reasoning. No runtime edits. |
 
 ## Components (8)
 

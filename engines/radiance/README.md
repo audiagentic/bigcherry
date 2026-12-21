@@ -6,6 +6,9 @@ engine patches alongside the RDNA4 engine kernels.
 
 Current documentation:
 
+- [Discover features, compare profiles and read native diagnostics](../../docs/guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
+- [Components](components/README.md), [patches](patches/README.md), [conversion recipes](model-recipes/README.md) and [candidate profiles](configs/candidates/README.md)
+
 - [Radiance overview and best results](../../docs/reference/engines/radiance/README.md)
 - [Flash-Next](../../docs/reference/engines/radiance/models/qwen3.8-flash-next.md),
   [27B](../../docs/reference/engines/radiance/models/qwen3.8-27b.md) and

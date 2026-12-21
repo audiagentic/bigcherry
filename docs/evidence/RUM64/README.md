@@ -54,7 +54,7 @@ ABI version cannot certify a plugin from the prior release.
 | rad0113 | All eight I8A8 guards and eight of nine AQL guards match. The remaining comment names the two models in the hang example. Check ordered launches and soak. |
 | rad0114 | Keep 2.12 peer barriers and row eligibility for both output heads during comparison. The earlier unshared-card and unconditional-chain variants remain in the archive. Measure both effects before deciding. |
 | rad0117 | The upstream MTP group count matches the patch guard. Compare draft acceptance by position. |
-| rad0122 | All six parser guards match. The upstream parallel-call test differs. The local newline case is a separate test-only experiment, rad0128. Replay GLM02 before acceptance. |
+| rad0122 | All six parser guards match. The upstream parallel-call test differs. The local newline case is a separate test-only experiment, rad0129. Replay GLM02 before acceptance. |
 | rad0123 | The host test compiles the upstream E8M0 expression and the three scale indices. Device projections and signed boundary rows still need comparison. |
 | rad0124 | The host test exercises the scheduler cap and SDSA allocation including partial pages. Verify both group pitches during long-context resume. |
 

@@ -80,7 +80,7 @@ Compare position-wise acceptance and tool calls at one and eight requests. Rejec
 | [`rad0105_candidate_recall`](../../../engines/radiance/patches/rad0105_candidate_recall/patch.py) | `core/engine.cpp` | `eng14-matched-target` | — |
 | [`rad0120_glm03_kvfirst`](../../../engines/radiance/patches/rad0120_glm03_kvfirst/patch.py) | `core/config.cpp` | `glm03-help` | 18, 19 |
 | [`rad0121_glm04_museglimmer_owned`](../../../engines/radiance/patches/rad0121_glm04_museglimmer_owned/patch.py) | `arch/museglimmer/museglimmer.cpp` | `glm04-optin` | 18, 19, 120 |
-| [`rad0128_muse_newline_test`](../../../engines/radiance/patches/rad0128_muse_newline_test/patch.py) | `tests/chatparse_test.cpp` | `bc-muse-newline-test` | — |
+| [`rad0129_muse_newline_test`](../../../engines/radiance/patches/rad0129_muse_newline_test/patch.py) | `tests/chatparse_test.cpp` | `bc-muse-newline-test` | — |
 
 ## KV and prefix cache
 
