@@ -69,6 +69,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-21 (AEDT) global attention now has an exact native gfx1100 form (GLM11): TP2 128K prefill 1353 -> 1733 tok/s, 32K 1518 -> 1615, identical greedy output. The window layers are unchanged.
 
+2026-12-21 (AEDT) readings on installed 2.110.3.0 (shim attention), TP2, int8 KV, stock power, served at max-model-len 1048576: one cold prompt of 522,238 tokens took 881 s (about 590 tok/s), needle found, 0 GPU fault lines. The 260K session on the same attention code took 298.8 s (about 870 tok/s) and 216.7 s with exact native global attention. A two-term fit of the two points puts about two thirds of the 512K time in attention over history; that fit is an estimate, not a measurement. Cache capacity at 8 sessions: 2,363,200 tokens; with card headroom raised by 40% of the pool: 1,383,488.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -82,3 +84,4 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T06:57:49.938925+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T07:17:27.817134+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T09:28:16.931649+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T12:39:16.059155+00:00 (updated-by): Updated: section:notes

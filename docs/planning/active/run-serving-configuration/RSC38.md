@@ -56,8 +56,11 @@ Owner requirement (2026-12-21): autoload covers every served model, including Fl
 
 Proposed, not decided: the approach is chosen after the study in step 1 and 2. Existing constraints: budgets derived from the runtime, one bc process at a time documented and not enforced, no legacy readers or aliases, GPU leasing is platform-only and bc-serve must not depend on it.
 
+2026-12-21 (AEDT) cache sizing on installed 2.110.3.0, each config started once at max-model-len 1048576, not load-tested (tokens of cache / longest session). The second size of each raises gpu-headroom-mib by 40% of the limiting rank's measured pool. Qwen 27B bf16_i8: 930,656 / 930,656 and 535,008 / 535,008. Flash-Next bf16_i8: 941,224 / 941,224 and 529,872. Flash-Next i8: 1,283,784 / 1,048,576 and 836,032. Qwen4 i8: 3,131,764 and 1,859,552 (session 1,048,576); Qwen4 bf16_i8 refused: the qwen4exp_fp8 plugin does not serve that packed cache. Glimmer i8: 2,363,200 and 1,383,488 (session 1,048,576). These configs are local, outside releases: the launcher regenerates its config from the release at each start, so they are served directly.
+
 ## Change Log
 
 - 2026-12-21T11:01:44.067970+00:00 (created-by): Created by bigcherry-1
 - 2026-12-21T11:02:06.193816+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-21T11:02:43.485262+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-21T12:39:23.982201+00:00 (updated-by): Updated: section:notes
