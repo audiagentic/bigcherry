@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.96.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.95.0...bc-platform-2.96.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** load Nano TP3 with uneven vocabulary and complete XTX routing ([#3324](https://github.com/audiagentic/bigcherry/issues/3324)) ([4121304](https://github.com/audiagentic/bigcherry/commit/4121304237c0b5a4b4413dc912e72c281b5e87e4))
+* **radiance:** stage sparse BF16-key INT8-value cache for Nano ([#3321](https://github.com/audiagentic/bigcherry/issues/3321)) ([e97f85a](https://github.com/audiagentic/bigcherry/commit/e97f85a0d854b95e11ad89f3a586ce0e77893040))
+
 ## [2.95.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.94.0...bc-platform-2.95.0) (2026-12-21)
 
 

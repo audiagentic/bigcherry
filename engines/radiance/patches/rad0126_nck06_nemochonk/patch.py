@@ -37,6 +37,15 @@ MAIN = plugin(
         '#include <arch/rad_expert_split.h>\n#include "rad_block_wide_resid.h"',
     ),
     edit(
+        "vocab",
+        "if (!m.token || !m.head) return RAD_E_INVAL;",
+        """if (!m.token || !m.head) return RAD_E_INVAL;
+    if (g.tp_owned) {
+        RAD_ARCH_TRY(rad_weight_shard_span(b, m.token, g.vocab_off, g.vocab_off + g.n_vocab));
+        RAD_ARCH_TRY(rad_weight_shard_span(b, m.head, g.vocab_off, g.vocab_off + g.n_vocab));
+    }""",
+    ),
+    edit(
         "world",
         "if (world != 1 && world != 2 && world != 4) {",
         """const bool owned = world == 3 && ctx->tp_ownership && *ctx->tp_ownership;
@@ -320,4 +329,18 @@ PAGES = FilePatch(
         ),
     ),
 )
-PATCHES = (MAIN, GDP, FFN, SDSA, PAGES)
+MTP = plugin(
+    "rad_block_ml5_mtp.h",
+    edit(
+        "draft-vocab",
+        "dh_split, grp_layer(layer), false, true));",
+        """dh_split, grp_layer(layer), false, true));
+            if (g.tp_owned && dh_shard) {
+                const auto end = g.vocab_off + g.n_vocab;
+                RAD_ARCH_TRY(rad_weight_shard_span(b, dhead.w_dh, g.vocab_off, end));
+                if (dhead.w_dhs)
+                    RAD_ARCH_TRY(rad_weight_shard_span(b, dhead.w_dhs, g.vocab_off, end));
+            }""",
+    ),
+)
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES)
