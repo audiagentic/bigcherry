@@ -6,6 +6,83 @@ Radiance reads server and model settings. The BigCherry owner reads `x-bigcherry
 helpers and memory, and launches the selected engine. Passing `explain` checks configuration.
 It cannot establish that a plugin accepts the model or that kernels cover every rank.
 
+## Review features before creating a config
+
+From a checkout with Python 3.11+ and PyYAML, use the offline report before
+selecting a template with `bc-serve init`. It reads authored YAML and optionally
+the metadata section of a RAD format 2 container. It needs no GPU, server,
+model weights in memory or installed engine. It writes no config or plan.
+
+```bash
+export PYTHONPATH=tools
+cfg=engines/radiance/configs
+python3 -m bigcherry feature-report
+python3 -m bigcherry feature-report --inventory --json
+python3 -m bigcherry feature-report --container "$MODEL_ROOT/$PACK"
+python3 -m bigcherry feature-report --all --model-root "$MODEL_ROOT" --json
+python3 -m bigcherry feature-report --diff \
+  "$cfg/candidates/nemochonk-tp3-pair.yaml" "$cfg/candidates/nemochonk-tp3-three.yaml"
+```
+
+Set `MODEL_ROOT` to the model directory and `PACK` to the relative container
+path. With no inputs the catalogue lists each feature's provider, plan,
+controls and smallest trial. Use a YAML path alone to inspect authored intent.
+Pass `--model-root` to match the declared pack. Missing packs stay visible.
+The two Nano candidates above should differ in ownership while retaining
+the same expert split. The diff compares feature decisions and settings,
+so also check the model identities before interpreting an A/B.
+
+For an unfamiliar model, first inspect its container without a preset.
+An explicit zero expert count rules out routed workers. Missing fields stay
+unknown. A positive speculative depth does not identify the draft head.
+Check declared draft architecture and MTP metadata separately, especially
+when both are present. Start with a candidate file and rerun the report.
+Resolve blocked combinations before testing. An explicit off setting may
+be intentional. Review rows point to possible trials, including experiments
+and proposals that have no production switch. The JSON groups common gaps
+by feature, reason and affected profiles, and lists unclassified model keys.
+
+The recipe pin describes this checkout. It cannot identify a running build.
+Use matched native `bc-serve explain` for parser defaults, rank placement and
+admission. Supply `--snapshot PATH` to view an existing MRC03
+`feature-states.v1.json` separately. That file has no profile identity,
+and its legacy `mtp` field records speculative depth only. Confirm actual
+dispatch with device evidence and measure the [qualification checks](#what-to-reuse)
+before recommending a default.
+
+### Trace a feature from implementation to run
+
+Use `--inventory` to see the checkout's registered patches, production recipe
+membership, experiments, components and settings. Each provider points back
+to one or more feature IDs. An inventory entry may be diagnostic or experimental.
+A native implementation and a BC patch can both appear on the same row.
+Compare their actual semantics before keeping a patch during a bump.
+
+For a measured run use the [existing paired tuning receipts](../../engines/radiance/configs/README.md#tuning-qualification-and-configuration-evidence).
+Radiance builds the configuration rows for its startup report and
+`/diagnostics` from its own option table. The existing measurement capture
+retains selected performance rows and their sources. Use this command on
+the original run directory with its session, build and manifest available.
+
+```sh
+PYTHONPATH=tools python -m bigcherry feature-report --run-dir "$RUN" --json
+```
+
+The report checks both receipts using the same validation as measurement
+ingestion. Missing, mismatched or changing observations fail. Rows absent
+from both receipts remain unobserved, including newer controls on older runs.
+The run identity is separate from any YAML supplied for comparison. Never
+archive a raw diagnostics response or infer active kernels from option values.
+Add new safe configuration fields to the existing tuning allowlist and
+map them in the catalogue. Use [recorder providers](../../engines/radiance/components/recorder/README.md)
+only for measurements that native diagnostics and receipts do not supply.
+
+Maintain [the shared catalogue](../../tools/bigcherry/analysis/radiance_catalog.py)
+by capability. Keep provider alternatives on one row, add a positive and
+negative fixture in [the offline tests](../../tools/tests/radiance/test_feature_report.py),
+and rerun the roster check on config or engine changes. Keep tuning values
+and runtime defaults in their existing owners.
+
 ## What to reuse
 
 | Existing implementation | Controls | What to verify on a new model |

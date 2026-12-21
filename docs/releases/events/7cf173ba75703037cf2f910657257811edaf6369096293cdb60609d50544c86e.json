@@ -1,0 +1,30 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_222031_review-radiance-features-for-a_6461",
+  "files": [
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/planning/active/run-nemochonk-tp3/README.md",
+    "docs/planning/active/run-serving-configuration/README.md",
+    "docs/reference/tooling/TOOLING.md",
+    "engines/radiance/configs/README.md",
+    "tools/bigcherry/cli/engine_scope.py",
+    "tools/bigcherry/cli/main.py",
+    "tools/tests/cli/test_engine_scope.py",
+    "docs/planning/active/run-serving-configuration/RSC39.md",
+    "docs/planning/active/run-serving-configuration/RSC40.md",
+    "docs/planning/active/run-serving-configuration/RSC41.md",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/bigcherry/analysis/radiance_features.py",
+    "tools/bigcherry/cli/feature_report.py",
+    "tools/tests/radiance/test_feature_report.py"
+  ],
+  "plan-item-ids": [
+    "RSC39",
+    "RSC40",
+    "RSC41"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add read-only Radiance feature-report with a shared catalogue, bounded RAD format 2 metadata inspection, native YAML intent comparison, independent MRC03 snapshot reporting and grouped gaps. Test synthetic unseen models, invalid inputs and all shipped and candidate profiles. Runtime selection and GPU qualification remain separate.",
+  "timestamp-utc": "2026-12-21T22:20:31.680413Z",
+  "user-summary-candidate": "Review Radiance features for an unfamiliar model, compare two configs or list common gaps across the roster without starting a server or using a GPU."
+}

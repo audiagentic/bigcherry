@@ -16,6 +16,11 @@ Use it in service only if the measured capacity or throughput gain justifies the
 
 ## Plan index
 
+Use the [shared feature checklist](../run-serving-configuration/README.md#shared-radiance-feature-checklist)
+for every new arm. RSC39–41 own cross-model discovery, config gap reports and
+reusable tests. NCK items supply Nano geometry, measurements and decisions.
+Record each missing shared capability once and link affected models to it.
+
 | Item | Deliverable | Depends on |
 |---|---|---|
 | [NCK01](../../completed/run-nemochonk-tp3/NCK01.md) | Reconcile 2.11.0 source, model metadata and kernel coverage | Pinned source |

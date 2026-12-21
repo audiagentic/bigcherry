@@ -403,6 +403,12 @@ stable facts that agents need are:
 
 ## Supported no-hardware commands
 
+Run `PYTHONPATH=tools python -m bigcherry feature-report --all --json`
+for the Radiance configuration gap report. The
+[feature review guide](../../guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
+covers container-only inspection, snapshots and comparisons. This analysis
+does not resolve native options or qualify runtime dispatch.
+
 Run these from the repository root. The `PYTHONPATH=tools` prefix makes the
 commands independent of the caller's current Python installation state.
 

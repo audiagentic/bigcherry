@@ -21,7 +21,7 @@ from ..release import pin as _release_pin
 from ..release import ci_bundle as _ci_bundle
 from ..release.patch_promote import cmd_patch_promote
 from ..tuning.engine_bench import cmd_engine_bench
-from . import engine_scope
+from . import engine_scope, feature_report
 from .build import cmd_build_new
 from .diagnostics import cmd_check, cmd_doctor, cmd_status
 from .experiment import (
@@ -376,6 +376,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     patch_rebase_check_cmd.set_defaults(func=cmd_patch_rebase_check)
 
+    feature_report.register(sub)
     patch_footprint_cmd = sub.add_parser(
         "patch-footprint",
         help="report the lexical footprint of composed engine patch definitions",
