@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.5.0...bc-radiance-2110.6.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** bring up NemoChonk TP1 and probe packed MXFP4 decode ([#3310](https://github.com/audiagentic/bigcherry/issues/3310)) ([7faf2ca](https://github.com/audiagentic/bigcherry/commit/7faf2caf87e5c60897ff84e1c2670893c7575188))
+
 ## [2110.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.4.0...bc-radiance-2110.5.0) (2026-12-21)
 
 
