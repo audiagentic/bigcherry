@@ -130,6 +130,12 @@ class NanoTrial(unittest.TestCase):
             del doc["x-bigcherry"]["description"]
         self.assertEqual(actual, expected)
 
+    def test_help(self):
+        help_text = subprocess.check_output(
+            [trial.sys.executable, SCRIPT, "--help"], text=True
+        )
+        self.assertIn("95% intervals", help_text)
+
     def test_order(self):
         for mode, arms in [("ab", "AB"), ("abba", "ABBA"), ("profile", "ABAB")]:
             self.assertEqual(

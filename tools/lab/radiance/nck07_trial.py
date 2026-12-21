@@ -649,7 +649,7 @@ def main():
         type=int,
         choices=(1, 3),
         default=1,
-        help="three ABBA blocks also report paired 95% intervals",
+        help="three ABBA blocks also report paired 95%% intervals",
     )
     p.add_argument("--chunk", type=int, choices=(2048, 4096), default=2048)
     p.add_argument(
