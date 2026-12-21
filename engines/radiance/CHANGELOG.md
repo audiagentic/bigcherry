@@ -1,5 +1,13 @@
 # Changelog
 
+## [2110.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.3.0...bc-radiance-2110.4.0) (2026-12-21)
+
+
+### New and changed
+
+* **patch:** promote rad0120_glm03_kvfirst, rad0121_glm04_museglimmer_owned ([#3298](https://github.com/audiagentic/bigcherry/issues/3298)) ([7f049a6](https://github.com/audiagentic/bigcherry/commit/7f049a63fbaf75b36876bf05cb92196891891406))
+* **radiance:** exact native gfx1100 global attention for Muse Glimmer (libr3d-bc) ([#3303](https://github.com/audiagentic/bigcherry/issues/3303)) ([223e9d4](https://github.com/audiagentic/bigcherry/commit/223e9d49fe39ed07de93bc0d2e34cead7f882e13))
+
 ## [2110.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.2.1...bc-radiance-2110.3.0) (2026-12-21)
 
 
