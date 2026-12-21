@@ -29,7 +29,7 @@ CATALOG = (
     Feature("collectives", "NCK13",
             "rad0017 rad0021 rad0024 rad0032 rad0033", "tp-wire tp-wire-min-kb p2p x.tuning.tune-pin",
             "Compare rank agreement, latency and first divergent layer.", "multi_rank"),
-    Feature("pipelined_prefill", "NCK14", "rad0020 rad0025 rad0026 rad0027 rad0030",
+    Feature("pipelined_prefill", "NCK14", "rad0020 rad0025 rad0026 rad0027 rad0030 rad0128",
             "pipelined-prefill pipelined-prefill-min-rows",
             "Compare serial with two independent tiles. Verify overlap, scratch and cancellation."),
     Feature("mixed_prefill", "NCK14", "rad0036", "prefill-governor prefill-interleave mixed-step-target-ms busy-prefill-chunk prefill-room-gate long-prefill-token-threshold preempt-wait-ms",
