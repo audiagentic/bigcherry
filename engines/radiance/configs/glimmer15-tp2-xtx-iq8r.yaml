@@ -4,7 +4,7 @@ server:
   port: 36080
   kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
 models:
-  glimmer15:
+  glimmer:
     model: muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad
     tp: 2
     tp-wire: exact
@@ -19,6 +19,9 @@ models:
     rope-scaling: none
     p2p: "off"
 x-bigcherry:
+  # GLM06 window C3 (TP2): the all-reduce pin gives 32K prefill 1525 -> 1609 tok/s (+5.5%), decode unchanged within noise; exact (a launch shape, not arithmetic).
+  tuning:
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
   description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens"
   ranks:

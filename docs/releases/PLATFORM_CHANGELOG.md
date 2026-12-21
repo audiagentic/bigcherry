@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.93.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.92.0...bc-platform-2.93.0) (2026-12-21)
+
+
+### New and changed
+
+* **patch:** promote rad0120_glm03_kvfirst, rad0121_glm04_museglimmer_owned ([#3298](https://github.com/audiagentic/bigcherry/issues/3298)) ([7f049a6](https://github.com/audiagentic/bigcherry/commit/7f049a63fbaf75b36876bf05cb92196891891406))
+
 ## [2.92.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.91.0...bc-platform-2.92.0) (2026-12-21)
 
 

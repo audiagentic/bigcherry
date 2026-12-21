@@ -15,15 +15,15 @@ work: M
 
 ## Description
 
-Serve the design layout on the cards and gate it against NCK02's TP1 reference. Depends on NCK02 to NCK06. Design: [docs/design/nemochonk-nano-tp3-attention-rank.md](../../../design/nemochonk-nano-tp3-attention-rank.md) sections 9 and 11.
+Use the pinned 2.11.0 lane with NCK02–06, including at least one qualified native cache path. Validate TP3 against the same-head TP1 reference before sweeps.
 
 ## Steps
 
-1. Lane build with the NCK packages on the 2.11.0 candidate, with rad0016, rad0017, rad0021, rad0032, rad0098 and rad0028.
-2. `bc-serve explain`, then start: the ledger shows two attention-free ranks with `kv 0`, one KV pool, and margins above zero.
-3. Greedy text, 4-stream correctness, a 262K session, MTP draft identity against TP1.
-4. KLD and top-1 against the TP1 reference, bf16 KV and i8 KV separately.
-5. Check whether #1416's fence and shuffle fixes are needed at three ranks; no GPU faults over a 30-minute soak.
+1. Build NCK02–06 with the native NCK04 result. Keep the same model and head as the control.
+2. Start 205/205/102 with weighted compute. Verify only R9700 allocates attention KV, measure peak scratch, GDP, weights and free memory. Advance to 215/215/82 only with safe measured margins under load.
+3. Exercise both compute endpoints and the dense-only crossover at a common fitting split. Check 4 streams, 262K, rank draft agreement and actual dispatch.
+4. Check BF16 and each qualified cache separately against matching TP1 and the BF16 reference. Repeat after any new kernel.
+5. Check #1416 fence and shuffle risks, 100 repeats and 30 minutes under load without faults.
 
 ## Detailed Solution & Technical Design
 
@@ -35,19 +35,7 @@ The world is the 27B's: mixed gfx1100/gfx1201 with per-rank code selection and t
 
 ## Code Samples & Guidance
 
-Startup ledger lines to check:
-
-```text
-rank 0 ... weights ~21976 + kv 0       (attention-free)
-rank 1 ... weights ~21976 + kv 0       (attention-free)
-rank 2 ... weights ~10515 + kv ~19894   (attention rank)
-```
-
-Determinism check:
-
-```text
-100 x greedy, same prompt, 32 tokens: distinct first-token logprobs == 1
-```
+Record rank, allocated and peak MiB by category, local spans, output head, actual cache types, draft IDs and distinct first-token logprobs over 100 identical requests.
 
 ## Files
 
@@ -59,7 +47,7 @@ All five steps recorded on one build with its id; KLD and top-1 from the same co
 
 ## Effort & Risk
 
-Medium. Risk: XTX margins under the ledger line at 215 experts; drop to 205 (modelled 12.3 sessions) if so.
+Medium. Reduce experts on both XTX cards if peak workspace or session state erodes their safety margin.
 
 ## Standards
 
@@ -79,3 +67,5 @@ TP3 serves correctly at 4 streams and 262K, deterministic over 100 repeats, with
 
 - 2026-12-20T09:26:10.746786+00:00 (created-by): Created by claude
 - 2026-12-20T09:26:21.920658+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-21T11:50:36.174898+00:00 (updated-by): Updated: section:steps, section:code_samples, section:effort_risk
+- 2026-12-21T11:51:44.484681+00:00 (updated-by): Updated: section:description
