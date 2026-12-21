@@ -36,3 +36,19 @@ For Nano each share of the 512 routed experts must be even and at least
 10. Both the plain and fused MXFP4 launchers check the local expert count
 against the global top-k. Every rank validates every share at declaration
 so a bad layout cannot leave peers waiting in the first collective.
+
+At short contexts both common pools can reach their ceilings before the
+largest local expert footprint fits. The resident probe also considers
+the unused part of that common budget. Add byte counts for weights, KV and
+unused space before rounding down to MiB. Compare this total with the
+original rounded pools so rounding never spends the same byte twice.
+The staging ring, queues and headroom remain reserved.
+
+### Small routed projections
+
+The experimental gfx1100 wrapper defines `BC_NCK_DOT` only on the Nano
+MXFP4 unit. A token-ordered 768 → 4096 fused up projection or sorted
+4096 → 768 down projection may use dot2 for up to 16 tokens at top-10,
+with one part, equal expert widths and 32-value activation groups. Chained
+dispatches keep their existing kernels. The up path requires UE8M0 and
+aligned output. The R9700 and helper wrappers keep their own dispatch.

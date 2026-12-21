@@ -55,8 +55,11 @@ Each arm kept only if it helps with no step-time cost, or closed with its reason
 
 2026-12-20 planned from analysis only.
 
+NCK06 explicitly requires all 16 sparse attention heads on rank 2. Copied KV cannot be exercised until gfx1100 supports this attention path. Managed resq-ab confirmed 3.11 GiB of encoder weights per rank in RAM. The pin offers a common tower placement, with no R9700-only selector. Leave both optional arms out of the text capacity comparison. No image TTFT or copied-KV result claimed.
+
 ## Change Log
 
 - 2026-12-20T09:26:55.963830+00:00 (created-by): Created by claude
 - 2026-12-20T09:27:07.303277+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-21T11:50:53.022030+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:effort_risk
+- 2026-12-21T17:52:54.204960+00:00 (updated-by): Updated: section:notes

@@ -7,9 +7,11 @@ run with throughput samples. Use --explain-only for a card-free config check.
 import argparse
 import errno
 import json
+import math
 import re
 import resource
 import socket
+import statistics
 import struct
 import subprocess
 import sys
@@ -106,6 +108,15 @@ def ready(proc, session, model, port=PORT):
     for _ in range(300):
         if proc.poll() is not None:
             raise RuntimeError(f"owner exited {proc.returncode}, see {session.parent}")
+        # The engine advertises /v1/models before the owner has finished
+        # its canary. Occupying every slot then can starve that request.
+        try:
+            state = json.loads((session / "session.json").read_text())["state"]
+        except FileNotFoundError:
+            state = None
+        if state != "running":
+            time.sleep(1)
+            continue
         try:
             with urllib.request.urlopen(
                 endpoint(port) + "/v1/models", timeout=3
@@ -177,6 +188,34 @@ def quality(args, run, arm, owner, common, model):
         check_spans(logs[0].read_text(errors="replace"), model)
 
 
+def check_answer(run, port):
+    """Reject runaway decode before timing forced-length responses."""
+    payload = {
+        "model": "nemochonk",
+        "messages": [
+            {"role": "user", "content": "What is 2 plus 2? Answer with one digit."}
+        ],
+        "max_tokens": 128,
+        "temperature": 0,
+    }
+    req = urllib.request.Request(
+        endpoint(port) + "/v1/chat/completions",
+        json.dumps(payload).encode(),
+        {"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=120) as res:
+        result = json.load(res)
+    choice = result["choices"][0]
+    receipt = {
+        "correct": (choice["message"]["content"] or "").strip() == "4",
+        "finish_reason": choice["finish_reason"],
+        "tokens": result["usage"]["completion_tokens"],
+    }
+    (run / "answer.json").write_text(json.dumps(receipt) + "\n")
+    if not receipt["correct"] or receipt["finish_reason"] != "stop":
+        raise RuntimeError(f"decode smoke failed before timing {receipt}")
+
+
 def repeat(run, port=PORT):
     payload = {
         "model": "nemochonk",
@@ -186,6 +225,7 @@ def repeat(run, port=PORT):
         "seed": 1,
         "logprobs": True,
         "top_logprobs": 1,
+        "return_token_ids": True,
     }
     req = urllib.request.Request(
         endpoint(port) + "/v1/chat/completions",
@@ -198,7 +238,16 @@ def repeat(run, port=PORT):
             with urllib.request.urlopen(req, timeout=120) as res:
                 choice = json.load(res)["choices"][0]
             token = choice["logprobs"]["content"][0]
-            entry = (token["token"], token["logprob"])
+            # The first reasoning token may have an empty display string.
+            ids = choice.get("token_ids")
+            if (
+                not isinstance(ids, list)
+                or len(ids) != 1
+                or type(ids[0]) is not int
+                or ids[0] < 0
+            ):
+                raise RuntimeError(f"expected one raw token ID, got {ids}")
+            entry = (ids[0], token["logprob"])
             first.add(entry)
             print(json.dumps(entry, allow_nan=False), file=f, flush=True)
     (run / "distinct.txt").write_text(str(len(first)) + "\n")
@@ -405,6 +454,8 @@ def trial(args, run, arm, kind):
             (run / "owner.pid").write_text(f"{proc.pid}\n")
             log = ready(proc, session, model, port)
             snapshot(run / "loaded.log")
+            if kind == "wall":
+                check_answer(run, port)
             for phase in ("before", "after"):
                 with urllib.request.urlopen(
                     endpoint(port) + "/metrics", timeout=10
@@ -496,6 +547,52 @@ def trial(args, run, arm, kind):
             raise RuntimeError(f"incomplete profile in {log}")
 
 
+def abba_summary(root):
+    """Use three paired blocks, not twelve correlated observations."""
+    runs = []
+    for i, (arm, kind) in enumerate(schedule("abba") * 3, start=1):
+        run = root / f"{i}-{arm}-{kind}"
+        rows = [
+            json.loads(line)
+            for line in (run / "control.jsonl").read_text().splitlines()
+        ]
+        if [r.get("clients", r.get("target")) for r in rows] != [1, 4, 8192, 32768]:
+            raise ValueError(f"unexpected control order in {run}")
+        if not resident(
+            next((run / "session").glob("engine-*.log")).read_text(errors="replace")
+        ):
+            raise ValueError(f"unconfirmed resident experts in {run}")
+        metrics = {
+            "single_tps": rows[0]["wall_tps"],
+            "four_tps": rows[1]["wall_tps"],
+            "single_ms_step": rows[0]["decode_ms_step"],
+            "four_ms_step": rows[1]["decode_ms_step"],
+            "first_8k_s": rows[2]["first_s"],
+            "first_32k_s": rows[3]["first_s"],
+        }
+        if not all(v and math.isfinite(v) and v > 0 for v in metrics.values()):
+            raise ValueError(f"invalid timing in {run}")
+        runs.append(metrics)
+
+    def stats(values):
+        mean = statistics.mean(values)
+        # Student t, two-sided 95%, df=2. A small sample gives a wide interval.
+        half = 4.30265273 * statistics.stdev(values) / math.sqrt(3)
+        return {"blocks": values, "mean": mean, "ci95": [mean - half, mean + half]}
+
+    report = {}
+    for key in runs[0]:
+        blocks = [runs[i : i + 4] for i in range(0, 12, 4)]
+        a = [(u[key] + z[key]) / 2 for u, _, _, z in blocks]
+        b = [(v[key] + w[key]) / 2 for _, v, w, _ in blocks]
+        report[key] = {
+            "A": stats(a),
+            "B": stats(b),
+            "B_minus_A": stats([y - x for x, y in zip(a, b, strict=True)]),
+        }
+    return report
+
+
 def incremental_kl(args):
     """Measure one change against the identical TP3 geometry."""
     option, values = (
@@ -546,6 +643,13 @@ def main():
         choices=(150, 154, 164, 184, 194, 204, 214),
         default=204,
         help="experts per XTX",
+    )
+    p.add_argument(
+        "--blocks",
+        type=int,
+        choices=(1, 3),
+        default=1,
+        help="three ABBA blocks also report paired 95%% intervals",
     )
     p.add_argument("--chunk", type=int, choices=(2048, 4096), default=2048)
     p.add_argument(
@@ -636,13 +740,15 @@ def main():
         )
     if args.draft and args.mode in ("quality", "helper", "cache"):
         p.error("quality mode always disables MTP")
+    if args.blocks != 1 and args.mode != "abba":
+        p.error("--blocks 3 requires --mode abba")
     args.out.mkdir(parents=True)
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     if soft < 65536 and hard >= 65536:
         resource.setrlimit(resource.RLIMIT_NOFILE, (65536, hard))
     if args.mode in ("helper", "cache"):
         return incremental_kl(args)
-    for i, (arm, kind) in enumerate(schedule(args.mode)):
+    for i, (arm, kind) in enumerate(schedule(args.mode) * args.blocks):
         if args.even and arm == "pair":
             continue
         if args.arm and arm != args.arm:
@@ -650,6 +756,10 @@ def main():
         run = args.out / f"{i + 1}-{arm}-{kind}"
         print(run, flush=True)
         trial(args, run, arm, kind)
+    if args.blocks == 3 and not args.explain_only:
+        (args.out / "abba.json").write_text(
+            json.dumps(abba_summary(args.out), indent=2) + "\n"
+        )
     if args.mode == "quality" and not args.explain_only:
         outcomes = {
             path.parent.name: check_quality(

@@ -293,9 +293,21 @@ def run(url, sizes, output, key, path, reuse=False):
     bodies = [payload(size, output, key + i, prefix) for i, size in enumerate(sizes)]
     start = threading.Barrier(len(sizes) + 1)
     with path.open("x") as log, ThreadPoolExecutor(len(sizes)) as pool:
+        before = sample(url)
+        if sum(sizes) > before[LIMIT]:
+            # The closing checks already reject oversubscription. Avoid
+            # filling millions of tokens for an ineligible capacity point.
+            result = {
+                "sizes": sizes,
+                "qualified_sessions": 0,
+                "rejected": ["sum of context budgets exceeds pool"],
+            }
+            print(json.dumps({"before": before, "result": result}), file=log)
+            print(json.dumps(result), flush=True)
+            return False
         if reuse:
             cancel_and_resume(url, prefix, log)
-        before = sample(url)
+            before = sample(url)
         if before[RUN] or before[QUEUE]:
             raise RuntimeError("owner already busy")
         print(json.dumps({"before": before}), file=log, flush=True)

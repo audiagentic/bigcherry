@@ -30,6 +30,8 @@ Use it in service only if the measured capacity or throughput gain justifies the
 | [NCK10](NCK10.md) | 6900 XT latent helper correctness and off/2/4/6/8 GiB sweep | NCK07, NCK08 finalists for timing |
 | [NCK11](NCK11.md) | Same-build throughput and full-context capacity decision | NCK04, NCK08, NCK10 |
 | [NCK12](NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
+| [NCK13](NCK13.md) | Isolate TP3 drift, arithmetic order and routing sensitivity before promotion | NCK07 controls |
+| [NCK14](NCK14.md) | Qualify two-lane TP3 pipelined prefill against serial execution | NCK06, NCK13 baseline |
 
 ## Decision and evidence
 

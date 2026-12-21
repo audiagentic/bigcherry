@@ -1,6 +1,7 @@
 """No devices needed for Nano trial order, rank and lifecycle checks."""
 
 import importlib.util
+import io
 import json
 import subprocess
 import tempfile
@@ -23,6 +24,118 @@ Nano rank 2 q=16 gdp=4@20 dense=0@12288 shared=1024@3072 experts=104@408
 
 
 class NanoTrial(unittest.TestCase):
+    def test_repeat_hidden_token(self):
+        def reply(i):
+            token = {"token": "", "logprob": -0.2}
+            choice = {"token_ids": [i], "logprobs": {"content": [token]}}
+            return io.StringIO(json.dumps({"choices": [choice]}))
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(
+                trial.urllib.request,
+                "urlopen",
+                side_effect=[reply(i % 2) for i in range(100)],
+            ) as mock,
+        ):
+            trial.repeat(Path(tmp))
+            self.assertTrue(json.loads(mock.call_args.args[0].data)["return_token_ids"])
+            self.assertEqual((Path(tmp) / "distinct.txt").read_text(), "2\n")
+
+    def test_wait_for_running(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            session = Path(tmp)
+            journal = session / "session.json"
+            log = session / "engine-a.log"
+            log.write_text(PAIR)
+            proc = SimpleNamespace(poll=lambda: None)
+            states = iter(["healthy", "running"])
+
+            def tick(_):
+                journal.write_text(json.dumps({"state": next(states)}))
+
+            def request(*args, **kwargs):
+                self.assertEqual(json.loads(journal.read_text())["state"], "running")
+                return io.StringIO('{"data":[{"id":"nemochonk"}]}')
+
+            with (
+                patch.object(trial.time, "sleep", tick),
+                patch.object(trial.urllib.request, "urlopen", request),
+            ):
+                self.assertEqual(
+                    trial.ready(proc, session, trial.config("pair", "wall")[2]), log
+                )
+
+    def test_answer(self):
+        for answer, reason, valid in [
+            (" 4 ", "stop", True),
+            ("", "length", False),
+            ("4", "length", False),
+            ("14", "stop", False),
+        ]:
+            data = {
+                "choices": [{"message": {"content": answer}, "finish_reason": reason}],
+                "usage": {"completion_tokens": 43},
+            }
+            with (
+                tempfile.TemporaryDirectory() as tmp,
+                patch.object(
+                    trial.urllib.request,
+                    "urlopen",
+                    return_value=io.StringIO(json.dumps(data)),
+                ),
+            ):
+                if valid:
+                    trial.check_answer(Path(tmp), 19001)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "decode smoke"):
+                        trial.check_answer(Path(tmp), 19001)
+                receipt = json.loads((Path(tmp) / "answer.json").read_text())
+                self.assertEqual(receipt["finish_reason"], reason)
+                self.assertNotIn("content", receipt)
+
+    def test_paired_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for i, (arm, kind) in enumerate(trial.schedule("abba") * 3):
+                run = root / f"{i + 1}-{arm}-{kind}"
+                (run / "session").mkdir(parents=True)
+                engine = run / "session/engine-test.log"
+                engine.write_text(
+                    "".join(
+                        f"I[{r}] mover: 4 dispatches, 0 promotions, 0 demotions, 0 staged\n"
+                        for r in range(3)
+                    )
+                )
+                # A linear time trend cancels inside every paired block.
+                value = 50 + i + (3 if arm == "three" else 0)
+                rows = [
+                    {"clients": n, "wall_tps": n * value, "decode_ms_step": 10}
+                    for n in (1, 4)
+                ] + [{"target": n, "first_s": 2} for n in (8192, 32768)]
+                (run / "control.jsonl").write_text("\n".join(map(json.dumps, rows)))
+            summary = trial.abba_summary(root)
+            self.assertEqual(summary["single_tps"]["A"]["blocks"], [51.5, 55.5, 59.5])
+            self.assertEqual(summary["four_tps"]["B_minus_A"]["ci95"], [12, 12])
+            engine.write_text("")
+            with self.assertRaisesRegex(ValueError, "resident"):
+                trial.abba_summary(root)
+
+    def test_capacity_candidate(self):
+        args = SimpleNamespace(sizes=[1048576, 1048576], interleave="0", experts=204)
+        expected = yaml.safe_load(trial.variant(args, "pair", "load")[1])
+        path = trial.CONFIGS / "candidates/nemochonk-tp3-pair-2x1m.yaml"
+        actual = yaml.safe_load(path.read_text())
+        for doc in (actual, expected):
+            del doc["x-bigcherry"]["description"]
+        self.assertEqual(actual, expected)
+
+    def test_help(self):
+        help_text = subprocess.check_output(
+            [trial.sys.executable, SCRIPT, "--help"], text=True
+        )
+        self.assertIn("95% intervals", help_text)
+
     def test_order(self):
         for mode, arms in [("ab", "AB"), ("abba", "ABBA"), ("profile", "ABAB")]:
             self.assertEqual(
