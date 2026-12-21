@@ -417,12 +417,17 @@ RESIDENT = FilePatch(
             const auto nano_resident = [&]() {
                 // Recompute from the original common pools. Named headroom and
                 // arena savings above must not count twice.
+                // A short context can leave both common pools at their ceilings.
+                // Recover only whole MiB left after rounding the pools. Stage,
+                // queues and reserved headroom are outside these three terms.
+                const int64_t common = cfg_.vram_weights_mib + cfg_.vram_kv_mib;
+                const int64_t available = (vb.weights + vb.kv + vb.unusable) / kMiB;
                 int64_t weights[3], pools[3], target = (int64_t)cfg_.max_seqs * ctx;
                 for (int i = 0; i < 3; ++i) {
                     const auto& f = facts[i];
                     if (!probes[i] || f.unified || !f.experts) return;
                     weights[i] = (f.statics + expert_vram_floor(wfs[i], 0) + kMiB - 1) / kMiB;
-                    const int64_t room = cfg_.vram_weights_mib + cfg_.vram_kv_mib +
+                    const int64_t room = std::max(common, available) +
                         vram_budget_rank_spare_mib(cfg_, facts, i, false) +
                         std::max<int64_t>(vb.arena - f.arena, 0) / kMiB;
                     pools[i] = room - weights[i];
@@ -451,4 +456,60 @@ RESIDENT = FilePatch(
         ),
     ),
 )
-PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT)
+
+# Only libr3d-bc builds this header. Preserve the R9700 source path and
+# the ordinary large-step, chained and non-Nano dispatches.
+DOT = FilePatch(
+    path="libr4d/r4d_moe_mxfp4.hip",
+    language="none",
+    description="Nano gfx1100 small expert projections",
+    edits=(
+        edit(
+            "dot-include",
+            "int body(const RadArgs* a, RadStream stream) {",
+            """
+#ifdef BC_NCK_DOT
+#include "bc_nck_dot.h"
+#endif
+int body(const RadArgs* a, RadStream stream) {""",
+        ),
+        edit(
+            "dot-down",
+            """const bool chain = r4d_geti_or(a, "chain", 0) != 0;
+    /* Decode steps of one or two token rows use a compact live-expert grid""",
+            """const bool chain = r4d_geti_or(a, "chain", 0) != 0;
+#ifdef BC_NCK_DOT
+    if (!chain && m.ag32 && m.T <= 160 && m.topk == 10 && m.parts == 1 &&
+        m.sorted_a &&
+        m.k[0] == 4096 && m.k[1] == 4096 && m.n[0] == 768 && m.n[1] == 768) {
+        return R4D_EMIT(stream, (nck_dot::dot_decode<4096, 32, false>),
+                        dim3(96, m.T), dim3(256), 0,
+                        (const uint8_t*)aq->data, (const float*)as->data,
+                        w[0]->data, s[0]->data, w[1]->data, s[1]->data,
+                        (const int*)sorted->data, (const int*)off->data, y->data, nullptr, m);
+    }
+#endif
+    /* Decode steps of one or two token rows use a compact live-expert grid""",
+        ),
+        edit(
+            "dot-up",
+            """const bool chain = r4d_geti_or(a, "chain", 0) != 0;
+    const bool decode = m.T / m.topk <= 2;""",
+            """const bool chain = r4d_geti_or(a, "chain", 0) != 0;
+#ifdef BC_NCK_DOT
+    if (!chain && m.ag32 && m.T <= 160 && m.topk == 10 && m.parts == 1 &&
+        !m.sorted_a && m.ue8m0 && m.out16 &&
+        m.k[0] == 768 && m.k[1] == 768 && m.n[0] == 4096 && m.n[1] == 4096) {
+        return R4D_EMIT(stream, (nck_dot::dot_decode<768, 8, true>),
+                        dim3(128, m.T), dim3(256), 0,
+                        (const uint8_t*)aq->data, (const float*)as->data,
+                        w[0]->data, s[0]->data, w[1]->data, s[1]->data,
+                        (const int*)sorted->data, (const int*)off->data, q->data, (float*)qs->data, m);
+    }
+#endif
+    const bool decode = m.T / m.topk <= 2;""",
+        ),
+    ),
+)
+
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, DOT)

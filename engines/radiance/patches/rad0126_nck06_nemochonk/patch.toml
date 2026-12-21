@@ -10,4 +10,4 @@ requires = ["rad0125_nck05_ownership", "rad0064_owned_weighted_head", "rad0124_n
 conflicts = []
 tags = ["tensor-parallel"]
 architectures = ["mistrallarge5"]
-units = []
+units = ["r4d_moe_mxfp4"]

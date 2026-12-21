@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.98.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.98.2...bc-platform-2.98.3) (2026-12-21)
+
+
+### Performance
+
+* **radiance:** accelerate small Nano expert projections and qualify BF16 capacity ([#3344](https://github.com/audiagentic/bigcherry/issues/3344)) ([8b08010](https://github.com/audiagentic/bigcherry/commit/8b0801077ceb2c129870a8a53e1e0f2774b8bd1f))
+
 ## [2.98.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.98.1...bc-platform-2.98.2) (2026-12-21)
 
 
