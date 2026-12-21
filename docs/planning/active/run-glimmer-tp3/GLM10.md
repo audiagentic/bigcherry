@@ -69,6 +69,14 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-21 (AEDT) global attention now has an exact native gfx1100 form (GLM11): TP2 128K prefill 1353 -> 1733 tok/s, 32K 1518 -> 1615, identical greedy output. The window layers are unchanged.
 
+2026-12-21 (AEDT) readings on installed 2.110.3.0 (shim attention), TP2, int8 KV, stock power, served at max-model-len 1048576: one cold prompt of 522,238 tokens took 881 s (about 590 tok/s), needle found, 0 GPU fault lines. The 260K session on the same attention code took 298.8 s (about 870 tok/s) and 216.7 s with exact native global attention. A two-term fit of the two points puts about two thirds of the 512K time in attention over history; that fit is an estimate, not a measurement. Cache capacity at 8 sessions: 2,363,200 tokens; with card headroom raised by 40% of the pool: 1,383,488.
+
+2026-12-22 (AEDT) external candidates from a community single-R9700 Glimmer tuning (github.com/Spizzerp/muse-glimmer-1.5-r9700-radiance, Apache-2.0; its numbers are for IQ4R, one gfx1201, not measured here). Test, in order: (1) draft-verify: block, a config setting already in 2.11.0 (authors: same output distribution, +4 to 5% code tok/s at sampling); (2) upstream PR 1433, two libr4d commits (decode h128 gqa16 up to 16 query rows, prefill KV split for h128 gqa16), after checking whether our gfx1100 selections reach those rows; (3) a 4-bit DFlash-2 drafter (authors: 1.5 ms less a step, same acceptance). Not taken: the 3-bit MLP trunk (lossy), the parser patches (only needed for a third-party edit of the model), chained launches off (our chain A/B was noise).
+
+2026-12-22 (AEDT) owner: raise Glimmer prefill further, and test an IQ4 file. Queued on release 2.110.5.0 (exact native global attention, native window row), stock power, 32K and 128K cold prompts: IQ8R two XTX, IQ8R three cards, IQ4R two XTX, IQ4R on the R9700 alone, and draft-verify block for decode. IQ4R is lossy against IQ8R: it is measured for speed, adoption is a separate owner decision. After the matrix: profile the fastest IQ8R arm to see what is left (pipelined prefill, the packed 16/8 rows).
+
+2026-12-22 prefill matrix on release 2.110.9.0 (stock power, one cold prompt per arm). CORRECTION: the 140,831-token request in every arm reused a 32,768-token prefix from the earlier 33,731-token request, so its rate is over 108,063 fresh tokens. tok/s at 33.7k cold / at 140.8k over fresh tokens: IQ8R two XTX 1748 / 1422; IQ8R XTX,XTX,R9700 1770 / 1396; IQ4R two XTX 1625 / 1336; IQ4R on the R9700 alone 2506 / 1787. A genuinely cold 140k reading is still missing (driver fixed). Three-card assessment (Codex Astra, read-only, source and logs; estimates not measured): the third card cuts dense work on the busiest XTX by 30% but its x4 link carries the full 1.4 MB a token each way (about 31% of the token budget if serialised) and nothing overlaps the all-reduce with compute. Ranked: (1) two-piece pipelined prefill as in the Qwen3.5 plugin, est +10-20%; (2) FFN ownership sweep 0-8%; (3) all-reduce pin sweep ts_pieces/nblocks 2-8%; (4) long-context attention rebalance 0-12%; larger alternative: layer pipeline 20-45%. First run: per-rank --profile-ops of one cold long prompt at TP3.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -82,3 +90,7 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T06:57:49.938925+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T07:17:27.817134+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T09:28:16.931649+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T12:39:16.059155+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T13:58:36.020627+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T14:02:54.914828+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T18:16:20.380589+00:00 (updated-by): Updated: section:notes

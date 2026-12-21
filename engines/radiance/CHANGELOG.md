@@ -1,5 +1,19 @@
 # Changelog
 
+## [2110.10.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.2...bc-radiance-2110.10.3) (2026-12-21)
+
+
+### Fixes
+
+* **radiance:** probe helper layout at the first routed expert ([#3340](https://github.com/audiagentic/bigcherry/issues/3340)) ([b92036e](https://github.com/audiagentic/bigcherry/commit/b92036e54ff7d9b940646a5eb35ec8e382420d3d))
+
+## [2110.10.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.1...bc-radiance-2110.10.2) (2026-12-21)
+
+
+### Fixes
+
+* **radiance:** cover masked Nano KV reads and reject invalid TP3 expert shares ([#3337](https://github.com/audiagentic/bigcherry/issues/3337)) ([026e651](https://github.com/audiagentic/bigcherry/commit/026e6519d61a5b0499859b395632e70b468ae804))
+
 ## [2110.10.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.0...bc-radiance-2110.10.1) (2026-12-21)
 
 

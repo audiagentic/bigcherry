@@ -169,6 +169,21 @@ struct Container {
         if (layer >= layers || exp >= experts || slot >= 2) return nullptr;
         return expert[(size_t)layer * experts + exp][slot];
     }
+    // Some hybrids start with dense blocks. Probe the first routed pair
+    // in the same layer-major order as the worker's footprint planner.
+    bool first_expert(uint32_t& layer, uint32_t& id) const {
+        for (uint32_t l = 0; l < layers; ++l)
+            for (uint32_t e = 0; e < experts; ++e) {
+                const auto* up = weight(l, e, 0);
+                const auto* down = weight(l, e, 1);
+                if (!up && !down) continue;
+                if (!up || !down) return false;
+                layer = l;
+                id = e;
+                return true;
+            }
+        return false;
+    }
     const RadEncoding* encoding(const RadFileEntry* e) const { return e ? &encs[e->enc] : nullptr; }
     const RadFilePlane* plane(const RadFileEntry* e, int p) const {
         return &planes[static_cast<size_t>(e->plane_first) + static_cast<size_t>(p)];
