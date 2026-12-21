@@ -57,9 +57,12 @@ A reproducible comparison identifies the throughput and capacity frontier, both 
 
 Four cold clients at 32K, A with 184/184/144, 1536 decode tokens each. Default scheduled at most three decoding together, 53.07 aggregate including prompt time. With interleave 0, 36.22s simultaneous decode and four complete replies, 64.87 aggregate and 57.82s p95 first token. Single-slot BF16 A with grouped XTX and per-rank allocation passed cold 32256 and 261632 prompt retrieval, no expert transfers. Not yet a managed qualification.
 
+4x32K cold at 184/184/144 A with busy chunk 512 and one decode-only step had 64.12 aggregate tok/s, max stream gap 0.74s and four active decoders for 39.57s. Separate disconnect acknowledged in 105 ms. Replay and four shared-prefix requests hit 28672 tokens apiece, 162.09 aggregate including partial prefill.
+
 ## Change Log
 
 - 2026-12-21T11:49:12.834772+00:00 (created-by): Created by codex
 - 2026-12-21T11:51:11.165040+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria
 - 2026-12-21T16:33:55.687004+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T16:45:43.095298+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T17:17:12.907019+00:00 (updated-by): Updated: section:notes

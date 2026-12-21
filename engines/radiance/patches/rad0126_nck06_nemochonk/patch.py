@@ -105,10 +105,22 @@ MAIN = plugin(
         """if (s.n_moe || m.want_mtp)
         RAD_ARCH_TRY(NemoChonkMoe::expert_window(s.moe, world, ctx->rank, &m.moe_cfg));""",
         """if (owned) {
-        bool given = false;
-        if (!rad_expert_split(s.moe.experts, world, g.rank, 2, ctx->expert_split,
-                              &m.moe_cfg.n_expert, &m.moe_cfg.expert_base, &given) || !given)
-            return RAD_E_INVAL;
+        // Both local MXFP4 launchers require top_k <= n_expert. Refuse
+        // the entire layout on every rank before peers enter a collective.
+        for (int peer = 0; peer < world; ++peer) {
+            bool given = false;
+            int64_t count = 0, base = 0;
+            if (!rad_expert_split(s.moe.experts, world, peer, 2, ctx->expert_split,
+                                  &count, &base, &given) || !given || count < s.moe.top_k) {
+                fprintf(stderr, "Nano TP3 requires even expert counts >= top_k (%lld) on every rank\\n",
+                        (long long)s.moe.top_k);
+                return RAD_E_INVAL;
+            }
+            if (peer == g.rank) {
+                m.moe_cfg.n_expert = count;
+                m.moe_cfg.expert_base = base;
+            }
+        }
         fprintf(stderr, "Nano rank %d q=%lld gdp=%lld@%lld dense=%lld@%lld shared=%lld@%lld experts=%lld@%lld\\n",
                 g.rank, (long long)g.n_head, (long long)g.own_gdn_k, (long long)g.own_gdn_k_lo,
                 (long long)g.n_ff, (long long)g.own_ff_lo, (long long)g.own_shared,

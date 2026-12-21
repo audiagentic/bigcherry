@@ -262,3 +262,19 @@ one server abort and idle counters, then replays the prefix. Each client gets
 a different suffix. The shortest prompt has 1024 unique tokens. Check the
 recorded cached counts at resume and for every client. A partial checkpoint
 hit counts as reuse. Never mix these timings with the cold trial.
+
+### Nano troubleshooting
+
+Use `--experts 154` or `--experts 150` to shift more of the 512 experts
+to the R9700. Each share must be even and at least the model's top-k (10).
+A faster per-card kernel can change which share works best. See the
+[profile and placement data](../evidence/2026-12-21-nck-decode/README.md).
+If the R9700 spends most of the measured time in collectives, inspect the
+other ranks' longest operations before tuning communication.
+
+A packed cache can pass admission and still fail on short prompts. Check
+both complete and partial groups of four sparse slots and test the active
+reader against BF16. A repeated fragment to the output limit fails retrieval.
+When a helper trial fails before the first request, check the serving
+contract for `mxfp4_up` and the measured engine host pool. A plan with a
+valid helper topology alone cannot demonstrate remote execution.

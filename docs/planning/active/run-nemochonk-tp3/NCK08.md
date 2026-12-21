@@ -63,6 +63,8 @@ At 164/164/184 the original common split incurred 41.26 / 43.78 GiB incoming on 
 
 Same grouped kernel with a per-rank resident allocator eliminated 41.26/43.78 GiB of H2D traffic on R9700 at 164/164/184. A then B delivered 61.71/158.27 and 61.97/158.69 tokens/s with 1048672 pooled tokens, zero expert transfers on all three ranks. See docs/evidence/2026-12-21-nck08-resident. Diagnostic only.
 
+Follow-up profiles show 2363/4874 ms in rank 0 up/down experts and 61.5% of R9700 time in collectives in A decode at 164. At 154/154/204, A then B gave 62.34/165.13 and 62.61/164.99. At 150/150/212 they gave 62.60/167.88 and 62.77/168.03. No migrations. The narrower R9700 margin suggests 154 for further controls. See docs/evidence/2026-12-21-nck-decode.
+
 ## Change Log
 
 - 2026-12-20T09:26:33.374400+00:00 (created-by): Created by claude
@@ -78,3 +80,4 @@ Same grouped kernel with a per-rank resident allocator eliminated 41.26/43.78 Gi
 - 2026-12-21T15:57:11.004438+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:33:41.619540+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:45:31.102153+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T17:21:35.653554+00:00 (updated-by): Updated: section:notes
