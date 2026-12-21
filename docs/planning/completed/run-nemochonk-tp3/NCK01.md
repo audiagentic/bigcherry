@@ -2,7 +2,7 @@
 id: NCK01
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-20T09:23:56.515671+00:00'
 breadth: ''
 skill: intermediate
@@ -71,6 +71,8 @@ The five design assumptions are confirmed or corrected in the design with source
 
 2026-12-21 read from the v2.11.0 tag (scratch note NCK01 under newmodels; the design's section 10 still to be updated by a docs PR): indexer and the one KV head are replicated at TP2 (rad_block_sdsa.h:40-43); GDP state fp32, 768 KiB a layer a sequence plus conv 99 KiB, 27.1 MiB a session over 32 layers; shared expert 4096 wide, separate from the 12288 dense FFN; latent all-reduce at the 768 latent before the norm; kv-cache-dtype bf16 or fp8 only; the plugin is new in 2.11.0; plugin ABI 52; TP3 is refused in four places (NCK06 notes); gfx1100 rows missing for wres, gdp and relu2_clamped (NCK03 notes). PR 1357 cannot be proven from the mirror (one snapshot commit a release, no PR metadata); the draft head's gather buffer is declared world * kDraftTopR wide (mistrallarge5.cpp:567), consistent with the fix, and tests/mistrallarge5_test.cpp runs worlds 1, 2 and 4.
 
+2026-12-21 verified v2.11.0 127f1647 source and IQ8R metadata. Design section 10 records the findings, host miss path, activation scale and GDP alignment constraints. NCK03 device qualification remains open.
+
 ## Change Log
 
 - 2026-12-20T09:23:56.515671+00:00 (created-by): Created by claude
@@ -78,3 +80,6 @@ The five design assumptions are confirmed or corrected in the design with source
 - 2026-12-20T22:09:10.544165+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T11:49:39.335593+00:00 (updated-by): Updated: section:steps
 - 2026-12-21T11:51:27.923054+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-21T12:09:16.671941+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T12:14:42.415773+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T12:14:50.634841+00:00 (state-transition): State: in_progress → completed

@@ -1,0 +1,4 @@
+{"clients": 1, "replies": [[256, 9.485]], "wall_tps": 26.99, "decode_ms_step": 69.35}
+{"clients": 4, "replies": [[256, 16.021], [256, 15.616], [256, 16.24], [256, 15.177]], "wall_tps": 63.04, "decode_ms_step": 116.563}
+{"target": 8192, "usage": {"prompt_tokens": 8190, "completion_tokens": 1, "total_tokens": 8191, "prompt_tokens_details": {"cached_tokens": 0}}, "first_s": 14.753}
+{"target": 262144, "usage": {"prompt_tokens": 262142, "completion_tokens": 1, "total_tokens": 262143, "prompt_tokens_details": {"cached_tokens": 0}}, "first_s": 495.662}

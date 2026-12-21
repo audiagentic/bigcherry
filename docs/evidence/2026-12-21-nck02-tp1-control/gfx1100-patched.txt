@@ -1,0 +1,12 @@
+first mismatch [27] ref=c198 device=c197 M=1 K=768 N=4096 group=32 ref=0 device=0 mismatches=191/40960 max_abs=0.125 rel_l2=0.000102575
+first mismatch [1666] ref=c1ec device=c1eb M=1 K=4096 N=768 group=32 ref=0 device=0 mismatches=3/7680 max_abs=0.125 rel_l2=9.89635e-06
+first mismatch [27] ref=c198 device=c197 M=4 K=768 N=4096 group=32 ref=0 device=0 mismatches=381/163840 max_abs=0.125 rel_l2=6.86164e-05
+first mismatch [1574] ref=c1ec device=c1eb M=4 K=4096 N=768 group=32 ref=0 device=0 mismatches=7/30720 max_abs=0.5 rel_l2=2.0578e-05
+first mismatch [27] ref=c198 device=c197 M=16 K=768 N=4096 group=32 ref=0 device=0 mismatches=1428/655360 max_abs=0.25 rel_l2=8.80335e-05
+first mismatch [1574] ref=c1ec device=c1eb M=16 K=4096 N=768 group=32 ref=0 device=0 mismatches=47/122880 max_abs=0.5 rel_l2=1.75395e-05
+M=1 K=768 N=4096 group=128 ref=0 device=0 mismatches=0/40960 max_abs=0 rel_l2=0
+first mismatch [2425] ref=c020 device=c01f M=1 K=4096 N=768 group=128 ref=0 device=0 mismatches=4/7680 max_abs=0.015625 rel_l2=1.42968e-06
+first mismatch [8280] ref=4084 device=4083 M=4 K=768 N=4096 group=128 ref=0 device=0 mismatches=665/163840 max_abs=0.25 rel_l2=0.000116724
+first mismatch [6938] ref=3ed4 device=3ed5 M=4 K=4096 N=768 group=128 ref=0 device=0 mismatches=14/30720 max_abs=0.03125 rel_l2=1.46085e-06
+first mismatch [8280] ref=4084 device=4083 M=16 K=768 N=4096 group=128 ref=0 device=0 mismatches=1711/655360 max_abs=0.25 rel_l2=5.8102e-05
+first mismatch [7061] ref=3ed4 device=3ed5 M=16 K=4096 N=768 group=128 ref=0 device=0 mismatches=56/122880 max_abs=0.0625 rel_l2=2.01963e-06

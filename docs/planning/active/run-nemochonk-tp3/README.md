@@ -1,6 +1,6 @@
 # NemoChonk Nano 95B-A7B on three engine cards and one optional helper
 
-Updated 2026-12-21. All experiments are pending. See the [design and memory model](../../../design/nemochonk-nano-tp3-attention-rank.md).
+Updated 2026-12-21. NCK01 complete. [TP1 measurements and kernel diagnostics](../../../evidence/2026-12-21-nck02-tp1-control/README.md) are underway. See the [design and memory model](../../../design/nemochonk-nano-tp3-attention-rank.md).
 
 ## Objective
 
@@ -14,7 +14,7 @@ Use it in service only if the measured capacity or throughput gain justifies the
 
 | Item | Deliverable | Depends on |
 |---|---|---|
-| [NCK01](NCK01.md) | Reconcile 2.11.0 source, model metadata and kernel coverage | Pinned source |
+| [NCK01](../../completed/run-nemochonk-tp3/NCK01.md) | Reconcile 2.11.0 source, model metadata and kernel coverage | Pinned source |
 | [NCK02](NCK02.md) | TP1 R9700 reference, head precision and host miss cost | NCK01 |
 | [NCK03](NCK03.md) | gfx1100 GDP, MXFP4, wide residual and dense shapes | NCK01 |
 | [NCK04](NCK04.md) | BF16 reference, native FP8 and BF16-key/INT8-value sparse cache at 1M | NCK02 |
@@ -28,7 +28,7 @@ Use it in service only if the measured capacity or throughput gain justifies the
 
 ## Decision and evidence
 
-Use native FP8 first. With BF16 MTP and all nine index rows, modeled payload per 1,048,576 tokens
+Retain BF16 as the reference. Native FP8 missed the short quality gates. Test mixed cache next. With BF16 MTP and all nine index rows, modeled payload per 1,048,576 tokens
 is 6.29 GiB for FP8, 8.29 GiB for mixed precision and 10.16 GiB for BF16. Verify actual allocation,
 retrieval quality and completed sessions. A configured maximum length alone does not prove capacity.
 
