@@ -61,9 +61,16 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 ## Notes
 
+2026-12-21 (AEDT), folded in from a duplicate item: the owner chose 16/8 (bf16 keys, int8 values) and asked for it to be built; plain bf16 serves as the quality reference. Findings: r4d_attn_paged_gqa8.hip (the h128 gqa8/gqa16 body) already includes the h256 gqa6 prefill and decode templates that rad0051 extends with the packed forms, and its launchers carry the Layout parameter, so head 128 needs the HEAD_DIM asserts relaxed and launchers, not new kernels (a probe unit compiled). Branch agent/glm12-kv168 has the gqa16 prefill and decode rows (attn_*_h128_gqa16_b16i8_bc), a harness b16i8 mode and a build; not yet run on a card. museglimmer also names its groups kv_full / kv_sliding, so rad_builder never applies the deployment's packed layout to them, and bf16_i8 turns into dtype U8 with no layout; bc-serve explain passes such a config. The window unit has no packed support and is the largest piece.
 
+2026-12-21 (AEDT) card harness V5, one 7900 XTX, head-128 gqa16 rows (6 sampled query rows per case against a double-precision reference computed from the same stored cache, so it measures kernel arithmetic and bf16 output rounding, not what quantising the cache loses): all cases launch. rel_l2 packed 16/8 prefill 1.4e-3 to 2.1e-3 and decode 1.8e-3 to 2.0e-3; int8 rows on the same plugin prefill 1.7e-3 to 2.0e-3 and decode 1.8e-3 to 2.3e-3. That is the level bf16 output rounding alone gives, so the packed rows are as accurate as the int8 ones; no bf16 (16/16) row was in this run. Speed: decode is equal to int8. Prefill takes about twice the int8 time (2048 queries: 20.3 vs 9.5 ms at 32768 context, 77.9 vs 36.4 ms at 131072). The packed prefill still uses the shim form (the native exact form is gated on int8 keys), which is the likely but unproven cause. Kernel output only: the store op, engine gate, Glimmer opt-in, output quality (KLD) and serving are not covered.
+
+2026-12-21 (AEDT) window K, KV quality (two 7900 XTX, Glimmer TP2, long corpus, 146329 positions, reference = bf16 keys and values): int8 KV (8/8) KLD mean 0.002905, median 0.000336, p99 0.02574, p99.9 0.10595, top-1 agreement 98.35%, perplexity ratio 1.000174; a repeat of the bf16 run scores exactly 0 (no run-to-run noise). This is the gap 16/8 has to close; 16/8 itself has not been measured.
 
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
 - 2026-12-21T02:26:23.457920+00:00 (updated-by): Updated: section:description, section:steps
+- 2026-12-21T11:02:33.180577+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T12:50:10.441301+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T12:50:24.508290+00:00 (updated-by): Updated: section:notes
