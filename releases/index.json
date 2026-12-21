@@ -1,7 +1,16 @@
 {
   "artifact_version": 1,
-  "generated_at": "2026-12-20T10:39:22.053761+00:00",
+  "generated_at": "2026-12-21T22:11:28.354870+00:00",
   "releases": [
+    {
+      "audit_passed": false,
+      "manifest_hash": "",
+      "release_tag": "v2.12.0",
+      "revision": "45bdf760b6269c60f172a84ff5cad84107717569",
+      "slug": "v2.12.0",
+      "stage": "pulled",
+      "updated_at": "2026-12-21T22:11:28.328576+00:00"
+    },
     {
       "audit_passed": true,
       "manifest_hash": "",
