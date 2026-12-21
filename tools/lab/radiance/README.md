@@ -599,3 +599,57 @@ cold prompt processing. A client can finish before another starts decoding.
 Such a run cannot verify the requested simultaneous sessions. A rejected run
 exits nonzero and retains its trace. This synthetic load exercises capacity.
 Use the separate retrieval and quality probes to check answers.
+
+## Nano first divergence and pipelined prefill
+
+NCK13 and NCK14 own these temporary diagnostics. Keep them out of installed
+architectures. Use a trusted Ninja build with the Nano patches, matching
+patched source, native dependencies, PyYAML, NumPy, ROCm and rocprofv3.
+Set absolute paths for `BUILD`, `SOURCE`, `MODEL_ROOT`, `CORPUS` and a
+fresh `RUN` under the lab artifact root. Set `RANKS` to the three PCI
+addresses in XTX, XTX, R9700 order. Leave helper and draft execution off.
+Allow space for three full reference distributions and private traces.
+
+```bash
+export BUILD RUN
+lab=tools/lab/radiance
+mkdir "$RUN"
+python3 "$lab/nck_trace_configs.py" --model-root "$MODEL_ROOT" --ranks "$RANKS" \
+  --corpus "$CORPUS" --out "$RUN/jobs" --chunk 2048 --minimum 256
+python3 "$lab/nck13_capture.py" "$SOURCE" "$RUN/trace"
+python3 "$lab/nck_private_plugin.py" "$BUILD" "$SOURCE" "$RUN/trace"
+bash "$lab/nck_trace_run.sh" trace
+bash "$lab/nck_trace_run.sh" force
+for arm in pair three forcedpair forcedthree; do
+  python3 "$lab/nck13_compare.py" "$RUN/jobs/reference" "$RUN/jobs/$arm" >"$RUN/$arm.json"
+done
+# Choose one experiment per fresh RUN. Repeat the serial controls for each.
+mode=gdp
+python3 "$lab/nck14_stage.py" "$SOURCE" "$RUN/$mode" "$mode"
+python3 "$lab/nck_private_plugin.py" "$BUILD" "$SOURCE" "$RUN/$mode"
+bash "$lab/nck_trace_run.sh" "$mode"
+for trace in "$RUN"/jobs/*-timeline/*kernel_trace.csv; do
+  python3 "$lab/nck14_overlap.py" "$trace"
+done
+```
+
+The runner takes an exclusive GPU lease per invocation. It checks for
+occupied memory before each native KL process. Use only trusted, matching
+trace directories. Keep raw tensors private. Synchronous reads and the
+forced-route intervention invalidate performance comparisons. The latter
+replaces both IDs and weights on 32 causal rows, so interpret only those
+rows. The GDP replay masks whole scale groups on TP1. It retains the full
+GEMM shape and may use a different kernel from a physical shard.
+
+The `gdp` experiment splits the output projection and reduction after the
+recurrent update. Both pieces must fit the observed wide GEMM and two-shot
+reduction bands. The `shared` experiment overlaps shared compute with the
+latent reduction and routed finish on eligible single-pass MoE steps.
+Neither changes KV positions. Both keep collectives on lane zero. Decode,
+mixed steps, drafts and implicit pipeline selection stay serial. Turn
+`pipelined-prefill` off for the matched control. Unset `RADIANCE_HOME`
+to restore normal plugin discovery. Compare pipe against self, then tp1
+against the independent control. Cross-queue dispatch overlap includes
+stalls. Require separate wall runs before claiming any speedup. Retire the
+private variants when the measured winner has a qualified patch or when
+the overlap experiments are closed.
