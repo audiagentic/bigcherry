@@ -270,3 +270,8 @@ patches = ["rad0095_stream_keepalive"]
 [experiment.qwen4-candidate-recall]
 description = "ENG14: opt-in matched-prefix DFlash2 candidate recall; no production use."
 patches = ["rad0105_candidate_recall"]
+
+[experiment.glm03-kvfirst]
+description = "GLM03: kvfirst in --tp-ownership (a copied KV head), card-free until GLM04 opts Muse Glimmer in."
+patches = ["rad0120_glm03_kvfirst"]
+
