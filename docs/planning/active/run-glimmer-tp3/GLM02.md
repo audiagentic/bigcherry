@@ -110,6 +110,8 @@ OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on
 
 2026-12-21 (AEDT): GPU page fault serving Glimmer TP2 on the installed bc-radiance 2110.3.0 under the site's default power profile (efficient: gfx1100 sclk max 2500 MHz, vddgfx -125 mV), on the first chat request (about 170 prompt tokens) after a 6-token completion passed. Twice: i8 KV (the shipped config) and bf16 KV. Both on device 1 (0000:06:00.0), kernel gemm_i8_kpar_kernel<4,256,1,false,12,R4dUnchained>. In both the faulting address is the kernel's argument +16 buffer plus a small offset with exactly one bit flipped: i8 fault 0x3af250db9000 = 0x7af250db6100 + 0x2f00 with bit 46 flipped; bf16 fault 0x7acb7a1bb000 = 0x7acbfa1b6100 + 0x4f00 with bit 31 flipped. The card windows B to K passed at stock power (fresh work roots) with the same kernel selection counts. The same release at power profile stock then served a long session (70K+ token prompt) with no GPU fault (reported by bigcherry-1). Read: the undervolt is very likely the cause. Not done: the same release and requests run again under the efficient profile to reproduce the fault (window L prepared; holding for the owner, who also decides production's profile).
 
+2026-12-21 (AEDT): leads from a Glimmer self-review session (36 turns at stock power, no GPU fault), from reading the source and the window I profiles; none measured in kbench, all exact-output. (1) ffn_down (N 6,656, K 9,984 a rank) takes 240.8 ms a layer at 128K against 367.6 ms for ffn_gate_up (N 19,968, K 6,656) with half the FLOPs, about 24% slower per FLOP; compare the two shapes in rad-kbench. (2) q and gate are two GEMMs over one activation pair; a fused q|gate like gate|up is estimated near 0.5% of prefill, worth doing only if cheap. (3) Loader fallbacks in arch/museglimmer/museglimmer.cpp: a layer_types list shorter than the layer count is replaced by the interval rule with a note, and missing qk_scale_factor or output_multiplier take built-in defaults. The shipped IQ8R container is not affected as far as measured; refusing would be the safer upstream behaviour.
+
 ## Change Log
 
 - 2026-12-20T05:39:20.031609+00:00 (created-by): Created by claude
@@ -123,3 +125,4 @@ OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on
 - 2026-12-21T01:15:04.061324+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T01:32:09.855028+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:02:23.078898+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T03:07:36.785526+00:00 (updated-by): Updated: section:notes
