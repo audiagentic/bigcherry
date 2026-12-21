@@ -57,16 +57,19 @@ Review closeout: RV9846 is duplicated by a closed NCK03 review at docs/planning/
 
 Disposition vocabulary: retain, migrate to upstream extension, relocate to native owned library, consolidate, replace with upstream, retire, or specialise. First comparison groups are Hadamard FP8, W4 GEMV and helper lanes, gfx11 rewrites/attention, and the pinned upstream fused quant, recurrent, MXFP4 and collective families. Record actual proof, not a file-name inference.
 
+Review identity repaired: active KSR02 RV9846 rekeyed to RV9857 using the Planning durable transaction and collection/item locks; original NCK03 RV9846 preserved byte-for-byte. RV9857 closed through the normal Planning API; no outstanding KSR review.
+
 ## Change Log
 
 - 2026-12-21T12:44:23.995005+00:00 (created-by): Created by agent
 
 ## Reviews
 
-- RV9846
 - RV9851
 - 2026-12-21T13:24:54.758171+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-21T13:41:31.841318+00:00 (updated-by): Updated: section:steps
 - 2026-12-21T13:42:36.533452+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-21T13:44:00.926392+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-21T13:45:40.694246+00:00 (updated-by): Updated: section:notes
+- RV9857
+- 2026-12-21T14:26:41.356953+00:00 (updated-by): Updated: section:notes
