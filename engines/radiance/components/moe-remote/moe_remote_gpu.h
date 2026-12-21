@@ -260,6 +260,11 @@ public:
         return false;
     }
     bool select_weight_format(uint32_t fmt) {
+        if (fmt == MOE_FMT_MXFP4_UP) {
+            // The native lane checks all required device bands in declare().
+            dtype_ = "mxfp4a8";
+            return true;
+        }
         if (fmt == MOE_FMT_IQ2_XXS) {
             if (!moe_ggml_) {
                 std::fprintf(stderr, "r3_moe_worker: no IQ2 layout provider: %s\n", moe_ggml_why_.c_str());
@@ -710,7 +715,7 @@ public:
                     m[i].scale = plan[i]->scale.bytes;
                 }
                 const int64_t hidden = shape_.hidden, mid = mid_w();
-                if (m[0].rows != 2 * mid || m[0].cols != hidden || m[1].rows != hidden || m[1].cols != mid) {
+                if (m[0].rows != (weight_format_ == MOE_FMT_MXFP4_UP ? mid : 2 * mid) || m[0].cols != hidden || m[1].rows != hidden || m[1].cols != mid) {
                     std::fprintf(stderr, "r3_moe_worker: the container's expert matrices are not the negotiated shape\n");
                     return false;
                 }
@@ -733,6 +738,12 @@ public:
         if (forms != 1u) {
             std::fprintf(stderr, "r3_moe_worker: refused: the engine's layers declare different experts; the native "
                          "helper block serves one form\n");
+            return false;
+        }
+        if (weight_format_ == MOE_FMT_MXFP4_UP &&
+            (form.format != r3::stored_expert_form(weight_format_) ||
+             form.flags != r3::moe_shm::kExpertUngated || form.swiglu_limit != 16.0)) {
+            std::fprintf(stderr, "r3_moe_worker: unsupported ungated MXFP4 expert math\n");
             return false;
         }
         if (form_adopted_) return true;
@@ -844,7 +855,7 @@ public:
         using namespace r3::moe_shm;
         if (!host_map || !activation || lane >= lane_.size() || rows == 0 || rows > lane_[lane].cap_rows)
             return false;
-        if (weight_format_ == MOE_FMT_IQ2_XXS) return true; // the harness already published native BF16
+        if (weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_MXFP4_UP) return true; // the harness already published native BF16
         const uint32_t rank = lane % lane_shape_.slots;
         LaneWork& w = lane_[lane];
         const size_t xbytes = (size_t)rows * shape_.hidden * sizeof(uint16_t);
@@ -1009,7 +1020,15 @@ private:
     void apply_expert_form(rad::arch::MoeQ::Config& config) const {
         using namespace r3::moe_shm;
         r3::set_expert_form(config, form_adopted_ ? form_.format : r3::stored_expert_form(weight_format_));
-        if (!form_adopted_) return;
+        if (!form_adopted_) {
+            // Size lanes before the first engine publishes its form. Adoption
+            // validates the same clamp before any expert can be served.
+            if (weight_format_ == MOE_FMT_MXFP4_UP) {
+                config.ungated = 1;
+                config.relu2_limit = 16.0;
+            }
+            return;
+        }
         r3::set_expert_math(config, form_);
     }
     bool prepare_native_lane(uint32_t lane) {
@@ -1033,10 +1052,19 @@ private:
         config.n_expert = config.n_expert_all = experts(); config.top_k = shape_.top_k;
         config.n_ff_exp = shape_.intermediate; config.rows = w.cap_rows;
         apply_expert_form(config);
+        // Nano has dense and recurrent layers before its first routed layer.
+        const RadFileEntry* sample[2]{};
+        for (uint32_t l = 0; l < model_.layers && !sample[0]; ++l)
+            for (uint32_t e = 0; e < experts(); ++e)
+                if (model_.weight(l, e, 0) && model_.weight(l, e, 1)) {
+                    sample[0] = model_.weight(l, e, 0);
+                    sample[1] = model_.weight(l, e, 1);
+                    break;
+                }
         int rc = n.executor->declare(native_registry_, g, config,
             [&](const std::string& name, const rad::Program&, rad::WeightSource* source) {
                 const bool down = name.find("down") != std::string::npos;
-                const auto* e = model_.weight(0, 0, down ? 1 : 0);
+                const auto* e = sample[down ? 1 : 0];
                 if (!e) return RAD_E_INVAL;
                 source->rank = e->rank;
                 for (uint32_t i = 0; i < e->rank; ++i) source->shape[i] = e->shape[i];
@@ -1470,6 +1498,21 @@ private:
         if (!e || !out || e->enc >= model_.h->enc_count) return false;
         const RadEncoding* enc = model_.encoding(e);
         if (!enc || !rad_enc_valid(enc)) return false;
+        if (weight_format_ == MOE_FMT_MXFP4_UP) {
+            MoeExpertDesc desc{};
+            if (!bc::experts::describe_expert(model_, e->layer, e->expert, &desc) ||
+                desc.weight.format != weight_format_ || e->slot != (gate_up ? 0 : 1)) return false;
+            const auto nr = e->shape[0], nc = e->shape[1];
+            out->code_sel = {0, -1};
+            out->scale_sel = {1, -1};
+            out->code_planes[0] = tensor(nullptr, RAD_FP4E2M1, {nr, nc});
+            out->scale_planes[0] = tensor(nullptr, RAD_E8M0, {nr, nc/32});
+            out->code.bytes = model_.plane(e, 0)->bytes;
+            out->scale.bytes = model_.plane(e, 1)->bytes;
+            out->code.dtype = RAD_FP4E2M1;
+            out->scale.dtype = RAD_E8M0;
+            return true;
+        }
         out->params = layout_params(e, gate_up);
         if (weight_format_ == MOE_FMT_IQ2_XXS) {
             out->params.push_back(ps("type", ""));
@@ -1652,7 +1695,7 @@ private:
             sd = w.scale_dtype;
             return true;
         }
-        if (weight_format_ == MOE_FMT_IQ8R) {
+        if (weight_format_ == MOE_FMT_IQ8R || weight_format_ == MOE_FMT_MXFP4_UP) {
             /* The scales are uploaded as stored. So are the codes where the row's hook answers row-major (no layout tag); a row
              * with a stored form of its own (libr3d-bc's tiled codes) places them first. */
             std::vector<uint8_t> code, scale;
@@ -1674,7 +1717,7 @@ private:
             int64_t cb = 0, sb = 0;
             if (!stored_bytes(e, gate_up, &cb, &sb) || (int64_t)code.size() != cb || (int64_t)scale.size() != sb ||
                 p.code.bytes != cb || p.scale.bytes != sb) {
-                std::fprintf(stderr, "r3_moe_worker: unexpected i8a8 plane geometry for %s\n", gate_up ? "gate/up" : "down");
+                std::fprintf(stderr, "r3_moe_worker: unexpected native plane geometry for %s\n", gate_up ? "gate/up" : "down");
                 return false;
             }
             StoredWeight& w = *out;

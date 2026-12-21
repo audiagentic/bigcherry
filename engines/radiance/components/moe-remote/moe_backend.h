@@ -16,6 +16,7 @@
 
 enum MoeWeightFormat : uint32_t {
     MOE_FMT_NONE = 0,
+    MOE_FMT_MXFP4_UP = 6,       // ungated up/down, OCP E2M1 and one E8M0 per 32 columns
     MOE_FMT_IQ8R = 3,          // signed INT8, BF16 scales per 128 columns, fwht128
     MOE_FMT_W4NL64 = 1,         // 4-bit nonlinear codes, one E4M3 scale per 64 columns (Flash-Next, "w4nl64a8h")
     MOE_FMT_IQ2_XXS = 4,       // native ggml packed blocks; geometry supplied by libquant
@@ -107,6 +108,13 @@ inline int64_t matrix_bytes(const MoeWeightDesc& w, uint64_t rows, uint64_t cols
     if (!rows || !cols) return MOE_BAD_GEOMETRY;
     uint64_t codes = 0, scales = 0, n = 0;
     switch (w.format) {
+        case MOE_FMT_MXFP4_UP:
+            if (w.activation != MOE_ACT_BF16 || w.scale_dtype != MOE_SCALE_E8M0 ||
+                w.block_n != 1 || w.block_k != 32 || w.layout_id || cols % w.block_k)
+                return MOE_BAD_GEOMETRY;
+            if (!mul_ok(rows, cols / 2, &codes) || !mul_ok(rows, cols / w.block_k, &scales))
+                return MOE_OVERFLOW;
+            break;
         case MOE_FMT_W4NL64:
             if (cols % kW4Group || !mul_ok(rows, cols, &n) || (n & 1)) return MOE_BAD_GEOMETRY;
             codes = n / 2;                                              // two 4-bit codes per byte
@@ -160,7 +168,7 @@ inline int64_t expert_bytes(const MoeExpertDesc& e) {
 inline MoeExpertDesc expert_for(const MoeShape& s, const MoeWeightDesc& w) {
     MoeExpertDesc e{};
     e.weight = w;
-    e.gu_rows = 2ull * s.intermediate; e.gu_cols = s.hidden;
+    e.gu_rows = (w.format == MOE_FMT_MXFP4_UP ? 1ull : 2ull) * s.intermediate; e.gu_cols = s.hidden;
     e.dn_rows = s.hidden;              e.dn_cols = s.intermediate;
     return e;
 }
@@ -174,6 +182,7 @@ struct Backend {
 };
 
 inline const char* format_name(uint32_t fmt) {
+    if (fmt == MOE_FMT_MXFP4_UP) return "mxfp4_up";
     return fmt == MOE_FMT_IQ8R ? "iq8r" : fmt == MOE_FMT_W4NL64 ? "w4nl64" : fmt == MOE_FMT_IQ2_XXS ? "iq2_xxs" : fmt == MOE_FMT_IQR ? "iqr" : "unrecognised";
 }
 
@@ -185,7 +194,7 @@ inline bool parse_formats(const char* text, uint32_t* mask) {
         const char* e = p;
         while (*e && *e != ',') ++e;
         uint32_t bit = 0;
-        static const uint32_t kKnown[] = {MOE_FMT_W4NL64, MOE_FMT_IQ8R, MOE_FMT_IQ2_XXS, MOE_FMT_IQR};
+        static const uint32_t kKnown[] = {MOE_FMT_W4NL64, MOE_FMT_IQ8R, MOE_FMT_IQ2_XXS, MOE_FMT_IQR, MOE_FMT_MXFP4_UP};
         for (uint32_t f : kKnown) {
             const char* n = format_name(f);
             if ((size_t)(e - p) == std::strlen(n) && std::strncmp(p, n, (size_t)(e - p)) == 0) bit = 1u << f;

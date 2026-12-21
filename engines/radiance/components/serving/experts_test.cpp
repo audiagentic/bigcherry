@@ -57,6 +57,25 @@ int main(int argc, char** argv) {
         assert(held.open(like.c_str()) && held.text_layers == 4 && held.layers == 5 && held.weight(4, 15, 1));
         assert(left.open(other.c_str()) && left.text_layers == 4 && left.layers == 4 && !left.weight(4, 0, 0));
     }
+    {
+        const auto path = root / "ungated.rad";
+        bc::test::write_rad(path, 1, 2, 128, 256, {}, 0, 0, true);
+        bc::experts::Container mx;
+        assert(mx.open(path.c_str()));
+        MoeExpertDesc d{};
+        assert(bc::experts::describe_expert(mx, 0, 0, &d));
+        assert(d.weight.format == MOE_FMT_MXFP4_UP && d.gu_rows == 256 && d.gu_cols == 128);
+        assert(bc::experts::laid_out_bytes(mx, true, 0, 0) == 2 * 128 * 256 * 17 / 32);
+        assert(!bc::experts::backend_accepts(mx, "gfx1030", "w4nl64", false, nullptr));
+        assert(bc::experts::backend_accepts(mx, "gfx1030", "mxfp4_up", false, nullptr));
+        auto* scale = const_cast<RadFilePlane*>(mx.plane(mx.weight(0, 0, 1), 1));
+        --scale->bytes;
+        assert(!bc::experts::describe_expert(mx, 0, 0, &d));
+        ++scale->bytes;
+        auto* up = const_cast<RadFileEntry*>(mx.weight(0, 0, 0));
+        up->shape[0] *= 2;
+        assert(!bc::experts::describe_expert(mx, 0, 0, &d));
+    }
     // RUM17: a later expert is part of the same backend contract as the first.
     {
         bc::experts::Container bad;

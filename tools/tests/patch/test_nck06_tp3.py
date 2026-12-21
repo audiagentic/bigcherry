@@ -138,6 +138,22 @@ class NemoRanks(unittest.TestCase):
             (root / "inc").mkdir()
             (root / "inc/arch").symlink_to(root / "arch/common")
             # Use the pin's recording builder, actual 72 sublayers and IQ8R encodings.
+            # Activate exactly one layer in the pin's recording builder, leaving
+            # every other layer on its normal local path.
+            fake = root / "tests/arch_fakes.h"
+            source = fake.read_text()
+            for fn in ("wanted", "wanted_upto", "layer_needed"):
+                at = source.index("int bc_moe_remote_" + fn + "(")
+                end = source.index("}", at)
+                enabled = 'std::getenv("NCK_REMOTE") != nullptr'
+                head = source[at : source.index("{", at)]
+                if fn == "layer_needed":
+                    head = head.replace(", int)", ", int layer)")
+                    enabled += " && layer == 5"
+                source = (
+                    source[:at] + head + "{ return " + enabled + "; " + source[end:]
+                )
+            fake.write_text("#include <cstdlib>\n" + source)
             fixture = root / "tests/mistrallarge5_test.cpp"
             baseline = '#include "../core/mem/packed_kv.h"\n' + fixture.read_text()
             begin = baseline.index(
@@ -165,12 +181,18 @@ class NemoRanks(unittest.TestCase):
                 ],
                 check=True,
             )
-            for arm in ("pair", "three"):
+            for arm, remote in (
+                ("pair", False),
+                ("three", False),
+                ("pair", True),
+                ("three", True),
+            ):
                 m = model(arm)
                 subprocess.run(
                     [exe, "nck06_release"],
                     env={
-                        **os.environ,
+                        **{k: v for k, v in os.environ.items() if k != "NCK_REMOTE"},
+                        **({"NCK_REMOTE": "1"} if remote else {}),
                         "NCK_SPEC": m["tp-ownership"],
                         "NCK_PACKED": str(int(packed)),
                         "NCK_EXPERTS": m["expert-split"],
@@ -224,6 +246,15 @@ RANKS = r"""
         ctx.expert_split=std::getenv("NCK_EXPERTS");
         REQUIRE_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_OK);
         auto& m=*mistrallarge5::models[rank];
+        if (std::getenv("NCK_REMOTE")) {
+            auto* pub = find_op(b,"moe_mailbox_publish");
+            REQUIRE(pub);
+            CHECK_EQ(pint(pub,"n"),768);
+            CHECK_EQ(pint(pub,"layer"),5);
+            CHECK_EQ(pint(pub,"bf16_input"),1);
+            CHECK_EQ(pint(pub,"top_k"),10);
+            CHECK_EQ(count_op(b,"moe_mailbox_add"),1);
+        } else CHECK_EQ(count_op(b,"moe_mailbox_publish"),0);
         CHECK_EQ(m.moe_cfg.expert_base,rank*204);
         CHECK_EQ(m.moe_cfg.n_expert,rank==2 ? 104 : 204);
         CHECK_EQ(m.gdp_cfg.n_head,rank==2 ? 4 : 10);
@@ -258,15 +289,25 @@ RANKS = r"""
         CHECK_EQ(m.g.own_shared,rank==2 ? 1024 : 1536);
         CHECK_EQ(m.g.own_shared_lo,rank*1536);
         std::vector<std::string> schedule;
+        int published = 0, merged = 0;
         auto record = [&](const auto& passes) {
             for (const auto& pass : passes) {
                 for (const auto& issue : pass->issues) {
                     const auto* op = b.op_of(issue.op);
                     if (!op) continue;
                     const std::string name = op->op;
+                    if (name == "moe_mailbox_publish") {
+                        CHECK_EQ(published,merged);
+                        ++published;
+                    }
+                    if (name == "moe_mailbox_add") {
+                        ++merged;
+                        CHECK_EQ(published,merged);
+                    }
                     if (name == "all_reduce" || name == "all_gather" || name.starts_with("ar_"))
                         schedule.push_back(name + "/" + std::to_string(issue.n));
                 }
+                CHECK_EQ(published,merged);
                 schedule.push_back("end");
             }
         };
@@ -275,6 +316,7 @@ RANKS = r"""
         CHECK_PASSES(b,passes);
         record(passes);
         CHECK(schedule.size()>1);
+        CHECK_EQ(published>0,std::getenv("NCK_REMOTE")!=nullptr);
         if(spec) {
             REQUIRE(m.have_mtp);
             for (int streams : {1,4}) {

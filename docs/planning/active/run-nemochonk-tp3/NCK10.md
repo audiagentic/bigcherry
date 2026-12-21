@@ -2,7 +2,7 @@
 id: NCK10
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-21T11:49:04.726255+00:00'
 breadth: ''
 skill: advanced
@@ -61,3 +61,4 @@ Publish measured helper-off and four-card results including net KV, quality and 
 
 - 2026-12-21T11:49:04.726255+00:00 (created-by): Created by codex
 - 2026-12-21T11:51:01.969845+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria
+- 2026-12-21T15:07:44.487386+00:00 (state-transition): State: pending → in_progress

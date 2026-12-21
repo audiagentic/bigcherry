@@ -62,7 +62,7 @@ typedef struct BcMoeRemoteOpenArgs {
 
 /* What the block's experts compute, taken from its declare, for the helper to declare its own from. */
 typedef struct BcMoeRemoteExpert {
-    double swiglu_limit; /* clamp of the gated product; 0: none */
+    double swiglu_limit; /* relu2_limit for ungated MX, otherwise swiglu_limit; 0: none */
     double swiglu_alpha; /* GPT-OSS SwiGLU gain; 0: none */
     double situ_gate_cap, situ_up_cap; /* the situ product's caps; 0: the quantiser's defaults */
     uint32_t flags;      /* 1 swiglu_step, 2 situ, 4 ungated, 8 swiglu_quant */
@@ -766,6 +766,13 @@ struct BcMoeRemote {
         return m.ar_out_take != kArOutNorm && active(T) && !fused(m, T);
     }
 
+    // A latent MX pair has E8M0 scales every 32 columns, incompatible with
+    // the mailbox's group-128 pair. Publish the pre-quantization latent.
+    template <class Moe>
+    static bool publish_bf16(const Moe& m) {
+        return m.act_bf16() || (m.c.expert_mx && m.c.ungated);
+    }
+
     /* Preserve the native group-128 activation pair. E4M3-only graphs materialize it
      * beside publication; IQ8R and IQR publish the existing rotated signed INT8 pair. */
     template <class Moe>
@@ -778,8 +785,8 @@ struct BcMoeRemote {
         const bool native_i8 = (c.expert_i8 || c.expert_iqr) && c.expert_rot;
         aq = native_i8 ? m.gin_q : (c.expert_rot ? w.hr.q : w.h.q);
         as = native_i8 ? m.gin_s : (c.expert_rot ? w.hr.s : w.h.s);
-        if (m.act_bf16()) aq = as = w.h.x;
-        if (materialize && !m.act_bf16() && !native_i8) {
+        if (publish_bf16(m)) aq = as = w.h.x;
+        if (materialize && !publish_bf16(m) && !native_i8) {
             aq = decl_b(b, materialize->f("blk.%d.moe_mailbox.q", layer), RAD_F8E4M3, {g.max_tok, g.n_embd});
             as = decl_b(b, materialize->f("blk.%d.moe_mailbox.s", layer), RAD_F32,
                         {g.max_tok, g.n_embd / RAD_SCALE_GROUP});
@@ -790,7 +797,7 @@ struct BcMoeRemote {
                                RAD_NOWEIGHTS),
                               {w.h.x}, {aq, as});
         }
-        if (!aq || !as || (materialize && !m.act_bf16() && !native_i8 && !quantize)) {
+        if (!aq || !as || (materialize && !publish_bf16(m) && !native_i8 && !quantize)) {
             std::fprintf(stderr, "radiance: MoE remote hand-off is missing the required activation "
                          "planes or quantizer at layer %d\n", layer);
             return RAD_E_INVAL;
@@ -802,7 +809,7 @@ struct BcMoeRemote {
                                         RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k),
                                         RAD_INT("expert_base", c.expert_base),
                                         RAD_INT("n_expert", c.n_expert), RAD_INT("fused", f),
-                                        RAD_INT("bf16_input", m.act_bf16() ? 1 : 0)),
+                                        RAD_INT("bf16_input", publish_bf16(m) ? 1 : 0)),
                              RAD_NOWEIGHTS),
                    {w.ids, w.ew, w.h.x, aq, as}, {w.ids});
         return publish && publish_fused ? RAD_OK : RAD_E_INVAL;
@@ -835,7 +842,7 @@ struct BcMoeRemote {
                              c.expert_i8, c.expert_iqr, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
                              c.allow_mxfp4 };
         BcMoeRemoteExpert expert{};
-        expert.swiglu_limit = c.swiglu_limit;
+        expert.swiglu_limit = c.ungated && c.expert_mx ? c.relu2_limit : c.swiglu_limit;
         expert.swiglu_alpha = c.swiglu_alpha;
         expert.situ_gate_cap = c.situ_gate_cap;
         expert.situ_up_cap = c.situ_up_cap;
@@ -897,7 +904,7 @@ struct BcMoeRemote {
                     brow_slice(w.ew, r0, rows, k),
                     brow_slice(w.h.x, r0, rows, g.n_embd),
                     brow_slice(aq, r0, rows, g.n_embd),
-                    brow_slice(as, r0, rows, m.act_bf16() ? g.n_embd : g.n_embd / RAD_SCALE_GROUP),
+                    brow_slice(as, r0, rows, publish_bf16(m) ? g.n_embd : g.n_embd / RAD_SCALE_GROUP),
                     brows(aq, T));
         if (!active(T)) return;
         if (inv.kind != RAD_OPK_NONE)

@@ -140,6 +140,16 @@ GDP = plugin(
 
 FFN = plugin(
     "rad_block_latent_moe.h",
+    # The fused projection only writes the encoded pair. Helper-owned
+    # layers also need the BF16 latent for publication before the gather.
+    edit(
+        "latent-publish",
+        "if (!g.w_bf16 && fc1.i8 && fc1.i8_rot && !fc1.iqr && !fc1.op_q &&",
+        """auto* remote = bc_moe_remote_of_build(b);
+        const bool publish = bc_moe_remote_wanted_upto(remote, g.max_tok) &&
+                             bc_moe_remote_layer_needed(remote, l);
+        if (!publish && !g.w_bf16 && fc1.i8 && fc1.i8_rot && !fc1.iqr && !fc1.op_q &&""",
+    ),
     edit(
         "divide",
         "return g.world > 1 && ff % g.world",
