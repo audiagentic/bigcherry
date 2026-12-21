@@ -42,6 +42,10 @@ int main(int argc, char** argv) {
     const bool b16 = std::strstr(argv[2], "b16i8") != nullptr;
     const int ROW = b16 ? 2 * HD + HD + HD / 16 : 2 * HD + 4;
     struct Case { int q_len, ctx; } cases[] = {{16, 64}, {16, 4096}, {1373, 1373}, {1373, 32768}, {2048, 2048}, {2048, 32768}, {2048, 131072}, {37, 5000}};
+    // A decode row takes a few query rows (q_len * heads <= 128) and may ask for scratch.
+    const Case dec[] = {{1, 64}, {1, 4096}, {4, 1373}, {8, 32768}, {8, 2048}, {1, 131072}, {4, 131072}, {5, 5000}};
+    if (std::strstr(argv[2], "decode")) std::memcpy(cases, dec, sizeof cases);
+    void* scratch = nullptr;
     uint64_t all = 0xcbf29ce484222325ull;
     for (const Case& c : cases) {
         g_s = 0x1234567ull * (uint64_t)(c.q_len * 131 + c.ctx);
@@ -84,6 +88,10 @@ int main(int argc, char** argv) {
         pi("max_seqs", 8); pi("max_ctx", c.ctx); pi("q_len", c.q_len);
         RadArgs a; std::memset(&a, 0, sizeof a);
         a.t = t; a.n_t = 8; a.p = p; a.n_p = np; a.world_size = 1; a.kv_used_max_h = c.ctx; a.wgp_count = 48;
+        if (row->scratch) {
+            const long long need = row->scratch(&a);
+            if (need > 0) { if (scratch) (void)hipFree(scratch); HC(hipMalloc(&scratch, (size_t)need)); a.scratch = scratch; a.scratch_bytes = need; }
+        }
         const int rc = row->launch(&a, nullptr);
         HC(hipDeviceSynchronize());
         // Speed of the same launch: 3 warm-up launches, then the median of 9 timed ones (device events), and the attention FLOPs it does (4 * heads * head_dim a visible key).

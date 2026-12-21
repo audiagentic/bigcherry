@@ -219,7 +219,7 @@ class NativeDefines(unittest.TestCase):
                 self.assertNotIn(marker, off, n)
 
     def test_patch_headers_carry_the_native_implementation(self):
-        for n, count in (("bc_b16_prefill_impl.h", 11), ("bc_b16_decode_impl.h", 7)):
+        for n, count in (("bc_b16_prefill_impl.h", 12), ("bc_b16_decode_impl.h", 8)):
             self.assertEqual((PATCH / n).read_text(encoding="utf-8").count("BC_LIBR3_NATIVE"), count, n)
 
     def test_unit_is_compiled_once(self):
