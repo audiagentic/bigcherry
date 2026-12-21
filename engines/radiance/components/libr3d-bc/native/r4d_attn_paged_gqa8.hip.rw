@@ -16,18 +16,24 @@
 #include "bc_engine_settings.h"
 // GLM11 A/B knob for the order-preserving variants of the native form: ATTN_NATIVE_VARIANT is a list of add, key, perm (both = add,key; all = add,key,perm); unset = plain native.
 // It is read once and exists only to measure the variants in one build; the shipped form fixes one of them at compile time.
+static inline int g8_variant_from(const char* name) {
+    const char* e = std::getenv(name);
+    int m = 0;
+    if (!e) return m;
+    if (std::strstr(e, "add"))  m |= 1;
+    if (std::strstr(e, "key"))  m |= 2;
+    if (std::strstr(e, "perm")) m |= 4;
+    if (std::strstr(e, "both")) m |= 3;
+    if (std::strstr(e, "all"))  m |= 7;
+    return m;
+}
+// The global rows read ATTN_NATIVE_VARIANT; the sliding-window row reads ATTN_NATIVE_VARIANT_WIN, else the same value.
 static inline int g8_native_variant() {
-    static const int v = [] {
-        const char* e = std::getenv("ATTN_NATIVE_VARIANT");
-        int m = 0;
-        if (!e) return m;
-        if (std::strstr(e, "add"))  m |= 1;
-        if (std::strstr(e, "key"))  m |= 2;
-        if (std::strstr(e, "perm")) m |= 4;
-        if (std::strstr(e, "both")) m |= 3;
-        if (std::strstr(e, "all"))  m |= 7;
-        return m;
-    }();
+    static const int v = g8_variant_from("ATTN_NATIVE_VARIANT");
+    return v;
+}
+static inline int g8_native_variant_win() {
+    static const int v = std::getenv("ATTN_NATIVE_VARIANT_WIN") ? g8_variant_from("ATTN_NATIVE_VARIANT_WIN") : g8_native_variant();
     return v;
 }
 #endif
@@ -186,7 +192,7 @@ extern "C" int GQ_SYM(r4d_rad_attn_prefill_h128_gqa, _i8_win)(const RadArgs* a, 
     dim3 grid((r.q_len + G8_P_BQ - 1) / G8_P_BQ, r.kv_heads, r.num_seqs);
     hipStream_t s = (hipStream_t)stream;
     if (native) {
-        switch (g8_native_variant()) {
+        switch (g8_native_variant_win()) {
 default:
             hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (0), 1>),
                                grid, dim3(G8_P_NWARPS * 32), 0, s, r);
