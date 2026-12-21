@@ -20,4 +20,13 @@ Done (no card): the six rows match libr4d's descriptors field by field after mac
 (`tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py`, fixture `libr4d_attn_h128_gqa16_rows.json` from the pinned v2.11.0 source); the new rows are in
 `EXPECTED_ROWS` and the table lists.
 
-Pending: bf16 replay and timing on one gfx1100 card (short `gpu` lease), then the i8 proof in GLM02's TP2 run.
+Plugin build (`bc_plugin_ab.py build` against the 2.11.0 lane build, no lease): 4,407 kernel records unchanged, none removed, 248 symbols added.
+
+Card results (gfx1100 card 0, 2026-12-21, rad-kbench with the plugin built from this branch; `--record-rows` into the new rows' constraints, then `--all-rows`):
+
+- bf16 replay: 58 cases checked, 58 passed, worst rel_l2 1.56e-3; the 7 cases that failed are libr3d's own rows refusing a geometry; none of the six new rows failed.
+- Timing (median, q_len 1, gqa 16): decode 9.1 us, any-window row 12.8 to 13.5 us, prefill 17.8 us.
+- i8 replay: not possible (kbench cannot describe the operands of an i8 attention case); the i8 proof is the end-to-end TP2 run.
+
+Pending: the first start of the TP2 layout on the XTX pair with greedy text (window A, part 2: the first attempt was refused by the installed release's file check on the swapped
+plugin, before launch; it reruns from a lane build copy), then GLM02's later runs.
