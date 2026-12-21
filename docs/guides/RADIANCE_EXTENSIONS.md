@@ -106,7 +106,7 @@ exit
 3. Tune GDP, shared rows and expert allocation one at a time. Sweep the RX 6900 XT outside TP
    at off, 2, 4, 6 and 8 GiB only after validating the 768-wide latent gather, expert computation
    and reduction against local execution. Keep it if it improves sustained speed or usable cache
-   within the latency budget. This adapter is pending. Neither trial launches a helper.
+   within the latency budget. Both candidates leave the experimental helper disabled by default.
 4. Increase cold fills to 131072 and 262144. Test 1048576 in a separate one-slot configuration,
    then add simultaneous sessions. Reserve room for generated tokens. Validate retrieval near
    the beginning, middle and end, cache resume and sustained generation. BF16 is the reference.
@@ -174,3 +174,53 @@ directory and `--mode quality --corpus "$CORPUS"` before throughput trials.
 Check the resolved devices, owner map, hits and per-card memory. Fail closed
 if the native worker cannot provide all device rows. See the
 [helper preflight](../evidence/2026-12-21-nck10-latent-helper/README.md).
+
+### Nano placement and long-context checks
+
+Use the same lease and trial array as above. Each command starts fresh owners,
+checks the effective settings and verifies the rank spans in the engine logs.
+`--auto-port` selects a loopback port per owner. Keep the output directories
+unique. The first two arms are always A then B, even with `--mode abba`.
+
+```bash
+"${trial[@]}" --auto-port --out "$RUN/matched" --mode abba
+for n in 184 194 214 164; do
+  "${trial[@]}" --auto-port --out "$RUN/experts-$n" --experts "$n" || exit 1
+done
+"${trial[@]}" --auto-port --out "$RUN/gdp" --gdp-pair
+"${trial[@]}" --auto-port --out "$RUN/shared" --shared-pair
+"${trial[@]}" --auto-port --out "$RUN/both" --gdp-pair --shared-pair
+"${trial[@]}" --auto-port --out "$RUN/chunk" --chunk 4096
+```
+
+The two XTX cards get `--experts` each (default 204), the R9700 gets the
+remainder of 512. At 164 each the R9700 holds 184. Check headroom on all ranks.
+The two pair flags independently move GDP or shared work off the R9700.
+The zero GDP rank contributes zeros to the same reduction and retains minimum
+recurrent and convolution descriptors for group numbering. Its GDP projections
+and updates are skipped. Single-head V width is 64 and quantization spans are
+128-wide, so an odd local head count is unsupported. Use 10/10/4, 12/12/0
+or another verified even split. See [initial measurements](../evidence/2026-12-21-nck08-ab/README.md).
+
+Use the packed-cache build for both cache arms. A fixed seed and size produce
+the same template and distractors. Compare input hashes. The one-slot probe
+reserves 512 tokens inside the window, inserts linked facts at 10%, 50% and
+90%, and scores the answer after reasoning. It rejects a cached or truncated
+prompt, an incomplete answer or incorrect retrieval. Check the before/after
+metrics and engine log for streaming, preemption and host transfers as well.
+
+```bash
+for cache in bf16 bf16_i8; do
+  "${trial[@]}" --auto-port --out "$RUN/kl-$cache" --mode quality \
+    --cache "$cache" --corpus "$CORPUS" || exit 1
+  for size in 32768 262144 1048576; do
+    "${trial[@]}" --auto-port --out "$RUN/depth-$cache-$size" --mode depth \
+      --arm pair --depth "$size" --cache "$cache" || exit 1
+  done
+done
+```
+
+Use `--arm three` for B or omit the flag for both. Repeat with `--draft 3`
+only after draft-off qualification. At 1M the trial allows a 16 GiB host
+pool. Inspect actual residency before accepting the result. A single retrieval
+pass does not establish long-context accuracy or concurrency.

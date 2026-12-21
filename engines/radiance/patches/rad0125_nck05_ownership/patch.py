@@ -61,7 +61,7 @@ PATCHES = (
                     if (kv[i] > g.n_head_kv_all || kvf[i] > g.n_head_kv_all - kv[i] ||
                         q[i] > g.n_head_all || ff[i] > g.n_ff_all || ff[i] % 128 ||
                         shx[i] > g.n_ff_all || shx[i] % 128 || lk[i] != lv[i] ||
-                        lk[i] < 1 || lk[i] > g.n_ff_all || lk[i] % 2) {
+                        lk[i] < 0 || lk[i] > g.n_ff_all || lk[i] % 2) {
                         why = "invalid or unaligned Nano share";
                         break;
                     }
@@ -81,6 +81,12 @@ PATCHES = (
                 "q[i] <= 0 || kv[i] <= 0 || ff[i] <= 0 ||",
                 "q[i] <= 0 || kv[i] <= 0 || (!g.nck_owned_ok && ff[i] <= 0) ||",
                 "!g.nck_owned_ok && ff[i]",
+            ),
+            edit(
+                "empty-gdp",
+                "(nlk >= 0 && (lk[i] <= 0 || lv[i] <= 0))",
+                "(!g.nck_owned_ok && nlk >= 0 && (lk[i] <= 0 || lv[i] <= 0))",
+                "!g.nck_owned_ok && nlk",
             ),
             edit(
                 "sum",

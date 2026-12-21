@@ -44,16 +44,32 @@ class NanoTrial(unittest.TestCase):
             self.assertEqual(base, profile)
 
     def test_actual_spans(self):
-        trial.check_spans(PAIR + PAIR, "pair")
+        model = trial.config("pair", "wall")[2]
+        trial.check_spans(PAIR + PAIR, model)
         for wrong in (
             PAIR.splitlines()[0],
             PAIR.replace("204@204", "204@0"),
             PAIR.replace("q=16", "q=0"),
         ):
             with self.assertRaises(RuntimeError):
-                trial.check_spans(wrong, "pair")
+                trial.check_spans(wrong, model)
         with self.assertRaises(RuntimeError):
-            trial.check_spans(PAIR, "three")
+            trial.check_spans(PAIR, trial.config("three", "wall")[2])
+
+    def test_placement(self):
+        args = SimpleNamespace(experts=184, chunk=4096, gdp_pair=True, shared_pair=True)
+        model = trial.variant(args, "pair", "wall")[2]
+        self.assertEqual(model["max-num-batched-tokens"], 4096)
+        self.assertEqual(model["expert-split"], "184,184,144")
+        self.assertIn("lk=12,12,0;lv=12,12,0", model["tp-ownership"])
+        trial.check_spans(
+            "Nano rank 0 q=0 gdp=12@0 dense=6144@0 shared=2048@0 experts=184@0\n"
+            "Nano rank 1 q=0 gdp=12@12 dense=6144@6144 shared=2048@2048 experts=184@184\n"
+            "Nano rank 2 q=16 gdp=0@24 dense=0@12288 shared=0@4096 experts=144@368",
+            model,
+        )
+        with self.assertRaises(RuntimeError):
+            trial.check_spans(PAIR, model)
 
     def test_startup_failure_stops_only_the_run(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -63,10 +79,13 @@ class NanoTrial(unittest.TestCase):
             explanation = json.dumps(
                 {
                     "values": {
+                        "engine": {
+                            key.replace("-", "_"): value for key, value in model.items()
+                        },
                         "tuning": {
                             key.replace("-", "_"): model[key]
                             for key in ["tp-ownership", "expert-split"]
-                        }
+                        },
                     }
                 }
             )
@@ -161,3 +180,29 @@ class NanoTrial(unittest.TestCase):
                     self.assertLess(key(5, 511), key(5, 408))
                     self.assertLess(key(5, 408), key(5, 407))
                     self.assertLess(key(71, 0), key(72, 511))
+
+    def test_single_slot_and_cache(self):
+        args = SimpleNamespace(cache="bf16_i8", depth=1048576, draft=3)
+        for arm, kind in trial.schedule("depth"):
+            model = trial.variant(args, arm, kind)[2]
+            self.assertEqual(model["max-model-len"], args.depth)
+            self.assertEqual(model["max-num-seqs"], 1)
+            self.assertEqual(model["kv-cache-dtype"], args.cache)
+            self.assertEqual(model["num-speculative-tokens"], 3)
+        for arm, kind in trial.schedule("quality"):
+            model = trial.variant(args, arm, kind)[2]
+            self.assertEqual(model["num-speculative-tokens"], 0)
+            self.assertEqual(
+                model["kv-cache-dtype"], "bf16" if arm == "reference" else args.cache
+            )
+
+    def test_packed_quality_gates(self):
+        result = {
+            "all": {
+                "positions": 112,
+                "kld": {"mean": 0.00301, "p99_9": 0.081},
+                "top1_agreement": 0.969,
+            }
+        }
+        self.assertTrue(trial.check_quality(result))
+        self.assertFalse(trial.check_quality(result, True))

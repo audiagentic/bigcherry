@@ -1,6 +1,7 @@
 """Compose the same pinned serving chain as GLM03 and run the TP3 rank geometry."""
 
 import io
+import itertools
 import os
 import shutil
 import subprocess
@@ -74,11 +75,17 @@ class NemoRanks(unittest.TestCase):
             packed = experiment == "nck04-sparse-i8"
             if packed:
                 check_sparse(root)
+            shim = ROOT / "engines/radiance/shim"
+            script = root / "nano_shape.cmake"
+            script.write_text(f'include("{shim}/nck_mx_shape.cmake")\nnck_mx_shape("{root}/libr4d")\n')
+            subprocess.run(["cmake", "-P", script], cwd=root, check=True)
             rows = ROOT / "engines/radiance/components/libr3d-bc/nck_rows.h"
             subprocess.run(
                 [
                     "g++",
                     "-std=c++17",
+                    f"-I{shim}",
+                    "-I.",
                     "-Iabi",
                     "-Ilibr4d",
                     "-Ikernelcommon",
@@ -88,7 +95,7 @@ class NemoRanks(unittest.TestCase):
                     "-",
                 ],
                 cwd=root,
-                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(nck::count == 15);\n',
+                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(nck::count == 17);\n',
                 text=True,
                 check=True,
             )
@@ -191,13 +198,14 @@ class NemoRanks(unittest.TestCase):
                 ],
                 check=True,
             )
-            for arm, remote in (
-                ("pair", False),
-                ("three", False),
-                ("pair", True),
-                ("three", True),
+            for arm, remote, empty in itertools.product(
+                ("pair", "three"), (False, True), (False, True)
             ):
                 m = model(arm)
+                if empty:
+                    m["tp-ownership"] = m["tp-ownership"].replace("10,10,4", "12,12,0").replace(
+                        "1536,1536,1024", "2048,2048,0"
+                    )
                 subprocess.run(
                     [exe, "nck06_release"],
                     env={
@@ -273,7 +281,8 @@ RANKS = r"""
         }
         CHECK_EQ(m.moe_cfg.expert_base,rank*204);
         CHECK_EQ(m.moe_cfg.n_expert,rank==2 ? 104 : 204);
-        CHECK_EQ(m.gdp_cfg.n_head,rank==2 ? 4 : 10);
+        const bool empty = std::string(ctx.tp_ownership).find("lk=12") != std::string::npos;
+        CHECK_EQ(m.gdp_cfg.n_head,rank==2 ? (empty ? 0 : 4) : (empty ? 12 : 10));
         CHECK_EQ(m.g.attn_zero,rank!=2);
         int paged=0;
         for(const auto& kv:b.kv_groups) if(kv.d.kind == RAD_KV_FULL) {
@@ -302,8 +311,8 @@ RANKS = r"""
         const bool pair = std::string(ctx.tp_ownership).find("ffn=6144") != std::string::npos;
         CHECK_EQ(m.g.n_ff,rank==2 ? (pair ? 0 : 2560) : (pair ? 6144 : 4864));
         CHECK_EQ(m.g.own_ff_lo,rank*(pair ? 6144 : 4864));
-        CHECK_EQ(m.g.own_shared,rank==2 ? 1024 : 1536);
-        CHECK_EQ(m.g.own_shared_lo,rank*1536);
+        CHECK_EQ(m.g.own_shared,rank==2 ? (empty ? 0 : 1024) : (empty ? 2048 : 1536));
+        CHECK_EQ(m.g.own_shared_lo,rank*(empty ? 2048 : 1536));
         std::vector<std::string> schedule;
         int published = 0, merged = 0;
         auto record = [&](const auto& passes) {
