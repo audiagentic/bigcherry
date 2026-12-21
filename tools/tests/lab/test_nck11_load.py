@@ -37,6 +37,23 @@ class Sessions(unittest.TestCase):
             self.sizes, 256, self.records, self.before, self.peak, self.after
         )
 
+    def test_undersized_pool(self):
+        import tempfile
+        from unittest.mock import patch
+
+        self.before[load.LIMIT] = sum(self.sizes) - 1
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(load, "sample", return_value=self.before),
+            patch.object(load, "client") as client,
+        ):
+            path = Path(tmp) / "load.jsonl"
+            self.assertFalse(load.run("url", self.sizes, 512, 0, path))
+            client.assert_not_called()
+            record = json.loads(path.read_text())
+            self.assertEqual(record["result"]["qualified_sessions"], 0)
+            self.assertEqual(record["before"][load.LIMIT], sum(self.sizes) - 1)
+
     def test_mixed(self):
         s = self.summary()
         self.assertEqual(s["qualified_sessions"], 2)

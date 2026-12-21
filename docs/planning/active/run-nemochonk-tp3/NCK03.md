@@ -90,6 +90,8 @@ Linked eleven opt-in gfx1100 rows in an isolated component check with cached obj
 
 Leased rad-kbench on XTX0, full Nano IQ8R-head shapes, scratch grouped expert port, 4096 MiB maximum per case, one case per geometry. Selected --max-tok 16 and 128 passes checked 75/75 and 119/119 cases against libref, worst relative L2 1.261e-4 and 1.920e-4. Local nck-profile/bench/check{16,128}.md. Rank-local testing remains separate.
 
+Added opt-in gfx1100 dot2 for the two small Nano expert projections. A first scratch variant missed the negative clamp and produced repetition despite selected libref passes. Discard its timings. Use the signed product and projection oracle and require normal arithmetic completion before timing the revised path.
+
 ## Change Log
 
 - 2026-12-20T09:24:41.041722+00:00 (created-by): Created by claude
@@ -106,3 +108,4 @@ Leased rad-kbench on XTX0, full Nano IQ8R-head shapes, scratch grouped expert po
 - 2026-12-21T13:07:04.483460+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:57:43.042644+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:45:20.772387+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T17:51:06.655091+00:00 (updated-by): Updated: section:notes

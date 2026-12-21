@@ -2,15 +2,23 @@
 // Small steps leave most of each expert's 16-row matrix tile empty. Instead,
 // assign L lanes to one output, one 32-value scale group per lane per pass.
 // Keep E2M1 packed in memory. Each magnitude fits in the high byte of a half.
-// E4M3 with the FP16 exponent bias is exactly x/256 for finite codes. Restore
-// that factor once per group, before applying the two independent scales.
+// Re-bias normal E4M3 codes into FP16. A table handles magnitudes 0..7
+// exactly, avoiding subnormal FP16 operands in the dot product.
 namespace nck_dot {
 using HalfPair = _Float16 __attribute__((ext_vector_type(2)));
 template <bool shift>
 __device__ __forceinline__ float two(unsigned a, unsigned w, float sum) {
   unsigned b =
       __builtin_amdgcn_perm(a, a, 0x0c010c00u + (shift ? 0x00020002u : 0));
-  unsigned f = ((b & 0x007f007fu) << 7) | ((b & 0x00800080u) << 8);
+  const unsigned m = b & 0x007f007fu;
+  // Adding 120 sets bit 7 iff the magnitude is at least 8. Expand it
+  // through bit 15 of each half. Subnormal codes denote 0..7 times 2^-9.
+  const unsigned normal = ((m + 0x00780078u) & 0x00800080u) * 511u;
+  const unsigned tiny =
+      __builtin_amdgcn_perm(0x23222120u, 0x1e1c1800u, m & 0x00070007u);
+  const unsigned f = ((b & 0x00800080u) << 8) |
+                     (normal & ((m << 7) + 0x20002000u)) |
+                     (~normal & (tiny << 8) & 0xff00ff00u);
   unsigned h =
       __builtin_amdgcn_perm(w, w, 0x010c000cu + (shift ? 0x02000200u : 0));
   return __builtin_amdgcn_fdot2(__builtin_bit_cast(HalfPair, f),
@@ -62,7 +70,7 @@ __global__ __launch_bounds__(256) void dot_decode(
         group = two<0>(h, z, group);
         group = two<1>(h, z, group);
       }
-      sum += group * 256.f * sc[i] * scale;
+      sum += group * sc[i] * scale;
     }
 #pragma unroll
     for (int i = L / 2; i; i >>= 1)
