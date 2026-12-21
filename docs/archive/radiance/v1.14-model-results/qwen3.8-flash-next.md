@@ -75,7 +75,7 @@ outputs with their arrival instead of serialising the whole exchange.
 
 The retained results and comparison conditions are in the
 [dated Radiance lab record](../LAB_HISTORY.md),
-[the RAD23 layout record](../../../planning/active/patching-radiance-rdna3/RAD23.md),
-[the RAD42 combine record](../../../planning/active/patching-radiance-rdna3/RAD42.md)
+[the RAD23 layout record](../../../planning/completed/patching-radiance-rdna3/RAD23.md),
+[the RAD42 combine record](../../../planning/completed/patching-radiance-rdna3/RAD42.md)
 and [the RAD37 current-pin check](../../../planning/completed/patching-radiance-rdna3/RAD37.md).
 The [Radiance overview](../../../reference/engines/radiance/README.md) lists the related components.

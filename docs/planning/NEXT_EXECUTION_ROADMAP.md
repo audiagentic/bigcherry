@@ -1,6 +1,6 @@
 # Next execution roadmap — after native serving
 
-**Historical snapshot — 2026-12-18:** This document records earlier execution status, not the current work queue. Consult current active plan items, including [RUM53](active/patching-radiance-upstream/RUM53.md) and [RUM52](active/patching-radiance-upstream/RUM52.md), and their acceptance gates. Historical results below are retained for provenance.
+**Historical snapshot — 2026-12-18:** This document records earlier execution status, not the current work queue. Consult current active plan items, including [RUM53](completed/patching-radiance-upstream/RUM53.md) and [RUM52](active/patching-radiance-upstream/RUM52.md), and their acceptance gates. Historical results below are retained for provenance.
 
 **Current precedence (2026-12-02):** for Radiance helper/model/placement work, use RUM16 Delivery A and RUM19 F0–F5, documented in [GPU-free helper-first implementation sequence](../evidence/2026-12-02-helper-cardfree-first/README.md). Native helper execution and static MoE admission come first; broad provider/serving/dynamic-placement/engine refactors follow separately. No GPU work for this delivery before the common offline review. REL02 is closed; REL04 indexes its follow-ons. The November sequence below is historical for these affected items; unrelated work and each authoritative acceptance contract remain intact.
 

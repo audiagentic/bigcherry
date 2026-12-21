@@ -2,7 +2,7 @@
 
 **Status: source analysis and Planning MCP registration only, 22 November 2026.** This document does not claim an implemented loader, an issued checkpoint-backed C06 self-attention operation, TP1 parity, or a fresh GPU run.
 
-Owner: [RUM14](../../planning/active/patching-radiance-upstream/RUM14.md) — generic Radiance weight-loading reuse. Consumer: [LTX02](../../planning/active/build-radiance-ltx25-tp3/LTX02.md) — model-specific execution and numerical checks. The frozen reference is Radiance 2.2 / ABI44, source b6b8751cccb0e834a13ae9e5afca824ee9a487aa, against BigCherry main 06d5831a0 (bc-radiance 2020.1.1).
+Owner: [RUM14](../../planning/completed/patching-radiance-upstream/RUM14.md) — generic Radiance weight-loading reuse. Consumer: [LTX02](../../planning/completed/build-radiance-ltx25-tp3/LTX02.md) — model-specific execution and numerical checks. The frozen reference is Radiance 2.2 / ABI44, source b6b8751cccb0e834a13ae9e5afca824ee9a487aa, against BigCherry main 06d5831a0 (bc-radiance 2020.1.1).
 
 ## Actual implementation and the missing seam
 

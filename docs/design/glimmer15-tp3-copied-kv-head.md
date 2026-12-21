@@ -196,6 +196,6 @@ prefill and sessions at 32K and 262K against the TP2 control.
 
 - main e5c75ad: `engines/radiance/patches/rad0018_vtp14_n2_tp_ownership`, `rad0019`, `rad0021`, `rad0028`, `rad0029`,
   `rad0064` READMEs; `engines/radiance/configs/qwen27b-tp3-q8.yaml`; `engines/radiance/components/libr3d-bc/attn_decode_rows.cpp`;
-  [libr3 row disposition](radiance-libr3-row-disposition.md); [RUM53](../planning/active/patching-radiance-upstream/RUM53.md).
+  [libr3 row disposition](radiance-libr3-row-disposition.md); [RUM53](../planning/completed/patching-radiance-upstream/RUM53.md).
 - Evidence: `docs/evidence/2026-12-01-vtp64-tp3-critical-path`, `2026-11-29-rsc17-large-sessions`, `2026-11-20-radiance-media`.
 - Upstream Radiance PR #1433, PR #1445, issue #1482; the Danielkgr Muse-Glimmer-1.5-30B-Radiance IQ8R conversion page.

@@ -8,11 +8,11 @@
 | --- | --- |
 | VTP36 | Per-op-kind physical-card split costs and measured `tp_ownership` decisions (absorbs VTP32) |
 | [VTP36](VTP36.md) | Physical TP3 prefill/decode performance and mixed-device kernel, collective and split evidence |
-| [VTP37](VTP37.md) | Shared native kernel performance and INT8 prefill; absorbs VTP46/48 and non-IQR VTP50; retains reordering quality gate |
-| [VTP57](VTP57.md) | IQR-specific head, trellis decode/prefill; absorbs VTP58 and IQR VTP50 |
-| [VTP38](VTP38.md) | Production physical TP3 host transport and optional ordered reduction |
-| [VTP40](VTP40.md) | Measured speculative-window decisions under load |
-| [VTP60](VTP60.md) | Native scheduler fast gates and measured phase correlation |
+| [VTP37](../../completed/run-dense-27b-virtual-tp/VTP37.md) | Shared native kernel performance and INT8 prefill; absorbs VTP46/48 and non-IQR VTP50; retains reordering quality gate |
+| [VTP57](../../completed/run-dense-27b-virtual-tp/VTP57.md) | IQR-specific head, trellis decode/prefill; absorbs VTP58 and IQR VTP50 |
+| [VTP38](../../completed/run-dense-27b-virtual-tp/VTP38.md) | Production physical TP3 host transport and optional ordered reduction |
+| [VTP40](../../completed/run-dense-27b-virtual-tp/VTP40.md) | Measured speculative-window decisions under load |
+| [VTP60](../../completed/run-dense-27b-virtual-tp/VTP60.md) | Native scheduler fast gates and measured phase correlation |
 | VTP60 | Native scheduler and uncovered production concurrency cells (absorbs VTP63); no repeat of accepted VTP59 |
 | RAD08 / RCS27 / ENG04 / RHP01 | VTP45 residual routing repeatability and KLD, supported geometry, KV smoke and protected-expert statistics transferred to existing owners |
 

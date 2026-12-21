@@ -2,7 +2,7 @@
 id: RHP15
 order: 0
 plan: patching-radiance-heat-placement
-state: deferred
+state: superseded
 created-at: '2026-11-02T19:52:38.746266+00:00'
 breadth: ''
 skill: intermediate
@@ -57,8 +57,12 @@ Do not allow arbitrary zero-ticket passes through a remote-capable model.
 
 2026-12-15 parked: media encoder passes are not served on any shipped layout; guard against zero-ticket passes stays as written when media returns.
 
+2026-12-22 (AEDT): superseded. The fault is fixed on main: rad0002 skips the remote-MoE ticket setter for an encoder pass (b->enc, RUM37), so an encoder-only pass no longer needs a ticket. No multimodal serving run is claimed here.
+
 ## Change Log
 
 - 2026-11-02T19:52:38.746266+00:00 (created-by): Created by agent
 - 2026-12-15T12:49:03.278365+00:00 (updated-by): Updated: priority='P3', section:notes
 - 2026-12-18T08:41:36.986611+00:00 (state-transition): State: pending → deferred
+- 2026-12-21T23:32:48.192489+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:32:53.838572+00:00 (state-transition): State: deferred → superseded
