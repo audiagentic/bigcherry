@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
 #include <string>
 #include <vector>
 #include "rad_abi.h"
@@ -76,12 +77,34 @@ int main(int argc, char** argv) {
         a.t = t; a.n_t = 8; a.p = p; a.n_p = np; a.world_size = 1; a.kv_used_max_h = c.ctx; a.wgp_count = 48;
         const int rc = row->launch(&a, nullptr);
         HC(hipDeviceSynchronize());
+        // Speed of the same launch: 3 warm-up launches, then the median of 9 timed ones (device events), and the attention FLOPs it does (4 * heads * head_dim a visible key).
+        double ms_med = 0, tflops = 0;
+        {
+            hipEvent_t e0, e1; HC(hipEventCreate(&e0)); HC(hipEventCreate(&e1));
+            for (int w = 0; w < 3; ++w) row->launch(&a, nullptr);
+            HC(hipDeviceSynchronize());
+            std::vector<float> ts;
+            for (int it = 0; it < 9; ++it) {
+                HC(hipEventRecord(e0, nullptr)); row->launch(&a, nullptr); HC(hipEventRecord(e1, nullptr)); HC(hipEventSynchronize(e1));
+                float ms = 0; HC(hipEventElapsedTime(&ms, e0, e1)); ts.push_back(ms);
+            }
+            std::sort(ts.begin(), ts.end()); ms_med = ts[ts.size() / 2];
+            double keys = 0;
+            for (int i = 0; i < c.q_len; ++i) {
+                const long long pos = c.ctx - c.q_len + i; long long lo = window > 0 ? pos - window + 1 : 0; if (lo < 0) lo = 0;
+                keys += (double)(pos + 1 - lo);
+            }
+            tflops = 4.0 * QH * HD * keys / (ms_med * 1e-3) / 1e12;
+            (void)hipEventDestroy(e0); (void)hipEventDestroy(e1);
+        }
+        // The timed launches rewrite the same output with the same inputs: read it back after them (a differing byte would also show in the hash below).
         std::vector<uint8_t> out(out_bytes);
         HC(hipMemcpy(out.data(), dout, out_bytes, hipMemcpyDeviceToHost));
         uint64_t hsh = 0xcbf29ce484222325ull; size_t nz = 0;
         for (uint8_t b : out) { hsh = (hsh ^ b) * 0x100000001b3ull; nz += b != 0; }
         all = (all ^ hsh) * 0x100000001b3ull;
         std::printf("%s window=%lld q_len=%d ctx=%d rc=%d nonzero_bytes=%zu hash=%016llx\n", argv[2], window, c.q_len, c.ctx, rc, nz, (unsigned long long)hsh);
+        std::fprintf(stderr, "TIME %s window=%lld q_len=%d ctx=%d ms=%.3f tflops=%.1f\n", argv[2], window, c.q_len, c.ctx, ms_med, tflops);
         if (dump) { char f[512]; std::snprintf(f, sizeof f, "%s/%s_w%lld_q%d_c%d.bin", dump, argv[2], window, c.q_len, c.ctx); if (FILE* fp = std::fopen(f, "wb")) { std::fwrite(out.data(), 1, out.size(), fp); std::fclose(fp); } }
         (void)hipFree(dq); (void)hipFree(dkv); (void)hipFree(dbt); (void)hipFree(dsu); (void)hipFree(dout);
     }
