@@ -11,9 +11,9 @@ units = [
 [[group]]
 reason = "paged and general attention geometries no shipped configuration selects on gfx11; libr3's rows were dropped"
 units = [
-    "r4d_attn_dense_bf16", "r4d_attn_gen", "r4d_attn_paged_h128_gqa1", "r4d_attn_paged_h128_gqa16", "r4d_attn_paged_h128_gqa2",
+    "r4d_attn_dense_bf16", "r4d_attn_gen", "r4d_attn_paged_h128_gqa1", "r4d_attn_paged_h128_gqa2",
     "r4d_attn_paged_h128_gqa7", "r4d_attn_paged_h256_gqa1", "r4d_attn_paged_h256_gqa4", "r4d_attn_paged_h256_gqa4_bs4",
-    "r4d_attn_paged_h256_gqa6_bs4", "r4d_attn_paged_window", "r4d_hca",
+    "r4d_attn_paged_h256_gqa6_bs4", "r4d_hca",
 ]
 
 [[group]]

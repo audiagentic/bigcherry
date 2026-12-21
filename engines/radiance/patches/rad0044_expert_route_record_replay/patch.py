@@ -1071,7 +1071,8 @@ BLOCK = FilePatch(
         Edit(
             id="rp-fused",
             anchor=re.escape(
-                "    const bool rfused = op_router_fused && rows <= router_fused_rows;\n    const bool sfused = op_sigmoid_scatter && rows <= sigmoid_scatter_rows;\n"
+                "    const bool rfused = op_router_fused && rows <= router_fused_rows;\n    const bool sgfused = op_sigmoid_gemm_scatter && rows <= sigmoid_gemm_scatter_rows;\n"
+                "    const bool sfused = !sgfused && op_sigmoid_scatter && rows <= sigmoid_scatter_rows;\n"
             ),
             mode="replace",
             text=_snippet(
@@ -1080,11 +1081,12 @@ BLOCK = FilePatch(
                 "     * passes no buffer, which fails the step in the core while replaying. */\n",
                 "    const int replay = rad_route_replay_load(c_, layer, (op_topk_replay && !c.sigmoid_router) ? b_forced : 0, r0, rows, k);\n",
                 "    const bool rfused = replay == 0 && op_router_fused && rows <= router_fused_rows;\n",
-                "    const bool sfused = replay == 0 && op_sigmoid_scatter && rows <= sigmoid_scatter_rows;\n",
+                "    const bool sgfused = replay == 0 && op_sigmoid_gemm_scatter && rows <= sigmoid_gemm_scatter_rows;\n",
+                "    const bool sfused = replay == 0 && !sgfused && op_sigmoid_scatter && rows <= sigmoid_scatter_rows;\n",
             ),
             guard=re.escape("BC_VTP44_ROUTE_REPLAY_ISSUE"),
             expect_matches=1,
-            max_span_lines=3,
+            max_span_lines=4,
             rationale=RATIONALE,
         ),
         Edit(
