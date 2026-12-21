@@ -20,7 +20,7 @@ Glimmer 1.5 IQ8R with i8 KV and DFlash2 on TP2 over the two XTX, modelled on `qw
 ## Steps
 
 1. Wait for RUM53 (2.9.0 to v2.10.1, plugin ABI 51) to release; do not bump separately. A later upstream tag with #1433 merged is raised under RUM53's process, not here.
-2. Carry upstream PR #1433 (1.5 template and parser, video pooling, h128 GQA16 prefill KV split) as a managed patch in the `radiance` recipe, origin upstream; archive it whole when upstream merges it.
+2. Dropped 2026-12-21: carrying upstream PR #1433. Chat, image and video work at 2.11.0; upstream is merging it by hand, so it arrives with a later bump.
 3. Restore the gfx1100 h128 GQA16 i8 rows dropped by RCS29 from tag `rcs29-libr3-restore` (decode, prefill, qrow, window: `attn_decode_h128_gqa16_i8`, `attn_prefill_h128_gqa16_i8`, `attn_qrow_h128_gqa16_i8kv`, `attn_window_h128_gqa16_i8kv`), class A into libr3d-bc, each in `EXPECTED_ROWS`. Port #1433's prefill KV split to gfx1100 only if GLM07 shows prefill on the critical path.
 4. Check the gfx1100 GEMM rows select at hidden 6,656 and FFN 9,984 a rank (#1482: #1439 does not cover 6,656); restore or add the missing row through the unit harness.
 5. Add `engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml` from `qwen27b-2xtx`: IQ8R container, i8 KV, DFlash2, `vision.vision_tower_placement=ram`, context 262,144.
@@ -102,6 +102,8 @@ TP2 serves with correct greedy output and 4-stream correctness. Single-stream to
 
 2026-12-21 (AEDT) shipped config engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml uses DFlash2 draft width 7 (lead's choice). Trade-off measured on the two XTX (one stream / four streams, tok/s): no drafts 47 / 170, width 3 131 / 323, width 7 193 / 310, width 15 235 / 161. Width 15 is for single-session use only. The config's host tier is sized by bc-serve (host-kv-mib auto); the closing window runs this file as written.
 
+2026-12-21 (AEDT) window E, the shipped config as written plus two session-count starts (two XTX, lane copy of bc-serve, plugin with the gqa 16 rows). As shipped (262,144, 4 sessions, 7 drafts): start 25 s; chat ok; 192.6 tok/s single, 5.19 ms a token, 307 tok/s on 4 streams; image ok; video ok (the two squares grow); weights 14.68 GiB a card (15,031 MiB, modelled 15,853); KV 3.45 GiB a card for the 4 sessions with 4.73 GiB a card left free, so 4 is the configured cap, not the limit. At max-num-seqs 32: 2,107,472 tokens, 8.04 sessions of 262,144, KV 7.61 GiB a card (modelled 8.1 sessions, 7,175 MiB); 8 concurrent 262K sessions were not run, and the plan-check line reads 4.22 times its own full-session figure there, unexplained. At 32,768 with max-num-seqs 256: 385,808 tokens, 11.77 sessions. Why the 32K total is far smaller (ledger): the 39 sliding-window layers and the 5 drafter layers hold blocks per sequence in the same pool; at 32 sequences they take 0.98 GiB (4,288 blocks) and the 13 full-length layers 6.63 GiB, at 256 sequences the windowed groups take 3.64 + 1.87 GiB (24,113 blocks each) and leave 1.21 GiB for the full-length layers; the activation arena also grows from 0.93 to 1.80 GiB. That start took 626 s against 25 s, with a bring-up verdict 'no queue advance for 5 s' (card 0, a barrier packet) followed by more than 240 s in the KFD wait before it continued and served; cause not known, not repeated. Step 2 (#1433) is dropped: chat, image and video work at 2.11.0 without it. Not tested here: tool calls; an upstream user reports channel headers in content around tool calls at 2.11.0 (comment on #1433), and upstream says both #1433 and #1445 are being merged by hand, not yet in a tag. GLM02 stays open on the owner's KLD reference.
+
 ## Change Log
 
 - 2026-12-20T05:39:20.031609+00:00 (created-by): Created by claude
@@ -111,3 +113,4 @@ TP2 serves with correct greedy output and 4-stream correctness. Single-stream to
 - 2026-12-21T00:45:29.954846+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:56:14.514760+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:58:06.340599+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T01:12:41.241027+00:00 (updated-by): Updated: section:steps, section:notes
