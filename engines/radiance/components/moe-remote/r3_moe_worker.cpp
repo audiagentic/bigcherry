@@ -442,6 +442,10 @@ int main(int argc, char** argv) {
     r3::bootstrap_timing::Timer boot_timer(model.layers);
     if (gpu) gpu->set_bootstrap_timer(&boot_timer);
     for (uint32_t layer = 0; layer < model.layers; ++layer) {
+        // The engine numbers the original sublayers, including dense gaps.
+        // Check the model, not our ownership. Every helper must consume a
+        // published map even when this helper owns none of its experts.
+        if (!model.has_expert_data(layer)) continue;
         const uint64_t map_wait_start = r3::bootstrap_timing::now_ns();
         /* One-second sleeps: a stop signal may land on another thread (HIP's), so EINTR alone cannot be relied on. */
         for (uint32_t waited = 0; !load(&h->layer_map_ready[layer]);) {

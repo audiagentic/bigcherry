@@ -169,6 +169,13 @@ struct Container {
         if (layer >= layers || exp >= experts || slot >= 2) return nullptr;
         return expert[(size_t)layer * experts + exp][slot];
     }
+    // Dense sublayers never publish an expert map. A partial pair still
+    // counts as data so it cannot bypass validation as an empty layer.
+    bool has_expert_data(uint32_t layer) const {
+        for (uint32_t e = 0; e < experts; ++e)
+            if (weight(layer, e, 0) || weight(layer, e, 1)) return true;
+        return false;
+    }
     // Some hybrids start with dense blocks. Probe the first routed pair
     // in the same layer-major order as the worker's footprint planner.
     bool first_expert(uint32_t& layer, uint32_t& id) const {
