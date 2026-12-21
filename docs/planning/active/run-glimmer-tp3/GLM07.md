@@ -77,8 +77,11 @@ A decision recorded here. Proposed rule (owner to confirm): ship TP3 if single-s
 
 2026-12-21 (AEDT) TP2 control numbers from GLM02 windows A and B (two XTX, TP2 exact, i8 KV, 262,144 context at 4 sequences, same lane build with the six gqa 16 rows, bc-serve lane copy, greedy): single stream 47.4 tok/s, 21.1 ms a step (modelled 27.4); 4 streams 172 tok/s; prefill 1,599 tok/s at 8K (TTFT 5.0 s), 1,812 at 32K (18.6 s), 1,359 at 128K (103.6 s); kv capacity 4.00 sessions of 262,144 at 4 sequences (modelled 8.1 was at more sequences; re-measure the sessions column with max-num-seqs raised); with 7 DFlash2 drafts: 192.6 tok/s single, 304 tok/s 4 streams. TP3 has to beat these in an ABBA on the same build and corpus: the plan's rule needs a step at least 10% under 21.1 ms, so at most 19.0 ms, and sessions at 262K at least TP2's. Caveat: with 7 drafts 2 of 4 concurrent texts differed from their single-stream text under greedy decoding (window C isolates it); until that is understood, compare arms by single-stream and 4-stream throughput with no speculation first. The control must be re-run on the exact release the TP3 arm uses (the TP2 arm above used a local plugin build).
 
+2026-12-21 (AEDT) the TP2 control's speculative text differences (GLM02 windows C and D) are near ties: margins 0.002 to 0.083 nats, inside the path-to-path logprob difference of up to about 0.10, which also appears between concurrent and single runs without speculation. So a TP2 against TP3 comparison must not use exact greedy text equality as its quality check; use a KLD against one common bf16 reference (reference to be chosen by the owner).
+
 ## Change Log
 
 - 2026-12-20T05:40:01.944195+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:36.839662+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
 - 2026-12-21T00:34:49.649068+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T00:56:19.778300+00:00 (updated-by): Updated: section:notes
