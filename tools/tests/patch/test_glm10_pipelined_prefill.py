@@ -27,14 +27,13 @@ class GlimmerPipelineTests(unittest.TestCase):
         with (PACKAGES / NAME / "patch.toml").open("rb") as handle:
             meta = tomllib.load(handle)
         data = recipe()
-        self.assertEqual(meta["state"], "untested")
+        self.assertEqual(meta["state"], "validated")
         self.assertEqual(meta["order"], 128)
         self.assertIn("GLM10", meta["plan-ids"])
         self.assertIn("rad0121_glm04_museglimmer_owned", meta["requires"])
         self.assertIn("rad0052_b16_kv_geometries", meta["requires"])
-        self.assertEqual(
-            data["experiment"]["glm10-pipelined-prefill"]["patches"], [NAME]
-        )
+        self.assertEqual(data["experiment"]["glm10-pipelined-prefill"]["patches"], [])
+        self.assertIn(NAME, data["patch-set"]["serving-core"]["patches"])
 
     def test_composition_replay_and_fail_closed_anchors(self):
         checkout = radiance_checkout()
