@@ -12,6 +12,7 @@ int r4d_rad_router_sigmoid_gemm_topk_scatter(const RadArgs*, RadStream);
 int r4d_shape_router_sigmoid_gemm_topk_scatter(const RadParam*, int, int, RadOpdDesc*);
 }
 
+#include "bc_nck_mx.h"
 namespace nck {
 constexpr RadConstraint router[] = {
     C_GE("M",1), C_LE("M",64), C_DIV("K",16), C_GE("n_expert",1), C_LE("n_expert",512),
@@ -50,6 +51,12 @@ constexpr RadConstraint gate[] = {
     ROW_DEV_NOTUNE(#op "_nck_bc", #op, family, "NemoChonk " #op, #constraints, "bf16", \
                    R4D_PRIO_ONLY, constraints, r4d_rad_##op, scratch, nullptr, nullptr, shape, nullptr, nullptr, 0)
 const RadKernelInfo rows[] = {
+    ROW_DEV_NOTUNE("moe_gemm_mxfp4a8_nck_bc", "moe_gemm_q", "moe",
+        "Nano up and down", "group 32", "mxfp4a8", 85, nck_mx::mx,
+        r4d_rad_moe_mxfp4, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, r4d_shape_moe_mxfp4),
+    ROW_DEV_NOTUNE("moe_mxfp4_relu2_fp8_nck_bc", "moe_gemm_q_relu2_fp8", "moe",
+        "Nano fused up and squared ReLU", "group 32", "mxfp4a8", 85, nck_mx::fused,
+        r4d_rad_moe_mxfp4_relu2_fp8, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, nck_mx::shape_moe_mxfp4_relu2_fp8),
     NCK_ROW(moe_gather_inv,"moe",gather,nullptr,r4d_shape_moe_gather_inv),
     ROW_DEV("router_sigmoid_gemm_topk_scatter_nck_bc", "router_sigmoid_gemm_topk_scatter", "moe",
         "Nano sigmoid routing with correction bias", "top 10", "bf16", R4D_PRIO_ONLY, router,

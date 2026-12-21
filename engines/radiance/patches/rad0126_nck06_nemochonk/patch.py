@@ -83,6 +83,23 @@ MAIN = plugin(
                   g.own_q_split[2] != g.n_head_all || !g.wire_exact))
         return RAD_E_UNSUPPORTED;""",
     ),
+    # Keep group handles aligned across ranks. Recurrent and convolution
+    # groups require positive descriptors even on the non-consuming rank.
+    edit(
+        "state-placeholder",
+        "st.n_head_kv = m.gdp_cfg.n_head;",
+        "st.n_head_kv = m.gdp_cfg.n_head ? m.gdp_cfg.n_head : 1;",
+    ),
+    edit(
+        "conv-placeholder",
+        "cv.head_dim = m.gdp_cfg.conv_dim();",
+        "cv.head_dim = m.gdp_cfg.n_head ? m.gdp_cfg.conv_dim() : 1;",
+    ),
+    edit(
+        "gdp-empty-wire",
+        "RAD_ARCH_TRY(GdpQ::buffers(",
+        "if (!g.tp_owned || m.gdp_cfg.n_head) RAD_ARCH_TRY(GdpQ::buffers(",
+    ),
     edit(
         "experts",
         """if (s.n_moe || m.want_mtp)
@@ -109,6 +126,31 @@ MAIN = plugin(
 
 GDP = plugin(
     "rad_block_gdp.h",
+    edit("gdp-fill", "rad_op     op_gate =", "rad_op zero = 0, op_gate ="),
+    edit(
+        "gdp-empty",
+        "kv_conv = conv;",
+        """kv_conv = conv;
+    if (g.tp_owned && !cfg.n_head) {
+        RAD_ARCH_TRY(rad_bind_layer_kv(b, l, state));
+        RAD_ARCH_TRY(rad_bind_layer_kv(b, l, conv));
+        zero = rw(b, RAD_OP(b, "fill", RAD_PARAMS(RAD_RANGE("M", 1, g.max_tok),
+                  RAD_INT("n", g.n_embd), RAD_STR("dtype", g.dtype)), RAD_NOWEIGHTS), {}, {w.out});
+        if (own_reduce) op_ar = decl_all_reduce(b, g, w.out);
+        return zero && (!own_reduce || op_ar) ? RAD_OK : RAD_E_INVAL;
+    }""",
+    ),
+    edit(
+        "gdp-empty-step",
+        "inline void GdpQ::step(RadCtx* c, const RadBatch* batch) const {",
+        """inline void GdpQ::step(RadCtx* c, const RadBatch* batch) const {
+    if (zero) {
+        const int64_t T = batch->n_tok;
+        RAD_ISSUE_N(c, zero, T, brows(w.out, T));
+        if (op_ar) RAD_ISSUE_N(c, op_ar, T * g.n_embd, brows(w.out, T), RAD_NONE);
+        return;
+    }""",
+    ),
     edit(
         "heads",
         "cfg.n_head_all != cfg.n_head * g.world",

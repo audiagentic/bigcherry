@@ -2,7 +2,7 @@
 id: NCK08
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-20T09:26:33.374400+00:00'
 breadth: ''
 skill: intermediate
@@ -57,6 +57,8 @@ Publish both dense endpoints, independent GDP and shared effects, expert sweep a
 
 2026-12-20 planned from analysis only. The ship rule is a proposal.
 
+Leased diagnostic A then B on the IQ8R head and MXFP4 body, BF16 KV, draft off. With the gfx1100 grouped port A reached 59.50 single and 143.47 four aggregate, B 59.67 and 142.80. The original XTX down projection cost 7197 of 13121 profiled ms. See docs/evidence/2026-12-21-nck08-ab for the 32K prefill regression, build limitations and remaining qualification. Keep both arms and the 204/204/104 control through same-build quality, ABBA, placement, helper and depth checks.
+
 ## Change Log
 
 - 2026-12-20T09:26:33.374400+00:00 (created-by): Created by claude
@@ -68,3 +70,5 @@ Publish both dense endpoints, independent GDP and shared effects, expert sweep a
 - 2026-12-21T11:50:45.624041+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:standards, section:acceptance_criteria
 - RV9856
 - 2026-12-21T13:41:58.874946+00:00 (updated-by): Updated: section:steps
+- 2026-12-21T15:56:53.953773+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T15:57:11.004438+00:00 (updated-by): Updated: section:notes
