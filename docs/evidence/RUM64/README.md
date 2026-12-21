@@ -4,7 +4,7 @@ At BigCherry `cc1f90bea`, the [coverage inventory](../../planning/active/patchin
 matches all 73 live patch directories. No engine changes landed since
 `f0107d3d5`. The declared compositions cover 55 packages with 791 edits
 on 108 files. Retain the inventory's investigations for every package,
-including experimental arms. No retirement has been qualified.
+including experimental arms. The [patch audit](patch-audit.md) tracks the remaining checks. No retirement has been qualified.
 
 ## Source identity
 
@@ -99,3 +99,14 @@ hash. Card IDs are PCI bus numbers in rank order on this host.
 | qwen27b-tp3-q8 | 0d925c7f0c | 03, 06, 09 | |
 | qwen4-tp2-xtx-iq8r | d38490d790 | 03, 06 | |
 | glimmer15-tp2-xtx-iq8r | 6f8bdb9ef4 | 03, 06 | |
+
+The production syntax gate passed 381 compiler passes. Separate CMake
+configurations of the local providers passed all 133 syntax invocations
+from their generated compilation databases (87 gfx11, 19 gfx10, 27
+dual-target overlay). These checks omit linking and device execution.
+
+The first overlay attempt built the minimal base and selftest but stopped
+at overlay configuration. The harness had left the base's reduced unit
+list in place. Commit `1085536b9` restores the complete list before
+overlay configuration so the MoE flags come from the pin. The harness
+suite passed 28 tests and eight subtests.
