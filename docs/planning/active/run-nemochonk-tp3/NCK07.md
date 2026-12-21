@@ -2,7 +2,7 @@
 id: NCK07
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-20T09:26:10.746786+00:00'
 breadth: ''
 skill: advanced
@@ -63,6 +63,8 @@ TP3 serves correctly at 4 streams and 262K, deterministic over 100 repeats, with
 
 2026-12-20 planned from analysis only.
 
+First diagnostic A loaded XTX/XTX/R9700 after four gfx1100 registrations and explicit vocabulary spans. BF16 draft-off measured 20.45 single and 33.27 aggregate at 4, 631072 pooled tokens. See docs/evidence/2026-12-21-nck07-bringup. B retry and profiles queued. Matched build, quality, repeats, high water, MTP, long fills and soak remain open.
+
 ## Change Log
 
 - 2026-12-20T09:26:10.746786+00:00 (created-by): Created by claude
@@ -74,3 +76,5 @@ TP3 serves correctly at 4 streams and 262K, deterministic over 100 repeats, with
 
 - RV9855
 - 2026-12-21T13:41:11.145482+00:00 (updated-by): Updated: section:steps
+- 2026-12-21T14:24:33.089117+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T15:06:13.068313+00:00 (updated-by): Updated: section:notes

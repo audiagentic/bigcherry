@@ -55,6 +55,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
                          ["arch/mistrallarge5/mistrallarge5.cpp", "libr4d/r4d_gdp.hip", "libr4d/r4d_nemochonk_elem_bf16.hip",
+                         "libr4d/r4d_router_sigmoid.hip", "libr4d/r4d_nemotron_bf16.hip", "libr4d/r4d_attn_embed_h64_bf16.hip",
                           "libr4d/r4d_logits_gemm_i8.hip", "libr3d/r3dh_gemm_i8a8.hip", "libhalo/halo_fp8_layout.cpp",
                           "libr3d/r3d_shapes.cpp",
                           "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp",
