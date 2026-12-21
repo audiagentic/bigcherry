@@ -39,3 +39,5 @@ the chosen token's logprob over the identical prefix already differs between pat
 (where no text changed). So the differences are near ties decided by numeric differences between execution paths. Whether differences of that size are expected for this
 i8 build is not established; that needs the KLD against a bf16 reference.
 
+
+Card proof for the merge, agreed with the lead: the window A bf16 replay and the TP2 runs above.
