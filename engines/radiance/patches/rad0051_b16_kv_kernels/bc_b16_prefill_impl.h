@@ -60,8 +60,6 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     // O_PSPLIT is allowed: the KV split's partial store expects the gfx12 accumulator layout, and the epilogue
     // below converts the native accumulator before it (the split rule at the end of this file). The partial's other
     // two values, m_ref and l_i, are row quantities combined over both half-waves and do not depend on the layout.
-#else
-    constexpr int R3KEY = 0;   // the exact form exists only in the native form
 #endif
     // fp8_v4 takes none of the three (KLATE, the assume, the scale pack): they gain at 100k but lose
     // 3-7 % at 25k and 50k.
@@ -758,7 +756,10 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     const v2hf one = {(__fp16)1.0f, (__fp16)1.0f};
                     #pragma unroll
                     for (int e = 0; e < 4; ++e)
-                        if constexpr (!R3KEY) l_i = __builtin_amdgcn_fdot2(__builtin_bit_cast(v2hf, pw[e]), one, l_i, false);
+#ifdef BC_LIBR3_NATIVE
+                        if constexpr (!R3KEY)   // the exact form sums the row from the rebuilt P row instead (below)
+#endif
+                        l_i = __builtin_amdgcn_fdot2(__builtin_bit_cast(v2hf, pw[e]), one, l_i, false);
                 }
 #ifdef BC_LIBR3_NATIVE
                 const uint2 lo  = make_uint2(pw[0], pw[1]);
