@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_181320_fix-a-helper-startup-check-tha_7466",
+  "files": [
+    "docs/evidence/2026-12-21-nck10-latent-helper/README.md",
+    "engines/radiance/components/moe-remote/worker_owners.h",
+    "engines/radiance/components/moe-remote/worker_slot_pool_test.cpp",
+    "engines/radiance/components/serving/experts.h"
+  ],
+  "plan-item-ids": [
+    "NCK10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Probe expert size at the first stored routed pair on hybrid models with dense prefixes. Fail closed for partial pairs or absent experts and retain the device layout comparison. Cover sparse starts in the production slot-pool fixture.",
+  "timestamp-utc": "2026-12-21T18:13:20.988781Z",
+  "user-summary-candidate": "Fix a helper startup check that could reject models beginning with dense layers."
+}

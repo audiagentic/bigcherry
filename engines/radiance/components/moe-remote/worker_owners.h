@@ -16,7 +16,12 @@ bool select_owned(const Container& f, r3_moe_gpu::Runner* gpu, const uint64_t* b
                   uint32_t helpers, Owned* out) {
     const std::function<bool()> layout_check = [&]() {
         if (!gpu) return true;
-        const int64_t want = laid_out_bytes(f, gpu, 0, 0), got = gpu->expert_bytes(0, 0);
+        uint32_t layer = 0, expert = 0;
+        if (!f.first_expert(layer, expert)) {
+            std::fprintf(stderr, "r3_moe_worker: missing or incomplete first expert pair\n");
+            return false;
+        }
+        const int64_t want = laid_out_bytes(f, gpu, layer, expert), got = gpu->expert_bytes(layer, expert);
         if (!r3::moe_backend::layout_fits(gpu->weight_format(), want, got)) {
             std::fprintf(stderr, "r3_moe_worker: expert size disagrees with the device layout (contract %lld, layout %lld)\n",
                          (long long)want, (long long)got);
