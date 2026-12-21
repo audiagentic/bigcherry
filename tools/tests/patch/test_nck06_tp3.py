@@ -260,6 +260,17 @@ RANKS = r"""
             CHECK_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_E_UNSUPPORTED);
         }
     }
+    for (int rank = 0; rank < 3; ++rank) {
+        for (const char* split : {"2,2,508", "252,252,8", "10,10,492"}) {
+            RadBuilder b;
+            set_full_iq8r_128(b);
+            RadBuildCtx ctx=build_ctx(rank,3);
+            ctx.tp_ownership=std::getenv("NCK_SPEC");
+            ctx.expert_split=split;
+            const int expected=std::string(split)=="10,10,492" ? RAD_OK : RAD_E_INVAL;
+            CHECK_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),expected);
+        }
+    }
     std::vector<std::string> reference;
     for (int spec : {0, 3}) for (int rank = 0; rank < 3; ++rank) {
         RadBuilder b;

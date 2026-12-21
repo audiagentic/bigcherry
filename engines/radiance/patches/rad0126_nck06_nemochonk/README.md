@@ -31,3 +31,8 @@ keeps the existing allocation. A failed probe, an uncovered fixed cost or
 a smaller attainable token count does likewise. The engine logs one
 `Nano resident rank` line per rank on success. Check the final KV capacity,
 all three mover summaries and the measured host transfers after a real fill.
+
+For Nano each share of the 512 routed experts must be even and at least
+10. Both the plain and fused MXFP4 launchers check the local expert count
+against the global top-k. Every rank validates every share at declaration
+so a bad layout cannot leave peers waiting in the first collective.
