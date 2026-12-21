@@ -27,8 +27,8 @@ Those limits are not a measurement of how many sessions can reach full context
 at once.
 
 There is no verified performance and output-quality comparison for all three
-models on the current published bundle. The release checks below confirm basic
-operation; they are not a substitute for that comparison.
+models on the current published bundle. Release tests cover specific layouts,
+which may use different presets or weight formats from the deployment table.
 
 For release-labelled measurements and their test conditions, see the metrics
 for [Qwen3.8-27B](models/metrics/qwen3.8-27b.md),
@@ -45,9 +45,16 @@ For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
 [Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md) and [Qwen4-35B-A3B](models/qwen4-35b-a3b.md).
 Each model page lists its configs; each config page has a diagram of which card does what.
 
+Another shipped option is [Muse Glimmer 1.5 30B IQ8R](../../../../engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml).
+Choose two RX 7900 XTX cards (TP2) or [two XTX cards plus an R9700 (TP3)](../../../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml).
+Both presets configure 262,144 tokens per session and eight session slots. These are settings, not a
+measurement of simultaneous full-context capacity.
+
 ## Release validation
 
 Find the current Radiance bundle in [BigCherry releases](https://github.com/audiagentic/bigcherry/releases).
 The [release test log](../../../evidence/2026-11-24-gate-e-runs/README.md)
-records which bundles passed installation and basic inference on 27B and
-Flash-Next. Short timing samples in that log are not a full performance or output-quality benchmark.
+records install and inference checks by bundle and layout. Some runs also
+record prompt-processing speed, decode throughput and behavior under load.
+Use those numbers only for the listed archive and preset. They do not
+establish output quality or performance for untested configurations.
