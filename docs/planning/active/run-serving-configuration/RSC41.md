@@ -53,6 +53,13 @@ Every NCK13–21 opportunity has a shared owner or documented architecture const
 
 ## Notes
 
+2026-12-22 [Radiance roster review](../../../evidence/2026-12-22-radiance-feature-review/README.md). Roster baseline covers 20 shipped plus seven candidates across two pack roots. Refresh the existing feature-report on preset, pack or pin change. Resolve every missing header by exact path, retain unknowns, check live policy and actual fallback with existing diagnostics, then link paired receipts by profile and build. Prioritize the existing ENG18 queue. Share its outcomes with RUM66 and the model owners. No second catalog or benchmark runner.
+
 ## Change Log
 
 - 2026-12-21T22:07:05.030884+00:00 (created-by): Created by codex
+
+## Reviews
+
+- RV9859
+- 2026-12-21T23:00:29.814155+00:00 (updated-by): Updated: section:notes
