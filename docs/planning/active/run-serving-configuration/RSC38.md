@@ -50,7 +50,7 @@ Each inventory row cites code. Step 3 records measured switch time and speed per
 
 ## Acceptance Criteria
 
-A request naming a configured model loads it without a manual stop and start; single-model speed does not regress; power settings are restored on stop; duplicated bc-serve code is removed; a local config change survives a restart.
+Owner requirement (2026-12-21): autoload covers every served model, including Flash-Next with its remote-MoE helper processes (Qwen 27B, Qwen4, Muse Glimmer, Flash-Next, and models added later, from configuration with no model names in code). A request naming a configured model loads it without a manual stop and start; its helpers start and stop with it; single-model speed does not regress; power settings are applied per model and restored; duplicated bc-serve code is removed; a local config change survives a restart.
 
 ## Notes
 
@@ -60,3 +60,4 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 
 - 2026-12-21T11:01:44.067970+00:00 (created-by): Created by bigcherry-1
 - 2026-12-21T11:02:06.193816+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-21T11:02:43.485262+00:00 (updated-by): Updated: section:acceptance_criteria
