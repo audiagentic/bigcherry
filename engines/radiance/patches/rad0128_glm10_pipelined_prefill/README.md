@@ -1,5 +1,16 @@
 # rad0128_glm10_pipelined_prefill
 
+## Summary
+
+Adds the full two-piece Muse Glimmer prefill schedule, including the embedding, attention and FFN collectives.
+Preserves per-group KV coordinates, combined mixed attention launches and the serial block-boundary arithmetic.
+
+## Outcome
+
+Validated on the promotion evidence below.
+
+## Detail
+
 Status: untested. Plan: GLM10. Upstream: Radiance v2.11.0.
 
 Select experiment `glm10-pipelined-prefill` above the current serving source.
@@ -40,3 +51,14 @@ logprob bytes, including cold 32K/128K prompts, continuation beyond the
 2048-token window, recorded-pass replay and mixed serving. Measure overlap
 with tracing separately from unprofiled throughput. No speedup or numerical
 equivalence is claimed by the offline schedule tests.
+
+### Promotion record
+
+Tier: profile-evidence
+
+Model: Muse Glimmer 1.5 30B IQ8R, int8 KV, exact wire: TP2 on two XTX, TP3 on two XTX plus the R9700 (ownership kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120); and TP2 with bf16 keys and int8 values (kv-cache-dtype bf16_i8)
+Mechanics: Applies to the serving chain after rad0121 and builds in a lane (experiment glm10-pipelined-prefill); patch-lint clean; museglimmer_test 31 cases and the patch tests pass on the arch fakes; bc-serve native admission preflight passes for every layout tested.
+Activation: One engine log line per arm, "prefill steps from 1024 rows are pipelined: two pieces", present with pipelined-prefill on and absent with it off, same build; 0 GPU faults in every arm. Steps with drafter rows, a checkpoint cut, media or a piece under 64 rows stay serial and log the reason once.
+Identity: Pipelining off against on, same build, temperature 0 with 5 logprobs, distinct prompts: every solo row identical in text, tokens and logprobs (TP3 drafted 4K, 32K twice, 128K and four rate rows; bf16_i8 TP2 drafted the same set plus a mixed prefill). Fixed-mix controls without drafter and with deterministic placement (one request at a time, two-prompt requests sent as one): TP2 and TP3 off=off repeat and off=on on all 8 rows including decode beside a 32K prefill. Concurrent rows differ in the last logprob digits between on and off and also between repeats, because batch position changes the reduction order (spec section 17); they carry no signal. Drafter quality after a pipelined prefill is not measured (output identity does not show it). No KLD.
+A/B: Same build, stock power, cold prompts, tok/s off to on: TP3 32K 1761 to 2198 and 128K 1387 to 1487; bf16_i8 TP2 32K 1746 to 2490 and 128K 1479 to 2008; TP2 no drafter 32K prefill 21.8 to 15.6 s and a decode beside a 32K prefill 27.4 to 21.8 s. Drafted TP2 int8 solo rows are queued and not included yet.
+No-regression: The patch edits arch/museglimmer only; no other architecture sees it. Packed bf16_i8 at TP3 is refused at declaration (GQA8 ranks), as before. Gate E on the release must still cover the Glimmer layouts.
