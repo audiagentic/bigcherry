@@ -71,6 +71,8 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-22 (AEDT) card window V6 (one 7900 XTX, unit harness): the packed 16/8 prefill in the exact native form is byte-identical to the shim-form build (V5) in all eight cases, and the decode and int8 prefill controls are identical too. Time, V5 then V6: q2048 at ctx 32768 20.3 to 9.8 ms, at ctx 131072 77.9 to 37.8 ms (int8 row in the same run: 9.8 and 36.8). The earlier 2x gap of the packed prefill was the shim form.
 
+2026-12-22 (AEDT) window row: the packed 16/8 form is written (KV8 3 in native/r4d_attn_paged_window.hip.rw, row attn_window_h128_gqa16_b16i8kv_bc), built, not yet run on a card (window V7 queued: accuracy, native against shim, and the store row read back). Packed h128 attention rows exist for gqa 16 only; the cache gate keys on kind and head_dim, so a rank layout with another local gqa passes it and then finds no attention row. 16/8 KLD is unmeasured and needs a serving run.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude

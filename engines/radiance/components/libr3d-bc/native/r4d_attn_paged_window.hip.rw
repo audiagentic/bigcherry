@@ -189,7 +189,7 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
     static_assert(R % GQA == 0 && NS * G::RG == kWWaves, "rows must split over heads and waves");
 @@ replace
     static_assert(R % GQA == 0 && NS * G::RG == kWWaves, "rows must split over heads and waves");
-    static_assert(KV8 != 3 || HD == 128, "the packed 16/8 window form is written for head_dim 128");
+    static_assert(KV8 != 3 || (HD == 128 && DQ % 32 == 0), "the packed 16/8 window form is written for head_dim 128; a WMMA chunk stays in one scale group");
 @@ end
 
 @@ find 1

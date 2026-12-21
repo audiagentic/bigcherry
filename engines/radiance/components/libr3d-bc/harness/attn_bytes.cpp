@@ -36,6 +36,58 @@ extern "C" __attribute__((visibility("default"))) int bc_serving_engine_settings
     return 1;
 }
 
+// The write side of the packed 16/8 row at head_dim 128: launch the store row on seeded bf16 K and V and read the pool back through the layout the attention
+// cases above are written for (bf16 K, int8 V codes at byte 2 * HD, one f16 V scale per 32 values at byte 3 * HD). The reader is measured against that layout,
+// so this closes store -> read. K must be the input's bytes; every V value must be its code times its group's scale, within half a code.
+static int store_check(const RadKernelInfo* row) {
+    constexpr int HD = 128, BS = 16, ROW = 3 * HD + HD / 16, HEADS = 2, T = 5 * BS;
+    std::vector<uint16_t> k((size_t)T * HEADS * HD), v(k.size());
+    g_s = 0x51093ull;
+    for (auto& x : k) x = bf16_of(((int)(rnd() % 2001) - 1000) / 400.f);
+    for (auto& x : v) x = bf16_of(((int)(rnd() % 2001) - 1000) / 700.f);
+    std::vector<int> slot(T); for (int t = 0; t < T; ++t) slot[t] = T - 1 - t;       // not the identity: the slot table must be honoured
+    std::vector<uint8_t> kv((size_t)T * HEADS * ROW, 0);
+    void *dk, *dv, *ds, *dkv;
+    HC(hipMalloc(&dk, k.size() * 2)); HC(hipMalloc(&dv, v.size() * 2)); HC(hipMalloc(&ds, T * 4)); HC(hipMalloc(&dkv, kv.size()));
+    HC(hipMemcpy(dk, k.data(), k.size() * 2, hipMemcpyHostToDevice)); HC(hipMemcpy(dv, v.data(), v.size() * 2, hipMemcpyHostToDevice));
+    HC(hipMemcpy(ds, slot.data(), T * 4, hipMemcpyHostToDevice)); HC(hipMemset(dkv, 0, kv.size()));
+    RadTensor t[4]; std::memset(t, 0, sizeof t);
+    auto set = [&](int i, void* p, uint32_t dt, std::vector<long long> sh, std::vector<long long> st) {
+        t[i].data = p; t[i].dtype = dt; t[i].rank = (uint32_t)sh.size();
+        for (size_t d = 0; d < sh.size(); ++d) { t[i].shape[d] = sh[d]; t[i].stride[d] = st[d]; }
+    };
+    set(0, dk, RAD_BF16, {T, HEADS, HD}, {HEADS * HD, HD, 1});
+    set(1, dv, RAD_BF16, {T, HEADS, HD}, {HEADS * HD, HD, 1});
+    set(2, ds, RAD_I32, {T}, {1});
+    set(3, dkv, RAD_U8, {T / BS, HEADS, BS, ROW}, {(long long)HEADS * BS * ROW, (long long)BS * ROW, ROW, 1});
+    RadParam p[4]; std::memset(p, 0, sizeof p); int np = 0;
+    auto pi = [&](const char* key, long long x) { p[np].key = key; p[np].kind = RAD_P_INT; p[np].ival = x; p[np].ihi = x; ++np; };
+    pi("head_dim", HD); pi("block_size", BS); pi("n_head_kv", HEADS);
+    RadArgs a; std::memset(&a, 0, sizeof a);
+    a.t = t; a.n_t = 4; a.p = p; a.n_p = np; a.world_size = 1; a.wgp_count = 48;
+    const int rc = row->launch(&a, nullptr);
+    HC(hipDeviceSynchronize());
+    HC(hipMemcpy(kv.data(), dkv, kv.size(), hipMemcpyDeviceToHost));
+    auto bf = [](uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return (double)f; };
+    auto hf = [](uint16_t h) { const int e = (h >> 10) & 31, m = h & 1023; return std::ldexp((double)(e ? (m | 1024) : m), (e ? e : 1) - 25); };
+    long long bad_k = 0, bad_v = 0; double worst = 0;
+    for (int tk = 0; tk < T; ++tk) for (int h = 0; h < HEADS; ++h) {
+        const int sl = slot[tk];
+        const uint8_t* r = kv.data() + ((size_t)(sl / BS * HEADS + h) * BS + sl % BS) * ROW;
+        const size_t at = ((size_t)tk * HEADS + h) * HD;
+        if (std::memcmp(r, k.data() + at, 2 * HD)) ++bad_k;
+        for (int e = 0; e < HD; ++e) {
+            uint16_t sb; std::memcpy(&sb, r + 3 * HD + 2 * (e / 32), 2);
+            const double sc = hf(sb), err = sc > 0 ? std::fabs((double)(int8_t)r[2 * HD + e] * sc - bf(v[at + e])) / sc : 1e9;
+            worst = std::max(worst, err);
+            if (err > 0.51) ++bad_v;
+        }
+    }
+    std::printf("STORE %s rc=%d rows=%d bad_k_rows=%lld bad_v_values=%lld worst_v_error_in_codes=%.3f %s\n", row->name, rc, T * HEADS, bad_k, bad_v, worst,
+                rc == 0 && !bad_k && !bad_v ? "PASS" : "FAIL");
+    return rc == 0 && !bad_k && !bad_v ? 0 : 3;
+}
+
 int main(int argc, char** argv) {
     if (argc < 4) { std::fprintf(stderr, "usage: attn_bytes <so> <row> <window> [dump_dir]\n"); return 1; }
     void* h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
@@ -46,6 +98,7 @@ int main(int argc, char** argv) {
     const RadKernelInfo* row = nullptr;
     for (int i = 0; i < count(); ++i) if (!std::strcmp(at(i)->name, argv[2])) { row = at(i); break; }
     if (!row || !row->launch) { std::fprintf(stderr, "row %s not found\n", argv[2]); return 1; }
+    if (!std::strncmp(argv[2], "kv_store", 8)) return store_check(row);
     const long long window = std::atoll(argv[3]);
     const char* dump = argc > 4 ? argv[4] : nullptr;
     constexpr int HD = 128, QH = 16, BS = 16;
