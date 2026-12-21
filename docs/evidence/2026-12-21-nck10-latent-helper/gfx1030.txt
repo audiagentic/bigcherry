@@ -1,0 +1,4 @@
+MXFP4 helper declaration rows=1 rc=0
+MXFP4 helper declaration rows=4 rc=0
+MXFP4 helper declaration rows=16 rc=0
+MXFP4 helper declaration rows=2048 rc=0

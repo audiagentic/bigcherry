@@ -59,10 +59,23 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
     if (!enc || !rad_enc_valid(enc) || !down_enc || !same_expert_form(enc, down_enc, &gu_run, &dn_run) ||
         gu->n_planes != enc->n_planes || dn->n_planes != enc->n_planes ||
         gu->rank != 2 || dn->rank != 2 ||
-        gu->shape[0] != 2 * int64_t(f.intermediate) || gu->shape[1] != f.hidden ||
+        gu->shape[1] != f.hidden ||
         dn->shape[0] != f.hidden || dn->shape[1] != f.intermediate)
         return false;
     MoeExpertDesc d{};
+    const RadEncoding mx = rad_enc_affine(RAD_FP4E2M1, RAD_E8M0, 1, 32);
+    if (rad_enc_equal(enc, &mx)) {
+        // The hidden width here is the routed latent, read from down, never the router input.
+        if (gu->shape[0] != f.intermediate || f.hidden % 32 || f.intermediate % 32) return false;
+        for (const auto* entry : {gu, dn}) {
+            const uint64_t rows = entry->shape[0], cols = entry->shape[1];
+            if (f.plane(entry, 0)->bytes != rows * (cols / 2) ||
+                f.plane(entry, 1)->bytes != rows * (cols / 32)) return false;
+        }
+        d.weight = MoeWeightDesc{MOE_FMT_MXFP4_UP, MOE_ACT_BF16, MOE_SCALE_E8M0, 1, 32, 0};
+    } else if (gu->shape[0] != 2 * int64_t(f.intermediate)) {
+        return false;
+    }
     const int codes = rad_enc_find(enc, "codes");
     const int table = rad_enc_find(enc, "table");
     const int scale0 = rad_enc_find_level(enc, "scale", 0);
@@ -125,7 +138,7 @@ bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Back
     uint32_t mask = 0;
     const char* env = formats;
     if (!r3::moe_backend::parse_formats(env, &mask)) {
-        std::fprintf(stderr, "r3_moe_worker: the helper formats must list the weight formats this card runs (w4nl64, iq8r, iq2_xxs, iqr), got '%s'; "
+        std::fprintf(stderr, "r3_moe_worker: the helper formats must list the weight formats this card runs (w4nl64, iq8r, iq2_xxs, iqr, mxfp4_up), got '%s'; "
                              "the card types are engines/radiance/archs.yaml\n", env ? env : "");
         return false;
     }

@@ -25,7 +25,7 @@ inline std::vector<RadFileProfile> embedded_profile(uint32_t layers, uint32_t ex
 /* profile may be empty (a container converted without calibration). */
 inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32_t experts, uint32_t hidden,
                       uint32_t intermediate, const std::vector<RadFileProfile>& profile,
-                      uint32_t text_layers = 0, uint32_t draft_intermediate = 0) {
+                      uint32_t text_layers = 0, uint32_t draft_intermediate = 0, bool mx_up = false) {
     /* text_layers: written as the n_layers metadata; later layers are draft layers, `draft_intermediate` wide
      * (0: like the trunk). */
     RadEncoding enc;
@@ -34,6 +34,7 @@ inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32
     rad_enc_add_plane(&enc, "codes", RAD_U4, 1, 1);
     rad_enc_add_table(&enc, "table", RAD_F16, 1, 16);
     rad_enc_add_plane(&enc, "scale", RAD_F8E4M3, 1, 64);
+    if (mx_up) enc = rad_enc_affine(RAD_FP4E2M1, RAD_E8M0, 1, 32);
     if (!rad_enc_valid(&enc)) throw std::logic_error("test .rad: invalid encoding");
 
     std::vector<RadFileEntry> dir;
@@ -41,7 +42,7 @@ inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32
     const uint64_t header = sizeof(RadFileHeader);
     const uint64_t n_entries = uint64_t(layers) * experts * 2;
     const uint64_t dir_off = header, plane_off = dir_off + n_entries * sizeof(RadFileEntry);
-    const uint64_t enc_off = plane_off + n_entries * 3 * sizeof(RadFilePlane);
+    const uint64_t enc_off = plane_off + n_entries * enc.n_planes * sizeof(RadFilePlane);
     const uint64_t prof_off = enc_off + sizeof(RadEncoding);
     const char key[] = "n_layers";
     const uint64_t str_off = prof_off + profile.size() * sizeof(RadFileProfile);
@@ -54,7 +55,7 @@ inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32
                 // gate+up [2 x intermediate, hidden]; down [hidden, intermediate]
                 const uint32_t width = text_layers && l >= text_layers && draft_intermediate ? draft_intermediate
                                                                                               : intermediate;
-                const int64_t rows = slot == 0 ? 2 * int64_t(width) : hidden;
+                const int64_t rows = slot == 0 ? (mx_up ? 1 : 2) * int64_t(width) : hidden;
                 const int64_t cols = slot == 0 ? int64_t(hidden) : width;
                 RadFileEntry d{};
                 d.enc = 0;
@@ -64,11 +65,12 @@ inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32
                 d.layer = int32_t(l);
                 d.expert = int32_t(e);
                 d.slot = int32_t(slot);
-                d.n_planes = 3;
+                d.n_planes = enc.n_planes;
                 d.plane_first = planes.size();
                 d.offset = data;
-                const uint64_t sizes[3] = {uint64_t(rows * cols / 2), 32, uint64_t(rows * cols / 64)};
-                for (uint64_t b : sizes) {
+                const uint64_t sizes[3] = {uint64_t(rows * cols / 2), mx_up ? uint64_t(rows * cols / 32) : 32, uint64_t(rows * cols / 64)};
+                for (int i = 0; i < enc.n_planes; ++i) {
+                    const uint64_t b = sizes[i];
                     planes.push_back({data, b});
                     data += (b + RAD_ALIGN_SUB - 1) / RAD_ALIGN_SUB * RAD_ALIGN_SUB;
                 }

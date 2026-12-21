@@ -1,0 +1,6 @@
+layers=73 experts=512 hidden=768 ff=4096 k=10
+budget=2 owners=642 bytes=2145779712 min=489
+budget=4 owners=1285 bytes=4294901760 min=466
+budget=6 owners=1927 bytes=6440681472 min=443
+budget=8 owners=2570 bytes=8589803520 min=420
+verified 14848 pairs
