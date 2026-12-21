@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.8.0...bc-radiance-2110.9.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** load Nano TP3 with uneven vocabulary and complete XTX routing ([#3324](https://github.com/audiagentic/bigcherry/issues/3324)) ([4121304](https://github.com/audiagentic/bigcherry/commit/4121304237c0b5a4b4413dc912e72c281b5e87e4))
+
 ## [2110.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.7.0...bc-radiance-2110.8.0) (2026-12-21)
 
 
