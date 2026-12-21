@@ -32,6 +32,63 @@ Use it in service only if the measured capacity or throughput gain justifies the
 | [NCK12](NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
 | [NCK13](NCK13.md) | Isolate TP3 drift, arithmetic order and routing sensitivity before promotion | NCK07 controls |
 | [NCK14](NCK14.md) | Qualify two-lane TP3 pipelined prefill against serial execution | NCK06, NCK13 baseline |
+| [NCK15](NCK15.md) | Layer-major grouped expert prefill | NCK13 reference, NCK14 for overlap comparison |
+| [NCK16](NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
+| [NCK17](NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
+| [NCK18](NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
+| [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
+| [NCK20](NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
+
+## Fast lab screens for NCK14–20
+
+Use the [light harness ladder](../../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4).
+These are proposed experiments. The listed tools supply parts of the tests.
+Only finalists need a full serving run. Start with NCK16 route accounting,
+NCK19 selection and NCK17 transfer cost. These can eliminate expensive designs
+before implementing a new scheduler.
+
+| Item | First isolated test | Decision before full integration |
+|---|---|---|
+| NCK14 | Replay two independent row tiles with a real TP3 reduction and separate scratch. Time serial, then overlapped, with identical work. | Require a shorter critical path and timeline evidence of overlap. Check recurrent ordering in a block slice. Rank wait time alone is not recoverable compute. |
+| NCK15 | Replay a fixed token budget through one MoE block with one, two, four and eight chunks grouped per launch. | Count sorting, padding, quantization and combine. Drop variants whose GEMM gain vanishes in the whole block. |
+| NCK16 | Replay route histograms offline. Score the slowest rank at each layer with measured row costs, then check predictions on unseen traffic. | Reject duplicate contributions, memory overruns or gains that require moving more bytes than the critical path saves. |
+| NCK17 | Use the IPC signal test and a 768-wide latent round trip with concurrent peers. First measure an empty worker, then a routed expert slice. | If the unavoidable handoff alone costs more than the serial work displaced, stop for that workload. A wake-up time alone cannot prove a gain. |
+| NCK18 | Replay held-out token prefixes for suffix proposals. Charge draft compute, transfer, target verification and rollback for observed MTP steps. | Compare total elapsed time per committed token with draft off. The RDNA2 microbench hardcodes width 2560 and a dense FFN. Replace that geometry before estimating Nano. |
+| NCK19 | Feed a few long score rows directly to the current selector. One 1,048,576-element FP32 score row is 4 MiB. Test controlled tie and page-boundary cases. | Check exact slots and timing with and without split scratch. Only compare alternate radix widths if selection is material beside scoring and attention. |
+| NCK20 | Check pack, tokenizer and AMD backend compatibility offline. Use disposable roots for a short smoke and matched 4K single-stream control. | End the matched comparison if identity, correctness or placement differs. Report unmatched observations separately. |
+
+### Reusable fixtures and evidence
+
+- Keep numerical captures separate from timing. The initial NCK13 capture samples
+  32 leading rows and synchronizes device reads. Use it to locate drift. Collect
+  additional route counts across full requests for load balancing and separate
+  draft histories for acceptance. A worker v3 request and an NCK13 tensor dump
+  have different schemas. Validate geometry and activation encoding before replay.
+- Keep input manifests, private plugins and results under the configured work
+  root in separate experiment directories. Record source, model and fixture hashes,
+  card order, actual kernel dispatch, scratch and warm-up policy. Leave installed
+  kernels and serving profiles untouched. Run CPU fixture checks first.
+- Acquire the whole GPU lease for device tests, including standalone probes.
+  For a supported recorded operation use
+  `rad-kbench --fixture FIXTURE --all-rows --bench --report REPORT`.
+  For helper transport use the worker replay path. Missing reference coverage,
+  empty routes and unissued candidates are inconclusive. Validate signed inputs
+  and active rows before timing.
+- Compare serial and candidate executions with equal work. Include a correctness
+  oracle and paired timings. Keep separate figures for kernel time, exposed
+  communication, wall time, memory and completed sessions. Only run NCK11
+  finalists at full depth under the NCK07 and NCK13 quality controls.
+
+### Design references
+
+[Strata v0.2.36](https://github.com/Niko1221/Strata/releases/tag/v0.2.36)
+motivates grouped prefill, adaptive proposals and the alternative radix layout.
+Its staging reset fix also motivates the cancellation test.
+[vLLM dual batch overlap](https://docs.vllm.ai/en/latest/design/dbo/)
+distinguishes TP all-reduce overlap from expert dispatch overlap.
+[vLLM expert load balancing](https://docs.vllm.ai/en/latest/api/vllm/distributed/eplb/eplb_state/)
+describes redundant physical copies of a logical expert. Treat all three as
+design references until measured on the target cards.
 
 ## Decision and evidence
 

@@ -15,6 +15,7 @@ struct Config {
 struct Fact {
     int64_t statics = kMiB, experts = 13 * kMiB, arena = kMiB;
     bool unified = false;
+    int64_t weights = 15*kMiB, kv = 7*kMiB, unusable = 0;
 };
 struct KVManager {
     static constexpr int64_t kUnboundedTokens = INT64_MAX;
@@ -37,7 +38,7 @@ int64_t expert_vram_floor(int64_t n, int64_t host) {
 }
 #define RAD_INFO(...) ((void)0)
 int main() {
-    for (int mode=0;mode<=14;++mode) {
+    for (int mode=0;mode<=17;++mode) {
         struct { const char *arch_id = "mistrallarge5"; } meta_;
         Config cfg_;
         bool broker_ = false;
@@ -66,8 +67,21 @@ int main() {
         case 13: cfg_.placement="auto"; break;
         case 14: T=1100; break; // retain rounded capacity
         }
+        if (mode>=15) {
+            // The short common pools have reached their ceilings. Rank 1
+            // needs exactly one further MiB to preserve the target.
+            wfs[1]=21*kMiB;
+            vb.weights-=kMiB/2;
+            vb.unusable=kMiB+kMiB/2;
+            if (mode==16) --vb.unusable; // rounded pools already spent the difference
+            if (mode==17) cfg_.gpu_memory_mib=22;
+        }
         // NCK08_BODY
-        if (mode==0 || mode==14) {
+        if (mode==15) {
+            assert(kv_planned_tokens_==1024);
+            assert(rank_cfg_[1].vram_weights_mib==22 && rank_cfg_[1].vram_kv_mib==1);
+            assert(rank_cfg_[2].vram_weights_mib==17 && rank_cfg_[2].vram_kv_mib==11);
+        } else if (mode==0 || mode==14) {
             assert(kv_planned_tokens_==(mode ? 1100 : 1024));
             for(int i=0;i<3;++i) {
                 assert(rank_cfg_[i].vram_weights_mib==(i==2 ? 17 : 19));

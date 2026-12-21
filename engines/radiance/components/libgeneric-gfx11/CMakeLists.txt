@@ -13,3 +13,23 @@ if(NOT EXISTS "${RADIANCE_SRC}/libgeneric/CMakeLists.txt")
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/bc_generic.cmake)
 bc_add_generic(libgeneric_gfx11 "${R3_TARGETS}")
+
+# Build upstream's speculative coupling rows for this component's cards.
+# Function scope prevents the component targets from leaking into other builds.
+function(bc_add_spechub_gfx11)
+  if(NOT RAD_HIP_FOUND)
+    message(FATAL_ERROR "spechub_gfx11 requires a HIP-enabled radiance package")
+  endif()
+  set(RAD_GPU_TARGETS "${R3_TARGETS}")
+  add_subdirectory("${RADIANCE_SRC}/plugin/spechub"
+                   "${CMAKE_CURRENT_BINARY_DIR}/spechub")
+  set_target_properties(spechub PROPERTIES OUTPUT_NAME spechub_gfx11)
+  set_source_files_properties(
+    "${RADIANCE_SRC}/plugin/spechub/exports.cpp"
+    TARGET_DIRECTORY spechub
+    PROPERTIES COMPILE_DEFINITIONS
+      "rad_plugin_info=bc_upstream_spechub_info")
+  target_sources(spechub PRIVATE
+    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/bc_spechub_info.cpp")
+endfunction()
+bc_add_spechub_gfx11()

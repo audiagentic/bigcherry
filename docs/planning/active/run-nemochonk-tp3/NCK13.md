@@ -2,7 +2,7 @@
 id: NCK13
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-21T18:51:10.100275+00:00'
 breadth: ''
 skill: advanced
@@ -58,3 +58,4 @@ Publish reproducible traces, controlled comparisons and a correction or bounded 
 ## Change Log
 
 - 2026-12-21T18:51:10.100275+00:00 (created-by): Created by codex
+- 2026-12-21T19:08:00.836067+00:00 (state-transition): State: pending → in_progress

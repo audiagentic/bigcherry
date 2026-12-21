@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261221_205020_the-radiance-overview-now-link_9897",
+  "files": [
+    "docs/reference/engines/radiance/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Document the shipped Glimmer TP2 IQ8R preset and distinguish scoped release timings from matched model benchmark comparisons.",
+  "timestamp-utc": "2026-12-21T20:50:20.507276Z",
+  "user-summary-candidate": "The Radiance overview now links the Glimmer preset and explains how to read release test results."
+}

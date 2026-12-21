@@ -1,0 +1,27 @@
+{
+  "size": 32768,
+  "seed": 20261221,
+  "input_sha256": "41bbbca804f6bdcc8fe37ff351ebd0ddc9f6ba69fa78f15cac8efa3df6d5298d",
+  "positions": [
+    3225,
+    16128,
+    29030
+  ],
+  "expected": [
+    149156,
+    810824,
+    174212
+  ],
+  "answer": "149156 810824 174212",
+  "usage": {
+    "prompt_tokens": 32256,
+    "completion_tokens": 283,
+    "total_tokens": 32539,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "elapsed_s": 16.310859128832817,
+  "cold": true,
+  "hit": true
+}

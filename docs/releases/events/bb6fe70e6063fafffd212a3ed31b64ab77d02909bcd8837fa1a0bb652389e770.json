@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_193841_fix-helper-startup-for-hybrid_8704",
+  "files": [
+    "docs/evidence/2026-12-21-nck-trace/README.md",
+    "docs/evidence/2026-12-21-nck-trace/cold32.json",
+    "docs/evidence/2026-12-21-nck-trace/routes.csv",
+    "docs/evidence/2026-12-21-nck-trace/trace.sha256",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_slot_pool_test.cpp",
+    "engines/radiance/components/serving/experts.h"
+  ],
+  "plan-item-ids": [
+    "NCK10",
+    "NCK13"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Skip unrouted sublayers while consuming helper maps, preserve the original deadline for declared expert layers, test sparse bootstrap and publish matched serial GDP replay evidence.",
+  "timestamp-utc": "2026-12-21T19:38:41.364789Z",
+  "user-summary-candidate": "Fix helper startup for hybrid models that begin with dense layers or have gaps between routed layers."
+}

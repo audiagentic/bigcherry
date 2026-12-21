@@ -2,7 +2,7 @@ cards: [0, 1]
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
+  kernels: libr4d-bc,libr3d-bc,spechub_gfx11,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
 models:
   glimmer:
     model: muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad

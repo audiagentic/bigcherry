@@ -69,6 +69,8 @@ The managed nck10-qualified-01 control, BF16 draft off, recorded 7104 positions 
 
 Diagnostic same-model control reproduced every TP1 top choice across 7104 positions. TP3 remained above KL limits even with all dense, shared and GDP layers on R9700 and replicated latent projection. See docs/evidence/2026-12-21-nck-decode. A 2/2/508 control exposed missing top_k validation. All ranks now reject any expert share below ten in the candidate patch.
 
+Managed nck08-resident-01, same-head TP1, 7104 positions. A 164/164/184 mean KL 0.006699, p99.9 0.183892, top-1 96.26%. B 0.006363, 0.137988, 96.20%. All gates missed. Investigating residual divergence before promotion.
+
 ## Change Log
 
 - 2026-12-20T09:26:10.746786+00:00 (created-by): Created by claude
@@ -84,3 +86,4 @@ Diagnostic same-model control reproduced every TP1 top choice across 7104 positi
 - 2026-12-21T15:06:13.068313+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:33:32.772926+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:16:47.952687+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T17:49:37.413536+00:00 (updated-by): Updated: section:notes

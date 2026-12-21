@@ -1,0 +1,39 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_185824_accelerate-experimental-nano-d_7234",
+  "files": [
+    "docs/evidence/2026-12-21-nck-frontier/README.md",
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK03.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK04.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK07.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK09.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK11.md",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/bc_nck_dot.h",
+    "engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "tools/lab/radiance/nck07_trial.py",
+    "tools/lab/radiance/nck11_load.py",
+    "tools/tests/lab/test_nck07_trial.py",
+    "tools/tests/lab/test_nck11_load.py",
+    "tools/tests/patch/fixtures/nck03_dot.hip",
+    "tools/tests/patch/fixtures/nck08_resident.cpp",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK04",
+    "NCK06",
+    "NCK07",
+    "NCK08",
+    "NCK09",
+    "NCK11",
+    "NCK12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add opt-in gfx1100 finite E4M3 \u00d7 MXFP4 dot2 projections, signed device validation and short-context resident pool recovery. Enforce canary readiness, raw token IDs, arithmetic warmup and measured paired ABBA intervals. Record numerical controls and 4x262K and 2x1M BF16 capacity evidence.",
+  "timestamp-utc": "2026-12-21T18:58:24.877783Z",
+  "user-summary-candidate": "Accelerate experimental Nano decode on the XTX pair and add a two-session million-token BF16 capacity profile. Production activation remains gated by reference quality."
+}

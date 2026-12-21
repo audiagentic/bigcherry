@@ -551,3 +551,9 @@ path = "tools/bigcherry/patch/validation_campaign.py"
 match = 'tierL-qwen27b-q8'
 category = "B"
 reason = "benchmark data: names that campaign model id in an error message"
+
+[[allow]]
+path = "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py"
+anchor = "m.T <= 160 && m.topk == 10"
+category = "A"
+reason = "The optional dot2 specialization accepts at most 160 routed rows and validates top-k and both projection shapes. Other inputs retain the general kernel."

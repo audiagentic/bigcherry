@@ -158,8 +158,18 @@ static void first_routed_pair() {
           bc::experts::laid_out_bytes(f,true,l,e) > 0, "dense prefix and empty first slot");
     f.expert[f.experts+1][0] = nullptr;
     check(!f.first_expert(l,e), "partial pair is not a dense slot");
+    check(!f.has_expert_data(0) && f.has_expert_data(1), "do not skip incomplete routed slots");
     for (auto& slot : f.expert) slot = {};
     check(!f.first_expert(l,e), "no routed experts");
+    bc::experts::Container hybrid;
+    make_model(hybrid, 5);
+    for (uint32_t layer : {0u, 1u, 3u})
+        for (uint32_t id = 0; id < hybrid.experts; ++id)
+            hybrid.expert[layer * hybrid.experts + id] = {};
+    std::vector<uint32_t> waits;
+    for (uint32_t layer = 0; layer < hybrid.layers; ++layer)
+        if (hybrid.has_expert_data(layer)) waits.push_back(layer);
+    check(waits == std::vector<uint32_t>({2, 4}), "bootstrap skips dense prefix and internal gap");
 }
 
 static void production_layout_parity() {

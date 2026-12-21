@@ -278,3 +278,57 @@ reader against BF16. A repeated fragment to the output limit fails retrieval.
 When a helper trial fails before the first request, check the serving
 contract for `mxfp4_up` and the measured engine host pool. A plan with a
 valid helper topology alone cannot demonstrate remote execution.
+
+### Testing a small expert kernel
+
+Use the opt-in Nano chain and a checkout containing the pinned Radiance
+commit. From the repository root, set `RADIANCE_SRC` to that checkout and
+`RUN` to a new evidence directory. The test applies the chain and compiles
+a standalone gfx1100 check. Confirm the test ran and the executable exists.
+Select a leased XTX by its HIP ordinal for the device step.
+
+```bash
+mkdir -p "$RUN"
+PYTHONPATH=tools RADIANCE_SRC="$RADIANCE_SRC" NCK_DOT_TEST_OUT="$RUN/dot" \
+  python3 -m pytest -q tools/tests/patch/test_nck06_tp3.py -k ownership
+test -x "$RUN/dot" || exit 1
+agent-lease acquire gpu --ttl 5m --est 1m --purpose "Nano signed MXFP4 device check" \
+  --wait -- env HIP_VISIBLE_DEVICES="$XTX" "$RUN/dot"
+```
+
+Inside an existing GPU lease, run the device command directly. Expect zero
+errors for the finite E4M3 × E2M1 products and both projections. The signed
+rows distinguish a clamped square from an ordinary square. Check each
+operator against libref too. A graph benchmark may miss an error on a
+locally inactive expert. The A/B runner now checks a one-digit response
+and normal termination before recording wall metrics. Inspect `answer.json`
+if a run stops here. Forced-length generation can hide repetition. Continue
+with same-head KL, new cold prompts and concurrent load before promotion.
+
+For `--mode repeat`, compare all 100 pairs of raw token ID and log
+probability in `repeat.jsonl`. The chat endpoint can return an empty visible
+string for the first reasoning token. Requesting `return_token_ids` keeps
+that token identifiable. Require `distinct.txt` to contain 1 for each arm.
+
+For two independent cold million-token contexts, use the load command
+with `--sizes 1048576 1048576 --output 1024`. This reserves generation
+inside each window. If the sum exceeds `radiance:kv_cache_max_tokens`,
+the client records zero qualified sessions and stops before submitting
+the prompts. A capacity pass still requires actual overlapping decode,
+complete responses, no preemptions and resident experts.
+
+For a repeated comparison, add `--blocks 3` to `--mode abba`. Use
+`--auto-port` and a fresh output directory. This starts twelve owners
+in three A/B/B/A blocks. After all complete, `abba.json` records each
+block's arm averages and paired B minus A differences. A positive difference
+favours B for throughput and A for time. The 95% Student intervals assume
+independent block averages. With only three blocks, retain the raw timings
+and treat intervals spanning zero as inconclusive. The summary requires
+three resident mover reports for every owner. Check quality separately.
+
+The [two-session capacity experiment](../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml)
+uses BF16, 204/204/104 experts and a 16 GiB planning host pool. Run it
+with `--mode load --arm pair --experts 204 --interleave 0 --sizes 1048576 1048576 --output 1024`.
+The owner may reduce the host pool during measurement. Check actual
+per-rank residency and cache size. The [device results](../evidence/2026-12-21-nck-frontier/README.md)
+include the open numerical gate. Keep this profile out of production.
