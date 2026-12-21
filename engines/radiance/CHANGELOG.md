@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.10.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.0...bc-radiance-2110.10.1) (2026-12-21)
+
+
+### Performance
+
+* **radiance:** keep Nano experts resident at 1M and verify concurrent decode ([#3334](https://github.com/audiagentic/bigcherry/issues/3334)) ([aa40c6e](https://github.com/audiagentic/bigcherry/commit/aa40c6eb12590d16db784a2d9cb63db3c111e488))
+
 ## [2110.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.9.0...bc-radiance-2110.10.0) (2026-12-21)
 
 
