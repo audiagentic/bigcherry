@@ -2,7 +2,7 @@
 id: GLM04
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-20T05:39:36.809673+00:00'
 breadth: ''
 skill: advanced
@@ -82,7 +82,13 @@ The engine builds a TP3 Glimmer world from the spec; the startup report shows th
 
 2026-12-20 planned from analysis only. The museglimmer source was not read when planning.
 
+2026-12-21 (AEDT): implemented as rad0121_glm04_museglimmer_owned (experiment glm04-museglimmer, untested). IQ8R alignment answered from the container: blk.*.attn_k/attn_v are 256x6656 with u8 scales [1x256] along the input and one bf16 scale a row, so a 128-row one-head shard cuts no group. The vocabulary keeps the even split as explicit spans (no width-classed head tensors in this container). Glimmer 1.5 uses the DFlash2 drafter, whose blocks rad0019 already spans; non-DFlash2 drafters and non-IQ8R containers are refused under a split. rad0028 is in serving-core. Card-free: applies twice on the chain, the three-rank geometry and drafter split (q 8/8/16, kv 2/2/4) pass, compose-check compile passes. Not run on a card; the ledger target (within 2% of 11,237/11,237/9,649 MiB) is open.
+
+TP2 prefill profile (window I), for the three-rank work: at 128K, global attention 34-35%, dense GEMMs 30%, all-reduce 29-30% of profiled op time; at 32K all-reduce and GEMMs 40% each. The drafter is 0.06 s at both lengths.
+
 ## Change Log
 
 - 2026-12-20T05:39:36.809673+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:12.291923+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
+- 2026-12-21T02:26:28.746668+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T02:26:33.990332+00:00 (state-transition): State: pending → in_progress

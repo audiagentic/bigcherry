@@ -275,3 +275,7 @@ patches = ["rad0105_candidate_recall"]
 [experiment.glm03-kvfirst]
 description = "GLM03: kvfirst in --tp-ownership (a copied KV head), card-free until GLM04 opts Muse Glimmer in."
 patches = ["rad0120_glm03_kvfirst"]
+
+[experiment.glm04-museglimmer]
+description = "GLM04: museglimmer honours --tp-ownership (uneven TP3 with a copied KV head); untested on cards."
+patches = ["rad0120_glm03_kvfirst", "rad0121_glm04_museglimmer_owned"]
