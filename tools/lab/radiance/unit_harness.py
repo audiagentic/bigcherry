@@ -1583,6 +1583,19 @@ def build_overlay(tree: Path, component: Path, plugin: str, out: Path) -> Path:
     return found[0]
 
 
+def build_overlay_base(arch: str, tree: Path, ov: dict, out: Path, ref_plugin: Path) -> tuple[Path, Path]:
+    # Building the stub base trims R4D_UNITS. The overlay reads the full unit
+    # list for compiler flags (including r4d_moe) after the selftest is built.
+    manifest = tree / "libr4d" / "CMakeLists.txt"
+    original = manifest.read_bytes()
+    try:
+        minimal = build_plugin(arch, tree, list(ov.get("base-units", ["r4d_prefetch"])), out, ref_plugin)
+        binary = selftest_binary(arch, tree, out)
+    finally:
+        manifest.write_bytes(original)
+    return minimal, binary
+
+
 def stage_overlay_build(args) -> Path:
     ov = overlays().get(args.overlay)
     if not ov:
@@ -1601,8 +1614,7 @@ def stage_overlay_build(args) -> Path:
     # The base the overlay runs over is a minimal build of the same source (one unit; every other row's entry point is a stub, the
     # embed launch included), so a launch that reaches the base's kernel fails and a hash that matches the real base's proves
     # that the overlay's own kernel ran.
-    minimal = build_plugin(args.arch, tree, list(ov.get("base-units", ["r4d_prefetch"])), out, ref_plugin)
-    binary = selftest_binary(args.arch, tree, out)
+    minimal, binary = build_overlay_base(args.arch, tree, ov, out, ref_plugin)
     so = build_overlay(tree, ROOT / "engines" / ENGINE / "components" / ov["component"], ov["plugin"], out)
     stage = out / "stage"
     stage.mkdir(exist_ok=True)

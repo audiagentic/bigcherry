@@ -18,6 +18,35 @@ REC = dict.fromkeys(uh.RESOURCE_KEYS, 0)
 
 
 class HarnessTests(unittest.TestCase):
+    def test_overlay_base_limits_units_only_through_selftest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            manifest = tree / "libr4d" / "CMakeLists.txt"
+            manifest.parent.mkdir()
+            original = b'set(R4D_UNITS "r4d_keyed|" "r4d_moe|")\n'
+            trimmed = b'set(R4D_UNITS "r4d_keyed|")\n'
+
+            def build(*args):
+                manifest.write_bytes(trimmed)
+                return tree / "plugin"
+
+            def selftest(*args):
+                self.assertEqual(manifest.read_bytes(), trimmed)
+                if fail:
+                    raise uh.HarnessError("selftest failed")
+                return tree / "selftest"
+
+            for fail in (False, True):
+                manifest.write_bytes(original)
+                with patch.object(uh, "build_plugin", build), patch.object(uh, "selftest_binary", selftest):
+                    args = ("gfx1201", tree, {"base-units": ["r4d_keyed"]}, tree, tree / "ref")
+                    if fail:
+                        with self.assertRaisesRegex(uh.HarnessError, "selftest failed"):
+                            uh.build_overlay_base(*args)
+                    else:
+                        self.assertEqual(uh.build_overlay_base(*args), (tree / "plugin", tree / "selftest"))
+                self.assertEqual(manifest.read_bytes(), original)
+
     def test_gdn_recurrent_link_has_its_dimension_provider(self):
         family = uh.families()["gdn_state"]
         self.assertIn("r4d_keyed", family["support_units"])

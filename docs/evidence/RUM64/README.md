@@ -73,3 +73,29 @@ compilation disabled. Focused tests for Glimmer, IQ8R, KV and Nano passed
 | `qwen3.8-27b-iq8r-dflash.rad` | `9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc` |
 | `qwen3.8-next-flash-fp8-iq4r-moe.rad` | `0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20` |
 | `qwen3.8-next-flash-hcbf16.rad` | `2e84b0fc9af2567ce7319ccaafaaabcfee6e92b496c26d3893156c4f4e1345be` |
+
+## Port checks at `1145ac906`
+
+The full card-free suite ran with the pristine 2.12 source for upstream
+checks and the serving composition with the Muse parser test for the
+provider comparisons. It passed 5,136 tests and 923 subtests with 86
+skips and eight warnings. The five individual source probes and the
+68-package catalog also passed after the mid-step cache reset fix.
+
+The gfx11 native GQA16 decode and window rows now advertise their chained
+launches. Native GQA16 decode covers 16 positions. GQA8 keeps the local
+split at eight positions so that the qrow path serves 9 through 16.
+Both native prefill tables declare their dynamic scratch requirements.
+The tables and registry passed host syntax checks with 201 generated
+schema operations. Check the built plugin separately before qualification.
+
+The installed control explained all 20 profiles offline. The four Gate E
+plans below are identified by the first ten hex digits of the explain
+hash. Card IDs are PCI bus numbers in rank order on this host.
+
+| Profile | Control | Engine | Helpers |
+|---|---|---|---|
+| flashnext-4gpu | b948c0a935 | 09 | 03, 06, 17 |
+| qwen27b-tp3-q8 | 0d925c7f0c | 03, 06, 09 | |
+| qwen4-tp2-xtx-iq8r | d38490d790 | 03, 06 | |
+| glimmer15-tp2-xtx-iq8r | 6f8bdb9ef4 | 03, 06 | |
