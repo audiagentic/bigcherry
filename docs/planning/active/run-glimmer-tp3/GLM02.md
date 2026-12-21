@@ -100,6 +100,8 @@ TP2 serves with correct greedy output and 4-stream correctness. Single-stream to
 
 2026-12-21 (AEDT) window D (same build and layout; four starts, draft widths 0, 3, 7, 15). Logprob margins at the differing tokens: each differing stream is a near tie (top-two margin 0.002 to 0.083 nats on both paths), inside the difference the two paths already show on identical text (chosen-token logprob up to about 0.10, also concurrent against single without speculation). Whether that numeric difference is expected for this i8 build needs the KLD against a bf16 reference. Image passed (reads GLIMMER, red circle). Video partial: the frames reach the model (it describes a growing square), but the 768-token budget ran out while it was still reasoning, so there is no answer; rerun inside a later window with a larger budget or thinking off. The six gqa 16 rows are PR #3278.
 
+2026-12-21 (AEDT) shipped config engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml uses DFlash2 draft width 7 (lead's choice). Trade-off measured on the two XTX (one stream / four streams, tok/s): no drafts 47 / 170, width 3 131 / 323, width 7 193 / 310, width 15 235 / 161. Width 15 is for single-session use only. The config's host tier is sized by bc-serve (host-kv-mib auto); the closing window runs this file as written.
+
 ## Change Log
 
 - 2026-12-20T05:39:20.031609+00:00 (created-by): Created by claude
@@ -108,3 +110,4 @@ TP2 serves with correct greedy output and 4-stream correctness. Single-stream to
 - 2026-12-21T00:34:39.402220+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:45:29.954846+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:56:14.514760+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T00:58:06.340599+00:00 (updated-by): Updated: section:notes

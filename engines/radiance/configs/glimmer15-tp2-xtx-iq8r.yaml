@@ -1,0 +1,26 @@
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 36080
+  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
+models:
+  glimmer15:
+    model: muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad
+    tp: 2
+    tp-wire: exact
+    max-model-len: 262144
+    max-num-seqs: 4
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    # DFlash2 draft width 7 (GLM02, two XTX): 193 tok/s one stream and about 310 on four. Width 15 is faster on one stream (235) and about half as
+    # fast on four (161); with no drafting 47 and 172.
+    num-speculative-tokens: 7
+    vision-tower-placement: ram
+    rope-scaling: none
+    p2p: "off"
+x-bigcherry:
+  schema: 1
+  description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), int8 KV, vision tower in host RAM; 4 sessions of up to 262,144 tokens"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+  memory: {host-pool-mib: 0, host-kv-mib: auto}
