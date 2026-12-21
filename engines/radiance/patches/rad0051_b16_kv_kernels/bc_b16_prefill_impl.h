@@ -46,22 +46,22 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     constexpr int KWIDE = (OPT & O_KWIDE) ? 1 : 0;
 #ifdef BC_LIBR3_NATIVE
     constexpr int R3N   = (OPT & O_R3NATIVE) ? 1 : 0;
-    // Order-preserving variants of the native form (GLM11), both off by default:
-    //  R3ADD  every WMMA product is added after the fact (c + mma(a, b, 0)), as the shim's gfx12 WMMA does, instead of accumulating into C;
-    //  R3KEY  the row sum l_i adds the rounded P pairs of keys 8h..8h+7 in key order (the shim's lane layout), taken from the rebuilt P row,
-    //         instead of the alternating keys the native accumulator layout gives each lane.
-    constexpr int R3ADD = (R3N && (OPT & O_R3ADD)) ? 1 : 0;
-    constexpr int R3KEY = (R3N && (OPT & O_R3KEY)) ? 1 : 0;
-    //  R3PERM every WMMA takes its sixteen k values in the order the shim's operand conversion gives them under CONTIG
-    //         (keys or dims 0-3, 8-11, 4-7, 12-15), so the hardware sums them in the same sequence; the native form feeds them in natural order.
-    constexpr int R3PERM = (R3N && (OPT & O_R3PERM)) ? 1 : 0;
+    // O_R3EXACT (GLM11) keeps the three things the shim's gfx12 WMMA fixes, so the native form's bytes equal the shim form's:
+    //  R3ADD   every WMMA product is added after the fact (c + mma(a, b, 0)) instead of accumulating into C;
+    //  R3KEY   the row sum l_i adds the rounded P pairs of keys 8h..8h+7 in key order (the shim's lane layout), taken from the rebuilt P row,
+    //          instead of the alternating keys the native accumulator layout gives each lane;
+    //  R3PERM  every WMMA takes its sixteen k values (dims for QK, keys for PV) in the order the shim's operand conversion gives them under CONTIG
+    //          (0-3, 8-11, 4-7, 12-15), so the hardware sums them in the same sequence; the native form feeds them in natural order.
+    constexpr int R3EXACT = (R3N && (OPT & O_R3EXACT)) ? 1 : 0;
+    constexpr int R3ADD = R3EXACT, R3KEY = R3EXACT, R3PERM = R3EXACT;
+    static_assert(!R3EXACT || (OPT & O_CONTIG), "the exact form follows the CONTIG fragment order");
     static_assert(!R3N || F16, "gfx11 native attention uses the f16 operand form");
     static_assert(!R3N || !(OPT & (O_QK8 | O_PV8)), "gfx11 native attention has no e4m3 legs");
     // O_PSPLIT is allowed: the KV split's partial store expects the gfx12 accumulator layout, and the epilogue
     // below converts the native accumulator before it (the split rule at the end of this file). The partial's other
     // two values, m_ref and l_i, are row quantities combined over both half-waves and do not depend on the layout.
 #else
-    constexpr int R3KEY = 0;   // the order-preserving variants exist only in the native form
+    constexpr int R3KEY = 0;   // the exact form exists only in the native form
 #endif
     // fp8_v4 takes none of the three (KLATE, the assume, the scale pack): they gain at 100k but lose
     // 3-7 % at 25k and 50k.

@@ -12,8 +12,7 @@
 #define BC_LIBR3_NATIVE 1
 #define O_R3NATIVE 8388608
 
-// GLM11 order-preserving variants of the native form (see bc_b16_prefill_impl.h, R3ADD / R3KEY). They reuse two option bits that only the decode
-// kernels read (O_KRAW, O_QLD); the prefill implementation never looks at them, and a variant bit is only ever set together with O_R3NATIVE.
-#define O_R3ADD 16777216
-#define O_R3KEY 134217728
-#define O_R3PERM 268435456   // also O_KVREP, which the prefill implementation does not read
+// GLM11: the exact form of the native prefill, for the Glimmer int8-cache rows. One option bit; with O_R3NATIVE it makes the kernel add each WMMA product to the
+// accumulator afterwards (as the shim's gfx12 WMMA does), sum the row's P pairs in key order, and feed every WMMA its sixteen values in the shim's CONTIG order, so the
+// output bytes equal the shim form's. It reuses O_KRAW, a bit only the decode kernels read; the prefill implementation never looks at it.
+#define O_R3EXACT 16777216

@@ -70,14 +70,6 @@ const RadKernelInfo kRows[] = {
 
 }  // namespace
 
-int bc_glimmer_native_row_count();
-const RadKernelInfo* bc_glimmer_native_row_at(int);
-int bc_glimmer_native_owns(const RadKernelInfo*);
-
-// libr4d's six descriptors, then our own rows of attn_glimmer_native_rows.cpp (GLM11).
-int bc_attn_h128_gqa16_row_count() { return (int)(sizeof(kRows) / sizeof(kRows[0])) + bc_glimmer_native_row_count(); }
-const RadKernelInfo* bc_attn_h128_gqa16_row_at(int i) {
-    const int n = (int)(sizeof(kRows) / sizeof(kRows[0]));
-    return i >= 0 && i < n ? &kRows[i] : bc_glimmer_native_row_at(i - n);
-}
-int bc_attn_h128_gqa16_owns(const RadKernelInfo* k) { for (const RadKernelInfo& r : kRows) if (&r == k) return 1; return bc_glimmer_native_owns(k); }
+int bc_attn_h128_gqa16_row_count() { return (int)(sizeof(kRows) / sizeof(kRows[0])); }
+const RadKernelInfo* bc_attn_h128_gqa16_row_at(int i) { return i >= 0 && i < bc_attn_h128_gqa16_row_count() ? &kRows[i] : nullptr; }
+int bc_attn_h128_gqa16_owns(const RadKernelInfo* k) { for (const RadKernelInfo& r : kRows) if (&r == k) return 1; return 0; }

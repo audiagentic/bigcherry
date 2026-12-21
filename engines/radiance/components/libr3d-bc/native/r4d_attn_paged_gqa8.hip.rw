@@ -1,41 +1,21 @@
-# The prefill launch of the shared gqa8-body unit (r4d_attn_paged_gqa8.hip) for the Muse Glimmer global rows (h128, sixteen queries a KV head), GLM11.
-# The kernel template (r4d_attn_prefill_kernel) already carries the gfx11 native form (rad0051: native f16 WMMA fragments, accumulator kept in the native
-# layout, the P row rebuilt once a tile); only the launch decides between it and the shim form, and this unit's launch never selected it. The block is
-# scoped by BC_G8_NATIVE_LAUNCH, which only the units that opt in define (the h128 gqa-16 wrapper), so the other units built from this text (h128 gqa-8,
-# Flash-Next gqa-12, LFM) keep their instantiation. The attn_native serving setting (default on) turns it off, as for the h256 unit
-# (r4d_attn_paged_h256_gqa6.hip.rw), so the A/B needs no second build. The e4m3 legs are gfx12 fragment maps and never take the native form; the native
-# form drops O_KLATE (RAD53: the spill it takes at 240 VGPRs).
+# The prefill launch of the shared gqa8-body unit (r4d_attn_paged_gqa8.hip) for the Muse Glimmer global int8-cache rows (h128, sixteen queries a KV head), GLM11.
+# The kernel template (r4d_attn_prefill_kernel) carries the gfx11 native form (rad0051: native f16 WMMA fragments, accumulator kept in the native layout, the
+# P row rebuilt once a tile); only the launch decides between it and the shim form, and this unit's launch never selected it. The form chosen here is the exact one,
+# O_R3NATIVE | O_R3EXACT: the output bytes equal the shim form's (tested on the unit harness, libr3d-bc/harness/attn_bytes.cpp), because it keeps the three things the
+# shim's operand conversion fixes: each WMMA product is added to the accumulator afterwards, the row sum adds the rounded P pairs in key order, and each WMMA takes its
+# sixteen values in the CONTIG order (0-3, 8-11, 4-7, 12-15). Plain native differs from the shim in 4-13 % of the output elements by one bf16 step.
+# The block is scoped by BC_G8_NATIVE_LAUNCH, which only the units that opt in define (the h128 gqa-16 wrapper), so the other units built from this text (h128
+# gqa-8, Flash-Next gqa-12, LFM) keep their instantiation; within it only the int8-cache rows take the native form (the bf16-cache row stays on the shim). The
+# attn_native serving setting (default on) turns it off, as for the h256 unit (r4d_attn_paged_h256_gqa6.hip.rw), so the A/B needs no second build. The e4m3 legs
+# are gfx12 fragment maps and never take the native form; the native form drops O_KLATE (RAD53: the spill it takes at 240 VGPRs).
 @@ find 1
 #include <cstdlib>
 #include <algorithm>
 @@ replace
 #include <cstdlib>
 #include <algorithm>
-#include <cstring>
 #ifdef BC_G8_NATIVE_LAUNCH
 #include "bc_engine_settings.h"
-// GLM11 A/B knob for the order-preserving variants of the native form: ATTN_NATIVE_VARIANT is a list of add, key, perm (both = add,key; all = add,key,perm); unset = plain native.
-// It is read once and exists only to measure the variants in one build; the shipped form fixes one of them at compile time.
-static inline int g8_variant_from(const char* name) {
-    const char* e = std::getenv(name);
-    int m = 0;
-    if (!e) return m;
-    if (std::strstr(e, "add"))  m |= 1;
-    if (std::strstr(e, "key"))  m |= 2;
-    if (std::strstr(e, "perm")) m |= 4;
-    if (std::strstr(e, "both")) m |= 3;
-    if (std::strstr(e, "all"))  m |= 7;
-    return m;
-}
-// The global rows read ATTN_NATIVE_VARIANT; the sliding-window row reads ATTN_NATIVE_VARIANT_WIN, else the same value.
-static inline int g8_native_variant() {
-    static const int v = g8_variant_from("ATTN_NATIVE_VARIANT");
-    return v;
-}
-static inline int g8_native_variant_win() {
-    static const int v = std::getenv("ATTN_NATIVE_VARIANT_WIN") ? g8_variant_from("ATTN_NATIVE_VARIANT_WIN") : g8_native_variant();
-    return v;
-}
 #endif
 @@ end
 
@@ -48,51 +28,11 @@ static inline int g8_native_variant_win() {
     return 0;
 @@ replace
 #ifdef BC_G8_NATIVE_LAUNCH
-    constexpr int R3X = (OPT & (O_QK8 | O_PV8)) ? 0 : O_R3NATIVE;
-    constexpr int R3KL = R3X ? O_KLATE : 0;
+    constexpr int R3X = ((OPT & (O_QK8 | O_PV8)) || !(OPT & O_KVI8) || HEAD_DIM != 128) ? 0 : (O_R3NATIVE | O_R3EXACT);
     if (R3X && bc_engine_settings_snapshot().attn_native) {
-        switch (R3X ? g8_native_variant() : 0) {
-default:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (0)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 1:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 2:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3KEY)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 3:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3KEY)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 4:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3PERM)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 5:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3PERM)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 6:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3KEY | O_R3PERM)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 7:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3KEY | O_R3PERM)>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-        }
+        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                    G8_BLOCK_SIZE, KVP, (OPT & ~O_KLATE) | R3X>),
+                           grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
         CHK8();
         return 0;
     }
@@ -112,51 +52,11 @@ case 7:
     return 0;
 @@ replace
 #ifdef BC_G8_NATIVE_LAUNCH
-    constexpr int R3X = (OPT & (O_QK8 | O_PV8)) ? 0 : O_R3NATIVE;
-    constexpr int R3KL = R3X ? O_KLATE : 0;
+    constexpr int R3X = ((OPT & (O_QK8 | O_PV8)) || !(OPT & O_KVI8) || HEAD_DIM != 128) ? 0 : (O_R3NATIVE | O_R3EXACT);
     if (R3X && bc_engine_settings_snapshot().attn_native) {
-        switch (R3X ? g8_native_variant() : 0) {
-default:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (0), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 1:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 2:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3KEY), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 3:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3KEY), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 4:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3PERM), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 5:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3PERM), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 6:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3KEY | O_R3PERM), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-case 7:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3KEY | O_R3PERM), 0, Layout>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
-            break;
-        }
+        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                    G8_BLOCK_SIZE, KVP, (OPT & ~O_KLATE) | R3X, 0, Layout>),
+                           grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
         CHK8();
         return 0;
     }
@@ -166,71 +66,4 @@ case 7:
                        grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
     CHK8();
     return 0;
-@@ end
-
-# GLM11: the sliding layers of a prefill step (causal, window > 0, 17 or more query rows) on the same native prefill kernel, as a row of our own. Today they run the
-# window unit's kernel (r4d_attn_paged_window.hip), which is built through the shim; the kernel here already walks only the tiles inside the window (WIN = 1) and
-# is the one the global rows run. The entry is added after the int8 prefill entry; the row table (attn_h128_gqa16_rows.cpp) names it. attn_native off keeps the
-# shim instantiation of the same kernel, so the setting stays an A/B switch.
-@@ find 1
-    return g8_prefill_launch<128, G8_P_OPT_128 | O_KVI8, 0>(&r, (hipStream_t)s);
-}
-@@ replace
-    return g8_prefill_launch<128, G8_P_OPT_128 | O_KVI8, 0>(&r, (hipStream_t)s);
-}
-#ifdef BC_G8_NATIVE_LAUNCH
-extern "C" int GQ_SYM(r4d_rad_attn_prefill_h128_gqa, _i8_win)(const RadArgs* a, RadStream stream) {
-    R4DArgs r;
-    const int rc = fill_paged_row(a, &r, 128, 2 * 128 + 4);
-    if (rc != RAD_OK) return rc;
-    if (r.head_dim != 128 || r.block_size != G8_BLOCK_SIZE) return -1;
-    if (r.q_heads / r.kv_heads != G8_GQA) return -2;
-    if (r.window <= 0 || !r.causal) return -3;
-    constexpr int OPT0 = G8_P_OPT_128 | O_KVI8;
-    constexpr int R3KL = O_KLATE;
-    const bool native = bc_engine_settings_snapshot().attn_native != 0;
-    dim3 grid((r.q_len + G8_P_BQ - 1) / G8_P_BQ, r.kv_heads, r.num_seqs);
-    hipStream_t s = (hipStream_t)stream;
-    if (native) {
-        switch (g8_native_variant_win()) {
-default:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (0), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-case 1:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3ADD), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-case 2:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3KEY), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-case 3:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3ADD | O_R3KEY), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-case 4:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3PERM), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-case 5:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3ADD | O_R3PERM), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-case 6:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3KEY | O_R3PERM), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-case 7:
-            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3ADD | O_R3KEY | O_R3PERM), 1>),
-                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-            break;
-        }
-    } else
-        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, OPT0, 1>),
-                           grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-    CHK8();
-    return 0;
-}
-#endif
 @@ end
