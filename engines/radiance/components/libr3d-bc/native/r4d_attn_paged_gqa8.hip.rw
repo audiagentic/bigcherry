@@ -66,3 +66,38 @@
     CHK8();
     return 0;
 @@ end
+
+# GLM11: the sliding layers of a prefill step (causal, window > 0, 17 or more query rows) on the same native prefill kernel, as a row of our own. Today they run the
+# window unit's kernel (r4d_attn_paged_window.hip), which is built through the shim; the kernel here already walks only the tiles inside the window (WIN = 1) and
+# is the one the global rows run. The entry is added after the int8 prefill entry; the row table (attn_h128_gqa16_rows.cpp) names it. attn_native off keeps the
+# shim instantiation of the same kernel, so the setting stays an A/B switch.
+@@ find 1
+    return g8_prefill_launch<128, G8_P_OPT_128 | O_KVI8, 0>(&r, (hipStream_t)s);
+}
+@@ replace
+    return g8_prefill_launch<128, G8_P_OPT_128 | O_KVI8, 0>(&r, (hipStream_t)s);
+}
+#ifdef BC_G8_NATIVE_LAUNCH
+extern "C" int GQ_SYM(r4d_rad_attn_prefill_h128_gqa, _i8_win)(const RadArgs* a, RadStream stream) {
+    R4DArgs r;
+    const int rc = fill_paged_row(a, &r, 128, 2 * 128 + 4);
+    if (rc != RAD_OK) return rc;
+    if (r.head_dim != 128 || r.block_size != G8_BLOCK_SIZE) return -1;
+    if (r.q_heads / r.kv_heads != G8_GQA) return -2;
+    if (r.window <= 0 || !r.causal) return -3;
+    constexpr int OPT0 = G8_P_OPT_128 | O_KVI8;
+    constexpr int R3KL = O_KLATE;
+    const bool native = bc_engine_settings_snapshot().attn_native != 0;
+    dim3 grid((r.q_len + G8_P_BQ - 1) / G8_P_BQ, r.kv_heads, r.num_seqs);
+    hipStream_t s = (hipStream_t)stream;
+    if (native)
+        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE, 1>),
+                           grid, dim3(G8_P_NWARPS * 32), 0, s, r);
+    else
+        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, OPT0, 1>),
+                           grid, dim3(G8_P_NWARPS * 32), 0, s, r);
+    CHK8();
+    return 0;
+}
+#endif
+@@ end

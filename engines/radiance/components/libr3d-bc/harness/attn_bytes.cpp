@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 #include "rad_abi.h"
@@ -104,6 +105,38 @@ int main(int argc, char** argv) {
         for (uint8_t b : out) { hsh = (hsh ^ b) * 0x100000001b3ull; nz += b != 0; }
         all = (all ^ hsh) * 0x100000001b3ull;
         std::printf("%s window=%lld q_len=%d ctx=%d rc=%d nonzero_bytes=%zu hash=%016llx\n", argv[2], window, c.q_len, c.ctx, rc, nz, (unsigned long long)hsh);
+        // Accuracy against a double-precision host reference on sampled query rows (dequantised cache, softmax scale 1/sqrt(head_dim), window mask): the same
+        // inputs, so two builds can be compared by their error, not only by their bytes. Rows sampled: first, last and four more spread over the chunk.
+        {
+            auto bf = [](uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return (double)f; };
+            auto hf = [](uint16_t h) { const int e = (h >> 10) & 31, m = h & 1023; return std::ldexp((double)(e ? (m | 1024) : m), (e ? e : 1) - 25); };
+            const int rows[6] = {0, c.q_len - 1, c.q_len / 5, 2 * c.q_len / 5, 3 * c.q_len / 5, 4 * c.q_len / 5};
+            double max_abs = 0, num = 0, den = 0;
+            for (int ri = 0; ri < 6; ++ri) {
+                const int i = rows[ri];
+                const long long pos = c.ctx - c.q_len + i; long long lo = window > 0 ? pos - window + 1 : 0; if (lo < 0) lo = 0;
+                const long long n = pos + 1 - lo;
+                for (int hh = 0; hh < QH; ++hh) {
+                    std::vector<double> sc((size_t)n); double mx = -1e300;
+                    const uint16_t* qr = q.data() + ((size_t)i * QH + hh) * HD;
+                    for (long long j = 0; j < n; ++j) {
+                        const int8_t* r = kv.data() + (size_t)(lo + j) * ROW; uint16_t ksb; std::memcpy(&ksb, r + 2 * HD, 2);
+                        double d = 0; for (int e = 0; e < HD; ++e) d += bf(qr[e]) * (double)r[e];
+                        sc[(size_t)j] = d * hf(ksb) / std::sqrt((double)HD); mx = std::max(mx, sc[(size_t)j]);
+                    }
+                    double sum = 0; for (auto& x : sc) { x = std::exp(x - mx); sum += x; }
+                    std::vector<double> o(HD, 0.0);
+                    for (long long j = 0; j < n; ++j) {
+                        const int8_t* r = kv.data() + (size_t)(lo + j) * ROW + HD; uint16_t vsb; std::memcpy(&vsb, kv.data() + (size_t)(lo + j) * ROW + 2 * HD + 2, 2);
+                        const double w = sc[(size_t)j] / sum * hf(vsb);
+                        for (int e = 0; e < HD; ++e) o[e] += w * (double)r[e];
+                    }
+                    const uint16_t* got = (const uint16_t*)out.data() + ((size_t)i * QH + hh) * HD;
+                    for (int e = 0; e < HD; ++e) { const double d = bf(got[e]) - o[e]; max_abs = std::max(max_abs, std::fabs(d)); num += d * d; den += o[e] * o[e]; }
+                }
+            }
+            std::printf("  REF q_len=%d ctx=%d sampled_rows=6 max_abs=%.4e rel_l2=%.4e\n", c.q_len, c.ctx, max_abs, den > 0 ? std::sqrt(num / den) : 0.0);
+        }
         std::fprintf(stderr, "TIME %s window=%lld q_len=%d ctx=%d ms=%.3f tflops=%.1f\n", argv[2], window, c.q_len, c.ctx, ms_med, tflops);
         if (dump) { char f[512]; std::snprintf(f, sizeof f, "%s/%s_w%lld_q%d_c%d.bin", dump, argv[2], window, c.q_len, c.ctx); if (FILE* fp = std::fopen(f, "wb")) { std::fwrite(out.data(), 1, out.size(), fp); std::fclose(fp); } }
         (void)hipFree(dq); (void)hipFree(dkv); (void)hipFree(dbt); (void)hipFree(dsu); (void)hipFree(dout);
