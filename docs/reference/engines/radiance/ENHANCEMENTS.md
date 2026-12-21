@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (67)
+## Engine patches (68)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -71,14 +71,15 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0107_gdn_update_no_spill](../../../../engines/radiance/patches/rad0107_gdn_update_no_spill/SUMMARY.md) | `validated` | Keeps the gdn recurrent update kernel from spilling to slower memory, by checking its early bound on wave-uniform copies in the variants that would spill. |
 | [rad0109_qkv_multi_group_256](../../../../engines/radiance/patches/rad0109_qkv_multi_group_256/SUMMARY.md) | `untested` | Lets the fused q/k/v projection of the attention blocks and the DFlash2 drafter take the activation pair's scale group (128 or 256). |
 | [rad0111_moe_route_report_opt_out](../../../../engines/radiance/patches/rad0111_moe_route_report_opt_out/SUMMARY.md) | `validated` | Adds `MoeQ::Config::report_routes` (default 1, behaviour unchanged). |
+| [rad0112_int8_kpar_launch](../../../../engines/radiance/patches/rad0112_int8_kpar_launch/SUMMARY.md) | `validated` | Uses fewer waves a SIMD and cached activation loads on gfx1201 int8 K-parallel rows. |
 | [rad0113_aql_chain_upstream](../../../../engines/radiance/patches/rad0113_aql_chain_upstream/SUMMARY.md) | `validated` | Upstream pull request 1486, ahead of its release: no occupancy bound on chained launches (AQL backend and int8 K-parallel GEMMs). |
 | [rad0114_chain_beyond_upstream](../../../../engines/radiance/patches/rad0114_chain_beyond_upstream/SUMMARY.md) | `validated` | On top of rad0113: the peer-collective barrier only on a shared card, and the int8 and 2-bit output heads chain whenever asked. |
 | [rad0115_moe_down_tiles](../../../../engines/radiance/patches/rad0115_moe_down_tiles/SUMMARY.md) | `validated` | Split the MoE down projection into column tiles from 200 and 480 routed rows, as 2.9.0 did (2.11.0: 24 and 120). |
 | [rad0116_kpar2_unchained_only](../../../../engines/radiance/patches/rad0116_kpar2_unchained_only/SUMMARY.md) | `validated` | Use the paired-tile int8 kernel, which has no chained form, only when no chain is asked. |
 | [rad0117_mtp_grouped_norm](../../../../engines/radiance/patches/rad0117_mtp_grouped_norm/SUMMARY.md) | `validated` | Normalise the MTP head input per sub-stream, as 2.9.0 did; 2.11.0 normalises the whole row. |
 | [rad0119_qsa_score_row_libr3d](../../../../engines/radiance/patches/rad0119_qsa_score_row_libr3d/SUMMARY.md) | `validated` | The sparse-attention scoring op resolves to the tuned library row again, as in 2.9.0, instead of the generic fallback row added in 2.11.0. |
-| [rad0120_glm03_kvfirst](../../../../engines/radiance/patches/rad0120_glm03_kvfirst/SUMMARY.md) | `untested` | `--tp-ownership` takes `kvfirst=`, each rank's first KV head, so two ranks can hold the same head and split its query group. Needed for Muse Glimmer (two KV heads) over three cards. |
-| [rad0121_glm04_museglimmer_owned](../../../../engines/radiance/patches/rad0121_glm04_museglimmer_owned/SUMMARY.md) | `untested` | The museglimmer plugin honours --tp-ownership, so Muse Glimmer 1.5 IQ8R can split unevenly over three ranks with its two-head KV cache (kv=1,1,1;kvfirst=0,0,1). |
+| [rad0120_glm03_kvfirst](../../../../engines/radiance/patches/rad0120_glm03_kvfirst/SUMMARY.md) | `validated` | `--tp-ownership` takes `kvfirst=`, each rank's first KV head, so two ranks can hold the same head and split its query group. Needed for Muse Glimmer (two KV heads) over three cards. |
+| [rad0121_glm04_museglimmer_owned](../../../../engines/radiance/patches/rad0121_glm04_museglimmer_owned/SUMMARY.md) | `validated` | The museglimmer plugin honours --tp-ownership, so Muse Glimmer 1.5 IQ8R can split unevenly over three ranks with its two-head KV cache (kv=1,1,1;kvfirst=0,0,1). |
 | [rad0122_muse_channel_parser](../../../../engines/radiance/patches/rad0122_muse_channel_parser/SUMMARY.md) | `validated` | Upstream's Muse Glimmer 1.5 reply parser (pull request 1433, reply-parser hunks only), ahead of the release that carries it. At 2.11.0, when a reply holds two tool calls, the channel framing between them reaches `content`. |
 
 ## Components (8)

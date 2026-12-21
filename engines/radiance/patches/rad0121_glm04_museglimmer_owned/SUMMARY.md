@@ -1,6 +1,6 @@
 # rad0121_glm04_museglimmer_owned
 
-**Status:** untested
+**Status:** validated
 **Plan item:** GLM04
 
 ## Summary
