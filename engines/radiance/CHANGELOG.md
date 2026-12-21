@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.4.0...bc-radiance-2110.5.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** Muse Glimmer's window prefill takes the exact native gfx11 form ([#3308](https://github.com/audiagentic/bigcherry/issues/3308)) ([e472b5e](https://github.com/audiagentic/bigcherry/commit/e472b5e483c525dcba68e3ec689e3249f92e1281))
+
 ## [2110.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.3.0...bc-radiance-2110.4.0) (2026-12-21)
 
 
