@@ -1,0 +1,32 @@
+cards: [0, 1, 2]
+server:
+  host: 127.0.0.1
+  port: 36080
+  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
+models:
+  glimmer15:
+    model: muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad
+    tp: 3
+    tp-wire: exact
+    max-model-len: 262144
+    max-num-seqs: 8
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    # DFlash2 draft width 7 (GLM02, two XTX): 193 tok/s one stream and about 310 on four. Width 15 is faster on one stream (235) and about half as
+    # fast on four (161); with no drafting 47 and 172.
+    num-speculative-tokens: 7
+    vision-tower-placement: ram
+    rope-scaling: none
+    p2p: "off"
+    # Uneven ownership (GLM04, rad0120/rad0121): one KV head copied to all three ranks (the R9700 takes the first-token share, kvfirst),
+    # query heads 8/8/16 and feed-forward rows 7424/7424/5120 by card memory and host link.
+    tp-ownership: "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"
+x-bigcherry:
+  tuning:
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
+  schema: 1
+  description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+    - {arch: "gfx1201", count: 1}
+  memory: {host-pool-mib: 0, host-kv-mib: auto}
