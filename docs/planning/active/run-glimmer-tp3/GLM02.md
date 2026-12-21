@@ -112,6 +112,8 @@ OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on
 
 2026-12-21 (AEDT): leads from a Glimmer self-review session (36 turns at stock power, no GPU fault), from reading the source and the window I profiles; none measured in kbench, all exact-output. (1) ffn_down (N 6,656, K 9,984 a rank) takes 240.8 ms a layer at 128K against 367.6 ms for ffn_gate_up (N 19,968, K 6,656) with half the FLOPs, about 24% slower per FLOP; compare the two shapes in rad-kbench. (2) q and gate are two GEMMs over one activation pair; a fused q|gate like gate|up is estimated near 0.5% of prefill, worth doing only if cheap. (3) Loader fallbacks in arch/museglimmer/museglimmer.cpp: a layer_types list shorter than the layer count is replaced by the interval rule with a note, and missing qk_scale_factor or output_multiplier take built-in defaults. The shipped IQ8R container is not affected as far as measured; refusing would be the safer upstream behaviour.
 
+2026-12-21 (AEDT) options on the TP2 control, with status. REJECTED: tp-wire wht6 (lossy; owner declined). NO GAIN: prefill chunks 4096/8192 and prefill-span 4 (32K 1530 -> 1491/1491/1521 tok/s; 128K 1363 -> 1340/1346/1354), two-piece FFN overlap reordered beside ffn_down (0%). SMALL: two-piece FFN overlap +2.9% / +2.2% (local experiment). NOT APPLICABLE: --draft-depth adaptive and --draft-depth-load (need a coupled chain drafter; DFlash2 is a block drafter), logits bf16 verify row (int8 head), O_PSPLIT (R9700 rows only). OPEN, exact, untested on Glimmer: chain_pays (rad0124), tune-pin, draft-short-from 2, chunk 4096 on TP3, fused attention prologue, residual+norm+all-reduce fold, weight prefetch (see GLM10).
+
 ## Change Log
 
 - 2026-12-20T05:39:20.031609+00:00 (created-by): Created by claude
@@ -126,3 +128,4 @@ OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on
 - 2026-12-21T01:32:09.855028+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:02:23.078898+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:07:36.785526+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T06:46:48.986387+00:00 (updated-by): Updated: section:notes

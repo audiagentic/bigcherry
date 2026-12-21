@@ -1,0 +1,75 @@
+---
+id: GLM10
+order: 0
+plan: run-glimmer-tp3
+state: pending
+created-at: '2026-12-21T04:43:04.790215+00:00'
+breadth: ''
+skill: ''
+created-by: agent
+work: M
+priority: P0
+---
+
+# Glimmer TP2 prefill speed, exact changes only
+
+## Description
+
+Raise Glimmer 1.5 30B IQ8R prefill on two 7900 XTX (TP2), with exact changes only (the owner refuses lossy ones). Baseline on 2110.x: 1530 tok/s at 32K, 1360 at 128K (22 s and 103 s to first token). Profiled split at 128K: all-reduce about 30%, dense GEMMs 30%, global attention 35%.
+
+## Steps
+
+1. Config canary window: prefill chunk 4096 and 8192 (checkpoint-interval with max-num-batched-tokens), and prefill-span 4. 2. rad-kbench the selected rows at chunk 1024/2048, context 32K/128K: attn_prefill_h128_gqa16_i8_bc and the dense shapes (ffn_down against ffn_gate_up). 3. Pipelined prefill in museglimmer (all-reduce beside the GEMMs), after an assessment.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A measured prefill gain at 32K and 128K on the shipped layout, with needle and text checks passing and session capacity stated; or each of the three routes recorded with its measurement as not worth it.
+
+## Notes
+
+2026-12-21 (AEDT), window A (installed 2110.3.0, stock power): bigger prefill chunks give nothing. 32K / 128K tok/s: base 1530 / 1363; chunk 4096 1491 / 1340; 8192 1491 / 1346; prefill-span 4 1521 / 1354. The 8192 budgets cost capacity (7.68 sessions against 8.00). Chunk settings stay. Window B (rad-kbench) not run: rad-kbench refuses --world 2 outside --graph, one rank alone would time another attention geometry, and there is no alternative global h128 gqa16 row on gfx1100 to choose between. Step 3 trial rad0123 (experiment glm10-ffn-split): feed-forward in two pieces beside its all-reduce.
+
+2026-12-21 (AEDT), window C (rad0123, only museglimmer.so rebuilt, stock power): 32K 1576 vs 1531 tok/s (+2.9%), 128K 1392 vs 1362 (+2.2%), decode unchanged, 8-stream identity pattern unchanged, 0 faults, split engaged. The transfer and GEMMs coexist, but by a rough estimate only about a third of the time the FFN-only split could hide came back. Cause not yet known; window D (per-launch timestamps on card 0, base and split) is to find it before attention is ported.
+
+2026-12-21 (AEDT) results. Window D (launch stamps): useless, prefill steps are not recorded for replay on this model. Window E (per-op profile, 32K, base vs rad0123): ffn_gate_up GEMM +16% (rank 0) / +31% (rank 1) while the exchange runs beside it; ffn_down, attention, o_proj unchanged; all_reduce device time +2.8 / +1.8 s; wall 22.49 -> 21.69 s. Cause: contention between the host-staged exchange and the widest GEMM, not handoff or boundary waits. The overlap launch width is not plugin-visible (overlap is 0/1; the row is fixed in libr4d). Window F (both pieces' gate/up first, exchange beside the second piece's down only): 32K 1526 = 1526, 128K 1359 vs 1357, no gain; negative. Window C's order stays as rad0123 (+2.9% at 32K, +2.2% at 128K, exact). Decision: shelve the overlap route; attention port expected only +5-8%, two-lane code with the sliding-window trap, not worth it now. Prefill gain would need an engine-side gentler overlap exchange or the ffn_gate_up/ffn_down GEMM rows (unmeasured: window B failed, kbench cannot time a rank-of-2 row without --graph).
+
+Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, gemm_nt_q_iq8r_halo_tiled_bc) measured about 24% slower per FLOP than ffn_gate_up in the prefill profile. Time it with rad-kbench --graph (kbench cannot time a rank-of-2 row otherwise) and compare against alternative rows; an exact gain is possible only if a faster row exists. Not started.
+
+2026-12-21 (AEDT) options ledger (accepted, shelved, rejected, and why). KEPT: rad0123 two-piece FFN overlap (+2.9% at 32K, +2.2% at 128K, exact; local experiment glm10-ffn-split, not pushed). SHELVED: attention overlap port (+5-8% at most by the same ratio; two-lane code with the sliding-window piece-length trap); reorder with the exchange beside ffn_down (0%, window F); bigger prefill chunks 4096/8192 and prefill-span 4 on TP2 (no gain, window A; TP3 4096 queued as W2); kbench of the global h128 gqa16 row (cannot time a rank-of-2 row without --graph; no alternative global row in the 2.11 libraries). REJECTED/NOT APPLICABLE after reading upstream (refs/pull 1498/1499/1505, none in v2.11.0): logits_gemm bf16 verify row 71b30eb88 (needs a bf16 head; Glimmer's head runs logits_gemm_i8_bc), attn_decode_h128_gqa16 to q_len<=16 (only width 15; width 7 verifies 8 rows), O_PSPLIT prefill KV-split (libr4d: the R9700 rank only), 1fdd50afc staging-ring balance (needs a staging ring), 9600b90e6 span default (already step mode), --draft-depth adaptive / --draft-depth-load (need a coupled serial chain drafter; DFlash2 is a block drafter; its load response is --draft-short-from, queued as W1), tp-wire wht6 (owner: no lossy options). FOUND: museglimmer's probe never sets chain_pays = RAD_CHAIN_ALWAYS (the 27B plugin does; upstream 3e1606563 +87% TP4 decode); 0 of 25,941 stamped decode dispatches were chained. Trial patch rad0124 (experiment glm10-tp3-chain) built; window queued. Post-pin upstream museglimmer work to carry one patch at a time, each with identity proof: bf2e59e07 (fused qkv_norm_rope_kv_store + act_mul, 230 -> 96 launches a step), 14d34962e (gemm_i8a8_multi_m16 at group 256 + fused Q+gate+K+V), 2de17cbe3 (fused exact sandwich + IQ8R quant op), 803fdffc5 (block-aligned uneven FFN split). Attention split bound (TP2 per-rank profiles, window I / E): global attention is 2.48 / 2.44 s of 22.5 s at 32K (11%) and 43.4 / 42.5 s of 125 s at 128K (34%), ranks within 2%; sliding 1.3 s / 5 s. The ranks are balanced and each already does half the work, so a query-row split changes no cost on TP2; the only gain would be a faster attention kernel: the 128K global rows run about 24 TFLOP/s (13 layers, 16 heads a rank, 140K rows, mean context 70K), so a 1.5x kernel would save at most about 14 s of 125 s (11%) at 128K and 0.8 s of 22.5 s (3.5%) at 32K. TP3 balance (q=8,8,16, R9700 against XTX) has no profile yet: window P gives it per rank.
+
+2026-12-21 (AEDT) CORRECTION and ranked list. (a) Overlap estimate corrected: rad0123 matched the 27B's form (narrow overlap=1 all-reduce on lane 1, PLAIN post-norm and add beside it, first piece 1024 rows of a 2048 chunk) but covers only the FFN's first-piece exchange, about 2.25 s of the 9 s all-reduce time at 32K (profile). It recovered 0.8 s (36%). The earlier +5-8% for the full attention port under-counted: with every block's exchange pipelined all 9 s is hideable, so at the same 36% efficiency about 3.2 s of 22.5 s (+14%) at 32K and 13 s of 125 s (+10%) at 128K; more if the 16-31% gate/up slowdown beside the exchange shrinks. The 27B plugin's own claim is -25..35%. The overlap route is therefore shelved on cost and risk, not on size alone: its status is OPEN (lead's call). (b) From the 27B comparison (cmp27/out/COMPARE.md), options not yet tried, all exact: 2 chained decode launches = rad0124 (chain_pays + libr4d in the kernel list; 27B claims +35..45% decode; window C3), 3 tune-pin two-shot all-reduce (27B TTFT -13/-24/-22%, decode +8..14%; TP3 config already carries it, TP2 config does not; window C3), 4 weight prefetch beside decode all-reduces (decl_prefetch, qwen35_fp8.cpp:1425-1446; +9..11% decode on the 27B; plugin work), 5 residual add folded into the next norm with the all-reduce absorbed (NormQuant residual + fuse_ar; Glimmer runs AR, post-norm, add, pre-norm as 4 ops at 104 sites), 6 fused attention prologue and act_mul (upstream bf2e59e07), 7 q|gate one GEMM (~0.05%), 8 chunk size (W2), 9 draft-short-from 2 (W1), 10 checkpoint/cache options (turn-level), 11 prefill governor/interleave (concurrent TTFT tail). Item 12 (uneven ownership) applies on TP3 only.
+
+## Change Log
+
+- 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
+- 2026-12-21T04:43:16.279892+00:00 (updated-by): Updated: section:description, section:steps, section:acceptance_criteria
+- 2026-12-21T04:54:53.283341+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T05:13:43.266046+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T05:29:28.334500+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T05:44:07.347403+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T06:45:17.601141+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T06:46:38.083375+00:00 (updated-by): Updated: section:notes
