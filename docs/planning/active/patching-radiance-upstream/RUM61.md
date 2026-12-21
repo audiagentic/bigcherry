@@ -69,6 +69,8 @@ Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-req
 
 2026-12-21 (AEDT), window 3: with num-speculative-tokens=0 the two releases still give different text on 15 of 16, at nearly the same first positions as with drafting. So the difference is in the target model's forward pass (the trunk plugin or kernel code under unchanged row names, or libr3 on 2.9.0 against libr3d-bc on 2.11.0), not in the drafter; the tok/step gap is at least partly the different text. Its size is not measured yet: the KL record on 2.9.0 stopped at startup out of memory (one sequence at 8192 tokens left a 485 MiB host pool, full, with 104 MiB of experts not fitting); window 4 repeats it with x-bigcherry.memory.host-pool-mib 2048.
 
+2026-12-21 (AEDT), windows 4 and 5, KL with the reference recorded on 2.9.0 (release 2090.34.1), Qwen4 TP2, no drafting, the serving memory shape (4 x 262144), 4 documents, 8240 positions: 2.9.0 scored on itself mean KLD 1.4e-7, top-1 1.0; 2.11.0 (2110.3.0) mean 0.0134, median 0.0022, p99 0.125, max 1.74, top-1 0.9516, perplexity ratio 1.000006. So the two forward passes differ numerically with equal perplexity on this corpus. There is no yardstick for a harmless re-ordering on this routed model: the arm at another prefill chunk stopped out of memory (as did the record at 1 x 8192; x-bigcherry.memory.host-pool-mib does not reach the engine there, the planner re-derives 0).
+
 ## Change Log
 
 - 2026-12-20T21:02:38.084053+00:00 (created-by): Created by bigcherry-2
@@ -77,3 +79,4 @@ Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-req
 - 2026-12-21T03:41:17.128091+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:46:29.743528+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:50:24.988796+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T03:54:48.027845+00:00 (updated-by): Updated: section:notes
