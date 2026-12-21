@@ -1,0 +1,30 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_192657_compare-nemochonk-numerical-dr_6741",
+  "files": [
+    "docs/evidence/2026-12-21-nck-trace/README.md",
+    "docs/evidence/2026-12-21-nck-trace/abba-before-dot2.json",
+    "docs/planning/active/run-nemochonk-tp3/NCK13.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK14.md",
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/nck13_capture.py",
+    "tools/lab/radiance/nck13_compare.py",
+    "tools/lab/radiance/nck14_overlap.py",
+    "tools/lab/radiance/nck14_stage.py",
+    "tools/lab/radiance/nck_private_plugin.py",
+    "tools/lab/radiance/nck_trace_configs.py",
+    "tools/lab/radiance/nck_trace_run.sh",
+    "tools/tests/lab/test_nck13_compare.py",
+    "tools/tests/lab/test_nck14_overlap.py",
+    "tools/tests/lab/test_nck_trace_configs.py"
+  ],
+  "plan-item-ids": [
+    "NCK08",
+    "NCK13",
+    "NCK14"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add private same-head GDP and route tracing, masked TP1 replay, forced reference routes and two isolated prefill schedules with interval analysis. Record managed ABBA baseline and placement screen.",
+  "timestamp-utc": "2026-12-21T19:26:57.575020Z",
+  "user-summary-candidate": "Compare NemoChonk numerical drift and prefill overlap in isolated experiments without changing serving defaults."
+}
