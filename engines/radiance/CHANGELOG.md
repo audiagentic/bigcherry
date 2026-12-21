@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.10.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.1...bc-radiance-2110.10.2) (2026-12-21)
+
+
+### Fixes
+
+* **radiance:** cover masked Nano KV reads and reject invalid TP3 expert shares ([#3337](https://github.com/audiagentic/bigcherry/issues/3337)) ([026e651](https://github.com/audiagentic/bigcherry/commit/026e6519d61a5b0499859b395632e70b468ae804))
+
 ## [2110.10.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.10.0...bc-radiance-2110.10.1) (2026-12-21)
 
 
