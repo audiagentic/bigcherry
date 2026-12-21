@@ -19,4 +19,15 @@ Cases with 16 or 37 query rows take the scalar kernel and do not change.
 
 ## Serving check
 
-Pending.
+Passed, 2026-12-21 to 22 (AEDT). Muse Glimmer IQ8R, int8 KV, two 7900 XTX (tensor parallel 2), one server at a time: `shim` is main's build, `exact` is the same with the
+native window row.
+
+| Measure | shim | exact |
+|---|---|---|
+| Greedy output, 5 prompts (11 to 110526 tokens): text, tokens and logprobs | reference | identical |
+| Prefill at 32K (33731 tokens) | 1616 tok/s | 1649 tok/s |
+| Prefill at 128K (140831 tokens) | 1731 tok/s | 1764 tok/s |
+| 260116-token session, needle found by both | 217.3 s | 213.6 s |
+| GPU fault lines | 0 | 0 |
+
+The gain at serving level is about 2 %.
