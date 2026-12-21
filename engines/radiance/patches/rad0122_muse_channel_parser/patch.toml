@@ -1,0 +1,15 @@
+schema = 1
+id = "rad0122_muse_channel_parser"
+order = 122
+state = "validated"
+kind = "enhancement"
+origin = "upstream-pr"
+upstream-ref = "StillDeadcode/radiance#1433"
+retirement = "First upstream release that contains pull request 1433."
+backend = "agnostic"
+plan-ids = ["GLM02"]
+requires = []
+conflicts = []
+tags = []
+architectures = []
+units = []

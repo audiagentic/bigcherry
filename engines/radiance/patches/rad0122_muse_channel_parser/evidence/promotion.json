@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0122_muse_channel_parser",
+  "default-on": false,
+  "models": [
+    "Muse Glimmer 1.5 30B IQ8R TP2 (two XTX)"
+  ],
+  "checks": {
+    "mechanics": "Applies to a clean v2.11.0 tree on the serving chain; patch-lint clean; built on a scratch tree with media decoding and served on gfx1100.",
+    "activation": "Compiled reply-parser change: two-call replies that leaked channel framing into content at 2.11.0 come back as two calls with the patch.",
+    "identity": "Parser only, no kernel or graph change. The parser test suite (122 cases) passes, including the upstream cases and the leaked shape.",
+    "ab": "Same layout and six tool-call requests: without the patch 3 of 3 two-call replies leaked and one duplicated a call; with it all six requests pass with no leak.",
+    "no-regression": "Chat request passes and the engine declares 8 sessions of 262144 tokens with the patch."
+  }
+}
