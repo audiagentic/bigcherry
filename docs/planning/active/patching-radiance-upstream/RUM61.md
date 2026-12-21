@@ -67,6 +67,8 @@ Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-req
 
 2026-12-21 (AEDT), window 2: 2.9.0 (release 2090.34.1) against 2.11.0 (2110.3.0), same Qwen4 config, stock power, confirms the gap: easy tok/step 3.62 against 3.42; real 2.38 against 2.60. Greedy texts differ on 15 of 16, some within the first 10 characters, so the two generate different text and tok/step is not yet shown to be a drafter loss. Graph exports: the same 72 issued ops and geometries; the only row renamed among them is hc_enter (libr3d hc_enter_bf16 to libgeneric gen_hc_enter_bf16), a copy; kernel code under unchanged names can still differ. Window 3 prepared: the 16 texts without drafting on both, and KL recorded on 2.9.0 and scored on 2.9.0 (self), 2.9.0 at another prefill chunk (yardstick) and 2.11.0.
 
+2026-12-21 (AEDT), window 3: with num-speculative-tokens=0 the two releases still give different text on 15 of 16, at nearly the same first positions as with drafting. So the difference is in the target model's forward pass (the trunk plugin or kernel code under unchanged row names, or libr3 on 2.9.0 against libr3d-bc on 2.11.0), not in the drafter; the tok/step gap is at least partly the different text. Its size is not measured yet: the KL record on 2.9.0 stopped at startup out of memory (one sequence at 8192 tokens left a 485 MiB host pool, full, with 104 MiB of experts not fitting); window 4 repeats it with x-bigcherry.memory.host-pool-mib 2048.
+
 ## Change Log
 
 - 2026-12-20T21:02:38.084053+00:00 (created-by): Created by bigcherry-2
@@ -74,3 +76,4 @@ Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-req
 - 2026-12-21T02:02:46.891299+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:41:17.128091+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:46:29.743528+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T03:50:24.988796+00:00 (updated-by): Updated: section:notes
