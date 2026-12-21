@@ -1,0 +1,42 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_165257_nemochonk-trials-can-keep-expe_1430",
+  "files": [
+    "docs/evidence/2026-12-21-nck08-resident/README.md",
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK03.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK04.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK07.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK08.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK10.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK11.md",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/nck_rows.h",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/nck04_depth.py",
+    "tools/lab/radiance/nck07_trial.py",
+    "tools/lab/radiance/nck11_load.py",
+    "tools/tests/lab/test_nck04_depth.py",
+    "tools/tests/lab/test_nck07_trial.py",
+    "tools/tests/lab/test_nck11_load.py",
+    "tools/tests/patch/fixtures/nck08_resident.cpp",
+    "tools/tests/patch/test_nck06_tp3.py",
+    "tools/tests/release/test_libr3d_bc_skeleton.py"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK04",
+    "NCK06",
+    "NCK07",
+    "NCK08",
+    "NCK10",
+    "NCK11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compute Nano resident TP3 weight and KV pools per rank, use native gfx1100 down projection for long prefill, and verify cache and helper quality, cold depth, cancellation and concurrent decode with the lab drivers. Record A and B measurements and cold BF16 retrieval through 1M.",
+  "timestamp-utc": "2026-12-21T16:52:57.781772Z",
+  "user-summary-candidate": "NemoChonk trials can keep experts resident at a million-token window and measure actual simultaneous sessions, cache reuse and helper quality. Production selection is still under evaluation."
+}
