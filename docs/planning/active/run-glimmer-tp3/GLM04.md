@@ -86,9 +86,12 @@ The engine builds a TP3 Glimmer world from the spec; the startup report shows th
 
 TP2 prefill profile (window I), for the three-rank work: at 128K, global attention 34-35%, dense GEMMs 30%, all-reduce 29-30% of profiled op time; at 32K all-reduce and GEMMs 40% each. The drafter is 0.06 s at both lengths.
 
+2026-12-21 (AEDT) status: rad0120/rad0121 run on cards (GLM06 windows G, H: 0 faults, tools, long session, media; 8-stream differences are near-ties as on TP2). Promotion PR #3298 open, auto-merge held until a card run of the shared ownership path (Qwen 27B TP3, TP2 Glimmer) on a build carrying it. Attention split (--tp-attn-split rows) option: only glm5next honours it today; not bit-identical to heads. Bound from the TP2 per-rank profiles: global attention is 11% of 32K prefill and 34% of 128K prefill, the two ranks within 2% of each other, so a row split of the same attention moves nothing on TP2; its only gain would be a faster attention kernel (the 128K rows run about 24 TFLOP/s; 1.5x would save at most about 11% at 128K, 3.5% at 32K). An exact form is possible (splitting query rows leaves each row's summation order unchanged; only a split-K merge changes it), but with one KV head every rank already holds it, so the saving is balance only. TP3 (q=8,8,16, R9700) balance is unmeasured: window P gives per-rank attention times.
+
 ## Change Log
 
 - 2026-12-20T05:39:36.809673+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:12.291923+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
 - 2026-12-21T02:26:28.746668+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T02:26:33.990332+00:00 (state-transition): State: pending → in_progress
+- 2026-12-21T06:46:43.514596+00:00 (updated-by): Updated: section:notes
