@@ -67,6 +67,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-21 (AEDT) WINDOWS C3 and C2 (lead's run, stock power, 0 faults). TP2 (32K prefill tok/s; decode tok/s at 1,2,4,8 streams): base 1525 / 219, 395, 248, 293. tune-pin (the 27B's two-shot all-reduce pin) 1609 (+5.5%) / 219, 400, 253, 301 (+3% at 8): REAL, config only, ship in the TP2 config. chain_pays (rad0124) alone with libr4d in the kernel list: 1524 / 220, 392, 250, 295: NO EFFECT. Both: 1604 / 219, 402, 255, 311 (+6% at 8). TP3 (already pinned): base 1664 / 216, 356, 199, 267; chain 1663 / 222, 360, 204, 269 (+1-3%, noise level). Reading: chain_pays does nothing on Glimmer, most likely because the attention rows are not chained in libr4d (attn_h128_gqa16_rows.cpp: 'None of these rows is chained in libr4d'), so the chain never forms; chained forms of our own native attention rows (GLM11) are the next test. rad0124 stays untested/not promoted.
 
+2026-12-21 (AEDT) global attention now has an exact native gfx1100 form (GLM11): TP2 128K prefill 1353 -> 1733 tok/s, 32K 1518 -> 1615, identical greedy output. The window layers are unchanged.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -79,3 +81,4 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T06:46:38.083375+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T06:57:49.938925+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T07:17:27.817134+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T09:28:16.931649+00:00 (updated-by): Updated: section:notes
