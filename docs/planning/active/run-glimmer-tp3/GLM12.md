@@ -56,8 +56,11 @@ The owner's choice of KV format serves Glimmer at the required context and sessi
 
 2026-12-21 (AEDT): the owner chose the format, bf16 keys with int8 values (16/8). Option B is taken; plain bf16 serves as the quality reference.
 
+2026-12-21 (AEDT) scoping: r4d_attn_paged_gqa8.hip (the h128 gqa8/gqa16 body) already includes the h256 gqa6 prefill and decode templates that rad0051 extends with the packed B16 forms, and its launchers already carry the Layout parameter. To do for head 128: lift the HEAD_DIM == 256 asserts (bc_b16_prefill_impl.h, bc_b16_decode_impl.h) and check the KB paths for 256 assumptions; new b16i8 prefill/decode entries and rows; the page-16 store at head 128; rad0050/rad0051 gates (head 256, kv_layout_ok); museglimmer group naming. The window unit (r4d_attn_paged_window.hip) has no packed support and is the largest piece.
+
 ## Change Log
 
 - 2026-12-21T10:40:20.923411+00:00 (created-by): Created by bigcherry-2
 - 2026-12-21T10:40:26.282552+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-21T10:42:45.008109+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T10:44:17.771130+00:00 (updated-by): Updated: section:notes
