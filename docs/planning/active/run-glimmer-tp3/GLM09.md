@@ -75,6 +75,8 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-22 (AEDT) card window V7 (one 7900 XTX, unit harness): PASS. Packed window row rel_l2 1.39e-3 to 2.03e-3 (int8 row 1.62e-3 to 1.85e-3), native bytes identical to the shim form for both rows, packed window time equal to int8 (q2048 at ctx 131072: 1.618 vs 1.622 ms), store row read back PASS (160 rows, K exact, worst V error 0.500 codes). Open before merge: the int8 window row's hashes differ from the GLM11 S-run in the three short-query cases; window V9 (old plugin against new, same harness) is queued to settle it.
 
+2026-12-22 (AEDT) card window V9: PASS. The int8 window row from the old plugin (so-168d) and the new one, same harness: 16 cases each, byte-identical, so the hash difference against the GLM11 S-run came from the harness (it now gives the row scratch memory). Merged main (with rad0127) builds and the release and patch tests pass (2448). PR #3327.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
