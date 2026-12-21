@@ -5,7 +5,7 @@ import re
 from bigcherry.patcher import Edit, FilePatch
 
 
-def edit(name, old, new, count=1):
+def edit(name, old, new):
     mark = "/* NCK04_" + name.upper().replace("-", "_") + " */"
     return Edit(
         id="nck04-" + name,
@@ -13,7 +13,7 @@ def edit(name, old, new, count=1):
         mode="replace",
         text=mark + " " + new,
         guard=re.escape(mark),
-        expect_matches=count,
+        expect_matches=1,
         max_span_lines=6,
         rationale="NCK04: keep the packed layout specific to Nano sparse attention.",
     )
@@ -182,15 +182,23 @@ __device__ __forceinline__ void mqa_sparse_h256_bf16_body()""",
     ),
     edit(
         "flat",
-        "raw_v[j] = *(g_cu32x4)((kv + (size_t)off[j]) + kD * 2 + lane * 16);",
-        "raw_v[j] = nck_value_rad0127<Packed>(kv + (size_t)off[j], lane);",
-        2,
+        "for (int j = 0; j < 4; ++j)\n                    raw_v[j] = *(g_cu32x4)((kv + (size_t)off[j]) + kD * 2 + lane * 16);",
+        "for (int j = 0; j < 4; ++j)\n                    raw_v[j] = nck_value_rad0127<Packed>(kv + (size_t)off[j], lane);",
+    ),
+    edit(
+        "flat-tail",
+        "if ((ok_bits >> j) & 1u)\n                        raw_v[j] = *(g_cu32x4)((kv + (size_t)off[j]) + kD * 2 + lane * 16);",
+        "if ((ok_bits >> j) & 1u)\n                        raw_v[j] = nck_value_rad0127<Packed>(kv + (size_t)off[j], lane);",
     ),
     edit(
         "paged",
-        "raw_v[j] = *(g_cu32x4)(rp[j] + kD * 2 + lane * 16);",
-        "raw_v[j] = nck_value_rad0127<Packed>(rp[j], lane);",
-        2,
+        "for (int j = 0; j < 4; ++j) raw_v[j] = *(g_cu32x4)(rp[j] + kD * 2 + lane * 16);",
+        "for (int j = 0; j < 4; ++j) raw_v[j] = nck_value_rad0127<Packed>(rp[j], lane);",
+    ),
+    edit(
+        "paged-tail",
+        "if (rp[j]) raw_v[j] = *(g_cu32x4)(rp[j] + kD * 2 + lane * 16);",
+        "if (rp[j]) raw_v[j] = nck_value_rad0127<Packed>(rp[j], lane);",
     ),
     edit(
         "kernel",

@@ -387,6 +387,12 @@ def check_sparse(root):
     # Compile the actual value unpacker on the host. Only the device qualifiers
     # and vector declarations are adapted, keeping all byte offsets unchanged.
     hip = (root / "libr4d/r4d_attn_mqa_sparse_h256.hip").read_text()
+    # Full and masked groups have separate load sites in each addressing mode.
+    for address in ("kv + (size_t)off[j]", "rp[j]"):
+        if hip.count(f"raw_v[j] = nck_value_rad0127<Packed>({address}, lane);") != 2:
+            raise AssertionError(f"incomplete sparse mixed dispatch at {address}")
+    if "raw_v[j] = *(g_cu32x4)" in hip:
+        raise AssertionError("raw BF16 load bypasses the packed sparse reader")
     begin = hip.index(
         "template <bool Packed>\n__device__ __forceinline__ r4d_u32x4 nck_value_rad0127"
     )
