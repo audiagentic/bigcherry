@@ -243,6 +243,28 @@
         p.sets.push_back("engine.num_speculative_tokens=7");
         p.sets.push_back("engine.rope_scaling=\"none\"");
         p.sets.push_back("tuning.p2p=\"off\"");
+        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
+        return p;
+    }
+    if (name == "glimmer15-tp3-iq8r") {
+        Preset p;
+        p.name = "glimmer15-tp3-iq8r";
+        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens";
+        p.model = "muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad";
+        p.tp_wire = "exact";
+        p.ranks.push_back({"gfx1100", 2});
+        p.ranks.push_back({"gfx1201", 1});
+        p.memory["host-pool-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
+        p.sets.push_back("service.max_context=262144");
+        p.sets.push_back("service.max_sessions=8");
+        p.sets.push_back("engine.placement=\"expert_tiered\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
+        p.sets.push_back("engine.num_speculative_tokens=7");
+        p.sets.push_back("engine.rope_scaling=\"none\"");
+        p.sets.push_back("tuning.p2p=\"off\"");
+        p.sets.push_back("tuning.tp_ownership=\"kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120\"");
+        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
         return p;
     }
     if (name == "qwen27b-2xtx") {

@@ -1,0 +1,63 @@
+---
+id: NCK10
+order: 0
+plan: run-nemochonk-tp3
+state: pending
+created-at: '2026-12-21T11:49:04.726255+00:00'
+breadth: ''
+skill: advanced
+created-by: codex
+work: L
+priority: P1
+---
+
+# Qualify the RX 6900 XT as a latent MXFP4 expert helper
+
+## Description
+
+Required fourth-card trial after NCK07, using NCK08 finalists for timing. The 6900 XT is an out-of-collective expert helper. Keep attention, KV and the engine on the same three cards.
+
+## Steps
+
+1. Audit rad0002 and the native executor for MXFP4 weight publication, E8M0 scales, 32-wide groups, ungated squared ReLU with tanh clamp 16 and weighted latent accumulation. Add missing gfx1030 decode, verify and prefill support and explicit refusal for unsupported paths.
+2. Send 768-wide inputs and return weighted latent contributions before normalization. Test local/remote mixtures, no hits, all hits, top-10 weights, MTP and cancellation. Prove every expert contributes exactly once.
+3. Compare off, then 2/4/6/8 GiB budgets drawn first from R9700 experts. Cap at actual availability. Measure unique bytes released after maps, staging, duplicates and workspace.
+4. Compare cold-first across layers, concentrated layer ownership and heat-balanced routing with a disjoint evaluation corpus. Measure fixed-context speed before enlarging KV.
+5. Verify real helper hits, queue time, transfers, waits, touched layers, host misses and per-card high-water memory. Repeat with expanded cache and pass finalists to NCK11.
+
+## Detailed Solution & Technical Design
+
+Keep the helper outside TP and retain the same logical expert mapping. Prefer skipping empty handoffs. Separate latency per touched layer from per-route work. A budget is an upper bound on residency. Only measured net R9700 savings count toward KV.
+
+## Code Samples & Guidance
+
+Log budget, actual bytes, R9700 free delta, layers owned/touched, routes, p95 handoff, accepted tok/s and sessions for each arm.
+
+## Files
+
+engines/radiance/components/moe-remote/, managed Radiance patches, gfx1030 kernel library, tools/tests/patch and docs/evidence/<date>-nck10-helper/.
+
+## Validation
+
+Compare to libref and same-build helper-off logits and NCK07 quality gates. Check runtime activation, forced routes, 30-minute mixed-load soak, teardown and repeat ABBA on both dense finalists.
+
+## Effort & Risk
+
+Large. gfx1030 support is unproven. If a kernel fails, retain a reproducer and an explicit blocked result. Keep helper work open until resolved or formally dispositioned.
+
+## Standards
+
+Use existing handoff, heat tools and patch tests. Exclusive GPU lease, build and model hashes, no silent host fallback.
+
+## Acceptance Criteria
+
+Publish measured helper-off and four-card results including net KV, quality and latency. Qualify only numerically correct helper paths. A measured loss is a valid result and leaves three cards as default.
+
+## Notes
+
+
+
+## Change Log
+
+- 2026-12-21T11:49:04.726255+00:00 (created-by): Created by codex
+- 2026-12-21T11:51:01.969845+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria
