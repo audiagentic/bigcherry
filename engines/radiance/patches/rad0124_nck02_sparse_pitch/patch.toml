@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0124_nck02_sparse_pitch"
+order = 124
+state = "evaluated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["NCK02"]
+requires = []
+conflicts = []
+tags = []
+architectures = ["mistrallarge5"]
+units = []

@@ -281,3 +281,11 @@ patches = []
 [experiment.glm04-museglimmer]
 description = "GLM04: museglimmer honours --tp-ownership (uneven TP3 with a copied KV head); untested on cards."
 patches = []
+
+[experiment.nck03-mxfp4]
+description = "NCK03 gfx1100 MXFP4 group-32 activation scales and E8M0 zero, pending device qualification."
+patches = ["rad0123_nck03_mxfp4_scales"]
+
+[experiment.nck02-pitch]
+description = "NCK02 sparse attention score storage for the padded scheduler block table."
+patches = ["rad0124_nck02_sparse_pitch"]

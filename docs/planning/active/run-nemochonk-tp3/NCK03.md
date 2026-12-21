@@ -2,7 +2,7 @@
 id: NCK03
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-20T09:24:41.041722+00:00'
 breadth: ''
 skill: advanced
@@ -27,21 +27,18 @@ Port to libr3d-bc the mistrallarge5 ops an attention-free XTX rank runs: GDP upd
 
 ## Detailed Solution & Technical Design
 
-The design keeps attention on the R9700, so the XTX port leaves out the four hardest rows: `mqa_attn_sparse`, the lightning indexer score and select, `dsa_quant` and the FP8 KV store. gfx1100 has no FP8 WMMA, so those would need an emulated path.
-
-**Shapes at the design point** (rank shares 0.4/0.4/0.2):
+Attention, sparse indexer and KV stay on R9700. For 10 XTX heads the v2.11.0 geometry in arch/mistrallarge5/rad_block_gdp.h:97–103,235–242 gives the following shapes.
 
 | op | XTX local shape |
 |---|---|
-| GDP | 10 QK heads x 128, 10 V heads x 64 |
-| `gdp_in` GEMM | K 3,072, N about 3,880 (10/24 of q, k, v, gate, beta, decay rows) |
-| `gdp_out` | K 640, N 3,072 |
-| dense FFN up/down | N 4,864 / K 4,864 |
-| shared expert | 40% of its rows (width from NCK01) |
-| routed experts | 215 whole experts a layer, latent 768, hidden 4,096 |
-| LM head | 40% of 262,144 rows |
+| GDP input | K 3072, N 7680 = 10 × (128 + 3×128 + 3×64 + 64) |
+| GDP beta/decay | K 3072, N 40 |
+| GDP output | K 640, N 3072, 128-wide scale groups only |
+| Dense and shared | 4864 and 1536 rows |
+| Experts | 768 to 4096 and back, MXFP4 with activation group 32 |
+| LM head | aligned vocabulary span |
 
-A community gfx1100 port (11 ops, around #1426) exists outside upstream. If it lands in the bump candidate, adopt its rows and keep only the shape checks and #1426 here.
+Twelve heads give K=768 for GDP output and support groups 128 and 256. Reject 9 and 11 heads for current rotated group 128. Do not split rotation groups. Compare the upstream libr3d grouped kernel with libref before deciding which additional libr3d-bc rows are needed.
 
 ## Code Samples & Guidance
 
@@ -85,9 +82,21 @@ All attention-free XTX ops of mistrallarge5 run on libr3d-bc rows that pass the 
 
 2026-12-21 gfx1100 row families from the v2.11.0 tag (no row in libr3d, libhalo, libgeneric or libr3d-bc/libgeneric-gfx11 builds), rough sizes: (1) wide residual: wres_read, wres_write, wres_read_had_quant_i8g (+ _dual), ar_wres_write, ar_wres_write_read_had_quant_i8g, ar_gather_rmsnorm_had_quant_i8g: 7 rows, M to L; our hc rows are a different residual. (2) gated DeltaProduct: gdp_update (anchor and verify forms), gdp_chunk, gdp_gate_norm_had_quant_i8g, the fused gdp projection rows: 4 rows plus a prep kernel, L (our r4d_gdn_* rows are one Householder step and cannot be reused as is). (3) clamped relu2: relu2_clamped_had_quant_i8g, relu2_clamped_quant_fp8, gemm_nt_q_relu2_had_i8g: 3 rows, S to M (libr3d-bc has gemm_i8_kpar_relu2_had_i8g without the tanh clamp 16: start from it). Already present for gfx1100, so not part of this item except to check shapes: moe_gemm_mxfp4a8 (libr3d: m16, mrow, tiled kernels, K % 128, equal classes; NOT in libr3d-bc, whose not-built list drops the r4d mxfp4 units: check #1426's a_group 32 and E8M0 code 0 against it), ple_conv, hc_enter, logits_gemm, rmsnorm_had_quant_i8g, ar_rmsnorm_had_quant_i8g, router sigmoid top-k, IQ8R GEMMs, all-reduce rows. The MTP couple ops (mtp_couple_*, eh_proj) were not found by name in any gfx1100 library.
 
+2026-12-21 under the gpu lease. See docs/evidence/2026-12-21-nck02-tp1-control. Opt-in nck03-mxfp4 reduced M=1 group-32 XTX projection relative L2 vs libref from 0.419/0.216 to 0.000103/0.00000990. Strict BF16 parity remains open. The separate packed E2M1 signed DOT4 decode probe passed on both gfx1100, gfx1201 and gfx1030 cards. Keep packed expert storage and prototype direct group-32 INT8 activations on XTX at small M. Implement real sorted routing, measure packing, compare an equally specialized E4M3 control and qualify model logits before promotion. Retain the R9700 FP8 baseline. No serving dispatch or 6900 helper activation yet.
+
+Matched wave-per-output screening across 160 rotating experts, ten per launch, now includes packed E4M3 through FP16 dot pairs. The gap to DOT4 is within run variation on XTX. Keep both packed paths for routed tests. Pre-expanding full weights to INT8 costs 33 vs 17 bytes per group and lost on all four cards with rotating weights. See rotating.txt in the NCK02 evidence.
+
 ## Change Log
 
 - 2026-12-20T09:24:41.041722+00:00 (created-by): Created by claude
 - 2026-12-20T09:24:53.057366+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-20T22:08:58.326586+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T11:49:54.131907+00:00 (updated-by): Updated: section:steps
+- 2026-12-21T12:15:09.010530+00:00 (state-transition): State: pending → in_progress
+
+## Reviews
+
+- RV9846
+- 2026-12-21T12:30:07.716488+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-21T12:51:50.022736+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T13:07:04.483460+00:00 (updated-by): Updated: section:notes

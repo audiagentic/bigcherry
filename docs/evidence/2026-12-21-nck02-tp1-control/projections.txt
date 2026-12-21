@@ -1,0 +1,61 @@
+device=0 arch=gfx1100
+K=768 N=4096 packed=1 us=42.866 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=17.143 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=16.886 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=1 us=24.550 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 packed=1 us=31.491 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=24.494 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=19.600 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=1 us=17.380 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+device=1 arch=gfx1100
+K=768 N=4096 packed=1 us=41.214 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=17.848 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=16.332 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=1 us=25.253 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 packed=1 us=31.310 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=25.000 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=19.771 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=1 us=18.350 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+device=2 arch=gfx1201
+K=768 N=4096 packed=1 us=30.827 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=24.390 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=24.214 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=1 us=29.451 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 packed=1 us=18.268 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=20.552 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=20.550 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=1 us=17.905 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+device=3 arch=gfx1030
+K=768 N=4096 packed=1 us=32.652 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=29.713 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=0 us=29.380 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 packed=1 us=33.227 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 packed=1 us=28.781 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=49.702 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=0 us=49.415 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 packed=1 us=29.307 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+stock check rc=1
+arch=gfx1100
+native K=768 N=4096 us=450.725
+native K=768 N=4096 us=448.449
+first mismatch [12636] ref=b854 device=b855 M=1 K=768 N=4096 group=32 ref=0 device=0 mismatches=5/40960 max_abs=0.00012207 rel_l2=1.53659e-06
+native K=4096 N=768 us=2378.886
+native K=4096 N=768 us=2378.544
+first mismatch [2805] ref=c00d device=c00c M=1 K=4096 N=768 group=32 ref=0 device=0 mismatches=1/7680 max_abs=0.015625 rel_l2=9.51741e-05
+native check rc=1
+arch=gfx1100
+native K=768 N=4096 us=445.174
+native K=768 N=4096 us=438.579
+first mismatch [12636] ref=b854 device=b855 M=1 K=768 N=4096 group=32 ref=0 device=0 mismatches=5/40960 max_abs=0.00012207 rel_l2=1.53659e-06
+native K=4096 N=768 us=2332.998
+native K=4096 N=768 us=2331.198
+first mismatch [2805] ref=c00d device=c00c M=1 K=4096 N=768 group=32 ref=0 device=0 mismatches=1/7680 max_abs=0.015625 rel_l2=9.51741e-05
+native check rc=1
+arch=gfx1201
+native K=768 N=4096 us=25.897
+native K=768 N=4096 us=25.194
+M=1 K=768 N=4096 group=32 ref=0 device=0 mismatches=0/40960 max_abs=0 rel_l2=0
+native K=4096 N=768 us=27.133
+native K=4096 N=768 us=21.773
+first mismatch [2805] ref=c00d device=c00c M=1 K=4096 N=768 group=32 ref=0 device=0 mismatches=2/7680 max_abs=0.015625 rel_l2=9.51741e-05
+native check rc=1

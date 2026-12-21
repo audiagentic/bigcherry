@@ -1,0 +1,52 @@
+device=0 arch=gfx1100 sets=16
+K=768 N=4096 path=packed us=33.578 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=40.344 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=31.134 numeric_rel=2.69e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=31.511 numeric_rel=2.69e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=40.559 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=packed us=23.143 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 path=packed us=43.324 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=49.210 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=32.653 numeric_rel=4.95e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=32.538 numeric_rel=4.95e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=49.490 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=packed us=31.181 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+device=1 arch=gfx1100 sets=16
+K=768 N=4096 path=packed us=32.321 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=40.492 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=30.641 numeric_rel=2.69e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=32.894 numeric_rel=2.69e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=40.719 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=packed us=23.350 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 path=packed us=41.534 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=49.195 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=32.647 numeric_rel=4.95e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=33.631 numeric_rel=4.95e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=49.613 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=packed us=31.245 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+device=2 arch=gfx1201 sets=16
+K=768 N=4096 path=packed us=38.159 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=73.321 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=38.671 numeric_rel=0 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=40.371 numeric_rel=0 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=73.775 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=packed us=30.291 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 path=packed us=36.914 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=54.525 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=31.763 numeric_rel=3.71e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=32.226 numeric_rel=3.71e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=54.541 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=packed us=30.509 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+device=3 arch=gfx1030 sets=16
+K=768 N=4096 path=packed us=51.636 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=77.220 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=47.943 numeric_rel=0 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=e4m3 us=48.046 numeric_rel=0 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=expanded us=77.145 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=768 N=4096 path=packed us=46.198 numeric_rel=7.37e-08 activation_rel=0.0052 e4m3_rel=0.0277
+K=4096 N=768 path=packed us=70.775 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=143.341 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=66.873 numeric_rel=3.71e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=e4m3 us=66.401 numeric_rel=3.71e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=expanded us=143.605 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209
+K=4096 N=768 path=packed us=67.133 numeric_rel=7.42e-08 activation_rel=0.00505 e4m3_rel=0.0209

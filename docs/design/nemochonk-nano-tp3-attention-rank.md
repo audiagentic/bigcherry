@@ -1,7 +1,7 @@
 # NemoChonk Nano IQ8R on three cards: TP3 with attention on the R9700
 
 Revised 2026-12-21 for the Radiance 2.11.0 pin. [NCK01–11](../planning/active/run-nemochonk-tp3/README.md)
-are proposed experiments. All NemoChonk capacities and timings below are estimates. Section 10 distinguishes
+include [TP1 measurements](../evidence/2026-12-21-nck02-tp1-control/README.md). Multi-card capacities and timings remain estimates. Section 10 distinguishes
 source findings from the earlier model based on the 27B VTP64 trace, RSC17 ledger and upstream calibration.
 
 ## 1. Decision to make
@@ -222,14 +222,28 @@ block drafts; MTP drafts come from gathered logits, so NCK07 checks draft identi
 
 ## 10. Source findings and fourth-card experiment
 
-The v2.11.0 tag findings in NCK01, NCK03 and NCK06 guide the following checks under
-`arch/mistrallarge5/`.
+NCK01 checked Radiance v2.11.0 commit `127f164786e107d2c93c7021d9711db1c06a4a43`.
+Plugin paths below are relative to `arch/mistrallarge5/`. These are source checks. Device qualification
+belongs to NCK02, NCK03 and NCK10.
 
-- `mistrallarge5.cpp:632–668` gates the world, splits GDP evenly and selects BF16 or FP8 with a possible
-  BF16 MTP override. `rad_block_sdsa.h:40–43,81–82,213–217` documents replicated indexer/KV and row sizes.
-- `rad_block_gdp.h:46–48,191` describes FP32 recurrence and BF16 convolution. Estimated total 27.1 MiB/session.
-- `rad_block_latent_moe.h:17,96–105,138–140,380–389` describes latent reduction, shared width and equal
-  expert windows. Check the composed gfx1100 rows against NCK03 before porting missing operations.
+| Question | Finding | Tag location |
+|---|---|---|
+| ABI and draft gather | ABI 52. Gather reserves world × draft top-R pairs. The snapshot cannot establish PR ancestry. | `abi/rad_abi.h:23`, `mistrallarge5.cpp:561–568` |
+| TP2 attention | Query spans differ, the sole KV head and indexer replicate. TP3 fails the world gate and even split. | `rad_block_sdsa.h:40–43,213–217,248–258`, `mistrallarge5.cpp:632–644` |
+| GDP | Per layer 24 × 128 × 64 FP32 values and 3 × 24 × (128 + 3 × 128 + 3 × 64) BF16 convolution values. Total 27.09375 MiB per sequence for 32 layers. | `rad_block_gdp.h:46–48,88–103,191–197` |
+| Shared and dense | Independent 4096 and 12288 widths. The shared arm would replicate at TP3. | `mistrallarge5.cpp:195`, `rad_block_latent_moe.h:96–105,138–140` |
+| Routed reduction | Sum 768-wide contributions before RMSNorm. Even windows only. Expert encoding is restricted to MXFP4. | `rad_block_latent_moe.h:14–18,30–36,380–389,424–445` |
+| Host misses | GPU reads pinned host weights over PCIe unless already staged. Optional CPU tail handles rotated INT8 only. | `core/runtime/xprefetch.h:4–12`, `core/runtime/cputail.h:1–9` |
+| Cache | BF16 or FP8 core, 132-byte index, separate MTP override. The released IQ8R metadata requests FP8 trunk and BF16 MTP. | `mistrallarge5.cpp:175–177,590–598,659–672`, `rad_block_sdsa.h:81–82,267–288,349,451` |
+
+**NCK03 inventory.** Compare `libr3d/r3d_rows.cpp:2426–2430` with `libr4d/r4d_rows.cpp:4696–4700,5363–5372`
+and the NCK03 row list. gfx1100 needs GDP update/chunk and gate, wide residual and clamped squared-ReLU
+paths. Verify fused rows and MTP separately. The existing gfx1100 MXFP4 kernel assumes one activation
+scale per 128 and maps E8M0 zero to 0x00200000 (`libr3d/r3d_moe_gemm_mxfp4a8.hip:44–46,143–145`).
+NemoChonk requires group 32 and 2^-127 (0x00400000). Check both projections. The original IQ8R
+container uses 256-wide GDP output groups. Ten V heads give K=640, which cannot split these groups.
+Use the 128-wide head recipe for that arm. Eleven and nine heads also split 128-wide groups and
+require a separate alignment solution. Record the refusal before trying those points.
 
 NCK10 reuses remote handoff, heat placement and native execution. Verify gfx1030 MXFP4, ungated
 clamped squared ReLU and latent combination before timing. Send the 768-wide latent and merge weighted
