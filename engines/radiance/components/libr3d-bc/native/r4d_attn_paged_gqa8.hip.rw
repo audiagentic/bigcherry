@@ -16,7 +16,8 @@
 #endif
 @@ end
 
-@@ find 1
+# The pinned signature, or rad0051's typed-layout one (the form every build carries).
+@@ find 1 or 0
     hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
                                                 G8_BLOCK_SIZE, KVP, OPT>),
                        grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
@@ -36,6 +37,31 @@
 #endif
     hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
                                                 G8_BLOCK_SIZE, KVP, OPT>),
+                       grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+    CHK8();
+    return 0;
+@@ end
+
+@@ find 1 or 0
+    hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                G8_BLOCK_SIZE, KVP, OPT, 0, Layout>),
+                       grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+    CHK8();
+    return 0;
+@@ replace
+#ifdef BC_G8_NATIVE_LAUNCH
+    constexpr int R3X = (OPT & (O_QK8 | O_PV8)) ? 0 : O_R3NATIVE;
+    constexpr int R3KL = R3X ? O_KLATE : 0;
+    if (R3X && bc_engine_settings_snapshot().attn_native) {
+        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                    G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X, 0, Layout>),
+                           grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+        CHK8();
+        return 0;
+    }
+#endif
+    hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                G8_BLOCK_SIZE, KVP, OPT, 0, Layout>),
                        grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
     CHK8();
     return 0;
