@@ -2,7 +2,7 @@
 id: RCS01
 order: 1
 plan: build-radiance-components
-state: deferred
+state: superseded
 created-at: '2026-10-18T12:57:29.818029+00:00'
 breadth: ''
 skill: advanced
@@ -74,6 +74,8 @@ RCS15–18 stage native libr3d assessment, compute, transport and retirement. Ke
 
 2026-11-26 roadmap reconciliation at 165d6f724: Explicitly deferred, not completed: earlier five-way split/vtable has no current demonstrated need. RCS23 delivered owned IQR overlays and existing moe-remote/worker and moe_backend.h already own helpers; RCS12/RAD23 own actual generic shape/role capability. Preserve independent file ownership/harness isolation/design gate here, no standalone diagnostic/backend library imposed. Reopen only on concrete measured build/maintenance or actual backend capability limitation that cannot be addressed in existing owners; compare current native registry/owned-unit composition then review before moving code.
 
+2026-12-22 (AEDT): superseded. libr3, the component this split targets, no longer exists (engines/radiance/components; RCS29 and RUM32).
+
 ## Change Log
 
 - 2026-10-18T12:57:29.818029+00:00 (created-by): Created by agent
@@ -104,3 +106,5 @@ Replay capture v3 carries the shape, activation, weight descriptor and backend i
 - 2026-11-18T08:52:18.070515+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T19:02:40.208901+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T19:02:44.964853+00:00 (state-transition): State: pending → deferred
+- 2026-12-21T23:32:59.494346+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:33:05.181022+00:00 (state-transition): State: deferred → superseded

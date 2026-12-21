@@ -58,6 +58,10 @@ RV4754: committed capture/export changes merged into bump and combined tests pas
 
 MEN17 matched native candidate record attempt identified canonical source metadata lacks source_commit (only source_slice_id), causing run-record validation failure. Reuse worker materialization attestation and actual source verification when publishing candidate record; retain source sidecar as evidence, installed identity continues tag-bound. Legacy lab slice-only records stay unverified. 50 targeted tests passed.
 
+2026-12-22 (AEDT) review clean-up; open work carried from closed reviews RV4752 and RV4702.
+On main: export writes a local run record before the export, rechecks the serving session, emits only allow-listed fields, publishes without replacing, and its identity block carries source commit, source slice, build plan, binary hash, runtime bundle hash and model table identity (tools/bigcherry/bench/stream_bench.py, _publish_benchmark and _export_summary).
+Still open: (1) no test under tools/tests calls _export_summary or --export-dir, so the privacy cases in Validation are unproved; (2) the kv_cache_dtype allow-list omits "i8", which shipped configs use, so it is silently dropped from the export; (3) matched comparisons still lack hardware class, effective profile or cohort and drafter identity.
+
 ## Change Log
 
 - 2026-11-27T08:36:23.897113+00:00 (created-by): Created by agent
@@ -69,3 +73,4 @@ MEN17 matched native candidate record attempt identified canonical source metada
 - 2026-11-27T09:39:36.725327+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T15:14:05.801833+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T20:14:39.641368+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:27:49.684067+00:00 (updated-by): Updated: section:notes

@@ -26,4 +26,4 @@ The historical single-mode coverage differs by cache and geometry. The
 old prefill KL reports cover E4M3 and V4 combined mode, and the registry
 identifies the other selectable rows. None of this records a new device
 measurement for every v2.2 row. Integrated deployment KL, lifecycle and
-paired parity remain in [RUM09](../../planning/active/patching-radiance-upstream/RUM09.md).
+paired parity remain in [RUM09](../../planning/completed/patching-radiance-upstream/RUM09.md).

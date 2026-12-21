@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This follows the merged [114-secondary consolidation](../../reviews/planning-audit-2026-11-22/CONTINUATION_2026-11-22.md) in BigCherry PR #1304. The baseline is current `origin/main` at `af463214f` (including LTX02's independently merged C06 source work). This disposition removes **decision-only or speculative planning ownership**, not accepted runtime obligations. All canonical item and review mutations are performed by AUDiaGentic Planning MCP. Original BCOP item source is preserved after state transitions in `docs/planning/completed/patching-bc-optimizations/`.
+This follows the merged [114-secondary consolidation](../../archive/planning/planning-audit-2026-11-22/CONTINUATION_2026-11-22.md) in BigCherry PR #1304. The baseline is current `origin/main` at `af463214f` (including LTX02's independently merged C06 source work). This disposition removes **decision-only or speculative planning ownership**, not accepted runtime obligations. All canonical item and review mutations are performed by AUDiaGentic Planning MCP. Original BCOP item source is preserved after state transitions in `docs/planning/completed/patching-bc-optimizations/`.
 
 ## Evidence-based decisions
 

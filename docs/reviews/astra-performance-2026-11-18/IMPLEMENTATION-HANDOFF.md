@@ -86,7 +86,7 @@ Once the preflight passes, select an immutable tag or a branch held fixed for bo
 gh workflow run radiance-build.yml --ref "$BU02_REF" -f cold=true -f compile_jobs=2
 gh workflow run radiance-build.yml --ref "$BU02_REF" -f cold=true -f compile_jobs=6
 ```
-Record both run IDs, actual concurrency, build-in-image wall time, slow HIP objects, peak memory and component-test results. Stop on mismatched source, cache state, coverage or effective cap. Decide any default change from that pair. [BU02 acceptance](../../planning/active/build-ci-speed/BU02.md)
+Record both run IDs, actual concurrency, build-in-image wall time, slow HIP objects, peak memory and component-test results. Stop on mismatched source, cache state, coverage or effective cap. Decide any default change from that pair. [BU02 acceptance](../../planning/completed/build-ci-speed/BU02.md)
 
 ## Remaining candidates and their first decision
 

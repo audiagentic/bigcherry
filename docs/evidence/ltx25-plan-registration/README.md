@@ -1,6 +1,6 @@
 # LTX-2.5 IQ8R TP3 — Planning MCP registration handoff
 
-**Registration completed 2026-11-22 through Planning MCP:** authoritative `LTX01–LTX08` are canonical IDs. [LTX01 is now completed](../../planning/completed/build-radiance-ltx25-tp3/LTX01.md) with closed review `RV4429`; [LTX02–LTX08 remain active](../../planning/active/build-radiance-ltx25-tp3/). These original proposal documents remain **historical evidence, not authoritative Planning state**.
+**Registration completed 2026-11-22 through Planning MCP:** authoritative `LTX01–LTX08` are canonical IDs. [LTX01 is now completed](../../planning/completed/build-radiance-ltx25-tp3/LTX01.md) with closed review `RV4429`; [LTX02–LTX08 remain active](../../planning/completed/build-radiance-ltx25-tp3/). These original proposal documents remain **historical evidence, not authoritative Planning state**.
 Registered owner group: `build-radiance-ltx25-tp3`. The reserved identifiers `LTX01`–`LTX08` were validated and registered; no parallel LT3/C plan identifiers were created. Source scope `docs/design/ltx25-iq8r-tp3.md` LT3-01–LT3-15 is comprehensively mapped without duplicating the full 15 items.
 
 | Proposed item | Gap mapping | Priority | Depends on | Registration status |

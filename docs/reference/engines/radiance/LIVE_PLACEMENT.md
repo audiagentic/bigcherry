@@ -1,7 +1,7 @@
 # Live expert placement: what is built, how it is switched on, how to check it, how to restore it
 
 Operator guide. The roadmap and per-item state are in
-[the RHP plan group](../../../planning/active/patching-radiance-heat-placement/README.md); this page is the current state of the
+[the RHP plan group](../../../planning/completed/patching-radiance-heat-placement/README.md); this page is the current state of the
 running system and the checks to make before you trust a measurement.
 
 ## What is built (on main)
@@ -65,7 +65,7 @@ measured under other power or helper settings can describe them less accurately.
 `engines/radiance/components/serving/live_policy_calibration.md` for the one-off migration of version 1 rows. The
 `bigcherry calibration list|show|validate` commands check a store with the same key rule.
 
-**Fresh calibration on the affected native helper path cannot produce a usable record.** Two required timing measurements are missing, so sending more traffic will not complete it. Complete matching records still work; use `bc-serve explain CONFIG` to check which record is selected without starting the server. See [RUM54](../../../planning/active/patching-radiance-upstream/RUM54.md).
+**Fresh calibration on the affected native helper path cannot produce a usable record.** Two required timing measurements are missing, so sending more traffic will not complete it. Complete matching records still work; use `bc-serve explain CONFIG` to check which record is selected without starting the server. See [RUM54](../../../planning/completed/patching-radiance-upstream/RUM54.md).
 
 **Calibration producer (for builds with working calibration).** A normal `bc-serve serve CONFIG` start only reads a complete matching
 record from the calibration store through `derive_manifest_live_policy`, or leaves the policy off; it takes no calibration option.
