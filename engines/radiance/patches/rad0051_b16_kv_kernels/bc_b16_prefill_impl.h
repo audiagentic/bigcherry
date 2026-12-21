@@ -46,6 +46,12 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     constexpr int KWIDE = (OPT & O_KWIDE) ? 1 : 0;
 #ifdef BC_LIBR3_NATIVE
     constexpr int R3N   = (OPT & O_R3NATIVE) ? 1 : 0;
+    // Order-preserving variants of the native form (GLM11), both off by default:
+    //  R3ADD  every WMMA product is added after the fact (c + mma(a, b, 0)), as the shim's gfx12 WMMA does, instead of accumulating into C;
+    //  R3KEY  the row sum l_i adds the rounded P pairs of keys 8h..8h+7 in key order (the shim's lane layout), taken from the rebuilt P row,
+    //         instead of the alternating keys the native accumulator layout gives each lane.
+    constexpr int R3ADD = (R3N && (OPT & O_R3ADD)) ? 1 : 0;
+    constexpr int R3KEY = (R3N && (OPT & O_R3KEY)) ? 1 : 0;
     static_assert(!R3N || F16, "gfx11 native attention uses the f16 operand form");
     static_assert(!R3N || !(OPT & (O_QK8 | O_PV8)), "gfx11 native attention has no e4m3 legs");
     // O_PSPLIT is allowed: the KV split's partial store expects the gfx12 accumulator layout, and the epilogue
@@ -636,7 +642,10 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     if (SGB) sched_barrier();
                     #pragma unroll
                     for (int j = 0; j < PF; ++j)
-                        s = r3_wmma_f16_native(kb[j], qn[g + j], s);
+                    {
+                        if constexpr (R3ADD) s = s + r3_wmma_f16_native(kb[j], qn[g + j], (v8f){0,0,0,0,0,0,0,0});
+                        else s = r3_wmma_f16_native(kb[j], qn[g + j], s);
+                    }
                 }
 #endif
             } else {
@@ -740,7 +749,7 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     const v2hf one = {(__fp16)1.0f, (__fp16)1.0f};
                     #pragma unroll
                     for (int e = 0; e < 4; ++e)
-                        l_i = __builtin_amdgcn_fdot2(__builtin_bit_cast(v2hf, pw[e]), one, l_i, false);
+                        if constexpr (!R3KEY) l_i = __builtin_amdgcn_fdot2(__builtin_bit_cast(v2hf, pw[e]), one, l_i, false);
                 }
 #ifdef BC_LIBR3_NATIVE
                 const uint2 lo  = make_uint2(pw[0], pw[1]);
@@ -748,6 +757,14 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                 if constexpr (R3N) {
                     const r3_u4 po = {pw[0], pw[1], pw[2], pw[3]};
                     const r3_v16h p16n = r3_pair8_f16_native(po, lane);
+                    if constexpr (R3KEY) {
+                        static_assert(DOT2, "the key-order row sum is the fdot2 form");
+                        const v2hf one = {(__fp16)1.0f, (__fp16)1.0f};
+                        const auto rw = __builtin_bit_cast(r3_u8, p16n);   // dword i holds keys 2i, 2i+1
+                        #pragma unroll
+                        for (int e = 0; e < 4; ++e)
+                            l_i = __builtin_amdgcn_fdot2(__builtin_bit_cast(v2hf, h ? rw[4 + e] : rw[e]), one, l_i, false);
+                    }
                     const uint16_t* vbase = &sV16[c * VSTR + mt * 16];
                     #pragma unroll
                     for (int g = 0; g < NKS; g += PF) {
@@ -758,7 +775,10 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                         if (SGB) sched_barrier();
                         #pragma unroll
                         for (int j = 0; j < PF; ++j)
-                            acc[g + j] = r3_wmma_f16_native(vb[j], p16n, acc[g + j]);
+                        {
+                            if constexpr (R3ADD) acc[g + j] = acc[g + j] + r3_wmma_f16_native(vb[j], p16n, (v8f){0,0,0,0,0,0,0,0});
+                            else acc[g + j] = r3_wmma_f16_native(vb[j], p16n, acc[g + j]);
+                        }
                     }
                 } else {
                     // QK leaves lane (c,h) holding keys 8h+e. Under CONTIG that IS the B

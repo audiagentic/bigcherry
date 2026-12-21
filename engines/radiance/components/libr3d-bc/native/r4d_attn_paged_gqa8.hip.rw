@@ -11,8 +11,22 @@
 @@ replace
 #include <cstdlib>
 #include <algorithm>
+#include <cstring>
 #ifdef BC_G8_NATIVE_LAUNCH
 #include "bc_engine_settings.h"
+// GLM11 A/B knob for the order-preserving variants of the native form: ATTN_NATIVE_VARIANT = add | key | both (else the plain native form).
+// It is read once and exists only to measure the variants in one build; the shipped form fixes one of them at compile time.
+static inline int g8_native_variant() {
+    static const int v = [] {
+        const char* e = std::getenv("ATTN_NATIVE_VARIANT");
+        if (!e) return 0;
+        if (!std::strcmp(e, "add")) return 1;
+        if (!std::strcmp(e, "key")) return 2;
+        if (!std::strcmp(e, "both")) return 3;
+        return 0;
+    }();
+    return v;
+}
 #endif
 @@ end
 
@@ -28,9 +42,27 @@
     constexpr int R3X = (OPT & (O_QK8 | O_PV8)) ? 0 : O_R3NATIVE;
     constexpr int R3KL = R3X ? O_KLATE : 0;
     if (R3X && bc_engine_settings_snapshot().attn_native) {
-        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                    G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X>),
-                           grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+        switch (R3X ? g8_native_variant() : 0) {
+        case 1:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD)>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+            break;
+        case 2:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3KEY)>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+            break;
+        case 3:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3KEY)>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+            break;
+        default:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (0)>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+        }
         CHK8();
         return 0;
     }
@@ -53,9 +85,27 @@
     constexpr int R3X = (OPT & (O_QK8 | O_PV8)) ? 0 : O_R3NATIVE;
     constexpr int R3KL = R3X ? O_KLATE : 0;
     if (R3X && bc_engine_settings_snapshot().attn_native) {
-        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
-                                                    G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X, 0, Layout>),
-                           grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+        switch (R3X ? g8_native_variant() : 0) {
+        case 1:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD), 0, Layout>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+            break;
+        case 2:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3KEY), 0, Layout>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+            break;
+        case 3:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (O_R3ADD | O_R3KEY), 0, Layout>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+            break;
+        default:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, HEAD_DIM, G8_GQA,
+                                                        G8_BLOCK_SIZE, KVP, (OPT & ~R3KL) | R3X | (0), 0, Layout>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, *a);
+        }
         CHK8();
         return 0;
     }
@@ -90,10 +140,25 @@ extern "C" int GQ_SYM(r4d_rad_attn_prefill_h128_gqa, _i8_win)(const RadArgs* a, 
     const bool native = bc_engine_settings_snapshot().attn_native != 0;
     dim3 grid((r.q_len + G8_P_BQ - 1) / G8_P_BQ, r.kv_heads, r.num_seqs);
     hipStream_t s = (hipStream_t)stream;
-    if (native)
-        hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE, 1>),
-                           grid, dim3(G8_P_NWARPS * 32), 0, s, r);
-    else
+    if (native) {
+        switch (g8_native_variant()) {
+        case 1:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3ADD), 1>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
+            break;
+        case 2:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3KEY), 1>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
+            break;
+        case 3:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (O_R3ADD | O_R3KEY), 1>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
+            break;
+        default:
+            hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, (OPT0 & ~R3KL) | O_R3NATIVE | (0), 1>),
+                               grid, dim3(G8_P_NWARPS * 32), 0, s, r);
+        }
+    } else
         hipLaunchKernelGGL((r4d_attn_prefill_kernel<G8_P_NWARPS, G8_P_TILE, 128, G8_GQA, G8_BLOCK_SIZE, 0, OPT0, 1>),
                            grid, dim3(G8_P_NWARPS * 32), 0, s, r);
     CHK8();

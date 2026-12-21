@@ -11,3 +11,8 @@
 
 #define BC_LIBR3_NATIVE 1
 #define O_R3NATIVE 8388608
+
+// GLM11 order-preserving variants of the native form (see bc_b16_prefill_impl.h, R3ADD / R3KEY). They reuse two option bits that only the decode
+// kernels read (O_KRAW, O_QLD); the prefill implementation never looks at them, and a variant bit is only ever set together with O_R3NATIVE.
+#define O_R3ADD 16777216
+#define O_R3KEY 134217728
