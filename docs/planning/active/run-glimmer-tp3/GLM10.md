@@ -75,6 +75,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-22 (AEDT) owner: raise Glimmer prefill further, and test an IQ4 file. Queued on release 2.110.5.0 (exact native global attention, native window row), stock power, 32K and 128K cold prompts: IQ8R two XTX, IQ8R three cards, IQ4R two XTX, IQ4R on the R9700 alone, and draft-verify block for decode. IQ4R is lossy against IQ8R: it is measured for speed, adoption is a separate owner decision. After the matrix: profile the fastest IQ8R arm to see what is left (pipelined prefill, the packed 16/8 rows).
 
+2026-12-22 prefill matrix on release 2.110.9.0 (stock power, one cold prompt per arm). CORRECTION: the 140,831-token request in every arm reused a 32,768-token prefix from the earlier 33,731-token request, so its rate is over 108,063 fresh tokens. tok/s at 33.7k cold / at 140.8k over fresh tokens: IQ8R two XTX 1748 / 1422; IQ8R XTX,XTX,R9700 1770 / 1396; IQ4R two XTX 1625 / 1336; IQ4R on the R9700 alone 2506 / 1787. A genuinely cold 140k reading is still missing (driver fixed). Three-card assessment (Codex Astra, read-only, source and logs; estimates not measured): the third card cuts dense work on the busiest XTX by 30% but its x4 link carries the full 1.4 MB a token each way (about 31% of the token budget if serialised) and nothing overlaps the all-reduce with compute. Ranked: (1) two-piece pipelined prefill as in the Qwen3.5 plugin, est +10-20%; (2) FFN ownership sweep 0-8%; (3) all-reduce pin sweep ts_pieces/nblocks 2-8%; (4) long-context attention rebalance 0-12%; larger alternative: layer pipeline 20-45%. First run: per-rank --profile-ops of one cold long prompt at TP3.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -91,3 +93,4 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T12:39:16.059155+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:58:36.020627+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T14:02:54.914828+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T18:16:20.380589+00:00 (updated-by): Updated: section:notes
