@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.97.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.96.0...bc-platform-2.97.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** stage native Nano MXFP4 experts on the 6900 helper ([#3326](https://github.com/audiagentic/bigcherry/issues/3326)) ([a31cafe](https://github.com/audiagentic/bigcherry/commit/a31cafec198697d69a88871bca5b8a9dec2130bb))
+
 ## [2.96.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.95.0...bc-platform-2.96.0) (2026-12-21)
 
 
