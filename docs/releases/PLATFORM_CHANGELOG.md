@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.91.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.90.1...bc-platform-2.91.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** GLM02 Glimmer 1.5 TP2 config for the two XTX ([#3280](https://github.com/audiagentic/bigcherry/issues/3280)) ([aac98d7](https://github.com/audiagentic/bigcherry/commit/aac98d72793468581e1d02fcfe27021ab7333b8a))
+
 ## [2.90.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.90.0...bc-platform-2.90.1) (2026-12-21)
 
 
