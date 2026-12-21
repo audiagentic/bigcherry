@@ -130,3 +130,34 @@ class NanoTrial(unittest.TestCase):
             bind.side_effect = OSError(trial.errno.EACCES, "denied")
             with self.assertRaises(PermissionError):
                 trial.wait_for_port()
+
+    def test_helper_placement(self):
+        for arm in ("pair", "three"):
+            for size in (2, 4, 6, 8):
+                with tempfile.TemporaryDirectory() as tmp:
+                    base = trial.config(arm, "wall")[1]
+                    doc = yaml.safe_load(trial.helper_config(base, Path(tmp), size))
+                    self.assertEqual(doc["models"], yaml.safe_load(base)["models"])
+                    extra = doc["x-bigcherry"]
+                    self.assertEqual(
+                        extra["helpers"],
+                        [
+                            {
+                                "arch": "gfx1030",
+                                "count": 1,
+                                "placement": "head",
+                                "budget-mib": 1024 * size,
+                            }
+                        ],
+                    )
+                    data = Path(extra["handoff"]["heat"]).read_bytes()
+                    self.assertEqual(len(data), 128 * 512 * 4)
+
+                    def key(layer, expert, data=data):
+                        return trial.struct.unpack_from(
+                            "<I", data, (512 * layer + expert) * 4
+                        )[0]
+
+                    self.assertLess(key(5, 511), key(5, 408))
+                    self.assertLess(key(5, 408), key(5, 407))
+                    self.assertLess(key(71, 0), key(72, 511))

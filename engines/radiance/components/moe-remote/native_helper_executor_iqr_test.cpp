@@ -38,7 +38,10 @@ int main() {
     check(c.swiglu_limit == 10.0 && c.swiglu_alpha == 1.702 && c.situ_gate_cap == 4.0 && c.situ_up_cap == 25.0,
           "the clamp, gain and caps are the engine's");
     check(c.swiglu_step == 1 && c.situ == 1 && c.ungated == 1 && c.swiglu_quant == 1, "the gate switches are the engine's");
+    r3::set_expert_math(c, ExpertForm{16.0, 0, 0, 0, kExpertUngated, 1u << kExpertMx});
+    check(c.ungated && c.relu2_limit == 16 && !c.swiglu_limit, "ungated MX uses the relu2 clamp");
     r3::set_expert_math(c, ExpertForm{});
+    check(!c.relu2_limit, "clear the relu2 clamp when switching forms");
     check(c.swiglu_limit == 0.0 && c.swiglu_alpha == 0.0 && c.situ_gate_cap == 0.0 && c.situ_up_cap == 0.0 &&
           c.swiglu_step == 0 && c.situ == 0 && c.ungated == 0 && c.swiglu_quant == 0, "a plain form clears them");
 
