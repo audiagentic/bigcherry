@@ -182,7 +182,8 @@ class HarnessTests(unittest.TestCase):
             self.assertIn("rows", fam)
         owned = uh.overlays()["iqr_gemm_m64"]
         self.assertTrue({"r4d_fused_quant", "r4d_quant_act_fp8"} <= set(owned["base-units"]))   # the gated chain's quantiser
-        self.assertIn("13312:5120:64", uh.hash_cases(owned["hash"]).split(","))
+        owned_cases = set(uh.hash_cases(owned["hash"]).split(","))
+        self.assertTrue({"13312:5120:64", "3072:2560:6", "4096:2560:6"} <= owned_cases)
         draft = uh.families()["draft_u2"]
         self.assertEqual(draft["case"], "gemm_w2a8_nt")
         self.assertNotIn("expected_skips", draft)                    # no skip is part of this case's contract
