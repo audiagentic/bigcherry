@@ -163,10 +163,12 @@ HIP = file(
 __device__ __forceinline__ r4d_u32x4 nck_value_rad0127(const uint8_t* row, int lane) {
     if constexpr (!Packed) return *(g_cu32x4)(row + kD * 2 + lane * 16);
     using F = R4dKvBytes<RAD_KVQ_B16I8>;
-    static_assert(F::group == 32 && F::row16 == 49 && kD == 256);
+    static_assert(F::group > 0 && F::row16 == F::value_scale16 + 16 * sizeof(_Float16) / F::group);
     // A lane's eight consecutive values share a scale. Round once entering the BF16 PV tile.
-    const int d = lane * 8;
+
     typedef signed char I8x8 __attribute__((ext_vector_type(8)));
+    static_assert(kD == 32 * sizeof(I8x8) && F::group % sizeof(I8x8) == 0);
+    const int d = lane * sizeof(I8x8);
     const I8x8 q = *(const I8x8*)(row + kD / 16 * F::value16 + d);
     const float scale = (float)*(const _Float16*)(row + kD / 16 * F::value_scale16 + 2 * (d / F::group));
     v8s_t v;
