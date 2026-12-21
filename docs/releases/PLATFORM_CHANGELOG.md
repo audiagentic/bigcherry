@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.99.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.98.3...bc-platform-2.99.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** build the draft coupling kernels for gfx1100 ([#3347](https://github.com/audiagentic/bigcherry/issues/3347)) ([ef59a35](https://github.com/audiagentic/bigcherry/commit/ef59a3552dd6a29c70eeeed640e1fa0fb68c31a7))
+
+
+### Fixes
+
+* **radiance:** bootstrap hybrid helpers across dense gaps and trace Nano prefill ([#3348](https://github.com/audiagentic/bigcherry/issues/3348)) ([f836bd3](https://github.com/audiagentic/bigcherry/commit/f836bd309f972fff970086d6a4bce920746a8100))
+
 ## [2.98.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.98.2...bc-platform-2.98.3) (2026-12-21)
 
 
