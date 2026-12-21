@@ -1,6 +1,6 @@
 # GLM02: h128 GQA 16 attention rows in libr3d-bc
 
-Status: row tables, tests and the full plugin build done (no card). bf16 replay and timing on a card, and the i8 proof in the TP2 run, are pending.
+Status: row tables, tests, plugin build, bf16 card results and the first TP2 runs done. Open: the speculative text differences below, and a KLD against a reference.
 XTX pair, then GLM07's KLD): rad-kbench cannot describe the operands of an i8 attention case.
 
 Muse Glimmer 1.5 at two ranks has one kv head and its 16 query heads on each card (local gqa 16); GLM05 covered the three-rank layout (gqa 8). libr4d serves gqa 16
@@ -28,5 +28,7 @@ Card results (gfx1100 card 0, 2026-12-21, rad-kbench with the plugin built from 
 - Timing (median, q_len 1, gqa 16): decode 9.1 us, any-window row 12.8 to 13.5 us, prefill 17.8 us.
 - i8 replay: not possible (kbench cannot describe the operands of an i8 attention case); the i8 proof is the end-to-end TP2 run.
 
-Pending: the first start of the TP2 layout on the XTX pair with greedy text (window A, part 2: the first attempt was refused by the installed release's file check on the swapped
-plugin, before launch; it reruns from a lane build copy), then GLM02's later runs.
+End-to-end runs (Muse Glimmer 1.5 30B IQ8R, two gfx1100 cards, TP2, i8 KV, the plugin built from this branch, 2026-12-21): the three i8 rows (decode, prefill, window)
+are selected and no attention or GEMM op resolves to libref. 262,144 context, 4 sequences, no speculation: 47.4 tok/s single stream (21.1 ms a step), 4 concurrent
+streams identical to their single-stream texts, a 260,116-token prompt returns the passcode placed at its start. With DFlash2 drafts (3, 7, 15) some greedy texts
+differ from the no-speculation ones at a few fixed positions; the cause is not established (no logits or KLD compare yet).
