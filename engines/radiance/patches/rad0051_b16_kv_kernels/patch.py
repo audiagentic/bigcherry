@@ -225,7 +225,7 @@ PATCHES = (
 # templates. The package's implementation identity includes owned inputs.
 # NB the registry's implementation_digest is the hash of this file only, not of the owned headers: a change to an owned header must also change
 # this file (the revision below), or a cached patched source tree is reused. Owned-header revision: 6 (GLM11 exact native form, O_R3EXACT; macro-off text unchanged).
-_OWNED_HEADER_REVISION = 6
+_OWNED_HEADER_REVISION = 7
 def _owned_source(filename: str) -> str:
     """An owned header of this package, read as it stands."""
     return Path(__file__).with_name(filename).read_text(encoding="utf-8")

@@ -37,7 +37,10 @@ int main(int argc, char** argv) {
     if (!row || !row->launch) { std::fprintf(stderr, "row %s not found\n", argv[2]); return 1; }
     const long long window = std::atoll(argv[3]);
     const char* dump = argc > 4 ? argv[4] : nullptr;
-    constexpr int HD = 128, QH = 16, BS = 16, ROW = 2 * HD + 4;
+    constexpr int HD = 128, QH = 16, BS = 16;
+    // The cache row: int8 (K and V codes, one f16 scale each) or, for a b16i8 row, packed 16/8 (bf16 K, int8 V, one f16 V scale per 32 values).
+    const bool b16 = std::strstr(argv[2], "b16i8") != nullptr;
+    const int ROW = b16 ? 2 * HD + HD + HD / 16 : 2 * HD + 4;
     struct Case { int q_len, ctx; } cases[] = {{16, 64}, {16, 4096}, {1373, 1373}, {1373, 32768}, {2048, 2048}, {2048, 32768}, {2048, 131072}, {37, 5000}};
     uint64_t all = 0xcbf29ce484222325ull;
     for (const Case& c : cases) {
@@ -46,6 +49,11 @@ int main(int argc, char** argv) {
         std::vector<int8_t> kv((size_t)nblk * BS * ROW);
         for (int b = 0; b < nblk * BS; ++b) {
             int8_t* r = kv.data() + (size_t)b * ROW;
+            if (b16) {
+                for (int d = 0; d < HD; ++d) { const uint16_t k = bf16_of(((int)(rnd() % 255) - 127) * 0.01f); std::memcpy(r + 2 * d, &k, 2); r[2 * HD + d] = (int8_t)((int)(rnd() % 255) - 127); }
+                for (int g = 0; g < HD / 32; ++g) { const uint16_t vs = f16_of(0.004f + 0.01f * (rnd() % 100) / 100.f); std::memcpy(r + 3 * HD + 2 * g, &vs, 2); }
+                continue;
+            }
             for (int d = 0; d < 2 * HD; ++d) r[d] = (int8_t)((int)(rnd() % 255) - 127);
             const uint16_t ks = f16_of(0.004f + 0.01f * (rnd() % 100) / 100.f), vs = f16_of(0.004f + 0.01f * (rnd() % 100) / 100.f);
             std::memcpy(r + 2 * HD, &ks, 2); std::memcpy(r + 2 * HD + 2, &vs, 2);
@@ -66,7 +74,7 @@ int main(int argc, char** argv) {
             for (size_t k = 0; k < sh.size(); ++k) { t[i].shape[k] = sh[k]; t[i].stride[k] = st[k]; }
         };
         set(0, dq, RAD_BF16, {c.q_len, QH, HD}, {QH * HD, HD, 1});
-        set(1, dkv, RAD_I8, {nblk, 1, BS, ROW}, {(long long)BS * ROW, (long long)BS * ROW, ROW, 1});
+        set(1, dkv, b16 ? RAD_U8 : RAD_I8, {nblk, 1, BS, ROW}, {(long long)BS * ROW, (long long)BS * ROW, ROW, 1});
         set(2, dbt, RAD_I32, {1, nblk}, {nblk, 1});
         set(3, dsu, RAD_I32, {1}, {1});
         set(7, dout, RAD_BF16, {c.q_len, QH, HD}, {QH * HD, HD, 1});
@@ -120,16 +128,22 @@ int main(int argc, char** argv) {
                     std::vector<double> sc((size_t)n); double mx = -1e300;
                     const uint16_t* qr = q.data() + ((size_t)i * QH + hh) * HD;
                     for (long long j = 0; j < n; ++j) {
-                        const int8_t* r = kv.data() + (size_t)(lo + j) * ROW; uint16_t ksb; std::memcpy(&ksb, r + 2 * HD, 2);
-                        double d = 0; for (int e = 0; e < HD; ++e) d += bf(qr[e]) * (double)r[e];
-                        sc[(size_t)j] = d * hf(ksb) / std::sqrt((double)HD); mx = std::max(mx, sc[(size_t)j]);
+                        const int8_t* r = kv.data() + (size_t)(lo + j) * ROW;
+                        double d = 0, ks = 1.0;
+                        if (b16) for (int e = 0; e < HD; ++e) { uint16_t k; std::memcpy(&k, r + 2 * e, 2); d += bf(qr[e]) * bf(k); }
+                        else { uint16_t ksb; std::memcpy(&ksb, r + 2 * HD, 2); ks = hf(ksb); for (int e = 0; e < HD; ++e) d += bf(qr[e]) * (double)r[e]; }
+                        sc[(size_t)j] = d * ks / std::sqrt((double)HD); mx = std::max(mx, sc[(size_t)j]);
                     }
                     double sum = 0; for (auto& x : sc) { x = std::exp(x - mx); sum += x; }
                     std::vector<double> o(HD, 0.0);
                     for (long long j = 0; j < n; ++j) {
-                        const int8_t* r = kv.data() + (size_t)(lo + j) * ROW + HD; uint16_t vsb; std::memcpy(&vsb, kv.data() + (size_t)(lo + j) * ROW + 2 * HD + 2, 2);
-                        const double w = sc[(size_t)j] / sum * hf(vsb);
-                        for (int e = 0; e < HD; ++e) o[e] += w * (double)r[e];
+                        const int8_t* row_j = kv.data() + (size_t)(lo + j) * ROW;
+                        const int8_t* r = row_j + (b16 ? 2 * HD : HD);
+                        const double w = sc[(size_t)j] / sum;
+                        for (int e = 0; e < HD; ++e) {
+                            uint16_t vsb; std::memcpy(&vsb, row_j + (b16 ? 3 * HD + 2 * (e / 32) : 2 * HD + 2), 2);
+                            o[e] += w * hf(vsb) * (double)r[e];
+                        }
                     }
                     const uint16_t* got = (const uint16_t*)out.data() + ((size_t)i * QH + hh) * HD;
                     for (int e = 0; e < HD; ++e) { const double d = bf(got[e]) - o[e]; max_abs = std::max(max_abs, std::fabs(d)); num += d * d; den += o[e] * o[e]; }

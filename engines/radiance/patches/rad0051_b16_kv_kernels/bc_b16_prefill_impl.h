@@ -23,7 +23,7 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     constexpr bool VI8  = I8 || KI;
     constexpr bool VSTAGE = V4 || KI;
     constexpr int VG    = KI ? R4dKvBytes<Layout>::group : 32;
-    static_assert(!KB || (HEAD_DIM == 256 && !KVP && !V4 && F16), "hybrid rows stage BF16 K");
+    static_assert(!KB || ((HEAD_DIM == 256 || HEAD_DIM == 128) && !KVP && !V4 && F16), "hybrid rows stage BF16 K");
     static_assert(!I8 || !(OPT & (O_QK8 | O_PV8)), "the i8 cache has no e4m3 legs");
     constexpr int I4R   = ((OPT & O_I4R) && K6 && !I8) ? 1 : 0;
     static_assert(!I4R || !(OPT & (O_QK8 | O_PV8)), "the i4r cache has no e4m3 legs");

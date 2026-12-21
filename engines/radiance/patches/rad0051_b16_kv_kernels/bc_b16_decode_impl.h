@@ -34,7 +34,7 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
     constexpr bool VI8  = I8 || KI;
     constexpr bool VSTAGE = V4 || KI;
     constexpr int VG    = KI ? R4dKvBytes<Layout>::group : 32;
-    static_assert(!KB || (HEAD_DIM == 256 && !KVP && !V4 && F16), "hybrid rows stage BF16 K");
+    static_assert(!KB || ((HEAD_DIM == 256 || HEAD_DIM == 128) && !KVP && !V4 && F16), "hybrid rows stage BF16 K");
     constexpr int I4R   = ((OPT & O_I4R) && K6 && !I8) ? 1 : 0;
     static_assert(!I4R || HEAD_DIM == 256, "the rotated int4 cache's transforms are 256 wide");
     constexpr int R6    = (I4R && (OPT & O_R6)) ? 1 : 0;   // i6r: the high-pair planes
