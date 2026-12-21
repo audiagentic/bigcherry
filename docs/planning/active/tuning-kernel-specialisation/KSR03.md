@@ -22,7 +22,7 @@ Move shared format/hardware kernels and model/architecture-specific operations i
 
 ## Detailed Solution & Technical Design
 
-
+Compare source and callers before relocation. Distinguish duplicate computation from registration wrappers. Start with shared Hadamard FP8 wrapper or W4 GEMV launch/constraints, preserving architecture-specific fallback and layout contracts. Demonstrate one justified model/architecture library using native registration; no mandatory library per model.
 
 ## Code Samples & Guidance
 
@@ -50,6 +50,8 @@ Selected/issued row proof, numerical parity and leased performance gates; redund
 
 ## Notes
 
+
+
 ## Change Log
 
 - 2026-12-21T12:44:35.247462+00:00 (created-by): Created by agent
@@ -57,3 +59,5 @@ Selected/issued row proof, numerical parity and leased performance gates; redund
 ## Reviews
 
 - RV9847
+- RV9852
+- 2026-12-21T13:25:05.286153+00:00 (updated-by): Updated: section:detailed_solution
