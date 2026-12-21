@@ -22,15 +22,26 @@ import yaml
 HERE = Path(__file__).resolve().parent
 CONFIGS = HERE.parents[2] / "engines/radiance/configs"
 PORT = 18416
-URL = f"http://127.0.0.1:{PORT}"
+
+
+def endpoint(port):
+    return f"http://127.0.0.1:{port}"
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 DENSE = ("pair", "three")
 
 
 def schedule(mode):
     if mode == "quality":
         return [(a, "quality") for a in ("reference", "pair", "three")]
-    if mode == "repeat":
-        return [(a, "repeat") for a in DENSE]
+    if mode in ("repeat", "depth"):
+        return [(a, mode) for a in DENSE]
     if mode == "abba":
         return [(a, "wall") for a in ("pair", "three", "three", "pair")]
     return [
@@ -65,16 +76,19 @@ def config(arm, kind):
     return name, text, model
 
 
-def check_spans(log, arm):
+def check_spans(log, model):
     expected = set()
-    model = config(arm, "wall")[2]
     layout = dict(entry.split("=") for entry in model["tp-ownership"].split(";"))
-    widths = list(map(int, layout["ffn"].split(",")))
-    for i, dense in enumerate(widths):
+    layout["experts"] = model["expert-split"]
+    for i in range(3):
+
+        def span(key, i=i):
+            widths = list(map(int, layout[key].split(",")))
+            return f"{widths[i]}@{sum(widths[:i])}"
+
         expected.add(
-            f"Nano rank {i} q={16 if i == 2 else 0} gdp={4 if i == 2 else 10}@{10 * i} "
-            f"dense={dense}@{sum(widths[:i])} shared={1024 if i == 2 else 1536}@{1536 * i} "
-            f"experts={104 if i == 2 else 204}@{204 * i}"
+            f"Nano rank {i} q={16 if i == 2 else 0} gdp={span('lk')} "
+            f"dense={span('ffn')} shared={span('shx')} experts={span('experts')}"
         )
     found = set(
         re.findall(
@@ -86,12 +100,14 @@ def check_spans(log, arm):
         raise RuntimeError(f"unexpected rank geometry {found ^ expected}")
 
 
-def ready(proc, session, arm):
+def ready(proc, session, model, port=PORT):
     for _ in range(300):
         if proc.poll() is not None:
             raise RuntimeError(f"owner exited {proc.returncode}, see {session.parent}")
         try:
-            with urllib.request.urlopen(URL + "/v1/models", timeout=3) as response:
+            with urllib.request.urlopen(
+                endpoint(port) + "/v1/models", timeout=3
+            ) as response:
                 ids = {m["id"] for m in json.load(response)["data"]}
         except OSError:
             time.sleep(2)
@@ -101,7 +117,7 @@ def ready(proc, session, arm):
         logs = list(session.glob("engine-*.log"))
         if len(logs) != 1:
             raise RuntimeError(f"expected a single engine log, found {logs}")
-        check_spans(logs[0].read_text(errors="replace"), arm)
+        check_spans(logs[0].read_text(errors="replace"), model)
         return logs[0]
     raise TimeoutError(f"readiness timeout in {session}")
 
@@ -113,11 +129,18 @@ def snapshot(path):
         )
 
 
-def check_quality(result):
+def check_quality(result, mixed=False):
     scores = result["all"]
     mean = scores["kld"]["mean"]
     tail = scores["kld"]["p99_9"]
     top = scores["top1_agreement"]
+    if mixed:
+        return (
+            scores["positions"] > 0
+            and 0 <= mean <= 0.003
+            and 0 <= tail <= 0.08
+            and 0.97 <= top <= 1
+        )
     return (
         scores["positions"] > 0
         and 0 <= mean <= 0.00307
@@ -126,7 +149,7 @@ def check_quality(result):
     )
 
 
-def quality(args, run, arm, owner, common):
+def quality(args, run, arm, owner, common, model):
     ref = args.out / "ref"
     if arm == "reference":
         ref.mkdir()
@@ -145,10 +168,10 @@ def quality(args, run, arm, owner, common):
         logs = list((run / "session").glob("engine-*.log"))
         if len(logs) != 1:
             raise RuntimeError(f"expected one KLD engine log in {run}")
-        check_spans(logs[0].read_text(errors="replace"), arm)
+        check_spans(logs[0].read_text(errors="replace"), model)
 
 
-def repeat(run):
+def repeat(run, port=PORT):
     payload = {
         "model": "nemochonk",
         "messages": [{"role": "user", "content": "What is the capital of Norway?"}],
@@ -159,7 +182,7 @@ def repeat(run):
         "top_logprobs": 1,
     }
     req = urllib.request.Request(
-        URL + "/v1/chat/completions",
+        endpoint(port) + "/v1/chat/completions",
         json.dumps(payload).encode(),
         {"Content-Type": "application/json"},
     )
@@ -175,14 +198,14 @@ def repeat(run):
     (run / "distinct.txt").write_text(str(len(first)) + "\n")
 
 
-def load(run, kind):
+def load(run, kind, port=PORT):
     if kind == "repeat":
-        repeat(run)
+        repeat(run, port)
         return
     if kind == "wall":
         with (run / "control.jsonl").open("w") as f:
             subprocess.run(
-                [sys.executable, HERE / "nck02_control.py", str(PORT)],
+                [sys.executable, HERE / "nck02_control.py", str(port)],
                 stdout=f,
                 check=True,
                 timeout=1800,
@@ -197,7 +220,7 @@ def load(run, kind):
         "ignore_eos": True,
     }
     req = urllib.request.Request(
-        URL + "/v1/completions",
+        endpoint(port) + "/v1/completions",
         json.dumps(payload).encode(),
         {"Content-Type": "application/json"},
     )
@@ -212,13 +235,13 @@ def load(run, kind):
     (run / "usage.json").write_text(json.dumps(usage) + "\n")
 
 
-def wait_for_port():
+def wait_for_port(port=PORT):
     # A previous owner's rank processes may still be shutting down.
     for attempt in range(61):
         try:
             with socket.socket() as s:
                 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                s.bind(("127.0.0.1", PORT))
+                s.bind(("127.0.0.1", port))
             return
         except OSError as err:
             if err.errno != errno.EADDRINUSE or attempt == 60:
@@ -257,9 +280,42 @@ def helper_config(text, run, budget):
     return yaml.safe_dump(doc, sort_keys=False)
 
 
+def variant(args, arm, kind):
+    name, text, model = config(arm, kind)
+    doc = yaml.safe_load(text)
+    model = doc["models"]["nemochonk"]
+    model["max-num-batched-tokens"] = getattr(args, "chunk", 2048)
+    # The KL reference stays BF16 and undrafted on the same head.
+    if arm != "reference":
+        count = getattr(args, "experts", 204)
+        model["expert-split"] = f"{count},{count},{512 - 2 * count}"
+        layout = dict(entry.split("=") for entry in model["tp-ownership"].split(";"))
+        if getattr(args, "gdp_pair", False):
+            layout["lk"] = layout["lv"] = "12,12,0"
+        if getattr(args, "shared_pair", False):
+            layout["shx"] = "2048,2048,0"
+        model["tp-ownership"] = ";".join(f"{k}={v}" for k, v in layout.items())
+        model["kv-cache-dtype"] = getattr(args, "cache", "bf16")
+        if kind != "quality":
+            model["num-speculative-tokens"] = getattr(args, "draft", 0)
+        if kind == "depth":
+            model["max-model-len"] = args.depth
+            model["max-num-seqs"] = 1
+            if args.depth == 1048576:
+                # Reserve overflow room during the common TP split. Verify
+                # actual local expert residency after the per-rank split.
+                doc["x-bigcherry"]["memory"]["host-pool-mib"] = 16384
+    return name, yaml.safe_dump(doc, sort_keys=False), model
+
+
 def trial(args, run, arm, kind):
     run.mkdir()
-    name, text, model = config(arm, kind)
+    name, text, model = variant(args, arm, kind)
+    port = free_port() if getattr(args, "auto_port", False) else PORT
+    if port != PORT:
+        doc = yaml.safe_load(text)
+        doc["server"]["port"] = port
+        text = yaml.safe_dump(doc, sort_keys=False)
     budget = getattr(args, "helper_gib", 0)
     if budget and arm != "reference":
         text = helper_config(text, run, budget)
@@ -285,6 +341,15 @@ def trial(args, run, arm, kind):
         cards, helpers = layout["engine_cards"], layout["helper_cards"]
         if len(cards) != 3 or len(helpers) != 1 or len(set(cards + helpers)) != 4:
             raise RuntimeError(f"unexpected helper topology {layout}")
+    for key in (
+        "kv-cache-dtype",
+        "max-model-len",
+        "max-num-seqs",
+        "num-speculative-tokens",
+        "max-num-batched-tokens",
+    ):
+        if values["engine"][key.replace("-", "_")] != model[key]:
+            raise ValueError(f"{name} lost {key}")
     tuning = values.get("tuning", {})
     for key in () if arm == "reference" else ("expert-split", "tp-ownership"):
         if tuning[key.replace("-", "_")] != model[key]:
@@ -293,9 +358,9 @@ def trial(args, run, arm, kind):
         return
     session = run / "session"
     snapshot(run / "before.log")
-    wait_for_port()
+    wait_for_port(port)
     if kind == "quality":
-        quality(args, run, arm, owner, common)
+        quality(args, run, arm, owner, common, model)
         return
     with (run / "owner.log").open("w") as f:
         proc = subprocess.Popen(
@@ -305,13 +370,33 @@ def trial(args, run, arm, kind):
         )
         try:
             (run / "owner.pid").write_text(f"{proc.pid}\n")
-            log = ready(proc, session, arm)
+            log = ready(proc, session, model, port)
             snapshot(run / "loaded.log")
             for phase in ("before", "after"):
-                with urllib.request.urlopen(URL + "/metrics", timeout=10) as response:
+                with urllib.request.urlopen(
+                    endpoint(port) + "/metrics", timeout=10
+                ) as response:
                     (run / (phase + ".metrics")).write_bytes(response.read())
                 if phase == "before":
-                    load(run, kind)
+                    if kind == "depth":
+                        subprocess.run(
+                            [
+                                sys.executable,
+                                HERE / "nck04_depth.py",
+                                "--port",
+                                str(port),
+                                "--size",
+                                str(args.depth),
+                                "--seed",
+                                str(args.seed),
+                                "--out",
+                                run / "retrieval.json",
+                            ],
+                            check=True,
+                            timeout=7800,
+                        )
+                    else:
+                        load(run, kind, port)
             snapshot(run / "after.log")
         finally:
             if proc.poll() is None:
@@ -341,9 +426,33 @@ def main():
     for flag in ("build", "model-root", "out"):
         p.add_argument("--" + flag, type=Path, required=True)
     p.add_argument(
-        "--mode", choices=["ab", "abba", "profile", "quality", "repeat"], default="ab"
+        "--mode",
+        choices=["ab", "abba", "profile", "quality", "repeat", "depth"],
+        default="ab",
+    )
+    p.add_argument(
+        "--experts",
+        type=int,
+        choices=(164, 184, 194, 204, 214),
+        default=204,
+        help="experts per XTX",
+    )
+    p.add_argument("--chunk", type=int, choices=(2048, 4096), default=2048)
+    p.add_argument("--gdp-pair", action="store_true", help="12/12/0 GDP heads")
+    p.add_argument("--shared-pair", action="store_true", help="2048/2048/0 shared FFN")
+    p.add_argument("--cache", choices=("bf16", "bf16_i8"), default="bf16")
+    p.add_argument("--draft", type=int, choices=(0, 3), default=0)
+    p.add_argument("--depth", type=int, choices=(32768, 262144, 1048576), default=32768)
+    p.add_argument("--seed", type=int, default=20261221)
+    p.add_argument(
+        "--arm", choices=DENSE, help="limit depth testing to a validated arm"
     )
     p.add_argument("--helper-gib", type=int, choices=(0, 2, 4, 6, 8), default=0)
+    p.add_argument(
+        "--auto-port",
+        action="store_true",
+        help="pick a free loopback port for each sequential trial",
+    )
     p.add_argument("--explain-only", action="store_true")
     p.add_argument("--corpus", type=Path, help="KLD corpus, required for quality mode")
     args = p.parse_args()
@@ -355,17 +464,25 @@ def main():
         p.error("quality needs an existing --corpus")
     for attr in ("build", "model_root", "out"):
         setattr(args, attr, getattr(args, attr).resolve())
+    if args.arm and args.mode != "depth":
+        p.error("--arm is only valid for depth runs")
+    if args.draft and args.mode == "quality":
+        p.error("quality mode always disables MTP")
     args.out.mkdir(parents=True)
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     if soft < 65536 and hard >= 65536:
         resource.setrlimit(resource.RLIMIT_NOFILE, (65536, hard))
     for i, (arm, kind) in enumerate(schedule(args.mode)):
+        if args.arm and arm != args.arm:
+            continue
         run = args.out / f"{i + 1}-{arm}-{kind}"
         print(run, flush=True)
         trial(args, run, arm, kind)
     if args.mode == "quality" and not args.explain_only:
         outcomes = {
-            path.parent.name: check_quality(json.loads(path.read_text()))
+            path.parent.name: check_quality(
+                json.loads(path.read_text()), args.cache == "bf16_i8"
+            )
             for path in args.out.glob("*-quality/kld.json")
         }
         (args.out / "gates.json").write_text(json.dumps(outcomes) + "\n")

@@ -1,0 +1,37 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_160432_experimental-nemochonk-runs-ca_1280",
+  "files": [
+    "docs/design/radiance-libr3-row-disposition.md",
+    "docs/evidence/2026-12-21-nck08-ab/README.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK08.md",
+    "engines/radiance/components/libr2d-bc/nck_mx.cmake",
+    "engines/radiance/components/libr2d-bc/nck_mx_rows.h",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/nck_rows.h",
+    "engines/radiance/patches/rad0125_nck05_ownership/patch.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/shim/bc_nck_mx.h",
+    "engines/radiance/shim/nck_mx_shape.cmake",
+    "tools/lab/radiance/nck04_depth.py",
+    "tools/lab/radiance/nck07_trial.py",
+    "tools/tests/lab/test_nck04_depth.py",
+    "tools/tests/lab/test_nck07_trial.py",
+    "tools/tests/patch/test_nck06_tp3.py",
+    "tools/tests/release/test_libr3d_bc_skeleton.py"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK04",
+    "NCK05",
+    "NCK06",
+    "NCK07",
+    "NCK08",
+    "NCK10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Port group-32 E4M3/MXFP4 grouped and fused squared ReLU dispatch to the gfx1100 Nano experimental lane. Exercise zero-work GDP and shared ranks through the recording builder, reuse the gfx1030 operand contract and add exact-depth, expert, chunk and cache trial controls.",
+  "timestamp-utc": "2026-12-21T16:04:32.586882Z",
+  "user-summary-candidate": "Experimental NemoChonk runs can now use faster XTX expert kernels, compare expert and dense placements, and check cold retrieval up to 1M tokens."
+}

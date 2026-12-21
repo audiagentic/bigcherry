@@ -215,3 +215,5 @@ Device selection and parity are pending for every entry.
 | `router_sigmoid_gemm_topk_scatter_nck_bc` | moe | nck06-tp3 only |
 | `moe_scatter_inv_nck_bc` | moe | nck06-tp3 only |
 | `moe_gather_inv_nck_bc` | moe | nck06-tp3 only |
+| `moe_gemm_mxfp4a8_nck_bc` | moe | Nano top-10 group-32 up and down |
+| `moe_mxfp4_relu2_fp8_nck_bc` | moe | Nano fused up, squared ReLU and E4M3 quantization |
