@@ -59,7 +59,7 @@ See local runs `full{204,184}-{pair,three}-wall` and `res164-{pair,three}-wall`.
 
 A fresh single-slot owner for each depth used the grouped A build with
 per-rank sizing at 1048576, host pool 16384 MiB, seed 20261221 and the
-token-ID scorer. Both cold requests returned all three facts in order.
+token-ID scorer. All three cold requests returned all three facts in order.
 All ranks reported zero expert traffic. A configured window and the number
 of live sessions are separate measurements.
 
@@ -67,6 +67,14 @@ of live sessions are separate measurements.
 |---|---:|---:|---:|---:|---:|
 | res164-pair-depth | 32256 | 284 | 15.67 | 20.32 | 0 |
 | res164-pair-long | 261632 | 228 | 130.11 | 134.21 | 0 |
+| million164-pair-depth | 1048064 | 272 | 596.26 | 602.24 | 0 |
+
+The 1M run reached 1758 prompt tokens/s and 46.8 decode tokens/s. Retrieval
+positions were 104806, 524032 and 943257. The engine reported zero KV stream
+misses, zero streamed bytes, no preemptions and no stream overflow. Compare
+the mixed arm against the same input SHA-256
+`7645ee773b7a045b996c0738cfdc4b96f92d6e4e8676390b42c53e7d65f434ba`.
+This is a single cold retrieval sample on a diagnostic engine.
 
 ## Four cold 32K sessions
 

@@ -63,6 +63,8 @@ Record activation, measured bytes, admission, quality and speed for BF16, FP8 an
 
 Implemented nck04-sparse-i8 as an opt-in serving chain. Packed sparse trunk uses the ABI44 writer, H256/16-head WMMA reader, separate BF16 draft core and unchanged FP8 index. Verified host unpack and libref, TP1/TP3 synthetic declare and three-rank collective schedules. Compiled the gfx1201 reader. Device KLD, retrieval, page reuse and sustained depth tests remain open.
 
+Cold BF16 A diagnostic on 164/164/184 resident TP3 with 2048-token chunks, one 1048576 slot, seed 20261221 passed all three linked facts at offsets 104806/524032/943257 in 1048064 uncached tokens. TTFT 596.26 s, 272 generated at 46.8 tok/s, total 602.24 s. No KV streaming, preemption or expert transfers. See docs/evidence/2026-12-21-nck08-resident and local nck-profile/million164-pair-depth. Single seed and scratch build. Mixed format and matched quality outstanding.
+
 ## Change Log
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude
@@ -71,3 +73,4 @@ Implemented nck04-sparse-i8 as an opt-in serving chain. Packed sparse trunk uses
 - 2026-12-21T12:41:24.697181+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T12:41:44.233638+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T14:39:52.126244+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T16:52:35.214718+00:00 (updated-by): Updated: section:notes
