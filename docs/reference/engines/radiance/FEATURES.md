@@ -1,5 +1,8 @@
 # Radiance enhancements
 
+Use the [feature report](../../../guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
+to check prerequisites, compare profiles and find the smallest trial for a feature.
+
 BigCherry extends Radiance for AMD inference. Each capability depends on the model, GPU layout and build; see the [package catalogue](ENHANCEMENTS.md) for validation status.
 
 ## Mixed-generation GPUs

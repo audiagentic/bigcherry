@@ -47,15 +47,18 @@ def _out_of_tree_reads() -> list[tuple[str, str]]:
 
 class BuildIdentityInputsTests(unittest.TestCase):
     def test_radiance_declares_the_files_its_components_read_outside_their_directories(self) -> None:
-        cache = ROOT / "engines/radiance/components/kv-cache"
-        sources = {p.relative_to(ROOT).as_posix() for p in cache.iterdir() if p.is_file()}
-        recorder = ROOT / "engines/radiance/components/recorder"
-        recorder_sources = {
-            p.relative_to(ROOT).as_posix() for p in recorder.rglob("*")
-            if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
-        }
-        scheduling = ROOT / "engines/radiance/components/scheduling"
-        scheduling_sources = {p.relative_to(ROOT).as_posix() for p in scheduling.iterdir() if p.is_file()}
+        def component_inputs(name: str, pattern: str = "*") -> set[str]:
+            directory = ROOT / "engines/radiance/components" / name
+            # The top-level operator guide is never compiled or copied by CMake.
+            return {
+                p.relative_to(ROOT).as_posix() for p in directory.glob(pattern)
+                if p.is_file() and p != directory / "README.md"
+                and "__pycache__" not in p.parts and p.suffix != ".pyc"
+            }
+
+        sources = component_inputs("kv-cache")
+        recorder_sources = component_inputs("recorder", "**/*")
+        scheduling_sources = component_inputs("scheduling")
         shim = ROOT / "engines/radiance/shim"
         shim_sources = {p.relative_to(ROOT).as_posix() for p in shim.iterdir() if p.is_file()}
         self.assertEqual(set(RADIANCE.repo_inputs),

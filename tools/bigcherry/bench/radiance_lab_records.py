@@ -241,7 +241,13 @@ def _verify_live_context(context: dict, url: str) -> None:
 
 # Capture only performance configuration, never the diagnostic environment or host.
 TUNING_DIAGNOSTIC_OPTIONS = frozenset({
-    "--tp", "--tp-wire", "--tp-wire-min-kb", "--tp-ownership",
+    # Additional upstream knobs are optional across pins. Keep this explicit
+    # allowlist independent of authored YAML (no paths, environment or secrets).
+    "--num-speculative-tokens", "--draft-depth", "--draft-depth-load", "--draft-window",
+    "--draft-coupling", "--draft-verify", "--draft-suffix", "--draft-short-from",
+    "--prefill-span", "--prefill-span-pass", "--kv-resident", "--kv-host-tokens",
+    "--expert-split", "--expert-pin-top", "--checkpoint-interval", "--prefix-resume",
+    "--max-model-len", "--tp", "--tp-wire", "--tp-wire-min-kb", "--tp-ownership",
     "--pipelined-prefill", "--pipelined-prefill-min-rows", "--prefill-interleave",
     "--mixed-step-target-ms", "--max-num-batched-tokens", "--max-num-seqs",
     "--kv-cache-dtype", "--state-cache-dtype",
@@ -390,10 +396,10 @@ def capture_tuning_receipt(run_dir: Path, url: str, expected: dict[str, str]) ->
 TUNING_RECEIPT_FILES = ("native-tuning-receipt.v1.json", "native-tuning-receipt-end.v1.json")
 
 
-def _tuning_receipt_inputs(context: dict) -> dict:
+def _verified_tuning_pair(context: dict) -> tuple[dict, dict]:
     paths = [context["run_dir"] / name for name in TUNING_RECEIPT_FILES]
     if not any(p.exists() or p.is_symlink() for p in paths):
-        return {}
+        return {}, {}
     receipts = [_read_json(p) for p in paths]
     for receipt in receipts:
         if (set(receipt) != {"schema_version", "run_id", "manifest_sha256", "identity",
@@ -418,7 +424,17 @@ def _tuning_receipt_inputs(context: dict) -> dict:
     if any(receipts[0][key] != receipts[1][key] for key in
            ("run_id", "manifest_sha256", "identity", "expected", "observed")):
         raise run_records.RecordError("native tuning configuration changed during measurement")
-    return {"native_tuning_start": paths[0], "native_tuning_end": paths[1]}
+    return {"native_tuning_start": paths[0], "native_tuning_end": paths[1]}, receipts[0]["observed"]
+
+
+def tuning_report(run_dir: Path) -> dict:
+    """Read the same verified pair as native-lab ingestion without publishing a run."""
+    context = _session_context(run_dir)
+    _, observed = _verified_tuning_pair(context)
+    if not observed:
+        raise run_records.RecordError("no paired native tuning receipts in run directory")
+    return {"run_id": context["run_id"], "identity": context["identity"],
+            "manifest_sha256": _digest(context["manifest_bytes"]), "observed": observed}
 
 
 def publish_probe(
@@ -649,7 +665,7 @@ def publish_native_lab(run_dir: Path, sidecar: Path, *,
         effective_config=c["manifest_bytes"], argv=_native_argv(c["session"]),
         environment=_native_environment(c["session"]),
         power_settings=c["manifest"]["spec"].get("power", {}),
-        inputs={**c["inputs"], "native_lab_measurement": path, **_tuning_receipt_inputs(c)},
+        inputs={**c["inputs"], "native_lab_measurement": path, **_verified_tuning_pair(c)[0]},
         host_facts=_host(host_snapshot), feature_states=c["feature_states"],
         validity={"state": "unverified", "reason_codes": ["VA25_NOT_ATTESTED"]},
         session_id=c["run_id"],

@@ -1,0 +1,33 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_222725_inspect-captured-radiance-tuni_1231",
+  "files": [
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/reference/engines/radiance/FEATURES.md",
+    "docs/reference/engines/radiance/README.md",
+    "engines/radiance/README.md",
+    "engines/radiance/components/serving/README.md",
+    "tools/bigcherry/bench/radiance_lab_records.py",
+    "tools/lab/radiance/README.md",
+    "tools/tests/bench/test_mrc06_producers.py",
+    "engines/radiance/components/README.md",
+    "engines/radiance/components/recorder/README.md",
+    "engines/radiance/configs/candidates/README.md",
+    "engines/radiance/model-recipes/README.md",
+    "engines/radiance/patches/README.md",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/bigcherry/analysis/radiance_features.py",
+    "tools/bigcherry/cli/feature_report.py",
+    "tools/tests/radiance/test_feature_report.py"
+  ],
+  "plan-item-ids": [
+    "RSC39",
+    "RSC40",
+    "RSC41",
+    "MRC06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend the existing native tuning receipt allowlist for speculative decoding, expert split, cache and span controls. Validate both receipt consumers through one identity check and project verified tuning observations into the feature catalogue. Join the current recipe, component settings and patch registry. Link provider and diagnostics guidance from the relevant READMEs. No new endpoint or runtime polling.",
+  "timestamp-utc": "2026-12-21T22:27:25.697900Z",
+  "user-summary-candidate": "Inspect captured Radiance tuning options alongside BigCherry providers, with the same session and build checks used by measurement ingestion."
+}

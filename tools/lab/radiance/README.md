@@ -1,5 +1,8 @@
 # Radiance lab operations
 
+Before adding a probe, check the [feature catalogue and diagnostics workflow](../../../docs/guides/RADIANCE_EXTENSIONS.md#trace-a-feature-from-implementation-to-run).
+Reuse paired native tuning receipts for configuration and recorder providers for counters.
+
 Start with the [Radiance runbook](../../../docs/reference/engines/radiance/RUNBOOK.md) for production/lab source composition, native serving, layouts, and admission/refusal contracts. The lab source is **production plus evaluated fixes and explicit experiments**; the validated remote-MoE hand-off is already in production. Build without a hand-off experiment:
 
 ```sh

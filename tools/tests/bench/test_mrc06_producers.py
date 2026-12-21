@@ -479,16 +479,23 @@ def test_tuning_receipt_pair_bound_to_manifest(tmp_path):
         "expected": {"--mixed-step-target-ms": "100"},
         "observed": {"--mixed-step-target-ms": {"value": "100", "source": "models.qwen27b.mixed-step-target-ms"}},
     }
-    assert lab._tuning_receipt_inputs(context) == {}
+    assert lab._verified_tuning_pair(context) == ({}, {})
+    with pytest.raises(run_records.RecordError, match="no paired"):
+        lab.tuning_report(tmp_path)
     start, end = [tmp_path / name for name in lab.TUNING_RECEIPT_FILES]
     start.write_text(json.dumps(receipt))
     with pytest.raises(run_records.RecordError):
-        lab._tuning_receipt_inputs(context)
+        lab.tuning_report(tmp_path)
     end.write_text(json.dumps(receipt))
-    assert lab._tuning_receipt_inputs(context) == {"native_tuning_start": start, "native_tuning_end": end}
+    assert lab._verified_tuning_pair(context)[0] == {"native_tuning_start": start, "native_tuning_end": end}
+    assert lab.tuning_report(tmp_path)["observed"] == receipt["observed"]
+    changed = {"--draft-depth": {"value": "adaptive", "source": "default"}}
+    end.write_text(json.dumps(dict(receipt, observed={**receipt["observed"], **changed})))
+    with pytest.raises(run_records.RecordError, match="changed during measurement"):
+        lab.tuning_report(tmp_path)
     end.write_text(json.dumps(dict(receipt, manifest_sha256="0" * 64)))
     with pytest.raises(run_records.RecordError, match="identity mismatch"):
-        lab._tuning_receipt_inputs(context)
+        lab.tuning_report(tmp_path)
 
 
 def test_capture_tuning_receipt_refuses_manifest_conflict(tmp_path, monkeypatch):
