@@ -106,6 +106,8 @@ TP2 serves with correct greedy output and 4-stream correctness. Single-stream to
 
 OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on card 0 (AQL queue with a barrier-and packet not advancing, then more than 240 s in the KFD wait, then it continued). Possible cause, unproven: the chaining patches rad0113 and rad0114 change barrier behaviour. Engine log kept at <work-root>/runs/glm02-e32-stall-20261221/. Follow-up before raising the config to max-num-seqs 8 (agreed in principle): one window in which 8 concurrent streams run and match their single-stream texts (or differ only as near ties), with a tool-call check in the same window; carry #1433 only if tool calls leak channel headers.
 
+2026-12-21 (AEDT) windows F, G and H. F (release engine, max-num-seqs 8): 8 concurrent streams match their single-stream texts apart from near ties; single tool calls are fine, but all three two-calls-in-one-reply requests leaked channel framing into content and one also duplicated a call, so step 2 is no longer dropped: the reply-parser part of upstream PR #1433 is carried as rad0122 (separate PR). G (same layout, scratch engine with rad0122): all six tool-call requests pass with no leak, chat ok. The shipped config is raised to max-num-seqs 8 (2,097,328 KV tokens, 8.00 sessions of 262,144). H: the served graph was exported for libr3d-bc's shipped-graph fixture. The window E stall stays open.
+
 ## Change Log
 
 - 2026-12-20T05:39:20.031609+00:00 (created-by): Created by claude
@@ -117,3 +119,4 @@ OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on
 - 2026-12-21T00:58:06.340599+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T01:12:41.241027+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-21T01:15:04.061324+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T01:32:09.855028+00:00 (updated-by): Updated: section:notes

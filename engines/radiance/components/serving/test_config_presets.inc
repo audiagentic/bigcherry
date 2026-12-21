@@ -230,14 +230,14 @@
     if (name == "glimmer15-tp2-xtx-iq8r") {
         Preset p;
         p.name = "glimmer15-tp2-xtx-iq8r";
-        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), int8 KV, vision tower in host RAM; 4 sessions of up to 262,144 tokens";
+        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens";
         p.model = "muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=262144");
-        p.sets.push_back("service.max_sessions=4");
+        p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=7");
