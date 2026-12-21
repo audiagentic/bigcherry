@@ -46,8 +46,8 @@ For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
 Each model page lists its configs; each config page has a diagram of which card does what.
 
 Another shipped option is [Muse Glimmer 1.5 30B IQ8R](../../../../engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml).
-It splits inference across two RX 7900 XTX cards (TP2), with 262,144 tokens
-per session and eight configured session slots. These are settings, not a
+Choose two RX 7900 XTX cards (TP2) or [two XTX cards plus an R9700 (TP3)](../../../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml).
+Both presets configure 262,144 tokens per session and eight session slots. These are settings, not a
 measurement of simultaneous full-context capacity.
 
 ## Release validation
