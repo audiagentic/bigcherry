@@ -61,8 +61,10 @@ inline bool packed_kv_model_supported(RadKVLayout layout, const RadArchProbe& pr
 }
 
 inline bool packed_kv_group_supported(const RadKVGroupDecl& d) {
-    return b16_kv_layout(d.kv_layout) && d.kind == RAD_KV_FULL &&
-           d.head_dim == 256 && d.n_head_kv > 0 && d.dtype == RAD_U8;
+    /* head_dim 256 on full groups; head_dim 128 (BC_GLM09) takes the 16/8 row, on full and sliding-window groups */
+    const bool h256 = d.kind == RAD_KV_FULL && d.head_dim == 256;
+    const bool h128 = (d.kind == RAD_KV_FULL || d.kind == RAD_KV_WINDOW) && d.head_dim == 128 && d.kv_layout == RAD_KVQ_B16I8;
+    return b16_kv_layout(d.kv_layout) && (h256 || h128) && d.n_head_kv > 0 && d.dtype == RAD_U8;
 }
 
 /* A paged group's block covers all bound layers. Validate before multiplying so invalid
@@ -300,7 +302,7 @@ TEST(invalid_layout_refused_before_pool_setup) {
     RadKVGroupDecl d{};
     d.kind = RAD_KV_FULL;
     d.dtype = RAD_U8;
-    d.head_dim = 128;
+    d.head_dim = 64;
     d.n_head_kv = 2;
     Builder wrong_head(reg, meta, ctx);
     CHECK_EQ(wrong_head.decl_kv_group("kv_attn", &d), RAD_NULL_HANDLE);

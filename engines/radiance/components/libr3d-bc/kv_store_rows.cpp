@@ -21,6 +21,11 @@ const RadConstraint k_kv_store_page16_b16i8[] = {
     RAD_CEQ("head_dim", 256), RAD_CEQ("block_size", 16), RAD_CIN("kv_dtype", "bf16_i8"),
 };
 
+// GLM09: the same packed store at head_dim 128 (rad0051 adds the kernel instance); libr4d has no such row.
+const RadConstraint k_kv_store_page16_h128_b16i8[] = {
+    RAD_CEQ("head_dim", 128), RAD_CEQ("block_size", 16), RAD_CIN("kv_dtype", "bf16_i8"),
+};
+
 const RadConstraint k_qk_norm_rope_gate_kv_store_page16_b16i8[] = {
     RAD_CEQ("head_dim", 256), RAD_CEQ("block_size", 16), RAD_CIN("kv_dtype", "bf16_i8"), RAD_CIN("q_dtype", "bf16"),
 };
@@ -35,6 +40,10 @@ const RadKernelInfo kRows[] = {
     {"kv_store_page16_b16i8_bc", "kv_store", "attn",
      "Resident packed KV store", "H256/page16", "bf16_i8",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_kv_store_page16_b16i8, (int)(sizeof(k_kv_store_page16_b16i8) / sizeof(k_kv_store_page16_b16i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     r4d_rad_kv_store_b16i8, nullptr, nullptr, nullptr, r4d_shape_kv_store, nullptr, nullptr, 0},
+    {"kv_store_page16_h128_b16i8_bc", "kv_store", "attn",
+     "Resident packed KV store", "H128/page16", "bf16_i8",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_kv_store_page16_h128_b16i8, (int)(sizeof(k_kv_store_page16_h128_b16i8) / sizeof(k_kv_store_page16_h128_b16i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_kv_store_b16i8, nullptr, nullptr, nullptr, r4d_shape_kv_store, nullptr, nullptr, 0},
     {"qk_norm_rope_gate_kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store", "attn",
      "Resident packed KV store", "H256/page16", "bf16_i8",

@@ -181,7 +181,37 @@ _DRAFTER_ROW = """{ "attn_decode_h128_gqa4_fp8kv", "attn_paged", "attn",
 
 """
 
+# BC_GLM09: Muse Glimmer (head_dim 128) takes --kv-cache-dtype bf16_i8 on its two trunk groups. Its groups are not named kv_attn, so the builder does not copy the deployment
+# layout onto them: the plugin sets it. The drafter's own cache stays int8.
+_MUSE = FilePatch(path="arch/museglimmer/museglimmer.cpp", language="none", edits=(
+    _edit("b16-muse-groups", "    const uint32_t kvdt = rad_kv_cache_dtype(ctx, RAD_BF16);\n",
+          """    const bool packed = ctx->kv_layout != RAD_KVQ_NONE;   /* BC_GLM09 */
+    if (packed && (ctx->kv_layout != RAD_KVQ_B16I8 || g.head_dim != 128)) {
+        fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 only\\n");
+        return RAD_E_UNSUPPORTED;
+    }
+    RadBuildCtx draft_ctx = *ctx;
+    if (packed) {
+        draft_ctx.kv_layout = RAD_KVQ_NONE;
+        draft_ctx.kv_dtype = RAD_I8;
+    }
+""", guard="BC_GLM09", mode="insert_before"),
+    _edit("b16-muse-window-layout", "    m.kv_win = rad_decl_kv_group(", "    sd.kv_layout = ctx->kv_layout;\n", mode="insert_before"),
+    _edit("b16-muse-full-layout", "    m.kv_full = rad_decl_kv_group(", "    gd.kv_layout = ctx->kv_layout;\n", mode="insert_before"),
+    _edit("b16-muse-op-dtype", "    g.kv_dtype = rad_dtype_name(kvdt);", "    g.kv_dtype = packed ? rad_kvq_desc(ctx->kv_layout)->name : rad_dtype_name(kvdt);"),
+    _edit("b16-muse-dflash2-ctx", "declare_dflash2_from_meta(b, nm, meta, ctx, g, o,", "declare_dflash2_from_meta(b, nm, meta, &draft_ctx, g, o,"),
+    _edit("b16-muse-dflash-ctx", "declare_muse_dflash(&m.df, &m.dfw, &m.kv_draft, b, nm, meta, ctx, g,", "declare_muse_dflash(&m.df, &m.dfw, &m.kv_draft, b, nm, meta, &draft_ctx, g,"),
+    _edit("b16-muse-probe", "    /* The drafter denoises `block_size` positions, the anchor row proposes nothing. */",
+          """    {   /* BC_GLM09: the 16/8 cache at head_dim 128 */
+        const auto hd = meta->head_dim ? meta->head_dim : (meta->n_head ? meta->n_embd / meta->n_head : 0);
+        out->kv_layout_ok = hd == 128 ? (1u << RAD_KVQ_B16I8) : 0;
+    }
+""", guard="out->kv_layout_ok = hd == 128", mode="insert_before"),
+))
+
+
 PATCHES = (
+    _MUSE,
     FilePatch(path="libr4d/r4d_attn_paged_gqa8.hip", language="none", edits=(
         _edit("b16-gqa6-page4", "#if G8_BLOCK_SIZE == 4 && R4D_ATTN_GQA == 12\nG8_BYTE_ENTRIES(b16f8,",
               "#if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 12 || R4D_ATTN_GQA == 6)\nG8_BYTE_ENTRIES(b16f8,"),
