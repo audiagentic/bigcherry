@@ -4,6 +4,9 @@
    "glimmer15-tp2-xtx-iq8r": [
     "gemm_nt_q_iq8r_halo_tiled_bc"
    ],
+   "glimmer15-tp3-iq8r": [
+    "gemm_nt_q_iq8r_halo_tiled_bc"
+   ],
    "qwen27b-2xtx": [
     "gemm_iq8r_tiled"
    ],
@@ -54,6 +57,9 @@
     "logits_gemm_i8"
    ],
    "glimmer15-tp2-xtx-iq8r": [
+    "logits_gemm_i8_bc"
+   ],
+   "glimmer15-tp3-iq8r": [
     "logits_gemm_i8_bc"
    ],
    "qwen27b-2xtx": [
