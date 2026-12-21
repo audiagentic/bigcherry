@@ -36,7 +36,13 @@ def extract():
     text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
     rows = lr.pp_extract_r4d(lr.SRC, ROWS)
     enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
-    prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
+    # The owned packed window row has no upstream GQA8 descriptor in ROWS.
+    # Pin its priority from the same enum without adding it to upstream rows.
+    priorities = {r["priority"] for r in rows.values()} | {"R4D_PRIO_ATTN_WINDOW"}
+    prio = {
+        i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1))
+        for i in sorted(priorities)
+    }
     gated = re.search(r"kGated\[\] = \{(.*?)\};", lr._strip_comments(src), re.S).group(1)
     return {"rows": rows, "priority_values": prio, "tunables": lr.pp_tunables(text), "gated": [n for n in ROWS if f'"{n}"' in gated], **lr.lists(src, ROWS)}
 

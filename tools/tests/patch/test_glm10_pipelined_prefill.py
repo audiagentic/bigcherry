@@ -96,19 +96,25 @@ class GlimmerPipelineTests(unittest.TestCase):
             for item in files:
                 result = apply_patch(item, REPO, dry_run=True, texts=texts)
                 self.assertTrue(result.ok, (name, result))
+                if name == NAME:
+                    self.assertTrue(
+                        all(e.status == "applied" for e in result.results),
+                        (name, result),
+                    )
         self.assertIsNotNone(focal_before)
         self.assertIsNotNone(focal_files)
         final = dict(texts)
 
-        for name, files in groups:
-            for item in files:
-                result = apply_patch(item, REPO, dry_run=True, texts=texts)
-                self.assertTrue(result.ok, (name, result))
-                self.assertTrue(
-                    all(e.status in {"already-applied", "not-applicable"}
-                        for e in result.results),
-                    (name, result),
-                )
+        # Later prerequisites may replace an earlier patch's guarded output
+        # (rad0114 changes rad0113's AQL hunk). Replay the focal patch on the
+        # completed composition; the first pass above tests the entire chain.
+        for item in focal_files:
+            result = apply_patch(item, REPO, dry_run=True, texts=texts)
+            self.assertTrue(result.ok, (NAME, result))
+            self.assertTrue(
+                all(e.status == "already-applied" for e in result.results),
+                (NAME, result),
+            )
         self.assertEqual(final, texts)
 
         plugin = next(
