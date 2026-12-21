@@ -12,6 +12,7 @@
 extern "C" int bc_rad_attn_prefill_h128_gqa16_b16i8(const RadArgs*, RadStream);
 extern "C" int bc_rad_attn_decode_h128_gqa16_b16i8(const RadArgs*, RadStream);
 extern "C" int64_t bc_rad_attn_decode_h128_gqa16_b16i8_scratch(const RadArgs*);
+extern "C" int bc_rad_attn_window_h128_gqa16_b16i8(const RadArgs*, RadStream);
 
 namespace {
 
@@ -81,6 +82,10 @@ const RadConstraint kDecB16I8[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 16), RAD_CEQ("block_size", 16), RAD_CGE("causal", 0), RAD_CLE("q_len", 8),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"),
 };
+const RadConstraint kWinB16I8[] = {
+    RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 16), RAD_CEQ("block_size", 16), RAD_CGE("causal", 0), RAD_CGE("window", 0),
+    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"),
+};
 const RadKernelInfo kOwnB16[] = {
     {"attn_prefill_h128_gqa16_b16i8_bc", "attn_paged", "attn", "paged causal attention over a packed 16/8 cache (prefill / chunked prefill)",
      "head_dim 128, 16 queries per kv head, paged block 16, varlen", "bf16 query, bf16_i8 kv cache, bf16 out",
@@ -90,6 +95,10 @@ const RadKernelInfo kOwnB16[] = {
      "head_dim 128, 16 queries per kv head, paged block 16, q_len*gqa <= 128, no window", "bf16 query, bf16_i8 kv cache, bf16 out, f16 partials",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kDecB16I8, (int)(sizeof(kDecB16I8) / sizeof(kDecB16I8[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
      bc_rad_attn_decode_h128_gqa16_b16i8, bc_rad_attn_decode_h128_gqa16_b16i8_scratch, nullptr, nullptr, r4d_shape_attn_paged},
+    {"attn_window_h128_gqa16_b16i8kv_bc", "attn_paged", "attn", "paged attention over a packed 16/8 cache, any window, causal or not; split-KV with a merge where tiles are few",
+     "head_dim 128, 16 queries per kv head, paged block 16, any q_len, varlen", "bf16 query, bf16_i8 kv cache, bf16 out, f32 partials",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_WINDOW, kWinB16I8, (int)(sizeof(kWinB16I8) / sizeof(kWinB16I8[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     bc_rad_attn_window_h128_gqa16_b16i8, r4d_rad_attn_window_h128_scratch, nullptr, nullptr, r4d_shape_attn_paged},
 };
 }  // namespace
 

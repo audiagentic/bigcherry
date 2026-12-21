@@ -69,6 +69,8 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-22 (AEDT) scoping of the window unit (libr4d r4d_attn_paged_window.hip, the last kernel without 16/8; 39 of 52 layers). It selects the cache form with KV8 (0 bf16, 1 e4m3, 2 int8) and assumes keys and values have one element width (ESZ). The packed row (bf16 K 256 bytes, int8 V 128, four f16 V scales 8; 392 bytes a slot at head 128) needs a new form at every place that depends on it: slot and tile sizes (KEY_BYTES / SLOT), the LDS tile loads of the decode body (lds2 / lds4, K and V scales), the WMMA prefill body (attn_wmma_kernel: key and value loads, per-key scales, one V scale per 32 values), and launch_attn's checks (dtype RAD_U8, slot width 392, strides in bytes), then catalogue rows and the exact native form for the new instantiation. Gate: unit harness against a double-precision reference, then KLD and serving. Not started.
 
+2026-12-22 (AEDT) card window V6 (one 7900 XTX, unit harness): the packed 16/8 prefill in the exact native form is byte-identical to the shim-form build (V5) in all eight cases, and the decode and int8 prefill controls are identical too. Time, V5 then V6: q2048 at ctx 32768 20.3 to 9.8 ms, at ctx 131072 77.9 to 37.8 ms (int8 row in the same run: 9.8 and 36.8). The earlier 2x gap of the packed prefill was the shim form.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
