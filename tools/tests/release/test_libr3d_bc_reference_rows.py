@@ -35,6 +35,8 @@ EXPECTED_ROWS = frozenset({
     "attn_decode_h128_gqa8w_i8_bc",
     "attn_prefill_h128_gqa8_i8_bc", "attn_prefill_h128_gqa8_bf16kv_bc", "attn_decode_h128_gqa8_i8_bc", "attn_decode_h128_gqa8_bf16kv_bc",
     "attn_prefill_h128_gqa8w_i8_bc", "attn_prefill_h128_gqa8w_bf16kv_bc", "attn_qrow_h128_gqa8_i8_bc", "attn_qrow_h128_gqa8_bf16kv_bc",
+    "attn_prefill_h128_gqa16_i8_bc", "attn_prefill_h128_gqa16_bf16kv_bc", "attn_decode_h128_gqa16_i8_bc", "attn_decode_h128_gqa16_bf16kv_bc",
+    "attn_window_h128_gqa16_i8kv_bc", "attn_window_h128_gqa16_bf16kv_bc",
     "attn_prefill_h256_gqa12_fp8kv_bc", "attn_decode_h256_gqa12_fp8kv_bc",
     "quant_act_i8g_bc", "had_quant_act_i8g_bc", 
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
