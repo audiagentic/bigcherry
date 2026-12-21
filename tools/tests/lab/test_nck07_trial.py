@@ -121,6 +121,15 @@ class NanoTrial(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "resident"):
                 trial.abba_summary(root)
 
+    def test_capacity_candidate(self):
+        args = SimpleNamespace(sizes=[1048576, 1048576], interleave="0", experts=204)
+        expected = yaml.safe_load(trial.variant(args, "pair", "load")[1])
+        path = trial.CONFIGS / "candidates/nemochonk-tp3-pair-2x1m.yaml"
+        actual = yaml.safe_load(path.read_text())
+        for doc in (actual, expected):
+            del doc["x-bigcherry"]["description"]
+        self.assertEqual(actual, expected)
+
     def test_order(self):
         for mode, arms in [("ab", "AB"), ("abba", "ABBA"), ("profile", "ABAB")]:
             self.assertEqual(

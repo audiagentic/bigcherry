@@ -69,6 +69,8 @@ First TP3 mixed depth probe used 7.16 GiB but repeated output until truncation a
 
 The repaired partial-group reader recovered all three facts cold at 32K, 262K and 1M on diagnostic A 164/164/184. Identical 1048064-token input at 1M. R9700 KV decreased from 9.04 to 7.16 GiB, first token 596.26 to 599.39 s, decode 46.8 to 46.6 tok/s. Zero preemptions. Keep BF16 for one session pending incremental quality and actual concurrency results. See docs/evidence/2026-12-21-nck-frontier/README.md.
 
+The managed same-layout incremental BF16/I8 comparison on nck04-masked-02 missed all three bands versus BF16, mean KL 0.005895, p99.9 0.102847 and top-1 96.59%. Retain BF16. Two 1M BF16 sessions completed on arm A with 204/204/104 experts.
+
 ## Change Log
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude
@@ -80,3 +82,4 @@ The repaired partial-group reader recovered all three facts cold at 32K, 262K an
 - 2026-12-21T16:52:35.214718+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:16:57.087470+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:47:59.018196+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T18:47:27.787618+00:00 (updated-by): Updated: section:notes

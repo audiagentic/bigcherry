@@ -156,3 +156,70 @@ to block 4 and mean KL remains 0.005783. With 10/10/492 experts, the
 R9700 input to block 5 still matches TP1 while both XTX cards differ.
 Mean KL remains 0.005664. Moving the first difference later does not
 establish model quality. These are instrumented diagnostics only.
+
+## Two independent million-token sessions
+
+Managed `nck04-masked-02`, BF16 A, 204/204/104 experts, draft off,
+`--interleave 0`, no helper. The
+[two-session candidate](../../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml)
+matches the settings used by `dual6/1-pair-load` apart from the description
+and dynamically selected port. The static owner explanation confirmed
+the expected spans. The capacity result is independent of logit quality.
+
+| Rank | Weights MiB | KV MiB |
+|---|---:|---:|
+| XTX 0 | 19952 | 23 |
+| XTX 1 | 19952 | 23 |
+| R9700 | 10540 | 18506 |
+
+The engine exposed 2097248 tokens. Each synthetic request used 1047552
+uncached prompt tokens and 1024 output tokens. They jointly filled at
+1614.46 prompt tokens/s. First token p95 was 1297.71 s. The streams
+overlapped for 26.74 s at 26.24 ms per decode step. The engine reported
+35.4 and 38.2 output tokens/s respectively. Including the cold fill, 2048
+output tokens took 1324.58 s. The client counted two completed sessions,
+no preemption, streaming or overflow. All three movers recorded zero
+promotions, demotions and staged transfers. This measures concurrent
+capacity. The three-fact retrieval workload is a separate quality check.
+
+## XTX small-step arithmetic
+
+The initial widening by 1/256 left subnormal FP16 operands in the dot
+instruction. Among 32512 finite input-product cases, 688 differed from
+the scalar product. The largest absolute difference was 3.73e−9. All
+normal inputs matched. Re-biasing normal codes and mapping the eight
+smallest magnitudes to their exact FP16 values gave zero differences and
+passed both signed projections. See `dotn/scaled.out` and `dotn/normal.out`.
+
+A and B each passed 112 selected rank-local cases against libref, with
+worst relative L2 1.155e−4. Each answered the one-digit check and stopped.
+Scratch linkage, 164/164/184 experts, zero mover transfers, no draft.
+Files `bench/dotn-*.md` and `dotn164-*-wall`.
+
+| Dense | One tok/s | Four total tok/s | One ms/step | Four ms/step | 8K first s | 32K first s |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 127.74 | 350.45 | 7.507 | 9.926 | 3.859 | 15.439 |
+| B | 129.04 | 354.52 | 7.433 | 9.847 | 3.787 | 15.243 |
+
+## Four live BF16 sessions at 262144
+
+After the readiness correction, `live5b` completed with four separate
+260096-token cold prompts and 2048 generated tokens per request. The
+managed resident A build used 164/164/184 experts, interleave zero, no
+draft and no helper. Four streams decoded simultaneously for 46.85 s.
+Aggregate cold prompt rate was 2162.61 tok/s. First token p95 was
+481.08 s. Decode steps averaged 25.76 ms, and the longest visible
+gap was 1.97 s. Total wall time was 533.85 s. No preemption, spill
+or overflow was recorded. Earlier clients waited while the remaining
+prompts filled. For latency-sensitive clients also test busy chunks.
+
+## Projection control
+
+On the `singleTap` diagnostic, only the R9700 runs the final latent
+projection. The peers supply zeros and take the same collective.
+With 204/204/104 experts, mean KL was 0.005825 and top-1 96.27%.
+With 10/10/492 experts the first observed mismatch in the 32-row
+sample moved to block 8. Final hidden states agreed across ranks,
+but differed from TP1 by relative L2 0.05339. Across the full corpus
+mean KL was 0.005526, p99.9 0.123000 and top-1 96.58%. Neither
+experiment qualifies.

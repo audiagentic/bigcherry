@@ -325,3 +325,10 @@ favours B for throughput and A for time. The 95% Student intervals assume
 independent block averages. With only three blocks, retain the raw timings
 and treat intervals spanning zero as inconclusive. The summary requires
 three resident mover reports for every owner. Check quality separately.
+
+The [two-session capacity experiment](../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml)
+uses BF16, 204/204/104 experts and a 16 GiB planning host pool. Run it
+with `--mode load --arm pair --experts 204 --interleave 0 --sizes 1048576 1048576 --output 1024`.
+The owner may reduce the host pool during measurement. Check actual
+per-rank residency and cache size. The [device results](../evidence/2026-12-21-nck-frontier/README.md)
+include the open numerical gate. Keep this profile out of production.
