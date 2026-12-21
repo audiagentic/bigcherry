@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.0.0...bc-radiance-2110.1.0) (2026-12-21)
+
+
+### New and changed
+
+* **radiance:** register h128 GQA 8 attention rows in libr3d-bc for Muse Glimmer (GLM05) ([#3270](https://github.com/audiagentic/bigcherry/issues/3270)) ([f8b51fe](https://github.com/audiagentic/bigcherry/commit/f8b51fe6943c571bf20847e28ff1e8e60b0e4ad5))
+
 ## [2110.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.34.1...bc-radiance-2110.0.0) (2026-12-20)
 
 
