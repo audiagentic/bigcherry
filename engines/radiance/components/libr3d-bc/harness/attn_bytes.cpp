@@ -36,6 +36,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < count(); ++i) if (!std::strcmp(at(i)->name, argv[2])) { row = at(i); break; }
     if (!row || !row->launch) { std::fprintf(stderr, "row %s not found\n", argv[2]); return 1; }
     const long long window = std::atoll(argv[3]);
+    { const char* v = std::getenv("ATTN_NATIVE_VARIANT"); std::printf("VARIANT %s row %s window %lld\n", v ? v : "(unset: plain native)", argv[2], window); }
     const char* dump = argc > 4 ? argv[4] : nullptr;
     constexpr int HD = 128, QH = 16, BS = 16, ROW = 2 * HD + 4;
     struct Case { int q_len, ctx; } cases[] = {{16, 64}, {16, 4096}, {1373, 1373}, {1373, 32768}, {2048, 2048}, {2048, 32768}, {2048, 131072}, {37, 5000}};
