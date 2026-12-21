@@ -2,7 +2,7 @@
 // FNV-1a hash of the output bytes per case (optionally dumps them), so two builds (shim form and native form) can be compared byte for byte, which rad-kbench
 // (error against a reference) cannot do. Inputs are generated here (own LCG), never read from a model. One card, set by the caller (HIP_VISIBLE_DEVICES).
 //   hipcc -O2 -std=c++17 -I<radiance>/abi -I../../serving -rdynamic attn_bytes.cpp -o attn_bytes -ldl
-//   attn_bytes <libr3d-bc.so> <row name> <window> [dump_dir]      cases: q_len x context below, head_dim 128, 16 query heads over 1 kv head, page 16, i8 cache
+//   attn_bytes <libr3d-bc.so> <row name> <window> [dump_dir] [shim]      cases: q_len x context below, head_dim 128, 16 query heads over 1 kv head, page 16, i8 cache
 #include <dlfcn.h>
 #include <hip/hip_runtime.h>
 #include <cstdint>
@@ -26,12 +26,12 @@ static uint16_t f16_of(float f) {  // finite positive values only (cache scales)
 }
 #define HC(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, hipGetErrorString(e_)); return 2; } } while (0)
 
-// The settings symbol the engine exports, so one build can run both forms of a kernel: BC_HARNESS_ATTN_NATIVE=0 launches the shim form (link with -rdynamic).
+// The settings symbol the engine exports, so one build can run both forms of a kernel: a trailing word `shim` launches the shim form (link with -rdynamic).
+static bool g_shim = false;
 extern "C" __attribute__((visibility("default"))) int bc_serving_engine_settings(BcEngineSettings* out) {
-    const char* e = std::getenv("BC_HARNESS_ATTN_NATIVE");
     BcEngineSettings s{};
     s.manifest = 1;
-    s.attn_native = e && !std::strcmp(e, "0") ? 0u : 1u;
+    s.attn_native = g_shim ? 0u : 1u;
     *out = s;
     return 1;
 }
@@ -89,6 +89,7 @@ static int store_check(const RadKernelInfo* row) {
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && !std::strcmp(argv[argc - 1], "shim")) { g_shim = true; --argc; }
     if (argc < 4) { std::fprintf(stderr, "usage: attn_bytes <so> <row> <window> [dump_dir]\n"); return 1; }
     void* h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!h) { std::fprintf(stderr, "dlopen: %s\n", dlerror()); return 1; }
