@@ -65,6 +65,8 @@ Implemented nck04-sparse-i8 as an opt-in serving chain. Packed sparse trunk uses
 
 Cold BF16 A diagnostic on 164/164/184 resident TP3 with 2048-token chunks, one 1048576 slot, seed 20261221 passed all three linked facts at offsets 104806/524032/943257 in 1048064 uncached tokens. TTFT 596.26 s, 272 generated at 46.8 tok/s, total 602.24 s. No KV streaming, preemption or expert transfers. See docs/evidence/2026-12-21-nck08-resident and local nck-profile/million164-pair-depth. Single seed and scratch build. Mixed format and matched quality outstanding.
 
+First TP3 mixed depth probe used 7.16 GiB but repeated output until truncation at 32K. Inspection found masked four-slot groups bypassing packed value decoding on both flat and paged layouts. Patch targets four independent load sites and checks actual composed source. Keep BF16 until device rechecks pass.
+
 ## Change Log
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude
@@ -74,3 +76,4 @@ Cold BF16 A diagnostic on 164/164/184 resident TP3 with 2048-token chunks, one 1
 - 2026-12-21T12:41:44.233638+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T14:39:52.126244+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:52:35.214718+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T17:16:57.087470+00:00 (updated-by): Updated: section:notes

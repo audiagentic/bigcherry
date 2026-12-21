@@ -543,7 +543,7 @@ def main():
     p.add_argument(
         "--experts",
         type=int,
-        choices=(164, 184, 194, 204, 214),
+        choices=(150, 154, 164, 184, 194, 204, 214),
         default=204,
         help="experts per XTX",
     )
