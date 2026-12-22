@@ -252,7 +252,6 @@ Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std
                               std::to_string(expected.host_pool_mib) + " MiB",
                           kMeasure);
     const std::pair<const char*, int64_t PlanVram::*> stable[] = {{"statics", &PlanVram::statics},
-                                                                  {"expert_ceiling", &PlanVram::expert_ceiling},
                                                                   {"kv_ceiling", &PlanVram::kv_ceiling}};
     for (const auto& [name, field] : stable)
         if (lv.*field != ev.*field)
@@ -270,17 +269,14 @@ Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std
                               card + "capacity: live " + std::to_string(lv.cards[i].capacity) +
                                   " bytes fall short of the planned " + std::to_string(ev.cards[i].capacity) + " bytes",
                               kMeasure);
-        if (lv.cards[i].engine_expert_plane != ev.cards[i].engine_expert_plane)
-            return differ(at + ".engine_expert_plane", card + "engine_expert_plane", lv.cards[i].engine_expert_plane,
-                          ev.cards[i].engine_expert_plane);
         if (lv.cards[i].expert_unit_max != ev.cards[i].expert_unit_max)
             return differ(at + ".expert_unit_max", card + "expert_unit_max", lv.cards[i].expert_unit_max,
                           ev.cards[i].expert_unit_max);
     }
 
     // Admission on the live split; the measured kv share is never an input (amendment 5). What must fit is physical:
-    // the experts keep this start's floor (arithmetic from the owner map, which a changed expert ranking moves, so it is
-    // never compared with the plan's), and the statics, experts, staging and resolved KV pool fit what the card can give.
+    // the experts keep this start's floor (the floor, the expert ceiling and each card's expert plane are arithmetic from
+    // the owner map, which a changed expert ranking moves, so they are never compared with the plan's), and the statics, experts, staging and resolved KV pool fit what the card can give.
     // How many full-length sessions that KV pool holds is reported by the engine, not required.
     if (lv.experts < lv.expert_floor)
         return short_of(kAt + ".vram.experts", "admission: expert residency", lv.experts, lv.expert_floor,
@@ -289,6 +285,11 @@ Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std
     if (lv.claimable < total)
         return gpu_room(kAt + ".vram.claimable", "admission: claimable VRAM", lv.claimable,
                         ev.statics, lv.experts, lv.stage, lv.kv_resolved, device_bdf);
+    // The engine's split shrinks the KV pool to keep a risen floor. A plan that held one full-length session is not
+    // served with a pool that no longer does.
+    if (ev.kv_resolved >= expected.kv_one_session.bytes && lv.kv_resolved < live.kv_one_session.bytes)
+        return gpu_room(kAt + ".vram.kv_resolved", "admission: KV for one full-length session", lv.claimable,
+                        ev.statics, lv.experts, lv.stage, live.kv_one_session.bytes, device_bdf);
     return std::nullopt;
 }
 
