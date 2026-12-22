@@ -33,6 +33,8 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 - [ ] From RUM32 (upstream seams, ex RUM42): propose the hooks that let libr3d-bc drop rewrite residue: MoE activation allocation extent, attention instantiation option bits, libr4d's untuned defaults in a header (deletes r4d_cfg.cpp), engine-neutral names for the r3_ helpers, the E4M3 W4 MoE form.
 - [ ] From RUM55 (patches under libr4d/, libgeneric/, kernelcommon/; baseline 18 at v2.10.1): C1 rad0110, C2 rad0107+rad0108, C3 rad0012, C4 rad0046, C5 collectives rad0032/rad0033/rad0024, C6 the B16 and E4M3 rows of rad0049/0051/0052 and the archive decision on rad0053/rad0054. Each cluster updates recipes, unit-sharing.toml and the catalogue in the same PR; count the patches again at close.
 
+- [ ] Owner 2026-12-23, rules in docs/reference/engines/radiance/KERNEL_LIBRARIES.md apply to every slice. Order: card split (libr4d-bc gfx1201 only, libr3d-bc gfx1100) -> GLM11 (no shims or facades) -> libr3moe one library per card -> KSR06 boundaries -> the shadow, deletion and patch slices above -> specialisation last.
+
 ## Detailed Solution & Technical Design
 
 Layout: a config's --kernels order is the fallback; no new dispatch. Model library (none until one saves something) -> common library per card family (libr4d-bc, libr3d-bc, libr2d-bc: only what upstream lacks or where we hold a measured win) -> upstream -> libgeneric -> libref. A specialised row is the upstream unit included with template arguments or a define, plus constraints and priority; no copied kernel text.
@@ -115,6 +117,8 @@ Split by card. Smallest disproving test: declare every shipped model per rank on
 
 Every shadowing row is either deleted or listed with its measurement; the owned IQR copies are deleted or justified row by row; the RUM55 clusters are done or recorded as staying with the reason; the replaced items are closed. No inherited libr3d-bc .rw file remains, or each exception is listed with its reason; no stale libr3 reference remains in lab tools (iq6r_v4_convert_experimental.py, native-mixed-ar).
 
+Every built library carries one card generation; no unit compiles through a shim or wrapper (GLM11); boundaries as KSR06.
+
 ## Notes
 
 ### Slice 1 quality check, 2026-12-22: owned IQR set against upstream (copies stay)
@@ -143,3 +147,4 @@ Lead's decision: the copies stay; only the R9700 NLL interval excludes zero in e
 
 - 2026-12-22T02:23:36.209259+00:00 (created-by): Created by agent
 - 2026-12-22T14:11:18.093969+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-22T14:27:11.978149+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria

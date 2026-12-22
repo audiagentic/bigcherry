@@ -1,0 +1,29 @@
+# Kernel library rules
+
+The owner's rules for every kernel library BigCherry builds or changes. A change that breaks one is not merged. The work to bring the
+current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boundaries).
+
+## Rules
+
+1. **One card per library.** A built library carries device code for one card generation.
+2. **Share source, not binaries, and share it honestly.** Shared source is one kernel source with a native path for each card, chosen at
+   compile time. Not allowed: headers that imitate another card's instructions, forced includes, wrapper units that compile another
+   card's text through them, and copies.
+3. **Override libraries are thin.** A `-bc` library holds only rows upstream lacks, or rows with a measured win. It may include
+   upstream's source for its own card; it never copies it. Upstream's library stays behind it as the fallback.
+4. **Prefer an override to a patch.** Upstream's libraries are patched only where a row in our library cannot do the job; the patch
+   says why.
+5. **Kernels only.** A kernel library holds kernels and the host code they cannot work without (layouts, constraints, declarations,
+   scratch sizes). No serving or helper policy, settings parsing, measurement, recording or lab features; no test kernels in a shipped
+   binary.
+6. **One direction of dependency.** Serving and the helper use a library through the kernel ABI. A library includes nothing from
+   serving, the helper or another library's directory. Code two libraries need lives in one shared kernel directory.
+7. **No model in selection or naming.** Rows are chosen by operation, geometry, data type and card. Files and rows are named for what
+   they compute, not for the model that first needed it.
+8. **Nothing unreachable.** A row no shipped or candidate config can reach is deleted, with its restore point recorded.
+9. **No regression.** Output byte-identical, or error against an exact reference no larger than before; no added spill, private or
+   group-segment use; no slower on any serving row (unit harness); the kernel chosen per operation and rank unchanged except as the
+   change states, for every shipped and served config.
+10. **Design before code.** The plan item holds design, pseudocode, the smallest disproving test and the stop rule first.
+
+Also in force: no legacy paths, aliases or fallback shims; retired patches are archived unchanged; no hand-picked constants.

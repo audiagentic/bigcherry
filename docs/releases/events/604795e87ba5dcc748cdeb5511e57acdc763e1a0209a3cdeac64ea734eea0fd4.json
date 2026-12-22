@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_142325_expanded-offline-testing-of-fl_4589",
+  "files": [
+    "engines/radiance/components/moe-remote/native_helper_w4_declare_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Exercise Flash-Next W4 bootstrap and MoeQ declaration across the shipped geometry, scatter boundary and protocol maximum. Add an installed-library mode with each helper architecture's exact plugin pair.",
+  "timestamp-utc": "2026-12-22T14:23:25.527947Z",
+  "user-summary-candidate": "Expanded offline testing of Flash-Next helper kernel selection. Runtime behavior is unchanged."
+}

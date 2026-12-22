@@ -24,6 +24,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import time
 import tomllib
 from pathlib import Path, PurePosixPath
 
@@ -202,22 +203,45 @@ def engine_entries(root: Path) -> dict[str, str]:
     return {rel: hashlib.sha256((root / rel).read_bytes()).hexdigest() for rel in picked}
 
 
+#: The bare clone the release workflow restores from its cache, under the checkout.
+WORKFLOW_CLONE = "work/upstream/radiance.git"
+#: Pauses before each further fetch attempt: the upstream host answers with a gateway error now and then.
+FETCH_PAUSES = (5, 20, 60)
+
+
+def _holds(repo: Path, commit: str) -> bool:
+    return repo.is_dir() and subprocess.run(["git", "-C", str(repo), "cat-file", "-e", commit + "^{commit}"],
+                                            capture_output=True, check=False).returncode == 0
+
+
+def _fetch(repo: Path, url: str, commit: str) -> None:
+    for pause in (*FETCH_PAUSES, None):
+        try:
+            _git(repo, "fetch", "-q", "--depth", "1", url, commit)
+            return
+        except RuntimeInputsError as exc:
+            if pause is None:
+                raise RuntimeInputsError(f"cannot fetch the pinned commit {commit} from {url} after "
+                                         f"{len(FETCH_PAUSES) + 1} attempts: {exc}") from exc
+            time.sleep(pause)
+
+
 def upstream_tree(root: Path, engine_dir: Path, pinned: str, scratch: Path) -> Path:
-    """A pristine tree of the pinned upstream commit: from the vendor checkout, else fetched from the engine's upstream."""
+    """A pristine tree of the pinned upstream commit: from the vendor checkout or the workflow's clone, else fetched
+    from the engine's upstream."""
     from ..core import engines, paths
 
     target = scratch / "pristine"
     vendor = engines.load(paths.REPO_ROOT, engines.RADIANCE).vendor_root(paths.primary_root())
-    have = vendor.is_dir() and subprocess.run(["git", "-C", str(vendor), "cat-file", "-e", pinned + "^{commit}"],
-                                              capture_output=True, check=False).returncode == 0
-    if not have:
-        vendor = scratch / "upstream.git"
+    source = next((repo for repo in (vendor, Path(root) / WORKFLOW_CLONE) if _holds(repo, pinned)), None)
+    if source is None:
+        source = scratch / "upstream.git"
         url = str(_toml(engine_dir / "engine.toml").get("upstream", ""))
         if not url:
             raise RuntimeInputsError("engine.toml names no upstream to fetch the pinned source from")
-        subprocess.run(["git", "init", "-q", "--bare", str(vendor)], check=True, capture_output=True)
-        _git(vendor, "fetch", "-q", "--depth", "1", url, pinned)
-    _extract(vendor, pinned, target)
+        subprocess.run(["git", "init", "-q", "--bare", str(source)], check=True, capture_output=True)
+        _fetch(source, url, pinned)
+    _extract(source, pinned, target)
     return target
 
 

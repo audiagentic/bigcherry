@@ -39,7 +39,7 @@ Record each missing shared capability once and link affected models to it.
 | [NCK18](../../completed/run-nemochonk-tp3/NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
 | [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
-| [NCK21](NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
+| [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 
 ## Fast lab screens for NCK14–20
 

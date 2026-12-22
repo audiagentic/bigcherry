@@ -110,6 +110,8 @@ class NemoRanks(unittest.TestCase):
             hip = (root / "libr4d/r4d_moe_mxfp4.hip").read_text()
             self.assertEqual(hip.count("#ifdef BC_NCK_DOT"), 3)
             self.assertEqual(hip.count("nck_dot::dot_decode<"), 2)
+            self.assertEqual(hip.count("m.T <= nck_limits::small_routes"), 2)
+            self.assertEqual(hip.count("m.topk == nck_limits::top_k"), 2)
             if experiment == "nck06-tp3" and (binary := os.getenv("NCK_DOT_TEST_OUT")):
                 compile_dot_oracle(root, hip, binary)
             bringup = (root / "core/engine_bringup.cpp").read_text()
