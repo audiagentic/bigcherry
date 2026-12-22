@@ -2,7 +2,7 @@
 id: RAD08
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: completed
 created-at: '2026-10-14T22:16:29.378987+00:00'
 breadth: ''
 skill: basic
@@ -75,6 +75,8 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 
 2026-12-22 (AEDT) strict validation done: non-finite, out-of-range or out-of-order figures, and a report that does not reconcile with its reference manifest (model, corpus, documents, rows by source, each row once) are refused; the noise-floor rule is in docs/reference/testing/TEST.md. Not checked by this code: a tokenizer mismatch (no tokenizer identity in the report or manifest) and the per-position .rows file beyond its existing size check. Left: the RAD46 p99.9 re-measurement, or the decision to drop it as stale.
 
+2026-12-22 (AEDT) lead's decision: the RAD46 p99.9 re-measurement is dropped as stale, not run. Item completed.
+
 ## Change Log
 
 - 2026-10-14T22:16:29.378987+00:00 (created-by): Created by agent
@@ -105,3 +107,5 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 - 2026-12-19T00:50:44.246332+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T07:39:05.678753+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-22T06:05:56.722463+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T06:18:28.956821+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T06:18:29.199946+00:00 (state-transition): State: pending → completed
