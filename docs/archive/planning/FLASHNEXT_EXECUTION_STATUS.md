@@ -103,7 +103,7 @@ Sources: docs/planning/active/patching-radiance-rdna3/RAD23.md and RAD46.md; doc
 
 | ID | Title | File state | Evidence verdict | Evidence path and finding | Exact next action |
 | --- | --- | --- | --- | --- | --- |
-| [WSL01](../../planning/active/run-workspace-lifecycle/WSL01.md) | Standard work-root layout and one run-directory template | pending | partly; progress-stale | #311 workspace.py/run_manifest.py foundation; producers not all migrated | Migrate producer run manifests incrementally |
+| [WSL01](../../planning/completed/run-workspace-lifecycle/WSL01.md) | Standard work-root layout and one run-directory template | pending | partly; progress-stale | #311 workspace.py/run_manifest.py foundation; producers not all migrated | Migrate producer run manifests incrementally |
 | [WSL02](../../planning/completed/run-workspace-lifecycle/WSL02.md) | Harvest: extract what we keep, then mark the raw output expendable | pending | open | WSL02 harvest spec and evidence standards | Implement validated harvest of stream, acceptance and profiling data |
 | [WSL03](../../planning/completed/run-workspace-lifecycle/WSL03.md) | Retention and managed cleanup (`bigcherry clean`, dry run first) | pending | partly; progress-stale | #311 clean dry-run skeleton; quarantine/apply not accepted | Lease-safe quarantine after WSL02 |
 | [WSL04](../../planning/completed/run-workspace-lifecycle/WSL04.md) | Build and source cache GC keyed by plan id | superseded | transferred to WSL09 | WSL09 owns build-GC continuation | Preserve keyed and lease-safe cache retention |

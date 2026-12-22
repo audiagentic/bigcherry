@@ -2,7 +2,7 @@
 id: RUM36
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-06T18:52:44.231513+00:00'
 breadth: ''
 skill: advanced
@@ -70,6 +70,8 @@ Medium-high. The provisional pass adds one measuring cycle to a cold start (the 
 
 One window on the bump candidate answers whether engine-first placement costs speed on Flash-Next: stored-plan engine-first against the single-pass fallback, A B A B. A measured regression is fixed or recorded with its cause; then close.
 
+2026-12-22 (AEDT): the A/B window above was not run; the owner dropped it. No speed claim is made for engine-first against the single-pass fallback.
+
 ## Notes
 
 2026-12-07 arms (docs/evidence/2026-12-07-rum36-engine-first-ownership): Qwen4 one stream, hot-first seed: derived 87.5, 12000 MiB 100.0, 1024 MiB 120.2 tok/s; cold-first seed: derived 91.7, 12000 MiB 110.6, 1024 MiB 166.7 (19.9 ms per step, 6 streams 374.5, 7k prefill 1.46 s). Local route share at 1024: 0.696 hot-first, 0.999 cold-first. KLD vs stock at the floor 0.0185 (hot-first) and 0.0189 (cold-first), top-1 0.934, no non-finite. Flash-Next cold-first: 95.3 against 111.7 tok/s (the slow tail takes the hottest and paces the collective).
@@ -80,6 +82,8 @@ Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a
 
 2026-12-19 rewritten (owner approved): the Qwen4 166 tok/s target is obsolete because the shipped Qwen4 layout uses no helper.
 
+Completion 2026-12-22 (AEDT): engine-first expert ownership is merged and has been in service since before 2.11. The remaining A/B compared releases that are now outdated and was not run. Closed as no longer needed by owner decision.
+
 ## Change Log
 
 - 2026-12-06T18:52:44.231513+00:00 (created-by): Created by bigcherry-1
@@ -88,3 +92,5 @@ Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a
 - 2026-12-06T19:33:54.435368+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:notes
 - 2026-12-15T12:46:20.601211+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T07:39:11.765494+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-22T08:26:03.426241+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-22T08:26:03.689163+00:00 (state-transition): State: pending → completed
