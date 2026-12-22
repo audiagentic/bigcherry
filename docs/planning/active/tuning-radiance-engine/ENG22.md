@@ -80,9 +80,16 @@ Every shipped model has a recorded choice of drafting method with 1/4/8 numbers;
 
 ## Notes
 
-
+Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runtime activation is unproven).
+- Block drafter: adaptive window does act. It drafts the full block, then each sequence verifies its own prefix, so per-sequence depth already exists and is not a patch. It saves verify rows, not drafting. The earlier statement in the description that it may not apply to DFlash2 is wrong. Adaptive verify widths can change rounding even at temperature 0.
+- Block drafter: draft-min-accept and draft-short-from act. draft-depth-load is accepted but does not drive the block cut; that silent no-op should warn or be fed calibrated acceptance and row cost.
+- Serial MTP: draft-depth adaptive with draft-depth-load and the adaptive window act; draft-min-accept is ignored. draft-depth adaptive cannot combine with the adaptive window or block verification.
+- NemoChonk already ships the adaptive window.
+- Screen order: 27B adaptive window against 7/3 short block, then acceptance gating; Glimmer keep 7 at four, investigate a long block alone and short under load; Flash-Next adaptive depth with load control, then adaptive window separately; Qwen4 prove the window changes verified widths; NemoChonk establish what its window does.
+- Patch candidates, each needing its offline replay first: more than two block shapes chosen by measured throughput; acceptance gate boundary derived from measured cost; lookup proposals chosen before the step is issued ahead; a separate drafter placement (only if a critical-path bound shows a gain).
 
 ## Change Log
 
 - 2026-12-22T14:37:54.132438+00:00 (created-by): Created by bigcherry-1
 - 2026-12-22T14:38:15.347953+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-22T18:28:28.012683+00:00 (updated-by): Updated: section:notes

@@ -22,6 +22,8 @@ ANSWERS = Path(__file__).parent / "fixtures" / "libr3d_bc_row_answers.json"
 
 # Every row the plugin registers, by name: the "exactly these rows" gate. A row added to or dropped from libr3d-bc is an edit of this list in the same change.
 EXPECTED_ROWS = frozenset({
+    # The owned IQR GEMM rows of gfx1100, from libr4d-bc's sources (one card a library).
+    "bc_gemm_iqr_gated", "bc_gemm_iqr_nt_m64", "bc_gemm_iqr_tiled",
     "embed_attn_nck_bc", "gdp_chunk_nck_bc", "gdp_gate_norm_had_quant_i8g_nck_bc", "gdp_update_nck_bc",
     "moe_gather_inv_nck_bc", "moe_gemm_mxfp4a8_nck_bc", "moe_mxfp4_relu2_fp8_nck_bc", "moe_scatter_inv_nck_bc",
     "quant_act_fp8_nck_bc", "relu2_clamped_had_quant_i8g_nck_bc", "relu2_clamped_nck_bc", "relu2_clamped_quant_fp8_nck_bc",

@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.105.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.6...bc-platform-2.105.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** learn expert placement from earlier sessions, off by default ([#3464](https://github.com/audiagentic/bigcherry/issues/3464)) ([5729553](https://github.com/audiagentic/bigcherry/commit/5729553ad5ec224d6cca63cdd6373aa651546f4f))
+
+## [2.104.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.5...bc-platform-2.104.6) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** one card per override kernel library ([#3468](https://github.com/audiagentic/bigcherry/issues/3468)) ([0f82ab7](https://github.com/audiagentic/bigcherry/commit/0f82ab7de19bb78c2c7a1e1feabae8ad5ca75344))
+* **radiance:** tier verify checks replicated groups again, and CI runs the memory suite ([#3451](https://github.com/audiagentic/bigcherry/issues/3451)) ([766e5f6](https://github.com/audiagentic/bigcherry/commit/766e5f619cd12b45df70905479a07d1b2f4a36fc))
+
 ## [2.104.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.4...bc-platform-2.104.5) (2026-12-22)
 
 

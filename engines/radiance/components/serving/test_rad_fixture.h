@@ -4,6 +4,7 @@
 #include "rad_encoding.h"
 #include "rad_format.h"
 
+#include <set>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -25,7 +26,8 @@ inline std::vector<RadFileProfile> embedded_profile(uint32_t layers, uint32_t ex
 /* profile may be empty (a container converted without calibration). */
 inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32_t experts, uint32_t hidden,
                       uint32_t intermediate, const std::vector<RadFileProfile>& profile,
-                      uint32_t text_layers = 0, uint32_t draft_intermediate = 0, bool mx_up = false) {
+                      uint32_t text_layers = 0, uint32_t draft_intermediate = 0, bool mx_up = false,
+                      const std::set<std::pair<uint32_t, uint32_t>>& absent = {}) {
     /* text_layers: written as the n_layers metadata; later layers are draft layers, `draft_intermediate` wide
      * (0: like the trunk). */
     RadEncoding enc;
@@ -52,6 +54,7 @@ inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32
     for (uint32_t l = 0; l < layers; ++l)
         for (uint32_t e = 0; e < experts; ++e)
             for (uint32_t slot = 0; slot < 2; ++slot) {
+                if (absent.count({l, e})) continue;   // a protected expert: no unit in the table
                 // gate+up [2 x intermediate, hidden]; down [hidden, intermediate]
                 const uint32_t width = text_layers && l >= text_layers && draft_intermediate ? draft_intermediate
                                                                                               : intermediate;

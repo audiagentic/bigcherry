@@ -73,3 +73,8 @@ Milliseconds a decode step and total tokens a second, both starts of an arm:
 | 4 | 42.7, 42.7 | 42.7, 42.7 | 298, 298 | 298, 298 |
 | 5 | 70.0, 70.0 | 45.7, 45.7 | 229, 229 | 344, 344 |
 | 8 | 99.5, 99.5 | 62.3, 62.2 | 257, 257 | 410, 410 |
+
+## Where the change lives now
+
+The same two rules moved out of `rad0112` into `libr4d-bc` (row `gemm_iq8r_nt_m16_bc`, rules in
+`components/libr4d-bc/native/r4d_gemm_i8a8.hip.rw`) when the override libraries were split by card.

@@ -647,7 +647,8 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
     }
 
     if (!owner_map_out && !engine_only && in.measured)
-        drop_unconsumed_histogram(spec, derived_provenance, in.resolved.provenance, !live_policy.is_null());
+        drop_unconsumed_histogram(spec, derived_provenance, in.resolved.provenance,
+                                  !live_policy.is_null() || learned_placement_on(in.resolved));
 
     if (!in.experiment.is_null()) {
         if (in.profile != "lab") fail("an experiment needs the lab profile");
