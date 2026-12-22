@@ -165,3 +165,17 @@ other shared prefill symbol also differs. Keep the safety checks intact.
 Recheck the complete matrix with 255 timed iterations instead of 15 and
 up to 32 paired windows. Keep the 1.5% convergence requirement and
 4% timing threshold. Model parity remains open.
+
+### Origin decisions
+
+The default m64 and gated proof above covers both reviewed changes.
+Keep the existing owned six-row dispatch. Defer the upstream IQ6
+specialization until its gain is demonstrated against that dispatch.
+No part of the int8 chaining-policy diff belongs to the extracted narrow
+or split-K helpers. Keep the upstream safety checks in the native unit.
+Only these two review cursors advance. The three identical inputs retain
+their previous cursors. The independent tiled timing failure remains open
+for shipped-shape investigation and model qualification.
+
+After integrating main through `b410af4b0`, the full card-free suite
+passed 5,158 tests and 923 subtests with 86 skips and eight warnings.
