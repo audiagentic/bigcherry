@@ -91,6 +91,16 @@ Every model in use runs the same method with a RAM tier at least the design's mi
 
 Already done, local and unmerged: host-kv-mib auto for the Qwen4 layouts, flashnext-r9700 and qwen27b-tp3-long-q8-bf16 (node/cache-ram-tier); replay harness (node/cache-replay); save of VRAM-only entries under an exclusive method, not ready (node/rsc38-save-vram). Related: RSC30 (methods and seam), RSC31 (RAM cache follow-ons), RSC38 (swap).
 
+Already done, local and unmerged: host-kv-mib auto for the Qwen4 layouts, flashnext-r9700 and qwen27b-tp3-long-q8-bf16 (node/cache-ram-tier); replay harness (node/cache-replay); save of VRAM-only entries under an exclusive method, not ready (node/rsc38-save-vram). Related: RSC30 (methods and seam), RSC31 (RAM cache follow-ons), RSC38 (swap).
+
+Review of the engine wiring (rad0133, 2026-12-23): merge as an unregistered experiment. The lapse after one host turnover is intended (not counting a conversation's own admissions could pin a full tier for good), so large returns are not guaranteed and the replay against overlap must pass before the method is registered.
+
+To fix before registration:
+1. A lookup hit on a conversation's private prefix (not the shared stem) refreshes its rank even without a publish.
+2. Rows restored from a save may start cold but regain rank on real reuse.
+3. drop_session clears `rowed` on blocks another row still owns (rad0133, kv-ranked-kvtier-cpp-6); such a block can then go ahead of its owner's rank.
+4. A retained cut must end at a resumable checkpoint.
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
@@ -98,3 +108,4 @@ Already done, local and unmerged: host-kv-mib auto for the Qwen4 layouts, flashn
 - 2026-12-22T10:15:20.468523+00:00 (updated-by): Updated: section:steps
 - 2026-12-22T18:45:43.850124+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-22T19:10:26.161793+00:00 (updated-by): Updated: section:code_samples
+- 2026-12-22T19:11:58.448103+00:00 (updated-by): Updated: section:notes
