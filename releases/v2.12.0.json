@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "bf702925257f23fdcb7ea1543ab22056a982f28a",
+  "bigcherry_revision": "41421e3235713de205d09583eb7f79071958825a",
   "evidence_gate": {
     "failures": [],
     "first_five_patch_ids": [],
@@ -141,6 +141,10 @@
       },
       "core/config.cpp": {
         "glm03-help": "applied"
+      },
+      "core/device/aql.cpp": {
+        "aql-peer-keep": "applied",
+        "aql-peer-order": "applied"
       },
       "core/engine.cpp": {
         "early-publish-engine-cpp-1": "applied"
@@ -582,5 +586,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-22T07:20:09.457842+00:00"
+  "updated_at": "2026-12-22T07:26:10.491209+00:00"
 }
