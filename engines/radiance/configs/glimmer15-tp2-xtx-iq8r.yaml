@@ -19,6 +19,8 @@ models:
     num-speculative-tokens: 7
     # Retain the DFlash2 head on repeated text so the next step can issue ahead (RUM64).
     draft-hybrid: "off"
+    # Give running replies a full chunk time between prefill chunks (docs/evidence/RUM66).
+    prefill-interleave: "auto:1"
     # Block verification samples from the same distribution as token verification. At temperature 1.0 it gives more tokens per
     # decode step (+6% on one stream, +11% on four); greedy speed is unchanged (docs/evidence/2026-12-22-glimmer-draft-verify-block).
     draft-verify: block

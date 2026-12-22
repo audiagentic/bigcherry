@@ -17,6 +17,8 @@ models:
     num-speculative-tokens: 7
     # Use the same DFlash2 proposal policy as the two-card Glimmer profile.
     draft-hybrid: "off"
+    # Give running replies a full chunk time between prefill chunks (docs/evidence/RUM66).
+    prefill-interleave: "auto:1"
     vision-tower-placement: ram
     rope-scaling: none
     p2p: "off"

@@ -115,6 +115,15 @@ class NativeProfileTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("gen_fixture_presets", SERVING / "gen_fixture_presets.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        for name in NAMES:
+            model, = load(name)["models"].values()
+            steps = model.get("prefill-interleave")
+            with self.subTest(name=name):
+                preset = module.preset(CONFIGS / f"{name}.yaml")
+                if type(steps) is int:
+                    self.assertIn(f'tuning.prefill_interleave={steps}"', preset)
+                else:
+                    self.assertNotIn("tuning.prefill_interleave=", preset)
         self.assertEqual((SERVING / "test_config_presets.inc").read_text(encoding="utf-8"), module.render(),
                          "run engines/radiance/components/serving/gen_fixture_presets.py --write")
 
