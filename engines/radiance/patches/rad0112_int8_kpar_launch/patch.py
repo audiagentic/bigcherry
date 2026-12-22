@@ -2,9 +2,6 @@
 
 On gfx1201 only: 2.11.0 forces 8 to 10 waves a SIMD on the one- and two-token-tile and gated rows
 (lower counts measured faster), and loads activations non-temporally (a cached load measured faster).
-
-At the 256 scale group (IQ8R) the three- and four-token-tile rows (33 to 64 tokens) spilled vector registers to scratch.
-They take 6 and 5 waves a SIMD, and the group's two 128-K units stay rolled (docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201).
 """
 from bigcherry.patcher import Edit, FilePatch
 
@@ -19,20 +16,9 @@ PATCHES = (
                 id="i8-kpar-waves-gfx1201",
                 anchor=r"^    return nt == 1u \? 10u : nt == 2u \? 9u : nt == 3u \? 8u : 7u;$",
                 mode="replace",
-                text="#if defined(__gfx1201__)\n    return nt == 1u ? 8u : nt == 2u ? 6u : nt == 3u ? 6u : 5u;\n#else\n    return nt == 1u ? 10u : nt == 2u ? 9u : nt == 3u ? 8u : 7u;\n#endif",
-                guard=r"return nt == 1u \? 8u : nt == 2u \? 6u : nt == 3u \? 6u : 5u;",
+                text="#if defined(__gfx1201__)\n    return nt == 1u ? 8u : nt == 2u ? 6u : nt == 3u ? 8u : 7u;\n#else\n    return nt == 1u ? 10u : nt == 2u ? 9u : nt == 3u ? 8u : 7u;\n#endif",
+                guard=r"return nt == 1u \? 8u : nt == 2u \? 6u : nt == 3u \? 8u : 7u;",
                 expect_matches=1,
-                rationale=RATIONALE,
-            ),
-            # The plain pragma and loop line stay as upstream wrote them under #else: libr3d-bc's gfx11 rule rewrites that pair.
-            Edit(
-                id="i8-kpar-unroll-gfx1201",
-                anchor=r"^#pragma unroll\n        for \(uint32_t h_u = 0; h_u < kUG; \+\+h_u\) \{$",
-                mode="replace",
-                text="#if defined(__gfx1201__)\n#pragma unroll ((SB == 256u && NT >= 3u) ? 1u : kUG)\n        for (uint32_t h_u = 0; h_u < kUG; ++h_u) {\n#else\n#pragma unroll\n        for (uint32_t h_u = 0; h_u < kUG; ++h_u) {\n#endif",
-                guard=r"#pragma unroll \(\(SB == 256u && NT >= 3u\) \? 1u : kUG\)",
-                expect_matches=1,
-                max_span_lines=2,
                 rationale=RATIONALE,
             ),
             Edit(
