@@ -83,6 +83,12 @@ rad_add_plugin(libr3moe kernels
   INCLUDES    ${CMAKE_CURRENT_LIST_DIR})
 string(REPLACE ";" "," r3moe_targets_csv "${R3MOE_TARGETS}")
 target_compile_definitions(libr3moe PRIVATE R3MOE_TARGETS="${r3moe_targets_csv}")
+# The diagnostic recipe defines this for C++ callers. HIP needs the same
+# opt-in so the mailbox registers exactly the operations the engine declares.
+separate_arguments(mailbox_cxx_flags NATIVE_COMMAND "${CMAKE_CXX_FLAGS}")
+if("-DBC_MOE_REMOTE_DIAG" IN_LIST mailbox_cxx_flags)
+  target_compile_definitions(libr3moe PRIVATE $<$<COMPILE_LANGUAGE:HIP>:BC_MOE_REMOTE_DIAG>)
+endif()
 target_include_directories(libr3moe PRIVATE ${RADIANCE_SRC}/abi)
 set_target_properties(libr3moe PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
 target_link_libraries(libr3moe PRIVATE ${CMAKE_DL_LIBS})
