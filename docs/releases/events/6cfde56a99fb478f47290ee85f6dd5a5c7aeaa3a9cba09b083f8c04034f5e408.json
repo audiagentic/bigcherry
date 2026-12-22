@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261221_222655_extend-iq6-verification-covera_4912",
+  "files": [
+    "tools/lab/radiance/unit_families.toml",
+    "tools/tests/lab/test_unit_harness.py"
+  ],
+  "plan-item-ids": [
+    "RUM64",
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend the IQR m64 hash matrix with six-row verification and shapes below and at the upstream 4096-column wave-count boundary. All 27 harness tests and 8 subtests passed with the composed 2.12 source.",
+  "timestamp-utc": "2026-12-21T22:26:55.306539Z",
+  "user-summary-candidate": "Extend IQ6 verification coverage for six-token batches."
+}

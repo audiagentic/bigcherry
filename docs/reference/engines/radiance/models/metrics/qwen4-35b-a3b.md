@@ -2,37 +2,33 @@
 
 Back to [Qwen4-35B-A3B](../qwen4-35b-a3b.md).
 
-## Shipped configs, 2090.27.x
+## Current release
 
-Session measurements through the managed start with the stream-bench set: decode twice at one stream, 4 streams,
-then cold prompts of 8K and about 16K tokens. Decode is engine milliseconds a step times tokens a step (accepted draft
-tokens plus one); single-stream tokens per second follows draft acceptance. The 4-stream figure is the stream-bench
-aggregate (finite-batch makespan throughput). Time to first token is a latency; prefill throughput was not measured
-as a separate workload. Source: [Qwen4 serving summary](../../../../../evidence/2026-12-16-qwen4-serving-summary/README.md).
+Published bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2110.13.0), 22 December 2026; upstream Radiance 2.11.0 (`127f164786e107d2c93c7021d9711db1c06a4a43`), runtime archive `4e849707`. [Gate E](../../../../../evidence/2026-11-24-gate-e-runs/README.md) passed on the published archive at stock power. A concurrent engine build and 55 GB model copy shared the host; these observations are not controlled peak-speed benchmarks.
 
-| Config | Cards | Release | Decode step, 1 stream | Tokens a step | Decode, 1 stream | Decode, 4 streams | TTFT 8K | TTFT ~16K tokens |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [qwen4-r9700-iq4r](../configs/qwen4-r9700-iq4r.md) | R9700 | 2090.27.5 | 11.19 to 11.33 ms | 3.02 to 3.15 | 267 to 282 tok/s | 429 to 464 tok/s (about 15 ms a step) | 0.86 s | 1.75 s |
-| [qwen4-tp2-xtx-iq4r](../configs/qwen4-tp2-xtx-iq4r.md) | two XTX | 2090.27.5 | 10.78 ms | 2.5 to 2.82 | 232 to 262 tok/s | 346 tok/s (13.2 ms a step) | 1.45 s | 2.92 s |
-| [qwen4-tp2-xtx-iq8r](../configs/qwen4-tp2-xtx-iq8r.md) | two XTX | 2090.27.1 | 11.03 to 11.11 ms | 2 to 3 | about 180 tok/s | 328 tok/s (14.1 ms a step) | 1.42 s | 4.87 s |
+Tested preset: `qwen4-tp2-xtx-iq8r` — IQ8R; two RX 7900 XTX (TP2), int8 KV; 262,144 tokens × 4 configured sessions; draft width 3. The configured window and session limits are not actual workload lengths.
 
-Memory plans of the measured starts: `qwen4-r9700-iq4r` host pool 0 MiB, 15.21 GiB of experts and about 11.3 GiB of
-KV cache in VRAM; `qwen4-tp2-xtx-iq4r` (run without an authored host pool) host pool 0 MiB and the whole expert plane
-in VRAM, 7.62 GiB a card; `qwen4-tp2-xtx-iq8r` 1,048,712 tokens of KV in all.
+The timed completion uses the five-token France-capital prompt immediately after a short canary. The [load driver](../../../../../../tools/lab/radiance/gate_e_load.py) warms up first, then uses 256 output tokens per request at temperature 0: repetitive number facts (easy) or eight distinct chat tasks (real). The single-stream arm runs four prompts sequentially; the aggregate arm runs eight together. Mixed load uses four 512-token chat completions and a long repeated-chat-task prompt generating 16 tokens.
 
-## Quality
+| Client-side workload | Tokens/s |
+| --- | ---: |
+| 128-token temperature-0 completion, one stream | 250.3 |
+| Easy-text load, one stream | 294.7 |
+| Easy-text load, eight requests aggregate | 757.2 |
+| Real-text load, one stream | 220.8 |
+| Real-text load, eight requests aggregate | 525.1 |
 
-KL divergence of the IQ4R-V4 container against the stock IQ8R reference (4 documents, 8,240 positions, no
-speculation): mean 0.0314, top-1 agreement 0.916; the IQ8R floor arm scored 0.0189 and 0.934 against the same
-reference. Measured on 2050.7.0 ([single-card record](../../../../../evidence/2026-12-07-qwen4-iq4r-single-card/README.md));
-not repeated on 2090.27.x.
+| Engine decode, one stream | ms/step | Client completion tokens per engine step |
+| --- | ---: | ---: |
+| Easy text | 11.15 | 3.44 |
+| Real text | 11.12 | 2.59 |
 
-## Not measured on the current release
+The long prompt's mixed-load first-token time was 5.19 s and the pause was 0.36 s; repeat checks passed 4/4 with no failures. Aggregate rates are not measured individual stream rates. The gate explicitly treats Qwen4 short prefill and start-time readings as functional only because of shared host load; no prefill rate is published. The gate does not establish cold-cache state, detailed load prompt lengths or per-stream rates in the retained summary.
 
-Prefill throughput as its own workload, prompts longer than about 16K tokens, more than 4 streams, and quality on
-2090.27.x.
+Current-release KLD, top-1 agreement, measured draft acceptance and long-context capacity/quality are not established by this gate. Earlier results remain in the linked evidence rather than the current-release comparison.
 
 ## Earlier records
+
 
 Older releases or other settings; these are not current-release results.
 
@@ -47,3 +43,5 @@ Older releases or other settings; these are not current-release results.
 - [Helper layouts](../../../../../evidence/2026-12-15-qwen4-helper-layouts/README.md) (2090.21.4 and 2090.22.0).
 - [Context and draft depth on the XTX pair](../../../../../evidence/2026-12-14-qwen4-tp2-xtx-contexts/README.md)
   (2090.11.1 and 2090.13.1).
+
+- [Older serving and quality measurements](../../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) and [IQ4R quality comparison](../../../../../evidence/2026-12-07-qwen4-iq4r-single-card/README.md).

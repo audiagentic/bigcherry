@@ -61,8 +61,8 @@ MAIN = plugin(
     # A local KV table cannot drive a branch that changes collective sizes.
     edit(
         "mtp-prune",
-        "m.mtp_sdsa_cfg.prune_history = g.max_seqs > 1;",
-        "m.mtp_sdsa_cfg.prune_history = !g.tp_owned && g.max_seqs > 1;",
+        "m.mtp_sdsa_cfg.prune_history = !m.mtp_calib && w.shortcut_moe && g.max_seqs > 1;",
+        "m.mtp_sdsa_cfg.prune_history = !g.tp_owned && !m.mtp_calib && w.shortcut_moe && g.max_seqs > 1;",
     ),
     edit(
         "mtp-cache",
@@ -71,8 +71,8 @@ MAIN = plugin(
     ),
     edit(
         "mtp-tail",
-        "if (batch->draft_pass < 0 && batch->n_draft_out == 1",
-        "if (!m.g.tp_owned && batch->draft_pass < 0 && batch->n_draft_out == 1",
+        "if (!m.mtp.w.calib && batch->draft_pass < 0 && batch->n_draft_out == 1",
+        "if (!m.g.tp_owned && !m.mtp.w.calib && batch->draft_pass < 0 && batch->n_draft_out == 1",
     ),
     edit(
         "gdp",
@@ -288,19 +288,19 @@ SDSA = plugin(
     "rad_block_sdsa.h",
     edit(
         "wire",
-        "g.world < 1 || kHeads % g.world)",
-        "g.world < 1 || (!g.tp_owned && kHeads % g.world))",
+        "g.world < 1 || heads_all % g.world)",
+        "g.world < 1 || (!g.tp_owned && heads_all % g.world))",
     ),
     edit(
         "local",
-        "const int64_t T = g.max_tok, lq = kQDim / g.world;",
+        "const int64_t T = g.max_tok, q_dim = heads_all * kHeadDim, lq = q_dim / g.world;",
         """if (g.attn_zero) return RAD_OK;
-        const int64_t T = g.max_tok, lq = g.tp_owned ? kQDim : kQDim / g.world;""",
+        const int64_t T = g.max_tok, q_dim = heads_all * kHeadDim, lq = g.tp_owned ? q_dim : q_dim / g.world;""",
     ),
     edit("empty-op", "rad_op op_kv_store = 0,", "rad_op zero = 0, op_kv_store = 0,"),
     edit(
         "empty",
-        "if (kHeads % g.world || g.attn_world != g.world || g.attn_zero) {",
+        "if (heads_all % g.world || g.attn_world != g.world || g.attn_zero) {",
         """if (g.tp_owned && g.attn_zero) {
             // Keep group and layer numbering identical on every rank, with no paged storage.
             if (!out_caches->core) {
@@ -324,12 +324,12 @@ SDSA = plugin(
             if (cfg.reduce_out) op_ar = decl_all_reduce(b, g, w.out);
             return zero && (!cfg.reduce_out || op_ar) ? RAD_OK : RAD_E_INVAL;
         }
-        if (!g.tp_owned && (kHeads % g.world || g.attn_world != g.world || g.attn_zero)) {""",
+        if (!g.tp_owned && (heads_all % g.world || g.attn_world != g.world || g.attn_zero)) {""",
     ),
     edit(
         "local-q",
-        "local_q = kQDim / g.world;",
-        "local_q = g.tp_owned ? kQDim : kQDim / g.world;",
+        "local_q = q_dim / g.world;",
+        "local_q = g.tp_owned ? q_dim : q_dim / g.world;",
     ),
     edit(
         "unique",
@@ -343,8 +343,8 @@ SDSA = plugin(
     ),
     edit(
         "heads-count",
-        'RAD_INT("heads", kHeads / g.world)',
-        'RAD_INT("heads", g.tp_owned ? kHeads : kHeads / g.world)',
+        'RAD_INT("heads", heads_all / g.world)',
+        'RAD_INT("heads", g.tp_owned ? heads_all : heads_all / g.world)',
     ),
     edit(
         "wo",
@@ -387,8 +387,8 @@ MTP = plugin(
     "rad_block_ml5_mtp.h",
     edit(
         "draft-vocab",
-        "dh_split, grp_layer(layer), false, true));",
-        """dh_split, grp_layer(layer), false, true));
+        "dh_split, grp_layer(layer), false,\n                                                   true));",
+        """dh_split, grp_layer(layer), false,\n                                                   true));
             if (g.tp_owned && dh_shard) {
                 const auto end = g.vocab_off + g.n_vocab;
                 RAD_ARCH_TRY(rad_weight_shard_span(b, dhead.w_dh, g.vocab_off, end));

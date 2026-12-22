@@ -63,6 +63,8 @@ the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, o
 
 2026-12-18: absorb RHP27; applicable historical steps/validation apply, no pass claimed.
 
+2026-12-22 (AEDT): live moves are off by default until they pay (RUM57). This item stays open and waits on RUM57.
+
 ## Change Log
 
 - 2026-11-29T23:54:43.908416+00:00 (created-by): Created by agent
@@ -74,3 +76,4 @@ the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, o
 
 - RV9833
 - 2026-12-18T08:48:00.107639+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-22T09:11:34.054892+00:00 (updated-by): Updated: section:notes

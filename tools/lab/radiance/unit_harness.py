@@ -1583,6 +1583,19 @@ def build_overlay(tree: Path, component: Path, plugin: str, out: Path) -> Path:
     return found[0]
 
 
+def build_overlay_base(arch: str, tree: Path, ov: dict, out: Path, ref_plugin: Path) -> tuple[Path, Path]:
+    # Building the stub base trims R4D_UNITS. The overlay reads the full unit
+    # list for compiler flags (including r4d_moe) after the selftest is built.
+    manifest = tree / "libr4d" / "CMakeLists.txt"
+    original = manifest.read_bytes()
+    try:
+        minimal = build_plugin(arch, tree, list(ov.get("base-units", ["r4d_prefetch"])), out, ref_plugin)
+        binary = selftest_binary(arch, tree, out)
+    finally:
+        manifest.write_bytes(original)
+    return minimal, binary
+
+
 def stage_overlay_build(args) -> Path:
     ov = overlays().get(args.overlay)
     if not ov:
@@ -1601,8 +1614,7 @@ def stage_overlay_build(args) -> Path:
     # The base the overlay runs over is a minimal build of the same source (one unit; every other row's entry point is a stub, the
     # embed launch included), so a launch that reaches the base's kernel fails and a hash that matches the real base's proves
     # that the overlay's own kernel ran.
-    minimal = build_plugin(args.arch, tree, list(ov.get("base-units", ["r4d_prefetch"])), out, ref_plugin)
-    binary = selftest_binary(args.arch, tree, out)
+    minimal, binary = build_overlay_base(args.arch, tree, ov, out, ref_plugin)
     so = build_overlay(tree, ROOT / "engines" / ENGINE / "components" / ov["component"], ov["plugin"], out)
     stage = out / "stage"
     stage.mkdir(exist_ok=True)
@@ -1747,6 +1759,9 @@ def stage_overlay_measure(out: Path, rounds: int | None = None, replay_only: boo
     if "replay-family" in ov:
         spec = dict(families()[ov["replay-family"]]["replay"])
         spec["shapes"] = ov.get("replay-shapes", spec["shapes"])
+        iters = ov.get("replay-iters", 15)
+        max_windows = ov.get("replay-max-windows", 10)
+        result["replay_sampling"] = {"iters": iters, "max_windows": max_windows, "tol": 0.015}
         required=[{"row":"gemm_iqr_nt_m64" if point["M"]<=64 else row,**point}
                   for row in spec["rows"] for point in replay_points(spec,ov.get("replay-bits"),ov.get("replay-rows"))]
         result["required_replay"]=required
@@ -1757,7 +1772,7 @@ def stage_overlay_measure(out: Path, rounds: int | None = None, replay_only: boo
                 # --perfiqr times the 16/64-token row up to 64 rows and the prefill row above (its label differs)
                 small = point["M"] <= 64
                 got = replay_point(binary, ref_plugin, cand_plugin, arch, device, {**spec, "label": "iqr k{B} m64" if small else spec["label"]},
-                                   point, "gemm_iqr_nt_m64" if small else row, iters=15, tol=0.015, max_windows=10,
+                                   point, "gemm_iqr_nt_m64" if small else row, iters=iters, tol=0.015, max_windows=max_windows,
                                    arm_env={"ref": ref_env, "cand": cand_env})
                 got["row"], got["verdict"] = ("gemm_iqr_nt_m64" if small else row), classify(got["ratio"], 0.04)
                 result["replay"].append(got)

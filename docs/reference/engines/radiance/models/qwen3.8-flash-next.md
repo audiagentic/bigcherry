@@ -10,15 +10,13 @@ what was tested at length are in [context length](README.md).
 
 ## Performance
 
-| Config | Release | Decode, 1 stream | Decode, 4 streams | Prefill, 1 stream | Evidence |
-| --- | --- | ---: | --- | --- | --- |
-| [flashnext-4gpu](configs/flashnext-4gpu.md) | 2110.11.0 | 149.7 tok/s | not measured | about 3,890 tok/s at about 1,000 tokens | [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
-| [flashnext-4gpu](configs/flashnext-4gpu.md) | 2090.27.5 | 134.5 tok/s | not measured | about 3,749 tok/s at about 1,000 tokens | [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
+Published bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2110.13.0), 22 December 2026; upstream Radiance 2.11.0 (`127f164786e107d2c93c7021d9711db1c06a4a43`), runtime archive `4e849707`. [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) passed on the published archive at stock power. A concurrent engine build and 55 GB model copy shared the host; these observations are not controlled peak-speed benchmarks.
 
-These are the release gate's single-stream runs (a 128-token completion at temperature 0 for decode, a prompt of
-about 1,000 tokens with one generated token for prefill), not capacity measurements. The other configs are not
-measured by the gate. Per-release rows and earlier records:
-[Qwen3.8-Flash-Next metrics](metrics/qwen3.8-flash-next.md).
+Tested preset: `flashnext-4gpu` — FP8 trunk / IQ4R experts; R9700 (TP1), two RX 7900 XTX and RX 6900 XT remote expert helpers; int8 KV; 262,144 tokens × 8 configured sessions; draft width 3. The configured window and session limits are not actual workload lengths.
+
+The gate explicitly treats this layout's speed readings as functional results because of the concurrent host load. No qualified current-release throughput or latency result is published here. A quiet-host repeat is required.
+
+Current-release KLD, top-1 agreement, measured draft acceptance and long-context capacity/quality are not established by this gate. Earlier results remain in the linked evidence rather than the current-release comparison.
 
 ## Configurations
 

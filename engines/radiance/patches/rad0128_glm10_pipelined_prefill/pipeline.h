@@ -84,18 +84,29 @@ static void pipe_attn(RadCtx* c, const RadBatch* batch, const Model& m, int64_t 
     l.rgate.step(c, m.a_h, m.b_gate, T, r0, n);
     l.rk.step(c, m.a_h, m.b_k, T, r0, n);
     l.rv.step(c, m.a_h, m.b_v, T, r0, n);
-    RAD_ISSUE_N(c, l.op_qn, n * g.n_head, brow_slice(m.b_q, r0, n, qw), RAD_NONE,
-                brow_slice(m.b_q, r0, n, qw));
-    RAD_ISSUE_N(c, l.op_kn, n * g.n_head_kv, brow_slice(m.b_k, r0, n, kvw), RAD_NONE,
-                brow_slice(m.b_k, r0, n, kvw));
-    if (l.rope) {
-        RAD_ISSUE_N(c, l.op_rq, n, brow_slice(m.b_q, r0, n, qw),
-                    praw(batch->positions + r0, RAD_I32, n));
-        RAD_ISSUE_N(c, l.op_rk, n, brow_slice(m.b_k, r0, n, kvw),
-                    praw(batch->positions + r0, RAD_I32, n));
+    // Declaration chooses each fusion independently. Both pieces use the
+    // same handles as the serial trunk, with piece-local row and KV offsets.
+    if (l.op_qkv_store) {
+        RAD_ISSUE_N(c, l.op_qkv_store, n,
+                    brow_slice(m.b_q, r0, n, qw), brow_slice(m.b_k, r0, n, kvw),
+                    brow_slice(m.b_v, r0, n, kvw),
+                    l.rope ? praw(batch->positions + r0, RAD_I32, n) : RAD_NONE,
+                    RAD_NONE, RAD_NONE, praw(kvb->slot_mapping + r0, RAD_I32, n),
+                    kv_cache(kg, (int)li));
+    } else {
+        RAD_ISSUE_N(c, l.op_qn, n * g.n_head, brow_slice(m.b_q, r0, n, qw), RAD_NONE,
+                    brow_slice(m.b_q, r0, n, qw));
+        RAD_ISSUE_N(c, l.op_kn, n * g.n_head_kv, brow_slice(m.b_k, r0, n, kvw), RAD_NONE,
+                    brow_slice(m.b_k, r0, n, kvw));
+        if (l.rope) {
+            RAD_ISSUE_N(c, l.op_rq, n, brow_slice(m.b_q, r0, n, qw),
+                        praw(batch->positions + r0, RAD_I32, n));
+            RAD_ISSUE_N(c, l.op_rk, n, brow_slice(m.b_k, r0, n, kvw),
+                        praw(batch->positions + r0, RAD_I32, n));
+        }
+        RAD_ISSUE_N(c, l.op_kv, n, brow_slice(m.b_k, r0, n, kvw), brow_slice(m.b_v, r0, n, kvw),
+                    praw(kvb->slot_mapping + r0, RAD_I32, n), kv_cache(kg, (int)li));
     }
-    RAD_ISSUE_N(c, l.op_kv, n, brow_slice(m.b_k, r0, n, kvw), brow_slice(m.b_v, r0, n, kvw),
-                praw(kvb->slot_mapping + r0, RAD_I32, n), kv_cache(kg, (int)li));
 
     const int32_t* table = kvb->block_table;
     const int32_t* used = kvb->seqused;
@@ -126,10 +137,15 @@ static void pipe_attn(RadCtx* c, const RadBatch* batch, const Model& m, int64_t 
                     brows(m.b_attn, T));
     }
 
-    RAD_ISSUE_N(c, l.op_sig, n * g.n_head, brow_slice(m.b_gate, r0, n, qw),
-                brow_slice(m.b_gate, r0, n, qw));
-    RAD_ISSUE_N(c, l.op_mul, n, brow_slice(m.b_attn, r0, n, qw), brow_slice(m.b_gate, r0, n, qw),
-                brow_slice(m.b_attn, r0, n, qw));
+    if (l.op_gate_mul) {
+        RAD_ISSUE_N(c, l.op_gate_mul, n, brow_slice(m.b_gate, r0, n, qw),
+                    brow_slice(m.b_attn, r0, n, qw), brow_slice(m.b_attn, r0, n, qw));
+    } else {
+        RAD_ISSUE_N(c, l.op_sig, n * g.n_head, brow_slice(m.b_gate, r0, n, qw),
+                    brow_slice(m.b_gate, r0, n, qw));
+        RAD_ISSUE_N(c, l.op_mul, n, brow_slice(m.b_attn, r0, n, qw), brow_slice(m.b_gate, r0, n, qw),
+                    brow_slice(m.b_attn, r0, n, qw));
+    }
     l.ro.step(c, m.a_attn, m.b_h, T, r0, n);
 }
 

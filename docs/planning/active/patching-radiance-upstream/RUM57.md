@@ -11,23 +11,29 @@ priority: P1
 work: M
 ---
 
-# Fix the helper stop after forced expert moves and explain the output drift
+# Make live expert moves pay: no slower than the static start, with a gain when hot experts shift
 
 ## Description
 
-(The output difference after moves is in Notes; it is not yet shown to be a fault.) A Flash-Next helper process stops on the shared fault flag during the fifth forced expert swap (four commit); the other helpers follow. Seen on the four-card set, both XTX-to-XTX and XTX-to-6900XT, on the build before the RUM54 effect-gate fix and on it, so the fault is older than that fix. Installed releases do not move experts by live policy; the RUM54 fix would make moves happen, so this must be understood before that fix is served. Root cause not established.
+Owner 2026-12-22 (AEDT): switch live moves off, but this is still a feature to optimise. They are off by default (x-bigcherry.handoff.live_moves); code, records and calibration tools stay.
+
+With a saved record and moves on, Flash-Next decode took about 39 ms per step against 20 ms without, and no move was committed (docs/evidence/RUM64/README.md). The helper does not take its native prequeue with a placement policy (r3_moe_worker.cpp, the `qualifies` test). How much of the cost is the lost prequeue and how much the policy's own work is not separated.
+
+Also open: a Flash-Next helper stops on the shared fault flag during the fifth forced expert swap (four commit), older than the RUM54 effect-gate fix; root cause not established.
 
 ## Steps
 
-1. Reproduce: bc-serve quality flashnext-4gpu with --lab-experiment holding auto_swap a_layer 0 a_expert 1, repeat 24, pace_requests 16; helper0 stops at transaction 5 (request_stop, worker_lanes.h:185 on the earlier build). 2. Find which check raises the fault and why the fifth transaction differs. 3. Fix, and add the case to the card-free session tests if the fake engine can express it.
+Do in this order. Each step has a card-free harness first.
 
-Merged from RUM54 (2026-12-22 (AEDT)), to do after the helper stop is fixed: reapply the lane-signal work (PR #3228, head 70eaaed2a, kept by GitHub as refs/pull/3228/head; the local branch is gone) and exercise a kept or reverted gate verdict and reply identity across a move. The other option, removing the effect stage, is designed in RUM54:
+a. Separate the costs. Three starts of one build on flashnext-4gpu: A plain; B x-bigcherry.handoff.prequeue: off; C x-bigcherry.handoff.live_moves: on with the existing record. B-A is the prequeue, C-B is the policy. Harness: none to write (the keys exist); confirm each arm from the helper's `native prequeue` log line and the manifest's live_policy_state.
 
-1. Define how calibration decides it is settled without the effect stage (quiet windows on measured placement signals only), as a short design note.
-2. Remove LaneServiceSource, SharedTailServiceSource, the effect gate and their settings; rewrite the policy tests to the remaining behaviour.
-3. Remove the registry fields (effect_gate, effect_window_samples, effect_revert_ttl_ns, effect_min_quiet_windows, effect_noise_multiplier_milli, effect_windows), the two derived quantities and the calibration record kind. Migrate stored calibration records with a one-off converter that keeps measured values and re-keys identity: no legacy reader, no re-measure.
-4. Regenerate schema and docs.
-5. Prove with unit tests, derive goldens and one card reply check.
+b. Make prequeue work with the policy on. A committed epoch already retargets each drained, idle claim (NATIVE_PREQUEUE.md, `Claim::retarget`), and worker_move_slots calls retarget_bank at the commit; the exclusion is the `qualifies` test. Still to confirm: that lanes are drained for a policy transaction and for an abort, and that the policy's service and effect signals are still produced on the prequeued lane path. Harness: extend r3_native_prequeue_contract_test with drain, commit, retarget, re-arm and with an abort that keeps the old generation; extend r3_forced_move_test so a refused retarget blocks COMMITTED; put the qualification in a function a test calls. Then a card reply check with at most four forced swaps (see d).
+
+c. Find why 82 evaluations proposed no move. Each ended in no_improvement_or_margin, flat_heat or abort_cooldown, and the log keeps only counts: add a tally per reason (r3_policy_driver_test asserts it). unwatermarked_heat=1 is expected for file-fed heat (worker_policy_config.h accepts it and records it), so it is not by itself the fault. Harness: r3_policy_replay, which exists and needs no GPU, over heat snapshots recorded from one card run; compare tail heat share of the start placement with what the plan would reach at the record's margin and at smaller ones. Outcome is one of: placement already good, margin too high, or heat feed wrong.
+
+d. Explain the helper stop after forced moves and the output drift. Harness: r3_forced_move_test with six alternating swaps against the fake operations; if it does not reproduce, the card repro is bc-serve quality flashnext-4gpu with --lab-experiment auto_swap a_layer 0 a_expert 1, repeat 24, pace_requests 16.
+
+Merged from RUM54, after d: either reapply the lane-signal work (PR #3228, head 70eaaed2a, refs/pull/3228/head) and exercise a kept or reverted gate verdict and reply identity across a move, or remove the effect stage as designed in completed RUM54. A fresh calibration cannot reach planner-ready on main until one of the two lands.
 
 ## Detailed Solution & Technical Design
 
@@ -43,13 +49,11 @@ Merged from RUM54 (2026-12-22 (AEDT)), to do after the helper stop is fixed: rea
 
 ## Validation
 
-The repro commits all 24 swaps with no helper stop, and replies match the no-move run where numerics allow (KLD comparison).
-
-Merged from RUM54: Policy and calibration unit tests pass; stored production calibration records migrate and still apply without re-measuring; a flashnext-4gpu card reply check is identical to main.
+a: the three times recorded in evidence. b: harness tests pass; card replies with prequeue and moves identical to the original path within numerics. c: the reason tally and a replay result that names the cause. d: all 24 forced swaps commit with no helper stop, replies compared with the no-move run (KL alone cannot judge a move on this model). Then the default-on gate in Acceptance Criteria.
 
 ## Effort & Risk
 
-
+M to L. The gain may not exist if the static placement already matches live traffic; step c tells early.
 
 ## Standards
 
@@ -57,9 +61,7 @@ Merged from RUM54: Policy and calibration unit tests pass; stored production cal
 
 ## Acceptance Criteria
 
-No helper stops under repeated forced or policy moves on the four-card set.
-
-Merged from RUM54: No code path reads a lane service or effect signal. The removed settings and quantities are gone from registry, schema and docs. Stored calibrations are migrated, not invalidated. Serving never refuses on a record.
+Live moves are switched on by default only when a start with them on is no slower than the plain start and shows a gain on a workload whose hot experts shift. No helper stops under repeated forced or policy moves on the four-card set. Serving never refuses on a record.
 
 ## Notes
 
@@ -77,3 +79,4 @@ Checked after swapping two expert pairs and swapping them back: a re-uploaded ex
 - 2026-12-19T15:16:29.417354+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-19T15:36:56.826886+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-21T23:31:11.131702+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-22T09:11:33.882741+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria

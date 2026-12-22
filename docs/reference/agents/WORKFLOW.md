@@ -21,6 +21,8 @@ worktrees. Leave unrelated edits untouched. Acquire the container's measurement
 lease before benchmarks/profiling/KLD; do not start heavy builds during another
 actor's measurement. Stop only processes you started, by recorded PID.
 
+Keep at most five active worktrees; finish merged ones before starting another, and leave only main before a Radiance bump.
+
 ## Planning, ledger and gateway
 
 Use Planning MCP for multi-session work, requested plans, and plan/review state.

@@ -18,6 +18,35 @@ REC = dict.fromkeys(uh.RESOURCE_KEYS, 0)
 
 
 class HarnessTests(unittest.TestCase):
+    def test_overlay_base_limits_units_only_through_selftest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            manifest = tree / "libr4d" / "CMakeLists.txt"
+            manifest.parent.mkdir()
+            original = b'set(R4D_UNITS "r4d_keyed|" "r4d_moe|")\n'
+            trimmed = b'set(R4D_UNITS "r4d_keyed|")\n'
+
+            def build(*args):
+                manifest.write_bytes(trimmed)
+                return tree / "plugin"
+
+            def selftest(*args):
+                self.assertEqual(manifest.read_bytes(), trimmed)
+                if fail:
+                    raise uh.HarnessError("selftest failed")
+                return tree / "selftest"
+
+            for fail in (False, True):
+                manifest.write_bytes(original)
+                with patch.object(uh, "build_plugin", build), patch.object(uh, "selftest_binary", selftest):
+                    args = ("gfx1201", tree, {"base-units": ["r4d_keyed"]}, tree, tree / "ref")
+                    if fail:
+                        with self.assertRaisesRegex(uh.HarnessError, "selftest failed"):
+                            uh.build_overlay_base(*args)
+                    else:
+                        self.assertEqual(uh.build_overlay_base(*args), (tree / "plugin", tree / "selftest"))
+                self.assertEqual(manifest.read_bytes(), original)
+
     def test_gdn_recurrent_link_has_its_dimension_provider(self):
         family = uh.families()["gdn_state"]
         self.assertIn("r4d_keyed", family["support_units"])
@@ -169,9 +198,13 @@ class HarnessTests(unittest.TestCase):
             self.assertTrue(fam["units"], name)
             self.assertIn("hash", fam)
             self.assertIn("rows", fam)
+        tiled = uh.overlays()["iqr_gemm"]
+        self.assertEqual((tiled["replay-iters"], tiled["replay-max-windows"]), (255, 32))
         owned = uh.overlays()["iqr_gemm_m64"]
         self.assertTrue({"r4d_fused_quant", "r4d_quant_act_fp8"} <= set(owned["base-units"]))   # the gated chain's quantiser
-        self.assertIn("13312:5120:64", uh.hash_cases(owned["hash"]).split(","))
+        owned_cases = set(uh.hash_cases(owned["hash"]).split(","))
+        self.assertTrue({"13312:5120:64", "3072:3072:6", "4096:3072:6"} <= owned_cases)
+        self.assertNotIn("4096:2560:16", owned_cases)  # already in libr4d kIqrShapes
         draft = uh.families()["draft_u2"]
         self.assertEqual(draft["case"], "gemm_w2a8_nt")
         self.assertNotIn("expected_skips", draft)                    # no skip is part of this case's contract

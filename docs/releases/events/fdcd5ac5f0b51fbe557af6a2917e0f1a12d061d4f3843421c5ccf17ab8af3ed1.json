@@ -1,0 +1,24 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_222453_prepare-radiance-212-support_6193",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/patches/rad0019_vtp14_n2_tp_ownership_fp8/patch.py",
+    "engines/radiance/patches/rad0051_b16_kv_kernels/patch.py",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0121_glm04_museglimmer_owned/patch.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/patch.py",
+    "engines/radiance/patches/rad0128_muse_newline_test/patch.py",
+    "release-please-config.json"
+  ],
+  "plan-item-ids": [
+    "RUM64",
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Declare Radiance 2.12.0 at 45bdf760 and port the managed scale, KV, Glimmer, Nano and diagnostic changes. Archive rad0113/114/117/122/123/124 unchanged for comparison, use upstream launch safety and retain the GLM02 newline regression separately. All 68 active patch probes passed. Owned kernel verification, build and release qualification remain open.",
+  "timestamp-utc": "2026-12-21T22:24:53.436832Z",
+  "user-summary-candidate": "Prepare Radiance 2.12 support for the existing model configurations. Hardware qualification is pending."
+}

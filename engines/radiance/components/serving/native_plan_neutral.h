@@ -25,17 +25,13 @@ inline constexpr PlanNeutralOption kPlanNeutralOptions[] = {
     {"--reasoning-effort-map", "chat policy"}, {"--reasoning-format", "chat policy"},
     {"--override-chat-template", "chat text"}, {"--chat-template-kwargs", "chat text"},
     {"--generation-config", "sampling defaults file, read per request default"},
-    // scheduling timing and priority: change when work runs, not what is resident
-    {"--priority", "request priority"}, {"--ttl", "request lifetime"}, {"--sched-policy", "queue order"},
+    {"--draft-hybrid", "scheduler.cpp selects a lookup or head proposal at runtime with the same planned draft depth"},
+    // Queue timing does not affect memory allocation.
     {"--sched-max-wait-ms", "queue timing"}, {"--preempt-wait-ms", "queue timing"},
-    {"--mixed-step-target-ms", "step timing"}, {"--long-prefill-token-threshold", "step timing"},
-    {"--prefill-room-gate", "step timing"},
     // where and what by name: the listener is not memory, and the model is keyed by its file identity (model_artifact),
     // never by a path that differs between hosts and installs
     {"--served-model-name", "the name requests use"}, {"--port", "listener"}, {"--host", "listener"}, {"--model", "keyed by file identity"},
     {"--radiance-home", "which build runs the plan is provenance"},
-    // names
-    {"--aliases", "served model names"},
     // diagnostics, KLD and calibration runs: they do not serve and never reach the plan
     {"--autodiagnose", "diagnostics"}, {"--diagnose", "diagnostics"}, {"--diagnose-baseline", "diagnostics"},
     {"--diagnose-concurrency", "diagnostics"}, {"--diagnose-corpus", "diagnostics"},

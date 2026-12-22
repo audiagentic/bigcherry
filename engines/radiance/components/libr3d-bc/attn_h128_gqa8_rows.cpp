@@ -3,7 +3,7 @@
 // query-row body of r4d_attn_paged_h256_gqa6 (the gqa-4 kernel with each kv head mapped onto two query groups), which the two halves of a verify of 9 to 16
 // positions need: libr4d serves it under attn_paged_qrow, which the Glimmer block never asks for, so it is registered here under attn_paged as well.
 // The qrow rows add q_len >= 9: below that the decode rows of this file and of the window row answer, and one op group must not hold two rows for a shape.
-// Descriptors are libr4d's, field for field (strings, constraints, priority, launch, scratch, shape), except the qrow rows' op name.
+// Descriptors are libr4d's, field for field (strings, constraints, priority, launch, scratch, shape), except the qrow op and the disjoint decode (1-8) and qrow (9-16) ranges.
 // tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py compares this table with libr4d's descriptors after macro expansion.
 #include <cstring>
 #include "rad_abi.h"
@@ -49,12 +49,12 @@ const RadKernelInfo kRows[] = {
      "head_dim 128, 8 queries per kv head, paged block 16, varlen",
      "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kPrefI8, (int)(sizeof(kPrefI8) / sizeof(kPrefI8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h128_gqa8_i8, nullptr, nullptr, nullptr, nullptr},
+     r4d_rad_attn_prefill_h128_gqa8_i8, r4d_rad_attn_prefill_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
     {"attn_prefill_h128_gqa8_bf16kv_bc", "attn_paged", "attn", "paged causal attention, query-tiled (prefill / chunked prefill)",
      "head_dim 128, 8 queries per kv head, paged block 16, varlen",
      "bf16 query, bf16 kv cache, bf16 out",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kPrefBf16, (int)(sizeof(kPrefBf16) / sizeof(kPrefBf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h128_gqa8_bf16, nullptr, nullptr, nullptr, r4d_shape_attn_paged},
+     r4d_rad_attn_prefill_h128_gqa8_bf16, r4d_rad_attn_prefill_h128_gqa8_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
     {"attn_decode_h128_gqa8_i8_bc", "attn_paged", "attn", "paged attention, causal or not, split-KV (decode / speculative verify / draft block)",
      "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, no window",
      "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",

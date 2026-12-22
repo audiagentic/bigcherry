@@ -1,0 +1,27 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_071755_recover-qwen4-decode-speed-on_3781",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "docs/evidence/RUM64/patch-audit.md",
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/patches/archive/rad0114_chain_beyond_upstream/README.md",
+    "engines/radiance/patches/archive/rad0114_chain_beyond_upstream/SUMMARY.md",
+    "engines/radiance/patches/archive/rad0114_chain_beyond_upstream/evidence/promotion.json",
+    "engines/radiance/patches/archive/rad0114_chain_beyond_upstream/patch.py",
+    "engines/radiance/patches/rad0114_chain_beyond_upstream/README.md",
+    "engines/radiance/patches/rad0114_chain_beyond_upstream/SUMMARY.md",
+    "engines/radiance/patches/rad0114_chain_beyond_upstream/evidence/promotion.json",
+    "engines/radiance/patches/rad0114_chain_beyond_upstream/patch.py",
+    "engines/radiance/patches/rad0114_chain_beyond_upstream/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_rad0114_peer_barrier.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Restore only the shared-card barrier predicates of rad0114 after isolating the 0.42 ms Qwen4 decode penalty in AQL submission and replay. Keep upstream output-head eligibility and the chain bound. Record the 27B quiet result and projection controls.",
+  "timestamp-utc": "2026-12-22T07:17:55.497766Z",
+  "user-summary-candidate": "Recover Qwen4 decode speed on exclusive cards while retaining the shared-card synchronization safeguard."
+}

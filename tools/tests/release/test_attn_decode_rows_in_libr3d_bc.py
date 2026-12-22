@@ -42,10 +42,15 @@ class DecodeRows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.path = BC / "attn_decode_rows.cpp"
 
+    def rows_as_registered(self):
+        rows = json.loads(json.dumps(self.fx["rows"]))
+        lr.reserve_gqa8_verify_rows(rows["attn_decode_h128_gqa8w_i8"])
+        return rows
+
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
         self.assertEqual(len(owned), 6)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
@@ -72,7 +77,7 @@ class DecodeRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
@@ -95,12 +100,12 @@ class DecodeRows(unittest.TestCase):
         self.assertIn("bc_attn_decode_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_decode_chain(k)", reg.split("rad_kernel_chain")[1])
 
-    def test_only_the_four_geometry_wrappers_are_added_and_none_is_rewritten(self):
+    def test_only_the_required_geometry_wrappers_are_added_and_none_is_rewritten(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("attn_decode_rows.cpp"), 1)
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa6.hip"), 1)
         geos = re.search(r"foreach\(geo ([^)]*)\)", cm).group(1).split()
-        self.assertEqual(sorted(geos), ["h128_gqa2w", "h128_gqa4", "h128_gqa4w", "h128_gqa8w", "h256_gqa2"])
+        self.assertEqual(sorted(geos), ["h128_gqa2w", "h128_gqa3", "h128_gqa4", "h128_gqa4w", "h128_gqa8w", "h256_gqa2"])
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_${geo}.hip"), 1)  # one template: each geometry unit is compiled exactly once, from libr4d's text
         self.assertEqual(cm.count("${attn_geo_wrappers}"), 1)
         for g in geos:

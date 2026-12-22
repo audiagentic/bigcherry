@@ -187,6 +187,11 @@ int main() {
             sampled["--port"] = {"9"};
             sampled["--model"] = {"/elsewhere/model.rad"};
             expect(key_for(sampled) == off, "sampling, listener and model path are plan-neutral");
+            auto draft = enabled;
+            draft["--draft-hybrid"] = {"off"};
+            expect(key_for(draft) == on, "changing draft proposal source preserves the measured plan");
+            draft["--num-speculative-tokens"] = {"7"};
+            expect(key_for(draft) != on, "draft depth still changes the plan");
             auto vision = enabled;
             vision["--vision-tower-placement"] = {"host"};
             expect(key_for(vision) != on, "the tower placement is keyed");

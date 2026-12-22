@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_032210_apply-the-four-rank-synchroniz_8314",
+  "files": [
+    "engines/radiance/components/libr3d-bc/r4d_cfg.cpp",
+    "tools/tests/release/fixtures/libr3d_bc_op_schemas.json",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_collective_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Match Radiance 2.12's four-rank drain fence for all tensor sizes and missing tensor descriptors. Refresh the built gfx11 plugin's 121 row answers and 206 op schemas after verifying attention and sigmoid_logit differences.",
+  "timestamp-utc": "2026-12-22T03:22:10.529993Z",
+  "user-summary-candidate": "Apply the four-rank synchronization fix for small and large collectives on gfx11."
+}

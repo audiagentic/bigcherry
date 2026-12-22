@@ -104,8 +104,12 @@ class MuseGlimmerOwnershipTests(unittest.TestCase):
             self.assertTrue(all(f.ok and all(e.status == "already-applied" for e in f.results) for f in again), again)
 
             plugin = (root / "arch/museglimmer/museglimmer.cpp").read_text()
-            for guard in ("OPTIN", "IQ8R", "Q */", "GATE", "K */", "V */", "OPROJ", "GU", "DOWN", "VOCAB", "DFLASH1"):
+            for guard in ("OPTIN", "IQ8R", "RANGES", "INPUTS", "MIXED", "PLAIN */", "PLAIN_O", "OPROJ", "VOCAB", "DFLASH1"):
                 self.assertIn(f"BC_GLM04_{guard}", plugin)
+            self.assertIn("x.is_kv ? kv_lo : own_q0, x.is_kv ? kv_hi : own_q1", plugin)
+            self.assertIn("ff_lo = g.own_ff_lo;", plugin)
+            self.assertIn("{g.n_ff, g.n_ff}, ff_lo, ff_hi", plugin)
+            self.assertIn("lay.ldown.w, ff_lo, ff_hi", plugin)
             arch = (root / "arch/common/rad_arch.h").read_text()
             helpers = arch[arch.index("inline bool bc_own_spec_ok"):arch.index("/* BC_VTP14_N2_LINEAR_HEADS")]
             start = arch.index("    /* BC_VTP14_N2_GEOM_OWNED")

@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_062527_restore-27b-multi-request-thro_9818",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "engines/radiance/components/serving/native_plan_neutral.h",
+    "engines/radiance/components/serving/native_variant_contract_test.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache_test.cpp",
+    "engines/radiance/configs/qwen27b-tp3-long-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q8-capacity.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q8.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Pin draft-hybrid off on qwen27b-tp3-q8 after the eight-stream 2.12 loss, declare the variant differences and keep runtime proposal selection outside the measured plan key. Record the fixed-reference and draft comparisons.",
+  "timestamp-utc": "2026-12-22T06:25:27.123650Z",
+  "user-summary-candidate": "Restore 27B multi-request throughput by keeping the draft head active on repeated text."
+}
