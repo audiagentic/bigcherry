@@ -51,9 +51,10 @@ Cost and power saving recorded for Qwen4, and each shipped Qwen4 config's profil
 
 ## Notes
 
-
+2026-12-22 (AEDT) measured on 2.12, ABBA with board power (docs/evidence/2026-12-22-qwen4-power-profile-212): efficient is 7 to 8% slower in decode and prefill and draws about 35% less power across the four boards. Left open: the user's choice of profile for the shipped Qwen4 configs.
 
 ## Change Log
 
 - 2026-12-20T04:26:25.551485+00:00 (created-by): Created by agent
 - 2026-12-20T04:26:36.183945+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-22T06:28:44.524304+00:00 (updated-by): Updated: section:notes

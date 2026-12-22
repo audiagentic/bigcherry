@@ -1,0 +1,125 @@
+"""Arm configs, load driver and report for the two 2.12 A/Bs. Usage:
+   ab.py config gov|pwr A|B <source.yaml> <out.yaml>   write one arm's config
+   ab.py drive gov|pwr <arm dir> <port>                load a running server, write steps.jsonl
+   ab.py report <run dir>                              one table from every arm's steps.jsonl"""
+import json, pathlib, subprocess, sys, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+ARMS = {"gov": {"A": "governor (as shipped)", "B": "upstream defaults"}, "pwr": {"A": "stock", "B": "efficient"}}
+
+def config(kind, arm, src, out):
+    import yaml
+    d = yaml.safe_load(open(src)); d["server"]["port"] = 18402
+    m = next(iter(d["models"].values()))
+    if kind == "gov":
+        assert m["prefill-governor"] and m["prefill-interleave"]
+        if arm == "B":
+            del m["prefill-governor"], m["prefill-interleave"]
+    else:
+        d["x-bigcherry"]["power"] = {"profile": ARMS["pwr"][arm]}
+    yaml.safe_dump(d, open(out, "w"), sort_keys=False)
+
+PROMPTS = ["Write a Python function that merges two sorted lists, with tests.", "Explain how a steam engine works.",
+           "Tell a short story about a lighthouse keeper.", "List the planets with one fact each.",
+           "Summarise the causes of the French Revolution.", "Describe how TCP congestion control works."]
+
+def drive(kind, out, port):
+    out = pathlib.Path(out); url = f"http://127.0.0.1:{port}"
+    get = lambda p: urllib.request.urlopen(url + p, timeout=60).read().decode()
+    model = json.loads(get("/v1/models"))["data"][0]["id"]
+    f = open(out / "steps.jsonl", "w")
+    def rec(**k): print(json.dumps(k), flush=True); f.write(json.dumps(k) + "\n"); f.flush()
+    def post(prompt, n, stream=False):
+        b = {"model": model, "prompt": prompt, "max_tokens": n, "temperature": 0, "ignore_eos": True, "stream": stream}
+        return urllib.request.urlopen(urllib.request.Request(url + "/v1/completions", json.dumps(b).encode(),
+                                      {"Content-Type": "application/json"}), timeout=1800)
+    def gen(prompt, n):
+        t = time.time(); return json.load(post(prompt, n)), time.time() - t
+    def metrics():
+        d = {}
+        for line in get("/metrics").splitlines():
+            if line.startswith("radiance:"):
+                k, v = line.rsplit(" ", 1); k = k.split("{")[0]; d[k] = d.get(k, 0) + float(v)
+        return d
+    def notes(tag, n):  # about 20 tokens a note; a new tag is a cold prompt
+        return f"Report {tag}. " + " ".join(f"Note {tag}{i}: the weather in town number {i} was mild and the harbour was quiet." for i in range(n))
+    watts, sampling = [], threading.Event()
+    def sample():
+        while True:
+            if sampling.is_set():
+                try:
+                    j = json.loads(subprocess.run(["amd-smi", "metric", "-p", "--json"], capture_output=True, text=True, timeout=20).stdout)
+                    watts.append({g["gpu"]: g["power"]["socket_power"]["value"] for g in j.get("gpu_data", j) if isinstance(g["power"]["socket_power"], dict)})
+                except (ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as e:
+                    print("power sample failed:", e, flush=True)
+            time.sleep(0.5)
+    if kind == "pwr":
+        threading.Thread(target=sample, daemon=True).start()
+    def mean_watts():
+        if not watts: return None
+        per = {str(g): round(sum(s.get(g, 0) for s in watts) / len(watts), 1) for g in watts[0]}
+        return {"per_gpu": per, "all": round(sum(per.values()), 1), "samples": len(watts)}
+    def window(name, fn):
+        watts.clear(); sampling.set(); a = metrics(); tokens, seconds = fn(); b = metrics(); sampling.clear()
+        g = lambda k: b.get("radiance:" + k, 0) - a.get("radiance:" + k, 0)
+        steps = g("engine_steps_decode_total")
+        rec(step=name, tokens=tokens, tok_s=round(tokens / seconds, 1), decode_steps=steps,
+            ms_per_step=round(1000 * g("engine_step_seconds_decode_total") / steps, 3) if steps else None,
+            acceptance=round(g("draft_accepted_total") / g("draft_tokens_total"), 3) if g("draft_tokens_total") else None,
+            watts=mean_watts())
+    def one():
+        t = time.time(); return sum(gen(p, 256)[0]["usage"]["completion_tokens"] for p in PROMPTS), time.time() - t
+    def four():
+        t = time.time()
+        with ThreadPoolExecutor(4) as x: r = list(x.map(lambda p: gen(p, 256), PROMPTS[:4]))
+        return sum(q[0]["usage"]["completion_tokens"] for q in r), time.time() - t
+    gen("Hello", 16)
+    for r in (1, 2): window(f"one_stream_{r}", one); window(f"four_streams_{r}", four)
+    for name, tag, n in (("prefill_34k_1", "A", 1700), ("prefill_34k_2", "B", 1700), ("prefill_100k", "C", 5000)):
+        watts.clear(); sampling.set(); r, dt = gen(notes(tag, n), 1); sampling.clear(); t = r["usage"]["prompt_tokens"]
+        rec(step=name, prompt_tokens=t, seconds=round(dt, 2), tok_s=round(t / dt), watts=mean_watts(),
+            cached=(r["usage"].get("prompt_tokens_details") or {}).get("cached_tokens"))
+    if kind != "gov":
+        return
+    def stream(prompt, n, gaps, first, ended):
+        t0 = last = time.time(); seen = False
+        for line in post(prompt, n, stream=True):
+            if line.startswith(b"data: {"):
+                now = time.time()
+                if seen: gaps.append((now - last, now))
+                else: first.append(now - t0); seen = True
+                last = now
+        ended.append(time.time())
+    for r in (0, 1):
+        gaps, ended = [], []
+        ts = [threading.Thread(target=stream, args=(f"Write a very long story, number {i}{r}.", 8000, gaps, [], ended)) for i in range(4)]
+        [t.start() for t in ts]; time.sleep(3)
+        first = []; t0 = time.time(); stream(notes(f"M{r}", 5000), 1, [], first, []); t1 = time.time()
+        early = sum(e < t1 for e in ended); [t.join() for t in ts]
+        during = sorted(g for g, at in gaps if t0 < at < t1)
+        rec(step=f"pause_{r}", long_prompt_first_token_s=round(first[0], 2) if first else None,
+            pause_max_s=round(during[-1], 3) if during else None,
+            pause_p95_s=round(during[int(.95 * len(during))], 3) if during else None,
+            chunks_during=len(during), streams_ended_early=early)
+    # what the governor is for: several long prompts at once, short ones arriving behind them
+    res = {}
+    def one_prompt(name, n):
+        first = []; t = time.time(); stream(notes(name, n), 1, [], first, [])
+        res[name] = {"first_token_s": round(first[0], 2) if first else None, "done_at": round(time.time(), 2)}
+    ts = [threading.Thread(target=one_prompt, args=(f"L{i}", 5000)) for i in range(5)]
+    t0 = time.time(); [t.start() for t in ts]; time.sleep(5)
+    short = [threading.Thread(target=one_prompt, args=(f"S{i}", n)) for i, n in enumerate((200, 400, 800))]
+    [t.start() for t in short]; [t.join() for t in ts + short]
+    long_ = [res[f"L{i}"]["first_token_s"] for i in range(5)]
+    rec(step="burst", long_first_token_mean_s=round(sum(long_) / 5, 1), long_first_token_last_s=max(long_),
+        short_first_token_s=[res[f"S{i}"]["first_token_s"] for i in range(3)], all_done_s=round(max(v["done_at"] for v in res.values()) - t0, 1))
+
+def report(run):
+    for f in sorted(pathlib.Path(run).glob("*/steps.jsonl")):
+        arm = f.parent.name
+        for line in f.read_text().splitlines():
+            r = json.loads(line); w = r.pop("watts", None); step = r.pop("step")
+            print(arm, step, " ".join(f"{k}={v}" for k, v in r.items()), f"watts={w['all']}" if w else "")
+
+if __name__ == "__main__":
+    {"config": config, "drive": drive, "report": report}[sys.argv[1]](*sys.argv[2:])
