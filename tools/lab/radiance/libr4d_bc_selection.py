@@ -24,7 +24,8 @@ KERNELS = "libr4d-bc:libr4d:libref"
 
 
 def command(kbench: Path, home: Path, model: Path, report: Path) -> list[str]:
-    return [str(kbench), "-m", str(model), "--home", str(home), "--kernels", KERNELS, "--op", OP, "--bench", "--report", str(report), "-v"]
+    return [str(kbench), "-m", str(model), "--home", str(home), "--kernels", KERNELS, "--op", OP, "--bench", "--report", str(report), "-v",
+            "--cache-dir", str(report.parent.resolve() / "kbench-cache")]
 
 
 def problems(report: str) -> list[str]:

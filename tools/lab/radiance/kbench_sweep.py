@@ -20,6 +20,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 BANDS = ((1, 1), (2, 16), (17, 64), (65, 1 << 30))
@@ -55,8 +56,10 @@ def kbench_env(kbench: Path, card_free: bool) -> dict[str, str]:
 
 def graph_ops(kbench: Path, home: Path, container: Path) -> set[str]:
     """The ops the container's declared graph asks for (the report's Completeness table, host backend, libref only)."""
-    out = subprocess.run([str(kbench), "-m", str(container), "--home", str(home), "--kernels", "libref", "--max-cases", "1",
-                          "--report", "/dev/stdout"], capture_output=True, text=True, env=kbench_env(kbench, True), timeout=300)
+    with tempfile.TemporaryDirectory() as cache:   # never under the runtime home, which may be an installed release
+        out = subprocess.run([str(kbench), "-m", str(container), "--home", str(home), "--kernels", "libref", "--max-cases", "1",
+                              "--report", "/dev/stdout", "--cache-dir", cache],
+                             capture_output=True, text=True, env=kbench_env(kbench, True), timeout=300)
     ops, in_table = set(), False
     for line in out.stdout.splitlines():
         if line.startswith("## Completeness"):
@@ -97,7 +100,8 @@ def cmd_run(args) -> int:
         for arm in args.arm:
             label, _, libs = arm.partition("=")
             cmd = [str(args.kbench), "-m", container, "--home", str(args.home), "--kernels", libs, "--bench", "--max-ctx", str(args.max_ctx),
-                   "--max-cases", "2", "--report", str(args.out / f"{name}-{label}.md")]
+                   "--max-cases", "2", "--report", str(args.out / f"{name}-{label}.md"),
+                   "--cache-dir", str(args.out.resolve() / "kbench-cache")]
             for p in args.prefix.split(","):
                 cmd += ["--op", p]
             with (args.out / f"{name}-{label}.log").open("w") as log:
