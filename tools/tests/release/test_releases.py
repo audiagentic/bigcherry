@@ -601,13 +601,12 @@ class ReleaseLifecycleTests(unittest.TestCase):
         ) as apply_all, mock.patch.object(record, "save") as save:
             ok = cli_patch._apply_exact_selection(
                 "llamacpp", Path("/tmp/bigcherry-test-tree"), selection,
-                dry_run=True, allow_stale_validation_evidence=True,
+                dry_run=True,
             )
 
         self.assertTrue(ok)
         admit.assert_called_once_with(
             "llamacpp", ("0100_x",), mode="apply", pinned_ref="deadbeef" * 5,
-            allow_stale_validation_evidence=True,
         )
         self.assertEqual(
             apply_all.call_args.kwargs["initial_texts"],
@@ -669,7 +668,7 @@ class ReleaseLifecycleTests(unittest.TestCase):
     def test_cmd_apply_preserves_exit_taxonomy_and_streams(self):
         args = SimpleNamespace(
             engine="llamacpp", llama_root=None, rebase_report=None, known_good=False,
-            allow_stale_validation_evidence=False, source="bigcherry",
+            source="bigcherry",
             force=False, dry_run=False,
         )
         selection = SimpleNamespace(select_all=False, label="source=bigcherry")

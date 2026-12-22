@@ -533,7 +533,7 @@ class GateContractTests(unittest.TestCase):
         result = SimpleNamespace(
             admissible=False,
             gate_active=True,
-            status="escape-hatch",
+            status="some-other-status",
             failures=("override",),
             warnings=(),
         )

@@ -4,9 +4,15 @@ The source class is explicit recipe metadata. Lifecycle state and patch kind
 are distinct: production sources require validated, non-diagnostic patches.
 """
 from __future__ import annotations
+import sys
 from collections.abc import Mapping
 from ..core import config, engines, paths
 from . import profile_evidence, registry
+
+def _warn(message: str) -> None:
+    """A missing or outdated record is provenance: say which patch and what, and go on."""
+    print(f"record warning: {message}", file=sys.stderr)
+
 
 def source_state_problems(
     recipes: config.Config,
@@ -33,12 +39,13 @@ def source_state_problems(
                 if state == "diagnostic":
                     record = records.get(patch_id)
                     if record is None:
-                        problems.append(f"source {name}: {patch_id} diagnostic activation record missing")
+                        _warn(f"source {name}: {patch_id} diagnostic activation record missing")
                     else:
                         issues = profile_evidence.problems(record)
                         if record.patch_id != patch_id or record.tier != profile_evidence.DIAGNOSTIC_TIER:
                             issues += ("record identity or tier mismatch",)
-                        problems.extend(f"source {name}: {patch_id}: {issue}" for issue in issues)
+                        for issue in issues:
+                            _warn(f"source {name}: {patch_id}: {issue}")
                 continue
             problems.append(f"source {name} ({source.source_class}): {patch_id} state {state!r} not allowed")
     for name, experiment in sorted(recipes.experiments.items()):
@@ -66,7 +73,7 @@ def repository_source_problems(
         try:
             record = profile_evidence.load(patches.root / descriptor.package_root)
         except (OSError, ValueError) as exc:
-            problems.append(f"{descriptor.patch_id}: invalid diagnostic promotion record: {exc}")
+            _warn(f"{descriptor.patch_id}: invalid diagnostic promotion record: {exc}")
             continue
         if record is not None:
             records[descriptor.patch_id] = record

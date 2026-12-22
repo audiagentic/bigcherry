@@ -1,4 +1,4 @@
-"""Production patch-evidence gate shared by campaign builds and pin-bump.
+"""Production patch-evidence report shared by campaign builds and pin-bump. Records are provenance: nothing here stops.
 
 G4 is evaluated with patch.gates.evaluate_evidence_gate, the SAME authority
 used by patch-gates --intent build. No CLI subprocess or parallel verifier.
@@ -18,29 +18,25 @@ class EvidenceAudit:
     engine: str
     source: str
     pin: str
-    mode: str
     validated: tuple[str, ...]
     failed: tuple[tuple[str, str], ...]
     skipped: tuple[tuple[str, str], ...]
 
     @property
-    def pending_line(self) -> str:
+    def summary_line(self) -> str:
         return (
-            f"evidence gate pending for {self.engine}: {len(self.failed)} of "
-            f"{len(self.validated)} validated patches do not qualify at "
-            f"{self.pin} (MEN28)"
+            f"evidence warning for {self.engine}: {len(self.failed)} of "
+            f"{len(self.validated)} validated patches have no qualifying record at {self.pin}"
         )
 
     def record(self) -> dict:
         return {
-            "mode": self.mode,
-            "result": "pending" if self.mode == "pending-requalification" else "passed",
+            "result": "warnings" if self.failed else "passed",
             "pin": self.pin,
             "validated_count": len(self.validated),
-            "pending_count": len(self.failed),
-            "message": self.pending_line if self.mode == "pending-requalification" else "",
-            "first_five_patch_ids": [patch for patch, _ in self.failed[:5]],
-            "failures": [{"patch": patch, "reason": reason} for patch, reason in self.failed],
+            "warning_count": len(self.failed),
+            "message": self.summary_line if self.failed else "",
+            "warnings": [{"patch": patch, "reason": reason} for patch, reason in self.failed],
             "skipped_sets": [
                 {"set": name, "required_state": state}
                 for name, state in self.skipped
@@ -51,15 +47,12 @@ class EvidenceAudit:
 def evaluate_source(
     *, engine: str, cfg: recipes_config.Config, source_name: str,
     patches_dir: Path, pinned_ref: str,
-    mode: str,
 ) -> EvidenceAudit:
     """Evaluate G4 on each validated set member, not on exempt sets.
 
     A set omitted from recipes' required-state uses the validated default.
     The shared evaluator returns a non-PASS for missing or ineligible evidence.
     """
-    if mode not in ("enforced", "pending-requalification"):
-        raise ValueError(f"invalid evidence gate mode {mode!r}")
     source = cfg.sources[source_name]
     validated: list[str] = []
     skipped: list[tuple[str, str]] = []
@@ -75,7 +68,7 @@ def evaluate_source(
                 seen.add(patch_id)
 
     if not validated:
-        return EvidenceAudit(engine, source_name, pinned_ref, mode, (), (), tuple(skipped))
+        return EvidenceAudit(engine, source_name, pinned_ref, (), (), tuple(skipped))
 
     descriptors = registry.load_registry(engine, patches_dir).by_id
     composition = patchset.resolve_exact(
@@ -101,32 +94,18 @@ def evaluate_source(
         if result.status is not gates.GateStatus.PASS:
             failures.append((patch_id, "; ".join(result.detail) or f"G4 {result.status.value}"))
     return EvidenceAudit(
-        engine, source_name, pinned_ref, mode,
+        engine, source_name, pinned_ref,
         tuple(validated), tuple(failures), tuple(skipped),
     )
 
 
 def report_lines(audit: EvidenceAudit) -> tuple[str, ...]:
-    """Human-visible messages at the start of the build and in failures."""
+    """Human-visible messages: each patch without a qualifying record and what is missing."""
     lines = [
-        f"evidence gate skipped for set {name} (required-state {state})"
+        f"evidence check skipped for set {name} (required-state {state})"
         for name, state in audit.skipped
     ]
-    if audit.mode == "pending-requalification":
-        lines = [audit.pending_line, "first five patches: " +
-                 (", ".join(p for p, _ in audit.failed[:5]) or "(none)"), *lines]
+    if audit.failed:
+        lines.append(audit.summary_line)
+        lines.extend(f"  warning: {patch}: {reason}" for patch, reason in audit.failed)
     return tuple(lines)
-
-
-def failure_text(audit: EvidenceAudit) -> str:
-    lines = [
-        f"patch evidence G4 does not qualify at {audit.pin} for {audit.engine}:"
-    ]
-    for patch, reason in audit.failed:
-        lines.append(f"  {patch}: {reason}")
-        lines.append(
-            f"    inspect: python -m bigcherry --engine {audit.engine} "
-            f"patch-gates --intent build --source {audit.source} {patch}"
-        )
-    lines.append("re-qualify using skill bigcherry-patch-qualification (patch-qualification flow)")
-    return "\n".join(lines)

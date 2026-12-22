@@ -23,7 +23,7 @@ silently treated as a pass.
 | G1 Documentation | author, lint, validate, promote, rebase, build | Focal `SUMMARY.md` exists and its Status/Plan item header agrees with the canonical descriptor; repository LINT applies the same summary authority per descriptor | focal: `patch.gates.evaluate_summary_gate()` -> `patch.docs.check_summary_for_patch()`; LINT: `patch.gates.evaluate_repository_lint_gates()` -> `patch.gates._evaluate_lint_summary()` |
 | G2 Revision/apply | validate, promote, rebase, build | Rebase report is fresh against live source/BigCherry/overlay/selection/patch identities and the focal patch is known-good | `patch.gates.evaluate_rebase_gate()` -> `patch.rebase.require_fresh_report()` |
 | G3 Validation definition | lint, validate, promote | Static package/ValidationPlan policy passes; focal operational paths reach execution-package and optimization checks according to the live evaluator; a not-required focal package returns NA before those checks; repository LINT still performs its per-descriptor performance check | focal: `patch.gates.evaluate_package_gate()` -> `patch.validation_policy.check_validation_packages()`, `patch.validation_policy.require_execution_package()`, `patch.validation_policy.check_performance_evidence_for_patch()`; LINT: `patch.gates.evaluate_repository_lint_gates()` -> `patch.gates._evaluate_lint_package()` |
-| G4 Evidence qualification | promote, build | An intact focal record that says the patch passed satisfies identity, contract-id, architecture and status obligations; recorded digests and pin are provenance notes, never failures; tampered, ineligible or missing evidence fails closed | `patch.gates.evaluate_evidence_gate()` -> `patch.catalog.validation_evidence_statuses()` |
+| G4 Evidence qualification | promote, build | An intact focal record that says the patch passed satisfies identity, contract-id, architecture and status obligations; recorded digests and pin are provenance notes, never failures; tampered, ineligible or missing evidence fails promotion and is a named warning everywhere else | `patch.gates.evaluate_evidence_gate()` -> `patch.catalog.validation_evidence_statuses()` |
 | G5 Lifecycle promotion | promote | Validated promotion requires G0-G4 qualification; diagnostic promotion requires mechanics, lint and an emitted activation marker, not performance or identity claims. The gate never edits metadata | `patch.gates.evaluate_lifecycle_gate()` |
 | G6 Disposition coverage | rebase, build | Fresh all-patches report plus exact revision/digest dispositions cover every non-retired patch; recipe-selected failures cannot be waived | `patch.gates.evaluate_disposition_gate()` -> `patch.disposition.compute_coverage()` and `patch.rebase.require_fresh_report()` |
 | G7 Production admission | build | Complete ordered production composition passes production admission; inactive/not-ready is BLOCKED at the PA21 gate evaluator, active rejection is FAIL, and malformed/unknown output is BLOCKED | `patch.gates.evaluate_admission_gate()` -> `patch_admission.admit()` |
@@ -509,7 +509,7 @@ is a failure; malformed or unknown authority output is `BLOCKED`.
 The recorded pin, resolved SHA, patch subject digest, validation digest and
 contract hashes are provenance. Where they differ from the current ones, G4
 passes and lists a `note:` detail line per difference (also shown by
-`patch-verify-evidence`, the build evidence gate and the pin-bump evidence
+`patch-verify-evidence`, the build evidence report and the pin-bump evidence
 phase).
 
 | Result | Meaning | Action |
@@ -548,6 +548,16 @@ PYTHONPATH=tools python -m bigcherry patch-validate <patch-id>
 That read-only CLI behavior does not mean evidence is absent from operational
 admission. G4 and G7 consume the evidence authority as gates; the verifier
 does not promote or demote metadata.
+
+### Records never stop a build or a pin bump
+
+Records are provenance. A campaign build, `apply` and `pin-bump` print each patch without a qualifying record and what
+is missing, keep the list in the build summary and the release record (`evidence_gate.warnings`), and go on. This
+covers G4 records and diagnostic activation records. What stops them is what would make the build wrong, and it is
+checked before anything is compiled, so before a build slot is worth taking: a patch set that cannot be resolved, a
+patch whose state or kind its source does not allow, or a patch that does not apply (`patch-lint`,
+`patch-rebase-check`). An ABI mismatch is found by the compile itself and by the engine at load. Promotion (G5) still
+needs qualifying evidence.
 
 ## G5 — Lifecycle promotion
 

@@ -1643,20 +1643,13 @@ def run_phase_evidence(
     *, engine: str, source_name: str, target_ref: str, to_sha: str,
     repo_root: Path, vendor_root: Path, report_dir: Path,
 ) -> dict[str, Any]:
-    """MEN28: re-audit production validated sets at the NEW pin.
-
-    Evidence carries across the bump (the same qualification rule as any
-    build; the old recorded pin is only a note), so this stops only for a
-    validated patch with no qualifying record. Pending engines retain their
-    failure count and proceed. Enforced engines retain the report and stop,
-    so --resume repeats this phase after repairs.
-    """
+    """Record which production patches have no qualifying record at the new revision. A missing or outdated
+    record is a warning; only a patch set that cannot be read at all stops the bump."""
     from ..core import config as campaign_config
     from ..core import engines as engine_layouts
 
     phase = "evidence"
     try:
-        release_config = release_notes.load_config(repo_root, engine)
         layout = engine_layouts.load(repo_root, engine)
         cfg = campaign_config.load(layout.recipes_path(repo_root))
         # Audit the engine's declared production source, not an optional
@@ -1668,9 +1661,8 @@ def run_phase_evidence(
             engine=engine, cfg=cfg, source_name=production_source,
             patches_dir=layout.patches_root(repo_root),
             pinned_ref=target_ref,
-            mode=release_config.evidence_gate,
         )
-    except (OSError, KeyError, TypeError, ValueError, release_notes.ReleaseNotesError) as exc:
+    except (OSError, KeyError, TypeError, ValueError) as exc:
         raise PinBumpStop(
             phase, "EVIDENCE_GATE_UNRUNNABLE",
             f"cannot evaluate production patch evidence at {target_ref}: {exc}",
@@ -1695,26 +1687,6 @@ def run_phase_evidence(
             recommended_actions=["repair the release record, then rerun with --resume"],
         ) from exc
 
-    if audit.mode == "pending-requalification":
-        print(audit.pending_line)
-        print("first five patches: " +
-              (", ".join(p for p, _ in audit.failed[:5]) or "(none)"))
-        return result
-    if audit.failed:
-        raise PinBumpStop(
-            phase, "EVIDENCE_GATE_FAILED", build_evidence.failure_text(audit),
-            evidence=result,
-            recommended_actions=[
-                *(
-                    f"python -m bigcherry --engine {engine} patch-gates "
-                    f"--intent build --source {production_source} {patch}"
-                    for patch, _ in audit.failed
-                ),
-                "record qualifying evidence using skill bigcherry-patch-qualification "
-                "(patch-qualification flow)",
-                f"python -m bigcherry --engine {engine} pin-bump {target_ref} --resume",
-            ],
-        )
     for line in build_evidence.report_lines(audit):
         print(line)
     return result
@@ -2334,7 +2306,8 @@ def _run_phases(
             state.advance(report_dir, "audit", "patch-lint")
 
         if state.next_phase == "patch-lint":
-            problems = patch_catalog.cross_check(engine, allow_legacy_grandfather=True)
+            # records are reported by the evidence phase, never a stop here
+            problems = patch_catalog.cross_check(engine, verify_validation_evidence=False)
             problems.extend(source_policy.repository_source_problems(engine))
             if problems:
                 raise PinBumpStop(

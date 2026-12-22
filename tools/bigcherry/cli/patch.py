@@ -52,7 +52,6 @@ def _apply_exact_selection(
     *,
     force: bool = False,
     dry_run: bool = False,
-    allow_stale_validation_evidence: bool = False,
 ) -> bool:
     """Install the overlay and apply one exact ``--source`` selection."""
     live_revision = patch_rebase._git(root, "rev-parse", "HEAD")
@@ -113,7 +112,6 @@ def _apply_exact_selection(
         selection.patch_ids,
         mode="apply",
         pinned_ref=selection.source_ref,
-        allow_stale_validation_evidence=allow_stale_validation_evidence,
     )
     for warning in admission.warnings:
         print(f"apply: admission warning: {warning}", file=sys.stderr)
@@ -190,9 +188,6 @@ def cmd_apply(args: Namespace) -> int:
     root = paths.llama_root(args.llama_root)
     report_path = getattr(args, "rebase_report", None)
     known_good = bool(getattr(args, "known_good", False))
-    allow_stale_validation_evidence = bool(
-        getattr(args, "allow_stale_validation_evidence", False)
-    )
 
     if bool(report_path) != known_good:
         print(
@@ -202,13 +197,6 @@ def cmd_apply(args: Namespace) -> int:
         return 2
 
     if report_path:
-        if allow_stale_validation_evidence:
-            print(
-                "apply: --allow-stale-validation-evidence applies only to "
-                "direct --source admission; --rebase-report remains fail-closed",
-                file=sys.stderr,
-            )
-            return 2
         if getattr(args, "source", None):
             print(
                 "apply: --rebase-report owns the exact logical selection; "
@@ -251,7 +239,6 @@ def cmd_apply(args: Namespace) -> int:
         selection,
         force=args.force,
         dry_run=args.dry_run,
-        allow_stale_validation_evidence=allow_stale_validation_evidence,
     )
     print(f"selection: {selection.label}")
     print("  RESULT: " + ("PASS" if ok else "FAIL"))
