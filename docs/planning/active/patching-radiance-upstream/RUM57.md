@@ -172,6 +172,11 @@ Smallest disproving test, in order: (1) unit test, a container with a protected 
 
 Stop rule: agent at 1 or 4 streams below main's repeat range, or a second start that measures again: drop it.
 
+2026-12-23 (AEDT), heat-file open item: two ways tried, neither merged, waiting for the lead's choice.
+- Ranking-independent helper fill (drop engine-kept picks, scale budgets by the non-local share): not coded. The share of engine-kept picks in a hot prefix is 7.3 to 8.75 percent depending on budget, so the fill holds more than today at some budgets and fewer at others, and fewer refuses the stored plan once.
+- Comparing the expert floor on the live split only (branch node/floor-physical-admission, local, 17 of 17 serving tests): disproved on the card. With the engine-kept layers ranked first, the start was refused on the next compared value, expert_ceiling (13,564,518,400 live against 14,398,672,896 planned), and measured again: engine VRAM 8.03 against 7.07 GiB, KV 1,367,164 against 1,429,204 tokens. The planned statics, experts, staging and KV fill the claimable VRAM exactly, so a ranking that raises the engine's share does not fit beside the stored KV pool whatever is compared.
+Left: replay refits the KV pool to the live floor (no re-measure, KV capacity moves with the floor), the ranking-independent fill with one refusal, or leave it.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -187,3 +192,4 @@ Stop rule: agent at 1 or 4 streams below main's repeat range, or a second start 
 - 2026-12-22T16:20:53.266238+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T17:59:07.021293+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T18:08:43.967531+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T18:53:18.318953+00:00 (updated-by): Updated: section:notes
