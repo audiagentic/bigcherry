@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.105.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.0...bc-platform-2.105.1) (2026-12-22)
+
+
+### Performance
+
+* **configs:** Glimmer TP3 uses 8 exchange pieces and verifies drafts in blocks ([#3480](https://github.com/audiagentic/bigcherry/issues/3480)) ([0dcfe0c](https://github.com/audiagentic/bigcherry/commit/0dcfe0c3f9c134d1e33bd85077ef0cf084bdca9e))
+
 ## [2.105.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.6...bc-platform-2.105.0) (2026-12-22)
 
 
