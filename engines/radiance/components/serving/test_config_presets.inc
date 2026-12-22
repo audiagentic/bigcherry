@@ -264,7 +264,7 @@
         p.sets.push_back("engine.rope_scaling=\"none\"");
         p.sets.push_back("tuning.p2p=\"off\"");
         p.sets.push_back("tuning.tp_ownership=\"kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120\"");
-        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
+        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=8,ts_fuse=1,ts_once=1,ts_duplex=1\"");
         return p;
     }
     if (name == "qwen27b-2xtx") {

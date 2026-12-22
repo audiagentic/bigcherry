@@ -1,0 +1,16 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261222_041618_muse-glimmer-on-three-cards-re_2182",
+  "files": [
+    "engines/radiance/configs/glimmer15-tp3-iq8r.yaml",
+    "engines/radiance/components/serving/test_config_presets.inc",
+    "docs/evidence/2026-12-22-glimmer-tp3-exchange/README.md"
+  ],
+  "plan-item-ids": [
+    "GLM10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "glimmer15-tp3-iq8r: tune-pin ts_pieces 4 -> 8 and draft-verify: block. With the exact gqa-8 plugin and pipelined prefill, 8 pieces measured 2600/2173 tok/s at 33.7k/132.4k against 2497/2121 with 4; block verification was measured on two cards only.",
+  "timestamp-utc": "2026-12-22T04:16:18.667043Z",
+  "user-summary-candidate": "Muse Glimmer on three cards reads long prompts a little faster."
+}
