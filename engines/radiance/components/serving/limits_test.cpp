@@ -1,5 +1,5 @@
 // RSC24: the limit table against Timing and the x-bigcherry decoder.
-#include "limits.h"
+#include "session_limits.h"
 #include "xbigcherry.h"
 
 #include <cstdio>

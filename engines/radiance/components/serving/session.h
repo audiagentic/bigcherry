@@ -15,7 +15,7 @@
  * runtime's own (RADIANCE_HOME and the device visibility of its cards). Power is an interface for RSC02 step 4;
  * the lab modes and guards are step 3. The Python supervisor remains the behavioural reference through RSC11
  * S16. */
-#include "limits.h"
+#include "session_limits.h"
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
