@@ -179,3 +179,24 @@ for shipped-shape investigation and model qualification.
 
 After integrating main through `b410af4b0`, the full card-free suite
 passed 5,158 tests and 923 subtests with 86 skips and eight warnings.
+
+### Shipped reach of the timing flags
+
+The follow-up full matrix was cancelled before launch when the model
+inventory resolved the reach question. The initial timing nonpass stands.
+The 2.11 `rad-info -v` directory for each of the six hashed containers
+above was checked against `iqr_perf` and `iqr_v4_planes` in
+`libr4d/r4d_selftest.cpp`. Replay constructs a computed V4 trellis.
+None of the ten flagged combinations of encoding, N and K occurs
+in a deployed model.
+
+* No Gate E container carries trellis weights. Flash-Next's four-bit
+  routed experts use affine codes and a lookup table. Its dense tensors
+  and the other Gate E models do not use the measured V4 forms.
+* The two Qwen4 IQ4R presets use the only trellis container. Its four-bit
+  expert shapes are 1024 × 2048 and 2048 × 512. Its five-bit dense
+  shapes are 12288 × 2048 and 8192 × 2048. The flagged K widths are
+  2304 and 5120, both beyond the unsharded K of these weights.
+
+These findings scope the timing risk to other workloads. Gate E still
+requires direct old and new measurements.
