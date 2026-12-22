@@ -2,7 +2,7 @@
 id: RUM63
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-20T21:02:48.672753+00:00'
 breadth: ''
 skill: intermediate
@@ -57,8 +57,12 @@ The worktree is the lead's (node/bump-port-ts3); this item records the work, it 
 Met: patch-lint exits 0; tools/tests/patch: 1557 tests OK (5 skipped); PR 3258 is merged with offline-patch and core-offline green; rad0044_expert_route_record_replay passes patch-compose-check (--compile none) on the serving chain.
 Not met: rad0077_aql_karg_shadow is neither re-anchored nor retired. patch-compose-check fails: edit karg-shadow-apply matches 0 times in core/engine_bringup.cpp (anchor log_rank_tags(cfg_.tp > 1);), so the rsc26 experiment does not compose on 2.11.0. Missing: re-anchor it or archive it with that reason.
 
+2026-12-22 (AEDT) closed. rad0077_aql_karg_shadow re-anchored (karg-shadow-apply now anchors on the tp > 1 rank-tag line of engine_bringup.cpp; karg-shadow-play indentation fixed) and passes patch-compose-check --compile none on the serving chain; it stays as the GLM12 diagnostic and has not been compiled or run. rad0044 passed the same check earlier. On the branch: patch-lint exit 0, tools/tests/patch 1693 passed, 5 skipped.
+
 ## Change Log
 
 - 2026-12-20T21:02:48.672753+00:00 (created-by): Created by bigcherry-2
 - 2026-12-20T21:03:44.233828+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-22T00:19:01.486806+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T01:59:00.500380+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T01:59:08.373321+00:00 (state-transition): State: pending → completed

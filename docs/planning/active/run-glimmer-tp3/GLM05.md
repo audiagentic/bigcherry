@@ -89,9 +89,12 @@ Not met as written: "every attention path selects a libr3d-bc row" - the drafter
 
 2026-12-22 (AEDT) the unit this item added (attn_h128_gqa8) now opts into the exact native int8 prefill form (GLM11): same bytes, about half the time on long contexts. Evidence: docs/evidence/2026-12-22-glm11-exact-gqa8.
 
+2026-12-22 (AEDT) lead: the drafter's gqa4 i8 decode row coming from upstream's libr3d is fine, not a defect. Left open for the card run: output hashes and q_len 16 timing, by <dev-root>/tmp/bigcherry/glm05/card-check/glm05_card_check.py --repo <checkout> (bf16 KV; libref cannot describe the i8 cache).
+
 ## Change Log
 
 - 2026-12-20T05:39:45.216296+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:20.502960+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
 - 2026-12-20T22:08:27.457877+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:notes
 - 2026-12-22T00:06:55.548834+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:36:04.620350+00:00 (updated-by): Updated: section:notes
