@@ -123,7 +123,7 @@ Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad
 
 ## Reviews
 
-- RV4854
+- RV9863
 - 2026-11-30T04:07:17.383483+00:00 (updated-by): Updated: section:title, work='L', section:description
 - 2026-11-30T04:07:24.857301+00:00 (updated-by): Updated: section:steps
 - 2026-11-30T04:07:32.482285+00:00 (updated-by): Updated: section:detailed_solution
@@ -136,7 +136,7 @@ Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad
 - 2026-11-30T04:09:19.852798+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:09:28.683105+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:09:36.295879+00:00 (updated-by): Updated: section:notes
-- RV4863
+- RV9864
 - 2026-11-30T04:24:59.854688+00:00 (updated-by): Updated: section:steps
 - 2026-11-30T04:25:07.418204+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:25:15.309744+00:00 (updated-by): Updated: section:notes
