@@ -10,3 +10,12 @@ built from main) against upstream libr3d's rows of the same geometry, three runs
 
 So the rows are not a replacement under the no-regression rule as written (error no larger); that is a decision, not taken here. Not covered: chained
 forms, window, query-row, gqa 8, gqa8w prefill, and any serving run.
+
+## Where the prefill error comes from (`prefill-options.csv`)
+
+Upstream's prefill unit built as one-row plugins with one launch option removed each (the unchanged build reproduces `libr3d.so`'s bytes in all cases):
+
+- without `O_FOLDQ` (8; the softmax scale folded into the query before the matrix step): relative L2 and maximum error are at or below ours in all
+  eight cases (long context 1.70 to 1.72e-3 against our 1.98 to 2.01e-3), at upstream's speed.
+- without `O_DOT2`: error higher than upstream's own in all cases; not the cause.
+- without `O_F16`: does not compile for the int8 cache.
