@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_051139_preserve-the-27b-draft-cache-f_3678",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "engines/radiance/patches/rad0052_b16_kv_geometries/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Make the native E4M3 DFlash2 group independent of the 2.12 trunk conversion for packed Qwen35, keeping other drafters on the upstream rule.",
+  "timestamp-utc": "2026-12-22T05:11:39.758033Z",
+  "user-summary-candidate": "Preserve the 27B draft cache format and checkpoint geometry on Radiance 2.12."
+}

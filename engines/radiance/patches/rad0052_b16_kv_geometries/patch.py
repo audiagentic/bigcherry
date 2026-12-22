@@ -67,17 +67,14 @@ extern "C" int r4d_rad_attn_decode_h128_gqa4_fp8(const RadArgs* a, RadStream s) 
 
 """
 
-_DRAFTER_CTX = """    RadBuildCtx cache_ctx = *ctx;
-    if (o.native_cache_over_packed && ctx->kv_layout != RAD_KVQ_NONE) {
-        if (dg.head_dim != 128 || dg.gqa() != 4 || dc.block > 16) {
+_DRAFTER_CTX = """        const bool native_e4m3 = o.native_cache_over_packed && ctx->kv_layout != RAD_KVQ_NONE;
+        if (native_e4m3 && (dg.head_dim != 128 || dg.gqa() != 4 || dc.block > 16)) {
             fprintf(stderr, "radiance: qwen35: DFlash2 over a B16 trunk requires "
                             "H128/GQA4/page16 and at most 16 query rows\\n");
             return RAD_E_UNSUPPORTED;
         }
-        cache_ctx.kv_layout = RAD_KVQ_NONE;
-        cache_ctx.kv_dtype = RAD_F8E4M3;
-    }
-    RAD_ARCH_TRY(drafter_kv_group(b, nm, &cache_ctx, dg, dc.window, o.base_layer, kv_out));"""
+        RAD_ARCH_TRY(drafter_kv_group(b, nm, ctx, dg, dc.window, o.base_layer, kv_out,
+                                      0, "kv_draft", native_e4m3));"""
 
 _Q35_PACKED = """    if (ctx->kv_layout != RAD_KVQ_NONE &&
         (ctx->kv_dtype != RAD_U8 || g.head_dim != 256 || g.gqa() != 6 ||
@@ -329,6 +326,18 @@ PATCHES = (
               "                        meta->n_head / kv_heads == 12",
               "    out->kv_layout_ok = native_e4m3_geometry(hd, meta->n_head, kv_heads)"),
     )),
+    FilePatch(path="arch/common/rad_arch.h", language="none", edits=(
+        _edit("b16-draft-cache-choice",
+              'uint32_t layer_mask = 0, const char* group_name = "kv_draft") {',
+              'uint32_t layer_mask = 0, const char* group_name = "kv_draft",\n'
+              '                            bool native_e4m3 = false) {'),
+        _edit("b16-draft-cache-native",
+              "    d.dtype     = (ctx && (ctx->kv_dtype == RAD_I4R || ctx->kv_dtype == RAD_I6R ||",
+              "    // A packed Qwen35 trunk has its own H128 E4M3 draft kernels.\n"
+              "    d.dtype     = native_e4m3 ? (uint32_t)RAD_F8E4M3 :\n"
+              "                  (ctx && (ctx->kv_dtype == RAD_I4R || ctx->kv_dtype == RAD_I6R ||",
+              "native_e4m3 ? (uint32_t)RAD_F8E4M3"),
+    )),
     FilePatch(path="arch/common/rad_block_dflash2.h", language="none", edits=(
         _edit("b16-dflash-option",
               "struct Dflash2MetaOpts {\n",
@@ -337,8 +346,8 @@ PATCHES = (
               "    bool        native_cache_over_packed = false;\n",
               "native_cache_over_packed = false;"),
         _edit("b16-dflash-native-context",
-              "    RAD_ARCH_TRY(drafter_kv_group(b, nm, ctx, dg, dc.window, o.base_layer, kv_out));",
-              _DRAFTER_CTX, "cache_ctx.kv_dtype = RAD_F8E4M3;"),
+              "        RAD_ARCH_TRY(drafter_kv_group(b, nm, ctx, dg, dc.window, o.base_layer, kv_out));",
+              _DRAFTER_CTX, "const bool native_e4m3 = o.native_cache_over_packed"),
     )),
     FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", edits=(
         _edit("b16-qwen35-trunk",

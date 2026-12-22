@@ -390,3 +390,12 @@ The corrected GLM10 pipeline passed the host architecture suite
 (`glm-test9.log`, 91,737 checks in 38 cases), including independent
 selection of each fusion on both pieces and checks of the second
 piece's slot and position offsets. Device confirmation is pending.
+
+The 27B slot increase is 330,240 bytes. It matches the extra INT8 scales
+over 129 blocks, five layers, 16 tokens and four KV heads at four bytes
+per head. In 2.12 the shared drafter helper converts FP8 trunk requests
+to INT8. The packed Qwen35 branch had passed its independent E4M3 choice
+through that same conversion. Pass the choice separately after the
+H128/GQA4 check and keep the upstream rule for ordinary trunk requests.
+The existing packed-cache fixture checks both the group and its readers
+and writers. The patch replay tests passed at this correction.
