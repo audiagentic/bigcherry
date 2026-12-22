@@ -72,6 +72,12 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 
 2026-12-22 (AEDT): WSL11 merged into this item. Its evidence for the need: On 2026-12-21 <dev-root> was 96 percent full (141 GB free; later 83 percent after the lead deleted files) while <work-root>/builds held 537 GB and bigcherry scratch 93 GB. Stamp captures and 2.9.0 Qwen4 comparison files were deleted to make room, which is why the 2.9.0 against 2.11 MoE-down evidence cannot be re-read. Builds, per-experiment captures and gate temp directories (45 old Gate E temp dirs, 63 GB, were an open question to the owner) grow without a floor.
 
+2026-12-22 (AEDT) checked; left open.
+- Worktrees: primary plus five (at the cap).
+- Disk: the volume holding both roots is 94 % full (179 GB free), above the 85 % clause merged from WSL11.
+- Bundles: the evidence README has a note per removed branch, but the resume/supersede/drop triage step is not done.
+- The five-worktree cap is not yet in docs/reference/agents/WORKFLOW.md. Proposed sentence for the Worktrees section, pending the owner's word because it changes the agent instructions: "Keep at most five active worktrees; finish merged ones before starting another, and leave only main before a Radiance bump."
+
 ## Change Log
 
 - 2026-12-19T00:23:49.319430+00:00 (created-by): Created by bigcherry-1
@@ -79,3 +85,4 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 - 2026-12-19T00:50:32.372768+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T07:39:33.142704+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:31:22.507968+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-22T00:07:01.082563+00:00 (updated-by): Updated: section:notes
