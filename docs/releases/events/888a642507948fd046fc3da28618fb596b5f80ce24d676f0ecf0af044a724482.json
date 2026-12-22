@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_082236_the-remote-moe-helper-is-built_8547",
+  "files": [
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "tools/tests/build/test_rocm_sdk_explicit.py"
+  ],
+  "plan-item-ids": [
+    "BRVP06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "moe-remote requires -DRAD_HIP_RUNTIME and takes its HIP headers from that SDK; the /opt/rocm and ROCM_PATH search is gone.",
+  "timestamp-utc": "2026-12-22T08:22:36.963503Z",
+  "user-summary-candidate": "The remote-MoE helper is built only against the SDK the build names."
+}

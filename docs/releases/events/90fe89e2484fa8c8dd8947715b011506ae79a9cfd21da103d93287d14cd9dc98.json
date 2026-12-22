@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_144248_ci-checks-that-a-kv-growth-fau_7315",
+  "files": [
+    "engines/radiance/patches/rad0073_growth_error_status/patch.py",
+    "tools/lab/radiance/scheduler_burst.py"
+  ],
+  "plan-item-ids": [
+    "RSC20"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC20: rad0073 carries a host test that fails each KV growth call in turn with a device error; only the request that asked fails. The host gate runs its three cases. Replaces the unmerged diagnostic patch rad0131.",
+  "timestamp-utc": "2026-12-22T14:42:48.119086Z",
+  "user-summary-candidate": "CI checks that a KV growth fault harms only the request that hit it."
+}
