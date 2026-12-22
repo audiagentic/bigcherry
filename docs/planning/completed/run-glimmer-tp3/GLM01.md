@@ -2,7 +2,7 @@
 id: GLM01
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: completed
 created-at: '2026-12-20T05:39:11.719816+00:00'
 breadth: ''
 skill: intermediate
@@ -76,7 +76,15 @@ The window-cache form and the tower placement are recorded in this item's Notes 
 
 2026-12-20 planned from analysis only; nothing measured.
 
+2026-12-22 (AEDT) recorded from Radiance 2.11.0 source (127f1647) and the GLM06 TP3 card logs.
+
+window-cache: ring. source: arch/museglimmer/museglimmer.cpp:167 (sliding_window, default 2048) and :258-276 (the sliding layers declare their own RAD_KV_WINDOW group with window = m.window; the 13 full layers declare RAD_KV_FULL). Admission is not full-context: the TP3 ledger reads "2111696 tokens of context, 8.1 sessions at 262144, 3.30 KiB a token at kv-cache-dtype i8" (modelled 3.35 KiB for a ring, 13.41 for full).
+
+tower-placement: key vision-tower-placement (config models.<name>.vision-tower-placement), honoured: yes. TP3 engine log: "the encoder towers, 54 units (3.24 GiB), in the pinned host pool, read in place (--vision-tower-placement ram)" on each of the three ranks. The tower computes on the GPU and reads its weights over the link once an image. Video: the tower itself groups patch_temporal frames (rad_block_museglimmer_vision.h:276, :367), declared with the tower; upstream PR 1433's pooling is not carried (only its reply parser, rad0122).
+
 ## Change Log
 
 - 2026-12-20T05:39:11.719816+00:00 (created-by): Created by claude
 - 2026-12-20T05:50:47.151519+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
+- 2026-12-22T00:06:37.692332+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:07:12.385755+00:00 (state-transition): State: pending → completed
