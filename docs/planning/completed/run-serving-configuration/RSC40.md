@@ -2,7 +2,7 @@
 id: RSC40
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-12-21T22:06:56.339034+00:00'
 breadth: ''
 skill: advanced
@@ -56,3 +56,4 @@ Every feature is accounted for, including disabled options and unknowns. Show wh
 ## Change Log
 
 - 2026-12-21T22:06:56.339034+00:00 (created-by): Created by codex
+- 2026-12-22T05:56:33.578926+00:00 (state-transition): State: pending → superseded
