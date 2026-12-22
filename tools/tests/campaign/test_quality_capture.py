@@ -12,16 +12,18 @@ from bigcherry.campaign import quality_capture as qc
 from bigcherry.engine_adapters import SidecarSpec, adapter
 from bigcherry.engine_adapters.base import QualityCommand
 from bigcherry.engine_adapters.radiance import RadianceAdapter
+from ._kld_fixture import WRITE, report, write_reference
 
 THRESHOLDS = {
     "max_kld_mean_increase": 0.002, "max_kld_median_increase": 0.001, "max_kld_p99_increase": 0.02,
     "max_kld_p999_increase": 0.1, "max_top1_drop_points": 0.5, "max_ppl_ratio_increase": 0.005,
 }
-_PROGRAM = (
-    "import json,sys;out=sys.argv[1];mean=float(sys.argv[2]);"
-    "json.dump({'all':{'kld':{'mean':mean,'median':mean/2,'p99':mean*8,'p99_9':mean*30},'top1_agreement':0.968,"
-    "'ppl':{'candidate':8.55,'reference':8.56,'ratio':0.9988}},'by_source':{'docs':{'kld':{'mean':mean}}}},open(out,'w'))"
-)
+def reference_in(root):
+    """A stored reference's directory with the manifest its reports are reconciled against."""
+    ref = Path(root) / "ref"
+    ref.mkdir()
+    write_reference(ref)
+    return str(ref)
 
 
 class FakeAdapter(RadianceAdapter):
@@ -30,7 +32,7 @@ class FakeAdapter(RadianceAdapter):
     def quality_command(self, kind, arm, env, run_dir, binary, model, quality):
         mean = {"reference": "0", "control": "0.0035", "good": "0.0036", "bad": "0.5"}[arm["name"]]
         result = run_dir / f"{arm['name']}.kld.json"
-        return QualityCommand((sys.executable, "-c", _PROGRAM, str(result), mean), dict(env),
+        return QualityCommand((sys.executable, "-c", WRITE, str(result), report(float(mean))), dict(env),
                               run_dir / f"{arm['name']}.score.log", result, 60.0)
 
 
@@ -166,7 +168,8 @@ class RunQualityTests(unittest.TestCase):
     def run_arms(self, names):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            quality = qc.validate_quality_block({"reference_dir": "ref", "args": [], "thresholds": THRESHOLDS}, names)
+            quality = qc.validate_quality_block(
+                {"reference_dir": reference_in(out), "args": [], "thresholds": THRESHOLDS}, names)
             prepared = {n: {"binary": Path("b/bin/radiance"), "model": Path("m"), "env": {}, "settings": {}, "manifest": None} for n in names}
             section, cells = qc.run_quality_capture(
                 adapter=FakeAdapter(), quality=quality, prepared=prepared, names=names, output=out, reference_env={})
@@ -189,7 +192,7 @@ class RunQualityTests(unittest.TestCase):
         section, cells = self.run_arms(["control", "good"])
         self.assertTrue(section["passed"], section)
         self.assertEqual(section["arms"]["good"]["gate"], {"passed": True, "problems": []})
-        self.assertEqual(section["arms"]["good"]["by_source"], {"docs": {"kld": {"mean": 0.0036}}})
+        self.assertEqual(section["arms"]["good"]["by_source"], {"docs": {"positions": 3, "kld": {"mean": 0.0036}}})
         self.assertEqual([c["mode"] for c in cells], ["control", "good"])
 
     def test_success_without_native_owner_receipt_is_refused(self):
@@ -200,7 +203,8 @@ class RunQualityTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             names = ["control", "good"]
-            quality = qc.validate_quality_block({"reference_dir": "ref", "args": [], "thresholds": THRESHOLDS}, names)
+            quality = qc.validate_quality_block(
+                {"reference_dir": reference_in(tmp), "args": [], "thresholds": THRESHOLDS}, names)
             prepared = {n: {"binary": Path("b/bin/radiance"), "model": Path("m"), "env": {},
                             "settings": {}, "manifest": None} for n in names}
             section, cells = qc.run_quality_capture(adapter=NativeLikeAdapter(), quality=quality,
@@ -208,6 +212,18 @@ class RunQualityTests(unittest.TestCase):
             self.assertFalse(section["passed"])
             self.assertTrue(all(c["returncode"] == 1 for c in cells))
             self.assertIn("missing native quality owner receipt", section["arms"]["control"]["error"])
+
+    def test_a_report_for_another_reference_is_not_a_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ref = reference_in(tmp)
+            write_reference(ref, corpus="other.jsonl")
+            quality = qc.validate_quality_block({"reference_dir": ref, "args": [], "thresholds": THRESHOLDS}, ["control"])
+            prepared = {"control": {"binary": Path("b/bin/radiance"), "model": Path("m"), "env": {}, "settings": {},
+                                    "manifest": None}}
+            section, _ = qc.run_quality_capture(adapter=FakeAdapter(), quality=quality, prepared=prepared,
+                                                names=["control"], output=Path(tmp), reference_env={})
+        self.assertFalse(section["passed"])
+        self.assertIn("corpus", section["arms"]["control"]["error"])
 
     def test_degraded_arm_fails_the_gate(self):
         section, _ = self.run_arms(["control", "bad"])
@@ -255,7 +271,7 @@ class SidecarExitQualityTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)
-            quality = {"reference_dir": "ref", "control": "control", "gate": "baselines", "args": []}
+            quality = {"reference_dir": reference_in(output), "control": "control", "gate": "baselines", "args": []}
             prepared = {"control": {
                 "binary": Path("b/bin/radiance"), "model": Path("m"), "env": {}, "settings": {}, "manifest": None,
             }}
