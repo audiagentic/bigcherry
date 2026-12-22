@@ -37,11 +37,52 @@ Merged from RUM54, after d: either reapply the lane-signal work (PR #3228, head 
 
 ## Detailed Solution & Technical Design
 
+Learned placement between sessions (first of the two RUM57 routes; live moves come after).
 
+Where: the serving session only (components/serving: learned_placement.{h,cpp}, session.cpp planning and teardown). No engine, kernel or protocol change. Key x-bigcherry.handoff.learned-placement: off (default) or on.
+
+What is counted: the engine's existing route histogram, one count per (layer, expert) each time the router picks it, on every rank. Counts only: no tokens, prompts or request identity. On keeps the histogram that a plain start otherwise drops.
+
+Decay: the store keeps at most as many routes as the largest single run folded into it. After adding a run, everything is scaled to that total. A run of the largest size seen replaces about half the history, a short run moves it little. The cap is measured, not chosen.
+
+Storage: <work-root>/learned-placement/<digest of the model identity>.counts (magic, entry count, largest run, one double per expert), written by rename. The ranking made from it is the .hot-first file beside it.
+
+How a plain start reads it: before the stored-plan lookup, set handoff.heat to the ranking file. The heat file is not part of the measurement key, so a changed ranking seals the stored plan again and measures nothing.
+
+Failure and fallback: nothing here may stop a start. No store, a store or seed of another shape, no --work-root, no helpers, histogram off, or any read or write error: place by the config's heat file and say so. Lab, scoring and calibration runs neither learn nor apply. An owner that is killed leaves the histogram in its run directory; the next start in that directory folds it. A folded histogram is renamed, so it counts once. Deleting the store forgets.
+
+Stays default: off. It goes on in a shipped config only after a card run shows the counting cost.
 
 ## Code Samples & Guidance
 
+```
+# session, before the stored-plan lookup
+if learned_placement == on and serve/start:
+    store = work_root/learned-placement/sha(model_identity).counts
+    fold(store, run_dir/heat.live)              # leftover of a killed owner
+    ranked = rank_file(store, config_heat_file, config_heat_form)
+    if ranked: set handoff.heat = ranked, heat_form = hot-first; resolve again
+# session, after every child is verified gone
+    fold(store, run_dir/heat.live)
 
+fold(store, prefix):
+    run = per expert max over prefix.rank*     # ranks hold the same experts or disjoint ones
+    if no files or shapes differ: return 0
+    old = read(store) or zeros
+    largest = max(old.largest_run, sum(run))
+    counts = old.counts + run
+    if sum(counts) > largest: counts *= largest / sum(counts)
+    write by rename(store, largest, counts)
+    rename prefix.rank* to *.learned
+
+rank_file(store, seed, form):
+    if store missing or shape != seed: return none
+    position = rank of each expert in the seed's order
+    top = max(counts)
+    key[e] = top - count[e]        if count[e] > 0     # seen: by use
+             top + position[e]     otherwise           # never seen: seed order
+    write by rename(store.hot-first, key)
+```
 
 ## Files
 
@@ -50,6 +91,12 @@ Merged from RUM54, after d: either reapply the lane-signal work (PR #3228, head 
 ## Validation
 
 a: the three times recorded in evidence. b: harness tests pass; card replies with prequeue and moves identical to the original path within numerics. c: the reason tally and a replay result that names the cause. d: all 24 forced swaps commit with no helper stop, replies compared with the no-move run (KL alone cannot judge a move on this model). Then the default-on gate in Acceptance Criteria.
+
+Learned placement, smallest disproving test (card-free): the real fold and rank code over a recording of mixed traffic, learned on one half of the prompts and scored on the other, against the fixed seed list. Done on one Flash-Next four-card recording: code 97.9 to 99.2-99.4, coding agent 98.9 to 99.4-99.6, prose 85.3 to 98.6-99.1, other languages 84.6 to 97.5-98.0 percent of routes on the engine and XTX cards; the standard load fell from 96.4 to 94.1-94.3. Round-trip test bc_learned_placement_test.
+
+Card test: two starts of one build on flashnext-4gpu, learned on against off, with the store filled by a first session: ms per step at one and eight streams, prefill, on code and prose.
+
+Stop rule: keep it off and out of every shipped config if counting costs a measurable part of a decode step (more than the spread between repeats of the same start), or if the learned placement is slower on code or agent traffic than the fixed list. Drop the feature if neither prose nor other languages gets faster.
 
 ## Effort & Risk
 
@@ -91,3 +138,5 @@ Further options, not scheduled:
 - 2026-12-21T23:31:11.131702+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T09:11:33.882741+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-22T10:18:04.070860+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:11:17.383907+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
+- 2026-12-22T14:11:19.497578+00:00 (updated-by): Updated: section:validation
