@@ -1,0 +1,21 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_022112_fewer-open-upstream-maintenanc_5790",
+  "files": [
+    "docs/planning/completed/patching-radiance-upstream/RUM51.md",
+    "docs/planning/completed/patching-radiance-upstream/RUM52.md",
+    "docs/planning/active/patching-radiance-upstream/RUM60.md"
+  ],
+  "plan-item-ids": [
+    "RUM51",
+    "RUM52",
+    "RUM60",
+    "RUM26",
+    "RUM58",
+    "ENG18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Dropped RUM51 into ENG18's queue, folded RUM52 into RUM60, narrowed RUM26, kept RUM58 as a layout-plan slice.",
+  "timestamp-utc": "2026-12-22T02:21:12.044621Z",
+  "user-summary-candidate": "Fewer open upstream-maintenance plan items."
+}

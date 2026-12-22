@@ -606,7 +606,8 @@ def make_build_worker(
             if stage and stage != "engine" and not stage.startswith("component:"):
                 raise campaign_build.CampaignBuildError(f"unknown BC_LANE_STAGE {stage!r}")
             with ccache_paths.stable_paths(context.work_root, source_root, build_dir,
-                                           max_size=engines.load(paths.REPO_ROOT, context.engine).ccache_max_size):
+                                           max_size=engines.load(paths.REPO_ROOT, context.engine).ccache_max_size,
+                                           repo_root=paths.REPO_ROOT):
                 with build_logs.stage("configure"):
                     if converter:
                         runtime_bundle.converter_query(build_dir)

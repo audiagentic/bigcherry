@@ -76,6 +76,9 @@ class CiBundleTests(unittest.TestCase):
             patch = mock.patch.object(target, name, return_value=value)
             patch.start()
             self.addCleanup(patch.stop)
+        keyed = mock.patch.object(cb.ri, "runtime_digest", return_value="9" * 64)
+        keyed.start()
+        self.addCleanup(keyed.stop)
         tagged_key = mock.patch.object(cb, "tagged_build_inputs_tree", return_value="e" * 64)
         tagged_key.start()
         self.addCleanup(tagged_key.stop)
@@ -167,7 +170,7 @@ class CiBundleTests(unittest.TestCase):
         self.assertTrue((out / receipt["name"]).is_file() and (out / receipt["checksum_name"]).is_file())
         written = json.loads((out / (receipt["name"][:-7] + cb.ra.CI_RECEIPT_SUFFIX)).read_text())
         self.assertEqual(written, receipt)
-        self.assertEqual(receipt["runtime_key"], {**TREE_ID, "build_inputs": "e" * 64, "payload_contract": self.policy(), "rocm_version": "7.2.4"})
+        self.assertEqual(receipt["runtime_key"], {**TREE_ID, "runtime": "9" * 64, "build_inputs": "e" * 64, "payload_contract": self.policy(), "rocm_version": "7.2.4"})
         self.assertEqual((receipt["release_tag"], receipt["plan_id"]), (TAG, PLAN))
         self.assertEqual(list(out.glob("ci-bundle-verify-*")), [])      # the scratch restore is gone
 
@@ -326,6 +329,8 @@ class CiBundleTests(unittest.TestCase):
         def different_tree(root, tag):
             return TREE_ID if tag == TAG else {"engine_tree": "a" * 40, "config_tree": "c" * 40}
         with mock.patch.object(assets, "tag_identity", side_effect=different_tree), \
+             mock.patch.object(cb.ri, "runtime_digest",
+                               side_effect=lambda root, ref="HEAD", **k: "9" * 64 if ref.endswith(TAG) else "8" * 64), \
              mock.patch.object(cb, "tagged_heat",
                                side_effect=lambda root, tag, name:
                                (self.root / "tools/lab/radiance/heat" / name).read_bytes()), \
@@ -366,10 +371,10 @@ class CiBundleTests(unittest.TestCase):
         cb.pack_and_verify(TAG, root=self.root, work_root=self.work, sdk=self.sdk, plan_id=PLAN)
 
     def test_find_reusable_matches_the_runtime_key_and_skips_the_tag_itself(self):
-        key = {**TREE_ID, "build_inputs": "e" * 64, "payload_contract": self.policy(), "rocm_version": "7.2.4"}
+        key = {**TREE_ID, "runtime": "9" * 64, "build_inputs": "e" * 64, "payload_contract": self.policy(), "rocm_version": "7.2.4"}
         receipts = {
             "bc-radiance-1170.11.0": {"schema": assets.SCHEMA, "payload_scope": assets.RUN_SCOPE,
-                                       "runtime_key": {**key, "engine_tree": "f" * 40}},
+                                       "runtime_key": {**key, "runtime": "8" * 64}},
             "bc-radiance-1170.10.0": {"schema": assets.SCHEMA, "payload_scope": assets.RUN_SCOPE,
                                        "runtime_key": key, "plan_id": PLAN,
                                        "file_names": sorted(assets.runtime_files(self.build, self.root, native_profiles=assets.NATIVE_RELEASE_PROFILES))},

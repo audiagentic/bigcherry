@@ -2,7 +2,7 @@
 // FNV-1a hash of the output bytes per case (optionally dumps them), so two builds (shim form and native form) can be compared byte for byte, which rad-kbench
 // (error against a reference) cannot do. Inputs are generated here (own LCG), never read from a model. One card, set by the caller (HIP_VISIBLE_DEVICES).
 //   hipcc -O2 -std=c++17 -I<radiance>/abi -I../../serving -rdynamic attn_bytes.cpp -o attn_bytes -ldl
-//   attn_bytes <libr3d-bc.so> <row name> <window> [dump_dir] [shim]      cases: q_len x context below, head_dim 128, 16 query heads over 1 kv head, page 16, i8 cache
+//   attn_bytes <libr3d-bc.so> <row name> <window> [dump_dir] [shim]      cases: q_len x context below, head_dim 128, 16 query heads over 1 kv head (8 for a gqa8 row), page 16, i8 cache
 #include <dlfcn.h>
 #include <hip/hip_runtime.h>
 #include <cstdint>
@@ -102,7 +102,9 @@ int main(int argc, char** argv) {
     if (!std::strncmp(argv[2], "kv_store", 8)) return store_check(row);
     const long long window = std::atoll(argv[3]);
     const char* dump = argc > 4 ? argv[4] : nullptr;
-    constexpr int HD = 128, QH = 16, BS = 16;
+    // Query heads over the one KV head: eight for a gqa8 row, sixteen otherwise.
+    const int QH = std::strstr(argv[2], "gqa8") ? 8 : 16;
+    constexpr int HD = 128, BS = 16;
     // The cache row: int8 (K and V codes, one f16 scale each) or, for a b16i8 row, packed 16/8 (bf16 K, int8 V, one f16 V scale per 32 values).
     const bool b16 = std::strstr(argv[2], "b16i8") != nullptr;
     const int ROW = b16 ? 2 * HD + HD + HD / 16 : 2 * HD + 4;

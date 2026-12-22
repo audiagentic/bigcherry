@@ -23,4 +23,4 @@ A/B: Historical off-versus-both on E4M3 reported 2,621 vs 3,082–3,127 prompt t
 
 Focused Radiance 2.2 attachment checks and historical behavior evidence. Integrated deployment KL and parity are tracked separately in RUM09.
 
-[Historical sources and port checks](../../../../docs/evidence/radiance-latest-bump/RETAINED-KV-G4.md)
+[Historical sources and port checks](../../../../../docs/evidence/radiance-latest-bump/RETAINED-KV-G4.md)
