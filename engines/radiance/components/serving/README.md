@@ -231,7 +231,7 @@ int use(Injected& cb) { return cb.callback(3); }
 
 The private wrappers protect current injection sites; the scanner alone
 cannot inventory arbitrary aliases, layouts, virtual interfaces or
-indirect calls. [RSC13](../../../../docs/planning/active/run-serving-configuration/RSC13.md)
+indirect calls. [RSC13](../../../../docs/planning/completed/run-serving-configuration/RSC13.md)
 plans a clang AST inventory and CI gate with negative counterexamples.
 
 ## Detail

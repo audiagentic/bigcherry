@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.100.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.3...bc-platform-2.100.4) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** exact native gfx1100 form for the h128 gqa-8 int8 global prefill ([#3377](https://github.com/audiagentic/bigcherry/issues/3377)) ([b79dfac](https://github.com/audiagentic/bigcherry/commit/b79dfaccd915a9264e4e61ebe8a793ca18d3906c))
+
 ## [2.100.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.2...bc-platform-2.100.3) (2026-12-22)
 
 
