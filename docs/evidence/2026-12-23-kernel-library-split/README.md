@@ -13,11 +13,22 @@ Read from the built code objects against the previous build: VGPR and SGPR count
 | old against new `libr4d-bc` gfx1201 | 3607 | 0 | 0 |
 | new int8 kernels of `libr4d-bc` against the timed spill-fix build | 351 | 0 | 0 |
 
+The disassembly agrees: the 3382 gfx1100 kernels that moved to `libr3d-bc` and the 3607 gfx1201 kernels that stayed in `libr4d-bc` have the same instructions as before, kernel by kernel. Output of the moved rows is therefore unchanged.
+
 ## Kernel choice
 
 `rad-kbench --graph` per rank, each on a card of the rank's type, with the old and the new libraries: every shipped config and the served local ones. A private build of the tool passed the config's head ownership and wire setting. The kernel was compared at every value of each op's ranged count, both domains.
 
-RESULT_TABLE
+| Covered | |
+|---|---|
+| Configs | 29 (every shipped one and the served local ones) |
+| Rank declarations | 55 |
+| (op, row count, domain) points compared | 583,824 |
+| gfx1100 IQR ops moved to `libr3d-bc` | 1,776 |
+| gfx1201 IQ8R ops moved to `libr4d-bc` | 12,798 |
+| Any other difference | 0 |
+
+NemoChonk's three-rank layout is newer than the build the others were compared against, so it was compared against an installed build that has it, with both override libraries built from that build's source. No rank used peer-to-peer. The local `qwen27b-long` config names neither override library, so it is unaffected.
 
 Only two moves appear:
 
