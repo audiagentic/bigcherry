@@ -19,3 +19,9 @@ Upstream's prefill unit built as one-row plugins with one launch option removed 
   eight cases (long context 1.70 to 1.72e-3 against our 1.98 to 2.01e-3), at upstream's speed.
 - without `O_DOT2`: error higher than upstream's own in all cases; not the cause.
 - without `O_F16`: does not compile for the int8 cache.
+
+## The same option on our 16/8 prefill (`b16-prefill-foldq.csv`)
+
+`attn_prefill_h128_gqa16_b16i8_bc` (the shipped two-XTX Glimmer row, exact native form) built with and without `O_FOLDQ`, one 7900 XTX, three runs:
+without it the relative L2 error is lower in all eight cases (0.1 to 6.1 %), maximum error equal or lower, time within 2 %. Bytes differ. Not yet run in
+serving.
