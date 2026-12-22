@@ -2,7 +2,7 @@
 id: GLM07
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: completed
 created-at: '2026-12-20T05:40:01.944195+00:00'
 breadth: ''
 skill: advanced
@@ -81,6 +81,8 @@ A decision recorded here. Proposed rule (owner to confirm): ship TP3 if single-s
 
 2026-12-22 (AEDT) recommendation (bigcherry-1, team lead): ship both layouts; three cards for long-context single-user work, two cards for several users. Three cards win on prefill (+22% at 132k with 8192 chunks against the best two-card arm), one-stream decode (-5% ms per step) and KV cache (3.70M against 2.36M tokens at a 1M limit, i8 KV); they lose at four streams (+9% ms per step). Prefill and decode evidence: docs/evidence/2026-12-22-glimmer-tp3-exchange (PR #3392); the 8192 chunk is not in the shipped config.
 
+2026-12-22 (AEDT) DECIDED and completed (lead): both layouts ship, three cards for long single-user work and two cards for several users. Measurements are lab runs, not campaign acceptance records (docs/evidence/2026-12-22-glimmer-tp3-exchange). Of the FFN sweep only 6144,6144,7680 was run (prefill up, ms per step worse, rejected); the other splits and the critical-path trace were not done. GLM08 (token table and vision tower on the R9700) is dropped.
+
 ## Change Log
 
 - 2026-12-20T05:40:01.944195+00:00 (created-by): Created by claude
@@ -88,3 +90,5 @@ A decision recorded here. Proposed rule (owner to confirm): ship TP3 if single-s
 - 2026-12-21T00:34:49.649068+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:56:19.778300+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:17:45.873003+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:23.441321+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:31.884666+00:00 (state-transition): State: pending → completed

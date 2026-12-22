@@ -45,7 +45,7 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 ## Validation
 
-
+Unit harness per row against a double reference and native against shim; KLD against a bf16-KV run; prefill speed against int8 KV.
 
 ## Effort & Risk
 
@@ -57,7 +57,7 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 ## Acceptance Criteria
 
-
+TP2 and TP3 Glimmer configs serve 16/8 (bf16_i8) KV with fast rows, and the KLD against bf16 KV is recorded. TP2 is met.
 
 ## Notes
 
@@ -81,6 +81,8 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-22 (AEDT) 16/8 KLD measured (lead): release 2110.12.0, two 7900 XTX, IQ8R, long corpus, 146,329 positions against bf16 keys and values. bf16_i8: mean 0.002629, p99 0.02034, p99.9 0.08804, top-1 98.558%, perplexity ratio 1.000033. int8: mean 0.002905, p99 0.02574, p99.9 0.10595, top-1 98.350%, ratio 1.000174. A bf16 repeat is at the 1e-7 level with top-1 1.0. Evidence: docs/evidence/2026-12-22-glimmer-kv-kld/. The shipped TP2 config moves to bf16_i8; TP3 stays on i8 while its 16/8 prefill uses the slow kernel. The lead reports equal TP2 prefill speed with the pipeline on (2,490 tok/s at 32K for both forms); that run is not part of this evidence.
 
+2026-12-22 (AEDT) one thing left: h128 gqa 8 rows for bf16_i8 (prefill, decode, window) so the three-card config can use 16/8. Main has packed rows for gqa 16 only, and the plugin refuses the packed cache at other local gqa.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
@@ -90,3 +92,4 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 - 2026-12-21T12:50:24.508290+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:32:50.764277+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T01:30:09.588412+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:23.778202+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes

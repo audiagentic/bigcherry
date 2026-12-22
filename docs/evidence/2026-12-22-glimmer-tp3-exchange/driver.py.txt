@@ -1,0 +1,36 @@
+"""Cold prefill and decode ms per engine step (not tok/s: draft acceptance follows the text)."""
+import json, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+U = "http://127.0.0.1:18401"; out = sys.argv[1]
+def get(p): return urllib.request.urlopen(U + p, timeout=60).read().decode()
+M = json.loads(get("/v1/models"))["data"][0]["id"]
+def met():
+    d = {}
+    for l in get("/metrics").splitlines():
+        if l.startswith("radiance:"):
+            k, v = l.rsplit(" ", 1); k = k.split("{")[0]; d[k] = d.get(k, 0) + float(v)
+    return d
+def gen(p, n):
+    b = json.dumps({"model": M, "prompt": p, "max_tokens": n, "temperature": 0, "ignore_eos": True}).encode()
+    t = time.time(); r = json.loads(urllib.request.urlopen(urllib.request.Request(U + "/v1/completions", b, {"Content-Type": "application/json"}), timeout=900).read())
+    return r, time.time() - t
+f = open(out + "/steps.jsonl", "w")
+def rec(**k): print(json.dumps(k)); f.write(json.dumps(k) + "\n"); f.flush()
+P = ["Write a Python function that merges two sorted lists, with tests.", "Explain how a steam engine works.", "Tell a short story about a lighthouse keeper.",
+     "List the planets with one fact each.", "Summarise the causes of the French Revolution.", "Describe how TCP congestion control works."]
+gen("Hello", 16)
+def window(name, fn):
+    a = met(); n, dt = fn(); b = met(); g = lambda k: b.get("radiance:" + k, 0) - a.get("radiance:" + k, 0)
+    s = g("engine_steps_decode_total")
+    rec(step=name, tokens=n, tok_s=round(n / dt, 1), decode_steps=s, ms_per_step=round(1000 * g("engine_step_seconds_decode_total") / s, 3) if s else None,
+        acceptance=round(g("draft_accepted_total") / g("draft_tokens_total"), 3) if g("draft_tokens_total") else None)
+def one():
+    t = time.time(); return sum(gen(p, 256)[0]["usage"]["completion_tokens"] for p in P), time.time() - t
+def four():
+    t = time.time()
+    with ThreadPoolExecutor(4) as x: r = list(x.map(lambda p: gen(p, 256), P[:4]))
+    return sum(q[0]["usage"]["completion_tokens"] for q in r), time.time() - t
+for r in (1, 2): window(f"one_stream_{r}", one); window(f"four_streams_{r}", four)
+def fill(tag, n): return f"Report {tag}. " + " ".join(f"Note {tag}{i}: the weather in town number {i} was mild and the harbour was quiet." for i in range(n))
+for tag, n in (("A", 1700), ("B", 1700), ("C", 6400)):
+    r, dt = gen(fill(tag, n), 1); t = r["usage"]["prompt_tokens"]; rec(step="prefill", prompt_tokens=t, seconds=round(dt, 2), tok_s=round(t / dt), cached=(r["usage"].get("prompt_tokens_details") or {}).get("cached_tokens"))

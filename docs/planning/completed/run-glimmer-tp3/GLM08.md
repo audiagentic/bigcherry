@@ -2,7 +2,7 @@
 id: GLM08
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: deprecated
 created-at: '2026-12-20T05:40:10.234708+00:00'
 breadth: ''
 skill: advanced
@@ -62,7 +62,11 @@ Kept only if it improves sessions or image TTFT without a step-time regression.
 
 2026-12-20 planned from analysis only.
 
+2026-12-22 (AEDT) dropped with GLM07's decision: optional, nothing built or measured. Reopen if Glimmer sessions at long context or image first-token time become a complaint.
+
 ## Change Log
 
 - 2026-12-20T05:40:10.234708+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:45.023366+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
+- 2026-12-22T05:35:23.555138+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:32.040222+00:00 (state-transition): State: pending → deprecated
