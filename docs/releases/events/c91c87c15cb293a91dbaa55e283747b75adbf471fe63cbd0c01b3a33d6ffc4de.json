@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_050648_fix-a-crash-during-long-glimme_5794",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/pipeline.h",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/pipeline_test.inc"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use the fused QKV store and gate multiplier when declared in each pipelined Glimmer prefill piece, retain the separate paths and test four independent fusion combinations with split KV offsets.",
+  "timestamp-utc": "2026-12-22T05:06:48.777687Z",
+  "user-summary-candidate": "Fix a crash during long Glimmer prompts on Radiance 2.12."
+}

@@ -2,6 +2,7 @@
 TEST(museglimmer_pipeline_schedule_and_cache_bindings) {
     for (int world : {2, 3})
         for (int rank = 0; rank < world; ++rank)
+            for (int fusion = 0; fusion < 4; ++fusion)
             for (bool packed : {false, true}) {
                 MetaKV mk = muse_meta_iq8r();
                 RadModelMeta meta = *mk.meta();
@@ -11,6 +12,8 @@ TEST(museglimmer_pipeline_schedule_and_cache_bindings) {
                 meta.n_vocab = 1536;
                 RadBuilder b;
                 b.encs = muse_iq8r_encs();
+                if (!(fusion & 1)) b.undeclared.insert("qkv_norm_rope_kv_store");
+                if (!(fusion & 2)) b.undeclared.insert("act_mul");
                 RadBuildCtx ctx = muse_ctx(rank, world);
                 ctx.max_tok = 4096; ctx.max_seqs = 8; ctx.max_ctx = 131072;
                 ctx.kv_dtype = packed ? RAD_U8 : RAD_I8;
@@ -47,6 +50,10 @@ TEST(museglimmer_pipeline_schedule_and_cache_bindings) {
                     CHECK_EQ(count_issued(ops, "all_reduce"), 2 + 4 * (int)m.layers.size());
                     CHECK_EQ(count_issued(ops, "attn_paged"), 2 * (int)m.layers.size());
                     CHECK_EQ(count_issued(ops, "kv_len_trim"), shape % 2 ? 0 : 2);
+                    CHECK_EQ(count_issued(ops, "qkv_norm_rope_kv_store"),
+                             (fusion & 1) ? 2 * (int)m.layers.size() : 0);
+                    CHECK_EQ(count_issued(ops, "act_mul"),
+                             (fusion & 2) ? 2 * (int)m.layers.size() : 0);
                     int trims = 0;
                     for (const auto& i : c.issues) {
                         const auto* op = b.op_of(i.op);
@@ -89,13 +96,25 @@ TEST(museglimmer_pipeline_schedule_and_cache_bindings) {
                     }
                     // B cannot recycle a window slot while A is reading it.
                     for (size_t li = 0; li < m.layers.size(); ++li) {
+                        const auto& layer = m.layers[li];
+                        const auto store = layer.op_qkv_store ? layer.op_qkv_store : layer.op_kv;
+                        REQUIRE(store != 0);
                         std::vector<size_t> stores, attns;
                         for (size_t n = 0; n < c.issues.size(); ++n) {
-                            if (c.issues[n].op == m.layers[li].op_kv) stores.push_back(n);
+                            if (c.issues[n].op == store) stores.push_back(n);
                             if (c.issues[n].op == m.layers[li].op_attn) attns.push_back(n);
                         }
                         REQUIRE_EQ(stores.size(), (size_t)2);
                         REQUIRE_EQ(attns.size(), (size_t)2);
+                        if (layer.op_qkv_store) {
+                            const auto& a = c.issues[stores[0]];
+                            const auto& z = c.issues[stores[1]];
+                            CHECK_EQ(a.n + z.n, k->b.n_tok);
+                            const auto* slots = k->kv[(layer.full ? m.kv_full : m.kv_win) - 1].slot_mapping;
+                            CHECK(a.opd[6].raw == slots);
+                            CHECK(z.opd[6].raw == slots + a.n);
+                            if (layer.rope) CHECK(z.opd[3].raw == k->b.positions + a.n);
+                        }
                         CHECK(stores[0] < attns[0]);
                         CHECK(attns[0] < stores[1]);
                         CHECK(stores[1] < attns[1]);
