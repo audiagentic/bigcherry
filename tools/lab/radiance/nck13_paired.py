@@ -107,6 +107,56 @@ def paired_blocks(docs, baseline, candidate):
     }
 
 
+def disagreements(reference, candidate):
+    """Separate teacher agreement from predicting the token in the document."""
+    # tokens.i32 concatenates complete documents, including their unscored prefixes.
+    offset = 0
+    targets = []
+    for doc in reference.meta["docs"]:
+        end = offset + doc["tokens"]
+        targets.append(reference.tokens[offset + doc["score_from"] + 1 : end])
+        offset = end
+    actual = np.concatenate(targets)
+    first = reference.ids[:, 0]
+    chosen = candidate.ids[:, 0]
+    different = first != chosen
+    p = np.exp(reference.lp[:, 0].astype(float))
+    i = np.flatnonzero(different)
+    result = {
+        "changed": len(i),
+        "reference_hits": int((first == actual).sum()),
+        "candidate_hits": int((chosen == actual).sum()),
+        "reference_only_hits": int(((first == actual) & different).sum()),
+        "candidate_only_hits": int(((chosen == actual) & different).sum()),
+        "confidence": [
+            {
+                "at_least": threshold,
+                "positions": int((p >= threshold).sum()),
+                "changed": int(((p >= threshold) & different).sum()),
+            }
+            for threshold in (0.5, 0.75, 0.9)
+        ],
+    }
+    if len(i):
+        ranks = reference.ids[i] == chosen[i, None]
+        # Fall back to the recorded tail when the chosen token is outside the top k.
+        lp = np.where(
+            ranks.any(axis=1),
+            reference.lp[i, ranks.argmax(axis=1)],
+            reference.tail[i, chosen[i]],
+        )
+        gap = p[i] - np.exp(lp.astype(float))
+        worst = int(i[gap.argmax()])
+        result.update(
+            second_choice=int(ranks[:, 1].sum()) if ranks.shape[1] > 1 else None,
+            median_probability_gap=float(np.median(gap)),
+            max_probability_gap=float(gap.max()),
+            largest_gap_row=worst,
+            largest_gap_candidate_hit=bool(chosen[worst] == actual[worst]),
+        )
+    return result
+
+
 def passes(paired):
     """A positive KL delta or a negative agreement delta signifies loss."""
     return paired["mean_kl_ci95"][0] <= 0 and paired["top1_ci95"][1] >= 0
@@ -129,6 +179,7 @@ def compare(
         "reference": p.meta["model"],
         "candidate": q.meta["model"],
         "positions": len(kl),
+        "disagreements": disagreements(p, q),
         "mean": float(kl.mean()),
         "p99_9": float(np.quantile(kl, 0.999)),
         "top1": float(matches.mean()),

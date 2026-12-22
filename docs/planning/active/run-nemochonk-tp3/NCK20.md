@@ -54,6 +54,9 @@ Publish a reproducible matched comparison or a precise compatibility gap. Label 
 
 ## Notes
 
+Deferred for this profile. Reopen when another engine can match the packed experts, INT8 head, cache, placements and workload for a controlled comparison. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:10:24.055990+00:00 (created-by): Created by codex
+- 2026-12-22T07:19:13.172813+00:00 (updated-by): Updated: section:notes

@@ -91,3 +91,19 @@ def test_short_recording_cannot_qualify(tmp_path):
     record(q, [0.6, 0.3, 0.1])
     with pytest.raises(ValueError, match="at least 12"):
         compare(p, q, p, gate=True)
+
+
+def test_confidence_and_actual_tokens(tmp_path):
+    p, q = tmp_path / "p", tmp_path / "q"
+    record(p, [0.6, 0.3, 0.1])
+    record(q, [0.3, 0.6, 0.1])
+    result = compare(p, q)["disagreements"]
+    assert result["reference_hits"] == 0
+    assert result["candidate_only_hits"] == result["second_choice"] == 1
+    assert result["largest_gap_candidate_hit"]
+    assert result["median_probability_gap"] == pytest.approx(0.3)
+    assert [c["changed"] for c in result["confidence"]] == [1, 0, 0]
+    record(tmp_path / "outside", [0.1, 0.3, 0.6])
+    tail = compare(p, tmp_path / "outside")["disagreements"]
+    assert tail["max_probability_gap"] == pytest.approx(0.5, abs=0.001)
+    assert compare(p, p)["disagreements"]["changed"] == 0

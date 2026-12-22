@@ -28,7 +28,7 @@
         0.015189873417721518
       ],
       [
-        0.0000017401421812597785,
+        1.7401421812597785e-06,
         -0.008130081300813009
       ],
       [
@@ -87,5 +87,34 @@
       0.006790850299732583
     ]
   },
-  "within_intervals": true
+  "within_intervals": true,
+  "disagreements": {
+    "changed": 132,
+    "reference_hits": 2244,
+    "candidate_hits": 2244,
+    "reference_only_hits": 24,
+    "candidate_only_hits": 24,
+    "confidence": [
+      {
+        "at_least": 0.5,
+        "positions": 2331,
+        "changed": 1
+      },
+      {
+        "at_least": 0.75,
+        "positions": 1651,
+        "changed": 0
+      },
+      {
+        "at_least": 0.9,
+        "positions": 1258,
+        "changed": 0
+      }
+    ],
+    "second_choice": 114,
+    "median_probability_gap": 0.012841484263338518,
+    "max_probability_gap": 0.3167259681753021,
+    "largest_gap_row": 1060,
+    "largest_gap_candidate_hit": true
+  }
 }

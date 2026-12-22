@@ -2,7 +2,7 @@
 id: NCK13
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-21T18:51:10.100275+00:00'
 breadth: ''
 skill: advanced
@@ -57,9 +57,13 @@ Publish reproducible traces, controlled comparisons, the paired mean KL and top-
 
 Targeted LDS wait restored stability across all 96 live rank/block projection checks. Forcing identical router decisions reduced relative error but left residual differences. 16-document paired gate passed. Keep direct TP1 distance as diagnostic. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Both 2.12 GDP and INT8 paths passed the compiled LDS audit. All 5538 functions with barriers checked clean after the GDP tail correction. The 16-document quality result was reproduced on 2.12. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T18:51:10.100275+00:00 (created-by): Created by codex
 - 2026-12-21T19:08:00.836067+00:00 (state-transition): State: pending → in_progress
 - 2026-12-22T04:07:31.716774+00:00 (updated-by): Updated: section:description, section:acceptance_criteria
 - 2026-12-22T04:45:31.435660+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:14:40.407687+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:14:55.372339+00:00 (state-transition): State: in_progress → completed

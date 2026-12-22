@@ -2,7 +2,7 @@
 id: NCK07
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-20T09:26:10.746786+00:00'
 breadth: ''
 skill: advanced
@@ -71,6 +71,8 @@ Managed nck08-resident-01, same-head TP1, 7104 positions. A 164/164/184 mean KL 
 
 Native BF16 reference, 16 documents and 4202 positions, 164/164/184. Mean KL change +0.00025035, paired 95% interval [-0.00022645,+0.00067721]. Top-1 change 0 pp, interval [-0.633,+0.679] pp, 67 exclusive matches each. Paired gate passed on development build. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+The 2.12 build c965b654441e4c57f6e766daaa438922 repeated all three recordings with the corrected GDP kernel. Identical paired statistics. Both starts, canary, three rank spans, 100 equal first tokens and log probabilities and coupled block verification passed. Four slots and 1048656 pooled BF16 tokens. The 250K retrieval was on the development build. A continuous 30-minute soak was not run. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:26:10.746786+00:00 (created-by): Created by claude
@@ -89,3 +91,5 @@ Native BF16 reference, 16 documents and 4202 positions, 164/164/184. Mean KL cha
 - 2026-12-21T17:49:37.413536+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:07:19.638782+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-22T04:43:23.237737+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:14:18.644646+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:14:30.474540+00:00 (state-transition): State: in_progress → completed

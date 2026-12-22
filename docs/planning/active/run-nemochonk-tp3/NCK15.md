@@ -54,6 +54,9 @@ Publish a supported group size or a measured rejection. Require correctness, rep
 
 ## Notes
 
+Deferred for this profile. Reopen if whole-chain profiling shows grouped experts can recover time after the serial and split 32K results. No supported group size is claimed. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:08:27.347242+00:00 (created-by): Created by codex
+- 2026-12-22T07:18:45.773129+00:00 (updated-by): Updated: section:notes

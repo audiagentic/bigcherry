@@ -54,6 +54,9 @@ Publish the relative cost of scoring, selection and attention at actual depth. R
 
 ## Notes
 
+Deferred for this profile. Reopen if a long-context profile identifies scoring or selection as the dominant cost. Preserve BF16 and check exact slots before changing the selector. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:10:12.298116+00:00 (created-by): Created by codex
+- 2026-12-22T07:19:00.491426+00:00 (updated-by): Updated: section:notes

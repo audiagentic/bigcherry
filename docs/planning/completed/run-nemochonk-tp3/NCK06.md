@@ -2,7 +2,7 @@
 id: NCK06
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-20T09:25:48.718695+00:00'
 breadth: ''
 skill: advanced
@@ -63,6 +63,8 @@ Both endpoints and the dense-only crossover explain correctly. Tests prove gap-f
 
 Opt-in nck06-tp3 implements per-rank GDP projections, attention omission and FFN/shared partitions. CPU recording builder exercises 72 sublayers on three ranks with draft depths 0 and 3. Pending matched build and leased parity.
 
+The 2.12 plugin ran three ranks with and without the drafter. All 49 production patches composed and the Nano tests passed. The matched paired gate passed on this build. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:25:48.718695+00:00 (created-by): Created by claude
@@ -76,3 +78,5 @@ Opt-in nck06-tp3 implements per-rank GDP projections, attention omission and FFN
 - RV9854
 - 2026-12-21T13:40:19.409687+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-21T13:58:02.991405+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:17:30.255176+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:17:39.679621+00:00 (state-transition): State: in_progress → completed

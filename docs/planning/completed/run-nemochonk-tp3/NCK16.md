@@ -2,7 +2,7 @@
 id: NCK16
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-21T19:08:38.961734+00:00'
 breadth: ''
 skill: advanced
@@ -54,6 +54,10 @@ Identify the fastest correct placement or retain static ownership. Require a mea
 
 ## Notes
 
+Retain static 164/164/184 ownership. All 512 experts are covered without replicas and no mover traffic was observed. Reopen if a workload exceeds the resident budget or profiling shows a repeatable rank imbalance. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:08:38.961734+00:00 (created-by): Created by codex
+- 2026-12-22T07:18:17.207628+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:18:29.610150+00:00 (state-transition): State: pending → completed

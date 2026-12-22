@@ -2,7 +2,7 @@
 id: NCK05
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-20T09:25:26.662383+00:00'
 breadth: ''
 skill: advanced
@@ -80,6 +80,8 @@ The NemoChonk spec parses for a plugin that opts in; malformed variants are refu
 
 Added opt-in shx and zero-owner validation plus even GDP constraints. Tested both candidate geometries against pinned source with malformed controls. Runtime parity still pending.
 
+Verified explicit ownership and invalid spans on the pinned 2.12 composition. The stock lane admitted the dense pair and live logs matched all three declared spans. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:25:26.662383+00:00 (created-by): Created by claude
@@ -87,3 +89,5 @@ Added opt-in shx and zero-owner validation plus even GDP constraints. Tested bot
 - 2026-12-21T11:50:20.326168+00:00 (updated-by): Updated: section:description, section:validation, section:standards
 - 2026-12-21T13:38:44.689365+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T13:57:54.874970+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:15:05.347414+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:15:17.791765+00:00 (state-transition): State: in_progress → completed

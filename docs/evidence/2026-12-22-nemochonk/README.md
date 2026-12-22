@@ -42,6 +42,18 @@ Restore FP32 top entries over the FP16 tails, normalize, then compute KL from na
 
 Both matched 4,003 positions, each alone matched 67, and neither matched 65. A's p99.9 KL against native was 0.11622. Both intervals include zero and pass NCK07. A small loss remains possible.
 
+### What the 132 disagreements mean
+
+Top-1 agreement counts positions where A and native BF16 prefer the same next token. It does not measure whether a finished response is correct. In 114 of the 132 disagreements, A chose BF16's second choice. The median gap between BF16's probability for its own winner and for A's choice was 1.28 percentage points. At the largest gap (31.67 points, zero-based row 1060 in the code sample), A chose the recorded next token, which BF16 ranked fourth.
+
+| BF16 probability for its preferred token | Positions | A disagreed |
+|---|---:|---:|
+| At least 50% | 2,331 | 1 |
+| At least 75% | 1,651 | 0 |
+| At least 90% | 1,258 | 0 |
+
+These cumulative groups overlap. They describe this sample and were examined after the gate. As a separate check, compare the top prediction with each document's actual next token. Native BF16 and A both matched 2,244 of 4,202 tokens. They matched 2,220 together and each matched 24 the other missed. On 84 of the 132 disagreements neither chose the recorded token. A different plausible continuation can also be valid. The sample has just 419 dialogue positions and 373 maths positions, so do not infer equivalence in chat, reasoning or long-form code.
+
 ## Alternatives
 
 - Two calibrated 6900 XT helper maps freed 642 R9700 slots each. Global and layer-specific placement added 0.004710 and 0.005304 mean KL respectively. Leave the helper off. The Flash-Next style worker trial reached 159.90 aggregate tok/s.

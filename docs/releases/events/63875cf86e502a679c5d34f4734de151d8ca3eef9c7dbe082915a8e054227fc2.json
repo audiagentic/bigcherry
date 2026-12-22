@@ -1,0 +1,32 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_072001_show-how-often-the-three-card_4757",
+  "files": [
+    "docs/evidence/2026-12-22-nemochonk/README.md",
+    "docs/evidence/2026-12-22-nemochonk/paired.json",
+    "docs/planning/active/run-nemochonk-tp3/NCK15.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK19.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK20.md",
+    "docs/planning/active/run-nemochonk-tp3/README.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK05.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK06.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK07.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK09.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK13.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK16.md",
+    "tools/lab/radiance/nck13_paired.py",
+    "tools/tests/lab/test_nck13_paired.py"
+  ],
+  "plan-item-ids": [
+    "NCK05",
+    "NCK06",
+    "NCK07",
+    "NCK09",
+    "NCK13",
+    "NCK16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Explain disagreement strength using native ranks and probability gaps, including FP16 tails, and compare scored next tokens to the corpus. Keep the approved paired gate unchanged. Record decisions and re-entry criteria for optional trials.",
+  "timestamp-utc": "2026-12-22T07:20:01.795019Z",
+  "user-summary-candidate": "Show how often the three-card model differed from confident BF16 predictions and how often each predicted the recorded next token."
+}
