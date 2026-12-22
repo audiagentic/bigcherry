@@ -39,11 +39,11 @@ int main() {
     // the totals follow the phases, per helper, and an override of one phase carries through
     Timing timing;
     CHECK(timing.helper_stop() == timing.stop_grace);
-    CHECK(timing.measuring_total(3) == seconds(3 * 900 + 1800));
-    CHECK(timing.serving_total(3) == seconds(3 * 900 + 900 + 120));
+    CHECK(timing.measuring_total(3) == seconds(3 * 900 + 900));
+    CHECK(timing.serving_total(3) == seconds(3 * 180 + 600 + 90));
     CHECK(timing.stop_total(3) == seconds(3 * 60 + 3 * 120));
     apply_limits({{"stop-grace-s", 180}, {"helper-ready-s", 10}}, timing);
-    CHECK(timing.serving_total(3) == seconds(30 + 900 + 120));
+    CHECK(timing.serving_total(3) == seconds(30 + 600 + 90));
     CHECK(timing.stop_total(1) == seconds(540 + 360));
     apply_limits({{"helper-stop-s", 5}}, timing);
     CHECK(timing.stop_total(1) == seconds(540 + 10));

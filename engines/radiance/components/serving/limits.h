@@ -12,16 +12,16 @@
 namespace bc::serving {
 
 struct Timing {
-    std::chrono::milliseconds helper_timeout{std::chrono::minutes(15)};
+    std::chrono::milliseconds helper_timeout{std::chrono::minutes(3)};
     std::chrono::milliseconds helper_interval{std::chrono::milliseconds(200)};
-    std::chrono::milliseconds health_timeout{std::chrono::minutes(15)};
+    std::chrono::milliseconds health_timeout{std::chrono::minutes(10)};
     std::chrono::milliseconds health_interval{std::chrono::seconds(2)};
-    std::chrono::milliseconds canary_timeout{std::chrono::minutes(2)};
+    std::chrono::milliseconds canary_timeout{std::chrono::seconds(90)};
     std::chrono::milliseconds stop_grace{std::chrono::seconds(60)};
     std::chrono::milliseconds poll{std::chrono::milliseconds(200)};
-    std::chrono::milliseconds quality_timeout{std::chrono::minutes(90)};
+    std::chrono::milliseconds quality_timeout{std::chrono::minutes(30)};
     std::chrono::milliseconds measuring_helper_timeout{std::chrono::minutes(15)};
-    std::chrono::milliseconds measuring_engine_timeout{std::chrono::minutes(30)};
+    std::chrono::milliseconds measuring_engine_timeout{std::chrono::minutes(15)};
     // Zero: stop_grace.
     std::chrono::milliseconds helper_stop_timeout{0};
     // Zero: derived from the limits of the phases (start_total, stop_total).
