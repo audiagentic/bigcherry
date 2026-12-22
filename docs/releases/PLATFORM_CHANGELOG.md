@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.101.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.5...bc-platform-2.101.0) (2026-12-22)
+
+
+### New and changed
+
+* **patch:** promote rad0128_glm10_pipelined_prefill ([#3359](https://github.com/audiagentic/bigcherry/issues/3359)) ([1b3dae6](https://github.com/audiagentic/bigcherry/commit/1b3dae641415287073c98e822bc9a24f471ea57d))
+
 ## [2.100.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.4...bc-platform-2.100.5) (2026-12-22)
 
 
