@@ -107,6 +107,20 @@ int main(int, char**) {
     std::string why;
     assert(bc::experts::plan_owners(model, hand, archs, budgets, &planned, &why));
     assert(planned.helpers[0].expert.size() > 0 && planned.helpers[2].expert.size() > 0);
+    {   // A layer with a protected expert (no unit in the container) is the engine's: no helper ranks its other experts,
+        // and the room they would have taken goes to the next hottest of the other layers.
+        const auto holed_path = root / "owners-protected.rad";
+        bc::test::write_rad(holed_path, 4, 16, 512, 512, bc::test::embedded_profile(4, 16), 0, 0, false, {{1u, 3u}});
+        bc::experts::Container holed;
+        assert(holed.open(holed_path.c_str()) && holed.layers == 4 && holed.experts == 16);
+        bc::experts::OwnerMap kept;
+        assert(bc::experts::plan_owners(holed, hand, archs, budgets, &kept, &why));
+        for (size_t h = 0; h < kept.helpers.size(); ++h) {
+            for (auto [l, e] : kept.helpers[h].expert) assert(l != 1);
+            assert(kept.helpers[h].expert.size() == planned.helpers[h].expert.size());
+        }
+        assert(kept.routed == planned.routed - 1);
+    }
 
     Json helpers = Json::array();
     std::string all;

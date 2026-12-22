@@ -298,6 +298,21 @@ bool select_owned(const Container& f, const OwnerPolicy& policy, const std::stri
                                    }),
                     order.end());
     }
+    /* A layer with an expert the container declares no unit for (a protected expert, kept beside the quantised table) is
+     * the engine's as a whole: the engine publishes an all-local map for it (layer_map_wait.h helper_map) and a helper
+     * drops whatever it picked there. Ranking those units would leave that part of the budget empty, so they are left out
+     * here and the next hottest take the room. After the engine-first reservation: the engine holds these layers anyway. */
+    {
+        std::vector<uint8_t> local(f.layers, 0);
+        for (uint32_t l = 0; l < f.layers; ++l) {
+            uint32_t held = 0;
+            for (uint32_t e = 0; e < f.experts; ++e) held += f.weight(l, e, 0) || f.weight(l, e, 1) ? 1u : 0u;
+            local[l] = held != 0 && held < f.experts;   // no experts at all: a dense layer, nothing is ranked there
+        }
+        order.erase(std::remove_if(order.begin(), order.end(),
+                                   [&](const RadFileProfile* p) { return local[(size_t)p->layer] != 0; }),
+                    order.end());
+    }
     /* R3_MOE_WORKER_BALANCE (RAD06, needs R3_MOE_WORKER_HEAT and two helpers): the same jointly owned set the
      * alternation below would pick, split per layer by predicted cost instead. A layer finishes when both helpers
      * have, so each layer wants max(helper0, helper1) small; alternating down one global ranking balances the number
