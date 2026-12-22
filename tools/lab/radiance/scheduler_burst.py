@@ -33,7 +33,7 @@ CASES = ("the_device_fakes_are_the_ones_linked",
 DEFAULT_FIXTURE = FIXTURE.with_name("scheduler_defaults.cpp")
 CONFIG_CASES = ("bc_interleave_effective_default", "bc_interleave_effective_exceptions_and_precedence",
                 "prefill_interleave_takes_a_step_count_up_to_64",
-                "mixed_step_target_is_an_opt_in_soft_millisecond_target")
+                "a_retired_flag_is_refused")
 TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES)
 
 
