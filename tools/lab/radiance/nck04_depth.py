@@ -75,7 +75,27 @@ def assemble(size, prefix, suffix, filler, facts):
     return ids, positions
 
 
-def build(url, size, seed):
+def clear_fragments(ids, spans, filler, ending, newline, records):
+    """Replace only clipped distractors with line breaks, keeping exact offsets."""
+    boundaries = {0}
+    for i in range(len(ending), len(filler) + 1):
+        if filler[i - len(ending) : i] == ending:
+            boundaries.add(i)
+    if len(boundaries) != 1 + records or len(filler) not in boundaries:
+        raise ValueError("unexpected record delimiter")
+    for start, stop in spans:
+        left, right = start, stop
+        while left < stop and left not in boundaries:
+            left += 1
+        while right > start and right not in boundaries:
+            right -= 1
+        if left >= right:
+            raise ValueError("no whole distractor in span")
+        ids[start:left] = [newline] * (left - start)
+        ids[right:stop] = [newline] * (stop - right)
+
+
+def build(url, size, seed, *, whole_records=False):
     rng = random.Random(seed)
     codes = rng.sample(range(100000, 1000000), 3)
     target = f"Y{rng.randrange(100000, 1000000)}"
@@ -103,7 +123,9 @@ def build(url, size, seed):
         used.add(n)
         return n
 
+    records = 0
     while len(filler) < size:
+        records += 1000
         chunk = "".join(
             f"Parcel P{number()} with reference number {number()} was assigned to depot D{number()}. "
             f"Its inspection number is {number()} and final receipt number is {number()}.\n"
@@ -111,6 +133,12 @@ def build(url, size, seed):
         )
         filler.extend(encode(url, content=chunk, parse_special=False))
     ids, positions = assemble(size, prefix, suffix, filler, facts)
+    if whole_records:
+        starts = [len(prefix)] + [a + len(f) for a, f in zip(positions, facts)]
+        stops = positions + [len(ids) - len(suffix)]
+        ending = encode(url, content=".\n", parse_special=False)
+        (newline,) = encode(url, content="\n", parse_special=False)
+        clear_fragments(ids, zip(starts, stops), filler, ending, newline, records)
     return ids, positions, codes
 
 
@@ -135,8 +163,11 @@ def answer_text(url, choice, count):
     return post(url, "/detokenize", tokens=ids)["content"] if ids else ""
 
 
-def probe(url, size, seed, out):
-    ids, positions, codes = build(url, size, seed)
+def probe(url, size, seed, out, *, max_tokens=RESERVE, whole_records=False):
+    # Keep size in the registry header and the exact input even on a budget retry.
+    if max_tokens < 1:
+        raise ValueError("max_tokens must be positive")
+    ids, positions, codes = build(url, size, seed, whole_records=whole_records)
     signature = hashlib.sha256(struct.pack(f"<{len(ids)}I", *ids)).hexdigest()
     start = time.monotonic()
     response = post(
@@ -144,7 +175,7 @@ def probe(url, size, seed, out):
         "/v1/completions",
         prompt=ids,
         temperature=0,
-        max_tokens=RESERVE,
+        max_tokens=max_tokens,
         return_token_ids=True,
     )
     elapsed = time.monotonic() - start
@@ -156,6 +187,9 @@ def probe(url, size, seed, out):
     ).get("cached_tokens")
     result = {
         "size": size,
+        "max_tokens": max_tokens,
+        "whole_records": whole_records,
+        "finish_reason": response["choices"][0]["finish_reason"],
         "seed": seed,
         "input_sha256": signature,
         "positions": positions,
@@ -181,12 +215,35 @@ def probe(url, size, seed, out):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--port", type=int, default=18416)
-    p.add_argument("--size", type=int, choices=(32768, 262144, 1048576), required=True)
+    p.add_argument(
+        "--size",
+        type=int,
+        choices=(32768, 34816, 250512, 262144, 1048576),
+        required=True,
+    )
+    p.add_argument(
+        "--max-tokens",
+        type=int,
+        default=RESERVE,
+        help="Generation budget. Keep --size fixed to repeat a prompt.",
+    )
+    p.add_argument(
+        "--whole-records",
+        action="store_true",
+        help="Blank clipped distractors while preserving fact positions.",
+    )
     p.add_argument("--seed", type=int, default=20261221)
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     raise SystemExit(
         0
-        if probe(f"http://127.0.0.1:{args.port}", args.size, args.seed, args.out)
+        if probe(
+            f"http://127.0.0.1:{args.port}",
+            args.size,
+            args.seed,
+            args.out,
+            max_tokens=args.max_tokens,
+            whole_records=args.whole_records,
+        )
         else 1
     )

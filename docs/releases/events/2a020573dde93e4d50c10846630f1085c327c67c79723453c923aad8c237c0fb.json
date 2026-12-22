@@ -1,0 +1,31 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_083750_nano-served-a-cold-250000-toke_6687",
+  "files": [
+    "docs/evidence/2026-12-22-nemochonk/README.md",
+    "docs/evidence/2026-12-22-nemochonk/release-retrieval.json",
+    "docs/planning/active/run-nemochonk-tp3/NCK19.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK21.md",
+    "docs/planning/active/run-nemochonk-tp3/README.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK03.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK04.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK11.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK12.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK15.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK20.md",
+    "docs/reference/engines/radiance/models/README.md",
+    "docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md"
+  ],
+  "plan-item-ids": [
+    "NCK04",
+    "NCK11",
+    "NCK12",
+    "NCK18",
+    "NCK19",
+    "NCK21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record AQL build startup, 250K retrieval, separate clipped-record and budget controls, and dispatch hypotheses for eight clients. Close the deployment decision and retain the long prefill and eight-client investigations.",
+  "timestamp-utc": "2026-12-22T08:37:50.150841Z",
+  "user-summary-candidate": "Nano served a cold 250000-token prompt and returned all three facts with room for reasoning. The guide reports both 512-token failures and how to budget generation."
+}

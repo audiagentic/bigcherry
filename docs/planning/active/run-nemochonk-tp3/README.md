@@ -1,10 +1,6 @@
 # NemoChonk Nano 95B-A7B on three engine cards and one optional helper
 
-Updated 2026-12-21. NCK01 complete. [TP1 measurements and kernel diagnostics](../../../evidence/2026-12-21-nck02-tp1-control/README.md) are underway. See the [design and memory model](../../../design/nemochonk-nano-tp3-attention-rank.md).
-
-[TP3 preflight](../../../evidence/2026-12-21-nck06-tp3/README.md) covers both dense layouts.
-The [deployment guide](../../../guides/RADIANCE_EXTENSIONS.md) describes the opt-in build and leased trials.
-Device validation and helper integration remain open.
+Updated 2026-12-22. Use [layout A](../../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) with dense rows on both XTXs, 164/164/184 experts, BF16 and three coupled draft tokens. The [measurements](../../../evidence/2026-12-22-nemochonk/README.md) cover the paired NCK07 comparison, a greedy near tie, the 250K cold retrieval and reasons to leave the helper off. See the [model page](../../../reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) for startup and rollback and the [guide](../../../guides/RADIANCE_EXTENSIONS.md) for controlled trials.
 
 ## Objective
 
@@ -24,25 +20,26 @@ Record each missing shared capability once and link affected models to it.
 | Item | Deliverable | Depends on |
 |---|---|---|
 | [NCK01](../../completed/run-nemochonk-tp3/NCK01.md) | Reconcile 2.11.0 source, model metadata and kernel coverage | Pinned source |
-| [NCK02](NCK02.md) | TP1 R9700 reference, head precision and host miss cost | NCK01 |
-| [NCK03](NCK03.md) | gfx1100 GDP, MXFP4, wide residual and dense shapes | NCK01 |
-| [NCK04](NCK04.md) | BF16 reference, native FP8 and BF16-key/INT8-value sparse cache at 1M | NCK02 |
-| [NCK05](NCK05.md) | Empty attention and independent zero compute shares | GLM03 |
-| [NCK06](NCK06.md) | Uneven TP3, separate GDP, dense, shared and whole-expert ownership | NCK01, NCK05, rad0064 |
-| [NCK07](NCK07.md) | Three-card activation, memory margins and identity | NCK02, NCK03, native NCK04 result, NCK06 |
-| [NCK08](NCK08.md) | Isolated dense comparison, then GDP, shared and expert sweeps | NCK07 |
-| [NCK09](NCK09.md) | Optional copied-KV and vision controls | NCK08 |
-| [NCK10](NCK10.md) | 6900 XT latent helper correctness and off/2/4/6/8 GiB sweep | NCK07, NCK08 finalists for timing |
-| [NCK11](NCK11.md) | Same-build throughput and full-context capacity decision | NCK04, NCK08, NCK10 |
-| [NCK12](NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
-| [NCK13](NCK13.md) | Isolate TP3 drift, arithmetic order and routing sensitivity before promotion | NCK07 controls |
-| [NCK14](NCK14.md) | Qualify two-lane TP3 pipelined prefill against serial execution | NCK06, NCK13 baseline |
-| [NCK15](NCK15.md) | Layer-major grouped expert prefill | NCK13 reference, NCK14 for overlap comparison |
-| [NCK16](NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
-| [NCK17](NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
-| [NCK18](NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
+| [NCK02](../../completed/run-nemochonk-tp3/NCK02.md) | TP1 R9700 reference, head precision and host miss cost | NCK01 |
+| [NCK03](../../completed/run-nemochonk-tp3/NCK03.md) | gfx1100 GDP, MXFP4, wide residual and dense shapes | NCK01 |
+| [NCK04](../../completed/run-nemochonk-tp3/NCK04.md) | BF16 reference, native FP8 and BF16-key/INT8-value sparse cache at 1M | NCK02 |
+| [NCK05](../../completed/run-nemochonk-tp3/NCK05.md) | Empty attention and independent zero compute shares | GLM03 |
+| [NCK06](../../completed/run-nemochonk-tp3/NCK06.md) | Uneven TP3, separate GDP, dense, shared and whole-expert ownership | NCK01, NCK05, rad0064 |
+| [NCK07](../../completed/run-nemochonk-tp3/NCK07.md) | Three-card activation, memory margins and identity | NCK02, NCK03, native NCK04 result, NCK06 |
+| [NCK08](../../completed/run-nemochonk-tp3/NCK08.md) | Isolated dense comparison, then GDP, shared and expert sweeps | NCK07 |
+| [NCK09](../../completed/run-nemochonk-tp3/NCK09.md) | Optional copied-KV and vision controls | NCK08 |
+| [NCK10](../../completed/run-nemochonk-tp3/NCK10.md) | 6900 XT latent helper correctness and off/2/4/6/8 GiB sweep | NCK07, NCK08 finalists for timing |
+| [NCK11](../../completed/run-nemochonk-tp3/NCK11.md) | Same-build throughput and full-context capacity decision | NCK04, NCK08, NCK10 |
+| [NCK12](../../completed/run-nemochonk-tp3/NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
+| [NCK13](../../completed/run-nemochonk-tp3/NCK13.md) | Isolate TP3 drift, arithmetic order and routing sensitivity before promotion | NCK07 controls |
+| [NCK14](../../completed/run-nemochonk-tp3/NCK14.md) | Qualify two-lane TP3 pipelined prefill against serial execution | NCK06, NCK13 baseline |
+| [NCK15](../../completed/run-nemochonk-tp3/NCK15.md) | Layer-major grouped expert prefill | NCK13 reference, NCK14 for overlap comparison |
+| [NCK16](../../completed/run-nemochonk-tp3/NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
+| [NCK17](../../completed/run-nemochonk-tp3/NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
+| [NCK18](../../completed/run-nemochonk-tp3/NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
 | [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
-| [NCK20](NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
+| [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
+| [NCK21](NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 
 ## Fast lab screens for NCK14–20
 
@@ -73,7 +70,7 @@ before implementing a new scheduler.
   root in separate experiment directories. Record source, model and fixture hashes,
   card order, actual kernel dispatch, scratch and warm-up policy. Leave installed
   kernels and serving profiles untouched. Run CPU fixture checks first.
-- Acquire the whole GPU lease for device tests, including standalone probes.
+- Lease only the cards an experiment uses. Reserve the full GPU set for whole-machine comparisons.
   For a supported recorded operation use
   `rad-kbench --fixture FIXTURE --all-rows --bench --report REPORT`.
   For helper transport use the worker replay path. Missing reference coverage,
@@ -97,7 +94,7 @@ design references until measured on the target cards.
 
 ## Decision and evidence
 
-Retain BF16 as the reference. Native FP8 missed the short quality gates. Test mixed cache next. With BF16 MTP and all nine index rows, modeled payload per 1,048,576 tokens
+Retain BF16 as the reference. Native FP8 missed the short quality gates. Mixed cache saved 1.88 GiB in a separate undrafted trial but missed the quality gate. With BF16 MTP and all nine index rows, modeled payload per 1,048,576 tokens
 is 6.29 GiB for FP8, 8.29 GiB for mixed precision and 10.16 GiB for BF16. Verify actual allocation,
 retrieval quality and completed sessions. A configured maximum length alone does not prove capacity.
 

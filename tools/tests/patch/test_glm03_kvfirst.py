@@ -34,6 +34,8 @@ enum { MAX_RANKS = 8, RAD_OK = 0, RAD_E_INVAL = -1, RAD_E_SHAPE = -2, RAD_E_UNSU
 struct Geom {
     int world = 1, rank = 0, attn_world = 1, attn_rank = 0;
     bool attn_zero = false, tp_owned_ok = true, tp_owned = false, kv_copied = false;
+    bool nck_owned_ok = false;
+    int64_t own_shared = 0, own_shared_lo = 0, own_shared_all = 0;
     int64_t n_head = 0, n_head_kv = 0, n_head_all = 0, n_head_kv_all = 0, head_dim = 128, kv_off = 0;
     int64_t n_ff = 0, n_ff_all = 0, n_vocab = 0, n_vocab_all = 0, vocab_off = 0;
     int64_t own_q_lo = 0, own_kv_lo = 0, own_ff_lo = 0;
@@ -108,7 +110,7 @@ class Glimmer3RankSpecTests(unittest.TestCase):
             self.assertTrue(all(f.ok and all(e.status == "already-applied" for e in f.results) for f in again), again)
             arch = (root / "arch/common/rad_arch.h").read_text()
             self.assertIn("if (target.kv_copied)", arch)
-            self.assertIn('"kvfirst" }', arch)
+            self.assertIn('"kvfirst", "shx" }', arch)
             helpers = arch[arch.index("inline bool bc_own_spec_ok"):arch.index("/* BC_VTP14_N2_LINEAR_HEADS")]
             start = arch.index("    /* BC_VTP14_N2_GEOM_OWNED")
             block = arch[start:arch.index("    int s;\n    /* The attention world", start)]

@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_112456_verify-glimmer-and-nano-owners_3881",
+  "files": [
+    "tools/tests/patch/test_glm03_kvfirst.py",
+    "tools/tests/patch/test_glm04_museglimmer_owned.py",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK05",
+    "NCK06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Update Glimmer test geometry for the composed shx ownership parser and reuse the same fields in the Nano harness. All ten pinned-source tests pass.",
+  "timestamp-utc": "2026-12-22T11:24:56.197061Z",
+  "user-summary-candidate": "Verify Glimmer and Nano ownership together on the shipping patch set."
+}

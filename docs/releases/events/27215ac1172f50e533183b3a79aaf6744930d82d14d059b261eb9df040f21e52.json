@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_110918_the-release-checks-now-validat_2299",
+  "files": [
+    "engines/radiance/configs/nemochonk-tp3-xtx.yaml",
+    "engines/radiance/model_constant_guard.toml"
+  ],
+  "plan-item-ids": [
+    "NCK07",
+    "NCK12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use block-list YAML rank declarations for the release plugin check and classify the two explicit offline gate filenames as lab-only identity checks.",
+  "timestamp-utc": "2026-12-22T11:09:18.489832Z",
+  "user-summary-candidate": "The release checks now validate both Nano GPU architectures and the expected recorded model identities."
+}

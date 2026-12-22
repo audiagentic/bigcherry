@@ -102,6 +102,11 @@ memory by rank and raw measurements. Recheck tuning pins after any of those inpu
 
 ## Nano 95B-A7B deployment trial
 
+For normal use start with the [selected Nano configuration](../reference/engines/radiance/models/nemochonk-nano-95b-a7b.md).
+Its expert split is 164/164/184. It uses three coupled MTP proposals with block verification.
+Both ownership patches ship in serving-core. The original controlled comparison below
+uses a different expert split and disables drafting. See the [decision and reproduction steps](../evidence/2026-12-22-nemochonk/README.md).
+
 Use the [plan](../planning/active/run-nemochonk-tp3/README.md) and
 [CPU evidence](../evidence/2026-12-21-nck06-tp3/README.md). Both arms use the corrected IQ8R
 head conversion with packed MXFP4 experts, exact host transfers, BF16 KV and drafting off.
@@ -122,20 +127,20 @@ Use even expert counts and positive even GDP shares. A zero GDP share needs furt
 ### Build and inspect
 
 Run from an isolated checkout. Use an unused run ID and schedule a full build outside other
-agents' measurement windows. Set SERVE and ENGINE to the matching experimental owner and engine,
+agents' measurement windows. Set SERVE and ENGINE to the matching serving owner and engine,
 MODEL_ROOT to the directory containing the relative model path, and RUN to a new evidence directory.
 Keep the experimental libraries with their engine.
 
 ```bash
 PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance \
-  --experiment nck06-tp3 --run-id "$BUILD_ID"
+  --run-id "$BUILD_ID"
 mkdir -p "$RUN"
 cfg="$PWD/engines/radiance/configs/candidates"
 for arm in pair three; do
   name="nemochonk-tp3-$arm"
   "$SERVE" explain "$name" --native-config "$cfg/$name.yaml" \
     --model-root "$MODEL_ROOT" --engine-binary "$ENGINE" --json > "$RUN/$arm.json" || exit 1
-  jq '.values.tuning | {tp_ownership,expert_split}' "$RUN/$arm.json"
+  jq '.values | {layout, engine, tuning}' "$RUN/$arm.json"
 done
 ```
 
@@ -358,7 +363,7 @@ valid helper topology alone cannot demonstrate remote execution.
 
 ### Testing a small expert kernel
 
-Use the opt-in Nano chain and a checkout containing the pinned Radiance
+Use the serving chain and a checkout containing the pinned Radiance
 commit. From the repository root, set `RADIANCE_SRC` to that checkout and
 `RUN` to a new evidence directory. The test applies the chain and compiles
 a standalone gfx1100 check. Confirm the test ran and the executable exists.

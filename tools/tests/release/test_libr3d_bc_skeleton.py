@@ -1,5 +1,6 @@
 """RUM32: card-free IQ8R M-banded row and exported ABI boundary."""
 import ctypes
+import json
 import os
 import subprocess
 import tomllib
@@ -22,7 +23,7 @@ ABI_EXPORTS = {
 # The moe helper's configuration entry points (RCS29): libr4d's bc_helper_config.h, the symbols libr3 exports for the helper (shim/bc_helper_config.cpp).
 HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config", "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"}
 
-# ABI47 RadConstraint and the RadKernelInfo prefix, from rad_types.h/rad_abi.h.
+# ABI52 RadConstraint and the RadKernelInfo prefix, from rad_types.h/rad_abi.h.
 I8A8_UPSTREAM = ["libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h"]
 
 
@@ -156,9 +157,13 @@ class SharedObjectTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 2)
+        # Check the complete serving registry, including the Nano rows.
+        fixture = Path(__file__).parent / "fixtures/libr3d_bc_row_answers.json"
+        count = len(json.loads(fixture.read_text(encoding="utf-8")))
+        self.assertEqual(lib.rad_kernel_count(), count)
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(2))
+        self.assertTrue(lib.rad_kernel_at(count - 1))
+        self.assertFalse(lib.rad_kernel_at(count))
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"gemm_nt_q_iq8r_halo_tiled_bc", b"gemm_nt_q", b"gemm"))
@@ -186,7 +191,7 @@ class SharedObjectTests(unittest.TestCase):
         self.assertFalse(64 >= m_floor)
         self.assertTrue(65 >= m_floor)
         lib.rad_plugin_abi_version.restype = ctypes.c_uint32
-        self.assertEqual(lib.rad_plugin_abi_version(), 47)
+        self.assertEqual(lib.rad_plugin_abi_version(), 52)
 
 
 if __name__ == "__main__":

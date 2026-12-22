@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_061947_include-the-nano-qualification_9606",
+  "files": [
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/patches/rad0125_nck05_ownership/README.md",
+    "engines/radiance/patches/rad0125_nck05_ownership/evidence/promotion.json",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/evidence/promotion.json",
+    "releases/evidence/rad0125_nck05_ownership-promotion.md",
+    "releases/evidence/rad0126_nck06_nemochonk-promotion.md"
+  ],
+  "plan-item-ids": [
+    "NCK05",
+    "NCK06",
+    "NCK12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Bind the measured Nano A/B, activation and quality results to both opt-in ownership packages using the Radiance profile-evidence tier. Both pass G4 without legacy grandfathering.",
+  "timestamp-utc": "2026-12-22T06:19:47.197805Z",
+  "user-summary-candidate": "Include the Nano qualification records with the serving patches."
+}

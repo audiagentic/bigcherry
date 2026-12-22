@@ -7,7 +7,7 @@ server:
   kernels: libr4d-bc,libr4d,libgeneric,libref
 models:
   nemochonk:
-    model: nemochonk-nano-95B-A7B/rad/nemochonk-nano-iq8r-head.rad
+    model: nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad
     tp: 1
     placement: expert_tiered
     vision-tower-placement: ram

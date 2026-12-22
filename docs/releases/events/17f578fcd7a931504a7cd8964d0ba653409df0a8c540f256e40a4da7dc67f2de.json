@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_074602_nano-retrieval-tests-can-separ_3220",
+  "files": [
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/nck04_depth.py",
+    "tools/tests/lab/test_nck04_depth.py"
+  ],
+  "plan-item-ids": [
+    "NCK04",
+    "NCK13"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a paired whole-record diagnostic to the exact-depth retrieval probe. Verify delimiter count and preserve fact offsets by blanking partial distractors.",
+  "timestamp-utc": "2026-12-22T07:46:02.898797Z",
+  "user-summary-candidate": "Nano retrieval tests can separate incomplete records from the effects of context depth."
+}
