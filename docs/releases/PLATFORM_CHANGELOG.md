@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.102.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.101.0...bc-platform-2.102.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** Glimmer TP2 serves 16/8 KV; both Glimmer configs run at stock power ([#3371](https://github.com/audiagentic/bigcherry/issues/3371)) ([f2e967e](https://github.com/audiagentic/bigcherry/commit/f2e967e41a33ea223af5c7233a13e16202317337))
+
 ## [2.101.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.5...bc-platform-2.101.0) (2026-12-22)
 
 
