@@ -22,7 +22,7 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 - 1. Study of bc-serve and upstream's fleet: done 2026-12-22; the split design (helper-less models on upstream's fleet) was rejected by the owner the same day.
 - 2. Proof of at most 20 minutes with today's serve and stop: 27B, Flash-Next, Glimmer, 27B, checking power, sizes and helpers each time and recording swap times.
 - 3. `bc-serve front`: relay, swap state and queue, model list, failed start, idle stop; card-free tests with a fake child, then one card check of the same swaps through the port.
-- 4. Later stages only if wanted: keep conversations across a swap (--prefix-cache-save), park instead of stop.
+- 4. Later stage only if wanted: park instead of stop.
 
 ## Detailed Solution & Technical Design
 
@@ -48,7 +48,7 @@ Upstream's `server/front.h` (453 header and 1,987 source lines) routes to model 
 
 ### Names
 
-- A request names a config (`qwen27b-tp3-q8`, `flashnext-4gpu-bf16i8`). `/v1/models` lists every shipped or local config whose model file exists under the model root, with its state.
+- A request names a config (`qwen27b-tp3-q8`, `flashnext-4gpu-bf16i8`). `/v1/models` lists each shipped or local config whose model file exists under the model root, under its own config name, with its state. No config is renamed.
 - A model key (`qwen27b`, `flashnext`) also works when one config has it, or when the command line states which config it means (`--default qwen27b=qwen27b-tp3-q8`). Ten shipped files share `flashnext`, so the front does not guess: it answers 404 and lists them.
 - The front rewrites the request's `model` to the key the engine knows.
 
@@ -57,7 +57,7 @@ Upstream's `server/front.h` (453 header and 1,987 source lines) routes to model 
 | Case | Rule |
 |---|---|
 | Request for another config while one is generating | Running responses finish first. Later requests for the loaded config queue behind the waiting one, so a busy client cannot hold the swap off for ever |
-| Request arriving during a swap | It waits, at most `--swap-wait` (600 s), then 503 with Retry-After. Running generations are never cut by this limit |
+| Request arriving during a swap | It waits, at most `--swap-wait`, then 503 with Retry-After. The default is not a new number: it is the session's health wait (15 min), which already bounds the slowest start accepted. Running generations are never cut by this limit |
 | Streaming | Relayed as received. A stream waiting for a swap gets an SSE comment at intervals; a failure then arrives as an error event |
 | Cancel | Closing the client connection closes the connection to the engine, which cancels. A waiting request whose client leaves is dropped from the queue |
 | Failed start (exit 96, 97 or 98) | Every waiting request gets 503 with the session's reason. Nothing stays loaded; the next request tries again |
@@ -71,7 +71,13 @@ The front knows no lease tool. An optional command prefix runs each child (`--ho
 
 ### Conversations
 
-A swap stops the engine, so the conversations in its host KV tier are lost and the next request reprocesses its prompt. Upstream has no disk tier for the prefix cache at this base (`--prefix-cache-dir` was removed), but it has `--prefix-cache-save FILE`: written on a graceful stop, loaded at the next start if model, build and KV layout match, then deleted. It needs a `.rad` model and a host tier, both true for the shipped configs. To check before relying on it: that the managed start accepts the key, that the session's 60 s stop grace covers writing a tier of up to about 33 GiB, and how much it adds to a swap. It is a second stage.
+A swap stops the engine, which would lose the conversations in its host KV tier: the next request reprocesses its whole prompt. This is the main cost of the design, and upstream already has what removes it.
+
+- **`prefix-cache-save: FILE`** writes the host KV tier and checkpoint snapshots on a graceful stop (SIGINT, which the session stop sends) and loads them at the next start of the same model, build and KV layout, then deletes the file. It survives a process restart by design, and one saved slot holds every tensor-parallel rank's shard. It needs a `.rad` model and a host tier.
+- **The managed start accepts it** as far as reading the code goes: it is an ordinary engine option, not one of the fleet-only settings the managed start refuses, and the engine reads it from the admitted YAML. It is part of the stored plan's key, so adding it means one new measuring start. Not run.
+- **`memory.disk-tier` does not help.** Its help text names a "prefix-cache disk tier", but at this base it only holds the copies of parked fleet models, and files of a process that has exited are deleted at the next start (`--prefix-cache-dir` was removed). The managed start refuses the key.
+
+So the first stage sets `prefix-cache-save` in each config. To check in the proof or before it: that the 60 s stop grace covers writing a tier of up to about 33 GiB (upstream's guide says to raise the stop timeout), the time it adds to a swap, and whether a relative file name resolves in a directory the front chooses, so that shipped configs carry no host path.
 
 ### What a swap costs
 
@@ -85,13 +91,13 @@ Two models loaded at once; a swap faster than a load; configs on different cards
 
 ### Proof, one card window of at most 20 minutes (not run)
 
-It uses today's `bc-serve serve` and `stop` only, so it can run before any front code, and measures what a swap would cost: 27B, Flash-Next with helpers, Glimmer, 27B again, each config once before by `explain` so nothing is surprising. For each: time from stop to a first token, the session record's phase times, power settings read back against the config's profile (and stock after the stop), the plan's host pool and host KV sizes against that config's earlier start, the helper processes present and gone after the stop, and one short answer. Go: all four start with their own settings, every stop leaves cards released and power restored. No-go: any of those fails.
+It uses today's `bc-serve serve` and `stop` only, so it can run before any front code, and measures what a swap would cost, with `prefix-cache-save` set in copies of the configs: 27B, Flash-Next with helpers, Glimmer, 27B again, each config once before by `explain` so nothing is surprising. For each: time from stop to a first token, the session record's phase times, power settings read back against the config's profile (and stock after the stop), the plan's host pool and host KV sizes against that config's earlier start, the helper processes present and gone after the stop, and one short answer; for the 27B's second start, the cached prompt tokens of the same conversation and the time the save and load took. Go: all four start with their own settings, every stop leaves cards released and power restored, and the 27B answers from its saved conversation. No-go: any of those fails.
 
 The front itself is then tested card-free with a fake child (queue, limits, streaming, cancel, failed start, idle stop), followed by one short card check of the same four swaps through the port.
 
 ### Decision for the owner
 
-Build it in this form, with conversations lost at a swap in the first stage? Recommendation: yes.
+Build it in this form, keeping conversations with `prefix-cache-save` from the first stage if the proof confirms it? Recommendation: yes.
 
 ## Code Samples & Guidance
 
