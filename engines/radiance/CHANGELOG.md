@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.3.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.3.1...bc-radiance-2120.3.2) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** refit the KV pool to a changed expert ranking instead of measuring again ([#3490](https://github.com/audiagentic/bigcherry/issues/3490)) ([36de7b1](https://github.com/audiagentic/bigcherry/commit/36de7b14c4b4072e696946db7a7d8d077e375649))
+
 ## [2120.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.3.0...bc-radiance-2120.3.1) (2026-12-22)
 
 
