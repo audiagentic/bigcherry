@@ -22,7 +22,7 @@ also covers an unfamiliar container and verified diagnostics from a run.
 - **[Simplify model setup.](FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
 - **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
-Availability depends on the model, hardware and selected build. See the [patch and component catalogue](ENHANCEMENTS.md) for details and validation status.
+Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists 74 current patch packages (52 validated, 15 untested, 5 diagnostic and 2 evaluated) and eight components. Archived patches are excluded; validated packages are not necessarily selected in every build. Each component's settings carry their own status.
 [Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
 
 ## Primary model performance
