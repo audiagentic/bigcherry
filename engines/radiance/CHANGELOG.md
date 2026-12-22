@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.2.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.3...bc-radiance-2120.2.4) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** adapt Nano draft depth and keep XTX dot kernels through the router limit ([#3458](https://github.com/audiagentic/bigcherry/issues/3458)) ([77b50a0](https://github.com/audiagentic/bigcherry/commit/77b50a0579030eaaba50257d34a512b72e3591c8))
+
 ## [2120.2.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.2...bc-radiance-2120.2.3) (2026-12-22)
 
 
