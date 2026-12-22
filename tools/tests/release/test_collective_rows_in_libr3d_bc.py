@@ -402,7 +402,7 @@ int main(int argc, char** argv) {
             ++bad;
         if (supplied == -2) {
             if (mine.drain == 1) ++fenced; else ++unfenced;
-            const bool want = n_t && numel >= 131072 && world == 4;
+            const bool want = world == 4;
             if ((mine.drain == 1) != want || mine.pub != 1) ++bad;
         }
     }
@@ -414,7 +414,7 @@ int main(int argc, char** argv) {
 
 class ArLaunchConfig(unittest.TestCase):
     """The owned r4d_cfg_ar and ts_* readers (r4d_cfg.cpp), compiled for the host, answer exactly what libr4d's built ones answer: defaults, each key supplied, all supplied,
-    the world size from the parameter or the launch, and the four-rank fence on both sides of 131072 elements."""
+    the world size from the parameter or the launch, and the four-rank fence even with no tensor and below the old 131072-element threshold."""
 
     def test_owned_readers_equal_the_references(self):
         if not (REF and Path(REF).is_file() and HAVE_SRC):
