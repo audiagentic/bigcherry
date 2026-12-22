@@ -2,7 +2,7 @@
 id: WSL01
 order: 1
 plan: run-workspace-lifecycle
-state: pending
+state: superseded
 created-at: '2026-10-19T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -84,6 +84,8 @@ CONSOLIDATION 2026-11-22 LAB-AND-SOURCES: WSL05 has one canonical owner: WSL01. 
 
 2026-12-19 plan pass: the clause about llama.cpp tuning outputs gaining a manifest is paused with llama.cpp work (docs/planning/LLAMACPP_PAUSE.md) and is dropped from acceptance. Platform pass proposes deprecating WSL01-03 because the harvest/quarantine/retention machinery is barely used (1 manifest in 10 runs) and the owner rule 'evidence by PR, then delete the run' replaced it; decision pending with the owner.
 
+Superseded 2026-12-22 (AEDT), owner decision: scratch is deleted at the end of each stage, and the run format was used in about 1 run of 10. No tool code is deleted by this close. Removal candidates for a later change: `bigcherry run harvest` and core/harvest.py (bench/trace_windows.py, cli/ai_peer_cmds.py and cli/ai_qualification_cmds.py call it and would change), and the run-directory retention rules in core/retention.py (core/build_gc.py also uses that module, so the build clean-up part stays). core/run_manifest.py, core/workspace.py and core/run_records.py have other users and are not candidates.
+
 ## Design review (GPT, 2026-10-19) - adopted
 
 - Layout additions: `work/trash/<deletion-id>/` (quarantine, same filesystem as runs/) and `work/objects/sha256/<xx>/<digest>/` (valuable immutable blobs: captures, KL references; not cache).
@@ -106,3 +108,5 @@ CONSOLIDATION 2026-11-22 LAB-AND-SOURCES: WSL05 has one canonical owner: WSL01. 
 - 2026-11-25T01:41:32.210127+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T03:32:57.723609+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T00:50:21.911248+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:26:03.512647+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:26:03.786235+00:00 (state-transition): State: pending → superseded

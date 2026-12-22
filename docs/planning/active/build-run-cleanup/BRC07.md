@@ -82,6 +82,8 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 
 2026-12-22 (AEDT) bundle triage done: docs/evidence/2026-12-19-worktree-cleanup/TRIAGE.md (15 resume, 61 superseded, 9 drop), from the index notes and owning item states; nothing deleted. Still open: the retention rule and free-space floor merged from WSL11, and the owner's answer on the five-worktree sentence for WORKFLOW.md (with the lead).
 
+2026-12-22 (AEDT): owner asked for the five-worktree limit in the rules; the sentence is added to the Worktrees section of docs/reference/agents/WORKFLOW.md. That part is done. Still open: the retention rule and free-space floor (proposal with the lead).
+
 ## Change Log
 
 - 2026-12-19T00:23:49.319430+00:00 (created-by): Created by bigcherry-1
@@ -92,3 +94,4 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 - 2026-12-22T00:07:01.082563+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:35:24.136221+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:50:08.809874+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:26:54.184502+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_082703_three-planning-items-closed-an_2615",
+  "files": [
+    "docs/planning/completed/patching-radiance-upstream/RUM36.md",
+    "docs/planning/completed/run-workspace-lifecycle/WSL01.md",
+    "docs/planning/completed/run-serving-configuration/RSC31.md",
+    "docs/planning/active/build-run-cleanup/BRC07.md",
+    "docs/reference/agents/WORKFLOW.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed RUM36, WSL01 and RSC31; added the five-worktree limit to the shared agent workflow.",
+  "timestamp-utc": "2026-12-22T08:27:03.014990Z",
+  "user-summary-candidate": "Three planning items closed and the five-worktree limit written into the workflow."
+}
