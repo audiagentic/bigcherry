@@ -27,6 +27,9 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ4R-V4 | 65,536 | 4 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
 | [Qwen4-35B-A3B (single GPU)](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md) | IQ4R-V4 | 393,216 | 4 | 1 engine GPU (TP1): Radeon AI PRO R9700; no remote helpers |
 
+For Muse Glimmer, native and extended lengths and what was tested, see
+[Radiance models](docs/reference/engines/radiance/models/README.md).
+
 These are shipped configuration limits, not measured simultaneous full-context capacity. Actual capacity depends on available GPU and host memory.
 
 Current-release prefill and decode speeds (tokens/s), time to first token and

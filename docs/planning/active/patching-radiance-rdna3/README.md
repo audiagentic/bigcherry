@@ -9,4 +9,4 @@
 
 RAD11/22/26/44/51 deferred with explicit measured-need re-entry conditions; archive code, negative results and independent safety/quality gates retained. HL02 absorbs RAD50 laboratory safety; RAD10 remains active.
 
-See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for item states, evidence paths and tail sizes.
+See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for item states, evidence paths and tail sizes.

@@ -5,17 +5,19 @@ IQ4R routed experts; the tensor-parallel configs use the `hcbf16` container (W4N
 recommended config, [flashnext-4gpu](configs/flashnext-4gpu.md), runs the engine on a Radeon AI PRO R9700 and spreads
 the routed experts over remote helper processes on two RX 7900 XTX cards (the hottest experts) and an RX 6900 XT (a
 share of the coldest). See the [GPU layout guide](../LAYOUTS.md) for setup, and
-[release validation](../README.md#release-validation) for the results recorded against published bundles.
+[release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
+what was tested at length are in [context length](README.md).
 
 ## Performance
 
 | Config | Release | Decode, 1 stream | Decode, 4 streams | Prefill, 1 stream | Evidence |
 | --- | --- | ---: | --- | --- | --- |
+| [flashnext-4gpu](configs/flashnext-4gpu.md) | 2110.11.0 | 149.7 tok/s | not measured | about 3,890 tok/s at about 1,000 tokens | [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
 | [flashnext-4gpu](configs/flashnext-4gpu.md) | 2090.27.5 | 134.5 tok/s | not measured | about 3,749 tok/s at about 1,000 tokens | [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
 
 These are the release gate's single-stream runs (a 128-token completion at temperature 0 for decode, a prompt of
 about 1,000 tokens with one generated token for prefill), not capacity measurements. The other configs are not
-measured on the current release. Per-release rows and earlier records:
+measured by the gate. Per-release rows and earlier records:
 [Qwen3.8-Flash-Next metrics](metrics/qwen3.8-flash-next.md).
 
 ## Configurations

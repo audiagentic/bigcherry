@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_002127_exported-benchmark-summaries-n_9558",
+  "files": [
+    "tools/bigcherry/bench/stream_bench.py",
+    "tools/tests/bench/test_stream_bench_export.py"
+  ],
+  "plan-item-ids": [
+    "MRC08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "stream-bench --export-dir accepts kv_cache_dtype by shape instead of a list that lacked i8, i6r and i4r, and refuses a malformed dtype, context size, build ID or identity hash with StreamBenchError instead of dropping or nulling it.",
+  "timestamp-utc": "2026-12-22T00:21:27.339519Z",
+  "user-summary-candidate": "Exported benchmark summaries no longer lose the KV cache format."
+}

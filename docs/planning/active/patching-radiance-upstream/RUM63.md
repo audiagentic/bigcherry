@@ -53,7 +53,12 @@ Bump PR CI green on the patch checks; rad0044 and rad0077 each re-anchored or re
 
 The worktree is the lead's (node/bump-port-ts3); this item records the work, it does not edit that branch.
 
+2026-12-22 (AEDT) checked on main (d77d14a54); left open.
+Met: patch-lint exits 0; tools/tests/patch: 1557 tests OK (5 skipped); PR 3258 is merged with offline-patch and core-offline green; rad0044_expert_route_record_replay passes patch-compose-check (--compile none) on the serving chain.
+Not met: rad0077_aql_karg_shadow is neither re-anchored nor retired. patch-compose-check fails: edit karg-shadow-apply matches 0 times in core/engine_bringup.cpp (anchor log_rank_tags(cfg_.tp > 1);), so the rsc26 experiment does not compose on 2.11.0. Missing: re-anchor it or archive it with that reason.
+
 ## Change Log
 
 - 2026-12-20T21:02:48.672753+00:00 (created-by): Created by bigcherry-2
 - 2026-12-20T21:03:44.233828+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-22T00:19:01.486806+00:00 (updated-by): Updated: section:notes

@@ -2,7 +2,7 @@
 id: MEN05
 order: 5
 plan: run-multi-engine
-state: deferred
+state: deprecated
 created-at: '2026-10-08T20:36:28.043533+00:00'
 breadth: ''
 skill: advanced
@@ -64,6 +64,8 @@ Independent of MEN03: can start as a plain lab script using the two existing lau
 
 2026-12-15 parked (owner direction 2026-12-15): multi-engine is not part of the programme; cross-engine quality comparison needs a second engine in service.
 
+2026-12-22 (AEDT): closed as llama.cpp work. The comparison needs the llama.cpp arm, paused by the owner (docs/planning/LLAMACPP_PAUSE.md). Not met, not waived. Radiance numerical quality is owned by RAD08.
+
 ## Change Log
 
 - 2026-10-08T20:36:28.043533+00:00 (created-by): Created by agent
@@ -77,3 +79,5 @@ Independent of MEN03: can start as a plain lab script using the two existing lau
 - 2026-11-30T03:51:20.792921+00:00 (updated-by): Updated: section:notes
 - 2026-12-15T12:52:38.818433+00:00 (updated-by): Updated: priority='P3', section:notes
 - 2026-12-18T08:40:54.005659+00:00 (state-transition): State: pending → deferred
+- 2026-12-21T23:33:23.819449+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:33:29.583196+00:00 (state-transition): State: deferred → deprecated

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2110.12.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.12.0...bc-radiance-2110.12.1) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** rad0117 carries the graph-test pins of its grouped MTP head norm ([#3367](https://github.com/audiagentic/bigcherry/issues/3367)) ([643d0a3](https://github.com/audiagentic/bigcherry/commit/643d0a324dbc95dfe2a10e6ef8a86476ea4b6227))
+
 ## [2110.12.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.11.0...bc-radiance-2110.12.0) (2026-12-21)
 
 

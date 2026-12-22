@@ -226,13 +226,13 @@
   },
   "totals": {
     "composed_patches": 56,
-    "edits": 829,
-    "anchors": 803,
-    "upstream_anchors": 790,
+    "edits": 836,
+    "anchors": 810,
+    "upstream_anchors": 797,
     "created_target_anchors": 13,
-    "anchor_sites": 817,
-    "anchor_bytes": 169362,
-    "inserted_bytes": 802414,
+    "anchor_sites": 825,
+    "anchor_bytes": 169624,
+    "inserted_bytes": 802676,
     "created_edits": 26,
     "upstream_files": 108
   },
@@ -1493,6 +1493,32 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0117_mtp_grouped_norm",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
+        "tests/arch_test.cpp"
+      ],
+      "upstream_files": [
+        "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
+        "tests/arch_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 8,
+      "anchors": 8,
+      "upstream_anchors": 8,
+      "created_target_anchors": 0,
+      "anchor_sites": 9,
+      "anchor_bytes": 279,
+      "inserted_bytes": 281,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0098_explicit_rank_arch",
       "sources": [
         "radiance",
@@ -2052,30 +2078,6 @@
       "anchor_bytes": 51,
       "inserted_bytes": 68,
       "created_edits": 0
-    },
-    {
-      "patch": "rad0117_mtp_grouped_norm",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "arch/qwen4exp_fp8/rad_block_mtp_hc.h"
-      ],
-      "upstream_files": [
-        "arch/qwen4exp_fp8/rad_block_mtp_hc.h"
-      ],
-      "created_files": [],
-      "edits": 1,
-      "anchors": 1,
-      "upstream_anchors": 1,
-      "created_target_anchors": 0,
-      "anchor_sites": 1,
-      "anchor_bytes": 17,
-      "inserted_bytes": 19,
-      "created_edits": 0
     }
   ],
   "upstream_files": [
@@ -2212,6 +2214,22 @@
       "patch_count": 8
     },
     {
+      "path": "tests/arch_test.cpp",
+      "patch_ids": [
+        "rad0027_mixed_one_pipelined_prefill",
+        "rad0028_rank_consistent_block_drafts",
+        "rad0049_qwen4exp_e4m3_kv",
+        "rad0051_b16_kv_kernels",
+        "rad0052_b16_kv_geometries",
+        "rad0117_mtp_grouped_norm"
+      ],
+      "anchors": 18,
+      "anchor_sites": 19,
+      "anchor_bytes": 1155,
+      "inserted_bytes": 14043,
+      "patch_count": 6
+    },
+    {
       "path": "tests/mem_test.cpp",
       "patch_ids": [
         "rad0076_tier_kernels_per_rank",
@@ -2301,21 +2319,6 @@
       "anchor_sites": 15,
       "anchor_bytes": 1875,
       "inserted_bytes": 4577,
-      "patch_count": 5
-    },
-    {
-      "path": "tests/arch_test.cpp",
-      "patch_ids": [
-        "rad0027_mixed_one_pipelined_prefill",
-        "rad0028_rank_consistent_block_drafts",
-        "rad0049_qwen4exp_e4m3_kv",
-        "rad0051_b16_kv_kernels",
-        "rad0052_b16_kv_geometries"
-      ],
-      "anchors": 11,
-      "anchor_sites": 11,
-      "anchor_bytes": 893,
-      "inserted_bytes": 13781,
       "patch_count": 5
     },
     {
