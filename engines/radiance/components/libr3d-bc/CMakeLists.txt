@@ -247,16 +247,17 @@ set_property(TARGET libr3d-bc APPEND PROPERTY LINK_DEPENDS
 # to pinned fixtures; the reference plugin for the launch-config readers and the helper exports is the engine's own libr4d.so, built from the same sources.
 include(CTest)
 if(BUILD_TESTING)
+  get_filename_component(bc_llvm_bin "${CMAKE_HIP_COMPILER}" DIRECTORY)
   get_filename_component(bc_repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
   set(bc_reference_so "${RADIANCE_HOME}/kernels/libr4d.so")
   set(bc_built_tests
     test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
     test_attn_decode_rows_in_libr3d_bc test_attn_gqa8_bs4_in_libr3d_bc test_attn_h128_gqa8_in_libr3d_bc test_attn_h128_gqa16_in_libr3d_bc test_attn_gqa12_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_collective_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
-    test_i8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3d_bc_own_rows test_kernel_shadows test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
+    test_i8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3d_bc_own_rows test_kernel_shadows test_kernel_lds_waits test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
   add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc)
   add_test(NAME libr3d_bc_built_plugin_tests
     COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr3d_bc_built_plugin_tests ${bc_built_tests}
     WORKING_DIRECTORY ${bc_repo_root})
   set_tests_properties(libr3d_bc_built_plugin_tests PROPERTIES ENVIRONMENT
-    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR3D_BC_SO=$<TARGET_FILE:libr3d-bc>;BC_LIBR3D_BC_BUILD=${CMAKE_BINARY_DIR};BC_REFERENCE_SO=${bc_reference_so};BC_SHADOW_LIBRARY=libr3d-bc;BC_SHADOW_OURS=$<TARGET_FILE:libr3d-bc>;BC_SHADOW_UPSTREAM=libr3d,libgeneric;BC_SHADOW_HOMES=${CMAKE_BINARY_DIR}/../../radiance_home,${RADIANCE_HOME};BC_RADIANCE_SRC=${RADIANCE_SRC};BC_HOST_CXX=${CMAKE_CXX_COMPILER}")
+    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR3D_BC_SO=$<TARGET_FILE:libr3d-bc>;BC_LIBR3D_BC_BUILD=${CMAKE_BINARY_DIR};BC_REFERENCE_SO=${bc_reference_so};BC_LDS_SO=$<TARGET_FILE:libr3d-bc>;BC_LLVM_BIN=${bc_llvm_bin};BC_SHADOW_LIBRARY=libr3d-bc;BC_SHADOW_OURS=$<TARGET_FILE:libr3d-bc>;BC_SHADOW_UPSTREAM=libr3d,libgeneric;BC_SHADOW_HOMES=${CMAKE_BINARY_DIR}/../../radiance_home,${RADIANCE_HOME};BC_RADIANCE_SRC=${RADIANCE_SRC};BC_HOST_CXX=${CMAKE_CXX_COMPILER}")
 endif()
