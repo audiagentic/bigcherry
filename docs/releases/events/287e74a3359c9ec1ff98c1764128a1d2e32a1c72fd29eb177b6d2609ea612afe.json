@@ -1,0 +1,12 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_083511_the-rule-for-which-build-trees_2756",
+  "files": [
+    "docs/reference/build/BUILD_CACHE_GC.md",
+    "docs/planning/completed/build-run-cleanup/BRC07.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Wrote the build retention rule into the cleanup doc and closed BRC07; the free-space floor was dropped.",
+  "timestamp-utc": "2026-12-22T08:35:11.655967Z",
+  "user-summary-candidate": "The rule for which build trees to keep is now documented."
+}

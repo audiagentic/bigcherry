@@ -29,6 +29,19 @@ evidence documents and the run records, not in the build cache.
 A build is also refused if it is itself a symlink or a mount point lies on its path or inside it. Symlinks, special files
 and files of other filesystems *inside* a build do not matter: removal unlinks them and never follows them.
 
+## Before applying: what to keep that the cleaner cannot see
+
+Retention rule for build trees. Besides what the cleaner protects itself, keep:
+
+- a build named by the team's programme or by an open plan item;
+- a build named in committed evidence whose comparison is still open;
+- the newest build of each active worktree branch;
+- the captures and kernel-bench fixtures an open plan item relies on (copy small evidence into `docs/evidence` first).
+
+The cleaner does not check these, so compare its candidate list with them by hand and get the owner's approval before
+`--apply`. `--apply` removes every candidate the cleaner lists; if the rule keeps one of them, do not use it until
+that build is no longer needed.
+
 ## Applying
 
 ```sh
