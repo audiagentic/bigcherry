@@ -137,8 +137,8 @@ already covers `museglimmer` and is required: gfx1100 and gfx1201 ranks round th
 - Every rank's per-token cost is equal, so rad0029's own split sets the common token count from the XTX pools and
   cuts the R9700's pool to it. About 9.6 GiB of the R9700 stays free (GLM08's token table or tower).
 - Admission and KV tiers are checked per rank (rad0018 limit N5), never with rank 0 as a proxy.
-- **Open (GLM01):** whether Glimmer's window layers page only 2,048 tokens. If they keep the whole context the cost
-  is 13.41 KiB a token and 262K capacity falls to 3.4 sessions (TP2: 2.1).
+- **Confirmed (GLM01): ring.** Glimmer's window layers page only 2,048 tokens (measured 3.30 KiB a token on TP3), so
+  the ring capacities here apply; the full-context case (13.41 KiB, 3.4 sessions) does not.
 
 ### All-reduce
 
@@ -176,7 +176,7 @@ output against the restored global row on a window-free case, replay against lib
 
 ## 6. Risks and open questions
 
-- **Window cache size** (largest): ring of 2,048 or whole context; 13.3 against 3.4 sessions at 262K. GLM01.
+- **Window cache size** (settled, GLM01): a ring of 2,048, not the whole context.
 - **All-reduce waits at TP3.** Near 5 ms a step instead of 3.4 cuts TP3's lead over TP2 from about 6 ms to about 4.5.
 - **R9700 rate.** 520 GB/s is from the 27B at a different GQA; a slower R9700 moves the balance toward 30/30/18.
 - **Draft acceptance.** 28.63% in the uploader's test; step-time comparisons do not depend on it.

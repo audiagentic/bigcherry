@@ -62,6 +62,8 @@ MEN17 matched native candidate record attempt identified canonical source metada
 On main: export writes a local run record before the export, rechecks the serving session, emits only allow-listed fields, publishes without replacing, and its identity block carries source commit, source slice, build plan, binary hash, runtime bundle hash and model table identity (tools/bigcherry/bench/stream_bench.py, _publish_benchmark and _export_summary).
 Still open: (1) no test under tools/tests calls _export_summary or --export-dir, so the privacy cases in Validation are unproved; (2) the kv_cache_dtype allow-list omits "i8", which shipped configs use, so it is silently dropped from the export; (3) matched comparisons still lack hardware class, effective profile or cohort and drafter identity.
 
+2026-12-22 (AEDT) rechecked on main; left open, reported to the lead. Still true: tools/bigcherry/bench/stream_bench.py:465-468 exports kv_cache_dtype only for a list without "i8", so shipped i8 configs lose it silently; and nothing under tools/tests calls _export_summary or --export-dir.
+
 ## Change Log
 
 - 2026-11-27T08:36:23.897113+00:00 (created-by): Created by agent
@@ -74,3 +76,4 @@ Still open: (1) no test under tools/tests calls _export_summary or --export-dir,
 - 2026-11-27T15:14:05.801833+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T20:14:39.641368+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:27:49.684067+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:07:06.681211+00:00 (updated-by): Updated: section:notes

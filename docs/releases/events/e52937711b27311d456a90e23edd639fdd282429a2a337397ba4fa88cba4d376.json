@@ -1,0 +1,13 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_001901_planning-records-for-the-glimm_3332",
+  "files": [
+    "docs/planning/completed/run-glimmer-tp3/GLM01.md",
+    "docs/planning/completed/run-glimmer-tp3/GLM03.md",
+    "docs/design/glimmer15-tp3-copied-kv-head.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "GLM01 and GLM03 completed with source and log evidence; GLM04, GLM05, BRC07, MRC08 and RUM63 checked and left open with the missing clause recorded; Glimmer design capacity marked as ring window cache.",
+  "timestamp-utc": "2026-12-22T00:19:01.531136Z",
+  "user-summary-candidate": "Planning records for the Glimmer layout brought up to date."
+}
