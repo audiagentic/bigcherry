@@ -131,6 +131,17 @@ struct Resolved {
     Json values, provenance, facts, manifest;
     std::string hash;
 };
+
+// handoff.live_moves: whether a serving start may apply a saved live-placement record (off by default, RUM57).
+inline bool live_moves_on(const Resolved& r) {
+    return r.values.is_object() && r.values.contains("handoff") &&
+           r.values.at("handoff").value("live_moves", std::string("off")) == "on";
+}
+
+/* x-bigcherry.handoff.learned-placement (learned_placement.h). */
+inline bool learned_placement_on(const Resolved& r) {
+    return r.values.contains("handoff") && r.values.at("handoff").value("learned_placement", std::string("off")) == "on";
+}
 Json detect(const std::filesystem::path& root = "/");
 Json json_schema();
 // The resolver's schema defaults, {"section.key": value}. A member at its default says nothing a start did not already

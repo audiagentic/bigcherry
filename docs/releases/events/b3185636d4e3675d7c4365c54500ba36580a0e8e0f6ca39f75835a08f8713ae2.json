@@ -1,0 +1,30 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_140343_nano-adapts-drafting-to-load-a_6513",
+  "files": [
+    "docs/evidence/2026-12-22-nemochonk/README.md",
+    "docs/evidence/2026-12-22-nemochonk/adaptive.jsonl",
+    "docs/evidence/2026-12-22-nemochonk/adaptive.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK21.md",
+    "docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md",
+    "engines/radiance/components/libr3d-bc/bc_nck_dot.h",
+    "engines/radiance/components/libr3d-bc/nck_limits.h",
+    "engines/radiance/components/libr3d-bc/nck_rows.h",
+    "engines/radiance/components/serving/test_config_presets.inc",
+    "engines/radiance/configs/nemochonk-tp3-xtx.yaml",
+    "engines/radiance/model_constant_guard.toml",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/nck18_mtp.py",
+    "tools/tests/lab/test_nck18_mtp.py",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Share the small-row dispatch limit between both gfx1100 MXFP4 dot paths and the Nano router. Enable the adaptive verification window and auto:1 interleaving. Measure verification-depth histograms and retain paired quality and mixed-load evidence.",
+  "timestamp-utc": "2026-12-22T14:03:43.543170Z",
+  "user-summary-candidate": "Nano adapts drafting to load and keeps its XTX expert kernels fast with eight concurrent sessions."
+}

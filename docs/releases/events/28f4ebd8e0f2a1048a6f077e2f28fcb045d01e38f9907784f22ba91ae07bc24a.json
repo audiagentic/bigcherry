@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_144358_plan-item-rsc24-session-time_7887",
+  "files": [
+    "docs/planning/completed/run-serving-configuration/RSC24.md"
+  ],
+  "plan-item-ids": [
+    "RSC24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC24 closed: the session time limit overrides shipped in #3433; a card start under the new limits and an installed receipt were not run.",
+  "timestamp-utc": "2026-12-22T14:43:58.816000Z",
+  "user-summary-candidate": "Plan item RSC24 (session time limits) is closed."
+}

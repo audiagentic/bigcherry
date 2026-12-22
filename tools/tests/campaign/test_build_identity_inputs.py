@@ -59,13 +59,14 @@ class BuildIdentityInputsTests(unittest.TestCase):
         sources = component_inputs("kv-cache")
         recorder_sources = component_inputs("recorder", "**/*")
         scheduling_sources = component_inputs("scheduling")
+        kernel_shared_sources = component_inputs("kernel-shared", "**/*")   # shared kernel source, no component of its own
         shim = ROOT / "engines/radiance/shim"
         shim_sources = {p.relative_to(ROOT).as_posix() for p in shim.iterdir() if p.is_file()}
         self.assertEqual(set(RADIANCE.repo_inputs),
                          # the data files are copied into the build output, so their bytes are part of the build
                          {"engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",
                           "engines/radiance/helper_profile.yaml", "engines/radiance/rewrite/r3_rewrite.py"} | shim_sources
-                         | sources | recorder_sources | scheduling_sources)
+                         | sources | recorder_sources | scheduling_sources | kernel_shared_sources)
 
     def test_every_out_of_tree_read_is_a_component_a_declared_input_or_test_only(self) -> None:
         components = {f"engines/radiance/components/{name}" for name in (p.name for p in (ROOT / "engines/radiance/components").iterdir() if p.is_dir())}

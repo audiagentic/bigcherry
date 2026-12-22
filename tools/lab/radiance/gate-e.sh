@@ -198,7 +198,7 @@ if [ "$state" = running ] && [ -n "$port" ]; then
     | grep -o '"prompt_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
   p1=$(date +%s.%N)
   [ -z "$ptok" ] || pps=$(awk -v n="$ptok" -v a="$p0" -v b="$p1" 'BEGIN { if (b > a) printf "%.0f", n / (b - a) }')
-  # the fixed load test (easy and real prompts, 1 and 8 at once, a long prompt beside four decoding, a repeat)
+  # the fixed load test (easy and real prompts, 1 and 8 at once, a long prompt beside up to four decoding, a repeat)
   python3 "$LOAD" "$port" >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
   load=$(tail -1 "$o/load.txt")
 fi

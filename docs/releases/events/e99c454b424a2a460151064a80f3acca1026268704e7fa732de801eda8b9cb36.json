@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_124917_stream-benchmarks-now-show-how_5169",
+  "files": [
+    "tools/bigcherry/bench/stream_bench.py",
+    "tools/tests/bench/test_stream_bench.py"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Prepare prompts before releasing the client barrier and label each observed first prefill with running and waiting counts, prefill tokens, p95 gap and throughput. Omit unobserved or ambiguous first steps.",
+  "timestamp-utc": "2026-12-22T12:49:17.954370Z",
+  "user-summary-candidate": "Stream benchmarks now show how many requests started together so burst timings can be compared fairly."
+}

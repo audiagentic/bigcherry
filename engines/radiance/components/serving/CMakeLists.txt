@@ -43,7 +43,7 @@ target_include_directories(bc_yaml SYSTEM PRIVATE "${RADIANCE_SRC}/vendor/rapidy
 target_link_libraries(bc_yaml PUBLIC bc_json_dependency)
 target_compile_features(bc_yaml PUBLIC cxx_std_20)
 
-add_library(bc_serving STATIC data_files.cpp config_init.cpp ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp records_migrate.cpp records_rekey.cpp recorder_capture.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp live_policy_migrate.cpp calibration_watch.cpp calibration_status.cpp sdk_check.cpp lab_experiment.cpp)
+add_library(bc_serving STATIC data_files.cpp config_init.cpp ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp records_migrate.cpp records_rekey.cpp recorder_capture.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp live_policy_migrate.cpp calibration_watch.cpp calibration_status.cpp sdk_check.cpp lab_experiment.cpp learned_placement.cpp)
 
 target_link_libraries(bc_serving PUBLIC bc_yaml bc_jcs bc_serving_v2 bc_owner_map bc_serving_v2_runtime_receipt bc_feature_state)
 target_compile_features(bc_serving PUBLIC cxx_std_20)
@@ -360,6 +360,10 @@ if(BUILD_TESTING)
   add_test(NAME bc_owner_map_test COMMAND bc_owner_map_test)
   # Synthetic 26 MiB model and heat records belong in the build tree, not the source checkout.
   set_tests_properties(bc_owner_map_test PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
+  add_executable(bc_learned_placement_test EXCLUDE_FROM_ALL learned_placement_test.cpp learned_placement.cpp sha256.cpp)
+  target_link_libraries(bc_learned_placement_test PRIVATE bc_owner_map bc_jcs)
+  add_test(NAME bc_learned_placement_test COMMAND bc_learned_placement_test)
+  set_tests_properties(bc_learned_placement_test PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
   # Radiance's plugin module defaults CMAKE_BUILD_TYPE to RelWithDebInfo, which adds -DNDEBUG and turns every assert()
   # in these tests into a no-op. Test executables keep their assertions; the assert-based tests refuse to build without.
   get_property(_bc_tests DIRECTORY PROPERTY TESTS)

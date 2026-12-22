@@ -48,7 +48,7 @@ The staging ring, queues and headroom remain reserved.
 
 The gfx1100 wrapper defines `BC_NCK_DOT` only on the Nano
 MXFP4 unit. A token-ordered 768 → 4096 fused up projection or sorted
-4096 → 768 down projection may use dot2 for up to 16 tokens at top-10,
+4096 → 768 down projection may use dot2 for up to the small router limit of 64 tokens at top-10,
 with one part, equal expert widths and 32-value activation groups. Chained
 dispatches keep their existing kernels. The up path requires UE8M0 and
 aligned output. The R9700 and helper wrappers keep their own dispatch.

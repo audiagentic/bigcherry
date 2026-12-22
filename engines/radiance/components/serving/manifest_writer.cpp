@@ -611,16 +611,24 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
          (in.profile == "lab" && lab_lane_trace_only(in.experiment)))) {
         std::string skipped_reason;
         const auto derived = derive_manifest_live_policy(in, container, spec, &skipped_reason);
-        if (derived) {
+        // Live expert moves are off unless the config turns them on (handoff.live_moves): with them the helper does not
+        // prequeue, which about doubled the Flash-Next decode step. `calibrate` still applies an existing record.
+        const bool apply = live_moves_on(in.resolved) || in.auto_calibrate;
+        if (derived && apply) {
             live_policy = derived->policy;
             spec["handoff"]["placement"]["live_policy"] = live_policy;
             derived_provenance = derived->provenance;
             if (!derived->note.empty()) std::fprintf(stderr, "%s\n", derived->note.c_str());
+        } else if (!apply) {
+            if (derived)
+                std::fprintf(stderr, "live moves are off: the matching live-placement record in %s is kept and not applied "
+                             "(x-bigcherry.handoff.live_moves: on applies it)\n", in.calibration_cache.string().c_str());
+            if (in.measured)   // as a skipped derivation is recorded: the unmeasured draft carries no reason
+                derived_provenance["/spec/handoff/placement"] =
+                    record("derived", "live policy disabled: handoff.live_moves is off",
+                           "derived", "measured", Json::array({"/spec/calibration"}));
         } else if (!skipped_reason.empty()) {
-            std::fprintf(stderr, "live policy calibration skipped: %s; serving without live_policy\n",
-                         skipped_reason.c_str());
-            // The absent live_policy has no JSON pointer. Record the decision
-            // on its existing placement parent, which survives strict reading.
+            std::fprintf(stderr, "live policy calibration skipped: %s; serving without live_policy\n", skipped_reason.c_str());
             derived_provenance["/spec/handoff/placement"] =
                 record("derived", ("live policy disabled: " + skipped_reason).c_str(),
                        "derived", "measured", Json::array({"/spec/calibration"}));
@@ -639,7 +647,8 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
     }
 
     if (!owner_map_out && !engine_only && in.measured)
-        drop_unconsumed_histogram(spec, derived_provenance, in.resolved.provenance, !live_policy.is_null());
+        drop_unconsumed_histogram(spec, derived_provenance, in.resolved.provenance,
+                                  !live_policy.is_null() || learned_placement_on(in.resolved));
 
     if (!in.experiment.is_null()) {
         if (in.profile != "lab") fail("an experiment needs the lab profile");

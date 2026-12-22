@@ -20,6 +20,8 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt
 ```
 
+The mixed load reserves one slot for the long prompt and starts it after up to four short replies produce output. Check `mixed_active` before comparing runs. It counts replies that produced output on both sides of the arrival. `mixed_p95_ms` and `mixed_worst_ms` describe output gaps overlapping the long prefill. `mixed_pause_s` covers the entire short replies. Treat older samples separately because they released the long prompt after the first reply started.
+
 The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
 
 ## bump-sweep: OLD against NEW after a release bump
@@ -659,7 +661,7 @@ the overlap experiments are closed.
 
 ### Nano drafting and quality
 
-Use the [Nano profile](../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) with a fresh leased server per arm. For the control set `num-speculative-tokens` to zero and remove `draft-verify`, `draft-hybrid` and `draft-coupling`. After the canary, run `python3 tools/lab/radiance/nck18_mtp.py PORT` with no other clients. Keep the JSONL and shutdown log. Check the token pool and all rank mover summaries. The six real Gate E prompts run once solo and twice across three waves of four. Wall rates include prompt time. Decode milliseconds use decode-only steps. Tokens per step exclude the initial token of each response and include mixed steps in the denominator.
+Use the [Nano profile](../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) with a fresh leased server per arm. For the control set `num-speculative-tokens` to zero and remove `draft-window`, `draft-verify`, `draft-hybrid` and `draft-coupling`. After the canary, run `python3 tools/lab/radiance/nck18_mtp.py PORT` with no other clients. Keep the JSONL and shutdown log. Check the token pool and all rank mover summaries. Use `--streams 1 4 8` only after allocating eight slots. For adaptive speculation inspect `verify_depth_counts` and `mean_verify_depth` per cell. An empty histogram means no reported verification depths. The hybrid counters alone cannot establish that the window changed. The six real Gate E prompts run once solo and twice across three waves of four. Wall rates include prompt time. Decode milliseconds use decode-only steps. Tokens per step exclude the initial token of each response and include mixed steps in the denominator.
 
 To isolate hybrid lookup while retaining MTP, set `draft-hybrid` to `"on"` or `"off"` on otherwise identical models. Repeat three times per mode. Report the median for each temperature and stream count. For an eight-client stress run use eight 131072-token slots and `--streams 8`. Check residency separately because the cache allocation and scheduler differ from the four-slot profile.
 

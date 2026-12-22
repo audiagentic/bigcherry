@@ -1,0 +1,22 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_091053_live-expert-moves-are-now-off_2583",
+  "files": [
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/stored_manifest.cpp",
+    "engines/radiance/components/serving/stored_manifest.h",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/components/serving/feature_state.cpp",
+    "docs/reference/engines/radiance/LIVE_PLACEMENT.md"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New config key handoff.live_moves (off by default) gates applying a saved live-placement record at a serving start; a stored manifest carrying a policy is replayed only with it on. Records and calibrate are unchanged.",
+  "timestamp-utc": "2026-12-22T09:10:53.119133Z",
+  "user-summary-candidate": "Live expert moves are now off unless x-bigcherry.handoff.live_moves is on; with them on, Flash-Next decode steps took about twice as long."
+}

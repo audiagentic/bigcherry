@@ -1,5 +1,49 @@
 # Changelog
 
+## [2.105.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.6...bc-platform-2.105.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** learn expert placement from earlier sessions, off by default ([#3464](https://github.com/audiagentic/bigcherry/issues/3464)) ([5729553](https://github.com/audiagentic/bigcherry/commit/5729553ad5ec224d6cca63cdd6373aa651546f4f))
+
+## [2.104.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.5...bc-platform-2.104.6) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** one card per override kernel library ([#3468](https://github.com/audiagentic/bigcherry/issues/3468)) ([0f82ab7](https://github.com/audiagentic/bigcherry/commit/0f82ab7de19bb78c2c7a1e1feabae8ad5ca75344))
+* **radiance:** tier verify checks replicated groups again, and CI runs the memory suite ([#3451](https://github.com/audiagentic/bigcherry/issues/3451)) ([766e5f6](https://github.com/audiagentic/bigcherry/commit/766e5f619cd12b45df70905479a07d1b2f4a36fc))
+
+## [2.104.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.4...bc-platform-2.104.5) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** adapt Nano draft depth and keep XTX dot kernels through the router limit ([#3458](https://github.com/audiagentic/bigcherry/issues/3458)) ([77b50a0](https://github.com/audiagentic/bigcherry/commit/77b50a0579030eaaba50257d34a512b72e3591c8))
+
+## [2.104.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.3...bc-platform-2.104.4) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** moe-remote takes the SDK the build names, with no system fallback ([#3453](https://github.com/audiagentic/bigcherry/issues/3453)) ([fbbe6af](https://github.com/audiagentic/bigcherry/commit/fbbe6af9fa3cbfad772d4e3b7f6ad2f1ac535048))
+* **tools:** release builds survive a gateway error and a slow runner ([#3452](https://github.com/audiagentic/bigcherry/issues/3452)) ([1a139c0](https://github.com/audiagentic/bigcherry/commit/1a139c08701f5a9e84c3b87aab0f5e52f88b1ae2))
+
+## [2.104.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.2...bc-platform-2.104.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** live expert moves are off unless the config turns them on ([#3442](https://github.com/audiagentic/bigcherry/issues/3442)) ([8cf6681](https://github.com/audiagentic/bigcherry/commit/8cf6681f3528276a8f48ccde15ed868e5a80953b))
+
+## [2.104.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.1...bc-platform-2.104.2) (2026-12-22)
+
+
+### Fixes
+
+* **bench:** report burst admission and measure Gate E long-prompt overlap ([#3437](https://github.com/audiagentic/bigcherry/issues/3437)) ([0d8b9ea](https://github.com/audiagentic/bigcherry/commit/0d8b9ea2f9f4ec021dd83cddc0b38be53aa82b0e))
+
 ## [2.104.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.0...bc-platform-2.104.1) (2026-12-22)
 
 

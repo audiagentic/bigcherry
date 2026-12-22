@@ -76,8 +76,10 @@ Snapshot from_manifest(const nlohmann::json& manifest, const std::string& observ
         append(out, "live_policy", state, reason, detail, observed_at);
         // Live placement is the required production feature for helper-backed
         // layouts. Default-off optional knobs are reported but never spam the log.
+        // Live moves turned off in the config is the intended state, not a missing feature.
         if (profile == "production" && requested != "not_applicable" &&
-            requested != "calibrating" && state != "active") {
+            requested != "calibrating" && state != "active" &&
+            detail.find("handoff.live_moves is off") == std::string::npos) {
             std::string message = "WARNING production feature live_policy " + state + ": " + reason + ": " + detail;
             // Owner logs have one warning per feature; never let a source
             // detail inject extra lines into a machine-readable incident log.

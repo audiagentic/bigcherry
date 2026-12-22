@@ -15,19 +15,46 @@ work: L
 
 ## Description
 
-Owner rule (2026-12-21): we should not be using shims anymore. Every device unit that bigcherry builds from libr4d text through engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h) is replaced by native gfx1100 code: our own source in our components, or .rw block rules, never copied upstream text. The shim costs a layout conversion around every gfx12 matrix instruction (gfx11_compat.h:192-210: operand fragment conversions, WMMA into a zero accumulator, accumulator conversion, separate add: about 12 cross-lane moves and an extra add per 16x16x16 WMMA). Where a unit was already rewritten native (int8 GEMM, MoE W4, hc_bf16) the cost is gone; the units below are not.
+Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared source means one kernel source with a native path for each card, chosen at compile time (docs/reference/engines/radiance/KERNEL_LIBRARIES.md rule 2). Scope is every kernel unit BigCherry builds through an imitation: headers in engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h), forced includes, and wrapper units that compile another card's text. That covers libr3d-bc (19 build lines include bc_gfx11_compat.h), libr2d-bc (r3_compat.h forced into its units), hc_read, had_quant_act_fp8 and the gfx1100 path of the IQR source, not only attention. The shim costs a layout conversion around each gfx12 matrix instruction; native global attention for Glimmer ran about twice as fast on the harness.
 
 ## Steps
 
-1. Glimmer global prefill attention (attn_h128_gqa16 and gqa8: r4d_attn_paged_gqa8.hip body): launch-site block that selects the existing native kernel form (rad0051 O_R3NATIVE) for the h128 launches; then the sliding-window unit (r4d_attn_paged_window.hip, own WMMA kernel; needs an owned native kernel or .rw blocks). Byte-compare each against the shim form on the unit harness (q_len 16/1373/2048; window 2048/0; i8 KV), then kbench --graph speed at 32K/128K, then one card window. 2. Fused quant/norm and kv_store units (rmsnorm_had_quant_i8g, qk_norm_rope_gate, model_bf16): not WMMA, so the shim cost is smaller; check each for gfx12-only instructions routed through bc_gfx11_compat.h and replace with the gfx11 instruction. 3. Qwen4 gqa8 bs4 and Flash-Next gqa12 attention units (same native launch-site pattern as step 1). 4. Dense GEMM/GDN units (s09_gdn_scan, s09_gdn_rec), ds41 and ggml WMMA units, logits_i8, moe_iqr: native rewrite per unit, ordered by share of the profiles. 5. Remove each shim header include and the header when the last unit leaves it.
+1. Inventory (card-free, first): every shimmed unit with its headers, the operations and configs that reach it, and its share of step or prefill time where a profile exists (else 'not measured').
+2. Delete units no shipped or candidate config reaches (restore point recorded).
+3. Order the rest by that share. One unit, one PR: native code for the card, proof, then remove its wrapper and any header nothing else includes.
+4. Done so far: int8 GEMM, MoE W4, hc_bf16, h256 gqa6 launch site; Glimmer global and window prefill and gqa-8 int8 prefill take the exact native form. Confirm each no longer includes a shim header before counting it.
+5. GLM09's gqa-8 bf16_i8 rows are written native under this item, not through a shim.
+Owner: bigcherry-2, after the KSR05 split. No new unit goes through a shim in the meantime.
 
 ## Detailed Solution & Technical Design
 
+Per unit, choose the smallest native form in this order: (a) upstream's own unit for that card does the job: use it and delete ours; (b) the unit already has a native form selected by a launch-site option: select it and drop the header; (c) our own kernel source for the card in the component. Not an option: a new .rw layer over another card's text that still needs the imitation header.
 
+An upstream unit of the same card included directly is not a shim. A file that only compiles for a card through substituted instructions is.
+
+What stays default: nothing changes selection until the native row passes; the old row is removed in the same PR (no switch, no fallback). If a native form cannot match, the unit stays, is listed with the reason and goes to the owner.
 
 ## Code Samples & Guidance
 
+```
+inventory:
+  for unit in kernel components:
+      hdrs  = shim headers reached by its include closure, or forced by -include
+      wraps = other-card text it compiles
+      if hdrs or wraps:
+          reach = {(config, rank, op) : planner or recorded graph selects a row of unit}
+          cost  = share of step/prefill time of those ops in a recorded profile, else unmeasured
+  delete units with empty reach
+  order by cost
 
+convert(unit):
+  new = first of [upstream own-card row, native launch form, own native kernel]
+  records(new): no spill, private or LDS above old
+  for case in shapes reached: out_new == out_old, else err(new, exact) <= err(old, exact)
+  time(new) <= time(old) on every reached shape
+  remove wrapper; remove header if unused; guard list (KSR06) shrinks
+  compare kernel choice per rank for shipped and served configs
+```
 
 ## Files
 
@@ -71,3 +98,4 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 - 2026-12-21T09:07:55.164076+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:13:34.689109+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:25:37.352239+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
