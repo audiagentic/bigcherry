@@ -1,6 +1,6 @@
 # Serving option bindings at the migration boundary
 
-At BigCherry `1f1547e72953`, the [wire registry](../../../engines/radiance/components/serving/contract/serving-v2.toml) contains 113 fields with `radiance_option`. Each row below identifies one field, the target YAML spelling or local owner, a representative reader and the migration disposition. Upstream file and line references refer to [b8bca788](https://codeberg.org/StillDeadcode/radiance/src/commit/b8bca7885a5a118bfa65a62dde74e0a6e2d4e42e/core). Local patch IDs refer to [BigCherry patch packages](../../../engines/radiance/patches). This is a design inventory for removing the mirror. Production code must use upstream's parser and option metadata.
+At BigCherry `1f1547e72953`, the wire registry contains 113 fields with `radiance_option`. Each row below identifies one field, the target YAML spelling or local owner, a representative reader and the migration disposition. Upstream file and line references refer to [b8bca788](https://codeberg.org/StillDeadcode/radiance/src/commit/b8bca7885a5a118bfa65a62dde74e0a6e2d4e42e/core). Local patch IDs refer to [BigCherry patch packages](../../../engines/radiance/patches). This is a design inventory for removing the mirror. Production code must use upstream's parser and option metadata.
 
 | Disposition | Count | Implementer's action |
 | --- | ---: | --- |

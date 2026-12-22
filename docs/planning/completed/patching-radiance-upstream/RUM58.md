@@ -2,7 +2,7 @@
 id: RUM58
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-19T22:49:10.071487+00:00'
 breadth: ''
 skill: ''
@@ -51,9 +51,13 @@ No copied upstream section remains in rad0017; the mixed-card group starts; a fa
 
 ## Notes
 
+2026-12-22 (AEDT) kept (lead's decision) as a slice of bigcherry-2's kernel-layout plan: replace the copied all-reduce sections of rad0017 with hooks, one mixed-card start, and show a failed rank wakes its peers.
 
+2026-12-22 (AEDT) superseded by KSR05 (one kernel-layout plan, lead's decision); open steps moved there.
 
 ## Change Log
 
 - 2026-12-19T22:49:10.071487+00:00 (created-by): Created by agent
 - 2026-12-19T22:49:38.308574+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-22T02:21:10.929839+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:24:40.533661+00:00 (state-transition): State: pending → superseded

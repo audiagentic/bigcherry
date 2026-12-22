@@ -36,6 +36,15 @@ Most 2.11.0 losses came from our patches and rewrites meeting upstream tuning of
 
 (Its step 4, the duplicate kernel rows, is also owned by RUM55.)
 
+Merged from RUM52 (2026-12-22 (AEDT)): cheaper ports.
+
+- Per cluster (KV cache and tier; expert route record and replay; MoE remote handoff; TP ownership and pipelined prefill), count anchors per file and patch from pin-triage; rank by anchors changed in the last three upstream releases.
+- Merge each cluster's patches into one patch per area with fewer, larger anchors (same resulting source bytes, proved by composed-tree equality).
+- Mark upstream-general pieces and prepare upstream PR text in our own words; nothing goes upstream without telling the owner first.
+- pin-triage prints, for each failing anchor, the closest upstream text and a proposed find/replace, re-checked against the new source.
+- Review plans and git hooks for overlap and dead entries.
+- Keep stage and build identity exact; no duplicate builds; keep the CI pin and release-record checks.
+
 ## Detailed Solution & Technical Design
 
 Upstream state read on 2026-12-21 (tracker of the upstream repository):
@@ -78,6 +87,8 @@ A later bump records a baseline before its first port change; every slower kerne
 
 Merged from RUM62: Every upstream-tuning patch has an owner, an upstream report (or an owner decision not to report) and a retire condition; the count of patches that edit upstream launch or chaining rules falls at each bump.
 
+Merged from RUM52: two real bumps compared for phase and cache timings, with resume and rollback; a pin without a release record cannot merge.
+
 ## Notes
 
 2026-12-21 (bigcherry-2): concrete checks for steps 3 and 5, found on the 2.9.0 to 2.11.0 port. (a) In the per-launch profile, count dispatches with the barrier bit set per kernel pair: a chained kernel that was unordered on the old release and is ordered on the new one is the loss (GDN update behind gemm_i8_kpar2: 0 of 240 to 270 of 270). (b) In the static scan, grep for a new kernel that has no chained instantiation, and for hard-coded wave or block caps in launch sites (384 waves, 128 blocks): both turn a launch plain and order the next one. (c) Read the gfx1100 and gfx1201 code objects (VGPR count, spill count, requested waves) for every kernel whose waves-per-EU attribute changed. The open losses are tracked in RUM61, the patch policy in RUM62, the bump-branch gate in RUM63.
@@ -90,3 +101,4 @@ Merged from RUM62: Every upstream-tuning patch has an owner, an upstream report 
 - 2026-12-20T19:12:51.101803+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-20T21:03:54.899041+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:31:05.409080+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-22T02:20:47.140257+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria

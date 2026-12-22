@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_022304_8224",
+  "files": [
+    "engines/radiance/reference/shadows.toml",
+    "tools/tests/release/test_kernel_shadows.py",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr2d-bc/CMakeLists.txt"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Shadow gate: a row of our kernel libraries that has the same name as an upstream row of its card must be listed with a status; unlisted or stale entries fail the built-plugin tests.",
+  "timestamp-utc": "2026-12-22T02:23:04.843389Z",
+  "user-summary-candidate": ""
+}

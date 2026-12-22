@@ -17,4 +17,4 @@ The helper configures the plugin before invoking any callback. Shared refusal di
 
 The implementation is instantiated in the upstream row table, which libr4d, libr3 and libr2 already build. Native MoE selection uses the same interface through the BigCherry-owned libr3 rewrite. All upstream edits are managed here.
 
-See [the helper audit](../../components/moe-remote/RSC06_KERNEL_CONFIG.md) for the setting table, the manifest fields each setting comes from and the card-free coverage.
+See [the helper audit](../../../components/moe-remote/RSC06_KERNEL_CONFIG.md) for the setting table, the manifest fields each setting comes from and the card-free coverage.

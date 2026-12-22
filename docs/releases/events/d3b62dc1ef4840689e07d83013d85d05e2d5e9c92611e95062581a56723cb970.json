@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_024631_the-flash-next-context-referen_3039",
+  "files": [
+    "docs/reference/engines/radiance/models/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Link the measured Flash-Next YaRN retrieval check while preserving shipped limits and separate benchmark evidence.",
+  "timestamp-utc": "2026-12-22T02:46:31.122786Z",
+  "user-summary-candidate": "The Flash-Next context reference now notes one successful 490,883-token retrieval check."
+}

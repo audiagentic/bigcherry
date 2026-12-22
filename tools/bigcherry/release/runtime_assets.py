@@ -741,6 +741,16 @@ def tag_identity(root: Path, tag: str) -> dict[str, str]:
     return {"engine_tree": tree("engines/radiance"), "config_tree": tree("config")}
 
 
+def same_runtime(root: Path, origin: str, tag: str) -> bool:
+    """Whether a bundle built for ``origin`` is ``tag``'s runtime: equal source trees, or equal build inputs."""
+    if tag_identity(root, origin) == tag_identity(root, tag):
+        return True
+    from . import runtime_inputs
+
+    return (runtime_inputs.runtime_digest(root, f"refs/tags/{origin}")
+            == runtime_inputs.runtime_digest(root, f"refs/tags/{tag}"))
+
+
 def require_product(what: str, document: object) -> None:
     """A CI release bundle says it is BigCherry's build; one that does not (or names another product) is refused."""
     product = document.get("product") if isinstance(document, dict) else None
@@ -785,9 +795,10 @@ def ci_asset(root: Path, tag: str, stage: Path) -> tuple[dict, Path, Path]:
     if not isinstance(key, dict) or any(key.get(k) != asset.get(k)
                                         for k in ("engine_tree", "config_tree", "rocm_version")):
         raise BundleError("receipt runtime_key differs from its asset fields")
-    identity = tag_identity(root, tag)
-    if any(key[k] != v for k, v in identity.items()):
-        raise BundleError(f"bundle source trees differ from tag {tag}")
+    origin = asset.get("reused_from", tag)
+    identity = tag_identity(root, origin)
+    if any(key[k] != v for k, v in identity.items()) or (origin != tag and not same_runtime(root, origin, tag)):
+        raise BundleError(f"bundle source trees and build inputs differ from tag {tag}")
     with tarfile.open(archive, "r:gz") as tar:
         member = tar.next()
         if member is None or member.name != "bundle.json" or not member.isfile() \
@@ -799,9 +810,9 @@ def ci_asset(root: Path, tag: str, stage: Path) -> tuple[dict, Path, Path]:
     built_for = manifest.get("release_tag") if isinstance(manifest, dict) else None
     if built_for != tag:
         reused = asset.get("reused_from")
-        if reused is None or built_for != reused or tag_identity(root, reused) != identity:
+        if reused is None or built_for != reused:
             raise BundleError(f"bundle.json is for {built_for}, not {tag}, and is not a reuse of "
-                              "a release with the same source trees")
+                              "a release with the same runtime")
     return asset, archive, checksum
 
 

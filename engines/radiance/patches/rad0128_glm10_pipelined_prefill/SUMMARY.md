@@ -1,6 +1,6 @@
 # rad0128_glm10_pipelined_prefill
 
-**Status:** untested
+**Status:** validated
 **Plan item:** GLM10
 
 ## Summary

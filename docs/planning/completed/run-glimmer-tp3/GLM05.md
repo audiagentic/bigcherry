@@ -2,7 +2,7 @@
 id: GLM05
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: completed
 created-at: '2026-12-20T05:39:45.216296+00:00'
 breadth: ''
 skill: advanced
@@ -75,7 +75,7 @@ Medium; unit harness only, no serving A/B. Risk: the wider window row needs more
 
 ## Acceptance Criteria
 
-Every attention path on the XTX ranks selects a libr3d-bc row in a TP3 Glimmer graph, with no libref fallback in the selection report.
+Every attention path on the XTX ranks selects a device row in a TP3 Glimmer graph, with no libref fallback in the selection report: the model's own paths from libr3d-bc, the drafter's decode from upstream's libr3d row (preferred over a BigCherry row: less of our own code).
 
 ## Notes
 
@@ -87,9 +87,19 @@ Every attention path on the XTX ranks selects a libr3d-bc row in a TP3 Glimmer g
 Device selections for attn_paged: attn_decode_h128_gqa8_i8_bc, attn_decode_h128_gqa8w_i8_bc, attn_prefill_h128_gqa8_i8_bc, attn_prefill_h128_gqa8w_i8_bc, attn_qrow_h128_gqa8_i8_bc (libr3d-bc), and attn_decode_h128_gqa4_i8 (libr3d, the drafter's i8 cache, as step 2 expected). No device libref: the only libref entries are host-domain ("libref (host)" in the kernel selection line; Qwen 27B and Flash-Next logs list the same ref_attn_paged host entry).
 Not met as written: "every attention path selects a libr3d-bc row" - the drafter's decode selects a libr3d row. Also outstanding from Validation and needing a card: output hashes (own_rows_output_compare.py) and q_len 16 timing. The i8 replay is carried by GLM02/GLM07 end to end, agreed with the lead (docs/evidence/2026-12-21-glm05-h128-gqa8-rows).
 
+2026-12-22 (AEDT) the unit this item added (attn_h128_gqa8) now opts into the exact native int8 prefill form (GLM11): same bytes, about half the time on long contexts. Evidence: docs/evidence/2026-12-22-glm11-exact-gqa8.
+
+2026-12-22 (AEDT) lead: the drafter's gqa4 i8 decode row coming from upstream's libr3d is fine, not a defect. Left open for the card run: output hashes and q_len 16 timing, by <dev-root>/tmp/bigcherry/glm05/card-check/glm05_card_check.py --repo <checkout> (bf16 KV; libref cannot describe the i8 cache).
+
+2026-12-22 (AEDT) completed, lead's call. Acceptance reworded so the drafter's decode may use upstream's libr3d row. Card check on one gfx1100 (release 2110.12.0, bf16 KV): the h128 gqa8 libr3d-bc decode, prefill, prefill-w and qrow rows launch and pass against libref (1030 cases checked over all rows, 0 diverged, 538 hashes); the 119 failures are libr3d's generic paged rows refusing shapes. The i8 rows are not hashed (libref cannot describe the i8 cache); their correctness is carried end to end by GLM02 and GLM07.
+
 ## Change Log
 
 - 2026-12-20T05:39:45.216296+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:20.502960+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
 - 2026-12-20T22:08:27.457877+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:notes
 - 2026-12-22T00:06:55.548834+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:36:04.620350+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:18:36.934612+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-22T02:18:42.726545+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:18:48.530526+00:00 (state-transition): State: pending → completed

@@ -2,7 +2,7 @@
 
 Upstream pin: `127f164786e107d2c93c7021d9711db1c06a4a43`.
 
-55 composed patches; **798 anchor edits** (785 upstream, 13 on patch-created files; 813 expected match sites); 823 total edits, 25 in created files; 108 upstream files.
+56 composed patches; **810 anchor edits** (797 upstream, 13 on patch-created files; 825 expected match sites); 836 total edits, 26 in created files; 108 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -34,6 +34,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0070_managed_native_entry` | 4 | 0 | 14 | 14 | 14 | 593 | 3591 |
 | `rad0049_qwen4exp_e4m3_kv` | 5 | 1 | 12 | 12 | 13 | 1258 | 10841 |
 | `rad0018_vtp14_n2_tp_ownership` | 10 | 0 | 12 | 12 | 12 | 1069 | 13429 |
+| `rad0128_glm10_pipelined_prefill` | 2 | 1 | 12 | 12 | 13 | 749 | 25741 |
 | `rad0028_rank_consistent_block_drafts` | 3 | 0 | 11 | 11 | 11 | 1104 | 4703 |
 | `rad0026_mixed_pipelined_prefill` | 4 | 0 | 10 | 10 | 10 | 2638 | 7332 |
 | `rad0020_vtp14_tp3_pipelined_prefill` | 7 | 0 | 10 | 10 | 10 | 715 | 4285 |
@@ -95,6 +96,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/server/iface.h` | 4 | 4 | 1111 | `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
 | `libr4d/r4d.h` | 4 | 4 | 614 | `rad0021_vtp14_weighted_twoshot_3rank`, `rad0032_ts3_duplex`, `rad0033_ts3_once`, `rad0052_b16_kv_geometries` |
 | `tests/CMakeLists.txt` | 4 | 4 | 152 | `rad0048_abi44_kv_contract`, `rad0050_b16_kv_runtime_contract`, `rad0070_managed_native_entry`, `rad0082_kv_cache_method` |
+| `arch/museglimmer/museglimmer.cpp` | 3 | 32 | 2836 | `rad0052_b16_kv_geometries`, `rad0121_glm04_museglimmer_owned`, `rad0128_glm10_pipelined_prefill` |
 | `core/mem/prefix.cpp` | 3 | 24 | 19040 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_ar_twoshot_Nrank_exact.hip` | 3 | 22 | 3259 | `rad0021_vtp14_weighted_twoshot_3rank`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `libr4d/r4d_attn_paged_gqa8.hip` | 3 | 17 | 2052 | `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries` |
@@ -113,7 +115,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/engine_kv.cpp` | 3 | 3 | 624 | `rad0076_tier_kernels_per_rank`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
 | `libr4d/r4d_plugin.h` | 3 | 3 | 149 | `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries` |
 | `tests/arch_fakes.h` | 3 | 3 | 201 | `rad0002_moe_remote_handoff`, `rad0044_expert_route_record_replay`, `rad0106_moe_route_observer` |
-| `arch/museglimmer/museglimmer.cpp` | 2 | 21 | 2104 | `rad0052_b16_kv_geometries`, `rad0121_glm04_museglimmer_owned` |
 | `core/fleet/fleet.cpp` | 2 | 15 | 1126 | `rad0070_managed_native_entry`, `rad0098_explicit_rank_arch` |
 | `core/device/aql.cpp` | 2 | 11 | 11090 | `rad0113_aql_chain_upstream`, `rad0114_chain_beyond_upstream` |
 | `core/runtime/tierexec.cpp` | 2 | 8 | 3402 | `rad0076_tier_kernels_per_rank`, `rad0081_tier_verify` |
@@ -126,6 +127,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `arch/qwen4exp_fp8/rad_block_mtp_hc.h` | 2 | 2 | 53 | `rad0002_moe_remote_handoff`, `rad0117_mtp_grouped_norm` |
 | `libgeneric/gen_rows.cpp` | 2 | 2 | 127 | `rad0044_expert_route_record_replay`, `rad0119_qsa_score_row_libr3d` |
 | `libr4d/r4d_args.h` | 2 | 2 | 96 | `rad0032_ts3_duplex`, `rad0033_ts3_once` |
+| `tests/museglimmer_test.cpp` | 2 | 2 | 34 | `rad0052_b16_kv_geometries`, `rad0128_glm10_pipelined_prefill` |
 | `libr4d/r4d_qk_norm_rope_gate.hip` | 1 | 11 | 856 | `rad0051_b16_kv_kernels` |
 | `core/mem/kvtier.cpp` | 1 | 10 | 12503 | `rad0082_kv_cache_method` |
 | `core/plugin/select.cpp` | 1 | 8 | 1534 | `rad0016_vtp14_rank_code_selection` |
@@ -176,15 +178,14 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `libr4d/r4d_shapes.cpp` | 1 | 1 | 28 | `rad0051_b16_kv_kernels` |
 | `spec.md` | 1 | 1 | 759 | `rad0081_tier_verify` |
 | `tests/front_test.cpp` | 1 | 1 | 64 | `rad0078_sessions_fresh` |
-| `tests/museglimmer_test.cpp` | 1 | 1 | 17 | `rad0052_b16_kv_geometries` |
 | `tests/plugin_test.cpp` | 1 | 1 | 63 | `rad0048_abi44_kv_contract` |
 
 ## Composed source memberships
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 50 |
-| `radiance-diag` | 52 |
+| `radiance` | 51 |
+| `radiance-diag` | 53 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 51 |
-| `radiance-vtp44-evidence` | 52 |
+| `radiance-routing-evidence` | 52 |
+| `radiance-vtp44-evidence` | 53 |

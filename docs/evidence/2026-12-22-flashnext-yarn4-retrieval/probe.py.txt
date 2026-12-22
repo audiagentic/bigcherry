@@ -1,0 +1,15 @@
+"""Retrieval past the trained length: codes near the start, middle and end of one long prompt, then a short prompt."""
+import json, time, urllib.request
+U="http://127.0.0.1:18401"
+M=json.load(urllib.request.urlopen(U+"/v1/models"))["data"][0]["id"]
+def ask(text,n):
+    b=json.dumps({"model":M,"messages":[{"role":"user","content":text}],"max_tokens":n,"temperature":0}).encode(); t=time.time()
+    r=json.load(urllib.request.urlopen(urllib.request.Request(U+"/v1/chat/completions",b,{"Content-Type":"application/json"}),timeout=1500)); return r,time.time()-t
+codes={"start":"MAPLE-4821","middle":"COBALT-7306","end":"HERON-1954"}; N=19000
+at={int(N*.02):"start",N//2:"middle",int(N*.98):"end"}; L=[]
+for i in range(N):
+    L.append(f"Note {i}: the weather in town number {i} was mild and the harbour was quiet.")
+    if i in at: L.append(f"The {at[i]} access code is {codes[at[i]]}.")
+r,dt=ask("What is 17 times 23? Reply with the number.",2000); print("short",(r["choices"][0]["message"]["content"] or "").strip()[:80],flush=True)
+r,dt=ask(" ".join(L)+"\n\nState the start, middle and end access codes.",3000); a=r["choices"][0]["message"]["content"] or ""
+print("prompt_tokens",r["usage"]["prompt_tokens"],"seconds",round(dt),{k:v in a for k,v in codes.items()},a.strip()[:200])

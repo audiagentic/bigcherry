@@ -30,7 +30,7 @@ were settled by `ctl2`.
 
 ## Open before any promotion
 
-- `ctl3` (TP3 fixed-mix control), `tp2` (drafted solo rows, TP2) and `bf16` (bf16 keys, int8 values, TP2) not read.
+- Read since: `ctl3` passes (off=off repeat and off=on identical, solo 32K 22.6 to 17.6 s); drafted TP2 int8 solo and pair rows identical, 32K 1748 to 2494 tok/s, 128K 1482 to 2014; bf16_i8 TP2 solo rows identical, 32K 1746 to 2490, 128K 1479 to 2008. Only concurrent rows differ, as in the controls.
 - Steps with drafter rows or a checkpoint cut stay serial by design; the gain is for prompts of at least 1024 rows
   per step.
 - Packed bf16_i8 at TP3 is refused at declaration (GQA8 ranks); not a GLM10 claim.

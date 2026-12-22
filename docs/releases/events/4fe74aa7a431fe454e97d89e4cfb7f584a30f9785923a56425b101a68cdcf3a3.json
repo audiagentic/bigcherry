@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_015943_9619",
+  "files": [
+    "tools/bigcherry/bin/bc-ccache",
+    "tools/bigcherry/campaign/ccache_paths.py",
+    "tools/bigcherry/campaign/workers.py",
+    "tools/tests/campaign/test_ccache_paths.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The compile cache now maps the checkout's engines/ directory to the slot's link as it does the source and build directories, so component units hit from any worktree.",
+  "timestamp-utc": "2026-12-22T01:59:43.739453Z",
+  "user-summary-candidate": ""
+}

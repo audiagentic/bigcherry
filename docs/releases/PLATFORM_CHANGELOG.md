@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.101.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.5...bc-platform-2.101.0) (2026-12-22)
+
+
+### New and changed
+
+* **patch:** promote rad0128_glm10_pipelined_prefill ([#3359](https://github.com/audiagentic/bigcherry/issues/3359)) ([1b3dae6](https://github.com/audiagentic/bigcherry/commit/1b3dae641415287073c98e822bc9a24f471ea57d))
+
+## [2.100.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.4...bc-platform-2.100.5) (2026-12-22)
+
+
+### Fixes
+
+* **build:** map the checkout's engines/ into the ccache slot so component units hit from any worktree ([#3376](https://github.com/audiagentic/bigcherry/issues/3376)) ([42443b3](https://github.com/audiagentic/bigcherry/commit/42443b3e612086c3ef19ab7007331f51beba919f))
+
+## [2.100.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.3...bc-platform-2.100.4) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** exact native gfx1100 form for the h128 gqa-8 int8 global prefill ([#3377](https://github.com/audiagentic/bigcherry/issues/3377)) ([b79dfac](https://github.com/audiagentic/bigcherry/commit/b79dfaccd915a9264e4e61ebe8a793ca18d3906c))
+
+## [2.100.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.2...bc-platform-2.100.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** key stored plans by the model's container, not its path and mtime ([#3372](https://github.com/audiagentic/bigcherry/issues/3372)) ([09210e4](https://github.com/audiagentic/bigcherry/commit/09210e442ed14c60d47a6b51dfeb1fcb852c2f6c))
+
+## [2.100.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.1...bc-platform-2.100.2) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** rad0117 carries the graph-test pins of its grouped MTP head norm ([#3367](https://github.com/audiagentic/bigcherry/issues/3367)) ([643d0a3](https://github.com/audiagentic/bigcherry/commit/643d0a324dbc95dfe2a10e6ef8a86476ea4b6227))
+
 ## [2.100.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.0...bc-platform-2.100.1) (2026-12-22)
 
 

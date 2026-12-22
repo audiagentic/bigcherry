@@ -160,20 +160,6 @@ std::string complete_file_identity(const std::filesystem::path& path) {
     return accumulator.hex_digest();
 }
 
-std::string model_stat_identity(const std::filesystem::path& model) {
-    // Path, size and mtime: the model is never read. A model replaced in place keeping both size and mtime is
-    // not detected here; the engine checks the container it loads, and its admission refuses a plan that does
-    // not fit.
-    std::error_code error;
-    const auto canonical = std::filesystem::canonical(model, error);
-    struct stat metadata{};
-    if (error || ::stat(canonical.c_str(), &metadata) != 0 || !S_ISREG(metadata.st_mode) || metadata.st_size < 0)
-        throw std::runtime_error("model artifact must be a stat-able ordinary file " + model.string());
-    return sha256_hex("bigcherry/model-stat-v1\n" + canonical.string() + "\n" +
-                      std::to_string(static_cast<uint64_t>(metadata.st_size)) + "\n" +
-                      std::to_string(nanoseconds(metadata.st_mtim)) + "\n");
-}
-
 namespace {
 Json static_key_inputs(const StaticResolutionInputs& in) {
 

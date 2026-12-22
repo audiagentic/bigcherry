@@ -1,5 +1,19 @@
 # Changelog
 
+## [2110.12.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.12.2...bc-radiance-2110.12.3) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** exact native gfx1100 form for the h128 gqa-8 int8 global prefill ([#3377](https://github.com/audiagentic/bigcherry/issues/3377)) ([b79dfac](https://github.com/audiagentic/bigcherry/commit/b79dfaccd915a9264e4e61ebe8a793ca18d3906c))
+
+## [2110.12.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.12.1...bc-radiance-2110.12.2) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** key stored plans by the model's container, not its path and mtime ([#3372](https://github.com/audiagentic/bigcherry/issues/3372)) ([09210e4](https://github.com/audiagentic/bigcherry/commit/09210e442ed14c60d47a6b51dfeb1fcb852c2f6c))
+
 ## [2110.12.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.12.0...bc-radiance-2110.12.1) (2026-12-22)
 
 

@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_012411_a-radiance-release-that-change_2659",
+  "files": [
+    "tools/bigcherry/release/runtime_inputs.py",
+    "tools/bigcherry/release/ci_bundle.py",
+    "tools/bigcherry/release/runtime_assets.py",
+    "tools/lab/radiance/gate-e.sh",
+    ".github/workflows/radiance-release-bundle.yml",
+    "docs/reference/build/RELEASES.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Radiance runtime reuse keys on the release lane's build inputs (composed source, resolved recipe, declared components, shipped files) instead of the whole engine and config trees; Gate E skips a payload that already passed.",
+  "timestamp-utc": "2026-12-22T01:24:11.884260Z",
+  "user-summary-candidate": "A Radiance release that changes nothing in the shipped files now reuses the earlier bundle instead of rebuilding and gating it again."
+}

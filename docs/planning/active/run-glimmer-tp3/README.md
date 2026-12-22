@@ -18,8 +18,8 @@ Design: [Glimmer 1.5 TP3 with a copied KV head](../../../design/glimmer15-tp3-co
 | [GLM01](../../completed/run-glimmer-tp3/GLM01.md) | Window-cache size and tower placement | RUM53 candidate source | no |
 | [GLM02](GLM02.md) | TP2 control on the XTX pair | RUM53, GLM01 | yes |
 | [GLM03](../../completed/run-glimmer-tp3/GLM03.md) | `kvfirst` copied-KV-head ownership | RUM53 | no |
-| [GLM04](GLM04.md) | Glimmer plugin opt-in, drafter, vocabulary spans | GLM03 | no |
-| [GLM05](GLM05.md) | gfx1100 h128 GQA8 attention rows | RUM53 | unit harness |
+| [GLM04](../../completed/run-glimmer-tp3/GLM04.md) | Glimmer plugin opt-in, drafter, vocabulary spans | GLM03 | no |
+| [GLM05](../../completed/run-glimmer-tp3/GLM05.md) | gfx1100 h128 GQA8 attention rows | RUM53 | unit harness |
 | [GLM06](GLM06.md) | TP3 bring-up and identity | GLM02, GLM04, GLM05 | yes |
 | [GLM07](GLM07.md) | A/B against TP2, FFN split sweep | GLM06 | yes |
 | [GLM08](GLM08.md) | Optional: token table and tower on the R9700 | GLM07 | yes |

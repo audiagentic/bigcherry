@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0128_glm10_pipelined_prefill"
 order = 128
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"

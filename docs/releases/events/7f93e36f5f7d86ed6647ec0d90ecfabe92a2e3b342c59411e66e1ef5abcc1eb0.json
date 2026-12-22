@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_020841_muse-glimmers-long-context-at_3838",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/harness/attn_bytes.cpp",
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_gqa8.hip.rw",
+    "docs/evidence/2026-12-22-glm11-exact-gqa8/README.md"
+  ],
+  "plan-item-ids": [
+    "GLM11",
+    "GLM05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The h128 gqa-8 int8 global prefill row takes the exact native gfx1100 form: byte-identical to the shim on the unit harness, about half the time on long contexts, no spills.",
+  "timestamp-utc": "2026-12-22T02:08:41.149334Z",
+  "user-summary-candidate": "Muse Glimmer's long-context attention on three cards is faster on the two XTX, with identical output."
+}

@@ -2,7 +2,7 @@
 id: RUM51
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deprecated
 created-at: '2026-12-17T14:56:38.059447+00:00'
 breadth: ''
 skill: advanced
@@ -57,9 +57,11 @@ Every accepted change is bit-identical and not slower on any row count or card, 
 
 ## Notes
 
-
+2026-12-22 (AEDT) dropped (lead's decision). The idea list stays in this file; ENG18's queue holds one entry pointing here.
 
 ## Change Log
 
 - 2026-12-17T14:56:38.059447+00:00 (created-by): Created by agent
 - 2026-12-17T14:56:56.964530+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-22T02:20:26.566249+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:20:32.527563+00:00 (state-transition): State: pending → deprecated

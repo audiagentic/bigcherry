@@ -76,6 +76,8 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 
 2026-12-22 (AEDT) carried from MRC08 at its completion, as possible later work: benchmark depth and warm-cache matrices; hardware class, effective profile or cohort and drafter identity in the exported summary for matched comparisons.
 
+2026-12-22 (AEDT) queue entry, from RUM51 (dropped): bit-preserving W4 row GEMV block ideas (tile-fast grid without per-block division, K-round specialisation, staging concurrent with lookup, separate gate/up and down geometry, register-resident short-K down). Text in completed/patching-radiance-upstream/RUM51.md. Unranked; take only if a measurement points at the W4 GEMV.
+
 ## Change Log
 
 - 2026-12-08T22:52:24.721438+00:00 (created-by): Created by agent
@@ -96,3 +98,4 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 - RV9858
 - 2026-12-21T23:00:21.443795+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T00:21:50.691675+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:20:40.841573+00:00 (updated-by): Updated: section:notes
