@@ -81,9 +81,18 @@ class Depth(unittest.TestCase):
                     depth.probe("", 34816, 4732, out, max_tokens=budget),
                     finish == "stop",
                 )
-                build.assert_called_with("", 34816, 4732)
+                build.assert_called_with("", 34816, 4732, whole_records=False)
                 self.assertEqual(post.call_args.kwargs["max_tokens"], budget)
                 result = json.loads(out.read_text())
                 self.assertEqual(result["finish_reason"], finish)
                 hashes.append(result["input_sha256"])
             self.assertEqual(hashes[0], hashes[1])
+
+    def test_whole_records(self):
+        filler = list(b"AAA.\nBBB.\nCCC.\nDDD.\n")
+        ids = filler.copy()
+        ids[8:12] = b"FACT"
+        depth.clear_fragments(ids, [(0, 8), (12, 20)], filler, list(b".\n"), 10, 4)
+        self.assertEqual(bytes(ids), b"AAA.\n\n\n\nFACT\n\n\nDDD.\n")
+        with self.assertRaises(ValueError):
+            depth.clear_fragments(ids, [(0, 8)], filler, [42], 10, 4)
