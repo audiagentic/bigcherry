@@ -140,6 +140,15 @@ With the fix (flashnext-4gpu, against current main, prompts twice; tok/s main ->
 
 Engine reservation, tried as the way back: the fixed plan is engine-first no_room, so the engine reserves none of the hottest experts (737 today). A scratch build that asked to reserve 737 did not hold them: the reserved measurement held 0 and the start fell back to the single-pass plan (room_shrank). A reservation request alone does not move KV VRAM to experts, so whether the lost reservation causes the agent loss is untested. No further card time on it (lead's decision).
 
+2026-12-23 (AEDT), learned placement card test (flashnext-4gpu, quiet host, off / on / on / off; tok/s off, off vs on, on):
+- ms per step 19.3 to 19.9 in all four: counting and the learned ranking cost and gain nothing measurable
+- standard load, 8 streams: real 263.7, 257.6 vs 272.1, 259.2; easy 345.2, 349.0 vs 337.7, 342.9
+- coding agent 1 and 8: 121.2, 121.2 / 209.4, 211.0 vs 124.0, 121.6 / 207.8, 201.7
+- code 1 and 8: 115.0, 122.0 / 264.1, 255.3 vs 125.2, 122.8 / 260.0, 253.9
+- prose 1 and 8: 106.7, 106.9 / 238.3, 238.3 vs 114.5, 108.4 / 250.6, 239.0
+- other 1 and 8: 127.2, 126.7 / 261.2, 251.0 vs 129.6, 131.8 / 268.5, 266.1
+Same stored measurement, VRAM and helper ownership in all four; a session's counts are kept and used at the next start. Agent and easy at 8 streams read 1.7 to 2.4 percent lower with it on, other points level or higher; differences in tok/s follow tokens per step. The replay's gain in routes served from the fast cards does not show as step time on these loads, so it stays off and out of shipped configs.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -153,3 +162,4 @@ Engine reservation, tried as the way back: the fixed plan is engine-first no_roo
 - 2026-12-22T14:11:49.110602+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T14:11:56.888889+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-22T16:20:53.266238+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T17:59:07.021293+00:00 (updated-by): Updated: section:notes

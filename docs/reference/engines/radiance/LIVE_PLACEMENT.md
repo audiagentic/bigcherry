@@ -245,4 +245,6 @@ and the two XTX helpers:
 | Learned, four kinds in turn | 94.1 to 94.3 | 99.2 to 99.4 | 99.4 to 99.6 | 98.6 to 99.1 | 97.5 to 98.0 |
 
 A store learned from a single session of one kind serves the other kinds less
-well. The cost of counting per step has not been measured on the cards.
+well. On the cards
+(flashnext-4gpu, off and on, two starts each) decode time per step was the same, 19.3 to 19.9 ms, and
+the gain in served share did not show as speed; no shipped config turns it on.
