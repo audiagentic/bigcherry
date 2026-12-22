@@ -1,6 +1,6 @@
 // The int8-KV head-128 prefill row for gfx1100: libr3d's own prefill unit (this card's source) included as is, launched
 // without O_FOLDQ, which costs accuracy (docs/evidence/2026-12-23-h128-i8-upstream). Only the launcher is ours.
-#include "r3d_attn_prefill_h256.hip"
+#include <libr3d/r3d_attn_prefill_h256.hip>
 
 extern "C" int64_t bc_rad_attn_prefill_h128_gqa16_i8_scratch(const RadArgs* a) {
     return r3d_rad_attn_prefill_h128_gqa16_i8_scratch(a);

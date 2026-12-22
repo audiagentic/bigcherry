@@ -1,6 +1,6 @@
 // The int8-KV head-128 split-KV decode rows for gfx1100: libr3d's own decode unit (this card's source) included as is,
 // launched without O_FOLDQ, which costs accuracy (docs/evidence/2026-12-23-h128-i8-upstream). Only the launchers are ours.
-#include "r3d_attn_decode_h256.hip"
+#include <libr3d/r3d_attn_decode_h256.hip>
 
 // A token's row: 2 * 128 int8 elements and one f16 scale each for K and V.
 static constexpr int BC_H128_I8_ROW = 2 * 128 + 4;
