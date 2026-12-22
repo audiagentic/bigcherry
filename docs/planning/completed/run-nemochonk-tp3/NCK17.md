@@ -2,7 +2,7 @@
 id: NCK17
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-21T19:09:06.464677+00:00'
 breadth: ''
 skill: advanced
@@ -54,6 +54,10 @@ Reject C early if the measured lower bound already loses to TP3 at the target wo
 
 ## Notes
 
+Reject C for this deployment. Two XTX workers reached 159.90 aggregate tok/s, 159.20 with combine, 150.63 with the 6900 XT tail. A and B exceeded 350. C retained 102 MiB of host experts without a KV advantage. Reopen for prompt-heavy use if 8.33 to 8.69 s at 32K warrants more testing. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:09:06.464677+00:00 (created-by): Created by codex
+- 2026-12-22T04:41:42.288326+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:41:53.271271+00:00 (state-transition): State: pending → completed

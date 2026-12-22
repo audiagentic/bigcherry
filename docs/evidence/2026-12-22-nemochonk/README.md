@@ -1,0 +1,64 @@
+# NemoChonk Nano placement and drafting decision
+
+Use [layout A](../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml). The performance and paired quality data below were collected on the 2.11 development build with the corrected INT8 prefill wait. The development build included experimental MXFP4 work. Treat these as placement measurements, separate from release verification.
+
+## Dense placement and expert residency
+
+With 150/150/212 whole experts per layer, BF16 KV and drafting off, A put 6144 dense rows on each XTX. B assigned 4864/4864/2560 rows across both XTXs and the R9700. Single-client and four-client output rates were 128.85 and 353.91 tok/s for A, 129.47 and 361.03 for B. A took 11.888 s for the 32K trial and B took 12.091 s. Both had 1,048,672 pooled tokens with no expert moves. On the initial four-document screen against the original trunk A matched five more positions than IQ8R TP1 and B matched 23 fewer out of 7,104. This small sample did not establish a quality difference. We chose A for the larger screen.
+
+Adding three draft tokens at that split triggered 5,354 R9700 promotions and raised solo decode steps from about 7.5 to 28 ms. Four 196,608-token slots restored residency. Moving 14 more experts to each XTX restored the full window with drafting. At 164/164/184 the pool held 1,048,656 tokens and all three ranks reported zero promotions, demotions and staged transfers.
+
+## Matched drafting trial at 164/164/184
+
+Run the [lab procedure](../../../tools/lab/radiance/README.md#nano-drafting-and-quality) against each fresh server. Each cell covers six prompts, 128 tokens per request, 768 tokens solo or 1,536 with four clients. Throughput includes prompt time. Acceptance counts draft tokens only. These short runs do not predict generation speed at full context.
+
+| Temperature | Clients | [Off](mtp0.jsonl) tok/s | [Depth 3](mtp3.jsonl) tok/s | Decode ms/step off → 3 | Aggregate tokens/step off → 3 | Accepted |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 1 | 122.33 | 183.63 | 7.51 → 11.52 | 1.00 → 2.43 | 48.1% |
+| 0 | 4 | 320.58 | 355.94 | 9.93 → 19.98 | 3.97 → 8.91 | 47.6% |
+| 1 | 1 | 121.55 | 187.89 | 7.57 → 11.66 | 1.00 → 2.51 | 50.9% |
+| 1 | 4 | 316.76 | 354.63 | 9.99 → 20.42 | 3.98 → 9.29 | 49.4% |
+
+At temperature zero, seed 8129, ask “List the first ten square numbers, then explain the difference between each adjacent pair.” Request 96 tokens with raw IDs and the top two log probabilities. Off and block verification agreed on the first 53 tokens. At token 54, space and space followed by n swapped places. The margins were 0.01164 and 0.07879 log units. Both continuations listed the same squares and differences. This near tie prevents a claim of token identity.
+
+## Paired quality against native BF16
+
+On 2026-12-22 the owner approved scoring both placements against the native BF16 trunk. Both containers preserve the original packed MXFP4 experts. The old direct TP3 versus TP1 diagnostic limits were mean KL 0.00307, p99.9 KL 0.084 and top-1 agreement 96.8%. Even the native trunk across layouts measured 0.005654 mean KL in a separate cross-build screen. Direct distance cannot identify which placement better preserves the original distribution.
+
+Record 16 documents across code, prose, dialogue and maths on one build, one sequence, 8192 context, batch 2048, BF16 KV, exact wire, no pipeline or speculation. Set `kld-corpus` to the generated JSONL and a fresh `kld-record` directory for each arm. Use the R9700 for native and IQ8R TP1, then the selected TP3 ownership for IQ8R A. The respective host pools were 55000, 49888 and 18336 MiB. Check SHA-256 before recording.
+
+| Input | SHA-256 |
+|---|---|
+| Native trunk | `c2d70795114550f5e859eef37ed381adcd381ecf4a0504316b8a67457d7934e4` |
+| IQ8R and INT8 head | `d56c59dbd7310c4dac42d69878b84bea2504abb2f764d742548e9a3561c4da29` |
+| Corpus | `7fc9faf56e90fcd51e315616bea8553c51bfa823df836f3037488f4b80bfd739` |
+
+Restore FP32 top entries over the FP16 tails, normalize, then compute KL from native to each arm on identical tokens. Resample whole documents in pairs 50,000 times with seed 20261222, weighting scored positions equally. [Paired results](paired.json) cover 4,202 positions.
+
+| Metric | TP1 | A | A minus TP1 | 95% interval |
+|---|---:|---:|---:|---:|
+| Mean KL | 0.00611945 | 0.00636979 | +0.00025035 | −0.00022645 to +0.00067721 |
+| Top-1 matches | 96.86% | 96.86% | 0 pp | −0.633 to +0.679 pp |
+
+Both matched 4,003 positions, each alone matched 67, and neither matched 65. A's p99.9 KL against native was 0.11622. Both intervals include zero and pass NCK07. A small loss remains possible.
+
+## Alternatives
+
+- Two calibrated 6900 XT helper maps freed 642 R9700 slots each. Global and layer-specific placement added 0.004710 and 0.005304 mean KL respectively. Leave the helper off. The Flash-Next style worker trial reached 159.90 aggregate tok/s.
+- BF16 keys and INT8 values reduced the undrafted million-token pool from 9.04 to 7.16 GiB. The B screen added 0.006474 mean KL. Keep BF16. The [separate capacity trial](../../planning/active/run-nemochonk-tp3/NCK11.md) completed two 1,048,576-token sessions with 204/204/104 and no drafting. Its result does not extend the selected profile's per-request limit.
+
+## Isolating repeatability from placement
+
+Repeat each GDP projection six times on the first 1,734-row step with the live weights and 164/164/184 split. Input codes and scales were identical. Outputs varied in 3 of 32 blocks on the first XTX, 8 of 32 on the second and none on the R9700. A unit-weight fixture passed 160 calls on each XTX even before the fix. The live inputs revealed a defect that fixture missed.
+
+The original gfx1100 prefill loop reached a workgroup barrier after two outstanding LDS stores on its back edge. Draining them with `s_waitcnt lgkmcnt(0)` immediately before the barrier restored stability in all 96 rank/block combinations. A and B reproduced the stronger synchronization control byte for byte. Fresh self comparisons matched 100% of top tokens with mean KL about 1.84e-7 on 7,104 positions. The 2.12 base carries the shared fix and built-code audit.
+
+A separate 32-row intervention forced TP1's top ten router IDs and weights for 28 blocks. Relative L2 error at block 39 fell from 0.09784 to 0.04026 on A and 0.06737 to 0.03957 on B. Routing amplified the differences. A residual remained even when every route matched. The intervention did not measure full-corpus quality.
+
+## Prefill
+
+With 150/150/212, the serial A and B trials took 13.813 and 13.932 seconds for 32K. Splitting the GDP work took 14.181 and 14.202 seconds. Splitting the shared projection took 13.824 and 13.874 seconds. The split executed on all ranks. Neither showed a repeatable improvement, so keep pipelining off. These observations and the 11.888/12.091 second placement comparison above are separate trials. The short decode samples exceeded the 130 solo and 300 aggregate stretch targets with MTP. The 32K timings did not reach 4,000 prompt tokens/s.
+
+## Cold retrieval with drafting
+
+Call `nck04_depth.probe` with size 250512 and seed 7193 after startup and the short greedy and sampled checks. The [response](retrieval.json) returned all three codes in order at offsets 25,000, 125,000 and 225,000. Of 250,000 prompt tokens, zero came from cache. The engine reported 100.69 s to the first token (about 2,483 prompt tokens/s including startup of the request), 163 generated tokens and a stop finish. The client measured 101.58 s total. All ranks recorded 258 mover dispatches each with zero promotions, demotions and staged transfers. This is one retrieval probe. It does not establish reasoning quality at depth.

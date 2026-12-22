@@ -54,7 +54,10 @@ Publish activation evidence and matched quality, latency, capacity and throughpu
 
 ## Notes
 
+At 150/150/212 serial A/B 32K timings 13.813/13.932 s, GDP split 14.181/14.202 and shared split 13.824/13.874. No repeatable gain. Keep pipelining off and revisit only if timelines show independent work hiding reductions. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T18:51:38.915241+00:00 (created-by): Created by codex
 - 2026-12-21T19:08:16.121245+00:00 (state-transition): State: pending → in_progress
+- 2026-12-22T04:45:39.821882+00:00 (updated-by): Updated: section:notes

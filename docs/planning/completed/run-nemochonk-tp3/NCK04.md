@@ -2,7 +2,7 @@
 id: NCK04
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-20T09:25:04.004043+00:00'
 breadth: ''
 skill: advanced
@@ -71,6 +71,8 @@ The repaired partial-group reader recovered all three facts cold at 32K, 262K an
 
 The managed same-layout incremental BF16/I8 comparison on nck04-masked-02 missed all three bands versus BF16, mean KL 0.005895, p99.9 0.102847 and top-1 96.59%. Retain BF16. Two 1M BF16 sessions completed on arm A with 204/204/104 experts.
 
+Retain BF16. Native FP8 failed quality (mean KL .006761, p99.9 .120346, top-1 96.06%). Mixed saved 1.88 GiB at 1M without a measured speed gain. Corrected B 164/164/184 mixed vs BF16 gave .006474/.166199/96.016%. Reopen on a change to the numerical path. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude
@@ -83,3 +85,5 @@ The managed same-layout incremental BF16/I8 comparison on nck04-masked-02 missed
 - 2026-12-21T17:16:57.087470+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:47:59.018196+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T18:47:27.787618+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:42:09.160253+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:42:29.405998+00:00 (state-transition): State: in_progress → completed

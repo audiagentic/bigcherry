@@ -61,6 +61,8 @@ Four cold clients at 32K, A with 184/184/144, 1536 decode tokens each. Default s
 
 After waiting for the running journal state, nck04-masked-02 completed two independent cold 1048576-token BF16 sessions (1047552 input + 1024 output each). A 204/204/104, zero preemptions, no staging, 26.74 s of concurrent decode, 35.4 and 38.2 tok/s. The R9700 KV pool holds 2097248 tokens in 18.07 GiB. Use the experimental nemochonk-tp3-pair-2x1m configuration. Capacity is separate from the open NCK07 gate.
 
+Choose A 164/164/184, BF16, stock power and MTP3 for four 262144-token slots. Matched development trial recovered three codes from 250000 cold tokens, first token in 100.69 s, no expert transfers. Retain the undrafted two-session 1M profile as a separate capacity experiment. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T11:49:12.834772+00:00 (created-by): Created by codex
@@ -69,3 +71,4 @@ After waiting for the running journal state, nck04-masked-02 completed two indep
 - 2026-12-21T16:45:43.095298+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:17:12.907019+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T18:47:20.134288+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:45:58.308290+00:00 (updated-by): Updated: section:notes

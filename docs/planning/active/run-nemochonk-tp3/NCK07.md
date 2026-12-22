@@ -69,6 +69,8 @@ Diagnostic same-model control reproduced every TP1 top choice across 7104 positi
 
 Managed nck08-resident-01, same-head TP1, 7104 positions. A 164/164/184 mean KL 0.006699, p99.9 0.183892, top-1 96.26%. B 0.006363, 0.137988, 96.20%. All gates missed. Investigating residual divergence before promotion.
 
+Native BF16 reference, 16 documents and 4202 positions, 164/164/184. Mean KL change +0.00025035, paired 95% interval [-0.00022645,+0.00067721]. Top-1 change 0 pp, interval [-0.633,+0.679] pp, 67 exclusive matches each. Paired gate passed on development build. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:26:10.746786+00:00 (created-by): Created by claude
@@ -86,3 +88,4 @@ Managed nck08-resident-01, same-head TP1, 7104 positions. A 164/164/184 mean KL 
 - 2026-12-21T17:16:47.952687+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:49:37.413536+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:07:19.638782+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-22T04:43:23.237737+00:00 (updated-by): Updated: section:notes

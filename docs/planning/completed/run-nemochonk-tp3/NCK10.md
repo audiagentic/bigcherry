@@ -2,7 +2,7 @@
 id: NCK10
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-21T11:49:04.726255+00:00'
 breadth: ''
 skill: advanced
@@ -61,6 +61,8 @@ Initial helper-off matched KL control at 184/184/144 stopped before worker use. 
 
 Managed h5204-quality passed helper-off startup but the 2 GiB gfx1030 measurement stopped before engine activation. The worker checked layout at (0,0), which is dense on Nano. Check the first actual routed pair, reject incomplete or absent pairs, preserve the byte comparison. The CPU slot pool fixture passes. Remote execution still requires on-device proof.
 
+Keep the RX 6900 XT off. B global and grouped 2 GiB maps released 642 R9700 units each. They served 29332 and 81498 routes across 94 and 16 requests, respectively. Incremental mean KL .004710 and .005304 failed quality. Earlier cold B fell from about 346 to 316 aggregate tok/s. Stop before larger budgets. Reopen after numerical parity improves. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T11:49:04.726255+00:00 (created-by): Created by codex
@@ -69,3 +71,5 @@ Managed h5204-quality passed helper-off startup but the 2 GiB gfx1030 measuremen
 - 2026-12-21T15:28:39.562880+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:45:53.182521+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T18:13:42.161119+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:39:15.946234+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:41:34.049735+00:00 (state-transition): State: in_progress → completed

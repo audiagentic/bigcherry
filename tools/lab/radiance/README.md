@@ -656,3 +656,16 @@ against the independent control. Cross-queue dispatch overlap includes
 stalls. Require separate wall runs before claiming any speedup. Retire the
 private variants when the measured winner has a qualified patch or when
 the overlap experiments are closed.
+
+### Nano drafting and quality
+
+Use the [Nano profile](../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) with a fresh leased server per arm. For the control set `num-speculative-tokens` to zero and remove `draft-verify` and `draft-coupling`. After the canary, run `python3 tools/lab/radiance/nck18_mtp.py PORT` with no other clients. Keep the JSONL and shutdown log. Check the token pool and all rank mover summaries. The six real Gate E prompts run once solo and twice across three waves of four. Wall rates include prompt time. Decode milliseconds use decode-only steps. Tokens per step exclude the initial token of each response and include mixed steps in the denominator.
+
+Generate the corpus from a checkout with the revision pinned in the script. Follow the [recording procedure](../../../docs/evidence/2026-12-22-nemochonk/README.md#paired-quality-against-native-bf16) between these two commands. Check model digests and rank logs separately.
+
+```bash
+python3 tools/lab/radiance/nck13_corpus.py > corpus.jsonl
+python3 tools/lab/radiance/nck13_paired.py native a --baseline tp1 --gate
+```
+
+The gate fails if the mean KL change is strictly positive throughout the interval or the top-1 change is strictly negative throughout its interval.

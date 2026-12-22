@@ -54,6 +54,9 @@ Show a measured net gain after verifier, rollback and transfer costs with no une
 
 ## Notes
 
+Use coupled block verification at depth 3 with 164/164/184. Undrafted vs drafted at temperature zero, 122.33 vs 183.63 solo and 320.58 vs 355.94 aggregate tok/s. No expert moves. One near tie at token 54 on the greedy control. Leave adaptive depth and suffix proposals experimental. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:09:18.153687+00:00 (created-by): Created by codex
+- 2026-12-22T04:45:50.245245+00:00 (updated-by): Updated: section:notes

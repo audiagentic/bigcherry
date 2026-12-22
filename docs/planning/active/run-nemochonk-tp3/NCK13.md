@@ -55,10 +55,11 @@ Publish reproducible traces, controlled comparisons, the paired mean KL and top-
 
 ## Notes
 
-
+Targeted LDS wait restored stability across all 96 live rank/block projection checks. Forcing identical router decisions reduced relative error but left residual differences. 16-document paired gate passed. Keep direct TP1 distance as diagnostic. See docs/evidence/2026-12-22-nemochonk/README.md.
 
 ## Change Log
 
 - 2026-12-21T18:51:10.100275+00:00 (created-by): Created by codex
 - 2026-12-21T19:08:00.836067+00:00 (state-transition): State: pending → in_progress
 - 2026-12-22T04:07:31.716774+00:00 (updated-by): Updated: section:description, section:acceptance_criteria
+- 2026-12-22T04:45:31.435660+00:00 (updated-by): Updated: section:notes
