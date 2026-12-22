@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_153538_flash-next-on-four-cards-uses_2804",
+  "files": [
+    "engines/radiance/components/serving/experts.cpp",
+    "engines/radiance/components/serving/owner_map_test.cpp",
+    "engines/radiance/components/serving/test_rad_fixture.h"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The helper expert ranking leaves out layers the engine keeps wholly local (a layer with an expert the container declares no unit for), so the helpers' budgets are filled from the other layers.",
+  "timestamp-utc": "2026-12-22T15:35:38.101638Z",
+  "user-summary-candidate": "Flash-Next on four cards uses the helper memory that was left empty and needs about 2 GiB less host memory."
+}
