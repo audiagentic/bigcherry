@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.104.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.1...bc-platform-2.104.2) (2026-12-22)
+
+
+### Fixes
+
+* **bench:** report burst admission and measure Gate E long-prompt overlap ([#3437](https://github.com/audiagentic/bigcherry/issues/3437)) ([0d8b9ea](https://github.com/audiagentic/bigcherry/commit/0d8b9ea2f9f4ec021dd83cddc0b38be53aa82b0e))
+
+## [2.104.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.0...bc-platform-2.104.1) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** account for compiled Nano kernels in gfx11 coverage ([#3436](https://github.com/audiagentic/bigcherry/issues/3436)) ([dcc207e](https://github.com/audiagentic/bigcherry/commit/dcc207e5081944bfb50b84c61367aa357797054a))
+
+
+### Performance
+
+* **radiance:** keep the 256-group int8 GEMM K-parallel above 48 rows on gfx1100 ([#3432](https://github.com/audiagentic/bigcherry/issues/3432)) ([dece868](https://github.com/audiagentic/bigcherry/commit/dece868bbbc6e383b252209eb3cfe2db9d0ae4df))
+* **radiance:** stop the IQ8R int8 GEMM spilling registers above 32 rows on gfx1201 ([#3435](https://github.com/audiagentic/bigcherry/issues/3435)) ([1583fee](https://github.com/audiagentic/bigcherry/commit/1583fee49218969c7f82eeaa482268178134926d))
+
 ## [2.104.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.103.0...bc-platform-2.104.0) (2026-12-22)
 
 
