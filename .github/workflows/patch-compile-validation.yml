@@ -52,7 +52,7 @@ jobs:
       - name: Compose production source
         env:
           PYTHONPATH: tools
-        run: python -m bigcherry apply --source bigcherry --force --allow-stale-validation-evidence
+        run: python -m bigcherry apply --source bigcherry --force
 
       - name: Type-check CUDA helper contracts
         env:

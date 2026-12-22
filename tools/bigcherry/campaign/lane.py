@@ -57,7 +57,6 @@ from ..core.provenance import (
 )
 from ..patch import build_evidence, patchset
 from ..patch import catalog as patch_catalog
-from ..release import notes as release_notes
 from ..source.workspace import UpstreamRepository, WorkspaceError, bigcherry_revision
 from . import build as campaign_build
 from . import plan as campaign_plan
@@ -345,18 +344,13 @@ def _execute_materialize_phase(
         source_plan.upstream_revision
     )
     source_plan = replace(source_plan, upstream_revision=resolved_revision)
-    # MEN28: fail before calling the materialiser, including cached sources.
-    # The explicit per-engine mode is mandatory in config/release.toml.
+    # MEN28: report the patches without a qualifying record; they are provenance and never stop a build.
     # Synthetic development fixture projects have no release line at all.
-    # Release-enabled checkouts (in particular the real production root)
-    # always load and enforce their mandatory configured policy.
     release_file = context.project_root / "config" / "release.toml"
     if release_file.is_file() or context.project_root.resolve() == paths.REPO_ROOT.resolve():
-        release_config = release_notes.load_config(context.project_root, context.engine)
         evidence = build_evidence.evaluate_source(
             engine=context.engine, cfg=cfg, source_name=spec.source_name,
             patches_dir=context.patches_root, pinned_ref=cfg.pinned,
-            mode=release_config.evidence_gate,
         )
         for line in build_evidence.report_lines(evidence):
             print(line, file=sys.stderr)
@@ -366,8 +360,6 @@ def _execute_materialize_phase(
             else:
                 logs.summary["evidence_gate"] = evidence.record()
             logs.save()
-        if evidence.failed and evidence.mode == "enforced":
-            raise campaign_build.CampaignBuildError(build_evidence.failure_text(evidence))
     source_root = (
         context.work_root
         / "sources"

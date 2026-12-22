@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import copy
+import io
 import tomllib
 import unittest
+from contextlib import redirect_stderr
 from dataclasses import replace
 from pathlib import Path
 from unittest import mock
@@ -121,16 +123,18 @@ class RadianceSourceClassesTests(unittest.TestCase):
         errors = _problems(recipes, bad_states, records)
         self.assertTrue(any("source radiance-diag (diagnostic)" in error for error in errors), errors)
 
+        # records are provenance: a missing or malformed one is named on stderr and refuses nothing
         missing = {k: v for k, v in records.items() if k != "rad0004_moe_remote_diagnostics"}
-        errors = _problems(recipes, states, missing)
-        self.assertTrue(any("rad0004" in error and "activation record missing" in error for error in errors), errors)
-
         malformed = dict(records)
         malformed["rad0004_moe_remote_diagnostics"] = replace(
             records["rad0004_moe_remote_diagnostics"], checks={"mechanics": "passed"},
         )
-        errors = _problems(recipes, states, malformed)
-        self.assertTrue(any("check 'activation' is missing" in error for error in errors), errors)
+        for recorded, said in ((missing, "activation record missing"), (malformed, "check 'activation' is missing")):
+            warnings = io.StringIO()
+            with redirect_stderr(warnings):
+                self.assertEqual(_problems(recipes, states, recorded), ())
+            self.assertIn("record warning: source radiance-diag: rad0004", warnings.getvalue())
+            self.assertIn(said, warnings.getvalue())
 
     def test_source_name_does_not_override_declared_class(self):
         _, recipes, _, states, records = _data()

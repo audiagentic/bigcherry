@@ -22,10 +22,7 @@ Policy decisions:
   hard failure.  Hard mechanical validity (applies without conflict, not
   absorbed upstream) is enforced separately by patch-rebase-check and the
   apply transaction.
-* Direct apply is hard-fail by default.  ``allow_stale_validation_evidence`` is
-  an explicit development escape hatch and returns a warning; it never affects
-  the production campaign/build gate.
-* ``mode="build"`` (campaign/lane builds) never blocks on missing evidence:
+* ``mode="build"`` (campaign/lane builds) and ``mode="apply"`` never block on missing evidence:
   every evidence problem (missing or ineligible record) is returned as a
   warning and the composition is admitted.  A build is how a
   patch's current form gets *compared*; requiring fresh proof before a build
@@ -109,7 +106,6 @@ def admit(
     patches_dir: Path | None = None,
     pinned_ref: str | None = None,
     evidence_root: Path | None = None,
-    allow_stale_validation_evidence: bool = False,
     allow_legacy_grandfather: bool = True,
 ) -> AdmissionResult:
     """Admit an already-resolved patch composition of ``engine``.
@@ -132,15 +128,13 @@ def admit(
         if not check.ok
     )
     bootstrap_ready = _has_non_grandfathered_eligible(engine, evidence_root=evidence_root)
-    if mode == "build":
+    if mode in ("build", "apply"):
         return AdmissionResult(
             True, True, "admitted-with-warnings" if failures else "admitted",
             warnings=tuple(f"not fully validated: {item}" for item in failures),
         )
     if mode == "production" and not bootstrap_ready:
         return AdmissionResult(True, False, "not-ready", warnings=failures)
-    if failures and mode == "apply" and allow_stale_validation_evidence:
-        return AdmissionResult(True, False, "escape-hatch", warnings=failures)
     return AdmissionResult(
         not failures, True, "admitted" if not failures else "rejected",
         failures=failures,
