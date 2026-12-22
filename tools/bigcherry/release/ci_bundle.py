@@ -1,8 +1,9 @@
 """CI side of the Radiance runtime release bundle (BU01): pack the lane build a CI run just made, check the archive by restoring
 it, and find an earlier release whose bundle already is this runtime.
 
-A runtime is identified by the git trees of ``engines/radiance`` and of ``config``, the trees of the build tooling that decides
-how the lane is compiled and configured (``BUILD_INPUTS``), and the ROCm version the build image carries (``runtime_key``).
+A runtime is identified by the digest of what can change its bytes (``runtime_inputs``), the trees of the build tooling that
+decides how the lane is compiled and configured (``BUILD_INPUTS``), the payload policy and the ROCm version the build image
+carries (``runtime_key``).
 Most radiance releases change only documentation or unrelated tooling, so a release whose key equals an earlier release's key
 reuses that bundle instead of building again. A change to the build tooling changes the key, so a tooling change that alters
 compile flags can never reuse a stale bundle (it may rebuild when it did not need to; that is the safe side). The receipt published beside the archive is the same
@@ -22,6 +23,7 @@ import tempfile
 from pathlib import Path
 
 from . import runtime_assets as ra
+from . import runtime_inputs as ri
 
 TAG = re.compile(r"bc-radiance-[0-9]+\.[0-9]+\.[0-9]+")
 DOCKERFILE = Path(".github/docker/radiance-build/Dockerfile")
@@ -144,8 +146,29 @@ def _payload_key(target: ra.ReleaseTarget, native_profiles: tuple[str, ...]) -> 
 def runtime_key(root: Path, rocm_version: str, *, native_profiles: tuple[str, ...] = ()) -> dict[str, str]:
     target = ra.release_target()
     profiles = target.select_profiles(native_profiles)
-    return {**ra.stock_identity(root), "build_inputs": build_inputs_tree(root),
+    return {**ra.stock_identity(root), "runtime": ri.runtime_digest(root), "build_inputs": build_inputs_tree(root),
             "payload_contract": _payload_key(target, profiles), "rocm_version": rocm_version}
+
+
+#: the members of a runtime key that decide reuse; engine_tree and config_tree are the provenance of the build
+REUSE_MEMBERS = ("runtime", "build_inputs", "payload_contract", "rocm_version")
+
+
+def reusable_key(root: Path, receipt: dict) -> dict[str, str] | None:
+    """A published receipt's reuse members. A receipt from before ``runtime`` gets it from the tag its archive was built for."""
+    key = receipt.get("runtime_key")
+    if not isinstance(key, dict):
+        return None
+    if "runtime" not in key:
+        origin = receipt.get("reused_from", receipt.get("release_tag"))
+        if not isinstance(origin, str) or not TAG.fullmatch(origin):
+            return None
+        try:
+            key = {**key, "runtime": ri.runtime_digest(root, f"refs/tags/{origin}")}
+        except ra.BundleError as exc:
+            print(f"release-bundle: cannot key {origin}: {exc}", file=sys.stderr)
+            return None
+    return {name: key.get(name) for name in REUSE_MEMBERS}
 
 
 def lane_build(work_root: Path, plan_id: str | None = None) -> tuple[Path, str, str]:
@@ -269,9 +292,9 @@ def verify_publish_candidate(tag: str, directory: Path, *, root: Path) -> dict:
         raise CiBundleError("upload archive has invalid original release tag")
     if "reused_from" in receipt and origin == tag:
         raise CiBundleError("redundant reused_from tag")
-    identity = ra.tag_identity(root, tag)
-    if origin != tag and ra.tag_identity(root, origin) != identity:
-        raise CiBundleError("reused archive source trees do not match target release")
+    identity = ra.tag_identity(root, origin)
+    if origin != tag and not ra.same_runtime(root, origin, tag):
+        raise CiBundleError("reused archive source trees and build inputs do not match target release")
     key = receipt.get("runtime_key")
     names = receipt.get("file_names")
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
@@ -281,8 +304,9 @@ def verify_publish_candidate(tag: str, directory: Path, *, root: Path) -> dict:
     if native_profiles != target.select_profiles(native_profiles):
         raise CiBundleError("release archive omits the native release's required profiles")
     if (not isinstance(key, dict)
-            or set(key) != {"engine_tree", "config_tree", "build_inputs",
-                            "payload_contract", "rocm_version"}
+            or set(key) - {"runtime"} != {"engine_tree", "config_tree", "build_inputs",
+                                          "payload_contract", "rocm_version"}
+            or ("runtime" in key and key["runtime"] != ri.runtime_digest(root, f"refs/tags/{tag}"))
             or any(key.get(k) != v or receipt.get(k) != v for k, v in identity.items())
             or key.get("build_inputs") != tagged_build_inputs_tree(root, tag)
             or key.get("rocm_version") != receipt.get("rocm_version")
@@ -362,8 +386,13 @@ def find_reusable(tag: str, *, root: Path, rocm_version: str, limit: int = 40,
         with tempfile.TemporaryDirectory() as tmp:
             _gh(["release", "download", other, "-p", names[0], "-D", tmp], root)
             receipt = json.loads((Path(tmp) / names[0]).read_text())
-        if (receipt.get("runtime_key") != want or receipt.get("schema") != ra.SCHEMA
-                or receipt.get("payload_scope") != ra.RUN_SCOPE):
+        if receipt.get("schema") != ra.SCHEMA or receipt.get("payload_scope") != ra.RUN_SCOPE:
+            continue
+        # the cheap members first: keying an old receipt composes its tag's source
+        have = receipt.get("runtime_key")
+        if not isinstance(have, dict) or any(have.get(n) != want[n] for n in REUSE_MEMBERS if n != "runtime"):
+            continue
+        if reusable_key(root, {"release_tag": other, **receipt}) != {n: want[n] for n in REUSE_MEMBERS}:
             continue
         names = receipt.get("file_names")
         if (not isinstance(names, list) or not all(isinstance(n, str) for n in names)
