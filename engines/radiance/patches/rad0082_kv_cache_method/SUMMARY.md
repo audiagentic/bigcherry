@@ -46,3 +46,7 @@ Tested without cards; not qualified on them. One start check on cards passed for
 - The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
 - Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are
   promoted together.
+
+At a graceful stop with `--prefix-cache-save`, an exclusive method first copies what lives only in VRAM, the most
+recently used first; with the host full, the oldest host-only entries give up their slots, and what still does not fit
+is not saved (the oldest in VRAM). Card-free: `save_drain` in `components/kv-cache/tests/contract_test.cpp`.

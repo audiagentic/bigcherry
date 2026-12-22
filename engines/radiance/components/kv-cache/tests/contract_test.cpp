@@ -1343,6 +1343,67 @@ void overlap_method() {
 
 /* --prefix-cache-early-publish: a request still prefilling indexes its prompt's whole entries (PrefixCache::
  * append_prompt). Here a cache with no recurrent state: the checkpoint gate is the engine's mem_test's. */
+/* --prefix-cache-save writes only entries with a host copy. An exclusive method makes one as an entry nears the end of
+ * VRAM, so a stop copies the rest first, the most recently used first. */
+void save_drain() {
+    const std::vector<BlockHash> first = Cache::keys(0, 4), last = Cache::keys(1, 4);
+    const auto converse = [](Overlap& x, int family) {
+        x.publish(family, 4);
+        x.tiers.note_session((uint64_t)family + 1, Cache::keys(family, 4), 4 * kBlock, rad_mono_ns());
+    };
+    const auto drain = [](Overlap& x) {
+        for (;;) {
+            std::vector<TierJob> v;
+            x.pc.plan_save_copies(2, &v);
+            if (v.empty()) break;
+            for (const TierJob& j : v) x.tiers.report(j, true);
+            invariants(x);
+        }
+    };
+    const auto all = [](const Overlap& x, const std::vector<BlockHash>& hs, bool copied) {
+        for (const BlockHash& h : hs) CHECK(x.tiers.has_copy(h) == copied);
+    };
+    const char* dir = std::getenv("TMPDIR");
+    const std::string path = std::string(dir ? dir : "/tmp") + "/bc-kv-save-" + std::to_string(::getpid());
+    g_case = "a conversation that lives only in VRAM is saved and loaded again";
+    {
+        Overlap x(64, 2);
+        converse(x, 0);
+        converse(x, 1);
+        PrefixCache::FileStats st;
+        CHECK(x.pc.save(path, "id", nullptr, &st) == RAD_OK && st.entries == 0);   /* without the drain */
+        drain(x);
+        all(x, first, true);
+        all(x, last, true);
+        CHECK(x.pc.save(path, "id", nullptr, &st) == RAD_OK && st.entries == 8);
+        Overlap y(64, 2);
+        CHECK(y.pc.load(path, "id", nullptr, &st) == RAD_OK && st.entries == 8);
+        CHECK(y.tiers.host_only_entries() == 8);
+    }
+    g_case = "a full host takes the most recent conversation";
+    {
+        Overlap x(4, 2);
+        converse(x, 0);
+        converse(x, 1);
+        drain(x);
+        all(x, last, true);
+        all(x, first, false);
+    }
+    g_case = "older host-only entries give up their slots to what was still in VRAM";
+    {
+        Overlap x(4, 2);
+        converse(x, 0);
+        x.tick();
+        CHECK(x.pc.trim(8) == 4 && x.tiers.host_only_entries() == 4);
+        converse(x, 1);
+        drain(x);
+        all(x, last, true);
+        CHECK(x.tiers.host_only_entries() == 0);
+        invariants(x);
+    }
+    std::remove(path.c_str());
+}
+
 void early_publish() {
     /* A sequence still running with `blocks` entries of family 0 computed: its id and its block table. */
     struct Live {
@@ -1810,6 +1871,7 @@ int main() {
     closure();
     review_fixes();
     overlap_method();
+    save_drain();
     early_publish();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
