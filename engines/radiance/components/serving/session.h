@@ -158,6 +158,7 @@ struct EngineStart {
     nlohmann::json native_preflight_receipt = nlohmann::json::object();
     // The resolver's values after the admitted YAML is applied: what the serve path plans from.
     nlohmann::json native_preflight_values = nlohmann::json::object();
+    std::string rekey_outcome, rekey_old_key, rekey_new_key;
 
     // The exact strict document that was admitted and will be consumed by this role.
     // Stored replay and fresh launches use a sealed descriptor; manifest remains the durable public path.
@@ -458,6 +459,8 @@ struct EnginePlanInputs {
     // admitted YAML exactly as a serve start does, then stop before the writer, the power admission and every
     // engine or helper child. It needs native_admission and takes no GPU.
     bool native_preflight = false;
+    // With native_preflight: convert this config's stored plan to the container identity (records_rekey.h); true = dry run.
+    std::optional<bool> rekey_dry_run = std::nullopt;
     bool step_phase_trace = false; // refuse unsupported requests before measuring or power admission
     bool quality_score = false; // this owner must be the admitted runtime home's executable
     // `quality` or foreground `serve` only: the forced placement schedule (`--lab-experiment FILE`). The manifest is then a

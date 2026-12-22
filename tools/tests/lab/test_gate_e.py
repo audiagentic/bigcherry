@@ -36,6 +36,14 @@ class GateERunnerTests(unittest.TestCase):
         self.assertIn("host_load after-decode", text)
         self.assertEqual(run("2020.11.2", "--discard", "--bogus").returncode, 2)
 
+    def test_a_passed_payload_is_skipped_before_any_lease_and_recorded_only_on_pass(self) -> None:
+        text = SCRIPT.read_text()
+        self.assertIn("--force) FORCE=1", text)
+        self.assertLess(text.index("SKIP: the runtime files and configs equal"), text.index("agent-lease acquire gpu --ttl"))
+        record = text.index('>"$STATE/last-pass"')
+        self.assertLess(text.index('if [ ${#FAILS[@]} -eq 0 ] && [ -n "$PAYLOAD" ]'), record)
+        self.assertEqual(run("2020.11.2", "--force", "--bogus").returncode, 2)
+
     def test_script_deletes_only_its_own_temp_directory(self) -> None:
         text = SCRIPT.read_text()
         self.assertEqual(text.count("rm -rf"), 1)

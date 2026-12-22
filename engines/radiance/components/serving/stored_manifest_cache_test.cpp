@@ -121,39 +121,9 @@ int main() {
                    bc::serving::sha256_hex("bytes=" + std::to_string(contents.size()) + "\n" + old_accumulator),
                "streamed full fingerprint must preserve the chunk digest used for small files");
 
-        // A model is identified by path, size and mtime: no byte of it is read.
-        const std::string model_first = ss::model_stat_identity(model);
-        expect(model_first == ss::model_stat_identity(model), "an untouched model keeps its identity");
-        const auto prior_mtime = fs::last_write_time(model);
-        contents.back() = 'x';
-        write(model, contents);
-        fs::last_write_time(model, prior_mtime);
-        expect(ss::model_stat_identity(model) == model_first,
-               "same path, size and mtime: the identity is stat-based and does not read the bytes");
-        fs::last_write_time(model, prior_mtime + std::chrono::seconds(5));
-        const std::string model_touched = ss::model_stat_identity(model);
-        expect(model_touched != model_first, "a changed mtime changes the model identity");
-        write(model, contents + "more");
-        expect(ss::model_stat_identity(model) != model_touched, "a changed size changes the model identity");
-        const fs::path huge = t.root / "huge.bin";
-        {
-            std::ofstream sparse(huge, std::ios::binary);
-            sparse << 'x';
-        }
-        fs::resize_file(huge, 64ULL * 1024ULL * 1024ULL * 1024ULL);
-        expect(ss::model_stat_identity(huge).size() == 64U, "a 64 GiB model is identified without reading it");
-        const fs::path alias = t.root / "model-alias.bin";
-        fs::create_symlink(model, alias);
-        expect(ss::model_stat_identity(alias) == ss::model_stat_identity(model),
-               "an alias of the model resolves to the same identity");
-        bool missing_refused = false;
-        try {
-            (void)ss::model_stat_identity(t.root / "absent.bin");
-        } catch (const std::exception&) {
-            missing_refused = true;
-        }
-        expect(missing_refused, "a missing model has no identity");
-        const std::string model_id = ss::model_stat_identity(model);
+        // The key takes the model's container identity (serving_test covers it); here any two digests stand for two.
+        const std::string model_id(64, 'd');
+        const std::string model_other(64, '9');
 
         auto s = base();
         s.model_digest = model_id;
@@ -234,8 +204,8 @@ int main() {
         changed("VRAM total");
         s.ordered_devices.push_back(s.ordered_devices[0]);
         changed("another card");
-        s.model_digest = model_touched;
-        changed("model size or mtime");
+        s.model_digest = model_other;
+        changed("another model container");
         // Everything else is provenance for the key: it re-seals the stored measurement, never re-measures it.
         s.effective_values["layout"]["name"] = "renamed";
         unchanged("the config name");

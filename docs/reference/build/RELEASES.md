@@ -226,9 +226,12 @@ each other by them. Bundles a lab `pin-release` packed before this name existed 
 ### How a release gets its bundle
 
 When release-please publishes a `bc-radiance-*` release, `.github/workflows/radiance-release-bundle.yml` runs (it ignores every
-other release). It decides first whether the runtime is already bundled: the runtime key is the git trees of `engines/radiance`
-and `config`, the trees of the build tooling (`BUILD_INPUTS` in `tools/bigcherry/release/ci_bundle.py`) and the ROCm version of
-the build image. If an earlier release has a receipt with the same key, that archive is attached again and the receipt names the
+other release). It decides first whether the runtime is already bundled: the runtime key is a digest of what can change the shipped
+bytes (`tools/bigcherry/release/runtime_inputs.py`: the upstream source with the release lane's patches applied, the lane's
+resolved recipe, the declared components and `repo-inputs`, shim, rewrite, the shipped configs, data and heat seeds, and
+`config/`; docs, test payloads and patches outside the lane are not in it, and a file it cannot classify is an error), the
+trees of the build tooling (`BUILD_INPUTS` in `tools/bigcherry/release/ci_bundle.py`), the payload policy and the ROCm version
+of the build image. The `engine_tree` and `config_tree` of a receipt record what the archive was built from. If an earlier release has a receipt with the same key, that archive is attached again and the receipt names the
 new tag as `release_tag` and the earlier one as `reused_from`; otherwise the tag is built in the ROCm 7.2.4 image, the card-free
 component tests run, the lane build is packed, the archive is restored into a scratch directory to prove it installs, and the
 archive, its `.sha256` and its receipt are attached only after the mandatory

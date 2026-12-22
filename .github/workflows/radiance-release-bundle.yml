@@ -153,7 +153,7 @@ jobs:
           path = glob.glob("bigcherryrad-*.receipt.json")[0]
           receipt = json.load(open(path))
           receipt["release_tag"] = tag             # the release this copy is attached to ...
-          receipt["reused_from"] = source          # ... and the release whose archive it is (bundle.json names that one)
+          receipt.setdefault("reused_from", source) # ... and the release its archive was built for (bundle.json names that one)
           json.dump(receipt, open(path, "w"), sort_keys=True, indent=1)
           PY
           # Reuse must pass the same archive/file/source/no-interpreter gate

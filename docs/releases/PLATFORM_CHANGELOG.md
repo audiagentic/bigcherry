@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.100.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.1...bc-platform-2.100.2) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** rad0117 carries the graph-test pins of its grouped MTP head norm ([#3367](https://github.com/audiagentic/bigcherry/issues/3367)) ([643d0a3](https://github.com/audiagentic/bigcherry/commit/643d0a324dbc95dfe2a10e6ef8a86476ea4b6227))
+
 ## [2.100.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.0...bc-platform-2.100.1) (2026-12-22)
 
 
