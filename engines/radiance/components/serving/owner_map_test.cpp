@@ -113,11 +113,14 @@ int main(int, char**) {
         bc::test::write_rad(holed_path, 4, 16, 512, 512, bc::test::embedded_profile(4, 16), 0, 0, false, {{1u, 3u}});
         bc::experts::Container holed;
         assert(holed.open(holed_path.c_str()) && holed.layers == 4 && holed.experts == 16);
-        bc::experts::OwnerMap kept;
-        assert(bc::experts::plan_owners(holed, hand, archs, budgets, &kept, &why));
+        // budgets far under the fixture's 64 experts, so every helper stays full with a layer gone
+        const std::vector<uint64_t> tight = {4ull << 20, 4ull << 20, 2ull << 20};
+        bc::experts::OwnerMap full, kept;
+        assert(bc::experts::plan_owners(model, hand, archs, tight, &full, &why));
+        assert(bc::experts::plan_owners(holed, hand, archs, tight, &kept, &why));
         for (size_t h = 0; h < kept.helpers.size(); ++h) {
             for (auto [l, e] : kept.helpers[h].expert) assert(l != 1);
-            assert(kept.helpers[h].expert.size() == planned.helpers[h].expert.size());
+            assert(!kept.helpers[h].expert.empty() && kept.helpers[h].expert.size() == full.helpers[h].expert.size());
         }
         assert(kept.routed == planned.routed - 1);
     }
