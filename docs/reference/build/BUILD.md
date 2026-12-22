@@ -353,6 +353,8 @@ Applies to `[build.<name>]` entries in `config/recipes.toml`, selected via `buil
 
 ### Normal workflow
 
+Run `patch-lint` and `patch-rebase-check --source <name>` before taking the `build` lease, so a patch that cannot be built is found before it holds the slot.
+
 ```bash
 # 1. Verify the tree (audit + apply) -- shared-checkout patch selection
 cd $BC/tools && python3 -m bigcherry --engine llamacpp audit
