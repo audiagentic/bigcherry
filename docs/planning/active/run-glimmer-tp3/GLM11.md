@@ -143,6 +143,8 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 
 2026-12-23: load-order variants of the native IQ8R kernel measured (same evidence folder, timing-load-order.csv). Requesting the next tile's activation only after the current tile's matrix steps removes the 256x5120 / 512x5120 M 48 outlier (+50 % to +3..5 %) but costs up to 7 % on large shapes; 8192x5120 M 48 stays +15 % in every variant. None passes; today's row stays; IQ8R 33-64 open.
 
+2026-12-23 queued option for IQ8R 33-64 (lead, not dropped): the two load orders each win on different shapes, so the row could pick the instantiation by shape at launch; the choice must follow from a stated rule (e.g. waves per SIMD), not a table of shapes. That leaves 8192x5120 M 48 (+15 % in every variant) to explain; codex-nck13 may take it.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -155,3 +157,4 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 - 2026-12-22T14:29:30.878913+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
 - 2026-12-22T20:00:34.734177+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T21:26:04.915936+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T21:26:26.954644+00:00 (updated-by): Updated: section:notes
