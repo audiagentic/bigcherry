@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_145804_added-an-offline-drafting-comp_8640",
+  "files": [
+    "tools/lab/radiance/eng22_baseline.py",
+    "tools/tests/lab/test_eng22_baseline.py"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Capture per-position draft deltas and client timings across 4, 1 and 8 clients and screen shorter fixed chains against measured step cost spread.",
+  "timestamp-utc": "2026-12-22T14:58:04.017261Z",
+  "user-summary-candidate": "Added an offline drafting comparison and repeatable serving benchmark for model tuning."
+}
