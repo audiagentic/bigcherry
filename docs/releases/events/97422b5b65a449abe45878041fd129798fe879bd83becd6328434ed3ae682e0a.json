@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_184548_design-text-for-the-conversati_3616",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC44.md"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC44: pseudocode of the host-tier wiring of the conversation order, the smallest disproving test and a stop rule, for review before code.",
+  "timestamp-utc": "2026-12-22T18:45:48.596336Z",
+  "user-summary-candidate": "Design text for the conversation KV cache engine wiring."
+}
