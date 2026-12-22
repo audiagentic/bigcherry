@@ -57,6 +57,7 @@ patches = [
   "rad0125_nck05_ownership",
   "rad0126_nck06_nemochonk",
   "rad0128_glm10_pipelined_prefill",
+  "rad0132_tier_empty_leader",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -290,7 +291,7 @@ patches = ["rad0130_context_defaults"]
 
 [experiment.tier-empty-leader]
 description = "RSC44: host KV tier with a leading rank that keeps no cache; card check pending."
-patches = ["rad0132_tier_empty_leader"]
+patches = []
 
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."

@@ -1,6 +1,6 @@
 # rad0132_tier_empty_leader
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC44
 
 ## Summary
