@@ -20,3 +20,5 @@ Card-free scheduler case and same-day flashnext-4gpu pairs: docs/evidence/2026-1
 One anchored edit at the head of the running loop in `core/sched/scheduler.cpp`. Four other callers of `ensure_from`
 (a held-back prefill chunk growing, a step issued ahead, and two drafter sites) still skip their optional work on any
 negative status; the next step's running-loop growth then sees the error if it persists.
+
+Host test (RSC20, `tests/sched_test.cpp`): a device error from each KV growth call in turn, as a failed expert-loan recall would give, fails at most the request that asked and harms no other (a step issued ahead, a serial head, a block drafter). The host gate runs it.

@@ -29,7 +29,11 @@ CASES = ("the_device_fakes_are_the_ones_linked",
          "bc_burst_detects_decode_overlap_loss",
          # RSC18, rad0073: only a full pool is pressure for a running request
          "bc_rsc18_a_growth_error_fails_only_its_request_with_that_status",
-         "bc_rsc18_a_full_pool_still_evicts_and_preempts")
+         "bc_rsc18_a_full_pool_still_evicts_and_preempts",
+         # RSC20, rad0073: a device error from any KV growth call harms only the request that asked
+         "a_device_error_from_a_step_issued_aheads_kv_growth_harms_no_other_request",
+         "a_device_error_from_a_serial_heads_kv_growth_harms_no_other_request",
+         "a_device_error_from_a_block_drafters_kv_growth_harms_no_other_request")
 DEFAULT_FIXTURE = FIXTURE.with_name("scheduler_defaults.cpp")
 CONFIG_CASES = ("bc_interleave_effective_default", "bc_interleave_effective_exceptions_and_precedence",
                 "prefill_interleave_takes_a_step_count_up_to_64",
