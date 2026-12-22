@@ -200,3 +200,71 @@ in a deployed model.
 
 These findings scope the timing risk to other workloads. Gate E still
 requires direct old and new measurements.
+
+## Main through `44cb2153c`
+
+Commit `fc64267e6` includes GLM10 in production. All five source selections,
+the 69-package catalog and all 20 named experiments passed rebase checks.
+The four decode experiments and mixed architecture used radiance-native.
+The card-free suite reported 5,170 passed, 930 subtests passed, 87 skipped
+and eight warnings. See `check5`, `experiments6/results` and `suite7.log`
+in the preflight run.
+
+Three Flash-Next profiles explicitly set the retired mixed-step target to
+zero. Remove those settings and the obsolete inspector fields. The stored
+manifest writer projects only TP, maximum batched tokens and checkpoint
+interval into the scheduler section. The removed inspection fields appear
+in runtime diagnostics. They require no stored scheduler schema conversion.
+Verify named-plan reuse separately across the model identity change.
+
+The original installer pruned the shared 2110.11.0 installation. The frozen
+archive, receipt and checksum remain available with a verified private
+installation. Use that installation for control measurements. Its configs
+match all 17 non-Flash-Next profiles and differ in the three retired settings
+above.
+
+Use explicit `--native-config` with `bc-serve explain`. Without it, the
+resolver displayed the same KV type for both Glimmer TP2 files. The native
+inspector read i8 from 2110.11.0 and bf16_i8 from 2110.13.0. Stage configs
+and heat as sibling directories to resolve the bundle-relative heat paths.
+The candidate at `e492dbb8d` passed native inspection on 20 deployed profiles
+and seven candidates. Against 2110.11.0, all 20 deployed value maps matched
+after accounting for the runtime home, temporary histogram paths and the
+location of nine byte-identical heat inputs. This checks the resolved values,
+not the measured plans or live dispatch.
+
+## Updated control
+
+At main `77c6e2ac8`, release `bc-radiance-2110.13.0` has archive SHA-256
+`4d4f44006dbc76a454f996e0f0fc9628dff0a3490bc7700c03c91747518b1a71`.
+Its own installer verified a separate installation. Compared with the
+original frozen release, only the two Glimmer configs differ. Use this
+release for the Glimmer comparison after adopting the new configs.
+
+The ISA check from `d2f9886ab` flagged a barrier at `0x7064e4` in the
+128-row gfx1100 INT8 prefill kernel of this control. The installed
+libr3d-bc SHA-256 was
+`0be40107bbe04b00b38af9c46d882604af996db2c3c13baa837f546692d50204`.
+For Qwen4 use the same frozen IQ8R full-vocabulary reference on both
+versions. It covers 8,240 positions over four documents. The logp.f16
+SHA-256 is `b07a55c3b4a6befd75920bdf89c53eb5d67b1182c6c45a6a03b2055fd1e7c30d`.
+
+With the two Glimmer YAMLs staged from `77c6e2ac8`, the same inspector
+accepted all 20 profiles and matched all nine heat inputs against
+2110.13.0. Repeat after building the merged sources and corrected kernels.
+
+Before the fix, the 2.12 gfx1100 i8a8 code object SHA-256 was
+`c9e3bcc8f33bdb3132640f942fb60a77dfb9cb26376ed08a9207146a01bef6b1`.
+Of 328 functions containing barriers, three had a path from an LDS store to
+a barrier without the required wait. The m64, row and 128-row prefill
+functions flagged at `0xd31dc`, `0xd7784` and `0x7063e4` respectively
+(`lds6-original/audit.json`). The focused check independently flagged
+`0x7063e4`.
+
+The full library check on the same build found these three cases across
+5,301 functions with barriers. The component test stopped at
+`COMPONENT_TEST_FAILED`. All 31 names missing from the override list
+are in the 2.12 upstream library and absent from the 2110.13.0 upstream
+library. The built shadow check passed after registration in `3ad0c7ee7`.
+These names remain unmeasured under KSR05. The registration does not
+change dispatch.
