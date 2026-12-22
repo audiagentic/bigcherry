@@ -1,0 +1,1 @@
+{"limit": 262144, "limit_source": "/v1/models max_model_len", "tokens_per_note": 21.0, "notes": 12385, "prompt_tokens": 260116, "seconds": 221.6, "text": " MAPLE-4821.assistant to=self", "needle": true, "step": "long_session", "t": "16:53:41"}

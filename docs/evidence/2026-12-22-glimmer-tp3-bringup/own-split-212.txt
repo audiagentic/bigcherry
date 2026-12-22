@@ -1,0 +1,3 @@
+I kv: rank 0's own split: weights pool 10851 MiB (its weights), KV pool 7034 MiB of the 7034 it could take, so every rank pages 2111711 tokens instead of the common split's 2097336
+I kv: rank 1's own split: weights pool 10851 MiB (its weights), KV pool 7034 MiB of the 7034 it could take, so every rank pages 2111711 tokens instead of the common split's 2097336
+I kv: rank 2's own split: weights pool 9431 MiB (its weights), KV pool 7081 MiB of the 16488 it could take, so every rank pages 2111711 tokens instead of the common split's 2097336
