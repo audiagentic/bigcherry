@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_130758_gate-e-now-reports-how-many-re_9496",
+  "files": [
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/gate_e_load.py",
+    "tools/tests/lab/test_gate_e_load.py"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reserve a sequence slot and synchronize on output from up to four decoders before Gate E submits the long prompt. Record observed overlap, gap p95 and worst gap during prefill plus completion time.",
+  "timestamp-utc": "2026-12-22T13:07:58.217064Z",
+  "user-summary-candidate": "Gate E now reports how many replies were active when the long prompt arrived and how long those replies paused."
+}
