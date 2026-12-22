@@ -141,6 +141,13 @@ def validate_results(path: Path) -> None:
             raise ValueError(f"native test did not prove pass: {name}")
 
 
+def validate_memory_suite(log: Path) -> None:
+    """ctest passed; a suite that skipped itself (exit 77) is not a run."""
+    text = log.read_text()
+    if "100% tests passed" not in text or "***Skipped" in text or "***Not Run" in text:
+        raise ValueError("the native memory suite did not run")
+
+
 def run_logged(command, log: Path, env: dict) -> float:
     print("+", " ".join(map(str, command)), flush=True)
     start = time.monotonic()
@@ -227,6 +234,14 @@ def main() -> None:
                                         "--output-junit", str(root / "tests.xml")],
                                        root / "test.log", env)
         validate_results(root / "tests.xml")
+        # The whole upstream memory suite (prefix cache, host tier, tier verify): the patches change what it covers.
+        receipt["memory_build_s"] = run_logged(["cmake", "--build", str(build), "--target", "mem_test",
+                                                "radtest_rows", "--parallel", str(args.jobs)],
+                                               root / "memory-build.log", env)
+        receipt["memory_test_s"] = run_logged(["ctest", "--test-dir", str(build), "-R", "^mem_test$",
+                                               "--no-tests=error", "--output-on-failure"],
+                                              root / "memory-test.log", env)
+        validate_memory_suite(root / "memory-test.log")
         receipt["test_binary_sha256"] = digest(build / "tests/rad_suite_sched")
         receipt["config_binary_sha256"] = digest(build / "tests/rad_suite_core")
         receipt["core_archive_sha256"] = digest(build / "core/librad_core.a")

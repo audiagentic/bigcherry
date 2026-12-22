@@ -102,3 +102,12 @@ def test_invalid_native_result(junit, mutation):
 def test_missing_default_seam_refuses():
     with pytest.raises(ValueError, match="seam changed"):
         burst.extract_interleave_block("not a supported source")
+
+
+def test_memory_suite_must_have_run(tmp_path):
+    log = tmp_path / "memory-test.log"
+    log.write_text("100% tests passed, 0 tests failed out of 1\n")
+    burst.validate_memory_suite(log)
+    log.write_text("100% tests passed, 0 tests failed out of 1\n\t182 - mem_test (Skipped) ***Skipped\n")
+    with pytest.raises(ValueError, match="did not run"):
+        burst.validate_memory_suite(log)
