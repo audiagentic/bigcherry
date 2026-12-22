@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_143815_drafting-work-is-planned-per-m_7275",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG22.md"
+  ],
+  "plan-item-ids": [
+    "ENG22",
+    "ENG18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New plan ENG22: choose the drafting method per model, upstream options first, patches for gaps, with research and offline tests before card runs.",
+  "timestamp-utc": "2026-12-22T14:38:15.573654Z",
+  "user-summary-candidate": "Drafting work is planned per model."
+}
