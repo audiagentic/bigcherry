@@ -2,7 +2,7 @@
 id: GLM10
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: completed
 created-at: '2026-12-21T04:43:04.790215+00:00'
 breadth: ''
 skill: ''
@@ -35,7 +35,7 @@ Raise Glimmer 1.5 30B IQ8R prefill on two 7900 XTX (TP2), with exact changes onl
 
 ## Validation
 
-
+Written at closing, from the runs made: one build with the pipeline off, on and off again; equal text, tokens and logprobs in solo rows; 32K and 128K cold prompts with a needle check; two cards at int8 and bf16_i8, three cards at int8; 0 GPU fault lines. Concurrent rows are not an exactness test, because batch position changes the reduction order in both arms. See docs/evidence/2026-12-22-glm10-pipelined-prefill.
 
 ## Effort & Risk
 
@@ -87,6 +87,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-22 (AEDT) measured on 2.12, three cards: 8192 chunks against 2048 raise prefill at 33.7k from about 2430 to about 2930 tok/s and at 132k from 2086 to 2571, with the same decode step and longest pause (1.25 and 1.27 s): docs/evidence/2026-12-22-glimmer-tp3-exchange. Left open: the config change (#3392 plus 8192 chunks) ships after 2.12 merges.
 
+2026-12-23 (AEDT) closed: acceptance met. Gain on the shipped two-card layout with bf16_i8 KV, pipeline off to on in one build: 32K 1746 to 2490 tok/s, 128K 1479 to 2008 (docs/evidence/2026-12-22-glm10-pipelined-prefill; rad0128 promoted in #3359). Greedy text, tokens and logprobs are identical in the solo rows off and on, and every needle check recorded in those runs passed in both arms. Capacity is stated above (2,363,200 cache tokens at int8 on two cards). The last open point, 8192-token chunks on three cards, was measured on 2.12 and not taken: prefill rises, but mean completion of an eight-request burst is 8.12 s against 6.48 to 6.58 s on the previous release (docs/evidence/RUM66). #3480 shipped the 8 exchange pieces and block verification without it. The shelved feed-forward split 6144,6144,7680 (prefill +12% and +9%, decode undecided) stays recorded here and is not scheduled.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -109,3 +111,6 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-22T04:17:45.770579+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:35:23.876771+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T06:06:26.848078+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:43:28.892404+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:43:37.908153+00:00 (updated-by): Updated: section:validation
+- 2026-12-22T23:43:38.011123+00:00 (state-transition): State: pending → completed
