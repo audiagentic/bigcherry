@@ -2,7 +2,7 @@
 id: RSC24
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-11-29T22:54:45.752141+00:00'
 breadth: ''
 skill: ''
@@ -63,6 +63,8 @@ Every operator-relevant limit is typed YAML with documented default and explain 
 
 2026-12-22 (AEDT): user decided: keep the timers as defaults, shorten them, allow config overrides ("New defaults are better"). Built on node/rsc24-limits: x-bigcherry.limits, one table; defaults helper ready 3 min, health 10 min, canary 90 s, quality 30 min, measuring engine 15 min; measuring helper 15 min and stop grace 60 s unchanged (stop grace is decided after the RSC38 swap test). `start` and `stop` wait for the sum of the phases' limits. Longest recorded starts: health 222 s (one stalled Glimmer load 616 s would now be refused), measuring engine 210 s, canary 29 s, KL run 209 s.
 
+2026-12-23 (AEDT): gate C shipped in #3433 (x-bigcherry.limits, shorter defaults, explain and start log show value and source). Checked card-free: lane build, component tests, host scheduler step, tools tests. Not run: a card start under the new limits and an installed-release receipt. Stop grace (60 s) stays as it was; it is to be revisited after the RSC38 swap test.
+
 ## Change Log
 
 - 2026-11-29T22:54:45.752141+00:00 (created-by): Created by agent
@@ -84,3 +86,5 @@ Every operator-relevant limit is typed YAML with documented default and explain 
 - RV9842
 - 2026-12-18T09:01:00.934370+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:acceptance_criteria, section:validation, section:notes
 - 2026-12-22T08:50:00.530032+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:43:54.125129+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:43:55.691699+00:00 (state-transition): State: pending → completed
