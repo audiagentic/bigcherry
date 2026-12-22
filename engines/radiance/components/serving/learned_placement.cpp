@@ -104,7 +104,8 @@ uint64_t fold(const fs::path& store, const fs::path& histogram_prefix) {
     return routes;
 }
 
-fs::path rank_file(const fs::path& store, const fs::path& seed, const std::string& seed_form) {
+fs::path rank_file(const fs::path& store, const fs::path& seed, const std::string& seed_form,
+                   const fs::path& container) {
     const Store s = read_store(store);
     const auto first = read_u32(seed);
     if (s.counts.empty() || first.size() != s.counts.size() || (seed_form != "hot-first" && seed_form != "counts"))
@@ -126,6 +127,33 @@ fs::path rank_file(const fs::path& store, const fs::path& seed, const std::strin
     for (size_t i = 0; i < n; ++i) {
         const uint32_t count = uint32_t(std::llround(s.counts[i] * scale));
         key[i] = count ? top - count : top + position[i];
+    }
+    bc::experts::Container c;
+    if (!c.open(container.c_str())) throw std::runtime_error("learned placement: cannot read " + container.string());
+    /* What the planner ranks, outside the layers the engine keeps: only those places are reordered. */
+    std::vector<uint8_t> movable(n, 0);
+    for (uint32_t l = 0; l < c.layers; ++l) {
+        uint32_t held = 0;
+        for (uint32_t e = 0; e < c.experts; ++e) held += c.weight(l, e, 0) || c.weight(l, e, 1) ? 1u : 0u;
+        if (held < c.experts) continue;
+        for (uint32_t e = 0; e < c.experts; ++e) {
+            const size_t at = size_t(l) * c.experts + e;
+            if (at < n && c.weight(l, e, 0)) movable[at] = 1;
+        }
+    }
+    std::vector<uint32_t> learned_order;
+    for (size_t i = 0; i < n; ++i)
+        if (movable[i]) learned_order.push_back(uint32_t(i));
+    std::stable_sort(learned_order.begin(), learned_order.end(), [&](uint32_t a, uint32_t b) { return key[a] < key[b]; });
+    std::vector<uint32_t> sorted_keys = key;
+    std::sort(sorted_keys.begin(), sorted_keys.end());
+    /* Each place in the final order takes the next key up, strictly, so equal counts cannot trade places. */
+    uint32_t previous = 0;
+    size_t next = 0;
+    for (size_t i = 0; i < n; ++i) {
+        const uint32_t expert = movable[order[i]] ? learned_order[next++] : order[i];
+        previous = i ? std::max(sorted_keys[i], previous + 1) : sorted_keys[i];
+        key[expert] = previous;
     }
     fs::path out = store;
     out.replace_extension(".hot-first");

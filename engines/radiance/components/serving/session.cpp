@@ -3904,7 +3904,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 out.learned_store = store;
                 out.learned_histogram = fs::absolute(histogram);
                 learned::fold(store, out.learned_histogram);
-                const fs::path ranked = learned::rank_file(store, heat, handoff_values.value("heat_form", std::string()));
+                const fs::path ranked = learned::rank_file(store, heat, handoff_values.value("heat_form", std::string()),
+                                                           native_resolved.values.at("engine").at("model").get<std::string>());
                 if (ranked.empty()) {
                     std::cerr << "bc-serve: learned placement: nothing learned for this model yet; placing by " << heat << '\n';
                 } else {
