@@ -11,7 +11,7 @@ priority: P1
 work: L
 ---
 
-# Multi-model autoload: use upstream Radiance's fleet (load by model name, park, idle unload) and thin bc-serve to what upstream lacks
+# Load any config by name on one port: restart on request, with each config's own power, memory sizes and helpers
 
 ## Description
 
@@ -19,68 +19,85 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 
 ## Steps
 
-- 1. Deep design study (no code): inventory every bc-serve and bc-model responsibility; mark keep, replace with upstream, or delete, with file references, line counts and the performance or safety at risk.
-- 2. Design the multi-model path: compare (a) stock radiance --config outside bc-serve, (b) bc-serve handing a multi-model config to the upstream fleet with power and lease around it, (c) restart-on-request. Cover power profiles, measured plans, helper processes (Flash-Next), GPU leases, ports, OpenCode model names.
-- 3. Smallest disproving run first: one card window, stock radiance --config with the 27B and Glimmer on one port; record switch time, park behaviour, and prefill and decode against the single-model starts.
-- 4. Implement the chosen path in slices; delete what it replaces (no legacy, no shims).
+- 1. Study of bc-serve and upstream's fleet: done 2026-12-22; the split design (helper-less models on upstream's fleet) was rejected by the owner the same day.
+- 2. Proof of at most 20 minutes with today's serve and stop: 27B, Flash-Next, Glimmer, 27B, checking power, sizes and helpers each time and recording swap times.
+- 3. `bc-serve front`: relay, swap state and queue, model list, failed start, idle stop; card-free tests with a fake child, then one card check of the same swaps through the port.
+- 4. Later stage only if wanted: park instead of stop.
 
 ## Detailed Solution & Technical Design
 
-Design study, 2026-12-22 (AEDT). Proposed, awaiting the owner's decision; nothing is implemented and the proof run has not been made. Code references are to the Radiance 2.12 bump base (upstream 45bdf760), not yet on main.
+Design 2, 2026-12-22 (AEDT). Restart on request. Proposed; nothing is implemented and the proof has not been run. It replaces the split design of the same day, which the owner rejected: every model must load by name with the settings of its own config. Code references are to the Radiance 2.12 bump base (upstream 45bdf760).
 
-**Scope question.** The owner requirement under Acceptance Criteria covers every model, including Flash-Next with its helpers. The split below does not meet it: models without helpers move to upstream's fleet, Flash-Next with helpers stays managed and is still started and stopped by hand.
+### What the user gets
 
-### Effect for the user
+One port that stays up. A request names a config; if another one is loaded, the front lets its requests finish, stops it through the normal session stop (which restores power), and starts the named config with the same managed start as today, reusing its stored plan. Power profile, memory sizes, helpers and cards are whatever that config says: there is no second launch kind and no hand-written value. One config is loaded at a time.
 
-Gained, for models without helpers: one server and one port; a request naming a model loads it; an idle model parks to host RAM and returns without a restart. Conversations in the host KV tier are kept across a park (the engine releases VRAM entries only); an unload drops all.
+### Where the front lives
 
-| Managed today | On the fleet | Smallest way to keep it |
-|---|---|---|
-| Host KV tier sized automatically (27B 33415 MiB, Glimmer 22853 MiB in recent starts) | off unless stated (prefix-cache-mib) | state it per model; two models need smaller values |
-| Host pool sized automatically (27B 10347, Glimmer 7180 MiB) | 0 unless stated (host-pool-mib) | copy both from a managed start's log |
-| Undervolt, where a config takes the release default | stock power | none (power control is out of scope for now) |
-| Refusal before loading | --check reads the file, not the model; a model that does not fit fails at load with a 503 while others keep serving | none |
-| Cards picked by type (ranks) | picked by number (cards) | check the numbers once per machine |
-| Start, stop, status from the dashboard (bc-model calls bc-serve) | a process id, SIGTERM, /admin/fleet | bc-model gets a second launch kind |
-| GPU lease ends when the model stops | lease held while the fleet runs, even with every model unloaded | accept, or stop the fleet |
+A new `bc-serve front` command. It holds the public port, starts `bc-serve serve CONFIG` as a child (the config keeps its own loopback port, so its stored plan is reused), asks the existing control socket for its state and stop, and relays bytes.
 
-bc-serve explain cannot produce the two values: the host KV tier is only sized after the measuring start (explain sees the probe). Take them from a managed start's log.
+| Part | Lines, estimated |
+|---|---|
+| Listener, request head and body, relay in both directions | 250 |
+| Swap state (idle, loading, loaded, draining, stopping), queue, limits | 200 |
+| Model list, errors, keepalive while waiting, idle stop | 100 |
+| Command line | 50 |
+| Card-free tests with a fake child | 300 |
 
-### Traps in writing the fleet file
+Upstream's `server/front.h` (453 header and 1,987 source lines) routes to model servers inside one engine process. It cannot restart a process or own helpers, so using it would still need the same relay, plus engine changes. It is not used. Its behaviour is copied where it applies: waiting requests, a stream kept open with comments, 503 with Retry-After.
 
-- Upstream skips every x- key: a shipped config loads on the stock entry and silently drops all x-bigcherry settings.
-- The tune pin becomes the environment variable RADIANCE_TUNE, one value per process. The 27B and Glimmer pin the same value; Qwen4 pins none and would receive theirs in a shared file.
-- server.kernels is one list for all models and the first library wins. The merged list puts Glimmer's libraries ahead of some the 27B uses: compare the 27B's kernel selection before trusting its speed.
-- Relative model paths must become absolute.
+### Names
 
-Model names clients use are unchanged (the keys under models).
+- A request names a config (`qwen27b-tp3-q8`, `flashnext-4gpu-bf16i8`). `/v1/models` lists each shipped or local config whose model file exists under the model root, under its own config name, with its state. No config is renamed.
+- A model key (`qwen27b`, `flashnext`) also works when one config has it, or when the command line states which config it means (`--default qwen27b=qwen27b-tp3-q8`). Ten shipped files share `flashnext`, so the front does not guess: it answers 404 and lists them.
+- The front rewrites the request's `model` to the key the engine knows.
 
-### Which shipped layouts move
+### Behaviour
 
-Without helpers (11 of 21 files): Qwen 27B (5), Glimmer (2), Qwen4 (3), Flash-Next on the R9700 alone. With helpers, stay managed: the other 9 Flash-Next files. No Nano config ships yet.
+| Case | Rule |
+|---|---|
+| Request for another config while one is generating | Running responses finish first. Later requests for the loaded config queue behind the waiting one, so a busy client cannot hold the swap off for ever |
+| Request arriving during a swap | It waits, at most `--swap-wait`, then 503 with Retry-After. The default is not a new number: it is the session's health wait (15 min), which already bounds the slowest start accepted. Running generations are never cut by this limit |
+| Streaming | Relayed as received. A stream waiting for a swap gets an SSE comment at intervals; a failure then arrives as an error event |
+| Cancel | Closing the client connection closes the connection to the engine, which cancels. A waiting request whose client leaves is dropped from the queue |
+| Failed start (exit 96, 97 or 98) | Every waiting request gets 503 with the session's reason. Nothing stays loaded; the next request tries again |
+| Loaded model dies | Same as a failed start; the next request starts it again |
+| Idle stop | `--idle-stop DURATION`, off by default |
+| Front stops | It stops its child first, through the normal session stop |
 
-### How much code goes away
+### Lease
 
-Little. session.cpp is 4852 lines; functions that exist only for helpers are about 400 lines, about 600 to 800 with the helper branches inside run and plan_engine_only (estimated by reading, not by a build with them removed). The manifest writer, v2 rules, contract and plan cache (about 15k production lines) stay because Flash-Next needs them. The change is justified by load-by-name and switching, not as a clean-up.
+The front knows no lease tool. An optional command prefix runs each child (`--hold 'agent-lease acquire gpu --ttl 12h --purpose front --'`), as `bc-model` does today, so the lease is held exactly while a model is loaded or loading and ends when the child exits. If the prefix command refuses, its message (which names the holder) is returned in the 503. Without the option nothing changes for a machine that has no lease system.
 
-Deletable afterwards, in steps, each a few hundred lines at most (not measured): branches that only run for a managed start without helpers, then the x-bigcherry blocks of the moved configs. The one-model refusal (bc_serving_managed_bind.cpp, native_fleet_config.cpp) stays: the stock entry never reaches it.
+### Conversations
 
-Must be converted first: the 11 configs, the bc-model launch and dashboard list, and KL quality runs for those models (upstream's --kld options).
+A swap stops the engine, which would lose the conversations in its host KV tier: the next request reprocesses its whole prompt. This is the main cost of the design, and upstream already has what removes it.
 
-### Proof, one card window of about 20 minutes (not run)
+- **`prefix-cache-save: FILE`** writes the host KV tier and checkpoint snapshots on a graceful stop (SIGINT, which the session stop sends) and loads them at the next start of the same model, build and KV layout, then deletes the file. It survives a process restart by design, and one saved slot holds every tensor-parallel rank's shard. It needs a `.rad` model and a host tier.
+- **The managed start accepts it** as far as reading the code goes: it is an ordinary engine option, not one of the fleet-only settings the managed start refuses, and the engine reads it from the admitted YAML. It is part of the stored plan's key, so adding it means one new measuring start. Not run.
+- **`memory.disk-tier` does not help.** Its help text names a "prefix-cache disk tier", but at this base it only holds the copies of parked fleet models, and files of a process that has exited are deleted at the next start (`--prefix-cache-dir` was removed). The managed start refuses the key.
 
-One fleet file with the 27B (qwen27b-tp3-q8, max-model-len raised to 262144) and Glimmer (glimmer15-tp3-iq8r), park: ram, preload: false, prefix-cache-mib 16384 each, host-pool-mib as above, the merged kernel list and RADIANCE_TUNE. --check accepts such a file with both models. The same 20,000-word prompt per conversation:
+So the first stage sets `prefix-cache-save` in each config. To check in the proof or before it: that the 60 s stop grace covers writing a tier of up to about 33 GiB (upstream's guide says to raise the stop timeout), the time it adds to a swap, and whether a relative file name resolves in a directory the front chooses, so that shipped configs carry no host path.
 
-1. Fleet: load the 27B by name, repeat it (resident baseline), switch to Glimmer, back, and twice more. Record time to first token, cached prompt tokens and /admin/fleet each time.
-2. Today: managed stop and start for the same switches; record start time and time to first token.
+### What a swap costs
 
-Go: after a switch back, cached tokens are above zero and the first token is far sooner than stop and start. No-go: a park or restore fails, or host RAM does not hold both. Not covered: decode speed against the single-model start (its own A/B), and Qwen4.
+Load times from recent Gate E logs: 27B 15 s, Glimmer 16 s, Qwen4 89 s, Flash-Next 134 s. A swap also has the old model's drain and stop (card release wait, power restore) and the new start's checks: YAML inspection about 0.2 s, engine identity 0 to 3 s, plan replay about 0.6 s and helper start about 1 s, from stored session records. A config started for the first time also measures (about 4 to 10 s recorded for the dense configs). The stop side has no recorded figure; the proof records it.
 
-### Decisions for the owner
+What would shorten it: model files already in the page cache; the stored plan (already used). Later: parking the 27B and Glimmer in host RAM instead of stopping, only if power settings and helpers can follow a park.
 
-1. Accept that Flash-Next with helpers is not loaded by name for now, against the requirement below? Recommendation: only as a first stage.
-2. Accept stock power and hand-written memory sizes for the moved models? Recommendation: yes.
-3. Run the proof, then add the fleet as a second launch kind in bc-model if it passes? Recommendation: yes.
+### What it does not do
+
+Two models loaded at once; a swap faster than a load; configs on different cards side by side. `bc-model` keeps working and gains no second launch kind; the front can replace its start path later.
+
+### Proof, one card window of at most 20 minutes (not run)
+
+It uses today's `bc-serve serve` and `stop` only, so it can run before any front code, and measures what a swap would cost, with `prefix-cache-save` set in copies of the configs: 27B, Flash-Next with helpers, Glimmer, 27B again, each config once before by `explain` so nothing is surprising. For each: time from stop to a first token, the session record's phase times, power settings read back against the config's profile (and stock after the stop), the plan's host pool and host KV sizes against that config's earlier start, the helper processes present and gone after the stop, and one short answer; for the 27B's second start, the cached prompt tokens of the same conversation and the time the save and load took. Go: all four start with their own settings, every stop leaves cards released and power restored, and the 27B answers from its saved conversation. No-go: any of those fails.
+
+The front itself is then tested card-free with a fake child (queue, limits, streaming, cancel, failed start, idle stop), followed by one short card check of the same four swaps through the port.
+
+### Decision for the owner
+
+Build it in this form, keeping conversations with `prefix-cache-save` from the first stage if the proof confirms it? Recommendation: yes.
 
 ## Code Samples & Guidance
 
@@ -119,3 +136,4 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 - 2026-12-21T11:02:43.485262+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-21T12:39:23.982201+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T06:27:17.764167+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-22T08:27:22.064536+00:00 (updated-by): Updated: section:title, section:steps

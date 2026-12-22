@@ -2,7 +2,7 @@
 id: RSC31
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-02T02:28:52.570913+00:00'
 breadth: ''
 skill: ''
@@ -53,8 +53,12 @@ Each step is either done with its evidence or explicitly dropped; none of this i
 
 Merged from RSC28 (2026-12-22 (AEDT)): RAM offload with RDNA2 (gfx1030), helper layouts first, engine-rank support a separate decision. Not required for production. Acceptance carried over: RDNA2's role in RAM offload is stated from tests, and an unsupported layout turns the tier off and says which card and why. Source note: components/libr2d-bc has no gather_rows or scatter_rows (the KV tier copy ops).
 
+Completion 2026-12-22 (AEDT): none of these follow-ons is required for production, so steps 1 to 7 and the RDNA2 note merged from RSC28 are explicitly dropped as separate work. This close does not check which parts have since landed. The one kept as an idea in the ranked list is step 2, capping RAM restores at the deepest surviving snapshot.
+
 ## Change Log
 
 - 2026-12-02T02:28:52.570913+00:00 (created-by): Created by agent
 - 2026-12-02T02:29:33.465803+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-22T05:52:36.598403+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:26:03.603676+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:26:03.912471+00:00 (state-transition): State: pending → completed
