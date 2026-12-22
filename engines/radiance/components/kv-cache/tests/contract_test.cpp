@@ -1474,6 +1474,7 @@ void save_drain() {
     {
         Overlap x(4, 2);
         converse(x, 0);
+        drain(x);                                      /* its copies, so a trim may let it leave VRAM */
         x.tick();
         CHECK(x.pc.trim(8) == 4 && x.tiers.host_only_entries() == 4);
         converse(x, 1);
