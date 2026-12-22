@@ -26,7 +26,7 @@ Use the [offline feature report](../../../guides/RADIANCE_EXTENSIONS.md#review-f
 for a new model or config. The table below assigns test ownership. The CLI
 renders the live inventory. No row grants runtime support.
 
-RSC39–41 share one diagnostics path. Native Radiance owns effective options.
+RSC39 (with the former RSC40 and RSC41) has one diagnostics path. Native Radiance owns effective options.
 MRC06 captures the paired observations and verifies identity. MRC03 supplies
 the startup snapshot. Reuse MRC09 providers for missing counters. Extend
 the existing source and consumer together before adding any collection path.
@@ -37,8 +37,6 @@ owners. The offline report adds no serving process or alternate config resolver.
 | Plan | Deliverable |
 |---|---|
 | [RSC39](RSC39.md) | One feature catalogue with upstream, BC, experimental and proposed providers |
-| [RSC40](RSC40.md) | Offline model and config gap report for init and explain |
-| [RSC41](RSC41.md) | Reusable qualification tests, config comparison and release coverage |
 
 ### How to onboard a model
 

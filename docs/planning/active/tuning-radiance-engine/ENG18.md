@@ -36,7 +36,38 @@ Stage 4, Qwen4: which of ENG13 tree width, ENG15 adaptive confidence and ENG17 d
 
 ## Detailed Solution & Technical Design
 
+### Upstream 2.12 server options against our code (2026-12-22 (AEDT), card-free)
 
+Read from the 2.12 upstream copy (45bdf760: core and docs; architecture plugins not read) and the 2.12 bump branch at 319c31c1c. All 204 options are covered. Nothing was run, so every "replaces" is a candidate that needs its A/B before anything is deleted. Line counts are the package's Python or the named files. Options that stand for bc-serve, fleet, memory sizing, manifest and power duties are RSC38's and are not repeated.
+
+| Upstream option(s) | Verdict | Our code, or what it adds |
+| --- | --- | --- |
+| `busy-prefill-chunk`, `prefill-interleave`, `sched-max-wait-ms`, `preempt-wait-ms` (2.12 no longer has the older tuning flags: "tuned defaults") | **replaces (candidate)** | `rad0036_prefill_governor` (95) and `components/scheduling/bc_prefill_governor.h` (115), in the production recipe; one config sets it (`qwen27b-tp3-long-q8-bf16`). Test: that config under load, governor on against off |
+| `profile-ops`, `diagnose*` | **replaces (candidate)** | `rad0055_step_phase_trace` (503, diagnostic source only) and `tools/lab/radiance/rum09_phase_timeline.py`. Loses the per-rank step phases; keep if the losses listed in RUM60 need them |
+| fleet `scheduler.keepalive` (SSE comments while a request waits; `core/server/front.cpp`) | **replaces in part** | `rad0095_stream_keepalive` (181, untested, experiment only). Upstream sends comments, ours Anthropic `ping` events; whether the managed start goes through the upstream front was not checked |
+| `expert-profile`, `expert-pin-top`, `deterministic`, `copyless-residents` | **replaces, only if live moves are removed (RUM57)** | static placement from a profile instead of the live policy and calibration (about 1,845 lines and 1,372 of tests) |
+| `diagnose*`, `autodiagnose` | **replaces in part** | per-window lab drivers for decode by category, concurrency and prefill sweeps. Not Gate E, which goes through HTTP |
+| metrics only (`decode_step_seconds_best`/`_recent`, `engine_steps_*`; no option) | replaces in part | `rad0084_step_time_histogram` (83, untested) feeds `tools/bigcherry/bench/reuse.py`; upstream has no distribution |
+| `expert-split` | no replacement yet | `rad0101_qwen4_whole_expert_split` opts the Qwen4 plugin into this same option; whether 2.12's plugin does it natively was not checked |
+| `expert-stats` | adds nothing | `rad0043` corrects it; `rad0010`, `rad0044`, `rad0106` record what it does not |
+| `draft-suffix*` | adds | suffix proposals on a serial head (NCK18 asks for this) |
+| `draft-depth*`, `draft-coupling`, `draft-verify`, `draft-min-accept`, `draft-max-lanes`, `draft-short-from`, `draft-window`, `draft-depth0`, `draft-probe*`, `draft-hybrid*`, `draft-expert-placement`, `num-speculative-tokens`, `spec-ngram*` | adds or already set | tuning, no code of ours to remove |
+| `prefix-cache-save`, `prefix-cache-ttl-stop` (new in 2.12) | adds | a cache kept across restarts; idle unload once it expires (fleet, RSC38) |
+| `prefill-tail-64` (new in 2.12), `prefill-tail-snapshot`, `prefill-span*`, `checkpoint-*`, `prefix-resume`, `no-prefix-cache`, `prefix-cache-mib`, `prefix-cache-ttl` | adds or already set | stage 2 verdicts stand |
+| `weights-disk-tier`, `ngram-placement`, `embedding-placement`, `vision-tower-placement`, `placement`, `gpu-memory-mib`, `gpu-headroom-mib`, `host-pool-mib`, `host-headroom-mib`, `kv-host-tokens` | adds or already set | `rad0092_selected_load` is a different thing from the disk tier |
+| `shard-trunk`, `shard-attn`, `tp-attn-split`, `tp`, `tp-wire`, `tp-wire-min-kb`, `p2p`, `weight-prefetch` | adds or already set | `wht6` is lossy and rejected; uneven splits stay ours (`rad0018`, `rad0019`, `rad0120`, `rad0125`) |
+| `dspark-walk`, `draft-model` | no use | DeepSeek is deferred; `draft-model` is not implemented upstream |
+| `prefill-model`, `handoff-pool-mib`, `handoff-p2p-mib`, `handoff-min-tokens`, `handoff-mixed-quant` | no use now | disaggregated prefill between two engines |
+| `lora*`, `max-loras`, `max-lora-rank`, `edit-lora` (new in 2.12), `control-vector*` | no use | we serve no adapters |
+| `image-*`, `video-*`, `voice-dir`, `aligner`, `mm-max-patches`, `max-source-pixels`, `documents`, `document-*` | no use | media input defaults |
+| `temp`, `top-k`, `top-p`, `min-p`, `typical-p`, `presence-penalty`, `frequency-penalty`, `repetition-penalty`, `repeat-last-n`, `dry-*`, `xtc-*`, `reasoning-*`, `thinking-token-budget`, `generation-config`, `override-chat-template`, `chat-template-kwargs`, `keep-token`, `default-max-tokens` | no use | request defaults, a config matter |
+| `host`, `port`, `api-key*`, `allow-host`, `trusted-proxy`, `served-model-name`, `http-threads`, `read-timeout`, `write-timeout`, `keep-alive-timeout`, `max-body-mib`, `retry-after`, `no-cors`, `max-n`, `max-queued-requests`, `max-tokens-cap`, `max-stop-*` | already set or no use | server front |
+| `model`, `download-dir`, `model-revision`, `radiance-home`, `kernels`, `max-num-batched-tokens`, `max-num-seqs`, `max-model-len`, `rope-scaling`, `kv-cache-dtype`, `state-cache-dtype`, `weight-sidecar` | already set or no use | basic model settings |
+| `kld-*`, `calib-*`, `debug-*`, `live`, `proceed-with-incompatible-configuration` | already used or no use | quality, calibration and debugging modes |
+
+Aside, needing no upstream feature: `rad0105_candidate_recall` (92, plus `tools/lab/radiance/candidate_recall.py`) serves ENG13, ENG14 and ENG17, of which ENG13 and ENG14 are deprecated.
+
+Top three to delete code: `rad0036` with its governor header; `rad0055` with its timeline script; `rad0095`.
 
 ## Code Samples & Guidance
 
@@ -99,3 +130,4 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 - 2026-12-21T23:00:21.443795+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T00:21:50.691675+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T02:20:40.841573+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:56:19.361544+00:00 (updated-by): Updated: section:detailed_solution

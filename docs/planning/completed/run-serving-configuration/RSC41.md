@@ -2,7 +2,7 @@
 id: RSC41
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-12-21T22:07:05.030884+00:00'
 breadth: ''
 skill: advanced
@@ -63,3 +63,4 @@ Every NCK13–21 opportunity has a shared owner or documented architecture const
 
 - RV9859
 - 2026-12-21T23:00:29.814155+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:56:33.707942+00:00 (state-transition): State: pending → superseded

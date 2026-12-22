@@ -2,7 +2,7 @@
 
 ## Priorities from the 22 December 2026 roster
 
-See the [27 configurations, historical baselines and test criteria](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use [ENG18](ENG18.md) for existing engine features and [RSC41](../run-serving-configuration/RSC41.md) for shared coverage. These rankings order tests within each objective. Existing model owners retain their work.
+See the [27 configurations, historical baselines and test criteria](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use [ENG18](ENG18.md) for existing engine features and [RSC39](../run-serving-configuration/RSC39.md) for shared coverage. These rankings order tests within each objective. Existing model owners retain their work.
 
 | Order | Cache | Throughput |
 |---|---|---|
