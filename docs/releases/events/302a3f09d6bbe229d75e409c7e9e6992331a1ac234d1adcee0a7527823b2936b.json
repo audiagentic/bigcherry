@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_215256_the-ram-kv-cache-now-works-on_7755",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0132_tier_empty_leader/patch.toml",
+    "engines/radiance/patches/rad0132_tier_empty_leader/SUMMARY.md",
+    "engines/radiance/patches/rad0132_tier_empty_leader/README.md",
+    "engines/radiance/patches/rad0132_tier_empty_leader/evidence/promotion.json"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promotes rad0132 into serving-core: the host KV tier stays on when the leading rank keeps no KV cache (kv=0,0,1). Other layouts take the previous path.",
+  "timestamp-utc": "2026-12-22T21:52:56.273099Z",
+  "user-summary-candidate": "The RAM KV cache now works on layouts whose first GPU keeps no KV cache, such as NemoChonk on two XTX and an R9700, once host-kv-mib is set."
+}
