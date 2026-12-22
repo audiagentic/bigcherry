@@ -547,3 +547,20 @@ diagnostic alongside a build. Confirm separately under quiet conditions.
 The diagnostic had to remeasure because the new option was unclassified.
 Only the scheduler consults it at runtime. Draft depth still determines
 memory needs and remains in the key.
+
+### Two-card drafting
+
+In the same Gate E load, hybrid lookup blocked issuing ahead 206 times
+on Qwen4 and 196 times on Glimmer. The two off runs used the corrected
+build alongside CPU work. Both passed the canary, four repeats and
+shutdown. Glimmer recovered its easy single-stream output per step and
+both eight-stream rates. Qwen4 still needs a step-time comparison.
+
+| Run | Easy tokens/step | Easy ms/step | Real tokens/step | Real ms/step | Easy 8 tok/s | Real 8 tok/s |
+|---|---:|---:|---:|---:|---:|---:|
+| q4-211013-quiet1 | 3.42 | 11.15 | 2.61 | 11.12 | 765.0 | 539.1 |
+| q4-212-quiet1 (preliminary) | 3.28 | 11.69 | 2.54 | 11.57 | 653.9 | 527.1 |
+| q4-hybrid-off | 3.42 | 11.58 | 2.60 | 11.55 | 744.4 | 525.5 |
+| 2110.13.0 Glimmer TP2 Gate E | 7.06 | 26.93 | 3.36 | 27.44 | 558.9 | 275.6 |
+| glm-212-quiet10 | 6.13 | 27.14 | 3.36 | 26.97 | 532.9 | 265.7 |
+| glm-hybrid-off | 7.06 | 26.45 | 3.36 | 26.91 | 561.6 | 276.5 |

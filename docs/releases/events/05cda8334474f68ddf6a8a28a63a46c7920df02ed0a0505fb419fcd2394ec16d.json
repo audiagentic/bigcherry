@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_063254_keep-dflash2-active-for-repeat_4549",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml",
+    "engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Disable draft-hybrid on the two Gate E IQ8R XTX pairs. Document recovery of Glimmer output per step and the remaining Qwen4 step time gap.",
+  "timestamp-utc": "2026-12-22T06:32:54.787054Z",
+  "user-summary-candidate": "Keep DFlash2 active for repeated text in the Qwen4 and Glimmer two-card profiles."
+}
