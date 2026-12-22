@@ -83,6 +83,30 @@ Further options, not scheduled:
 3. Per-layer balance between the XTX cards as a second term of the score. In one mixed-traffic sample the slower card was 6 to 7 percent over ideal, summed over layers, so that is the most it can recover.
 4. An optional short calibration prompt set, run on request, that records which experts fire for a kind of work, for a new model or when there is no history.
 
+2026-12-23 (AEDT), engine reservation under the ranking fix (PR #3462, held): design proposed, waiting for the lead's ok.
+
+Findings. The engine-first reservation is what the converged measurement shows as not fitting the host pool: both the old and the fixed plan start at 9216 MiB, raise the pool to 12034 MiB and derive from that receipt. Old ranking: the engine's experts still do not fit, 746 units are reserved (737 after a second round). Fixed ranking: the helpers take 1,630 more, everything left fits, no_room, nothing reserved; the helpers get the hottest experts the engine used to hold. Coding agent at 8 streams then falls 4 percent (204 and 202 against 211 and 211 tok/s), prose rises 5 percent. That the lost reservation causes the fall is a hypothesis: the engine card computes its own experts beside the helpers, and holding none of the hottest leaves it less to do.
+
+Step 0, smallest disproving test, before any rule is built: a scratch build of the fix that reserves 737 units, one start against the held PR's build, coding agent and prose at 1, 4 and 8 streams, twice each. If the agent figure does not come back to 211, the reservation is not the cause: stop, and look for it in the per-step helper and engine times.
+
+Proposed rule (no constant): where the pool had to be raised above the configured host-pool size, the engine holds, hottest first, the experts that the raise was for.
+
+```
+after the converged measurement, if not carried and helpers exist:
+    room = derive_engine_first(receipt)
+    if room.units == 0 and measured_pool > configured_pool:
+        unit = largest expert unit over the ranks
+        room.units = ceil((measured_pool - configured_pool) / unit)
+        room.reason = derived
+    first = bound_engine_first(room, routed, helper_held)
+    if first.reason == derived: reserve first.units and measure again (existing round)
+    a second measurement that cannot hold them: the existing refine, then single-pass fallback
+```
+
+Cost to show: the reserved experts come out of the KV cache VRAM, about 2.8 GiB on Flash-Next if the whole raise is reserved, against about 1.7 GiB today. Open until step 0: whether the second measurement's pool need falls by the reserved bytes.
+
+Pass rule: coding agent and prose at 1, 4 and 8 streams, none below the current main build; KV token capacity reported beside it. Stop rule: if no rule meets it, close #3462 and record the fix as not worth keeping.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -91,3 +115,4 @@ Further options, not scheduled:
 - 2026-12-21T23:31:11.131702+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T09:11:33.882741+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-22T10:18:04.070860+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T15:37:31.512562+00:00 (updated-by): Updated: section:notes
