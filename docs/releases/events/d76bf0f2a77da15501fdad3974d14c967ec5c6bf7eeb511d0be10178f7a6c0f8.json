@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_033403_align-the-serving-option-list_8190",
+  "files": [
+    "engines/radiance/components/serving/component.toml",
+    "engines/radiance/components/serving/manifest_writer_v3_test.cpp",
+    "engines/radiance/components/serving/native_fleet_config_test.cpp",
+    "engines/radiance/components/serving/native_plan_neutral.h",
+    "engines/radiance/components/serving/native_variant_contract_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Drop the four retired scheduler CLI settings from native plan-neutral metadata, remove the obsolete variant exception and test provenance with preempt-wait-ms. Assert internal defaults and unauthored flags on the unchanged scheduler receipt.",
+  "timestamp-utc": "2026-12-22T03:34:03.218401Z",
+  "user-summary-candidate": "Align the serving option list and scheduler receipt tests with the Radiance 2.12 parser."
+}

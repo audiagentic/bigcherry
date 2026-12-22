@@ -206,7 +206,7 @@ int main(int argc, char** argv) {
             "\r\n    max-num-seqs: " + std::to_string(inputs.resolved.typed.service.max_sessions) +
             "\r\n    max-model-len: " + std::to_string(inputs.resolved.typed.service.max_context) +
             "\r\n    host-pool-mib: " + std::to_string(pool_total) +
-            "\r\n    mixed-step-target-ms: 17\r\n";
+            "\r\n    preempt-wait-ms: 17\r\n";
         const fs::path authored = temporary.path / "fleet.yaml";
         {
             std::ofstream out(authored, std::ios::binary);
