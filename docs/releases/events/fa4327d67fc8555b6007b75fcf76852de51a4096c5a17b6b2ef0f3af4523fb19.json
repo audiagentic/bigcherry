@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_130737_radiance-coverage-checks-now-r_2253",
+  "files": [
+    "engines/radiance/gfx11-not-built.toml",
+    "tools/tests/patch/test_compose_check.py"
+  ],
+  "plan-item-ids": [
+    "NCK21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove the six Nano units compiled by libr3d-bc from the gfx11 exclusion list. Add an offline wrapper coverage test where the ROCm composition fixture skips.",
+  "timestamp-utc": "2026-12-22T13:07:37.899027Z",
+  "user-summary-candidate": "Radiance coverage checks now recognize the six Nano kernels built for the XTX cards."
+}
