@@ -1,0 +1,19 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261222_113541_glimmer-gives-ongoing-replies_4810",
+  "files": [
+    "docs/evidence/RUM66/README.md",
+    "docs/evidence/RUM66/glimmer.json",
+    "engines/radiance/components/serving/gen_fixture_presets.py",
+    "engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml",
+    "engines/radiance/configs/glimmer15-tp3-iq8r.yaml",
+    "tools/tests/release/test_native_profiles.py"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Restore prefill-interleave auto:1 on Glimmer TP2 and TP3 for running replies. Keep automatic shares out of the resolver fixture's fixed step count and check generated presets. RUM66 records simultaneous and staggered prompt measurements.",
+  "timestamp-utc": "2026-12-22T11:35:41.452195Z",
+  "user-summary-candidate": "Glimmer gives ongoing replies more time to decode while a long prompt is being read. On two cards the incoming prompt can take longer to start."
+}
