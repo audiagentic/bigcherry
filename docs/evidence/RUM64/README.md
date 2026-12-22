@@ -583,3 +583,58 @@ Keep the previous head-only policy across the 27B family and on
 three-card Glimmer. This extends the observed result to the 27B
 capacity, BF16 and two-XTX variants and Glimmer TP3 by policy.
 Those four profiles lack a matched hybrid comparison here.
+
+### Quiet 27B confirmation
+
+The 27b-off-quiet11 GPU request was cancelled before launch to release
+the build slot. Its replacement 27b-off-quiet12 used the profile from
+548fcad34 with the cbc7ee67 engine and the diagnostic's measured plan.
+It carried the plan, answered the canary, repeated 4/4 and drained.
+The newly built stored-plan and fleet tests had also passed.
+
+| Run | Easy 1 ms/step | Real 1 ms/step | Easy 8 tok/s | Real 8 tok/s | Prefill tok/s | Supplemental 6 tok/s |
+|---|---:|---:|---:|---:|---:|---:|
+| 27b-211013-quiet10 | 21.40 | 21.44 | 698.9 | 518.3 | 2407 | 280.93 |
+| 27b-off-quiet12 | 21.37 | 21.32 | 701.5 | 523.7 | 2434 | 313.70 |
+
+### Replicated DFlash2 projection
+
+The first two diagnostic compiles stopped on existing dry run directories.
+The fresh df-pair11 build reproduced the two production architecture
+plugins byte for byte before changing the INT8 projection from sharded
+to replicated for two ranks. In q4-df11 and glm-df11 the measured
+plans for sharded weights were correctly refused and measured again.
+Both profiles answered the canary, repeated 4/4 and drained cleanly.
+Both used hybrid off. The diagnostic changed no production binary.
+
+| Layout | Projection | Draft pass -1 records | Static bytes | Capacity | Easy / real ms per step |
+|---|---|---:|---:|---:|---|
+| Qwen4 | Sharded | 14 | 2922541056 | 751316 | 11.58 / 11.55 |
+| Qwen4 | Replicated | 13 | 2933190656 | 749508 | 11.57 / 11.54 |
+| Glimmer | Sharded | 19 | 15649476608 | 1573232 | 26.45 / 26.91 |
+| Glimmer | Replicated | 18 | 15761096704 | 1551424 | 26.55 / 26.99 |
+
+Keep the 2.12 split. The diagnostic explains the memory change and
+restores the old capacities but saves only 0.01 ms per step on Qwen4.
+27B at TP3 cannot split a width of 5,120 evenly over three ranks.
+Both versions recorded 29 operations in its draft pass -1.
+
+### Restore the shared-card test in rad0114
+
+The first diagnostic baseline stopped before card work because the
+compiler embedded the absolute source path. Mapping it to the same
+path as the production compiler cache reproduced the complete binary
+SHA-256 `304c0ce44099784e6111e502e4db436801c696b5a5b8ce9c1602e909758331e2`.
+The second link changed only the two peer barrier predicates
+(`438a49c49fa8428bd9c21fc090a120e597e9f144bc16768a9fbb601c9d9b4537`).
+No output head, kernel library or architecture plugin changed.
+
+With hybrid drafting off and the production sharded projection,
+q4-aql12 scored 11.16 / 11.14 ms per step versus 11.58 / 11.55
+before the change and 11.15 / 11.12 on 2110.13.0. Prefill reached
+5,928 tokens/s. Eight streams produced 760.9 / 520.3 tokens/s
+versus 765.0 / 539.1 on the control. The supplemental eight-stream
+test reached 486.79 versus 464.55. The canary, four repeats and drain
+passed. Confirm the real-prompt rate and stability on a production
+build. Keep the upstream barrier when engines share a card. The earlier
+decision to archive the entire patch is superseded.

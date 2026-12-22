@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0114_chain_beyond_upstream",
+  "default-on": true,
+  "models": [
+    "Qwen4-35B-A3B IQ8R TP2 (two XTX)"
+  ],
+  "checks": {
+    "ab": "RUM66 q4-hybrid-off vs q4-aql12 on 2.12, easy 11.58 to 11.16 ms per step, real 11.55 to 11.14.",
+    "activation": "AQL direct and replay peer barrier on shared cards only. Upstream output heads unchanged.",
+    "identity": "Both arms passed the Paris canary, four repeats and shutdown. No claim of output hash equality.",
+    "mechanics": "Baseline relink reproduced cbc7ee67 binary byte for byte. Only the two AQL edits differed in the test.",
+    "no-regression": "Against 2110.13.0 easy 11.15 and real 11.12 ms per step. Supplemental eight streams 486.79 vs 464.55 tok/s. Full release qualification recorded separately in RUM64."
+  }
+}

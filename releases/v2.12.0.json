@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "7b3f43ba65b2a17d0dbba46a3b3cd2883df8da6f",
+  "bigcherry_revision": "bf702925257f23fdcb7ea1543ab22056a982f28a",
   "evidence_gate": {
     "failures": [],
     "first_five_patch_ids": [],
@@ -582,5 +582,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-22T05:59:03.363630+00:00"
+  "updated_at": "2026-12-22T07:20:09.457842+00:00"
 }

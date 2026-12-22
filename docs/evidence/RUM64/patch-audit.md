@@ -1,6 +1,6 @@
 # Radiance 2.12 patch audit
 
-Of the 73 packages at preflight, 67 remain in the catalog. The [six archived candidates](README.md#port-checkpoint) await device comparisons. The new parser test and the GLM10 experiment from main bring the catalog to 69. All 69 applied cleanly at `45bdf760`. All 20 named experiments passed composition checks, including the four decode arms and mixed architecture arm on the native source.
+Of the 73 packages at preflight, 68 remain in the catalog. The [five archived candidates](README.md#port-checkpoint) await device comparisons. The new parser test and the GLM10 experiment from main bring the catalog to 70. All 70 applied cleanly at `45bdf760`. All 20 named experiments passed composition checks, including the four decode arms and mixed architecture arm on the native source.
 
 Each link opens the package implementation. The table identifies one integration point and edit per package. Dependency IDs omit the rad prefix and leading zeros. Keep the listed local behavior in its current selection during qualification. The positive and refusal cases below describe outstanding runtime checks. A clean application alone covers neither.
 
@@ -122,6 +122,7 @@ Check winning rows and output hashes for decode, prefill and tails. Compare chai
 | [`rad0107_gdn_update_no_spill`](../../../engines/radiance/patches/rad0107_gdn_update_no_spill/patch.py) | `libr4d/r4d_gdn_recurrent_update_k128_v128_bf16_fp32state.hip` | `gdn-update-anchor-bound-no-spill` | — |
 | [`rad0109_qkv_multi_group_256`](../../../engines/radiance/patches/rad0109_qkv_multi_group_256/patch.py) | `arch/common/rad_block_attn_gated_q.h` | `qkv-multi-attn-guard` | — |
 | [`rad0112_int8_kpar_launch`](../../../engines/radiance/patches/rad0112_int8_kpar_launch/patch.py) | `libr4d/r4d_gemm_i8a8.hip` | `i8-kpar-waves-gfx1201` | — |
+| [`rad0114_chain_beyond_upstream`](../../../engines/radiance/patches/rad0114_chain_beyond_upstream/patch.py) | `core/device/aql.cpp` | `aql-peer-keep` | — |
 | [`rad0115_moe_down_tiles`](../../../engines/radiance/patches/rad0115_moe_down_tiles/patch.py) | `libr4d/r4d_moe.hip` | `moe-down-g2` | — |
 | [`rad0116_kpar2_unchained_only`](../../../engines/radiance/patches/rad0116_kpar2_unchained_only/patch.py) | `libr4d/r4d_gemm_i8a8.hip` | `kpar2-unchained-only` | — |
 | [`rad0119_qsa_score_row_libr3d`](../../../engines/radiance/patches/rad0119_qsa_score_row_libr3d/patch.py) | `libgeneric/gen_rows.cpp` | `qsa-score-generic-off` | — |
