@@ -75,8 +75,8 @@ Status check_host_room(std::string_view resource, int64_t available_bytes,
 
 /* Checks, in order: every VRAM term a byte count (invalid value); stable facts by exact
  * equality - host consumers (name, bytes, residence, inventory), checkpoints, one session's KV, host_pool_mib, statics,
- * expert floor and ceiling, KV ceiling, card count and expert-plane geometry, card capacity as a minimum (plan
- * mismatch); then admission on the live split - experts >= expert_floor, claimable >= statics + experts + stage +
+ * expert ceiling, KV ceiling, card count and expert-plane geometry, card capacity as a minimum (plan
+ * mismatch); then admission on the live split - experts >= the live expert_floor, claimable >= statics + experts + stage +
  * kv_resolved (admission refused). */
 Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std::string_view device_bdf = {});
 

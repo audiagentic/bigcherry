@@ -252,7 +252,6 @@ Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std
                               std::to_string(expected.host_pool_mib) + " MiB",
                           kMeasure);
     const std::pair<const char*, int64_t PlanVram::*> stable[] = {{"statics", &PlanVram::statics},
-                                                                  {"expert_floor", &PlanVram::expert_floor},
                                                                   {"expert_ceiling", &PlanVram::expert_ceiling},
                                                                   {"kv_ceiling", &PlanVram::kv_ceiling}};
     for (const auto& [name, field] : stable)
@@ -280,10 +279,11 @@ Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std
     }
 
     // Admission on the live split; the measured kv share is never an input (amendment 5). What must fit is physical:
-    // the experts keep their floor, and the statics, experts, staging and resolved KV pool fit what the card can give.
+    // the experts keep this start's floor (arithmetic from the owner map, which a changed expert ranking moves, so it is
+    // never compared with the plan's), and the statics, experts, staging and resolved KV pool fit what the card can give.
     // How many full-length sessions that KV pool holds is reported by the engine, not required.
-    if (lv.experts < ev.expert_floor)
-        return short_of(kAt + ".vram.experts", "admission: expert residency", lv.experts, ev.expert_floor,
+    if (lv.experts < lv.expert_floor)
+        return short_of(kAt + ".vram.experts", "admission: expert residency", lv.experts, lv.expert_floor,
                         "the experts the pinned host pool cannot hold");
     const int64_t total = ev.statics + lv.experts + lv.stage + lv.kv_resolved;
     if (lv.claimable < total)
