@@ -1,6 +1,7 @@
 #ifdef NDEBUG
 #undef NDEBUG // Assertions are test requirements even in RelWithDebInfo.
 #endif
+#include "records_rekey.h"
 #include "../moe-remote/heat_publication.h"
 #include "calibration.h"
 #include "config_loader.h"
@@ -985,6 +986,13 @@ void measured_plan_cache(Fixture& t) {
     bc::test::write_rad(model, 2, 8, 128, 128, {});
     const std::string id = sv::container_identity(model);
     assert(id.size() == 64 && sv::container_identity(model) == id);
+    // Where the file sits and when it was touched are not part of it: a moved model keeps its stored plan.
+    const auto moved = t.root / "moved" / "other-name.rad";
+    std::filesystem::create_directories(moved.parent_path());
+    std::filesystem::rename(model, moved);
+    std::filesystem::last_write_time(moved, std::filesystem::last_write_time(moved) + std::chrono::hours(1));
+    assert(sv::container_identity(moved) == id);
+    std::filesystem::rename(moved, model);
     bc::test::write_rad(model, 2, 9, 128, 128, {});
     assert(sv::container_identity(model) != id);
     // Engine identity: the binary and every runtime-home file.
@@ -2232,6 +2240,64 @@ void session_engine_plan(Fixture& t) {
                          {"profiles", {{"stock", {{"default_mode", "observe"}}},
                                        {"efficient", {{"default_mode", "observe"}}}}}}.dump();
             });
+
+            // records-rekey: a plan stored under the old path-and-mtime identity is converted once, and the start after the
+            // model is then moved reuses the measurement.
+            {
+                const auto rekey = [&](bool dry_run) {
+                    ss::EnginePlanInputs pre = gated;
+                    pre.native_preflight = true;
+                    pre.rekey_dry_run = dry_run;
+                    std::ofstream(native_yaml, std::ios::binary) << native_yaml_bytes;
+                    const fs::path dir = run / "native-rekey";
+                    fs::create_directories(dir);
+                    ss::EngineStart plan = ss::plan_engine_only(pre, dir, admission_hooks);
+                    fs::remove(native_yaml);
+                    return plan;
+                };
+                const auto first = rekey(true);
+                assert(first.rekey_outcome == "already new" && first.rekey_old_key != first.rekey_new_key);
+                const fs::path new_index = ss::named_store_index(gated.work_root, first.rekey_new_key);
+                const fs::path old_index = ss::named_store_index(gated.work_root, first.rekey_old_key);
+                const std::string content = bc::serving::container_identity(model);
+                const std::string stat_id = ss::stat_model_identity_before_rekey(model);
+                // Put the entry back the way an earlier release stored it.
+                assert(ss::rekey_stored_measurement(new_index, old_index, first.rekey_old_key, stat_id,
+                                                    bc::serving::sha256_hex('"' + stat_id + '"'), false) ==
+                       ss::RekeyOutcome::rekeyed);
+                assert(rekey(true).rekey_outcome == "would re-key" && fs::exists(old_index) && !fs::exists(new_index));
+                assert(rekey(false).rekey_outcome == "re-keyed" && !fs::exists(old_index));
+                assert(ss::read_stored_index(new_index).model_digest == content);
+                assert(rekey(false).rekey_outcome == "already new");
+
+                const fs::path moved = t.root / "moved-models" / "session-model.rad";
+                fs::create_directories(moved.parent_path());
+                fs::rename(model, moved);
+                const auto moved_yaml = [&](std::string text) {
+                    for (size_t at = text.find(model.string()); at != std::string::npos;
+                         at = text.find(model.string(), at + moved.string().size()))
+                        text.replace(at, model.string().size(), moved.string());
+                    return text;
+                };
+                const size_t before_move = inspector_roles.size();
+                const auto after_move = commented(admission_hooks, "native-moved", said, [&](ss::EnginePlanInputs& changed) {
+                    const std::string bytes = moved_yaml(native_yaml_bytes);
+                    std::ofstream(native_yaml, std::ios::binary) << bytes;
+                    auto& env = changed.native_admission->runtime_overrides;
+                    env["TEST_NATIVE_INSPECT_EXPECT_YAML"] = bytes;
+                    env["TEST_NATIVE_INSPECT_MODEL"] = moved.string();
+                    std::ifstream site(changed.options.site, std::ios::binary);
+                    const std::string text((std::istreambuf_iterator<char>(site)), std::istreambuf_iterator<char>());
+                    changed.options.site = t.root / "moved-site.toml";
+                    std::ofstream(changed.options.site, std::ios::binary) << moved_yaml(text);
+                });
+                assert(after_move.plan_reuse.at("outcome") == "carried" &&
+                       said.find("bc-serve: stored plan carried") != std::string::npos);
+                assert(after_move.summary.contains("plan_carried_from"));
+                assert(std::find(inspector_roles.begin() + static_cast<long>(before_move), inspector_roles.end(),
+                                 "native v3 measuring engine") == inspector_roles.end());
+                fs::rename(moved, model);
+            }
 
             // Another configured host pool is another measurement: the stored pool is never applied over it.
             {
