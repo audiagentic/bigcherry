@@ -53,7 +53,7 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
 
 ### Context length and KV cache size
 
-These need a build with `rad0130_context_defaults` (experiment `context-defaults`, card check pending).
+From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
 
 | Key under `models.<id>` | Omitted | Stated |
 | --- | --- | --- |

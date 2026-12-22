@@ -155,9 +155,12 @@ starts runs to its end. `/sessions` counts the entries sent to be copied by that
 plan was capped (`moved.paced`: ticks, not entries or bytes saved).
 
 **Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
-earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays and the one
-leaving is removed, with its subtree. An entry leaving VRAM that a waiting request holds, or that has a protected
-descendant, stays whatever its count.
+earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays. The one leaving
+is then removed if nothing follows it. If something does, it stays, because what follows is of no use without it, and the
+host-only leaf that left VRAM last goes instead, passing over leaves reused more than the entry. A conversation leaves
+its end first, so one that does not fit keeps as much of its start as fits. (Until 2026-12-23 the entry was removed with
+all that followed it, which left a remainder: 11 entries into room for 10 kept none.) An entry leaving VRAM that a
+waiting request holds stays whatever its count.
 
 **Reuse count.** One per cache record. A request counts an entry once, when its admission adopts it and can no longer
 give the hit back; a lookup, a refused admission and publishing an indexed entry count nothing. A removed key published

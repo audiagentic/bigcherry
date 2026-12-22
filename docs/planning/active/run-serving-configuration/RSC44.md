@@ -113,6 +113,18 @@ To fix before registration:
 
 Decision time (card-free cost benchmark, 2026-12-23): FAILS the stop rule, so the method stays unregistered. At a 226,000-entry host, turn tick median over two runs each: overlap 240 and 244 us, ranked 365 and 371 us. At a 459,000-entry host with 8,192-entry chains, publish plus room median: overlap 108 and 110 us, ranked 140 and 143 us; that run drops no host entry. The owner count did not change the second figure; its cause is not yet found.
 
+
+
+Review of 2026-12-23 (card-free, on the tier code):
+1. Fixed for overlap and in rad0133: with the host full, PrefixCache::admit removed a refused entry with everything that followed it. Conversations leave VRAM end first, so what was kept was a remainder (11 entries into room for 10: none). An entry others follow now stays and an end goes.
+2. The same defect made the ranked method destroy the returned conversation it protects when conversations share a system prompt. Fixed with 1; needs a test in the gate once the method can be composed there.
+3. Open: a turn that rewrites the last stored block starts a new one-off row, so the conversation never counts as returned. Section 4 of the design says it does. Fix 1 of the first review must pass on the returned state, not only the rank.
+4. Open: blocks loaded from a save, or recomputed after an eviction, are on no row once their conversation goes on, because only the new tail is counted.
+5. Open: the ranked turn costs about 370 us against 240 us; cause not found (not the publish walk, not the chain copy).
+6. Open: the admission count is kept twice (PrefixCache::admitted_ and IdleTiers::admissions_).
+
+Correction: no gate ran the kv-cache component's tests before this change. #3482 and the text above said the component tests covered its disproving test and the recorded traces; they did not. The contract and order tests now run in the host step of radiance-build. bc_kv_cache_trace_test does not: 6 of its 10 copy-all scenarios differ from the traces recorded on 2026-12-01. Upstream's second trim pass (since 2.8.0) moves where three of them start to differ but does not explain them; find the rest before recording again. The overlap fix leaves all ten copy-all traces byte-identical.
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
@@ -122,3 +134,4 @@ Decision time (card-free cost benchmark, 2026-12-23): FAILS the stop rule, so th
 - 2026-12-22T19:10:26.161793+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-22T19:11:58.448103+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T20:33:38.791204+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-22T22:27:41.247233+00:00 (updated-by): Updated: section:notes

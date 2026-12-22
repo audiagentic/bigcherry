@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.106.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.4...bc-platform-2.106.0) (2026-12-22)
+
+
+### New and changed
+
+* **patch:** promote rad0132_tier_empty_leader ([#3502](https://github.com/audiagentic/bigcherry/issues/3502)) ([cb4c250](https://github.com/audiagentic/bigcherry/commit/cb4c2509b499261543cd779b7dd2cc80e5e3bc9e))
+
+
+### Performance
+
+* **radiance:** run helper input rotation natively on gfx1030 ([#3504](https://github.com/audiagentic/bigcherry/issues/3504)) ([8ca073f](https://github.com/audiagentic/bigcherry/commit/8ca073f82dfb906509cf320a93857d3a801de730))
+
 ## [2.105.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.3...bc-platform-2.105.4) (2026-12-22)
 
 
