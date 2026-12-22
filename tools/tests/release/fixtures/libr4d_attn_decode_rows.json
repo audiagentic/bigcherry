@@ -374,7 +374,7 @@
    "op": "attn_paged",
    "family": "attn",
    "computes": "paged causal attention with a sliding window, split-KV (decode / verify)",
-   "shape": "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, window >= 1 from the launch argument",
+   "shape": "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 128, window >= 1 from the launch argument",
    "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
    "domain": "RAD_DOMAIN_DEVICE",
    "priority": "R4D_PRIO_ATTN_DECODE",
@@ -412,7 +412,7 @@
     [
      "q_len",
      "RAD_C_LE",
-     "8",
+     "16",
      "0"
     ],
     [

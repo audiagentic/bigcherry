@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0129_muse_newline_test"
+order = 129
+state = "untested"
+kind = "diagnostic"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["GLM02", "RUM65"]
+requires = []
+conflicts = []
+tags = []
+architectures = []
+units = []

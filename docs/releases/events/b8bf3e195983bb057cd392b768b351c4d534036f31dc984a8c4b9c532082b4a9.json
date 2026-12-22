@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_100020_keep-scheduler-coverage-aligne_1688",
+  "files": [
+    "tools/lab/radiance/scheduler_burst.py",
+    "tools/lab/radiance/scheduler_defaults.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Assert Radiance 2.12's effective auto:0.25 interleave share and run the upstream retired-flag rejection test in the nine host scheduler cases.",
+  "timestamp-utc": "2026-12-22T10:00:20.874038Z",
+  "user-summary-candidate": "Keep scheduler coverage aligned with the 2.12 defaults and retired flags."
+}

@@ -979,6 +979,9 @@ int main() {
         Fixture f;
         auto s=settings();s.accept_unwatermarked_heat=true;
         s.controls.max_heat_age_ns=5000000000ULL;
+        // The real file age is subtracted from the synthetic monotonic clock.
+        // Give every fresh observation a positive timestamp even after a delayed poll.
+        f.clock.advance(s.controls.max_heat_age_ns);
         const std::string temp=std::filesystem::temp_directory_path().string()+
                                "/policy_histogram_XXXXXX";
         std::vector<char> path(temp.begin(),temp.end());path.push_back(0);

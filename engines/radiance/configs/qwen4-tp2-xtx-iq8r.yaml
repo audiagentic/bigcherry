@@ -14,6 +14,8 @@ models:
     placement: expert_tiered
     kv-cache-dtype: i8
     num-speculative-tokens: 3
+    # Retain the DFlash2 head on repeated text so the next step can issue ahead (RUM64).
+    draft-hybrid: "off"
     ngram-placement: ram
     prefix-resume: nearest
     rope-scaling: none

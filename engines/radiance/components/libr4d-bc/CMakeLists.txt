@@ -64,11 +64,12 @@ set_property(TARGET libr4d-bc APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOUR
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 include(CTest)
 if(BUILD_TESTING)
+  get_filename_component(bc_llvm_bin "${CMAKE_HIP_COMPILER}" DIRECTORY)
   get_filename_component(bc_repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
   add_custom_target(libr4d_bc_built_plugin_tests DEPENDS libr4d-bc)
   add_test(NAME libr4d_bc_built_plugin_tests
-    COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr4d_bc_built_plugin_tests test_libr4d_bc_built_rows test_kernel_shadows
+    COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr4d_bc_built_plugin_tests test_libr4d_bc_built_rows test_kernel_shadows test_kernel_lds_waits
     WORKING_DIRECTORY ${bc_repo_root})
   set_tests_properties(libr4d_bc_built_plugin_tests PROPERTIES ENVIRONMENT
-    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR4D_BC_SO=$<TARGET_FILE:libr4d-bc>;BC_SHADOW_LIBRARY=libr4d-bc;BC_SHADOW_OURS=$<TARGET_FILE:libr4d-bc>;BC_SHADOW_UPSTREAM=libr4d,libgeneric;BC_SHADOW_HOMES=${CMAKE_BINARY_DIR}/../../radiance_home,${RADIANCE_HOME}")
+    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR4D_BC_SO=$<TARGET_FILE:libr4d-bc>;BC_LDS_SO=$<TARGET_FILE:libr4d-bc>;BC_LLVM_BIN=${bc_llvm_bin};BC_SHADOW_LIBRARY=libr4d-bc;BC_SHADOW_OURS=$<TARGET_FILE:libr4d-bc>;BC_SHADOW_UPSTREAM=libr4d,libgeneric;BC_SHADOW_HOMES=${CMAKE_BINARY_DIR}/../../radiance_home,${RADIANCE_HOME}")
 endif()

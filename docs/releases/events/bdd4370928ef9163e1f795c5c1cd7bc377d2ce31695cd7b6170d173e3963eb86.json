@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_073725_document-three-model-checks-fo_3124",
+  "files": [
+    "engines/radiance/patches/rad0114_chain_beyond_upstream/evidence/promotion.json"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend rad0114 profile evidence to Qwen4, 27B and Glimmer using the same two-edit AQL binary and verified identical greedy canaries. G4 accepts the profile evidence.",
+  "timestamp-utc": "2026-12-22T07:37:25.122156Z",
+  "user-summary-candidate": "Document three model checks for the shared-card synchronization change."
+}

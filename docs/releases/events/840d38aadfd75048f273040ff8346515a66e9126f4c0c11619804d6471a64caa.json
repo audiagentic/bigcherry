@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_065628_keep-repeated-prompts-on-the-d_3263",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "engines/radiance/components/serving/native_variant_contract_test.cpp",
+    "engines/radiance/configs/glimmer15-tp3-iq8r.yaml",
+    "engines/radiance/configs/qwen27b-2xtx.yaml",
+    "engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml",
+    "engines/radiance/configs/qwen27b-tp3-long-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q8-capacity.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend head-only drafting to the long-context 27B profile after measuring the 2.12 hybrid loss. Keep the 27B variants and three-card Glimmer aligned, removing the now-unused variant exception.",
+  "timestamp-utc": "2026-12-22T06:56:28.816541Z",
+  "user-summary-candidate": "Keep repeated prompts on the draft head across the 27B family and both Glimmer layouts."
+}

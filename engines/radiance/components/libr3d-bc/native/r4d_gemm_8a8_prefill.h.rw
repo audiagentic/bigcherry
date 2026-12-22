@@ -156,3 +156,15 @@
             for (uint32_t j = 0; j < kPTA; ++j)
                 raw[i][j] = __builtin_bit_cast(f8v, bcg_acc_i32_11_to_12(__builtin_bit_cast(bcg_i8, raw[i][j]), lane));
 @@ end
+
+# The gfx1100 back edge can skip the compiler-generated LGKM wait after
+# staging the next INT8 activation tile. Drain LDS stores before each
+# workgroup barrier, including on subsequent scale blocks.
+@@ find 1
+        constexpr bool kStageNext = (H + 1u < kTPB);
+        lds_barrier();
+@@ replace
+        constexpr bool kStageNext = (H + 1u < kTPB);
+        asm volatile("s_waitcnt lgkmcnt(0)" ::: "memory");
+        lds_barrier();
+@@ end

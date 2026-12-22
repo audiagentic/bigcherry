@@ -426,14 +426,14 @@ def _b16_declarations() -> str:
 
 _B16_SHAPE = """/* Keep the logical head width and physical packed operand extent distinct. */
 static RadOpdDesc r4d_kv_storage_operand(const RadParam* p, int n_p, uint32_t native_dtype,
-                                         int64_t blocks, int64_t heads, int64_t page, int64_t hd,\n                                         int64_t native_row = -1) {
+                                         int64_t blocks, int64_t heads, int64_t page, int64_t hd,\n                                         int64_t native_row) {
 #if !RAD_SHAPES_IS_R4D
     (void)p; (void)n_p;
-    return opd(native_dtype, blocks, heads, page, native_row >= 0 ? native_row : 2 * hd);
+    return opd(native_dtype, blocks, heads, page, native_row);
 #else
     const RadKVLayout layout = rad_kvq_from_name(r4d_pgets(p, n_p, "kv_dtype"));
     if (layout == RAD_KVQ_NONE)
-        /* The store hooks pass 2 * hd for i8 too; an i8 row also holds its two f16 scales (as the readers declare it). */\n        return opd(native_dtype, blocks, heads, page,\n                   native_row >= 0 && native_dtype != (uint32_t)RAD_I8 ? native_row\n                                                                      : rad_kv_row_elems(native_dtype, hd));
+        return opd(native_dtype, blocks, heads, page, native_row);
     return opd(RAD_U8, blocks, heads, page, bc_kv_group_row_elems(layout, RAD_U8, hd));
 #endif
 }
@@ -470,12 +470,11 @@ PATCHES += (
                 "static RadOpdDesc r4d_kv_storage_operand("),
         _replace("b16-shapes-stores-row", "opd(KV, nb, kvh, bs, row),",
                  "r4d_kv_storage_operand(p, n_p, KV, nb, kvh, bs, hd, row),"),
-        _replace("b16-shapes-stores-i6r",
-                 "opd(KV, nb, kvh, bs, KV == (uint32_t)RAD_I6R ? rad_kvr_row_bytes(hd, 6) : 2 * hd),",
-                 "r4d_kv_storage_operand(p, n_p, KV, nb, kvh, bs, hd,\n"
-                 "                               KV == (uint32_t)RAD_I6R ? rad_kvr_row_bytes(hd, 6) : 2 * hd),", count=2),
-        _replace("b16-shapes-attention", "opd(KV, nblk, kvh, bs, 2 * hd)",
-                 "r4d_kv_storage_operand(p, n_p, KV, nblk, kvh, bs, hd)"),
+        _replace("b16-shapes-stores-cache-row",
+                 "opd(KV, nb, kvh, bs, kv_cache_row(KV, hd)),",
+                 "r4d_kv_storage_operand(p, n_p, KV, nb, kvh, bs, hd, kv_cache_row(KV, hd)),", count=2),
+        _replace("b16-shapes-attention", "opd(KV, nblk, kvh, bs, kv_cache_row(KV, hd))",
+                 "r4d_kv_storage_operand(p, n_p, KV, nblk, kvh, bs, hd, kv_cache_row(KV, hd))"),
     )),
     FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none", edits=(
         _before("b16-arch-q4-validate", "    /* Qwen4-Exp's norms", _Q4_B16_VALIDATE,
@@ -499,8 +498,8 @@ PATCHES += (
                  "    if (!resident_packed && qsa_sel && qsa_nsel)\n        op_resolve = kv_resolve_declare"),
         _replace("b16-arch-no-stream-store", '    if (rad_op_declared(b, "kv_store_streamed"))',
                  '    if (!resident_packed && rad_op_declared(b, "kv_store_streamed"))'),
-        _replace("b16-arch-no-stream-fold", '    if (op_fused && rad_op_declared(b, "qk_norm_rope_gate_kv_store_streamed"))',
-                 '    if (!resident_packed && op_fused && rad_op_declared(b, "qk_norm_rope_gate_kv_store_streamed"))'),
+        _replace("b16-arch-no-stream-fold", '    if (rad_op_declared(b, "qk_norm_rope_gate_kv_store_streamed"))',
+                 '    if (!resident_packed && rad_op_declared(b, "qk_norm_rope_gate_kv_store_streamed"))'),
     )),
     FilePatch(path="libref/ref_attn.cpp", language="none", edits=(
         _before("b16-ref-header", '#include "ref_common.h"\n', '#include "rad_builder.h"\n',

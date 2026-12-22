@@ -92,6 +92,8 @@ void r4d_ar_ipc_enable_peer(long) {
     gate_cv.wait(lock, [] { return release_peer; });
 }
 long r4d_ar_coded2_bytes(long n16) { return 16 * n16; }
+// The allocation and retirement scenarios initialize two ranks only.
+long r4d_ar_twoshot_4rank_coded_w_bytes(long, const int*) { std::abort(); }
 int r4d_ar_max_blocks() { return 8; }
 void r4d_ar_wide_dims(int*, int*, int*) { assert(false); }
 
