@@ -70,17 +70,6 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(uh.HarnessError, "no vocabulary-weighted head"):
             uh.vocab_partitions("output.weight bf16", lambda offset, count: [], 2)
 
-    def test_vocab_partition_overlay_entry(self):
-        env = uh.overlays()["iqr_vocab_parts"]["env"]
-        entries = env["UH_VOCAB_PARTS"].split(";")
-        self.assertEqual(len(entries), 7)
-        for entry in entries:
-            label, spec = entry.split("=")
-            _, share, classes = spec.split(":")
-            rows = [tuple(map(int, c.split("/"))) for c in classes.split(",")]
-            self.assertEqual(sum(r[2] for r in rows), int(share), label)
-            self.assertTrue(all(r[1] % 256 == 0 and r[2] <= r[1] for r in rows), label)
-
     def test_estimator_ignores_slow_mode_windows(self):
         self.assertFalse(uh.converged([300.0, 301.0, 300.5], 0.015))      # too few windows
         self.assertTrue(uh.converged([300.0, 150.0, 151.0, 300.0], 0.015))

@@ -3,28 +3,6 @@
 # integrated commit and the target ref. After integrating (or deciding to skip) upstream's change, set last-integrated.
 
 [[unit]]
-name = "r4d_iqr_embed"
-upstream-path = "libgeneric/gen_iqr_embed.hip"
-owned-source = "bc_iqr_embed.hip"
-base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
-last-integrated = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
-strategy = "whole-unit"
-base-rows = ["embed_lookup_iqr"]
-overlay-rows = ["bc_embed_lookup_iqr"]
-architectures = ["gfx1100", "gfx1201"]
-
-[[unit]]
-name = "r4d_logits_vocab"
-upstream-path = "libr4d/r4d_logits_vocab.hip"
-owned-source = "bc_iqr_vocab.hip"
-base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
-last-integrated = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
-strategy = "whole-unit"
-base-rows = ["logits_gemm_vocab_iqr"]
-overlay-rows = ["bc_logits_gemm_vocab_iqr"]
-architectures = ["gfx1100", "gfx1201"]
-
-[[unit]]
 # v2.5.0: the decode-wait fence is integrated. Not integrated: the row-f32 prefill tile folding at RB 0 instead of RB 32 (a
 # change to the tile and its header that the owned copy's fused tile also touches; to be measured before adoption).
 name = "r4d_gemm_iqr"

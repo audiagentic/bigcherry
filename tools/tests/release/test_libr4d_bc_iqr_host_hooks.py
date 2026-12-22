@@ -5,9 +5,7 @@ import unittest
 from bigcherry.core import paths
 
 COMP = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr4d-bc"
-HOOKS = ("r4d_rad_layout_iqr", "r4d_rad_relayout_iqr", "r4d_rad_unrelayout_iqr", "r4d_rad_layout_iqr_embed",
-         "r4d_rad_relayout_iqr_embed", "r4d_shape_embed_lookup", "r4d_rad_layout_iqr_vocab", "r4d_rad_relayout_iqr_vocab",
-         "r4d_rad_unrelayout_iqr_vocab", "r4d_fuse_gemm_nt_q_gated_iqr")
+HOOKS = ("r4d_rad_layout_iqr", "r4d_rad_relayout_iqr", "r4d_rad_unrelayout_iqr", "r4d_fuse_gemm_nt_q_gated_iqr")
 
 
 class Libr4dBcIqrHostHooks(unittest.TestCase):
@@ -27,7 +25,7 @@ class Libr4dBcIqrHostHooks(unittest.TestCase):
         self.assertNotIn("../libr3", cmake)
         self.assertIn("bc_8a8_host.cpp", cmake)
         self.assertIn("/r4d_keyed.hip", cmake)
-        for name in ("bc_iqr_gemm.hip", "bc_iqr_vocab.hip", "bc_gemm_8a8_prefill.h"):
+        for name in ("bc_iqr_gemm.hip", "bc_gemm_8a8_prefill.h"):
             self.assertNotIn("r3_compat.h\"", (COMP / name).read_text(encoding="utf-8"), name)
 
     def test_gemm_launch_defaults_are_libr3d_bcs(self):
