@@ -126,6 +126,9 @@ const std::vector<Field>& schema_fields() {
         add("handoff.live_moves", "string", "off",
             "RUM57: on applies a saved live-placement record at start (experts follow traffic); off until it is no slower",
             "policy", "startup-only", 0, 0, {"off", "on"});
+        add("handoff.learned_placement", "string", "off",
+            "rank the helpers' experts by route counts kept from earlier sessions; the heat file orders only what was never seen",
+            "policy", "startup-only", 0, 0, {"off", "on"});
         add_optional("handoff.heat", "string", "required with helpers: config bundle seed or site override", 0, 0);
         add_optional("handoff.heat_form", "string", "required with helpers, declared with the heat file: hot-first (max minus route count; the shipped seeds) or counts (raw route counts)", 0, 0,
                      {"hot-first", "counts"});

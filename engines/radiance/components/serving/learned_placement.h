@@ -1,0 +1,28 @@
+/* Expert placement learned from real traffic (x-bigcherry.handoff.learned-placement, off by default). A serving session's
+ * route histogram (per-expert route counts, nothing else) is folded into a store beside the named plans; the next start
+ * ranks the helpers' experts by it instead of by the config's heat file, which only orders what has never been seen.
+ * The stored plan's measurement is unaffected: a changed ranking file seals it again, it does not measure again. */
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+
+namespace bc::serving::learned {
+
+/* <work_root>/learned-placement/<digest of the model's identity>.counts */
+std::filesystem::path store_path(const std::filesystem::path& work_root, const std::string& model_digest);
+
+/* Adds the histogram <prefix>.rank* (the largest count over the ranks per expert: ranks hold the same experts or disjoint
+ * ones) to the store and renames the files to *.learned, so no run counts twice. The store keeps at most as many routes
+ * as the largest single run folded into it: older traffic decays as new arrives, and a short run moves it little.
+ * Returns the routes added; 0 when there is no histogram or it does not fit the store. Throws on an I/O failure. */
+uint64_t fold(const std::filesystem::path& store, const std::filesystem::path& histogram_prefix);
+
+/* Writes <store>.hot-first from the store: experts seen are ranked by their counts, the others after them in the seed's
+ * order (`seed_form` hot-first or counts). Returns it, or an empty path when there is nothing learned that fits the seed.
+ * Throws on an I/O failure. */
+std::filesystem::path rank_file(const std::filesystem::path& store, const std::filesystem::path& seed,
+                                const std::string& seed_form);
+
+}  // namespace bc::serving::learned

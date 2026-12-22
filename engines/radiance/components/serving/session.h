@@ -147,6 +147,9 @@ struct EngineStart {
     // Set when this start reused the work root's stored measurement: if the engine then fails to come up on that
     // plan, the owner drops the entry so the next start measures afresh.
     std::filesystem::path reused_store;
+    // Learned placement is on: the route counts of this session's histogram go into this store once the engine is gone.
+    std::filesystem::path learned_store;
+    std::filesystem::path learned_histogram;
     // Why this start did or did not reuse the stored plan (plan_reuse_json), and the monotonic milliseconds the
     // planning phases took (yaml_inspect, runtime_identity, store_lookup, replay or measure). Both are recorded
     // once in the session record; empty for a start that has no named store.

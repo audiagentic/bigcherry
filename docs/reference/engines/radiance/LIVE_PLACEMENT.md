@@ -215,3 +215,33 @@ The swap-stress gate (>=1,000 committed, zero aborts, zero inflight) passed on b
 | ppl ratio | 1.0021 | 0.9944 | | +0.05 |
 
 All thresholds pass. The tail-combine KLD (`runs/rhp20-tail-combine-kld`) reproduced these numbers exactly because scoring batches are 64 rows and the combine engages only on 256+ row lanes (helper log: combine steps 0), so it is **not** combine evidence. Retries with `engine.max_num_batched_tokens` 512 and 256 stopped at engine start out of memory (engine card has no room for the larger activation arena). Combine numerics are therefore untested; the combine path itself was exercised only by the swap-stress cell (14,476 combine steps). Closing this needs a combine KLD config that frees engine VRAM (for example a smaller context) and shows a nonzero combine-step count.
+
+## Learned placement between sessions
+
+`x-bigcherry.handoff.learned-placement: on` (default off) places the helpers'
+experts by what earlier sessions used, without moving anything while serving.
+
+- A session keeps the route histogram on. When its engine has left, the counts
+  (per expert, nothing about prompts) are folded into
+  `<work-root>/learned-placement/`, one store per model. The store holds at most
+  as many routes as the largest single session, so older traffic decays and a
+  short session moves it little. A session whose owner was killed is folded at
+  the next start in the same run directory.
+- The next start ranks the helpers' experts by the store. Experts never seen keep
+  the config's heat-file order. The stored plan is sealed again; nothing is
+  measured again.
+- It needs `--work-root`. Lab, scoring and calibration runs neither learn nor
+  apply. A failure to read or write the store is reported and never stops a
+  start. Delete the store to forget.
+
+Replay of the code on one recording of mixed traffic (Flash-Next, four cards),
+scored on prompts not used for learning, share of routes served from engine VRAM
+and the two XTX helpers:
+
+| Ranking | Standard load | Code | Agent | Prose | Other languages |
+|---|---:|---:|---:|---:|---:|
+| Fixed seed list | 96.4 | 97.9 | 98.9 | 85.3 | 84.6 |
+| Learned, four kinds in turn | 94.1 to 94.3 | 99.2 to 99.4 | 99.4 to 99.6 | 98.6 to 99.1 | 97.5 to 98.0 |
+
+A store learned from a single session of one kind serves the other kinds less
+well. The cost of counting per step has not been measured on the cards.

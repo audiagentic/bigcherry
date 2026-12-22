@@ -1,4 +1,5 @@
 #include "session.h"
+#include "learned_placement.h"
 #include "power_transaction.h"
 
 #include "config_loader.h"
@@ -1665,6 +1666,14 @@ class Owner {
             failures.push_back("session record persistence failed; refusing to claim a clean stop");
         for (const auto& f : failures)
             record_["errors"].push_back(f);
+        if (exited && !plan_.learned_store.empty()) {   // the engine wrote its last histogram as it left
+            try {
+                const uint64_t routes = learned::fold(plan_.learned_store, plan_.learned_histogram);
+                std::cerr << "bc-serve: learned placement: " << routes << " routes of this session kept\n";
+            } catch (const std::exception& e) {
+                std::cerr << "bc-serve: learned placement: this session's routes were not kept: " << e.what() << '\n';
+            }
+        }
         // One more attempt of this same start, only for a refused stored measurement and only after a clean teardown:
         // every child verified gone, power restored (any further failure, the restore's included, ends it), the
         // record durable, no stop asked for, and the cards still this process's to use.
@@ -3878,7 +3887,37 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     announce_limits(native_inspection, hooks);
     const auto& settings = native_inspection.settings;
     out.native_profile_ops = settings.profile_ops;
-    const Resolved native_resolved = resolve(in.options, facts, &settings);
+    Resolved native_resolved = resolve(in.options, facts, &settings);
+    // Learned placement: the counts an earlier session left are folded in (one that was killed never did), and the helpers
+    // rank by the store. A lab or scoring run neither learns nor is placed by what was learned. Nothing here fails a start.
+    if (learned_placement_on(native_resolved) && !in.lab_experiment && !in.quality_score && !in.auto_calibrate) {
+        const Json& handoff_values = native_resolved.values.at("handoff");
+        const std::string heat = handoff_values.value("heat", std::string());
+        const std::string histogram = handoff_values.value("histogram", std::string());
+        if (in.work_root.empty() || heat.empty() || histogram.empty() || histogram == "off") {
+            std::cerr << "bc-serve: learned placement needs --work-root, helpers with a heat file and the histogram on; "
+                         "not applied\n";
+        } else {
+            try {
+                const fs::path store = learned::store_path(
+                    in.work_root, container_identity(native_resolved.values.at("engine").at("model").get<std::string>()));
+                out.learned_store = store;
+                out.learned_histogram = fs::absolute(histogram);
+                learned::fold(store, out.learned_histogram);
+                const fs::path ranked = learned::rank_file(store, heat, handoff_values.value("heat_form", std::string()));
+                if (ranked.empty()) {
+                    std::cerr << "bc-serve: learned placement: nothing learned for this model yet; placing by " << heat << '\n';
+                } else {
+                    in.options.sets.push_back("handoff.heat=" + Json(ranked.string()).dump());
+                    in.options.sets.push_back("handoff.heat_form=\"hot-first\"");
+                    native_resolved = resolve(in.options, facts, &settings);
+                    std::cerr << "bc-serve: learned placement: placing by " << ranked.string() << '\n';
+                }
+            } catch (const std::exception& e) {
+                std::cerr << "bc-serve: learned placement not applied: " << e.what() << '\n';
+            }
+        }
+    }
     // A lab experiment measures afresh and leaves the named store alone: its manifest is a lab one, which neither
     // replays nor stands in for the production plan.
     auto cache = in.lab_experiment
@@ -3923,6 +3962,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             try {
                 EngineStart reused = replay_stored_manifest(replay, run_dir, hooks, &admission);
                 reused.reused_store = cache->index;
+                reused.learned_store = out.learned_store;
+                reused.learned_histogram = out.learned_histogram;
                 reused.native_profile_ops = settings.profile_ops;
                 lap("replay");
                 std::cerr << plan_reuse_line(reuse) << '\n';
