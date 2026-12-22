@@ -78,6 +78,8 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 
 2026-12-22 (AEDT) bundle triage done: docs/evidence/2026-12-19-worktree-cleanup/TRIAGE.md (15 resume, 61 superseded, 9 drop), from the index notes and owning item states; nothing deleted. Still open: the retention rule and free-space floor merged from WSL11, and the owner's answer on the five-worktree sentence for WORKFLOW.md (with the lead).
 
+2026-12-22 (AEDT): owner asked for the five-worktree limit in the rules; the sentence is added to the Worktrees section of docs/reference/agents/WORKFLOW.md. That part is done. Still open: the retention rule and free-space floor (proposal with the lead).
+
 Completion 2026-12-22 (AEDT). The retention rule is accepted by the lead and written in docs/reference/build/BUILD_CACHE_GC.md: keep what the cleaner protects itself, plus builds named by the programme or an open item, builds named in committed evidence whose comparison is still open, the newest build of each active worktree branch, and the captures and fixtures an open item relies on. The free-space floor and the 85 percent clause are dropped and nothing replaces them: the owner does not want new checks that refuse a job. The five-worktree sentence is in docs/reference/agents/WORKFLOW.md and the bundle triage is in TRIAGE.md. No RUM26 worktree remains. Not met: the tree was not main-only during the 2.12 bump. Nothing was deleted by this item.
 
 ## Change Log
@@ -90,5 +92,6 @@ Completion 2026-12-22 (AEDT). The retention rule is accepted by the lead and wri
 - 2026-12-22T00:07:01.082563+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:35:24.136221+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:50:08.809874+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:26:54.184502+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T08:35:11.535626+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T08:35:11.622910+00:00 (state-transition): State: pending → completed
