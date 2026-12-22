@@ -2,7 +2,7 @@
 id: BRC05
 order: 0
 plan: build-run-cleanup
-state: pending
+state: completed
 created-at: '2026-12-01T23:07:05.453381+00:00'
 breadth: ''
 skill: ''
@@ -53,7 +53,11 @@ Explicit active/concluded/graduate/archive/retire/HOLD dispositions, no duplicat
 
 2026-12-22 (AEDT) checked; open and not started. Missing: the disposition table itself (owner, callers and an active/concluded/graduate/archive/retire/HOLD verdict for each path under Files). Card-free; it moves or removes nothing.
 
+2026-12-22 (AEDT) audit done and completed: docs/evidence/2026-12-22-lab-disposition has a verdict for each of 323 paths (active 165, HOLD 31, concluded 94, retire candidate 33). Nothing moved or removed. Not checked: uses from outside the repository, offline links and archive restore. Any retire or archive action needs the owner's approval and its own item.
+
 ## Change Log
 
 - 2026-12-01T23:07:05.453381+00:00 (created-by): Created by agent
 - 2026-12-22T05:35:24.051277+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:49:19.198059+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:49:19.364932+00:00 (state-transition): State: pending → completed

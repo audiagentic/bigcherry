@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_054919_audited-which-lab-tools-and-ol_5341",
+  "files": [
+    "docs/evidence/2026-12-22-lab-disposition/README.md",
+    "docs/evidence/2026-12-22-lab-disposition/paths.tsv"
+  ],
+  "plan-item-ids": [
+    "BRC05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Audit of 323 lab, design, archive and experiment paths with a reference-based verdict each; nothing moved or removed.",
+  "timestamp-utc": "2026-12-22T05:49:19.429704Z",
+  "user-summary-candidate": "Audited which lab tools and old documents are still used."
+}

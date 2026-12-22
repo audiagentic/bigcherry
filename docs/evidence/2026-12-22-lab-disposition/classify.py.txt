@@ -1,0 +1,66 @@
+import subprocess as sp, re, collections, json, pathlib
+files = sp.check_output(["git","ls-files"]).decode().split("\n")
+def unit(f):
+    p = f.split("/")
+    if f.startswith("tools/lab/radiance/"): return "tools/lab/radiance/"+p[3]+("/" if len(p)>4 else "")
+    if f.startswith("tools/lab/"): return "tools/lab/"+p[2]+("/" if len(p)>3 else "")
+    if f.startswith("experiments/radiance/"): return "experiments/radiance/"+p[2]+"/"
+    for d in ("docs/archive","docs/design","docs/reviews","docs/recovery"):
+        if f.startswith(d+"/"): return d+"/"+p[2]+("/" if len(p)>3 else "")
+    if f in ("tools/residency_gates.py","tools/verify_slice_a.py","tools/rocm-env.sh","tools/rocm-env.ps1"): return f
+units = collections.defaultdict(list)
+for f in files:
+    u = f and unit(f)
+    if u: units[u].append(f)
+text = {}
+for f in files:
+    if not f or f.startswith(("vendor/","docs/releases/events/")): continue
+    try:
+        b = pathlib.Path(f).read_bytes()
+        if len(b) < 2_000_000 and b"\0" not in b[:2000]: text[f] = b.decode("utf-8","ignore")
+    except Exception: pass
+def cls(f):
+    if f.startswith(("tools/tests/",".github/")): return "test"
+    if f.startswith(("tools/","engines/","config/","scripts/")) and not f.endswith(".md"): return "code"
+    if f.startswith("docs/planning/active/"): return "plan"
+    if f.startswith("docs/reference/"): return "ref"
+    return "history"
+rows=[]
+for u, fs in sorted(units.items()):
+    own = set(fs); base = u.rstrip("/").split("/")[-1]
+    keys = {u.rstrip("/")}
+    if u.startswith("tools/lab/"): keys.add("/".join(u.rstrip("/").split("/")[2:]))
+    # a bare name is also a reference: scripts and READMEs call their neighbours without the folder
+    if base not in ("README.md","results","OVERVIEW.md","HANDOFF.md","benchmarks","build","experiments","guides","planning","releases","reviews"):
+        keys.add(base)
+    if u.startswith("experiments/"): keys.add(re.sub(r"^[A-Z]+\d+[A-Z]?-", "", base))
+    mods = {pathlib.Path(x).stem for x in fs if x.endswith(".py") and pathlib.Path(x).stem not in ("run","main","__init__","conftest","report","common","driver","analyze")}
+    pat = re.compile("|".join(re.escape(k) for k in sorted(keys, key=len, reverse=True)) + r"(?![\w.-]*[\w-])" )
+    imp = re.compile(r"^\s*(?:from|import)\s+(?:%s)\b" % "|".join(map(re.escape, mods)), re.M) if mods and u.startswith("tools/") else None
+    hits = collections.defaultdict(set)
+    for f,t in text.items():
+        if f in own or f == "docs/reference/tooling/TOOL_DISPOSITION.md" or f.endswith("/BRC05.md") or f.startswith("docs/evidence/2026-12-22-lab-disposition/"): continue
+        if pat.search(t) or (imp and f.startswith("tools/") and imp.search(t)): hits[cls(f)].add(f)
+    last = sp.check_output(["git","log","-1","--format=%cs","--",*fs[:200]]).decode().strip()
+    if hits["test"] or hits["code"]: v="active"
+    elif hits["plan"]: v="HOLD (open plan)"
+    elif hits["ref"]: v="HOLD (reference docs)"
+    elif hits["history"]: v="concluded"
+    else: v="retire candidate"
+    ex = next((sorted(hits[k])[0] for k in ("test","code","plan","ref","history") if hits[k]), "")
+    rows.append((u,len(fs),last,v,{k:len(s) for k,s in hits.items() if s},ex))
+json.dump(rows, open("<scratch>/brc05.json","w"))
+print(collections.Counter(r[3] for r in rows), len(rows))
+for r in rows:
+    if r[3]!="active": print(r[0], r[1], r[3], r[5][:70])
+
+out=pathlib.Path("docs/evidence/2026-12-22-lab-disposition"); out.mkdir(parents=True, exist_ok=True)
+with (out/"paths.tsv").open("w") as f:
+    f.write("path\tfiles\tlast_commit\tverdict\ttests\tcode\topen_plans\treference_docs\thistory\texample_referrer\n")
+    for u,n,last,v,h,ex in rows:
+        f.write("\t".join([u,str(n),last,v,*(str(h.get(k,0)) for k in ("test","code","plan","ref","history")),ex])+"\n")
+c=collections.Counter(r[3] for r in rows); n=collections.Counter()
+for r in rows: n[r[3]]+=r[1]
+print("SUMMARY", {k:(c[k],n[k]) for k in c}, len(rows), sum(n.values()))
+for r in rows:
+    if r[3]=="retire candidate": print(r[0], end=" ")

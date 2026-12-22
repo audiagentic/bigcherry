@@ -1,0 +1,324 @@
+path	files	last_commit	verdict	tests	code	open_plans	reference_docs	history	example_referrer
+docs/archive/CANDIDATES.md	1	2026-08-28	active	0	1	0	2	6	tools/bigcherry/analysis/candidate_report.py
+docs/archive/COVERAGE_AUDIT.md	1	2026-10-23	active	1	0	0	2	7	tools/tests/core/test_testing_reference.py
+docs/archive/FAMILY_MODEL.md	1	2026-08-28	HOLD (reference docs)	0	0	0	1	7	docs/reference/README.md
+docs/archive/HANDOFF.md	1	2026-11-02	concluded	0	0	0	0	1	docs/planning/completed/run-docs-reference/RDR01.md
+docs/archive/OVERVIEW.md	1	2026-08-28	retire candidate	0	0	0	0	0	
+docs/archive/PACK_REVIEW.md	1	2026-08-28	HOLD (reference docs)	0	0	0	1	3	docs/reference/architecture/DESIGN_DECISIONS.md
+docs/archive/README.md	1	2026-08-28	retire candidate	0	0	0	0	0	
+docs/archive/TUNING-DETAIL.md	1	2026-08-28	active	0	1	0	2	9	engines/llamacpp/overlay/ggml/src/ggml-cuda/hip-autotune-tuner.cu
+docs/archive/benchmarks/	1	2026-10-23	retire candidate	0	0	0	0	0	
+docs/archive/build/	2	2026-11-02	HOLD (reference docs)	0	0	0	1	0	docs/reference/build/PIN_BUMP.md
+docs/archive/experiments/	2	2026-11-02	retire candidate	0	0	0	0	0	
+docs/archive/guides/	2	2026-12-22	retire candidate	0	0	0	0	0	
+docs/archive/hip-autotune/	1	2026-10-08	active	3	11	0	3	372	tools/tests/source/test_external_sources.py
+docs/archive/planning/	18	2026-12-22	HOLD (open plan)	0	0	1	1	0	docs/planning/active/build-radiance-components/RCS12.md
+docs/archive/radiance-prefill-ttft-findings-20261216.md	1	2026-12-21	retire candidate	0	0	0	0	0	
+docs/archive/radiance/	10	2026-12-21	active	280	334	43	54	1585	.github/docker/radiance-build/Dockerfile
+docs/archive/releases/	3	2026-12-22	retire candidate	0	0	0	0	0	
+docs/archive/reviews/	10	2026-12-22	concluded	0	0	0	0	2	config/README.md
+docs/archive/unmerged-candidates-2026-11/	8	2026-11-25	concluded	0	0	0	0	2	docs/archive/worktree-index-2026-11/README.md
+docs/archive/worktree-index-2026-11/	1	2026-11-26	concluded	0	0	0	0	1	docs/planning/completed/build-run-cleanup/BRC06.md
+docs/design/f3-native-route-completeness.md	1	2026-12-05	active	0	1	0	0	3	tools/lab/radiance/route-completeness/route_sidecar.h
+docs/design/glimmer15-tp3-copied-kv-head.md	1	2026-12-22	HOLD (open plan)	0	0	1	0	7	docs/planning/active/run-glimmer-tp3/README.md
+docs/design/gpu-qualification-code-guide.md	1	2026-12-16	HOLD (reference docs)	0	0	0	1	3	docs/reference/tooling/AI_POWER_SCREEN.md
+docs/design/ltx25-c01-native-builder-stage.md	1	2026-11-22	concluded	0	0	0	0	4	docs/design/ltx25-iq8r-tp3-handoff.md
+docs/design/ltx25-iq8r-model-plane-evidence.md	1	2026-11-22	concluded	0	0	0	0	4	docs/design/ltx25-iq8r-model-preflight.md
+docs/design/ltx25-iq8r-model-preflight.md	1	2026-11-22	concluded	0	0	0	0	2	docs/design/ltx25-iq8r-tp3-handoff.md
+docs/design/ltx25-iq8r-tp3-handoff.md	1	2026-11-22	retire candidate	0	0	0	0	0	
+docs/design/ltx25-iq8r-tp3.md	1	2026-11-22	concluded	0	0	0	0	19	docs/design/ltx25-iq8r-tp3-handoff.md
+docs/design/ltx25-tp3-component-test-ladder.md	1	2026-11-22	concluded	0	0	0	0	20	docs/design/ltx25-iq8r-tp3-handoff.md
+docs/design/moe-remote-placement-epochs-v23.md	1	2026-11-01	concluded	0	0	0	0	2	docs/planning/completed/patching-radiance-heat-placement/RHP11.md
+docs/design/nemochonk-nano-tp3-attention-rank.md	1	2026-12-21	HOLD (open plan)	0	0	3	0	3	docs/planning/active/run-nemochonk-tp3/NCK03.md
+docs/design/radiance-bump-integration.md	1	2026-11-30	HOLD (open plan)	0	0	1	0	52	docs/planning/active/run-serving-configuration/README.md
+docs/design/radiance-enhancement-parity.md	1	2026-12-13	HOLD (open plan)	0	0	1	0	7	docs/planning/active/build-radiance-components/RCS27.md
+docs/design/radiance-fast-qualification.md	1	2026-11-30	concluded	0	0	0	0	3	docs/planning/completed/run-dense-27b-virtual-tp/VTP59.md
+docs/design/radiance-handoff-layer-cost.md	1	2026-12-15	HOLD (open plan)	0	0	1	0	4	docs/planning/active/tuning-radiance-engine/ENG01.md
+docs/design/radiance-integration-review-20261125.md	1	2026-11-25	concluded	0	0	0	0	58	docs/design/radiance-bump-integration.md
+docs/design/radiance-kernel-composition.md	1	2026-12-22	active	0	1	1	0	13	tools/bigcherry/patch/unit_ownership.py
+docs/design/radiance-kernel-group-qualification.md	1	2026-12-13	HOLD (open plan)	0	0	1	0	6	docs/planning/active/build-radiance-components/RCS27.md
+docs/design/radiance-kv-cache-methods.md	1	2026-12-01	active	0	3	0	0	11	engines/radiance/components/kv-cache/CMakeLists.txt
+docs/design/radiance-libr3-row-disposition.md	1	2026-12-21	active	0	3	1	0	13	engines/radiance/components/libr3d-bc/dense_gdn_rows.cpp
+docs/design/radiance-light-harness-ladder.md	1	2026-12-21	active	0	1	1	1	4	tools/lab/radiance/kbench_evidence.py
+docs/design/radiance-native-config-x-bigcherry.md	1	2026-12-16	active	0	1	0	1	4	engines/radiance/components/serving/xbigcherry.h
+docs/design/radiance-native-yaml-launch.md	1	2026-11-26	HOLD (open plan)	0	0	2	0	42	docs/planning/active/run-serving-configuration/README.md
+docs/design/radiance-patch-reduction-review-20261215.md	1	2026-12-15	HOLD (open plan)	0	0	1	0	2	docs/planning/active/patching-radiance-upstream/RUM26.md
+docs/design/radiance-qwen4-iq8r-multicard-20261216.md	1	2026-12-15	HOLD (open plan)	0	0	1	0	1	docs/planning/active/run-serving-configuration/RSC34.md
+docs/design/radiance-serve-config-review-20261125.md	1	2026-11-25	HOLD (open plan)	0	0	2	0	36	docs/planning/active/run-serving-configuration/README.md
+docs/design/radiance-shared-kv-capacity-code-guide.md	1	2026-11-28	concluded	0	0	0	0	2	docs/design/radiance-shared-kv-capacity.md
+docs/design/radiance-shared-kv-capacity.md	1	2026-11-27	concluded	0	0	0	0	2	docs/design/radiance-shared-kv-capacity-code-guide.md
+docs/design/radiance-speed-slices-20261216.md	1	2026-12-17	active	0	1	2	0	3	engines/radiance/components/libr3d-bc/moe_i8_tile.h
+docs/design/radiance-tail-budget-slice-20261216.md	1	2026-12-15	HOLD (reference docs)	0	0	0	1	0	docs/reference/engines/radiance/models/configs/flashnext-4gpu.md
+docs/design/rum26-s3-w4-native-lanes.md	1	2026-12-18	HOLD (open plan)	0	0	1	0	0	docs/planning/active/patching-radiance-upstream/RUM26.md
+docs/design/serving-manifest-v2/	11	2026-12-22	active	4	15	0	1	8	tools/tests/campaign/test_build_identity_inputs.py
+docs/recovery/RECOVERY_TEST_LEDGER.md	1	2026-10-23	active	0	1	0	0	1	tools/bigcherry/tuning/sql/dispatch-db.sql
+docs/recovery/schema9-recovered-ddl.sql	1	2026-11-20	active	0	1	0	0	2	tools/bigcherry/tuning/sql/dispatch-db.sql
+docs/reviews/radiance-upstream-2026-11-18/	14	2026-12-22	concluded	0	0	0	0	13	docs/archive/reviews/astra-performance-2026-11-18/README.md
+experiments/radiance/2026-11-25-branch-recovery/	56	2026-11-27	concluded	0	0	0	0	2	docs/archive/worktree-index-2026-11/README.md
+experiments/radiance/27B-fp8-w8a8-layouts/	2	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/PWR03-pwr03-cpu-placement/	2	2026-11-04	concluded	0	0	0	0	2	docs/planning/completed/run-power-efficiency/PWR03.md
+experiments/radiance/RAD20-rad20-blocking-lanes/	2	2026-11-04	HOLD (reference docs)	0	0	0	1	6	docs/reference/FINDINGS.md
+experiments/radiance/RAD23-flashnext-4gpu-default/	1	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/RAD23-lane-quant/	1	2026-11-06	concluded	0	0	0	0	3	docs/evidence/2026-12-02-rum19-f0-f1/preservation-register-lanes-v2.md
+experiments/radiance/RAD23-result-f16/	2	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/RAD23-result-f32/	2	2026-11-06	concluded	0	0	0	0	3	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/RAD23-w4-gemv-mr/	2	2026-11-04	concluded	0	0	0	0	3	docs/planning/completed/patching-radiance-rdna3/RAD23.md
+experiments/radiance/RAD26-rad26-large-lane-wake/	2	2026-11-04	concluded	0	0	0	0	2	docs/planning/completed/patching-radiance-rdna3/RAD26.md
+experiments/radiance/RAD27B-prefill-breakdown/	2	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/RAD29-rad29-route-compaction/	2	2026-11-04	concluded	0	0	0	0	3	docs/planning/completed/patching-radiance-rdna3/RAD29.md
+experiments/radiance/RAD46-rad46-attribution/	2	2026-11-04	concluded	0	0	0	0	1	docs/research/radiance-history/RAD46-rows-kernel-accuracy-2026-11.md
+experiments/radiance/RAD46-rad46-groupfold/	2	2026-11-04	concluded	0	0	0	0	1	experiments/radiance/RAD46-rad46/SESSION-NOTES.md
+experiments/radiance/RAD46-rad46-outputlane-rb16/	2	2026-11-04	concluded	0	0	0	0	1	experiments/radiance/RAD46-rad46/SESSION-NOTES.md
+experiments/radiance/RAD46-rad46-outputlane/	2	2026-11-04	concluded	0	0	0	0	2	docs/evidence/2026-11-17-work-root-results/runs/rad46-rows-ab/RESULT.md
+experiments/radiance/RAD46-rad46-pairdecode/	2	2026-11-04	retire candidate	0	0	0	0	0	
+experiments/radiance/RAD46-rad46-pairdpp/	2	2026-11-04	retire candidate	0	0	0	0	0	
+experiments/radiance/RAD46-rad46-quadadd/	2	2026-11-04	retire candidate	0	0	0	0	0	
+experiments/radiance/RAD46-rad46-quadasm/	2	2026-11-04	concluded	0	0	0	0	1	experiments/radiance/RAD46-rad46/SESSION-NOTES.md
+experiments/radiance/RAD46-rad46-quaddpp/	2	2026-11-04	concluded	0	0	0	0	1	experiments/radiance/RAD46-rad46/SESSION-NOTES.md
+experiments/radiance/RAD46-rad46-stageprobe/	2	2026-11-04	concluded	0	0	0	0	1	experiments/radiance/RAD46-rad46/SESSION-NOTES.md
+experiments/radiance/RAD46-rad46/	7	2026-11-04	concluded	0	0	0	0	15	docs/evidence/2026-11-17-work-root-results/runs/rad46-rows-ab/RESULT.md
+experiments/radiance/RAD47-xtx-rows/	1	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/RCS11-rocm-sdk-selection/	1	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/RSC06-helper-manifest/	1	2026-11-06	concluded	0	0	0	0	3	docs/planning/completed/run-serving-configuration/RSC03.md
+experiments/radiance/RSC35-qwen4-qualification/	19	2026-12-13	concluded	0	0	0	0	5	docs/evidence/2026-12-05-gfx1030-allreduce/README.md
+experiments/radiance/RUM22-deepseek/	3	2026-12-13	active	0	1	0	0	17	tools/lab/radiance/config_reach.py
+experiments/radiance/WSL06-wsl06a-legacy-inventory/	2	2026-11-04	concluded	0	0	0	0	2	docs/planning/completed/run-workspace-lifecycle/WSL06.md
+experiments/radiance/archive-engine-only-jobs/	22	2026-11-07	HOLD (reference docs)	0	0	0	1	0	docs/reference/engines/radiance/SERVING_MANIFEST.md
+experiments/radiance/archive-helper-env-jobs/	44	2026-11-07	HOLD (reference docs)	0	0	0	1	0	docs/reference/engines/radiance/SERVING_MANIFEST.md
+experiments/radiance/internal-refs-redaction/	1	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+experiments/radiance/router-splitk-cache-evict/	1	2026-11-06	concluded	0	0	0	0	2	docs/research/radiance-history/EXPERIMENT-REGISTER.md
+tools/lab/README.md	1	2026-11-23	active	28	45	12	55	497	.github/workflows/core-offline-validation.yml
+tools/lab/_template/	2	2026-08-26	active	4	9	1	2	16	tools/tests/core/test_tooling_boundaries.py
+tools/lab/ar-accuracy/	6	2026-10-23	active	0	1	0	0	2	tools/lab/results/summarize.py
+tools/lab/bump-validation/	3	2026-10-23	HOLD (reference docs)	0	0	0	1	4	docs/reference/build/PIN_BUMP.md
+tools/lab/cross-engine/	4	2026-10-23	HOLD (open plan)	0	0	2	1	31	docs/planning/active/patching-radiance-rdna3/RAD08.md
+tools/lab/default-on/	3	2026-10-23	active	0	102	1	2	63	engines/llamacpp/external-sources.toml
+tools/lab/dflash/	10	2026-10-23	active	2	27	0	0	15	tools/tests/patch/test_1286_draft_local_shared_tensors.py
+tools/lab/flash-next/	271	2026-10-23	active	3	13	0	1	209	.github/workflows/patch-offline-validation.yml
+tools/lab/hi24-slice-a/	2	2026-08-26	active	1	1	0	0	5	tools/tests/tuning/test_verify_slice_a.py
+tools/lab/hi34-residency-gates/	2	2026-08-26	active	1	1	0	0	5	tools/tests/tuning/test_residency_gates.py
+tools/lab/hip-probes/	5	2026-10-23	active	0	1	0	0	10	tools/lab/flash-next/kernel-step-census.py
+tools/lab/native-vs-patched/	4	2026-10-23	HOLD (reference docs)	0	0	0	1	14	docs/reference/build/BUILD.md
+tools/lab/patch1000/	3	2026-10-23	active	2	1	0	0	4	tools/tests/patch/test_patch1000_verification.py
+tools/lab/plan-qualification/	26	2026-11-05	active	3	167	0	3	10	.github/workflows/patch-offline-validation.yml
+tools/lab/prbe20-rd26-bisect/	2	2026-10-23	concluded	0	0	0	0	2	docs/planning/completed/patching-rdna-boost-experiments/PRBE20.md
+tools/lab/rad42-bar-push/	6	2026-11-09	active	1	0	0	0	16	tools/tests/core/test_build_gc_classification.py
+tools/lab/radiance/27b-native-kld.json	1	2026-11-28	active	1	1	0	1	6	tools/tests/lab/test_native_kld_job.py
+tools/lab/radiance/27b-native-kld/	2	2026-12-13	active	1	3	0	1	15	tools/tests/lab/test_job_files_use_serving.py
+tools/lab/radiance/CANDIDATE_RECALL.md	1	2026-12-08	concluded	0	0	0	0	1	engines/radiance/patches/rad0105_candidate_recall/SUMMARY.md
+tools/lab/radiance/README.md	1	2026-12-21	active	5	2	2	4	29	tools/tests/core/test_changed_paths.py
+tools/lab/radiance/UNIT_BURST.md	1	2026-12-02	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/aql_engine_wait.py	1	2026-12-18	retire candidate	0	0	0	0	0	
+tools/lab/radiance/aql_stamp_summary.py	1	2026-12-18	active	0	1	0	0	0	tools/lab/radiance/kernel_trace_summary.py
+tools/lab/radiance/ar-ts-timeline.py	1	2026-12-10	HOLD (open plan)	0	0	1	0	1	docs/planning/active/run-dense-27b-virtual-tp/VTP36.md
+tools/lab/radiance/archive/	15	2026-11-30	active	23	30	14	26	307	.github/workflows/radiance-build.yml
+tools/lab/radiance/arm_yaml.py	1	2026-12-12	active	3	13	0	1	11	tools/tests/lab/test_arm_yaml.py
+tools/lab/radiance/barrier-value-bench.cpp	1	2026-10-27	concluded	0	0	0	0	1	experiments/radiance/RAD20-rad20-blocking-lanes/change.patch
+tools/lab/radiance/barrier-value-stage-a.sh	1	2026-10-27	concluded	0	0	0	0	1	experiments/radiance/RAD20-rad20-blocking-lanes/change.patch
+tools/lab/radiance/bc_plugin_ab.py	1	2026-12-22	active	2	4	0	0	10	tools/tests/lab/test_bc_plugin_ab.py
+tools/lab/radiance/build.sh	1	2026-11-05	active	0	6	0	1	25	tools/lab/radiance/fastbuild.sh
+tools/lab/radiance/bump_sweep.py	1	2026-12-10	active	1	0	0	0	1	tools/tests/lab/test_bump_sweep.py
+tools/lab/radiance/candidate_recall.py	1	2026-12-08	active	0	1	0	0	1	tools/lab/radiance/test_candidate_recall.py
+tools/lab/radiance/candidate_recall_serving_run.py	1	2026-12-08	concluded	0	0	0	0	1	tools/lab/radiance/CANDIDATE_RECALL.md
+tools/lab/radiance/capture_upgrade.py	1	2026-10-20	active	0	1	0	0	1	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/ci_ccache.py	1	2026-11-04	active	4	2	0	0	2	.github/workflows/pr-ci.yml
+tools/lab/radiance/config_reach.py	1	2026-12-07	concluded	0	0	0	0	1	docs/evidence/2026-12-07-rcs29-config-reach/README.md
+tools/lab/radiance/d3_coverage.py	1	2026-12-12	concluded	0	0	0	0	5	docs/evidence/2026-12-11-rum32-d3-0-coverage/README.md
+tools/lab/radiance/decode-logprobs-run.sh	1	2026-12-06	retire candidate	0	0	0	0	0	
+tools/lab/radiance/decode_logprobs.py	1	2026-12-15	active	1	1	0	0	3	tools/tests/lab/test_decode_logprobs.py
+tools/lab/radiance/dispatch-gap-bench.hip	1	2026-12-18	retire candidate	0	0	0	0	0	
+tools/lab/radiance/event-fence-bench.hip	1	2026-10-27	concluded	0	0	0	0	1	experiments/radiance/RAD20-rad20-blocking-lanes/change.patch
+tools/lab/radiance/expert-stream-bench.hip	1	2026-12-15	concluded	0	0	0	0	2	docs/design/radiance-speed-slices-20261216.md
+tools/lab/radiance/expert_layout_ab.py	1	2026-12-22	active	1	0	1	0	0	tools/tests/lab/test_kbench_cache_dir.py
+tools/lab/radiance/fastbuild.sh	1	2026-10-27	concluded	0	0	0	0	4	docs/planning/completed/patching-radiance-rdna3/RAD13.md
+tools/lab/radiance/fetch-gcc14.sh	1	2026-10-23	concluded	0	0	0	0	1	docs/planning/completed/run-multi-engine/MEN14.md
+tools/lab/radiance/fetch-release-bundle.sh	1	2026-11-05	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/fetch_release_bundle.py	1	2026-11-28	active	0	1	0	0	0	tools/lab/radiance/fetch-release-bundle.sh
+tools/lab/radiance/flashnext-parity.sh	1	2026-11-30	active	2	1	1	1	42	tools/tests/campaign/test_native_only_arms.py
+tools/lab/radiance/flashnext_parity.py	1	2026-12-15	active	1	1	0	0	7	tools/tests/lab/test_flashnext_parity.py
+tools/lab/radiance/fn-profile-compare.py	1	2026-10-15	active	0	1	0	0	1	tools/lab/radiance/fn-profile.sh
+tools/lab/radiance/fn-profile.sh	1	2026-12-18	active	1	2	0	0	3	tools/tests/lab/test_fn_profile_native.py
+tools/lab/radiance/gate-e.sh	1	2026-12-22	active	2	1	2	0	9	tools/tests/lab/test_gate_e.py
+tools/lab/radiance/gate_e_load.py	1	2026-12-20	active	0	2	1	0	1	tools/lab/radiance/gate-e.sh
+tools/lab/radiance/gemv-rows-bench.hip	1	2026-12-17	active	1	1	0	0	1	tools/tests/lab/test_w4_gemv_bands.py
+tools/lab/radiance/gfx1030/	1	2026-10-21	active	53	237	8	51	584	.github/workflows/radiance-build.yml
+tools/lab/radiance/gpu-mailbox/	2	2026-10-23	concluded	0	0	0	0	1	docs/planning/completed/run-multi-engine/MEN14.md
+tools/lab/radiance/gpu-read-bw.hip	1	2026-10-31	concluded	0	0	0	0	1	docs/planning/completed/patching-radiance-rdna3/RAD23.md
+tools/lab/radiance/handoff_layer_cost.py	1	2026-12-15	active	1	0	0	0	2	tools/tests/lab/test_handoff_layer_cost.py
+tools/lab/radiance/hc-down-fp8-e2e.hip	1	2026-10-23	active	0	1	0	0	2	tools/lab/radiance/hc-down-fp8-real-layout.hip
+tools/lab/radiance/hc-down-fp8-fullscale.hip	1	2026-10-23	active	0	2	0	0	1	engines/radiance/patches/archive/rad0007_hc_pf2_fp8_down/patch.py
+tools/lab/radiance/hc-down-fp8-isolate.hip	1	2026-10-21	concluded	0	0	0	0	1	docs/planning/completed/patching-radiance-rdna3/RAD15.md
+tools/lab/radiance/hc-down-fp8-real-layout.hip	1	2026-10-23	concluded	0	0	0	0	1	docs/planning/completed/patching-radiance-rdna3/RAD17.md
+tools/lab/radiance/hc-down-fp8-regmap.hip	1	2026-10-22	active	0	1	0	0	1	engines/radiance/patches/archive/rad0007_hc_pf2_fp8_down/patch.py
+tools/lab/radiance/hc-down-fp8-validate.hip	1	2026-10-21	active	0	3	0	0	2	tools/lab/radiance/hc-down-fp8-e2e.hip
+tools/lab/radiance/hc-pf2-quant-a8.hip	1	2026-10-23	active	0	1	0	0	2	engines/radiance/patches/archive/rad0007_hc_pf2_fp8_down/patch.py
+tools/lab/radiance/hc-pf2-quant-reduce.hip	1	2026-10-23	active	0	1	0	0	2	tools/lab/radiance/hc-down-fp8-e2e.hip
+tools/lab/radiance/hc-upmix-epilogue-diag.hip	1	2026-10-23	active	0	1	0	0	11	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/hc-upmix-gemm-bench.hip	1	2026-10-22	active	0	1	0	1	1	tools/lab/radiance/hc-upmix-epilogue-diag.hip
+tools/lab/radiance/hc-wdump-libr4d-patch.py	1	2026-10-23	retire candidate	0	0	0	0	0	
+tools/lab/radiance/heat-placement/	11	2026-12-09	active	5	4	1	2	106	tools/tests/lab/test_layer_tier_table.py
+tools/lab/radiance/heat/	5	2026-11-18	active	23	141	9	27	415	tools/tests/core/test_mrc01_links_cli.py
+tools/lab/radiance/helper-ab.json	1	2026-12-19	active	1	2	1	1	21	tools/tests/release/test_release_notes.py
+tools/lab/radiance/helper-capture.sh	1	2026-12-06	concluded	0	0	0	0	4	docs/archive/planning/generic-configuration-audit-20261112.md
+tools/lab/radiance/helper-combine-bench.hip	1	2026-10-23	active	0	1	1	0	0	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/helper-combine-kld.json	1	2026-11-22	concluded	0	0	0	0	4	docs/archive/reviews/astra-performance-2026-11-18/TOOLING.md
+tools/lab/radiance/helper-gemm-counters.sh	1	2026-11-25	concluded	0	0	0	0	1	docs/design/radiance-native-yaml-launch.md
+tools/lab/radiance/helper-kld.json	1	2026-11-22	active	0	4	0	2	46	engines/radiance/engine.toml
+tools/lab/radiance/helper_trace_split.py	1	2026-12-16	active	1	1	2	0	2	tools/tests/lab/test_helper_trace_split.py
+tools/lab/radiance/hip_wrong_arch/	2	2026-11-27	concluded	0	0	0	0	3	docs/archive/worktree-index-2026-11/README.md
+tools/lab/radiance/hl02-host-attributes/	10	2026-11-17	concluded	0	0	0	0	4	docs/evidence/2026-11-13-hl02-transfer-matrix/README.md
+tools/lab/radiance/host-link-bw.hip	1	2026-11-01	concluded	0	0	0	0	3	docs/planning/completed/patching-radiance-heat-placement/RHP09.md
+tools/lab/radiance/host-link-duplex.hip	1	2026-11-10	concluded	0	0	0	0	2	docs/planning/completed/run-radiance-host-link/HL01.md
+tools/lab/radiance/hostread-idle-bench.hip	1	2026-10-27	concluded	0	0	0	0	1	experiments/radiance/RAD20-rad20-blocking-lanes/change.patch
+tools/lab/radiance/idle-gap-bench.hip	1	2026-10-27	active	0	1	0	0	1	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/image_probe.py	1	2026-11-26	active	2	0	0	1	4	tools/tests/lab/test_image_probe.py
+tools/lab/radiance/ipc-signal-bench.cpp	1	2026-10-27	HOLD (open plan)	0	0	1	1	1	docs/planning/active/run-nemochonk-tp3/NCK17.md
+tools/lab/radiance/iq6r_v4_adaptive.py	1	2026-11-27	active	1	2	0	0	1	tools/tests/lab/test_iq6r_v4_adaptive.py
+tools/lab/radiance/iq6r_v4_adaptive_controller.py	1	2026-11-27	active	0	1	0	0	1	tools/lab/radiance/iq6r_v4_adaptive_handoff.py
+tools/lab/radiance/iq6r_v4_adaptive_handoff.py	1	2026-11-27	active	1	1	0	0	1	tools/tests/lab/test_iq6r_v4_adaptive_handoff.py
+tools/lab/radiance/iq6r_v4_audit_artifact.py	1	2026-11-27	active	1	2	0	0	1	tools/tests/lab/test_iq6r_v4_artifact.py
+tools/lab/radiance/iq6r_v4_controller.py	1	2026-11-27	active	1	5	0	0	3	tools/tests/lab/test_iq6r_v4_controller.py
+tools/lab/radiance/iq6r_v4_convert_experimental.py	1	2026-11-27	active	0	4	1	0	4	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/iq6r_v4_crash_probe.py	1	2026-11-27	active	0	1	0	0	2	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/iq6r_v4_fetch_hessians.py	1	2026-11-27	active	0	4	0	0	0	tools/lab/radiance/iq6r_v4_convert_experimental.py
+tools/lab/radiance/iq6r_v4_head_view.py	1	2026-11-27	active	1	0	0	0	0	tools/tests/lab/test_iq6r_v4_head_view.py
+tools/lab/radiance/iq6r_v4_micro_controller.py	1	2026-11-27	active	1	2	0	0	1	tools/tests/lab/test_iq6r_v4_micro_controller.py
+tools/lab/radiance/iq6r_v4_micro_convert.py	1	2026-11-27	active	1	4	0	0	2	tools/tests/lab/test_iq6r_v4_micro_convert.py
+tools/lab/radiance/iq6r_v4_offline.py	1	2026-11-27	active	1	0	0	0	1	tools/tests/lab/test_iq6r_v4_offline.py
+tools/lab/radiance/iq6r_v4_offload.py	1	2026-11-27	active	1	3	0	0	0	tools/tests/lab/test_iq6r_v4_offload.py
+tools/lab/radiance/iq6r_v4_prepare_grams.py	1	2026-11-27	active	1	2	0	0	0	tools/tests/lab/test_iq6r_v4_prepare_grams.py
+tools/lab/radiance/iq6r_v4_prepare_quality.py	1	2026-11-27	active	1	0	0	0	0	tools/tests/lab/test_iq6r_v4_quality.py
+tools/lab/radiance/iq6r_v4_rdna3_preflight.py	1	2026-11-27	active	1	0	0	0	1	tools/tests/lab/test_iq6r_v4_rdna3_preflight.py
+tools/lab/radiance/iq6r_v4_rdna3_registry.cpp	1	2026-11-27	concluded	0	0	0	0	1	docs/evidence/2026-11-16-iq6r-v4-kickoff/RDNA3-IQR-PREFLIGHT.md
+tools/lab/radiance/iq6r_v4_stage_recipes.py	1	2026-11-27	active	1	4	0	0	1	tools/tests/lab/test_iq6r_v4_stage_recipes.py
+tools/lab/radiance/iq6r_v4_staged_convert.py	1	2026-11-27	active	0	6	0	0	0	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/iq6r_v4_validate_hessians.py	1	2026-11-27	active	0	2	0	0	1	tools/lab/radiance/iq6r_v4_convert_experimental.py
+tools/lab/radiance/iq6r_v4_verify_grams.py	1	2026-11-27	concluded	0	0	0	0	2	docs/evidence/2026-11-16-iq6r-v4-kickoff/CRASH-DIAGNOSIS.md
+tools/lab/radiance/kbench_ab.py	1	2026-12-22	active	3	2	1	0	20	tools/tests/lab/test_kbench_ab.py
+tools/lab/radiance/kbench_compare.py	1	2026-12-06	active	1	1	0	0	0	tools/tests/test_kbench_compare.py
+tools/lab/radiance/kbench_evidence.py	1	2026-12-03	active	1	0	0	0	2	tools/tests/lab/test_kbench_evidence.py
+tools/lab/radiance/kbench_power.py	1	2026-12-03	concluded	0	0	0	0	1	docs/evidence/KAB02/README.md
+tools/lab/radiance/kbench_route_fixture.py	1	2026-12-19	active	1	0	1	0	5	tools/tests/lab/test_kbench_route_fixture.py
+tools/lab/radiance/kbench_statistics.py	1	2026-12-03	concluded	0	0	0	0	1	docs/planning/completed/run-kernel-ab/KAB01.md
+tools/lab/radiance/kbench_step.py	1	2026-10-21	HOLD (open plan)	0	0	1	0	7	docs/planning/active/run-nemochonk-tp3/NCK15.md
+tools/lab/radiance/kbench_sweep.py	1	2026-12-22	active	2	1	0	0	1	tools/tests/lab/test_kbench_cache_dir.py
+tools/lab/radiance/kernel-gfx11-mes-fix.py	1	2026-10-27	concluded	0	0	0	0	1	experiments/radiance/RAD20-rad20-blocking-lanes/change.patch
+tools/lab/radiance/kernel_catalog.py	1	2026-12-13	active	0	1	0	1	1	tools/docs/generate_kernel_catalog.py
+tools/lab/radiance/kernel_trace_summary.py	1	2026-12-18	retire candidate	0	0	0	0	0	
+tools/lab/radiance/lab-build.sh	1	2026-11-05	active	0	4	0	1	12	tools/lab/radiance/fetch-release-bundle.sh
+tools/lab/radiance/lab-env.sh	1	2026-11-12	active	0	15	0	0	14	tools/lab/radiance/build.sh
+tools/lab/radiance/lab-window.sh	1	2026-12-02	active	1	1	0	0	3	tools/tests/lab/test_lab_window.py
+tools/lab/radiance/layouts/	5	2026-12-19	active	10	74	10	28	384	tools/tests/campaign/test_build_identity_inputs.py
+tools/lab/radiance/libr4d_bc_selection.py	1	2026-12-22	active	1	1	0	0	1	tools/tests/lab/test_kbench_cache_dir.py
+tools/lab/radiance/ltx-tp3/	24	2026-12-09	active	2	0	0	0	34	tools/tests/lab/test_ltx_tp3_builder_patch.py
+tools/lab/radiance/mailbox-add-rows-bench.hip	1	2026-12-15	retire candidate	0	0	0	0	0	
+tools/lab/radiance/mailbox-publish-bench.hip	1	2026-12-16	retire candidate	0	0	0	0	0	
+tools/lab/radiance/n4-kld.sh	1	2026-12-18	retire candidate	0	0	0	0	0	
+tools/lab/radiance/native-arms.json	1	2026-12-19	active	0	4	0	0	1	tools/lab/radiance/helper-combine-kld.json
+tools/lab/radiance/native-arms/	8	2026-12-19	active	1	6	0	0	2	tools/tests/lab/test_job_files_use_serving.py
+tools/lab/radiance/native-mixed-ar/	4	2026-11-22	HOLD (open plan)	0	0	1	0	6	docs/planning/active/tuning-kernel-specialisation/KSR05.md
+tools/lab/radiance/native_arms.py	1	2026-11-22	active	1	0	0	0	1	tools/tests/lab/test_job_files_use_serving.py
+tools/lab/radiance/nck02_control.py	1	2026-12-21	active	0	1	1	0	3	tools/lab/radiance/nck07_trial.py
+tools/lab/radiance/nck03_dot4.hip	1	2026-12-21	concluded	0	0	0	0	1	docs/evidence/2026-12-21-nck02-tp1-control/README.md
+tools/lab/radiance/nck03_mxfp4.hip	1	2026-12-21	HOLD (open plan)	0	0	1	0	1	docs/planning/active/run-nemochonk-tp3/NCK15.md
+tools/lab/radiance/nck04_depth.py	1	2026-12-21	active	1	1	2	0	0	tools/tests/lab/test_nck04_depth.py
+tools/lab/radiance/nck07_trial.py	1	2026-12-21	active	1	0	3	0	1	tools/tests/lab/test_nck07_trial.py
+tools/lab/radiance/nck11_load.py	1	2026-12-21	active	1	1	2	0	1	tools/tests/lab/test_nck11_load.py
+tools/lab/radiance/nck13_capture.py	1	2026-12-21	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/nck13_compare.py	1	2026-12-21	active	1	0	0	0	1	tools/tests/lab/test_nck13_compare.py
+tools/lab/radiance/nck14_overlap.py	1	2026-12-21	active	1	0	0	0	1	tools/tests/lab/test_nck14_overlap.py
+tools/lab/radiance/nck14_stage.py	1	2026-12-21	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/nck_private_plugin.py	1	2026-12-21	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/nck_trace_configs.py	1	2026-12-21	active	1	0	0	0	1	tools/tests/lab/test_nck_trace_configs.py
+tools/lab/radiance/nck_trace_run.sh	1	2026-12-21	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/ndump-quant-check.hip	1	2026-10-23	active	0	2	0	0	1	tools/lab/radiance/hc-pf2-quant-a8.hip
+tools/lab/radiance/needle_probe.py	1	2026-11-26	active	2	0	0	1	6	tools/tests/lab/test_mrc06_labruns.py
+tools/lab/radiance/prequeue_token_check.py	1	2026-12-18	retire candidate	0	0	0	0	0	
+tools/lab/radiance/profile_diff.py	1	2026-12-06	active	1	0	0	0	2	tools/tests/test_kbench_sweep.py
+tools/lab/radiance/pwr01-baseline.sh	1	2026-11-27	active	0	4	0	2	11	tools/lab/radiance/pwr01-soak.sh
+tools/lab/radiance/pwr01-soak.sh	1	2026-10-27	active	0	1	0	1	1	tools/lab/radiance/pwr02-xtx-sclk-sweep.sh
+tools/lab/radiance/pwr02-xtx-sclk-sweep.sh	1	2026-10-27	HOLD (reference docs)	0	0	0	1	2	docs/reference/power-tuning-evidence-2026-11.md
+tools/lab/radiance/pwr03-ecore-ab.sh	1	2026-10-30	active	0	2	0	0	5	engines/radiance/components/moe-remote/component.toml
+tools/lab/radiance/qwen4-multigpu/	7	2026-12-15	active	4	1	0	0	12	tools/tests/lab/test_measure_heat.py
+tools/lab/radiance/qwen4-native-expert-contract/	3	2026-12-05	active	0	1	1	0	2	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/rad20-barrier-wake.cpp	1	2026-10-26	active	0	1	0	0	0	tools/lab/radiance/rad20-barrier-wake.sh
+tools/lab/radiance/rad20-barrier-wake.sh	1	2026-10-26	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad20-cp-snapshot.sh	1	2026-10-27	HOLD (reference docs)	0	0	0	1	0	docs/reference/FINDINGS.md
+tools/lab/radiance/rad20-decode-client.py	1	2026-10-27	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad20-liveness-check.sh	1	2026-11-22	concluded	0	0	0	0	1	docs/planning/completed/patching-radiance-rdna3/RAD24.md
+tools/lab/radiance/rad20-mes-idle.cpp	1	2026-10-27	active	0	1	0	1	0	tools/lab/radiance/rad20-mes-idle.sh
+tools/lab/radiance/rad20-mes-idle.sh	1	2026-10-27	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad20-profile-analyse.py	1	2026-10-27	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad20-queue-warm.cpp	1	2026-10-27	active	0	1	0	0	1	tools/lab/radiance/rad20-queue-warm.sh
+tools/lab/radiance/rad20-queue-warm.sh	1	2026-10-27	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad25-event-wake.cpp	1	2026-10-27	active	0	1	0	0	2	tools/lab/radiance/rad25-event-wake.sh
+tools/lab/radiance/rad25-event-wake.sh	1	2026-10-27	active	0	2	0	0	0	tools/lab/radiance/rad25-spin-window-sdks.sh
+tools/lab/radiance/rad25-spin-window-sdks.sh	1	2026-10-27	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad25-spin-window.sh	1	2026-10-27	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad26-wake-bench.cpp	1	2026-10-27	active	0	1	0	0	1	tools/lab/radiance/rad26-wake-bench.sh
+tools/lab/radiance/rad26-wake-bench.sh	1	2026-10-27	concluded	0	0	0	0	1	experiments/radiance/RAD26-rad26-large-lane-wake/change.patch
+tools/lab/radiance/rad29-compact-test.sh	1	2026-10-29	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad32-build.sh	1	2026-11-05	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rad32-perf.sh	1	2026-11-05	active	0	1	1	0	2	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/rad32-wmma-exact.hip	1	2026-10-29	active	0	1	0	0	1	tools/lab/radiance/rad32-wmma-exact.sh
+tools/lab/radiance/rad32-wmma-exact.sh	1	2026-10-29	retire candidate	0	0	0	0	0	
+tools/lab/radiance/rdna2-draft-bench.hip	1	2026-10-21	active	0	1	1	0	1	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/recall.py	1	2026-12-02	active	1	3	0	0	4	tools/tests/lab/test_recall_tool.py
+tools/lab/radiance/recall2.py	1	2026-12-02	active	1	1	0	0	2	tools/tests/lab/test_recall_tool.py
+tools/lab/radiance/replay-kernel-time.sh	1	2026-12-06	active	0	1	0	0	5	tools/lab/radiance/kbench_step.py
+tools/lab/radiance/rhp20/	3	2026-11-22	active	1	0	0	0	14	tools/tests/lab/test_rhp20_forced.py
+tools/lab/radiance/route-completeness/	8	2026-12-05	HOLD (open plan)	0	0	1	0	4	docs/planning/active/patching-radiance-upstream/RUM26.md
+tools/lab/radiance/rum09_phase_timeline.py	1	2026-11-28	active	1	0	0	0	5	tools/tests/lab/test_rum09_phase_timeline.py
+tools/lab/radiance/rum33_window.sh	1	2026-12-22	active	1	0	0	0	1	tools/tests/lab/test_kbench_cache_dir.py
+tools/lab/radiance/run-radiance.sh	1	2026-10-23	active	0	2	0	0	6	tools/lab/reference-vllm/run-llamacpp-r9700.sh
+tools/lab/radiance/s8-calibrate.py	1	2026-11-11	concluded	0	0	0	0	1	docs/design/serving-manifest-v2/s13-calibration-rebind-and-run.md
+tools/lab/radiance/s8-rebind.py	1	2026-11-11	concluded	0	0	0	0	1	docs/design/serving-manifest-v2/s13-calibration-rebind-and-run.md
+tools/lab/radiance/scheduler_burst.cpp	1	2026-11-29	active	2	1	0	0	2	.github/workflows/pr-ci.yml
+tools/lab/radiance/scheduler_burst.py	1	2026-12-09	active	3	0	0	0	1	.github/workflows/pr-ci.yml
+tools/lab/radiance/scheduler_defaults.cpp	1	2026-11-28	active	2	1	0	0	0	.github/workflows/pr-ci.yml
+tools/lab/radiance/scheduler_screen.py	1	2026-11-28	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/scheduler_sim.py	1	2026-11-28	active	0	1	0	0	0	tools/lab/radiance/scheduler_burst.py
+tools/lab/radiance/seed-ci-ccache.sh	1	2026-11-05	concluded	0	0	0	0	1	tools/lab/radiance/README.md
+tools/lab/radiance/shape_container.py	1	2026-12-06	active	0	1	0	0	1	tools/lab/radiance/rum33_window.sh
+tools/lab/radiance/small_capture.py	1	2026-12-05	concluded	0	0	0	0	2	docs/evidence/2026-12-06-rum26-w4-anchor/README.md
+tools/lab/radiance/step-split.sh	1	2026-12-16	concluded	0	0	0	0	2	tools/lab/radiance/README.md
+tools/lab/radiance/test_candidate_recall.py	1	2026-12-08	concluded	0	0	0	0	1	tools/lab/radiance/CANDIDATE_RECALL.md
+tools/lab/radiance/tp-profile-split.py	1	2026-11-12	active	0	2	1	0	2	tools/lab/radiance/nck07_trial.py
+tools/lab/radiance/tp-profile.sh	1	2026-11-12	concluded	0	0	0	0	1	docs/planning/completed/run-dense-27b-virtual-tp/VTP31.md
+tools/lab/radiance/two_build_check.py	1	2026-12-17	concluded	0	0	0	0	1	docs/evidence/2026-12-19-rum26-c-slices/README.md
+tools/lab/radiance/unit_asm_compare.py	1	2026-12-08	active	1	1	0	0	11	tools/tests/release/test_unit_asm_compare_symbols.py
+tools/lab/radiance/unit_burst.inc	1	2026-12-02	active	0	1	0	0	0	tools/lab/radiance/unit_harness.py
+tools/lab/radiance/unit_burst.py	1	2026-12-02	retire candidate	0	0	0	0	0	
+tools/lab/radiance/unit_families.toml	1	2026-12-22	active	0	2	1	0	13	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/unit_hammer.inc	1	2026-12-02	active	0	1	0	0	0	tools/lab/radiance/unit_harness.py
+tools/lab/radiance/unit_harness.py	1	2026-12-13	active	1	3	1	0	22	tools/tests/lab/test_unit_harness.py
+tools/lab/radiance/unit_stress.py	1	2026-12-03	concluded	0	0	0	0	2	docs/design/radiance-light-harness-ladder.md
+tools/lab/radiance/unit_stubs.py	1	2026-11-25	active	0	1	0	0	0	tools/lab/radiance/unit_harness.py
+tools/lab/radiance/w4-decode-check.cpp	1	2026-12-03	active	1	2	0	0	3	tools/tests/lab/test_w4_decode_check.py
+tools/lab/radiance/w4-decode-check.sh	1	2026-12-03	active	1	0	0	0	2	tools/tests/lab/test_w4_decode_check.py
+tools/lab/radiance/w4-replay-hash.sh	1	2026-12-06	active	0	1	1	0	7	tools/lab/radiance/rum33_window.sh
+tools/lab/radiance/w4_gemv_bands.py	1	2026-12-16	active	1	3	0	0	3	tools/tests/lab/test_w4_gemv_bands.py
+tools/lab/radiance/w4_small_rows_ab.hip	1	2026-12-17	active	1	1	0	0	0	tools/tests/lab/test_w4_gemv_bands.py
+tools/lab/radiance/w4_small_rows_ab.sh	1	2026-12-16	active	1	2	1	0	0	tools/tests/lab/test_w4_small_rows_ab_script.py
+tools/lab/radiance/w4nl64-hostref.cpp	1	2026-12-03	active	1	1	0	0	1	tools/tests/lab/test_w4nl64_hostref.py
+tools/lab/radiance/w4nl64-hostref.sh	1	2026-12-03	active	1	0	0	0	1	tools/tests/lab/test_w4nl64_hostref.py
+tools/lab/radiance/wait-interference-bench.hip	1	2026-10-27	concluded	0	0	0	0	1	experiments/radiance/RAD20-rad20-blocking-lanes/change.patch
+tools/lab/radiance/wg-stream-bench.hip	1	2026-12-15	concluded	0	0	0	0	1	docs/design/radiance-speed-slices-20261216.md
+tools/lab/radiance/wire-quality/	2	2026-10-15	active	1	0	0	1	23	tools/tests/radiance/test_wire_quality_mock.py
+tools/lab/radiance/xtx27-PROGRESS.md	1	2026-11-09	retire candidate	0	0	0	0	0	
+tools/lab/radiance/xtx27_kv_budget.py	1	2026-11-09	concluded	0	0	0	0	2	docs/planning/completed/run-xtx27-prefill/XDP02.md
+tools/lab/radiance/xtx27_prefill.py	1	2026-11-09	concluded	0	0	0	0	4	docs/planning/completed/run-dense-27b-virtual-tp/VTP10.md
+tools/lab/radiance/xtx27_quant_plan.py	1	2026-11-09	active	0	2	0	0	2	engines/radiance/model_constant_guard.toml
+tools/lab/radiance/xtx27_quant_select.py	1	2026-11-09	concluded	0	0	0	0	2	docs/planning/completed/run-xtx27-prefill/XDP03.md
+tools/lab/rccl/	17	2026-10-23	active	6	22	0	3	57	tools/tests/analysis/test_rocprof.py
+tools/lab/reference-vllm/	4	2026-10-23	active	0	1	0	0	6	tools/lab/radiance/run-radiance.sh
+tools/lab/results/	3	2026-10-23	active	169	234	20	60	668	.github/workflows/release-please.yml
+tools/lab/rsc30-reply-stability/	21	2026-12-02	active	0	2	1	0	10	engines/radiance/examples/power-profiles.efficient.yaml
+tools/lab/smoke-models/	2	2026-10-23	retire candidate	0	0	0	0	0	
+tools/lab/stagger-harness/	5	2026-10-23	concluded	0	0	0	0	4	docs/planning/completed/patching-qwen-flash-next/QFP41.md
+tools/lab/strata/	11	2026-10-23	active	1	1	0	0	8	tools/tests/lab/test_kbench_ab.py
+tools/lab/vulkan/	4	2026-10-23	active	10	18	0	0	55	tools/tests/campaign/test_campaign_build.py
+tools/residency_gates.py	1	2026-08-25	active	3	1	0	0	10	tools/tests/core/test_tooling_boundaries.py
+tools/rocm-env.ps1	1	2026-08-25	active	0	5	0	1	4	config/recipes.toml
+tools/rocm-env.sh	1	2026-08-25	active	2	3	1	2	8	tools/tests/hardware/test_p2p_copy_correctness.py
+tools/verify_slice_a.py	1	2026-08-25	active	2	3	0	0	8	tools/tests/core/test_tooling_boundaries.py
