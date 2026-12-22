@@ -146,6 +146,8 @@ Replay gate for the private-enqueue deletion now passes with the merged #3179 ha
 
 2026-12-22 (AEDT): RUM14 superseded into this item. Its one surviving deliverable is the step already listed here: native selected-weight loading and residency (host half: rad0092_selected_load, not composed).
 
+2026-12-22 (AEDT) narrowed (lead's decision). What remains, and nothing else: (1) helpers select by operation and geometry only; remove format lists and retire the pins. (2) Remove the remaining W4 private dispatch, after the RUM25 small forms are measured not slower. (3) Replace private quantise, scatter, gather and reduce with shared rows, or record why each stays. (4) Drop the selected-weight loading taken from RUM14 (rad0092_selected_load, not composed) unless a measurement asks for it. rad0102 stays until upstream has a claim API for device weight tables. Open steps above that are not in this list are not pursued.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -185,3 +187,4 @@ C3 exceptions, not retired:
 - rad0012 (helper kernel config): live consumer. The worker configures every kernel plugin through `bc_r4d_configure_helper`; retiring it needs the D2-2B work (instance-aware W4 execution, owned gfx1030 and gfx1201 rows, per-instance selection of the two launch pins). rad0102 stays.
 - Policy lane service source (`LaneServiceSource`, `SharedTailServiceSource`, the effect gate and the `tail_lane_*` calibration quantities): the signal has been empty since the native path stopped feeding it, but calibration settles only after the effect-window stage, so removal redefines policy calibration (about 450 effect/service references across the worker policy headers and tests, plus manifest fields, calibration record kinds and stored fixtures). Tracked as RUM54 (policy calibration without the lane service and effect stage).
 - 2026-12-21T23:31:16.837578+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:21:05.069085+00:00 (updated-by): Updated: section:notes

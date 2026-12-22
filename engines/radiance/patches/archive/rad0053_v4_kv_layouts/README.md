@@ -23,4 +23,4 @@ A/B: The historical 17-document 27B comparison reported mean KL against BF16 of 
 
 Focused Radiance 2.2 attachment checks and historical behavior evidence. Integrated deployment KL and parity are tracked separately in RUM09.
 
-[Historical sources and port checks](../../../../docs/evidence/radiance-latest-bump/RETAINED-KV-G4.md)
+[Historical sources and port checks](../../../../../docs/evidence/radiance-latest-bump/RETAINED-KV-G4.md)
