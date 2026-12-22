@@ -1,5 +1,19 @@
 # Changelog
 
+## [2120.2.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.5...bc-radiance-2120.2.6) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** one card per override kernel library ([#3468](https://github.com/audiagentic/bigcherry/issues/3468)) ([0f82ab7](https://github.com/audiagentic/bigcherry/commit/0f82ab7de19bb78c2c7a1e1feabae8ad5ca75344))
+
+## [2120.2.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.4...bc-radiance-2120.2.5) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** tier verify checks replicated groups again, and CI runs the memory suite ([#3451](https://github.com/audiagentic/bigcherry/issues/3451)) ([766e5f6](https://github.com/audiagentic/bigcherry/commit/766e5f619cd12b45df70905479a07d1b2f4a36fc))
+
 ## [2120.2.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.3...bc-radiance-2120.2.4) (2026-12-22)
 
 

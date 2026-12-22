@@ -7,6 +7,9 @@ decode performance, configure `server.kernels` in the order
 `libr3d-bc`, `libr3`, then `libr3d` (if included). Upstream source
 is compiled unchanged, except libr4d's int8 GEMM unit (below), which is built from a rewritten copy.
 
+It also builds the owned IQR GEMM rows (`bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_gated`, `bc_gemm_iqr_tiled`) for gfx1100, from libr4d-bc's sources
+(`../kernel-shared/iqr`; one table and one unit, built once per card).
+
 ## Outcome
 
 `gemm_nt_q_iq8r_halo_tiled_bc` serves IQ8R GEMMs at `M >= 65` with libr3d's halo tile. `had_quant_act_fp8_bc` (bf16, `group=128`,
