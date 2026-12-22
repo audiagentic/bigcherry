@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261221_230116_muse-glimmer-prefill-is-faster_6814",
+  "files": [
+    "README.md",
+    "docs/reference/engines/llamacpp/PATCHES.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/README.md",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/SUMMARY.md",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/evidence/promotion.json",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/patch.toml",
+    "engines/radiance/recipes.toml",
+    "releases/evidence/rad0128_glm10_pipelined_prefill-promotion.md"
+  ],
+  "plan-item-ids": [
+    "GLM10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promote rad0128_glm10_pipelined_prefill into the serving-core patch set: Muse Glimmer wide prefill runs as two pieces with the block all-reduces on the second lane, exact wire, on by default at two ranks and owned three-rank TP. Identical greedy output in solo and fixed-mix controls; 32K prefill +25% to +43% on the layouts measured.",
+  "timestamp-utc": "2026-12-21T23:01:16.842279Z",
+  "user-summary-candidate": "Muse Glimmer prefill is faster on two and three cards: long prompts take about a fifth to a third less time, with identical output."
+}

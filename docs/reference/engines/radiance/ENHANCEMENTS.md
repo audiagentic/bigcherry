@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (68)
+## Engine patches (74)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -81,6 +81,12 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0120_glm03_kvfirst](../../../../engines/radiance/patches/rad0120_glm03_kvfirst/SUMMARY.md) | `validated` | `--tp-ownership` takes `kvfirst=`, each rank's first KV head, so two ranks can hold the same head and split its query group. Needed for Muse Glimmer (two KV heads) over three cards. |
 | [rad0121_glm04_museglimmer_owned](../../../../engines/radiance/patches/rad0121_glm04_museglimmer_owned/SUMMARY.md) | `validated` | The museglimmer plugin honours --tp-ownership, so Muse Glimmer 1.5 IQ8R can split unevenly over three ranks with its two-head KV cache (kv=1,1,1;kvfirst=0,0,1). |
 | [rad0122_muse_channel_parser](../../../../engines/radiance/patches/rad0122_muse_channel_parser/SUMMARY.md) | `validated` | Upstream's Muse Glimmer 1.5 reply parser (pull request 1433, reply-parser hunks only), ahead of the release that carries it. At 2.11.0, when a reply holds two tool calls, the channel framing between them reaches `content`. |
+| [rad0123_nck03_mxfp4_scales](../../../../engines/radiance/patches/rad0123_nck03_mxfp4_scales/SUMMARY.md) | `evaluated` | Select the activation scale for each 32-element MXFP4 subgroup on gfx1100 and correct E8M0 code zero. |
+| [rad0124_nck02_sparse_pitch](../../../../engines/radiance/patches/rad0124_nck02_sparse_pitch/SUMMARY.md) | `evaluated` | Size the sparse score plane for the block table padding used near the context limit. |
+| [rad0125_nck05_ownership](../../../../engines/radiance/patches/rad0125_nck05_ownership/SUMMARY.md) | `untested` | Opt in to attention-free ranks and independent dense and shared FFN spans. |
+| [rad0126_nck06_nemochonk](../../../../engines/radiance/patches/rad0126_nck06_nemochonk/SUMMARY.md) | `untested` | Declare uneven GDP, sparse attention, dense rows and whole experts on three Nano ranks. |
+| [rad0127_nck04_sparse_i8](../../../../engines/radiance/patches/rad0127_nck04_sparse_i8/SUMMARY.md) | `untested` | Use the ABI44 BF16-key and INT8-value writer for the sparse Nano trunk. Expand eight signed values per lane before the existing BF16 WMMA product. Keep the draft core in BF16 and reuse the FP8 index group. |
+| [rad0128_glm10_pipelined_prefill](../../../../engines/radiance/patches/rad0128_glm10_pipelined_prefill/SUMMARY.md) | `validated` | Adds the full two-piece Muse Glimmer prefill schedule, including the embedding, attention and FFN collectives. Preserves per-group KV coordinates, combined mixed attention launches and the serial block-boundary arithmetic. |
 
 ## Components (8)
 
