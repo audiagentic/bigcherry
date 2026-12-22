@@ -34,6 +34,34 @@ An upstream unit of the same card included directly is not a shim. A file that o
 
 What stays default: nothing changes selection until the native row passes; the old row is removed in the same PR (no switch, no fallback). If a native form cannot match, the unit stays, is listed with the reason and goes to the owner.
 
+### First unit: int8 GEMM on gfx1100, IQ8R up to 64 rows (revised 2026-12-23 after measuring option (a))
+
+Option (a), upstream's own gfx11 rows, is rejected by measurement. One XTX, 25 served IQ8R shapes, bytes at every M from 1 to 64, time in three alternating rounds (spread 0.5 to 1.7 %): error against the exact product is the same for all three kernels (no case larger than ours; bytes differ in f32 rounding only). Time, sum over shapes, against libr3d-bc:
+
+| M | 1 | 4 | 8 | 16 | 32 | 48 | 64 |
+|---|---|---|---|---|---|---|---|
+| libr3d gemm_nt_q_iq8r_halo_m16 | -1% | 0% | +5% | +4% | +49% | +48% | +113% |
+| libr3d gemm_nt_q_iq8r_halo_tiled | +2% | +4% | +12% | +8% | +63% | +62% | +131% |
+| better of the two per shape | -1% | 0% | +4% | +3% | +49% | +48% | +113% |
+
+Option (b) does not exist (the unit has no launch-site native option). So (c): our own gfx11 kernel source in libr3d-bc, written for gfx11 operand and accumulator layouts, covering M <= 64 (M 8 and 16, decode, are slower upstream on individual shapes by up to 45 %). Not a .rw layer over the gfx12 text and not a copy of it (library rules 2 and 3).
+
+```
+row gemm_iq8r_nt_m16_bc (M <= 64, K % 256, N % 16):      # same name, priority, constraints and weight layout as today
+  grid: tiles of 16 output rows x 16 weight rows; K split across waves in 256-wide scale groups
+        split and waves per group: taken from the current kernel's measured records, per M tile count (no new tuning constants)
+  wave32, per (m tile, n tile, K part):
+    for each 256-group in part:
+      for each of 16 K-steps: A = load 16 bytes x 16 rows, B = load 16 bytes x 16 weight rows   # gfx11 rows, no lane exchange
+                              acc_i32 = wmma_i32_16x16x16_iu8(A, B, acc_i32)                    # gfx11 layout throughout
+      C_part += float(acc_i32[slot]) * sA[m(slot)] * sB[n(slot)]                                # indexed by the gfx11 slot
+    reduce K parts through LDS, write bf16
+  M <= 4: the vector form (dot products), as today's row selects it
+failure: a shape outside the constraints is declined, upstream's row takes it
+```
+
+Order: the M 33..64 tiles first (largest gain over upstream), then 17..32, then <= 16 and the vector form. The row keeps the current kernel for a tile count until the new form passes there; the shim include is removed when the last one has. Group 128 (i8a8 rows: Qwen4, Flash-Next) and the tiled and multi rows are the same design and follow as their own steps, each with its own upstream measurement first.
+
 ## Code Samples & Guidance
 
 ```
@@ -64,6 +92,8 @@ engines/radiance/shim/*, engines/radiance/components/libr3d-bc/CMakeLists.txt (w
 
 Per unit: byte-identical output to the shim form on the unit harness for the serving shapes (not just close), then rad-kbench --graph speed, then a card window under the lead. No auto-merge on a unit until the harness shows byte-identical.
 
+First unit (int8 GEMM, IQ8R). Smallest disproving test: the M 49..64 form alone on one XTX at the 25 served shapes: error against the exact product no larger than the current kernel's in any case, time not above it beyond the repeat spread, records without spill. Stop rule: a larger error is a layout bug and stops the step; a form that stays slower after its grid matches the current one is recorded here and the unit is listed for the owner, not shipped. Card-free: the unit builds with no shim include and no bcg_ symbol.
+
 ## Effort & Risk
 
 
@@ -91,6 +121,24 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 
 2026-12-22 (AEDT) gqa-8 global int8 prefill (the eight-head rows of a three-rank split) takes the exact native form: byte-identical to the shim on the unit harness, q2048/ctx131072 38.95 to 19.17 ms, q2048/ctx32768 10.69 to 4.92 ms, no spill. Evidence: docs/evidence/2026-12-22-glm11-exact-gqa8. Three-card engine check queued. Beside it, GLM10's pipelined prefill on the same three-card layout (same build, pipeline off to on): 32K 1761 to 2198 tok/s, 128K 1387 to 1487 tok/s. Not covered: bf16 KV, gqa-8 decode rows, attn_prefill_h128_gqa8w.
 
+2026-12-23 INVENTORY against reach (no-shim owner direction: shared source means native per-card paths; no compat header, forced include or wrapper). Reach = rows chosen on gfx1100 engine ranks in 50 declarations (every shipped config plus the served local ones; NemoChonk and the two-card lossy-wire 27B still to declare). Not covered by declare: vision towers, KV store/restore paths, helper ranks, collectives that need measured links.
+
+| Order | Unit (libr3d-bc unless named) | Shim headers | Rows reached, models | Known share |
+|---|---|---|---|---|
+| 1 | int8 GEMM: i8a8 + 8a8 prefill | i8, compat | gemm_i8a8_*, gemm_iq8r_nt_m16_bc, halo tiled; Glimmer, 27B, Qwen4, Flash-Next | ~40% of Glimmer 32K prefill |
+| 2 | attention h128 gqa8/gqa8w/gqa16/window/qrow | compat, i8, fp8, attn, attn_native, fp8_f16 | attn_*_h128_*_i8_bc; Glimmer (gqa8w also Qwen4) | unknown |
+| 3 | attention h256 gqa6, h128 gqa4, h256 gqa8_bs4 | same | 27B (gqa6, gqa4), Qwen4 (gqa8_bs4) | unknown |
+| 4 | logits int8 | compat, i8, fp8 | logits_gemm_i8_bc; all five models | unknown |
+| 5 | dense GDN, prefetch, quantiser and gate rows | compat, i8, fp8, attn | gdn_*, gated_*, gate_*, *had_quant*, gemm_bf16/w2a8; Qwen, Flash-Next, Glimmer | unknown |
+| 6 | routed experts: moe, moe_iqr, w4 gemv | compat, i8 | moe_gemm_*, moe_gather_bf16, router; Flash-Next, Qwen4 | unknown |
+| 7 | hc_read, hc_pristine | compat | hc_*; Qwen4, Flash-Next | unknown |
+| 8 | IQR GEMM (libr4d-bc source, built into libr3d-bc) | i8 | bc_gemm_iqr_*; Qwen4, 27B prefill | unknown |
+| 9 | libr2d-bc units | r3_compat.h (forced include) | gfx1030 helper only; not in declare | unknown |
+
+No declaration reached (deletion candidates, only after the uncovered paths above are checked): ds41 elem/sparse/ggml/ggml_mr/ggml_wmma (no DeepSeek config is shipped: owner's call), attention gqa12, h128 gqa3, h256 gqa2, gqa2w, gqa4w, qsa pair, fused_quant. Not to be judged from declare: ar_* collectives, quant_vit, kv_store.
+
+Shares marked unknown need one profiled prefill and decode run per model; they reorder rows 2 to 8 only.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -99,3 +147,5 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 - 2026-12-21T13:13:34.689109+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:25:37.352239+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
+
+- 2026-12-22T14:29:30.878913+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
