@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_020910_stale-documentation-pages-are_1099",
+  "files": [
+    "docs/releases/README.md",
+    "docs/archive/releases/CURRENT_RELEASE.md",
+    "docs/archive/guides/LOCAL_MODEL_COORDINATION.md",
+    "docs/reviews/radiance-upstream-2026-11-18/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Archived three stale release pages and the local-model guides, removed two unlinked pointer stubs, and repaired broken links outside generated and another owner's pages.",
+  "timestamp-utc": "2026-12-22T02:09:10.755111Z",
+  "user-summary-candidate": "Stale documentation pages are archived and broken links repaired."
+}
