@@ -563,3 +563,15 @@ path = "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py"
 anchor = "m.T <= 160 && m.topk == 10"
 category = "A"
 reason = "The optional dot2 specialization accepts at most 160 routed rows and validates top-k and both projection shapes. Other inputs retain the general kernel."
+
+[[allow]]
+path = "tools/lab/radiance/nck13_paired.py"
+anchor = 'Path(p.meta["model"]).name != "nemochonk-nano-native.rad"'
+category = "B"
+reason = "The offline NCK07 gate checks the native reference identity before scoring."
+
+[[allow]]
+path = "tools/lab/radiance/nck13_paired.py"
+anchor = 'Path(q.meta["model"]).name != "nemochonk-nano-iq8r-head.rad"'
+category = "B"
+reason = "The offline NCK07 gate rejects recordings of the earlier incompatible head."

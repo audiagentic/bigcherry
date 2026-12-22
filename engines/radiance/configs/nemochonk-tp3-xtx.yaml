@@ -28,5 +28,7 @@ x-bigcherry:
   schema: 1
   power: {profile: stock}
   description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, four 262144-token BF16 slots with MTP 3"
-  ranks: [{arch: "gfx1100", count: 2}, {arch: "gfx1201", count: 1}]
+  ranks:
+    - {arch: "gfx1100", count: 2}
+    - {arch: "gfx1201", count: 1}
   memory: {host-pool-mib: 8192, host-kv-mib: 0}
