@@ -21,13 +21,15 @@ models:
     max-num-seqs: 4
     max-num-batched-tokens: 2048
     num-speculative-tokens: 3
+    draft-window: adaptive
+    prefill-interleave: "auto:1"
     draft-verify: block
     draft-coupling: "on"
     reasoning-effort-map: medium=high,xhigh=max
 x-bigcherry:
   schema: 1
   power: {profile: stock}
-  description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, four 262144-token BF16 slots with MTP 3"
+  description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, four 262144-token BF16 slots with adaptive MTP up to depth 3"
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

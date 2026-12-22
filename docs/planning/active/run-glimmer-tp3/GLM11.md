@@ -15,38 +15,74 @@ work: L
 
 ## Description
 
-Owner rule (2026-12-21): we should not be using shims anymore. Every device unit that bigcherry builds from libr4d text through engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h) is replaced by native gfx1100 code: our own source in our components, or .rw block rules, never copied upstream text. The shim costs a layout conversion around every gfx12 matrix instruction (gfx11_compat.h:192-210: operand fragment conversions, WMMA into a zero accumulator, accumulator conversion, separate add: about 12 cross-lane moves and an extra add per 16x16x16 WMMA). Where a unit was already rewritten native (int8 GEMM, MoE W4, hc_bf16) the cost is gone; the units below are not.
+Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared source means one kernel source with a native path for each card, chosen at compile time (docs/reference/engines/radiance/KERNEL_LIBRARIES.md rule 2). Scope is every kernel unit BigCherry builds through an imitation: headers in engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h), forced includes, and wrapper units that compile another card's text. That covers libr3d-bc (19 build lines include bc_gfx11_compat.h), libr2d-bc (r3_compat.h forced into its units), hc_read, had_quant_act_fp8 and the gfx1100 path of the IQR source, not only attention. The shim costs a layout conversion around each gfx12 matrix instruction; native global attention for Glimmer ran about twice as fast on the harness.
 
 ## Steps
 
-1. Glimmer global prefill attention (attn_h128_gqa16 and gqa8: r4d_attn_paged_gqa8.hip body): launch-site block that selects the existing native kernel form (rad0051 O_R3NATIVE) for the h128 launches; then the sliding-window unit (r4d_attn_paged_window.hip, own WMMA kernel; needs an owned native kernel or .rw blocks). Byte-compare each against the shim form on the unit harness (q_len 16/1373/2048; window 2048/0; i8 KV), then kbench --graph speed at 32K/128K, then one card window. 2. Fused quant/norm and kv_store units (rmsnorm_had_quant_i8g, qk_norm_rope_gate, model_bf16): not WMMA, so the shim cost is smaller; check each for gfx12-only instructions routed through bc_gfx11_compat.h and replace with the gfx11 instruction. 3. Qwen4 gqa8 bs4 and Flash-Next gqa12 attention units (same native launch-site pattern as step 1). 4. Dense GEMM/GDN units (s09_gdn_scan, s09_gdn_rec), ds41 and ggml WMMA units, logits_i8, moe_iqr: native rewrite per unit, ordered by share of the profiles. 5. Remove each shim header include and the header when the last unit leaves it.
+1. Inventory (card-free, first): every shimmed unit with its headers, the operations and configs that reach it, and its share of step or prefill time where a profile exists (else 'not measured').
+2. Delete units no shipped or candidate config reaches (restore point recorded).
+3. Order the rest by that share. One unit, one PR: native code for the card, proof, then remove its wrapper and any header nothing else includes.
+4. Done so far: int8 GEMM, MoE W4, hc_bf16, h256 gqa6 launch site; Glimmer global and window prefill and gqa-8 int8 prefill take the exact native form. Confirm each no longer includes a shim header before counting it.
+5. GLM09's gqa-8 bf16_i8 rows are written native under this item, not through a shim.
+Owner: bigcherry-2, after the KSR05 split. No new unit goes through a shim in the meantime.
 
 ## Detailed Solution & Technical Design
 
-### First unit: int8 GEMM on gfx1100 (i8a8 with the 8a8 prefill header)
+Per unit, choose the smallest native form in this order: (a) upstream's own unit for that card does the job: use it and delete ours; (b) the unit already has a native form selected by a launch-site option: select it and drop the header; (c) our own kernel source for the card in the component. Not an option: a new .rw layer over another card's text that still needs the imitation header.
 
-What it still takes from the shim (compile without the include: every error is one of these): the vector types bcg_i2/i4/i8, bcg_lane(), bcg_bytes_12_to_11() (2 call sites: rebuilds a gfx11 16-byte WMMA row from a gfx12 8-byte fragment by a lane exchange) and bcg_acc_i32_11_to_12() (3 call sites: permutes the gfx11 int32 accumulator into the gfx12 layout before the fold). No gfx12 instruction is emulated any more; what remains is gfx12 data layout carried on gfx11.
+An upstream unit of the same card included directly is not a shim. A file that only compiles for a card through substituted instructions is.
 
-Design: the native gfx11 path loads and folds in gfx11 layout. Changes live in libr3d-bc/native/*.rw (the one upstream source, a gfx11 branch per block); the gfx1201 text is untouched.
+What stays default: nothing changes selection until the native row passes; the old row is removed in the same PR (no switch, no fallback). If a native form cannot match, the unit stays, is listed with the reason and goes to the owner.
+
+### First unit: int8 GEMM on gfx1100, IQ8R up to 64 rows (revised 2026-12-23 after measuring option (a))
+
+Option (a), upstream's own gfx11 rows, is rejected by measurement. One XTX, 25 served IQ8R shapes, bytes at every M from 1 to 64, time in three alternating rounds (spread 0.5 to 1.7 %): error against the exact product is the same for all three kernels (no case larger than ours; bytes differ in f32 rounding only). Time, sum over shapes, against libr3d-bc:
+
+| M | 1 | 4 | 8 | 16 | 32 | 48 | 64 |
+|---|---|---|---|---|---|---|---|
+| libr3d gemm_nt_q_iq8r_halo_m16 | -1% | 0% | +5% | +4% | +49% | +48% | +113% |
+| libr3d gemm_nt_q_iq8r_halo_tiled | +2% | +4% | +12% | +8% | +63% | +62% | +131% |
+| better of the two per shape | -1% | 0% | +4% | +3% | +49% | +48% | +113% |
+
+Option (b) does not exist (the unit has no launch-site native option). So (c): our own gfx11 kernel source in libr3d-bc, written for gfx11 operand and accumulator layouts, covering M <= 64 (M 8 and 16, decode, are slower upstream on individual shapes by up to 45 %). Not a .rw layer over the gfx12 text and not a copy of it (library rules 2 and 3).
 
 ```
-# operands: each lane owns a whole 16-byte row, so load it, do not rebuild it from two fragments
-row(lane, ks) = load 16 bytes at weight_base + tile(lane & 15) + 16*ks      # k 0..15, gfx11 B order (0-3, 8-11, 4-7, 12-15 as the WMMA takes them)
-A side: the same 16-byte row from the staged activations, k order matched to B
-
-# accumulate: stay in the gfx11 int32 layout for the whole scale group (already done in kpar_mma11_128_gfx11_bc)
-# fold: index the output by the gfx11 accumulator slot directly
-for slot s of this lane: (m, n) = gfx11_acc_slot(lane, s); out[m][n] += float(acc11[s]) * sA[m] * sB[n]
-# no permutation back to the gfx12 slot order; scales are read by (m, n), so they follow the slot
+row gemm_iq8r_nt_m16_bc (M <= 64, K % 256, N % 16):      # same name, priority, constraints and weight layout as today
+  grid: tiles of 16 output rows x 16 weight rows; K split across waves in 256-wide scale groups
+        split and waves per group: taken from the current kernel's measured records, per M tile count (no new tuning constants)
+  wave32, per (m tile, n tile, K part):
+    for each 256-group in part:
+      for each of 16 K-steps: A = load 16 bytes x 16 rows, B = load 16 bytes x 16 weight rows   # gfx11 rows, no lane exchange
+                              acc_i32 = wmma_i32_16x16x16_iu8(A, B, acc_i32)                    # gfx11 layout throughout
+      C_part += float(acc_i32[slot]) * sA[m(slot)] * sB[n(slot)]                                # indexed by the gfx11 slot
+    reduce K parts through LDS, write bf16
+  M <= 4: the vector form (dot products), as today's row selects it
+failure: a shape outside the constraints is declined, upstream's row takes it
 ```
 
-The component keeps only gfx11 names for gfx11 operations (ds_bpermute where a kernel needs a neighbour's value for its own sake); no function named for a gfx12 form, no type from engines/radiance/shim, and the i8a8 wrapper drops its bc_gfx11_i8.h line.
-
-Order of work: (1) the two tiled and GEMV forms in r4d_gemm_i8a8.hip.rw, (2) the prefill header rule, (3) remove the include.
+Order: the M 33..64 tiles first (largest gain over upstream), then 17..32, then <= 16 and the vector form. The row keeps the current kernel for a tile count until the new form passes there; the shim include is removed when the last one has. Group 128 (i8a8 rows: Qwen4, Flash-Next) and the tiled and multi rows are the same design and follow as their own steps, each with its own upstream measurement first.
 
 ## Code Samples & Guidance
 
+```
+inventory:
+  for unit in kernel components:
+      hdrs  = shim headers reached by its include closure, or forced by -include
+      wraps = other-card text it compiles
+      if hdrs or wraps:
+          reach = {(config, rank, op) : planner or recorded graph selects a row of unit}
+          cost  = share of step/prefill time of those ops in a recorded profile, else unmeasured
+  delete units with empty reach
+  order by cost
 
+convert(unit):
+  new = first of [upstream own-card row, native launch form, own native kernel]
+  records(new): no spill, private or LDS above old
+  for case in shapes reached: out_new == out_old, else err(new, exact) <= err(old, exact)
+  time(new) <= time(old) on every reached shape
+  remove wrapper; remove header if unused; guard list (KSR06) shrinks
+  compare kernel choice per rank for shipped and served configs
+```
 
 ## Files
 
@@ -56,7 +92,7 @@ engines/radiance/shim/*, engines/radiance/components/libr3d-bc/CMakeLists.txt (w
 
 Per unit: byte-identical output to the shim form on the unit harness for the serving shapes (not just close), then rad-kbench --graph speed, then a card window under the lead. No auto-merge on a unit until the harness shows byte-identical.
 
-First unit (int8 GEMM). Smallest disproving test: rad-kbench on one XTX, every int8 and IQ8R gemm_nt_q row of libr3d-bc at the shapes the declarations show, ragged M, output hashed against the current build: bit-identical (int32 sums are exact, so any difference is a layout bug). Then timing of the same rows, repeated runs, against the current build. Card-free: the unit compiles without any shim include, no bcg_ symbol in the composed source, register and spill records reported. Stop rule: any differing byte, or a row slower beyond the repeat spread, stops the unit; it is fixed or the native path is not taken and the measurement is recorded here. The wrapper's include is removed only when both pass.
+First unit (int8 GEMM, IQ8R). Smallest disproving test: the M 49..64 form alone on one XTX at the 25 served shapes: error against the exact product no larger than the current kernel's in any case, time not above it beyond the repeat spread, records without spill. Stop rule: a larger error is a layout bug and stops the step; a form that stays slower after its grid matches the current one is recorded here and the unit is listed for the owner, not shipped. Card-free: the unit builds with no shim include and no bcg_ symbol.
 
 ## Effort & Risk
 
@@ -110,4 +146,6 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 - 2026-12-21T09:07:55.164076+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:13:34.689109+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:25:37.352239+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
+
 - 2026-12-22T14:29:30.878913+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes

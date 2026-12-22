@@ -1,5 +1,34 @@
 # Changelog
 
+## [2120.2.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.4...bc-radiance-2120.2.5) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** tier verify checks replicated groups again, and CI runs the memory suite ([#3451](https://github.com/audiagentic/bigcherry/issues/3451)) ([766e5f6](https://github.com/audiagentic/bigcherry/commit/766e5f619cd12b45df70905479a07d1b2f4a36fc))
+
+## [2120.2.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.3...bc-radiance-2120.2.4) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** adapt Nano draft depth and keep XTX dot kernels through the router limit ([#3458](https://github.com/audiagentic/bigcherry/issues/3458)) ([77b50a0](https://github.com/audiagentic/bigcherry/commit/77b50a0579030eaaba50257d34a512b72e3591c8))
+
+## [2120.2.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.2...bc-radiance-2120.2.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** moe-remote takes the SDK the build names, with no system fallback ([#3453](https://github.com/audiagentic/bigcherry/issues/3453)) ([fbbe6af](https://github.com/audiagentic/bigcherry/commit/fbbe6af9fa3cbfad772d4e3b7f6ad2f1ac535048))
+* **tools:** release builds survive a gateway error and a slow runner ([#3452](https://github.com/audiagentic/bigcherry/issues/3452)) ([1a139c0](https://github.com/audiagentic/bigcherry/commit/1a139c08701f5a9e84c3b87aab0f5e52f88b1ae2))
+
+## [2120.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.1...bc-radiance-2120.2.2) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** live expert moves are off unless the config turns them on ([#3442](https://github.com/audiagentic/bigcherry/issues/3442)) ([8cf6681](https://github.com/audiagentic/bigcherry/commit/8cf6681f3528276a8f48ccde15ed868e5a80953b))
+
 ## [2120.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.0...bc-radiance-2120.2.1) (2026-12-22)
 
 

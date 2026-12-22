@@ -481,3 +481,11 @@ row = "token_map_i32_bc"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
+
+[[shadow]]
+library = "libr4d-bc"
+row = "gemm_iq8r_nt_m16_bc"
+upstream = "libr4d"
+slice = 1
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201"

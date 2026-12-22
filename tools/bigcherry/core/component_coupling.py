@@ -17,14 +17,19 @@ _NOT_ENV = ("BC_CFG_", "BC_RELEASE_", "RAD_E_")
 _INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^">]+)[">]', re.MULTILINE)
 _FLAG = re.compile(r'"(--[a-z][a-z0-9-]+)"')
 _ENV = re.compile(r'"([A-Z][A-Z0-9_]+)"')
+_SHARED = re.compile(r"\.\./kernel-shared/([A-Za-z0-9_-]+)/")
 
 
 def source_literals(root: Path) -> tuple[set[str], set[str], set[str]]:
-    files = [p for p in root.rglob("*") if p.is_file() and p.suffix in _CPP
+    # A component's coupling includes that of the shared sources its build file takes (components/kernel-shared/<dir>).
+    cmake = root / "CMakeLists.txt"
+    shared = sorted(set(_SHARED.findall(cmake.read_text(encoding="utf-8")))) if cmake.is_file() else []
+    roots = [root, *(root.parent / "kernel-shared" / name for name in shared)]
+    files = [p for r in roots for p in r.rglob("*") if p.is_file() and p.suffix in _CPP
              and "test" not in p.stem and "generated" not in p.parts
              and "third_party" not in p.parts and "contract" not in p.parts]
     code = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in files)
-    local = {p.name for p in root.rglob("*") if p.is_file()}
+    local = {p.name for r in roots for p in r.rglob("*") if p.is_file()}
     headers = {inc.rsplit("/", 1)[-1] for inc in _INCLUDE.findall(code)
                if inc.rsplit("/", 1)[-1].startswith(("rad_", "r4d_"))
                and inc.rsplit("/", 1)[-1] not in local}

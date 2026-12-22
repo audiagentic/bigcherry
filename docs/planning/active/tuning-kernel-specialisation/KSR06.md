@@ -1,0 +1,100 @@
+---
+id: KSR06
+order: 0
+plan: tuning-kernel-specialisation
+state: pending
+created-at: '2026-12-22T14:26:42.942087+00:00'
+breadth: ''
+skill: ''
+created-by: bigcherry-1
+priority: P1
+work: M
+---
+
+# Kernel library boundaries: stop features and concerns bleeding between libraries, serving and the helper
+
+## Description
+
+Owner 2026-12-23: the libraries must be tight and must not bleed features or concerns. Rules: docs/reference/engines/radiance/KERNEL_LIBRARIES.md (rules 1, 5, 6, 7 are this item's; shims are GLM11, layout and shadows are KSR05).
+
+Found on main 641d4ef1e, card-free:
+- libr2d-bc includes ../moe-remote headers (w4 decode, gemv rows and bands) and compiles libr3d-bc/r4d_cfg.cpp and libr4d-bc sources.
+- libr3d-bc and libr4d-bc include ../libr2d-bc/r2_w4_gemv_launch.h; libr4d-bc compiles libr2d-bc/r2_w4_rows_contract.cpp.
+- libr3d-bc/r3_moe_settings.h includes ../serving/bc_engine_settings.h, and moe-remote includes libr3d-bc/r3_moe_settings.h.
+- All three -bc libraries export helper configuration functions (shim/bc_helper_config.cpp) that the helper looks up with dlsym: helper policy inside a kernel library.
+- Rows and files named for models (nck_rows.h and *_nck_bc rows, drafter wording in attn_decode_rows.cpp); selection use of model names not yet checked.
+- Installed 2120.2.1: libr4d-bc.so carries gfx1100 and gfx1201, libr3moe.so carries gfx1030, gfx1100 and gfx1201.
+- 16 managed patches edit upstream library sources (libr4d, libgeneric, kernelcommon).
+
+## Steps
+
+1. Guard: one small test (rules 1, 2, 6) listing today's exceptions; it fails on a new one, and each later step removes its entries. No other gate.
+2. Shared W4 code (launch, contract, settings, IQR layout helpers) moves to one directory, components/kernel-shared, with its own headers; libraries include only it and the SDK.
+3. Helper settings: the settings type moves to kernel-shared; then decide per setting whether it is a per-operation attribute or an engine plugin option, and remove the dlsym export. Disprove first: list every reader of the exported state.
+4. Model names: show from the selector whether any name affects choice; rename rows and files by operation; row names that configs or records cite move with them in the same change, no aliases.
+5. Test and probe kernels: confirm none is in a shipped binary (kernel list of each installed library).
+6. Upstream patches in libraries: one line each on keep (override cannot do it), move to an override, or drop. Moves are separate slices under KSR05.
+Order against others: after the KSR05 card split (it moves the same files); step 1 may go first. One PR a step.
+
+## Detailed Solution & Technical Design
+
+Dependency direction: serving, moe-remote -> kernel ABI -> libraries -> kernel-shared -> SDK/upstream headers of the library's own card.
+
+kernel-shared holds source only and builds no library of its own; each library compiles what it uses for its one card. It takes: W4 GEMV launch and row contract, the MoE helper settings type, IQR layout and cfg helpers used by more than one library. It takes no policy and no model names.
+
+Moves are pure: same translation units, same flags, so the proof is identical kernel resource records and identical kernel choice per rank, with no card timing.
+
+Helper settings (step 3) is the one behaviour change. Today the helper installs native/fp16/ahalf forms and a probe switch into the library before callbacks run. A library that cannot read a setting per operation refuses the form before enqueue, as RUM26 does; no silent default.
+
+Failure behaviour: a missed include fails the build; a row lost in a move shows in the kernel-choice comparison and stops the step.
+
+## Code Samples & Guidance
+
+```
+# guard test (tools/tests/release/test_kernel_library_boundaries.py)
+for lib in built_kernel_plugins:            # from the component build, not the install
+    assert len(device_archs(lib)) == 1 or lib in KNOWN_MULTI
+for src in components_that_build_kernels:
+    for inc in quoted_includes(src) + compiled_sources(src):
+        owner = component_of(resolve(inc))
+        assert owner in (component_of(src), 'kernel-shared') or (src, inc) in KNOWN_CROSS
+        assert not is_under(resolve(inc), 'engines/radiance/shim') or src in KNOWN_SHIM
+# a KNOWN entry that no longer matches anything also fails, so the lists only shrink
+```
+
+```
+# step 2 move proof, per library
+before = resource_records(lib_old); after = resource_records(lib_new)
+assert before == after
+for config in shipped + served: for rank in config.ranks:
+    assert chosen_kernels(old, config, rank) == chosen_kernels(new, config, rank)
+```
+
+## Files
+
+docs/reference/engines/radiance/KERNEL_LIBRARIES.md, engines/radiance/components/{kernel-shared,libr2d-bc,libr3d-bc,libr4d-bc,moe-remote,serving}, engines/radiance/shim/bc_helper_config.*, tools/tests/release/.
+
+## Validation
+
+Smallest disproving test per step: build the libraries before and after, compare kernel resource records and the kernel chosen per operation and rank for every shipped and served config. Any difference the step does not name stops it. Step 3 additionally: helper canary on Flash-Next with each helper card, output identical. Guard test proves itself by failing when an exception is added.
+
+## Effort & Risk
+
+M. Risk: moves collide with KSR05 and RUM26 edits in the same files; keep steps small and ordered. Step 3 touches the helper hot path.
+
+## Standards
+
+docs/reference/engines/radiance/KERNEL_LIBRARIES.md.
+
+## Acceptance Criteria
+
+No library or kernel component includes or compiles another's source except kernel-shared; no serving or helper header in any library; no helper-policy export; one card per built library; no model name in selection, file or row names; the guard test has no exception entries left, or each has a written reason the owner accepted.
+
+## Notes
+
+
+
+## Change Log
+
+- 2026-12-22T14:26:42.942087+00:00 (created-by): Created by bigcherry-1
+- 2026-12-22T14:27:06.619761+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria

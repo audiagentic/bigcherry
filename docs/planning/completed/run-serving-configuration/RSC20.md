@@ -2,7 +2,7 @@
 id: RSC20
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-11-29T03:19:37.819473+00:00'
 breadth: ''
 skill: ''
@@ -35,7 +35,7 @@ Left open when RSC18 closed (docs/evidence/2026-11-29-rsc18-scheduler-tests and 
 
 ## Validation
 
-
+A host test carried by rad0073 and run by the host gate: every ensure() call of a mixed run is failed in turn for a step issued ahead, a serial head and a block drafter. sched_test on the composed 2.12 source, CPU build with no device: 370 cases, 634427 checks, no failure. The held-back regrow, issued-ahead, lookahead and block-depth paths were each reached. No scheduler change, so no timing pair. With the running-growth change of rad0073 disabled, the three new cases fail and no other case does.
 
 ## Effort & Risk
 
@@ -47,15 +47,13 @@ Left open when RSC18 closed (docs/evidence/2026-11-29-rsc18-scheduler-tests and 
 
 ## Acceptance Criteria
 
-Each case is either shown safe by a test or fixed so the device error is reported and unrelated requests are not damaged; any scheduler change shows no reproducible slowdown in same-day pairs.
-
-Transferred RAD27: preserve the original helper fault as the first terminal request and log reason, helper rank and process identity where known. Test fault propagation before admission, during an active request and during teardown; distinguish secondary device errors and verify safe handling of unrelated requests. All existing scheduler error gates remain.
-
-RAD27 archived contract additionally requires supported native plugin terminal-reason seam, original helper index/PID rather than secondary OOM/device/shape error, every scenario in rad20-helper-kill.sh or equivalent maintained fault injection. Preserve existing RSC20 matched same-day no-slowdown gate.
+A device error from any of the scheduler's KV growth calls is shown by a test to fail at most the request that asked and to damage no other, including the four optional ensure_from callers. Any scheduler change shows no reproducible slowdown in same-day pairs. The helper-kill and first-cause scenarios taken over from RAD27, and a real loan recall failing on an engine, are RSC43.
 
 ## Notes
 
 2026-11-30 RV4891: RAD27 first-cause helper fault acceptance transferred here alongside recall and four optional ensure_from device-error cases. Existing helper sticky fault not proof of request propagation. Reuse archived RAD27 exact scenarios and established fault injection, original terminal reason/helper identity and safe unrelated request behavior, no weakening or new pass.
+
+2026-12-22: closed for the scheduler side; no runtime change. The test is host-side with a fake KV and runs through its experiment, not in CI.
 
 ## Change Log
 
@@ -68,3 +66,5 @@ RAD27 archived contract additionally requires supported native plugin terminal-r
 - 2026-11-30T04:55:18.672577+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:58:20.081175+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:03:48.655603+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-22T09:04:22.090961+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
+- 2026-12-22T09:04:22.175234+00:00 (state-transition): State: pending → completed

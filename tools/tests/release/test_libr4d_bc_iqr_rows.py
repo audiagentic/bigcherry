@@ -69,7 +69,7 @@ def choose(hierarchy, op):
 class DeclarationTests(unittest.TestCase):
     def test_origins_overlay_rows_are_the_rows_the_plugin_declares(self):
         origins = tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]
-        source = (COMPONENT / "extra_rows.cpp").read_text()
+        source = (COMPONENT.parent / "kernel-shared" / "iqr" / "iqr_rows.cpp").read_text()
         declared = re.findall(r'\{\s*"(bc_[a-z0-9_]+)",\s*"([a-z0-9_]+)"', source)
         self.assertEqual(sorted(n for n, _ in declared), sorted(r for u in origins for r in u["overlay-rows"]))
         for unit in origins:

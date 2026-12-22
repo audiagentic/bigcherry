@@ -479,7 +479,7 @@ int body(const RadArgs* a, RadStream stream) {""",
     /* Decode steps of one or two token rows use a compact live-expert grid""",
             """const bool chain = r4d_geti_or(a, "chain", 0) != 0;
 #ifdef BC_NCK_DOT
-    if (!chain && m.ag32 && m.T <= 160 && m.topk == 10 && m.parts == 1 &&
+    if (!chain && m.ag32 && m.T <= nck_limits::small_routes && m.topk == nck_limits::top_k && m.parts == 1 &&
         m.sorted_a &&
         m.k[0] == 4096 && m.k[1] == 4096 && m.n[0] == 768 && m.n[1] == 768) {
         return R4D_EMIT(stream, (nck_dot::dot_decode<4096, 32, false>),
@@ -497,7 +497,7 @@ int body(const RadArgs* a, RadStream stream) {""",
     const bool decode = m.T / m.topk <= 2;""",
             """const bool chain = r4d_geti_or(a, "chain", 0) != 0;
 #ifdef BC_NCK_DOT
-    if (!chain && m.ag32 && m.T <= 160 && m.topk == 10 && m.parts == 1 &&
+    if (!chain && m.ag32 && m.T <= nck_limits::small_routes && m.topk == nck_limits::top_k && m.parts == 1 &&
         !m.sorted_a && m.ue8m0 && m.out16 &&
         m.k[0] == 768 && m.k[1] == 768 && m.n[0] == 4096 && m.n[1] == 4096) {
         return R4D_EMIT(stream, (nck_dot::dot_decode<768, 8, true>),

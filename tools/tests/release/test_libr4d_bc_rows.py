@@ -36,7 +36,11 @@ class DeclarationTests(unittest.TestCase):
     def test_manifest_and_one_upstream_include(self):
         spec = tomllib.loads((COMP / "component.toml").read_text())
         self.assertEqual(spec["name"], "libr4d-bc")
-        self.assertEqual(spec["targets"], ["gfx1100", "gfx1201"])
+        self.assertEqual(spec["targets"], ["gfx1201"])   # one card per library: a library is masked by card as a whole
+        # gfx1100 gets the same IQR rows from libr3d-bc, compiled from these sources.
+        fragment = (COMP.parent / "kernel-shared" / "iqr" / "iqr.cmake").read_text()
+        for source in ("iqr_rows.cpp", "bc_8a8_host.cpp", "bc_iqr_gemm.hip", "bc_iqr_gemm_p3.hip"):
+            self.assertIn("${bc_iqr}/" + source, fragment)
         self.assertEqual(spec["outputs"], ["kernels/libr4d-bc.so"])
         self.assertLessEqual({"libr4d/r4d_quant_act_fp8.hip", "libr4d/r4d_shapes.cpp"}, set(spec["coupling"]["upstream-source-globs"]))
         native = (COMP / "had_quant_act_fp8.hip").read_text()
