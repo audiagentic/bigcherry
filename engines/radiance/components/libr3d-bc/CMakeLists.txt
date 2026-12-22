@@ -228,6 +228,7 @@ rad_add_plugin(libr3d-bc kernels
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
+include(${CMAKE_CURRENT_SOURCE_DIR}/iqr_rows.cmake)
 # HIP instantiates weak kernel-template symbols with public visibility despite
 # HIP_VISIBILITY_PRESET; a version script enforces the export boundary at link.
 set_target_properties(libr3d-bc PROPERTIES

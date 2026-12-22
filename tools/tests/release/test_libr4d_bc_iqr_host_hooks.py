@@ -10,7 +10,7 @@ HOOKS = ("r4d_rad_layout_iqr", "r4d_rad_relayout_iqr", "r4d_rad_unrelayout_iqr",
 
 class Libr4dBcIqrHostHooks(unittest.TestCase):
     def test_hooks_are_not_dlsym_lookups(self):
-        text = (COMP / "extra_rows.cpp").read_text(encoding="utf-8")
+        text = (COMP / "iqr_rows.cpp").read_text(encoding="utf-8")
         looked_up = set(re.findall(r'dlsym\([^,]+,\s*"([^"]+)"', text))
         self.assertFalse(looked_up & set(HOOKS), sorted(looked_up & set(HOOKS)))
         for hook in HOOKS:
@@ -18,7 +18,7 @@ class Libr4dBcIqrHostHooks(unittest.TestCase):
 
     def test_nothing_is_read_from_another_library(self):
         """RCS29 S03b: the 8-bit GEMM helpers are compiled in; no dlsym, no libr3 include or name in the build."""
-        text = (COMP / "extra_rows.cpp").read_text(encoding="utf-8")
+        text = (COMP / "iqr_rows.cpp").read_text(encoding="utf-8")
         self.assertNotIn("dlsym", text)
         self.assertNotIn("dlopen", text)
         cmake = (COMP / "CMakeLists.txt").read_text(encoding="utf-8")
