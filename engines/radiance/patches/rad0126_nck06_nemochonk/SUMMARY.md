@@ -1,6 +1,6 @@
 # rad0126_nck06_nemochonk
 
-**Status:** untested
+**Status:** validated
 **Plan item:** NCK06
 
 ## Summary
@@ -9,7 +9,7 @@ Declare uneven GDP, sparse attention, dense rows and whole experts on three Nano
 
 ## Outcome
 
-Experimental nck06-tp3 only. Hardware validation pending.
+Serving core. Nano layout A passed the paired NCK07 gate across 16 documents.
 
 ## Detail
 

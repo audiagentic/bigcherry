@@ -7,7 +7,7 @@ A serving config is **one native Radiance YAML file**, `engines/radiance/configs
 Start with [the offline feature report](../../../docs/guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
 for a new container or to compare two candidate files.
 See [Deploying a Radiance model](../../../docs/guides/RADIANCE_EXTENSIONS.md) for kernel selection,
-ownership, cache, helpers and the experimental Nano deployment. Check the selected rows on each rank.
+ownership, cache, helpers and the Nano deployment. Check the selected rows on each rank.
 
 The example is a dense 27B layout with engine ranks only. For a layout with
 MoE helpers, see [Flash-Next on four GPUs](flashnext-4gpu.yaml).

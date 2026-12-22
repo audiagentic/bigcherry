@@ -117,7 +117,7 @@ notes = "NCK02 TP1 control, BF16 output head. Draft projections incompatible wit
 [[models]]
 id = "nemochonk-nano-iq8r-i8head"
 family = "mistrallarge5"
-path = "nemochonk-nano-95B-A7B/rad/nemochonk-nano-iq8r-head.rad"
+path = "nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad"
 quantisation = "IQ8R-MXFP4"
 parameters = "95B-A7B"
 size-bytes = 59214630912

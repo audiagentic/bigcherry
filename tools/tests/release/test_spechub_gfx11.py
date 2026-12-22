@@ -1,4 +1,4 @@
-"""Card-free guards for the gfx1100 spechub build and Glimmer configuration."""
+"""Card-free guards for the gfx1100 spechub build and draft configurations."""
 import tomllib
 import unittest
 from pathlib import Path
@@ -24,12 +24,13 @@ class SpechubGfx11Tests(unittest.TestCase):
             component.coupling["upstream-source-globs"],
         )
 
-    def test_glimmer_kernel_lists(self):
+    def test_draft_kernel_lists(self):
         import yaml
 
         for filename, mixed in (
             ("glimmer15-tp2-xtx-iq8r.yaml", False),
             ("glimmer15-tp3-iq8r.yaml", True),
+            ("nemochonk-tp3-xtx.yaml", True),
         ):
             with self.subTest(config=filename):
                 config = yaml.safe_load(

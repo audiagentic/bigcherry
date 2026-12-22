@@ -62,6 +62,9 @@
    "glimmer15-tp3-iq8r": [
     "logits_gemm_i8_bc"
    ],
+   "nemochonk-tp3-xtx": [
+    "logits_gemm_i8_bc"
+   ],
    "qwen27b-2xtx": [
     "logits_gemm_i8"
    ],

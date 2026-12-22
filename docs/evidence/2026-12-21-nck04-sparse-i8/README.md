@@ -41,5 +41,5 @@ Use the [run guide](../../guides/RADIANCE_EXTENSIONS.md) with the experimental b
 Check selection of `kv_store_page16_b16i8` and `mqa_attn_sparse_h256_b16i8`. Compare the
 device writer and reader to the reference on real pages. Run the same corpus through
 BF16 and mixed caches with drafting disabled, then enable the BF16 draft core. Check page
-reuse, prefix resume, verification and rejection. Follow [NCK04](../../planning/active/run-nemochonk-tp3/NCK04.md)
+reuse, prefix resume, verification and rejection. Follow [NCK04](../../planning/completed/run-nemochonk-tp3/NCK04.md)
 for depth, retrieval and quality gates. No mixed-cache device results are claimed here.

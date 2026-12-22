@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_101804_records-and-runbook-brought-up_1306",
+  "files": [
+    "docs/planning/completed/run-serving-configuration/RSC34.md",
+    "docs/planning/active/patching-radiance-upstream/RUM57.md",
+    "docs/reference/engines/radiance/RUNBOOK.md"
+  ],
+  "plan-item-ids": [
+    "RSC34",
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Close RSC34 on the recorded Qwen4 KL; add step a and c findings and the learned-placement options to RUM57; correct the RAD46 sentence in the Radiance runbook.",
+  "timestamp-utc": "2026-12-22T10:18:04.106763Z",
+  "user-summary-candidate": "Records and runbook brought up to date after the Radiance 2.12 merge."
+}

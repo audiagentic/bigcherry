@@ -1,4 +1,4 @@
-// NCK03. Only included in the opt-in build of the gfx1100 plugin. Keep the
+// NCK03. Included when the gfx1100 plugin has Nano ownership support. Keep the
 // launchers, constraints and scratch/shape hooks paired with libr4d's rows.
 // No chained or concurrent launches until those paths have device evidence.
 #pragma once

@@ -656,3 +656,20 @@ against the independent control. Cross-queue dispatch overlap includes
 stalls. Require separate wall runs before claiming any speedup. Retire the
 private variants when the measured winner has a qualified patch or when
 the overlap experiments are closed.
+
+### Nano drafting and quality
+
+Use the [Nano profile](../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) with a fresh leased server per arm. For the control set `num-speculative-tokens` to zero and remove `draft-verify`, `draft-hybrid` and `draft-coupling`. After the canary, run `python3 tools/lab/radiance/nck18_mtp.py PORT` with no other clients. Keep the JSONL and shutdown log. Check the token pool and all rank mover summaries. The six real Gate E prompts run once solo and twice across three waves of four. Wall rates include prompt time. Decode milliseconds use decode-only steps. Tokens per step exclude the initial token of each response and include mixed steps in the denominator.
+
+To isolate hybrid lookup while retaining MTP, set `draft-hybrid` to `"on"` or `"off"` on otherwise identical models. Repeat three times per mode. Report the median for each temperature and stream count. For an eight-client stress run use eight 131072-token slots and `--streams 8`. Check residency separately because the cache allocation and scheduler differ from the four-slot profile.
+
+For the cold 34K screen use `python3 tools/lab/radiance/nck04_depth.py --port PORT --size 34816 --seed 4732 --out cold.json`. The 512-token reservation leaves 34304 input tokens. For a budget diagnostic, restart the owner and add `--max-tokens 2048` with a fresh output path. Verify equal input hashes and zero cached tokens. Keep both results. A length finish fails even when all three numbers appear during reasoning. The exact offsets can interrupt a distractor record. For a separate diagnostic add `--whole-records`. This replaces only clipped distractors with line breaks. Check that fact positions and prompt length match the original. Expect a different input hash and retain the original score. Use `--size 250512 --seed 7193` for the 250000-token check under a separate output name.
+
+Generate the corpus from a checkout with the revision pinned in the script. Follow the [recording procedure](../../../docs/evidence/2026-12-22-nemochonk/README.md#paired-quality-against-native-bf16) between these two commands. Check model digests and rank logs separately.
+
+```bash
+python3 tools/lab/radiance/nck13_corpus.py > corpus.jsonl
+python3 tools/lab/radiance/nck13_paired.py native a --baseline tp1 --gate
+```
+
+The gate fails if the mean KL change is strictly positive throughout the interval or the top-1 change is strictly negative throughout its interval.

@@ -6,7 +6,7 @@ server:
   kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
 models:
   nemochonk:
-    model: nemochonk-nano-95B-A7B/rad/nemochonk-nano-iq8r-head.rad
+    model: nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad
     tp: 3
     tp-wire: exact
     p2p: "off"

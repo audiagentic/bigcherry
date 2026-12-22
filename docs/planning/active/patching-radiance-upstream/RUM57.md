@@ -73,6 +73,16 @@ Checked after swapping two expert pairs and swapping them back: a re-uploaded ex
 
 2026-12-22 (AEDT): RUM54 merged into this item. Its design (completed/patching-radiance-upstream/RUM54.md) records that a fresh calibration cannot reach planner-ready on main until one of the two options lands.
 
+2026-12-22 (AEDT), step a (flashnext-4gpu, one start per arm, stock power, ms per step easy / realistic): A plain 19.82 / 19.37; B prequeue off 38.81 / 37.44; C policy on with the record 38.88 / 37.36. The whole cost is the lost native prequeue. C evaluated 13 times and proposed nothing: effect_not_calibrated 11, no_improvement_or_margin 2, heat_baseline 1.
+
+Step c: the per-reason tally already exists (no_change_reason in the helper log). The effect gate gets no data: LaneServiceSource is constructed in r3_moe_worker.cpp and only read, nothing calls record(), so the effect stage cannot become ready (see completed RUM54).
+
+Further options, not scheduled:
+1. Learned placement between sessions: keep decayed per-expert route counts from real traffic (counts only, no prompt content) and rank the next start from them, with the shipped seed list as the start value. No live moves, so prequeue stays on. Missing: a plain start drops the histogram today, and the cost of counting per step is not measured.
+2. Live moves use the same counts, once a move no longer costs prequeue and the effect stage gets data.
+3. Per-layer balance between the XTX cards as a second term of the score. In one mixed-traffic sample the slower card was 6 to 7 percent over ideal, summed over layers, so that is the most it can recover.
+4. An optional short calibration prompt set, run on request, that records which experts fire for a kind of work, for a new model or when there is no history.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -80,3 +90,4 @@ Checked after swapping two expert pairs and swapping them back: a re-uploaded ex
 - 2026-12-19T15:36:56.826886+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-21T23:31:11.131702+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T09:11:33.882741+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-22T10:18:04.070860+00:00 (updated-by): Updated: section:notes

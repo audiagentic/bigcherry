@@ -189,8 +189,7 @@ set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
 file(GENERATE OUTPUT ${moe_iqr_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_moe_iqr.hip\"\n")
 file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/bc_i8a8_multi_wide.h\"\n")
 
-# The opt-in patch chain sets this marker in the architecture. Do not
-# expose new rows to the shipping resolver until device qualification.
+# Build Nano rows only when the architecture declares uneven ownership.
 set(nck_arch "${RADIANCE_SRC}/arch/mistrallarge5/mistrallarge5.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${nck_arch}")
 set(nck_wrappers)
@@ -202,7 +201,11 @@ if(EXISTS "${nck_arch}")
     list(APPEND nck_wrappers "${r3d}/r3d_moe_gemm_mxfp4a8.hip")
     foreach(unit r4d_moe_mxfp4 r4d_gdp r4d_nemochonk_elem_bf16 r4d_router_sigmoid r4d_nemotron_bf16 r4d_attn_embed_h64_bf16)
       set(wrapper "${CMAKE_CURRENT_BINARY_DIR}/units/nck_${unit}.hip")
-      file(GENERATE OUTPUT "${wrapper}" CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include <${unit}.hip>\n")
+      set(nck_include "<${unit}.hip>")
+      if(unit STREQUAL "r4d_gdp")
+        set(nck_include [["../r4d-src/r4d_gdp.hip"]])
+      endif()
+      file(GENERATE OUTPUT "${wrapper}" CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include ${nck_include}\n")
       set_source_files_properties("${wrapper}" PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
       if(unit STREQUAL "r4d_moe_mxfp4")
         set_source_files_properties("${wrapper}" PROPERTIES COMPILE_DEFINITIONS BC_NCK_DOT=1)

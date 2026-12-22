@@ -1,0 +1,38 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_043210_serve-nemochonk-on-two-xtx-car_6416",
+  "files": [
+    "config/models.toml",
+    "docs/planning/active/run-nemochonk-tp3/NCK07.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK13.md",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/nck_rows.h",
+    "engines/radiance/configs/candidates/nemochonk-r9700-1m-bf16i8.yaml",
+    "engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml",
+    "engines/radiance/configs/candidates/nemochonk-r9700.yaml",
+    "engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml",
+    "engines/radiance/configs/candidates/nemochonk-tp3-pair.yaml",
+    "engines/radiance/configs/candidates/nemochonk-tp3-three.yaml",
+    "engines/radiance/configs/nemochonk-tp3-xtx.yaml",
+    "engines/radiance/patches/rad0125_nck05_ownership/README.md",
+    "engines/radiance/patches/rad0125_nck05_ownership/SUMMARY.md",
+    "engines/radiance/patches/rad0125_nck05_ownership/patch.toml",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/SUMMARY.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK05",
+    "NCK06",
+    "NCK07",
+    "NCK12",
+    "NCK13",
+    "NCK18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Enable rad0125 and rad0126 in the 2.12 serving chain. Qualify Nano against native BF16 via paired document resampling and select stock power with 164/164/184 experts, BF16 cache and three coupled draft tokens. Use the shared LDS regression test from RUM64.",
+  "timestamp-utc": "2026-12-22T04:32:10.473846Z",
+  "user-summary-candidate": "Serve NemoChonk on two XTX cards and an R9700 with four 262144-token slots and block verification."
+}

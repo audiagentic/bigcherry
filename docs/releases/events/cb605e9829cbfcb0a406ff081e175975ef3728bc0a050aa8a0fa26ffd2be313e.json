@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_064357_extend-release-checks-to-cover_2635",
+  "files": [
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Pin the 17 Nano row answers and exact exported row names from the built gfx1100 plugin. All 121 pre-existing row descriptors match the old fixture.",
+  "timestamp-utc": "2026-12-22T06:43:57.410227Z",
+  "user-summary-candidate": "Extend release checks to cover all 17 Nano kernels on the XTX cards."
+}

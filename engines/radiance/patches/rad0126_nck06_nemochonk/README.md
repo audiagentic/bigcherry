@@ -1,6 +1,6 @@
 # rad0126_nck06_nemochonk
 
-**Status:** untested
+**Status:** validated
 **Plan item:** NCK06
 
 ## Summary
@@ -9,7 +9,7 @@ Declare uneven GDP, sparse attention, dense rows and whole experts on three Nano
 
 ## Outcome
 
-Experimental nck06-tp3 only. Hardware validation pending.
+Serving core. Nano layout A passed the paired NCK07 gate across 16 documents.
 
 ## Detail
 
@@ -46,9 +46,20 @@ The staging ring, queues and headroom remain reserved.
 
 ### Small routed projections
 
-The experimental gfx1100 wrapper defines `BC_NCK_DOT` only on the Nano
+The gfx1100 wrapper defines `BC_NCK_DOT` only on the Nano
 MXFP4 unit. A token-ordered 768 → 4096 fused up projection or sorted
 4096 → 768 down projection may use dot2 for up to 16 tokens at top-10,
 with one part, equal expert widths and 32-value activation groups. Chained
 dispatches keep their existing kernels. The up path requires UE8M0 and
 aligned output. The R9700 and helper wrappers keep their own dispatch.
+
+### Promotion record
+
+Tier: profile-evidence
+
+Model: NemoChonk Nano 95B-A7B IQ8R with INT8 head, MXFP4 experts and BF16 KV on two gfx1100 XTX and one gfx1201 R9700.
+Mechanics: Built and served on the 2.11 development chain. All five NCK patch tests pass with the 2.12 serving composition and pinned source 45bdf760b6269c60f172a84ff5cad84107717569. See docs/evidence/2026-12-22-nemochonk/README.md for development measurements and limitations.
+Activation: Nano rank 2 logged q=16 gdp=4@20 dense=0@12288 shared=1024@3072 experts=184@328. All ranks reported 258 mover dispatches without host transfers.
+Identity: On 4202 teacher-forced positions both IQ8R placements agreed with the native BF16 reference on 96.86%. Both paired intervals include zero. With three draft tokens the first greedy difference was a near tie after 53 tokens. All three codes were recovered at 250000 cold tokens.
+A/B: Same-build undrafted dense pair vs three at 150/150/212 reached 128.85 vs 129.47 solo and 353.91 vs 361.03 aggregate tok/s. At 164/164/184 on the dense pair, depth zero vs three at temperature zero reached 122.33 vs 183.63 solo and 320.58 vs 355.94 aggregate tok/s.
+No-regression: Scoped to explicit Nano ownership. The host tests exercise legacy spans. Other models were not measured with this profile build.

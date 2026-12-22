@@ -56,6 +56,10 @@ def preset(path: Path) -> str:
             lines.append(f'        p.{table}["{key}"] = {cpp(value)};')
     for key, value in model.items():
         if key in NATIVE:
+            # The inspector reports automatic shares only in parsed_scheduler.
+            # The resolver setting holds a fixed step count, including zero.
+            if key == "prefill-interleave" and (value == "auto" or str(value).startswith("auto:")):
+                continue
             # The manifest's existing busy-chunk field carries native MODE text,
             # even when the YAML authors its positive token limit as an integer.
             if key == "busy-prefill-chunk" and type(value) is int:
