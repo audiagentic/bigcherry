@@ -83,6 +83,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-22 (AEDT) follow-up for after the Radiance 2.12 bump: try 8192-token prefill chunks with busy-prefill-chunk 2048 on the three-card Glimmer config, one run measuring both prompt speed and the pauses of running replies. On 2.11, 8192 chunks gave 2938-2947 / 2610-2627 tok/s at 33.7k / 132.4k but paused running replies for up to 4.7 s (mixed-step-target-ms 1000 removed the pause and is gone in 2.12). Evidence: docs/evidence/2026-12-22-glimmer-tp3-exchange (PR #3392, held for the freeze).
 
+2026-12-22 (AEDT) the pipeline has shipped, so the acceptance gain is met; left open only for the 8192-chunk run on 2.12 (running under the lead's lease; numbers to follow).
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -103,3 +105,4 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T21:43:58.616334+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T21:49:18.095479+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:17:45.770579+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:23.876771+00:00 (updated-by): Updated: section:notes

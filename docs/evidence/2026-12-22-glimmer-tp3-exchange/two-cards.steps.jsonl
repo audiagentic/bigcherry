@@ -1,0 +1,7 @@
+{"step": "one_stream_1", "tokens": 1536, "tok_s": 114.9, "decode_steps": 475.0, "ms_per_step": 26.916, "acceptance": 0.323}
+{"step": "four_streams_1", "tokens": 1024, "tok_s": 287.4, "decode_steps": 107.0, "ms_per_step": 32.643, "acceptance": 0.379}
+{"step": "one_stream_2", "tokens": 1536, "tok_s": 118.3, "decode_steps": 475.0, "ms_per_step": 26.971, "acceptance": 0.323}
+{"step": "four_streams_2", "tokens": 1024, "tok_s": 289.8, "decode_steps": 107.0, "ms_per_step": 32.627, "acceptance": 0.38}
+{"step": "prefill", "prompt_tokens": 33704, "seconds": 13.29, "tok_s": 2535, "cached": 0}
+{"step": "prefill", "prompt_tokens": 33704, "seconds": 13.34, "tok_s": 2526, "cached": 0}
+{"step": "prefill", "prompt_tokens": 132404, "seconds": 64.23, "tok_s": 2061, "cached": 0}

@@ -2,7 +2,7 @@
 id: GLM12
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: completed
 created-at: '2026-12-21T23:01:53.697524+00:00'
 breadth: ''
 skill: ''
@@ -57,9 +57,13 @@ Both shipped Glimmer configs start at stock power, and the choice is recorded he
 
 2026-12-22 (AEDT) step 1 done in the Glimmer KV PR: both shipped Glimmer configs name power profile stock, with the reason in a comment.
 
+2026-12-22 (AEDT) completed: both shipped Glimmer configs start at stock power (#3371). Steps 2 and 3 (reproduce under the efficient profile) were optional and are not done; the fault is not explained.
+
 ## Change Log
 
 - 2026-12-21T23:01:53.697524+00:00 (created-by): Created by claude
 - 2026-12-21T23:02:11.931207+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-22T00:36:10.104949+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T02:29:03.846396+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:23.668411+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:32.153856+00:00 (state-transition): State: pending → completed

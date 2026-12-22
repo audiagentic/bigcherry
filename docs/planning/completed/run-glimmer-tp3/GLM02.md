@@ -2,7 +2,7 @@
 id: GLM02
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: completed
 created-at: '2026-12-20T05:39:20.031609+00:00'
 breadth: ''
 skill: advanced
@@ -116,6 +116,8 @@ OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on
 
 2026-12-21 (AEDT): GPU page fault serving Glimmer TP2 on the installed bc-radiance 2110.3.0 under the site's default power profile (efficient: gfx1100 sclk max 2500 MHz, vddgfx -125 mV), on the first chat request (about 170 prompt tokens) after a 6-token completion passed. Twice: i8 KV (the shipped config) and bf16 KV. Both on device 1, kernel gemm_i8_kpar_kernel<4,256,1,false,12,R4dUnchained>. In both the faulting address is the kernel's argument +16 buffer plus a small offset with exactly one bit flipped: i8 fault 0x3af250db9000 = 0x7af250db6100 + 0x2f00 with bit 46 flipped; bf16 fault 0x7acb7a1bb000 = 0x7acbfa1b6100 + 0x4f00 with bit 31 flipped. The card windows B to K passed at stock power (fresh work roots) with the same kernel selection counts. The same release at power profile stock then served a long session (70K+ token prompt) with no GPU fault. Read: the undervolt is very likely the cause. Not done: the same release and requests run again under the efficient profile to reproduce the fault. The open work is in the plan item on the fault.
 
+2026-12-22 (AEDT) completed. The control is served and recorded (notes above); the gqa 16 rows and the shipped TP2 config are on main. Quality basis: no weight-exact reference fits one card, so the recorded KLD is of the KV type against a bf16-KV run of the same build (docs/evidence/2026-12-22-glimmer-kv-kld), not against libref. Sessions at 32K were not measured separately; the cap there is max-num-seqs. Left open elsewhere or unexplained: the one bring-up stall on a 32K start (window E) was not reproduced or explained.
+
 ## Change Log
 
 - 2026-12-20T05:39:20.031609+00:00 (created-by): Created by claude
@@ -132,3 +134,5 @@ OPEN (2026-12-21 AEDT, seen once): the window E 32K start stalled in bring-up on
 - 2026-12-21T03:07:36.785526+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T06:46:48.986387+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:01:46.451445+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:23.313924+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:31.781483+00:00 (state-transition): State: pending → completed

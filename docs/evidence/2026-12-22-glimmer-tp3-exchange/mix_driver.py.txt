@@ -1,0 +1,17 @@
+"""How long do running replies pause when a long prompt arrives? Four streams decode; a cold ~34k prompt joins after 3 s."""
+import json, sys, threading, time, urllib.request
+U="http://127.0.0.1:18401"; M=json.load(urllib.request.urlopen(U+"/v1/models"))["data"][0]["id"]; out=sys.argv[1]
+def stream(p,n,gaps,first):
+    b=json.dumps({"model":M,"prompt":p,"max_tokens":n,"temperature":0,"ignore_eos":True,"stream":True}).encode(); t0=last=time.time(); seen=False
+    for l in urllib.request.urlopen(urllib.request.Request(U+"/v1/completions",b,{"Content-Type":"application/json"}),timeout=900):
+        if l.startswith(b"data: {"):
+            now=time.time()
+            if seen: gaps.append((now-last,now))
+            else: first.append(now-t0); seen=True
+            last=now
+for r in range(2):
+    gaps=[]; f=[]; T=[threading.Thread(target=stream,args=(f"Write a long story number {i}{r}.",1400,gaps,f)) for i in range(4)]
+    [t.start() for t in T]; time.sleep(3); g2=[]; f2=[]; t0=time.time()
+    stream(f"Report M{r}. "+" ".join(f"Note M{r}{i}: the weather in town number {i} was mild and the harbour was quiet." for i in range(1700)),1,g2,f2); t1=time.time(); [t.join() for t in T]
+    during=sorted(g for g,at in gaps if t0<at<t1)
+    print(json.dumps({"step":f"mixed_{r}","long_prompt_s":round(f2[0],2),"pause_max_s":round(during[-1],3),"pause_p95_s":round(during[int(.95*len(during))],3),"chunks_during":len(during)}),flush=True)

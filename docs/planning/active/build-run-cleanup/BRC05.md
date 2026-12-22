@@ -51,6 +51,9 @@ Explicit active/concluded/graduate/archive/retire/HOLD dispositions, no duplicat
 
 ## Notes
 
+2026-12-22 (AEDT) checked; open and not started. Missing: the disposition table itself (owner, callers and an active/concluded/graduate/archive/retire/HOLD verdict for each path under Files). Card-free; it moves or removes nothing.
+
 ## Change Log
 
 - 2026-12-01T23:07:05.453381+00:00 (created-by): Created by agent
+- 2026-12-22T05:35:24.051277+00:00 (updated-by): Updated: section:notes

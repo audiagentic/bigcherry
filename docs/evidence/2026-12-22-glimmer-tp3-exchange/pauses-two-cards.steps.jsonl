@@ -1,0 +1,2 @@
+{"step": "mixed_0", "long_prompt_s": 21.45, "pause_max_s": 1.154, "pause_p95_s": 0.1, "chunks_during": 487}
+{"step": "mixed_1", "long_prompt_s": 19.78, "pause_max_s": 1.137, "pause_p95_s": 0.089, "chunks_during": 443}
