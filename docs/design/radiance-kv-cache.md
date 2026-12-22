@@ -47,7 +47,11 @@ For Qwen3.8-27B, from a recorded tier of 34.34 GiB holding 734,800 tokens (about
 can spare. Where the host cannot spare the minimum the engine starts, logs the shortfall in tokens, and keeps starts of
 conversations rather than whole ones (decision D1).
 
-The start line states the three figures: window, minimum, and history in tokens.
+The minimum guarantees rule 3 of section 5 only. A newest departure is then held in what that conversation leaves free.
+**Both are whole in the worst case only from window + two of the largest request** (27B: about 24.5 GiB at 262,144 tokens,
+76.5 GiB at 819,200).
+
+The start line states window, minimum and history in tokens, and which of the two guarantees the size gives.
 
 ## 4. Conversations
 
@@ -60,6 +64,11 @@ block to the last published one, with its last use and the client's label.
 - A request that extends a row replaces it. One that branches (a subagent, an edited turn) is a second row; the shared
   entries are held once and stay while either row needs them.
 - A row used once is **one-off** until it returns.
+- The returned rank **lapses** once RAM has taken in as many new entries as it holds since the row was last used; the row
+  then ranks by last use among the one-offs, and a later return gives the rank back. Without this, chats that returned
+  once and went quiet would hold RAM while each new chat pushed out the one before. The measure is the tier's own
+  capacity, as `overlap` already uses to halve its reuse counts, so there is no constant to set. A chat paused for longer
+  than that intake loses its protection.
 
 Today the row is bookkeeping only: it does not decide what is kept, and it replaces an older row only when the new chain
 contains the whole old one.
@@ -72,7 +81,8 @@ VRAM eviction is unchanged: least recently used, a chain's end before its start.
 1. A conversation leaving VRAM **always gets into RAM** (decision D2), as much of it as fits without breaking rule 3.
 2. Room comes from, in order: surplus copies; ends of one-off conversations, least recently used first; ends of returned
    conversations, least recently used first.
-3. The most recently used returned conversation is kept whole. The minimum size in section 3 is what makes this possible.
+3. The most recently used returned conversation (rank not lapsed) is kept whole. The minimum size in section 3 is what
+   makes this possible.
 4. A conversation is shortened from its end, down to a position a request can resume from (section 6). Only entries no
    other row needs are removed.
 
@@ -100,8 +110,9 @@ snapshot. Entries past the deepest surviving snapshot are of no use.
 
 - A conversation counts as kept only if it has a snapshot at or below the kept length.
 - Shortening cuts to a snapshot position, never between two.
-- Slots are sized for the conversations RAM can hold, not only for the sessions that run at once. The present count (72
-  on the measured 27B layouts) caps how many conversations can resume.
+- Slots are sized for the conversations RAM can hold, not only for the sessions that run at once. The present count is
+  sessions x (snapshots the retention policy holds + 1) (`checkpoint_slots_want`), 72 on the 27B layouts recorded in
+  `docs/evidence/2026-12-09-eng18-memory`, and it caps how many conversations can resume.
 - Snapshot memory is part of the minimum size.
 
 ## 7. Stop, restart and model swap
@@ -113,7 +124,8 @@ Owner rules (RSC38):
 3. Loading a saved cache removes the disk copy. A crash after that loses it.
 4. Several mid-sized models keep their caches in RAM at once.
 
-Order for a save or a swap when room runs out: the ranking of section 5, start first. One log line per conversation:
+Order for a save or a swap when room runs out: the ranking of section 5, start first, from the same code that picks a
+victim in RAM, not a second ordering. One log line per conversation:
 kept, shortened or dropped, with its size.
 
 ## 8. Which part decides
@@ -136,11 +148,12 @@ No new setting. No model name in the engine: each layout states only the method 
 
 | # | Feature | Pass | Proof |
 |---|---|---|---|
-| F1 | VRAM does not wait for RAM | Under steady load, under 1% of entries leaving VRAM have no copy | `front_clean` / `front_unclean`, card run |
+| F1 | VRAM does not wait for RAM | Under steady load, under 1% of entries leaving VRAM have no copy (about twice the 0.31 to 0.54% the card-free carousel measured for `overlap`, `docs/evidence/2026-12-01-rsc30-overlap`; to be confirmed on cards) | `front_clean` / `front_unclean`, card run |
 | F2 | An entry is held once | RAM duplicates no more than window plus surplus | Replay |
 | F3 | The minimum holds the largest request | A maximum-length conversation pushed wholly out of VRAM returns whole | Replay, one card run per model |
 | F4 | The newest departure is kept | The last conversation to leave VRAM is in RAM, whole when it fits beside the one of rule 3, at any one-off load | Replay |
 | F5 | One-offs do not remove a chat in use | A returned conversation among one-offs loses nothing while it fits | Replay |
+| F5b | Quiet chats give way to new ones | After a day of returned chats, a new long chat that pauses once before its second turn is still there, though one-offs and other new chats arrived meanwhile | Replay: yesterday's returned chats with today's new long chats; a new long chat with one pause |
 | F6 | Older conversations degrade from the end | No kept conversation is missing a middle or a start | Replay invariant |
 | F7 | A kept conversation can resume | It has a snapshot at or below its kept length | Replay with real snapshot spacing, card run on a hybrid model |
 | F8 | Replies are unchanged | Same reply at temperature 0 as without the cache; RAM verify clean | Card run |
