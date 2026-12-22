@@ -4,7 +4,7 @@ Pinned here: the owned row table against libr4d's descriptors after macro expans
 the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_prefill_in_libr3d_bc.py --refresh <radiance
 source tree>`); libr4d's concurrent and chain answers; the transitional launch-site block file (equal to libr3's, six blocks, the attn_native accessor
 called once per launch site and nowhere else); the two defines (one header, TU-local, O_R3NATIVE colliding with no other option
-bit); the CMake guard that fails the build when the composed rad0051 headers lack the native implementation.
+bit); the CMake guard that fails the build when the composed rad0056 headers lack the native implementation.
 """
 import json
 import os
@@ -27,7 +27,7 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 SHIM = ENGINE / "shim"
 REWRITE = ENGINE / "rewrite" / "r3_rewrite.py"
-PATCH = ENGINE / "patches" / "rad0051_b16_kv_kernels"
+PATCH = ENGINE / "patches" / "rad0056_b16i8_kv"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 ROWS = ['attn_prefill_h256_gqa6_bf16kv']
 ROW_MAP = {n + "_bc": n for n in ROWS}
@@ -182,7 +182,7 @@ class NativeDefines(unittest.TestCase):
     def test_one_header_owns_both_defines_tu_local(self):
         h = (SHIM / "bc_attn_native.h").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"#define (\w+) (\w+)", h), [("BC_LIBR3_NATIVE", "1"), ("O_R3NATIVE", "8388608"), ("O_R3EXACT", "16777216")])
-        self.assertIn("rad0051", h)
+        self.assertIn("rad0056", h)
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertIn('#include \\"bc_attn_native.h\\"', cm)
         self.assertNotIn("BC_LIBR3_NATIVE", re.sub(r"#.*", "", cm.replace('bc_b16_prefill_impl.h bc_b16_decode_impl.h', "")).replace("REGEX \"BC_LIBR3_NATIVE\"", "").replace("no BC_LIBR3_NATIVE form", ""))

@@ -1,5 +1,114 @@
 # Changelog
 
+## [2120.4.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.4.0...bc-radiance-2120.4.1) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** one packed bf16_i8 KV patch; retire fp8 and bf16_fp8 KV on Flash-Next ([#3477](https://github.com/audiagentic/bigcherry/issues/3477)) ([8bf7b90](https://github.com/audiagentic/bigcherry/commit/8bf7b90e80d001fe7c2b1fe685915a637fe1d3a1))
+
+## [2120.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.3.2...bc-radiance-2120.4.0) (2026-12-22)
+
+
+### New and changed
+
+* **archs:** a 7900 XTX helper accepts IQ8R experts ([#3088](https://github.com/audiagentic/bigcherry/issues/3088)) ([9331971](https://github.com/audiagentic/bigcherry/commit/9331971459f66805e1c68a55486797375e7e1d4f))
+* **configs:** 819,200-token sessions on the long Qwen 27B configuration ([361daff](https://github.com/audiagentic/bigcherry/commit/361daffee89125922c66bf17fcc0a33bbb1190e3))
+* libr3d-bc owned W4 Gemv row for gfx1100 ([#3052](https://github.com/audiagentic/bigcherry/issues/3052)) ([ea6a659](https://github.com/audiagentic/bigcherry/commit/ea6a659d4f998a8a511725af6274e3260f9838f5))
+* libr4d-bc owned W4 Gemv row for gfx1201 ([#3049](https://github.com/audiagentic/bigcherry/issues/3049)) ([10c6a1e](https://github.com/audiagentic/bigcherry/commit/10c6a1e5ca2334c1dde66efc50488db34a9f0d57))
+* **moe-remote:** the native pre-queue serves several helpers and combine ([#3092](https://github.com/audiagentic/bigcherry/issues/3092)) ([fb08ed6](https://github.com/audiagentic/bigcherry/commit/fb08ed6d092d418d89e594c611cec751c11859b9))
+* **moe-remote:** W4NL64 helper lanes run the engine's expert block and pre-queue ([#3104](https://github.com/audiagentic/bigcherry/issues/3104)) ([94c094e](https://github.com/audiagentic/bigcherry/commit/94c094e5e50894c685da39c5b2393936f2b7a8ef))
+* **patch:** promote rad0111_moe_route_report_opt_out ([#3169](https://github.com/audiagentic/bigcherry/issues/3169)) ([99617d0](https://github.com/audiagentic/bigcherry/commit/99617d0d3652b72f9ba8f40a55d3831c8f399363))
+* **patch:** promote rad0120_glm03_kvfirst, rad0121_glm04_museglimmer_owned ([#3298](https://github.com/audiagentic/bigcherry/issues/3298)) ([7f049a6](https://github.com/audiagentic/bigcherry/commit/7f049a63fbaf75b36876bf05cb92196891891406))
+* **patch:** promote rad0128_glm10_pipelined_prefill ([#3359](https://github.com/audiagentic/bigcherry/issues/3359)) ([1b3dae6](https://github.com/audiagentic/bigcherry/commit/1b3dae641415287073c98e822bc9a24f471ea57d))
+* **platform:** review Radiance capabilities and verified tuning receipts offline ([#3354](https://github.com/audiagentic/bigcherry/issues/3354)) ([63e0d0a](https://github.com/audiagentic/bigcherry/commit/63e0d0a924c9cb49b8e7708fb2fede424cb2b4b6))
+* **radiance:** bring up NemoChonk TP1 and probe packed MXFP4 decode ([#3310](https://github.com/audiagentic/bigcherry/issues/3310)) ([7faf2ca](https://github.com/audiagentic/bigcherry/commit/7faf2caf87e5c60897ff84e1c2670893c7575188))
+* **radiance:** build the draft coupling kernels for gfx1100 ([#3347](https://github.com/audiagentic/bigcherry/issues/3347)) ([ef59a35](https://github.com/audiagentic/bigcherry/commit/ef59a3552dd6a29c70eeeed640e1fa0fb68c31a7))
+* **radiance:** bump Radiance 2.9.0 to v2.11.0 (ABI 52) ([#3258](https://github.com/audiagentic/bigcherry/issues/3258)) ([ca0566f](https://github.com/audiagentic/bigcherry/commit/ca0566ffd84fd58c2d22fa30835ec531fc9fb243))
+* **radiance:** bump to 2.12.0 and restore Gate E decode performance ([#3414](https://github.com/audiagentic/bigcherry/issues/3414)) ([4187716](https://github.com/audiagentic/bigcherry/commit/4187716eddac4fcd21062537eab5ee9f2a26fb10))
+* **radiance:** context length defaults and configurable session time limits ([#3433](https://github.com/audiagentic/bigcherry/issues/3433)) ([2b4db62](https://github.com/audiagentic/bigcherry/commit/2b4db6249e387acdd3a73c99e2a17f9ba41358b6))
+* **radiance:** exact native gfx1100 global attention for Muse Glimmer (libr3d-bc) ([#3303](https://github.com/audiagentic/bigcherry/issues/3303)) ([223e9d4](https://github.com/audiagentic/bigcherry/commit/223e9d49fe39ed07de93bc0d2e34cead7f882e13))
+* **radiance:** Glimmer TP2 serves 16/8 KV; both Glimmer configs run at stock power ([#3371](https://github.com/audiagentic/bigcherry/issues/3371)) ([f2e967e](https://github.com/audiagentic/bigcherry/commit/f2e967e41a33ea223af5c7233a13e16202317337))
+* **radiance:** GLM02 Glimmer 1.5 TP2 config for the two XTX ([#3280](https://github.com/audiagentic/bigcherry/issues/3280)) ([aac98d7](https://github.com/audiagentic/bigcherry/commit/aac98d72793468581e1d02fcfe27021ab7333b8a))
+* **radiance:** GLM02 h128 gqa16 attention rows in libr3d-bc ([#3278](https://github.com/audiagentic/bigcherry/issues/3278)) ([2e2315b](https://github.com/audiagentic/bigcherry/commit/2e2315bee94277d637ea2b7e5355469707ac5d8b))
+* **radiance:** learn expert placement from earlier sessions, off by default ([#3464](https://github.com/audiagentic/bigcherry/issues/3464)) ([5729553](https://github.com/audiagentic/bigcherry/commit/5729553ad5ec224d6cca63cdd6373aa651546f4f))
+* **radiance:** load Nano TP3 with uneven vocabulary and complete XTX routing ([#3324](https://github.com/audiagentic/bigcherry/issues/3324)) ([4121304](https://github.com/audiagentic/bigcherry/commit/4121304237c0b5a4b4413dc912e72c281b5e87e4))
+* **radiance:** Muse Glimmer serves a packed 16/8 KV cache at head_dim 128 ([#3327](https://github.com/audiagentic/bigcherry/issues/3327)) ([17d35e3](https://github.com/audiagentic/bigcherry/commit/17d35e3a56de287b02d5fde5ac650eff1968b6f5))
+* **radiance:** Muse Glimmer's window prefill takes the exact native gfx11 form ([#3308](https://github.com/audiagentic/bigcherry/issues/3308)) ([e472b5e](https://github.com/audiagentic/bigcherry/commit/e472b5e483c525dcba68e3ec689e3249f92e1281))
+* **radiance:** register h128 GQA 8 attention rows in libr3d-bc for Muse Glimmer (GLM05) ([#3270](https://github.com/audiagentic/bigcherry/issues/3270)) ([f8b51fe](https://github.com/audiagentic/bigcherry/commit/f8b51fe6943c571bf20847e28ff1e8e60b0e4ad5))
+* **radiance:** serve NemoChonk Nano with resident TP3 experts and block MTP ([#3428](https://github.com/audiagentic/bigcherry/issues/3428)) ([6e3652a](https://github.com/audiagentic/bigcherry/commit/6e3652ae6e3d5273d9626b00f9465cfebe4e6861))
+* **radiance:** stage native Nano MXFP4 experts on the 6900 helper ([#3326](https://github.com/audiagentic/bigcherry/issues/3326)) ([a31cafe](https://github.com/audiagentic/bigcherry/commit/a31cafec198697d69a88871bca5b8a9dec2130bb))
+* **radiance:** stage NemoChonk TP3 ownership and paired deployment trials ([#3317](https://github.com/audiagentic/bigcherry/issues/3317)) ([0134e92](https://github.com/audiagentic/bigcherry/commit/0134e92d1afcda5ffe3374ce4ef161bc79e2ea15))
+* **radiance:** stage sparse BF16-key INT8-value cache for Nano ([#3321](https://github.com/audiagentic/bigcherry/issues/3321)) ([e97f85a](https://github.com/audiagentic/bigcherry/commit/e97f85a0d854b95e11ad89f3a586ce0e77893040))
+* **release:** pin-triage proposes and verifies anchor repairs ([#3163](https://github.com/audiagentic/bigcherry/issues/3163)) ([e8804ea](https://github.com/audiagentic/bigcherry/commit/e8804ea1329924118214852779479e10ae1f359f))
+
+
+### Fixes
+
+* **build:** read data files from the build output, not the source worktree ([#3210](https://github.com/audiagentic/bigcherry/issues/3210)) ([2851b61](https://github.com/audiagentic/bigcherry/commit/2851b6176405edf44c5123c0991b73f7fa10ee31))
+* **configs:** list libr4d-bc in the single-card Qwen4 IQ4R config, which admission requires ([#3086](https://github.com/audiagentic/bigcherry/issues/3086)) ([b69a07a](https://github.com/audiagentic/bigcherry/commit/b69a07aeed3554f2fc6e8c6113f90c668194650e))
+* **configs:** restore decode time between Glimmer prefill chunks ([#3429](https://github.com/audiagentic/bigcherry/issues/3429)) ([197d53a](https://github.com/audiagentic/bigcherry/commit/197d53a5132ab844a5f642bbaead4dbd6e3a77bb))
+* **moe-remote:** a combining helper watches its own stream while it waits for chunks ([#3115](https://github.com/audiagentic/bigcherry/issues/3115)) ([3ed0215](https://github.com/audiagentic/bigcherry/commit/3ed0215e2aab3da33323f18f9ade84075eca6ddc))
+* **moe-remote:** a native helper marks its chunks on every large request ([#3107](https://github.com/audiagentic/bigcherry/issues/3107)) ([18b6ec8](https://github.com/audiagentic/bigcherry/commit/18b6ec87e497c3422d1201c756a1de3875498ebd))
+* **moe-remote:** ask a native lane's progress through a Radiance event, not hipStreamQuery ([#3122](https://github.com/audiagentic/bigcherry/issues/3122)) ([9fc6504](https://github.com/audiagentic/bigcherry/commit/9fc65042ead0a6ab8b0cfdd96a1fae9f20477dab))
+* **moe-remote:** native prequeue accepts a layer the engine never declared ([#3133](https://github.com/audiagentic/bigcherry/issues/3133)) ([bd4181c](https://github.com/audiagentic/bigcherry/commit/bd4181c27f7bb51e19ecb3af3430c3454fc51606))
+* **moe-remote:** restore replay with serving manifests ([#3179](https://github.com/audiagentic/bigcherry/issues/3179)) ([bf8ef81](https://github.com/audiagentic/bigcherry/commit/bf8ef81aec41e67031f4549a4030551dbda79378))
+* **moe-remote:** sync the publish block between its system fence and the sequence stores ([#3111](https://github.com/audiagentic/bigcherry/issues/3111)) ([adf4d63](https://github.com/audiagentic/bigcherry/commit/adf4d638df7c757faa2a17bc00dd65fde1a5f1d6))
+* **moe-remote:** the pre-queued front copies every activation scale ([#3116](https://github.com/audiagentic/bigcherry/issues/3116)) ([2c91431](https://github.com/audiagentic/bigcherry/commit/2c91431d3045f31ae6ca4d0acc79950bf3e43c36))
+* **moe-remote:** the pre-queued helper stamps a request's start when it is released ([#3100](https://github.com/audiagentic/bigcherry/issues/3100)) ([b250ace](https://github.com/audiagentic/bigcherry/commit/b250ace906a7025e348e3013128a7eb0ece07574))
+* owned W4 Gemv kernel keeps the private kernel's FMA contraction under -ffp-contract=off ([#3057](https://github.com/audiagentic/bigcherry/issues/3057)) ([fc866dd](https://github.com/audiagentic/bigcherry/commit/fc866ddd8e368432f899429f048832b41be21325))
+* **planning:** repoint loose ends left by the plan clean-up ([#3173](https://github.com/audiagentic/bigcherry/issues/3173)) ([0bd8b3f](https://github.com/audiagentic/bigcherry/commit/0bd8b3fd625d36fd0778d0d44e918f561ecd2bea))
+* **radiance:** a port the engine cannot bind does not discard the stored plan ([#3071](https://github.com/audiagentic/bigcherry/issues/3071)) ([9c03527](https://github.com/audiagentic/bigcherry/commit/9c0352767a3ce101a75d6e09b84309ade5b535e4))
+* **radiance:** account for compiled Nano kernels in gfx11 coverage ([#3436](https://github.com/audiagentic/bigcherry/issues/3436)) ([dcc207e](https://github.com/audiagentic/bigcherry/commit/dcc207e5081944bfb50b84c61367aa357797054a))
+* **radiance:** admit a KV pool below one session again after the refit change ([#3494](https://github.com/audiagentic/bigcherry/issues/3494)) ([3c3a1c4](https://github.com/audiagentic/bigcherry/commit/3c3a1c49b96121a7bac80d4f94adc9965be3ecfe))
+* **radiance:** bc-serve records-migrate refuses a --root that is not a directory ([#3063](https://github.com/audiagentic/bigcherry/issues/3063)) ([50746b0](https://github.com/audiagentic/bigcherry/commit/50746b0396d2b12b2bb9433ea948a6656a73a8de))
+* **radiance:** bootstrap hybrid helpers across dense gaps and trace Nano prefill ([#3348](https://github.com/audiagentic/bigcherry/issues/3348)) ([f836bd3](https://github.com/audiagentic/bigcherry/commit/f836bd309f972fff970086d6a4bce920746a8100))
+* **radiance:** cover masked Nano KV reads and reject invalid TP3 expert shares ([#3337](https://github.com/audiagentic/bigcherry/issues/3337)) ([026e651](https://github.com/audiagentic/bigcherry/commit/026e6519d61a5b0499859b395632e70b468ae804))
+* **radiance:** fit a helper's expert budget to the room its card really has ([#3243](https://github.com/audiagentic/bigcherry/issues/3243)) ([40ec4dd](https://github.com/audiagentic/bigcherry/commit/40ec4ddfcd90c7c1acd42902aa7447c7a6a65e45))
+* **radiance:** key stored plans by the model's container, not its path and mtime ([#3372](https://github.com/audiagentic/bigcherry/issues/3372)) ([09210e4](https://github.com/audiagentic/bigcherry/commit/09210e442ed14c60d47a6b51dfeb1fcb852c2f6c))
+* **radiance:** live expert moves are off unless the config turns them on ([#3442](https://github.com/audiagentic/bigcherry/issues/3442)) ([8cf6681](https://github.com/audiagentic/bigcherry/commit/8cf6681f3528276a8f48ccde15ed868e5a80953b))
+* **radiance:** moe-remote takes the SDK the build names, with no system fallback ([#3453](https://github.com/audiagentic/bigcherry/issues/3453)) ([fbbe6af](https://github.com/audiagentic/bigcherry/commit/fbbe6af9fa3cbfad772d4e3b7f6ad2f1ac535048))
+* **radiance:** Muse Glimmer 1.5 two-call replies no longer leak channel framing into content (rad0122) ([#3284](https://github.com/audiagentic/bigcherry/issues/3284)) ([e47f49a](https://github.com/audiagentic/bigcherry/commit/e47f49abb369c86e5bd96844fc410b0da722c0a9))
+* **radiance:** one card per override kernel library ([#3468](https://github.com/audiagentic/bigcherry/issues/3468)) ([0f82ab7](https://github.com/audiagentic/bigcherry/commit/0f82ab7de19bb78c2c7a1e1feabae8ad5ca75344))
+* **radiance:** probe helper layout at the first routed expert ([#3340](https://github.com/audiagentic/bigcherry/issues/3340)) ([b92036e](https://github.com/audiagentic/bigcherry/commit/b92036e54ff7d9b940646a5eb35ec8e382420d3d))
+* **radiance:** rad0117 carries the graph-test pins of its grouped MTP head norm ([#3367](https://github.com/audiagentic/bigcherry/issues/3367)) ([643d0a3](https://github.com/audiagentic/bigcherry/commit/643d0a324dbc95dfe2a10e6ef8a86476ea4b6227))
+* **radiance:** refit the KV pool to a changed expert ranking instead of measuring again ([#3490](https://github.com/audiagentic/bigcherry/issues/3490)) ([36de7b1](https://github.com/audiagentic/bigcherry/commit/36de7b14c4b4072e696946db7a7d8d077e375649))
+* **radiance:** stop passes when VRAM above the baseline is held by no process ([#3261](https://github.com/audiagentic/bigcherry/issues/3261)) ([ebbe25d](https://github.com/audiagentic/bigcherry/commit/ebbe25de9dac80d408a1d4ab8ae340e13ff5acaf))
+* **radiance:** the helper's W4 selection takes the owned Gemv row on gfx1100 and gfx1201 ([#3067](https://github.com/audiagentic/bigcherry/issues/3067)) ([523d6a0](https://github.com/audiagentic/bigcherry/commit/523d6a05dc1802bc6f1b9368fbc480255b89f954))
+* **radiance:** tier verify checks replicated groups again, and CI runs the memory suite ([#3451](https://github.com/audiagentic/bigcherry/issues/3451)) ([766e5f6](https://github.com/audiagentic/bigcherry/commit/766e5f619cd12b45df70905479a07d1b2f4a36fc))
+* **tools:** release builds survive a gateway error and a slow runner ([#3452](https://github.com/audiagentic/bigcherry/issues/3452)) ([1a139c0](https://github.com/audiagentic/bigcherry/commit/1a139c08701f5a9e84c3b87aab0f5e52f88b1ae2))
+
+
+### Performance
+
+* **configs:** drop the authored host pool seed from the tp2 Qwen4 and single-card Flash-Next configs ([#3016](https://github.com/audiagentic/bigcherry/issues/3016)) ([e1a4a2d](https://github.com/audiagentic/bigcherry/commit/e1a4a2d6a567d307ed2aef490ba2e8b259782db5))
+* **configs:** drop the libr4d-bc overlay from the single-card Qwen4 IQ4R kernel list ([#3000](https://github.com/audiagentic/bigcherry/issues/3000)) ([5b3b964](https://github.com/audiagentic/bigcherry/commit/5b3b9642726bebf08525fd138206d0b9077f9460))
+* **configs:** Glimmer TP3 uses 8 exchange pieces and verifies drafts in blocks ([#3480](https://github.com/audiagentic/bigcherry/issues/3480)) ([0dcfe0c](https://github.com/audiagentic/bigcherry/commit/0dcfe0c3f9c134d1e33bd85077ef0cf084bdca9e))
+* **configs:** let the owner derive the single-card Qwen4 IQ4R host pool ([#3006](https://github.com/audiagentic/bigcherry/issues/3006)) ([503858d](https://github.com/audiagentic/bigcherry/commit/503858d7163e144e8621a5e5c1b293ec32b00477))
+* **configs:** serve the single-card Qwen4 IQ4R config with the n-gram table in RAM and an adaptive window ([#2997](https://github.com/audiagentic/bigcherry/issues/2997)) ([8ab800e](https://github.com/audiagentic/bigcherry/commit/8ab800e4f4efd6dd022a033592e74cdf8a6a2cd6))
+* **libr3d-bc:** store Qwen4 IQ8R int8 expert weights in 64x128 tiles ([#2984](https://github.com/audiagentic/bigcherry/issues/2984)) ([db2ec42](https://github.com/audiagentic/bigcherry/commit/db2ec42cc94dcbd5e2083955fbb78cb053e1f08e))
+* **moe-remote:** native large lanes move only routed rows and publish chunks as they write ([#3136](https://github.com/audiagentic/bigcherry/issues/3136)) ([998dbfa](https://github.com/audiagentic/bigcherry/commit/998dbfaa20c4d72ee2711b51197130834041b623))
+* **moe-remote:** prepare a decode-sized merge in one dispatch ([#3124](https://github.com/audiagentic/bigcherry/issues/3124)) ([ae882c9](https://github.com/audiagentic/bigcherry/commit/ae882c9bfbc8a42ffb01fc30b27b999998d950a9))
+* **moe-remote:** publish a step's helper requests with one routes pass and one system fence ([#3079](https://github.com/audiagentic/bigcherry/issues/3079)) ([4346544](https://github.com/audiagentic/bigcherry/commit/4346544fe14e49ee0e005b6ffbd55987ca98bcd2))
+* **moe-remote:** the finish kernel makes the combined step's tail wait ([#3125](https://github.com/audiagentic/bigcherry/issues/3125)) ([f609405](https://github.com/audiagentic/bigcherry/commit/f6094057d64969ae940247f48c65a238fc0b5d0a))
+* owned W4 row gets a streaming Gemv form for M up to 9 ([#3040](https://github.com/audiagentic/bigcherry/issues/3040)) ([2524c8b](https://github.com/audiagentic/bigcherry/commit/2524c8b63f86434575972426c6ed40474cdf059b))
+* owned W4 row takes the Gemv form up to M=24 ([#3043](https://github.com/audiagentic/bigcherry/issues/3043)) ([5446af8](https://github.com/audiagentic/bigcherry/commit/5446af8871255959f2d35760ddf1c80511822e2d))
+* **radiance:** accelerate Nano MXFP4 experts on gfx11 and extend TP3 qualification ([#3330](https://github.com/audiagentic/bigcherry/issues/3330)) ([eff3f22](https://github.com/audiagentic/bigcherry/commit/eff3f2268c7ec674429b44efdbb7f39b21de6ddd))
+* **radiance:** accelerate small Nano expert projections and qualify BF16 capacity ([#3344](https://github.com/audiagentic/bigcherry/issues/3344)) ([8b08010](https://github.com/audiagentic/bigcherry/commit/8b0801077ceb2c129870a8a53e1e0f2774b8bd1f))
+* **radiance:** adapt Nano draft depth and keep XTX dot kernels through the router limit ([#3458](https://github.com/audiagentic/bigcherry/issues/3458)) ([77b50a0](https://github.com/audiagentic/bigcherry/commit/77b50a0579030eaaba50257d34a512b72e3591c8))
+* **radiance:** exact native gfx1100 form for the h128 gqa-8 int8 global prefill ([#3377](https://github.com/audiagentic/bigcherry/issues/3377)) ([b79dfac](https://github.com/audiagentic/bigcherry/commit/b79dfaccd915a9264e4e61ebe8a793ca18d3906c))
+* **radiance:** fused q/k/v multi GEMM for IQ8R group 256 ([#3144](https://github.com/audiagentic/bigcherry/issues/3144)) ([79c37bc](https://github.com/audiagentic/bigcherry/commit/79c37bc9d10b5898769cee06601cda1a2120b5a5))
+* **radiance:** helper native lane skips the routing report flush (rad0111, untested) ([#3160](https://github.com/audiagentic/bigcherry/issues/3160)) ([bae58a9](https://github.com/audiagentic/bigcherry/commit/bae58a9338c02f744f943486f8066534a1f1aef7))
+* **radiance:** keep Nano experts resident at 1M and verify concurrent decode ([#3334](https://github.com/audiagentic/bigcherry/issues/3334)) ([aa40c6e](https://github.com/audiagentic/bigcherry/commit/aa40c6eb12590d16db784a2d9cb63db3c111e488))
+* **radiance:** keep the 256-group int8 GEMM K-parallel above 48 rows on gfx1100 ([#3432](https://github.com/audiagentic/bigcherry/issues/3432)) ([dece868](https://github.com/audiagentic/bigcherry/commit/dece868bbbc6e383b252209eb3cfe2db9d0ae4df))
+* **radiance:** stop the IQ8R int8 GEMM spilling registers above 32 rows on gfx1201 ([#3435](https://github.com/audiagentic/bigcherry/issues/3435)) ([1583fee](https://github.com/audiagentic/bigcherry/commit/1583fee49218969c7f82eeaa482268178134926d))
+* **radiance:** the W4 GEMV zeroes its own unrouted rows instead of a second dispatch ([#3117](https://github.com/audiagentic/bigcherry/issues/3117)) ([4664dfe](https://github.com/audiagentic/bigcherry/commit/4664dfe9012a4eb3f6be7dac014d7b3f30d8194f))
+* **radiance:** W4 many-row GEMM zeroes unrouted rows in its own blocks ([#3145](https://github.com/audiagentic/bigcherry/issues/3145)) ([e0913d2](https://github.com/audiagentic/bigcherry/commit/e0913d28e06f6470cb39f461c6ba2de91f112851))
+* **radiance:** W4 row GEMV dispatches routed rows first ([#3151](https://github.com/audiagentic/bigcherry/issues/3151)) ([b7844a8](https://github.com/audiagentic/bigcherry/commit/b7844a84b2e2f0ddad3fd9f43eb7a7bbed4ff25b))
+* **radiance:** W4 row GEMV specialised for K and staging overlapped with expert lookup ([#3156](https://github.com/audiagentic/bigcherry/issues/3156)) ([a4abde5](https://github.com/audiagentic/bigcherry/commit/a4abde57565988b4d32bac15d121154f3b4a208b))
+* **serving:** derive a zero host pool where the engine card keeps every unowned expert ([#3012](https://github.com/audiagentic/bigcherry/issues/3012)) ([6760145](https://github.com/audiagentic/bigcherry/commit/67601456f879f873277f95585eb960094a159102))
+* **serving:** size the host pool without experts the engine card can keep ([#3007](https://github.com/audiagentic/bigcherry/issues/3007)) ([81cd41d](https://github.com/audiagentic/bigcherry/commit/81cd41d247c1e40e5963f127531175e62150892c))
+
 ## [2120.3.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.3.1...bc-radiance-2120.3.2) (2026-12-22)
 
 

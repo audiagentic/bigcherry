@@ -37,7 +37,7 @@ class ArchitectureTests(unittest.TestCase):
 
     def test_the_real_tree_declares_what_its_patches_edit(self):
         self.assertEqual(u.architecture_problems(u.patch_architectures("radiance"), u.declared_architectures("radiance")), [])
-        self.assertEqual(u.declared_architectures("radiance")["rad0049_qwen4exp_e4m3_kv"], ("qwen4exp_fp8",))
+        self.assertEqual(u.declared_architectures("radiance")["rad0056_b16i8_kv"], ("common", "museglimmer", "qwen35_fp8", "qwen4exp_fp8"))
 
 
 class NamingTests(unittest.TestCase):

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.105.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.3...bc-platform-2.105.4) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** one packed bf16_i8 KV patch; retire fp8 and bf16_fp8 KV on Flash-Next ([#3477](https://github.com/audiagentic/bigcherry/issues/3477)) ([8bf7b90](https://github.com/audiagentic/bigcherry/commit/8bf7b90e80d001fe7c2b1fe685915a637fe1d3a1))
+
 ## [2.105.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.2...bc-platform-2.105.3) (2026-12-22)
 
 

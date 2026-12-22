@@ -34,7 +34,7 @@ def specialisation_ok(text):
 # Callers of fp8x8_to_16x4w in the pinned libr4d: a new caller unit would instantiate the primary without the prelude (or be new code to prove).
 ALLOWED_CALLERS = {"r4d_dt16.h", "bc_b16_prefill_impl.h", "bc_b16_decode_impl.h", "shim/bc_attn_fp8_f16.h"}
 
-# rad0051 keeps upstream's templates in the composed source but compiles them out: that text calls nothing.
+# rad0056 keeps upstream's templates in the composed source but compiles them out: that text calls nothing.
 FENCED = re.compile(r"^#if 0 /\* BC_B16_UPSTREAM_TEMPLATE_BEGIN .*?^#endif /\* BC_B16_UPSTREAM_TEMPLATE_END [^\n]*$", re.M | re.S)
 
 
@@ -51,7 +51,7 @@ class Specialisation(unittest.TestCase):
         self.assertFalse(specialisation_ok(text + "\ntemplate<> __device__ __forceinline__ void fp8x8_to_16x4w<DT16<0>>(uint2 raw, uint32_t* w4) {}\n"))
 
     def test_fenced_upstream_templates_are_not_callers(self):
-        fenced = "#if 0 /* BC_B16_UPSTREAM_TEMPLATE_BEGIN (rad0051 x) */\n#if A\nfp8x8_to_16x4w<D>(r, w);\n#endif\n#endif /* BC_B16_UPSTREAM_TEMPLATE_END (rad0051 x) */\nint y;\n"
+        fenced = "#if 0 /* BC_B16_UPSTREAM_TEMPLATE_BEGIN (rad0056 x) */\n#if A\nfp8x8_to_16x4w<D>(r, w);\n#endif\n#endif /* BC_B16_UPSTREAM_TEMPLATE_END (rad0056 x) */\nint y;\n"
         self.assertNotIn("fp8x8_to_16x4w", compiled_text(fenced))
         self.assertIn("int y;", compiled_text(fenced))
         self.assertIn("fp8x8_to_16x4w", compiled_text("fp8x8_to_16x4w<D>(r, w);\n"))

@@ -24,8 +24,6 @@ prefill header it includes) through the standalone shim `bc_gfx11_compat.h` + `b
 byte-identical to libr3's. The same rules still sit in libr3, which keeps serving the shipped configs until the cutover;
 `test_i8a8_unit_in_libr3d_bc.py` keeps the two copies equal.
 
-`attn_{prefill,decode}_h256_gqa12_fp8kv_bc` (`attn_gqa12_rows.cpp`) serve libr4d's `r4d_attn_paged_h256_gqa12` unit (`units/attn12.hip`) unchanged through the shim: Flash-Next's page-4 E4M3 cache rows (RCS29 S08e). There is no gated form: `attn_paged_gate_quant` is undeclared on gfx11, so the graph runs upstream's `libr3d` attention, then `gate_quant_fp8` (a row of this library: `libr3d` has none).
-
 `quant_act_i8g_bc` and `had_quant_act_i8g_bc` (`quant_vit_rows.cpp`) serve libr4d's `r4d_quant_act_fp8` unit (`units/quant_act.hip`) unchanged through the shim (RCS29 S08e part 2). The vision tower's `attn_vit_h72_bf16_bc` and the IQ8R quantiser `had_quant_act_iq8r_bc` are gone (RUM32 D3-2): stock libr3d serves both, no slower.
 
 `moe_gemm_iqr_bc` serves libr4d's `r4d_moe_iqr` unit unchanged (`moe_iqr_rows.cpp`, `moe_iqr.hip`). The unit calls
