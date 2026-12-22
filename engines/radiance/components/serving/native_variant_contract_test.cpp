@@ -133,6 +133,7 @@ std::set<std::string> native_paths(const std::string& path) {
         {"rope-scaling", {"settings.rope_scaling"}},
         {"num-speculative-tokens", {"settings.speculative_tokens"}},
         {"draft-short-from", {}},
+        {"draft-hybrid", {}},
         {"prefix-cache-early-publish", {}},
         {"prefill-governor", {"tuning.prefill_governor"}},
         {"prefill-interleave", {"scheduler.interleave_authored", "scheduler.interleave_steps",

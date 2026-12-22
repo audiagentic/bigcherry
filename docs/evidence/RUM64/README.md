@@ -399,3 +399,168 @@ through that same conversion. Pass the choice separately after the
 H128/GQA4 check and keep the upstream rule for ordinary trunk requests.
 The existing packed-cache fixture checks both the group and its readers
 and writers. The patch replay tests passed at this correction.
+
+### Qwen4 scheduling and numerical controls
+
+Run identifiers below refer to the task evidence directory. All rows
+use the same 8,240 target positions. These runs used the preliminary
+build. A top-1 match here means the highest probability token was the
+same on the recorded prefix. It does not measure answer accuracy.
+
+The archived 2090.27.1 exact repeat against its own full-vocabulary
+recording scored mean KL 1.40e-7 and 100% agreement. The reference used
+a 35,222 MiB host pool over both ranks, with the prefill staging floor
+at 1,024 tokens. The present quality plans held all experts in VRAM
+and used a 64-token floor even though the YAML model settings matched.
+The later 2090.30.12 scored 95.81% against that original recording.
+A fourth 2110.13.0 run scored mean KL 0.01290739 with 376 errors.
+A further candidate repeat scored 472 errors instead of 482. That run
+was labelled q4-unchained-212 but the log still showed chains enabled.
+Only q4-diag-chainoff-211013c and q4-diag-chainoff-212b confirmed
+disabled chains. They scored 95.23% and 94.15% respectively.
+
+The input traces in q4-trace-211013 and q4-trace-212 start at corpus
+token offsets 0 and 6,296 respectively. The 2.12 scheduler changed the
+default queue from arrival to throughput. This placed the shortest
+document first. The two runs packed the four documents into five steps
+with different boundaries. Their first 32 token IDs per step identify
+the following starting offsets in tokens.i32.
+
+| Build | Offsets | Tokens per step |
+|---|---|---|
+| 2110.13.0 | 0, 1792, 3359, 3999, 6211 | 2048, 2015, 2048, 2048, 85 |
+| 2.12 | 6296, 64, 1408, 3551, 3999 | 2048, 2012, 2015, 1920, 249 |
+
+The 64-token diagnostic failed to start at the deployed context limit
+on each build. A 512-token probe also failed on the candidate. With
+a 524,288-token limit the 64-token scores agreed byte for byte between
+versions, but both matched the original recording only 93.45% of the
+time. Do not use this configuration for qualification.
+
+For a separate control, record the same corpus on 2090.30.12 with
+one sequence of at most 1,048,576 tokens and drafting disabled.
+The token file matched the original. The full logp.f16 SHA-256 was
+`82d0a6bd1d8b6a774688e2c32d7c0b67046423379d0fc2dcd6bce63fcc1dda5c`.
+Keep this reference separate from the frozen four-sequence one.
+
+| Run | Mean KL | Top-1 errors | Agreement |
+|---|---:|---:|---:|
+| q4-serial-211013 | 0.00409548 | 206 | 97.500% |
+| q4-serial-212 | 0.00035302 | 10 | 99.879% |
+
+Both documents shorter than 2,048 tokens matched on every position in
+the candidate. The first KL over 0.00001 in the longer two was at
+zero-based rows 2,049 and 2,048. The four-sequence comparison remains
+open.
+
+### Separate the memory plan from the scheduler
+
+In q4-pool-* the diagnostic headroom of 5,504 MiB forced the planner
+to place experts on the host, activating the same 1,024-token staging
+floor as the frozen 2090.27.1 reference. This did not change any shipped
+profile. The 2090.30.12 build then matched the frozen reference on every
+position. Simply raising context to 524,288 or reserving 2,048 MiB
+headroom had left the 64-token floor and its original 345 errors.
+2110.13.0 scored 94.029% and 2.12 scored 94.150% with the higher floor.
+
+In q4-remaining-* the separate four-sequence recording used 2090.30.12
+and `kind=arrival;order=remaining`. The recording, 2110.13.0 and 2.12
+traces agreed on the first 32 input IDs and numbers of tokens, sequences
+and logit rows in each step. These checks cannot establish identical
+packing of every subsequent row. The recording build scored 100% on its
+repeat. 2110.13.0 scored 95.40%, mean KL 0.011672. The candidate scored
+95.25%, mean KL 0.011455. In the candidate the first KL above 0.00001
+occurred at rows 64, 128, 64 and 1,792 in corpus order. Those four
+prefixes together account for exactly the first 2,048 tokens.
+
+### Corrected production build
+
+The pin-bump completed at `a9ad87542`, build
+`cbc7ee67692884a1ebad5cc2cb0f01fb` from `319c31c1c`. All three plugin
+suites, 59 helper tests, 50 serving tests, CPU smoke and the two hardware
+checks passed. The independent gfx1100 ISA check found no missing waits
+in 328 i8a8 functions with a barrier. The production inspector matched
+all 20 shipped profiles and nine heat files against 2110.13.0. Seven
+candidates parsed separately. The general host suite passed 5,183 tests
+and 930 subtests with 88 skips. The additional real inspector and IQR
+checks passed 18 tests with one historical pre-fold overlay unavailable.
+
+A single cold 33,704-token prompt reproduced the three-card Glimmer
+disconnect on the previous build. The engine issued handle zero at
+16,384 rows in the split path. Disabling pipelining served the same
+prompt uncached in 19.16 seconds, answered the subsequent Paris prompt
+and drained cleanly. The three-card operator reported successful 34K and
+132K prompts with pipelining active on the corrected build.
+
+### Comparing Qwen4 text likelihood
+
+Mean negative log likelihood uses the actual next token from each
+document. Lower is better. The pooled column weights by position over
+the same 8,240 target tokens. Each group uses its own recording.
+
+| Run | Doc 0 | Doc 1 | Doc 2 | Doc 3 | Pooled |
+|---|---:|---:|---:|---:|---:|
+| q4-kld-211013-a | 2.1048474 | 1.9838074 | 1.9888202 | 1.8805633 | 1.9893534 |
+| q4-kld-211013-b | 2.1099256 | 1.9831581 | 1.9828363 | 1.8826242 | 1.9893196 |
+| q4-kld-211013-c | 2.1052933 | 1.9822822 | 1.9946924 | 1.8732907 | 1.9888506 |
+| q4-kld-211013-d | 2.1053054 | 1.9828974 | 1.9938774 | 1.8775897 | 1.9898235 |
+| q4-kld-212-c | 2.1141916 | 1.9867626 | 1.9876384 | 1.8747988 | 1.9906898 |
+| q4-serial-211013 | 2.1045213 | 1.9823137 | 1.9819427 | 1.8748228 | 1.9857395 |
+| q4-serial-212 | 2.1048305 | 1.9798173 | 1.9834223 | 1.8749096 | 1.9855462 |
+| q4-pair-211013 | 2.1132199 | 1.9841262 | 1.9865257 | 1.8744161 | 1.9893741 |
+| q4-pair-212 | 2.1141916 | 1.9835739 | 1.9840271 | 1.8747988 | 1.9888998 |
+
+With the default four-sequence schedule the corrected candidate
+exceeded the worst control by 0.0008663. Documents 0 and 1 were outside
+the control range. Single-sequence scoring reversed the pooled delta.
+The pair used a shared 2110.13.0 recording with remaining-length order.
+Mean KL fell from 0.008939 to 0.008632 and top-1 agreement rose from
+96.214% to 96.311%. Repeating 2.12 against its own recording with that
+order changed 95 winners (98.847% agreement, mean KL 0.001072).
+The original four-sequence result remains 94.15% against 2090.27.1.
+The serial and self-repeat numbers answer different questions.
+
+### Fixed references and draft throughput
+
+Against the fixed 27B TP3 reference the TP2 scores matched 2110.13.0 byte
+for byte over 8,240 positions (mean KL 0.00095915, p99.9 0.02818,
+98.337% top-1). Glimmer TP2 matched every top-1 agreement flag over
+146,329 positions against the fixed BF16 KV recording. Both runs had
+mean KL 0.00262891, p99.9 0.0880445 and 98.558% agreement.
+Glimmer remeasured after static allocation fell from 15,761,096,704 to
+15,649,476,608 bytes. Its token capacity rose from 1,551,424 to 1,573,232.
+
+27B carried its stored plan after the E4M3 correction. All three runs
+had 110,528 tokens per rank and passed the canary, four repeats and
+shutdown. Eight-stream figures are aggregate tokens per second.
+
+| 27B run | Easy 1 ms/step | Real 1 ms/step | Easy 8 | Real 8 | Prefill tok/s |
+|---|---:|---:|---:|---:|---:|
+| 27b-211013-quiet10 | 21.40 | 21.44 | 698.9 | 518.3 | 2407 |
+| 27b-212-quiet10 | 21.79 | 21.64 | 557.1 | 452.7 | 2523 |
+| 27b-hybrid-off | 21.32 | 21.28 | 695.8 | 532.1 | 2670 |
+
+The default hybrid scheduler chose lookup 234 times and blocked
+issuing ahead on 137 steps. Turning off hybrid lookup recovered most
+of the easy throughput and exceeded the real-prompt control in one
+diagnostic alongside a build. Confirm separately under quiet conditions.
+The diagnostic had to remeasure because the new option was unclassified.
+Only the scheduler consults it at runtime. Draft depth still determines
+memory needs and remains in the key.
+
+### Two-card drafting
+
+In the same Gate E load, hybrid lookup blocked issuing ahead 206 times
+on Qwen4 and 196 times on Glimmer. The two off runs used the corrected
+build alongside CPU work. Both passed the canary, four repeats and
+shutdown. Glimmer recovered its easy single-stream output per step and
+both eight-stream rates. Qwen4 still needs a step-time comparison.
+
+| Run | Easy tokens/step | Easy ms/step | Real tokens/step | Real ms/step | Easy 8 tok/s | Real 8 tok/s |
+|---|---:|---:|---:|---:|---:|---:|
+| q4-211013-quiet1 | 3.42 | 11.15 | 2.61 | 11.12 | 765.0 | 539.1 |
+| q4-212-quiet1 (preliminary) | 3.28 | 11.69 | 2.54 | 11.57 | 653.9 | 527.1 |
+| q4-hybrid-off | 3.42 | 11.58 | 2.60 | 11.55 | 744.4 | 525.5 |
+| 2110.13.0 Glimmer TP2 Gate E | 7.06 | 26.93 | 3.36 | 27.44 | 558.9 | 275.6 |
+| glm-212-quiet10 | 6.13 | 27.14 | 3.36 | 26.97 | 532.9 | 265.7 |
+| glm-hybrid-off | 7.06 | 26.45 | 3.36 | 26.91 | 561.6 | 276.5 |

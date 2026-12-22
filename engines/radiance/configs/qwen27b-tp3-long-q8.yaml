@@ -66,7 +66,7 @@ x-bigcherry:
   description: "qwen27b-tp3-q8 at 819,200 tokens a session (yarn:4) with the prefill governor: about 942 K tokens of cache"
   recommended: true
   variant-of: "qwen27b-tp3-q8"
-  differs: ["models.qwen27b.max-model-len", "models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
+  differs: ["models.qwen27b.draft-hybrid", "models.qwen27b.max-model-len", "models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
