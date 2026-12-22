@@ -199,6 +199,12 @@ Tests: card-free, a risen floor admitted with a smaller KV pool; refused when th
 
 Stop rule: the reordered start measures again, or its KV is below today's re-measured figure.
 
+2026-12-23 (AEDT), KV refit on the card (flashnext-4gpu, stored plan, one start each; expert floor bytes, KV tokens):
+- shipped heat, twice: 1,871,388,672, 1,429,204, identical
+- engine-kept layers ranked first: 1,037,234,176, 1,478,072, no measurement
+- a learned ranking that raised the floor: 2,064,080,896, 1,417,800 (KV pool down 162.5 MB for a floor up 192.7 MB), no measurement, admitted
+Correction to the floor-on-the-live-split result above: with the engine-kept layers ranked first the floor falls, it does not rise. The smaller KV seen there came from the re-measured plan, not from a risen floor, and the statement that a risen share cannot fit beside the stored pool holds only without the refit.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -216,3 +222,4 @@ Stop rule: the reordered start measures again, or its KV is below today's re-mea
 - 2026-12-22T18:08:43.967531+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T18:53:18.318953+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T18:54:24.515431+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T19:43:35.748161+00:00 (updated-by): Updated: section:notes
