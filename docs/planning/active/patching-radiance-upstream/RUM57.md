@@ -149,6 +149,29 @@ Engine reservation, tried as the way back: the fixed plan is engine-first no_roo
 - other 1 and 8: 127.2, 126.7 / 261.2, 251.0 vs 129.6, 131.8 / 268.5, 266.1
 Same stored measurement, VRAM and helper ownership in all four; a session's counts are kept and used at the next start. Agent and easy at 8 streams read 1.7 to 2.4 percent lower with it on, other points level or higher; differences in tok/s follow tokens per step. The replay's gain in routes served from the fast cards does not show as step time on these loads, so it stays off and out of shipped configs.
 
+OPEN ITEM, 2026-12-23 (AEDT): a changed heat file makes the next start measure again. Design below, waiting for the lead's ok; no code.
+
+Cause. The planner spends some helper picks on experts of layers the engine keeps wholly local, and the helper drops them (1,630 picks on Flash-Next). How many picks land there depends on the ranking, so the bytes the helpers really hold depend on the heat file, so the engine's expert floor does, and the stored measurement is refused when it moves (seen with a learned ranking before #3464 kept those layers' places: floor 2,064,080,896 live against 1,871,388,672 planned). The stored plan's key does not include the heat file, on purpose.
+
+Design: make the helpers' held bytes a function of the container and the budgets alone. Local picks are never made, and the budget is scaled by the share of ranked experts that are not in local layers, so about as many experts are held as today and no constant is chosen.
+
+```
+select_owned(container, policy, budgets, helper):
+    local  = layers with 0 < declared experts < container.experts
+    ranked = experts with a gate weight
+    share  = count(ranked not in local) / count(ranked)        # container facts only
+    order  = heat order, engine-first reservation removed (as today), local layers removed
+    fill to budgets[helper] * share                            # was budgets[helper]
+```
+
+Flash-Next: share 92.55 percent; today's helpers hold 92.25 percent of their picks, so under the shipped heat file they would hold the same non-local experts in the same order plus about 64 (150 MiB), and the engine that many fewer. Not identical: the first start after the change refuses the stored floor once; after that no heat change moves it. #3462 filled the whole budget (about 1,700 more experts, engine reservation lost), which is what this does not do.
+
+Open: with expert sizes that differ between layers the held bytes can differ by a few units between rankings; the floor is compared exactly, so the test below must show equal bytes, and if it cannot, the fill has to count experts, not bytes.
+
+Smallest disproving test, in order: (1) unit test, a container with a protected layer: the shipped heat order, its reverse and a shuffle give equal held bytes per helper; (2) card, one build against current main with the shipped heat: coding agent and prose at 1, 4 and 8 streams, twice each, and a second start with a shuffled heat file that must not measure again.
+
+Stop rule: agent at 1 or 4 streams below main's repeat range, or a second start that measures again: drop it.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -163,3 +186,4 @@ Same stored measurement, VRAM and helper ownership in all four; a session's coun
 - 2026-12-22T14:11:56.888889+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-22T16:20:53.266238+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T17:59:07.021293+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T18:08:43.967531+00:00 (updated-by): Updated: section:notes
