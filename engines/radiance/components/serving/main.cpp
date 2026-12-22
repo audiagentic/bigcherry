@@ -344,9 +344,6 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         bc::serving::seed_empty_calibration_store(calibration_store);   // a zero-byte file is the documented start; the reader needs its header
         opts.calibration_cache = fs::absolute(calibration_store);
     } else if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
-    if (cmd == "serve" && !opts.calibration_cache.empty())
-        std::cerr << "bc-serve: live expert moves are off; live-placement records in " << opts.calibration_cache.string()
-                  << " are kept and not applied\n";
     if (cmd == "stop") {
         std::chrono::milliseconds wait = bc::serving::Timing{}.stop_total(0);
         if (const auto r = ss::read_record(run_dir); r && r->contains("stop_wait_s"))

@@ -123,6 +123,9 @@ const std::vector<Field>& schema_fields() {
         add("handoff.prequeue", "string", "auto",
             "RUM47: the helper's native prequeue, auto where it qualifies or off; spec.processes.helper_common.runtime.prequeue",
             "policy", "startup-only", 0, 0, {"auto", "off"});
+        add("handoff.live_moves", "string", "off",
+            "RUM57: on applies a saved live-placement record at start (experts follow traffic); off until it is no slower",
+            "policy", "startup-only", 0, 0, {"off", "on"});
         add_optional("handoff.heat", "string", "required with helpers: config bundle seed or site override", 0, 0);
         add_optional("handoff.heat_form", "string", "required with helpers, declared with the heat file: hot-first (max minus route count; the shipped seeds) or counts (raw route counts)", 0, 0,
                      {"hot-first", "counts"});

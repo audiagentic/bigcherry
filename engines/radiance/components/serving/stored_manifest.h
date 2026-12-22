@@ -37,6 +37,7 @@ struct ReplayEvidence {
     std::string model_identity;
     nlohmann::json fresh_facts;
     nlohmann::json effective_spec; // a fresh in-memory unmeasured manifest's spec
+    bool live_moves = false;       // handoff.live_moves: the start may derive a live_policy the unmeasured draft has not
 };
 
 // Compares the static semantic execution projection (not instance id,

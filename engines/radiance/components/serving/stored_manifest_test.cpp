@@ -92,12 +92,16 @@ int main() {
         e.effective_spec["processes"]["engine"]["server"]["port"] = 9999;
         refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,
                 v2::ConfigErrorCode::plan_mismatch);
-        // A serving start derives no live policy: a manifest stored by a build that did must not replay with it on. It is
-        // refused here, and the start then seals the stored measurement again without the policy.
+        // A manifest stored with a live policy against a draft that derives none (the unmeasured replay draft). With
+        // handoff.live_moves off it is refused, so the start seals the stored measurement again without the policy; with it
+        // on the policy is the start's own derivation and the manifest replays.
         e = evidence;
         e.effective_spec["handoff"]["placement"].erase("live_policy");
         refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,
                 v2::ConfigErrorCode::plan_mismatch);
+        e.live_moves = true;
+        require(std::holds_alternative<v2::Manifest>(ss::authenticate_replay(bytes, path.string(), e)),
+                "with live moves on, a stored derived policy must replay against a draft that derives none");
         e = evidence;
         e.effective_spec["handoff"]["placement"]["strategy"] = "roundrobin";
         refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,

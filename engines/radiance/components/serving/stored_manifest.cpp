@@ -152,6 +152,11 @@ ReplayResult authenticate_replay(std::string_view bytes, std::string_view source
                           "stored calibration no longer matches current seeded/refit records");
         Json stored_projection = execution_projection(saved_spec);
         const Json current_projection = execution_projection(evidence.effective_spec);
+        // With live moves on, a production start derives live_policy from the store and the measured plan (the replay key
+        // binds both), and the unmeasured draft derives none. With them off, a stored policy is a difference: it is not replayed.
+        if (evidence.live_moves && stored_projection.contains("handoff") &&
+            saved_spec.at("intent").at("service").at("profile") == "production")
+            stored_projection.at("handoff").at("placement").erase("live_policy");
         // A configuration that leaves the n-gram tier to the engine ("auto") has it resolved by the measuring run
         // (the rank receipt of --plan-memory), and the stored manifest records that tier. The replay's draft is
         // unmeasured, so it still says "auto": that is the same configuration, not a different one. An explicit tier
