@@ -107,6 +107,16 @@ Cost to show: the reserved experts come out of the KV cache VRAM, about 2.8 GiB 
 
 Pass rule: coding agent and prose at 1, 4 and 8 streams, none below the current main build; KV token capacity reported beside it. Stop rule: if no rule meets it, close #3462 and record the fix as not worth keeping.
 
+2026-12-23 (AEDT), step 0 of the engine reservation (one start per arm, prompts twice; tok/s as main / fix / fix asked to reserve 737):
+- coding agent 1 stream: 116.1, 116.6 / 114.3, 115.3 / 114.6, 115.0
+- coding agent 4 streams: 161.0, 160.3 / 159.2, 156.7 / 160.2, 150.4
+- coding agent 8 streams: 206.1, 211.7 / 202.9, 208.7 / 202.5, 209.7
+- prose 1: 118.0, 124.2 / 123.8, 123.4 / 124.5, 123.1
+- prose 4: 180.0, 179.2 / 178.0, 182.6 / 179.7, 182.5
+- prose 8: 268.1, 267.8 / 277.5, 277.5 / 277.6, 276.3
+- KV capacity: 1,429,204 tokens (20.69 GiB) / 1,536,948 (22.12 GiB) / same as fix
+The reservation did not take: the reserved measurement held 0 of the 737 and the start fell back to the single-pass plan (room_shrank), so the third arm is a second copy of the fix and the hypothesis is untested. The rule proposed above cannot work as written: a reservation request alone does not move KV VRAM to experts. Agent loss on these prompts is about 1.5 percent (smaller than the 4 percent of the first check), prose 8 gains 3.5 percent, KV capacity rises 7.5 percent. Waiting for the lead's decision.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -116,3 +126,4 @@ Pass rule: coding agent and prose at 1, 4 and 8 streams, none below the current 
 - 2026-12-22T09:11:33.882741+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-22T10:18:04.070860+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T15:37:31.512562+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T16:20:29.303421+00:00 (updated-by): Updated: section:notes
