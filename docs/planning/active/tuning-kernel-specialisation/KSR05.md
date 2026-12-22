@@ -26,6 +26,8 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 - [ ] Slice 2: libr3d-bc rows shadowing libr3d, MoE and int8 GEMM families (rad-kbench on one card).
 - [ ] Slice 3: the other shadows (collectives, HC read/write, GDN, gqa8-bs4 attention, prefetch); collectives need two or three cards.
 - [ ] Slice 4 (from RUM58): replace rad0017's copied all-reduce rendezvous and lifecycle headers with small hooks in upstream's header; delete bc_ar_rendezvous_impl.h, bc_ar_lifecycle_impl.h and the edits that patch them.
+- [ ] Slice 4 acceptance (from RUM58): no copied upstream section remains in rad0017; the mixed XTX and R9700 group (qwen27b-tp3-q8) declares and serves on one short start; a failed rank still wakes its peers.
+- [ ] Specialisation (from KSR04): after the deletion slices, one measured candidate per target model (Qwen4, Qwen3.8 27B, Flash-Next, Muse Glimmer, NemoChonk): replay a recorded same-pin workload, profile the critical path, try an existing upstream fusion first, then an isolated row, then an end-to-end A/B; stop where no repeatable gain shows. A measured win is what brings in a model library.
 - [ ] Rows no shipped or candidate config can reach are deleted: derive use card-free if the planner can list rows without a card, else from /graph exports of starts done anyway (Gate E covers four layouts). No starts for coverage.
 - [ ] From RUM32: qualify the rows that are built but unselected or delete them (FP8 rotated activation row, Hadamard FP8, IQ8R wide row); route the gfx1201 helper to libr4d-bc; qualify mixed-card all_reduce ranks before replacing old collectives.
 - [ ] From RUM32 (upstream seams, ex RUM42): propose the hooks that let libr3d-bc drop rewrite residue: MoE activation allocation extent, attention instantiation option bits, libr4d's untuned defaults in a header (deletes r4d_cfg.cpp), engine-neutral names for the r3_ helpers, the E4M3 W4 MoE form.
@@ -48,6 +50,8 @@ Rules (lead, 2026-12-22):
 
 
 ## Files
+
+Design that stays in the superseded records, to be read before the slice that uses it: completed/patching-radiance-upstream/RUM55.md (disposition table, cluster order, implementation code M0-M1 and C2-C6a, and the per-cluster gate: unit harness proof, no added spill, private or LDS use, patch archived in the same PR) and completed/patching-radiance-upstream/RUM32.md (the D2/D3 matrix, measured findings and notes, including the zero-graph-band rows already removed). Row inventory: docs/evidence/ksr02-kernel-inventory/.
 
 engines/radiance/components/{libr3d-bc,libr4d-bc,libr2d-bc,libgeneric-gfx11}, engines/radiance/shim and rewrite, engines/radiance/reference/shadows.toml, patches named above, tools/tests/release/test_kernel_shadows.py.
 
