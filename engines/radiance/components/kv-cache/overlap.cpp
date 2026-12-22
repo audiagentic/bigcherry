@@ -6,7 +6,8 @@
  * up room until the rest of the host is its capacity less the overlap.
  *
  * That rest is the permanent part. While it has room an entry leaving VRAM stays. When it is full the entry replaces
- * the one that left VRAM longest ago only if more requests have come back to it; on a tie the older one stays. */
+ * the one that left VRAM longest ago only if more requests have come back to it; on a tie the older one stays. A
+ * conversation leaves its end first, so one that does not fit gives up its end and keeps its start. */
 #include "cache_method.h"
 
 #include <algorithm>

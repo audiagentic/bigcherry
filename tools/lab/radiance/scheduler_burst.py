@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -39,6 +40,7 @@ CONFIG_CASES = ("bc_interleave_effective_default", "bc_interleave_effective_exce
                 "prefill_interleave_takes_a_step_count_up_to_64",
                 "a_retired_flag_is_refused")
 TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES)
+KV_CACHE_TESTS = ("bc_kv_cache_contract_test", "bc_kv_conversation_order_test")
 
 
 def digest(p: Path) -> str:
@@ -159,6 +161,14 @@ def validate_memory_suite(log: Path) -> None:
         raise ValueError("the native memory suite did not run")
 
 
+def validate_kv_cache_tests(log: Path) -> None:
+    """Every named test ran and passed."""
+    text = log.read_text()
+    missing = [name for name in KV_CACHE_TESTS if not re.search(rf"{name} \.+ +Passed", text)]
+    if missing or "100% tests passed" not in text:
+        raise ValueError("host KV cache tests did not all run and pass: " + ", ".join(missing or KV_CACHE_TESTS))
+
+
 def run_logged(command, log: Path, env: dict) -> float:
     print("+", " ".join(map(str, command)), flush=True)
     start = time.monotonic()
@@ -257,6 +267,19 @@ def main() -> None:
             print("\n".join(failed_checks((root / "memory-test.log").read_text(errors="replace"))), flush=True)
             raise
         validate_memory_suite(root / "memory-test.log")
+        # The host KV tier's cache methods (components/kv-cache). bc_kv_cache_trace_test is not here: its recorded traces
+        # predate several engine bumps and part of the difference is not explained yet (RSC44).
+        receipt["kv_cache_build_s"] = run_logged(["cmake", "--build", str(build), "--target", *KV_CACHE_TESTS,
+                                                  "--parallel", str(args.jobs)], root / "kv-cache-build.log", env)
+        try:
+            receipt["kv_cache_test_s"] = run_logged(["ctest", "--test-dir", str(build), "-R",
+                                                     "^(" + "|".join(KV_CACHE_TESTS) + ")$", "--no-tests=error",
+                                                     "--output-on-failure"], root / "kv-cache-test.log", env)
+        except subprocess.CalledProcessError:
+            print("\n".join(line for line in (root / "kv-cache-test.log").read_text(errors="replace").splitlines()
+                            if line.startswith("FAIL")), flush=True)
+            raise
+        validate_kv_cache_tests(root / "kv-cache-test.log")
         receipt["test_binary_sha256"] = digest(build / "tests/rad_suite_sched")
         receipt["config_binary_sha256"] = digest(build / "tests/rad_suite_core")
         receipt["core_archive_sha256"] = digest(build / "core/librad_core.a")
