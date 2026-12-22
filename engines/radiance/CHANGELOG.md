@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.4.1...bc-radiance-2120.5.0) (2026-12-22)
+
+
+### New and changed
+
+* **patch:** promote rad0132_tier_empty_leader ([#3502](https://github.com/audiagentic/bigcherry/issues/3502)) ([cb4c250](https://github.com/audiagentic/bigcherry/commit/cb4c2509b499261543cd779b7dd2cc80e5e3bc9e))
+
 ## [2120.4.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.4.0...bc-radiance-2120.4.1) (2026-12-22)
 
 
