@@ -2,31 +2,32 @@
 
 Back to [Qwen3.8-27B](../qwen3.8-27b.md).
 
-## Release gate, qwen27b-tp3-q8
+## Current release
 
-Gate E installs each published bc-radiance release, starts [qwen27b-tp3-q8](../configs/qwen27b-tp3-q8.md) on
-the XTX, XTX, R9700 layout, and times two single-stream requests: a 128-token completion at temperature 0 (decode,
-completion tokens over wall seconds) and a prompt of about 1,000 tokens with one generated token (prefill). They check
-each release against the last; they are not capacity or concurrency measurements. Rows of the 2090.27 series, from the
-[Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md):
+Published bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2110.13.0), 22 December 2026; upstream Radiance 2.11.0 (`127f164786e107d2c93c7021d9711db1c06a4a43`), runtime archive `4e849707`. [Gate E](../../../../../evidence/2026-11-24-gate-e-runs/README.md) passed on the published archive at stock power. A concurrent engine build and 55 GB model copy shared the host; these observations are not controlled peak-speed benchmarks.
 
-| Release | Decode, 1 stream (tok/s) | Prefill, about 1,000 tokens (tok/s) |
+Tested preset: `qwen27b-tp3-q8` — IQ8R; two RX 7900 XTX + R9700 (TP3), bf16 keys / int8 values; 8,192 tokens × 8 configured sessions; draft width 7, reduced from two decoding sequences. The configured window and session limits are not actual workload lengths.
+
+| Client-side workload | Tokens/s |
+| --- | ---: |
+| 128-token temperature-0 completion, one stream | 219.4 |
+| Short prefill (~1,000 prompt tokens, one output token) | 2,696 |
+| Easy-text load, one stream | 250.1 |
+| Easy-text load, eight requests aggregate | 727.8 |
+| Real-text load, one stream | 155.8 |
+| Real-text load, eight requests aggregate | 511.4 |
+
+| Engine decode, one stream | ms/step | Tokens/step |
 | --- | ---: | ---: |
-| 2090.27.5 | 214.8 | 2,435 |
-| 2090.27.4 | 208.0 | 2,422 |
-| 2090.27.2 | 217.2 | 2,691 |
-| 2090.27.1 | 210.8 | 2,507 |
-| 2090.27.0 | 215.4 | 2,442 |
+| Easy text | 21.31 | 5.48 |
+| Real text | 21.30 | 3.53 |
 
-2090.27.3 has no Gate E row. One sample per release; the spread between releases with no 27B change (for example
-2090.27.2 to 2090.27.4) shows the run-to-run noise of this gate.
+The mixed-load first-token time was 3.09 s and the pause was 1.38 s; repeat checks passed 4/4 with no failures. Aggregate rates are not measured individual stream rates. The gate does not establish cold-cache state, detailed load prompt lengths or per-stream rates in the retained summary.
 
-## Not measured on the current release
-
-Decode at more than one stream, time to first token at long prompts, prefill above about 1,000 tokens, and output
-quality, for every 27B config. The other five configs have no current-release measurement.
+Current-release KLD, top-1 agreement, measured draft acceptance and long-context capacity/quality are not established by this gate. Earlier results remain in the linked evidence rather than the current-release comparison.
 
 ## Earlier records
+
 
 Older releases or other settings; these are not current-release results.
 
