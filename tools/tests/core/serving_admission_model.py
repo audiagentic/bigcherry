@@ -92,7 +92,9 @@ def _short(what: str, live: int, verb: str, bound: int) -> str:
     return f"{what}: live {live} bytes {verb} {bound} bytes"
 
 
-_STABLE = ("statics", "expert_floor", "expert_ceiling", "kv_ceiling")
+# The expert floor, the expert ceiling and each card's expert plane are arithmetic from the helper owner map, which a
+# changed expert ranking moves: they are not compared, and residency is held to the live floor.
+_STABLE = ("statics", "kv_ceiling")
 _EXPECTED_TERMS = ("statics", "experts", "stage", "kv_ceiling", "expert_floor", "expert_ceiling")
 _LIVE_TERMS = ("claimable", "statics", "experts", "stage", "kv_resolved", "kv_ceiling", "expert_floor", "expert_ceiling")
 
@@ -117,14 +119,14 @@ def admit(expected: dict, live: dict) -> dict:
         if l["capacity"] < e["capacity"]:
             return {"admit": False, "class": "plan",
                     "needle": _short(f"card {i} capacity", l["capacity"], "fall short of the planned", e["capacity"])}
-        for k in ("engine_expert_plane", "expert_unit_max"):
+        for k in ("expert_unit_max",):
             if l[k] != e[k]:
                 return {"admit": False, "class": "plan",
                         "needle": _short(f"card {i} {k}", l[k], "differ from the planned", e[k])}
-    if lv["experts"] < ev["expert_floor"]:
+    if lv["experts"] < lv["expert_floor"]:
         return {"admit": False, "class": "admission",
                 "needle": _short("admission: expert residency", lv["experts"], "fall short of the required",
-                                 ev["expert_floor"])}
+                                 lv["expert_floor"])}
     total = ev["statics"] + lv["experts"] + lv["stage"] + lv["kv_resolved"]
     if lv["claimable"] < total:
         return {"admit": False, "class": "admission",
@@ -266,7 +268,7 @@ def boundary_vectors() -> list[dict]:
     add("live-stage-grew", "a live stage above the measured one is not plan drift (review B3): admitted",
         _small(stage=201))
     add("statics-differ", "statics are a stable fact: a different value is plan drift", _small(statics=3001))
-    add("expert-ceiling-differs", "the expert ceiling is a stable fact", _small(expert_ceiling=101))
+    add("expert-ceiling-moved", "the expert ceiling moves with the expert ranking: not compared", _small(expert_ceiling=101))
     add("kv-ceiling-differs", "the KV ceiling is a stable fact", _small(kv_ceiling=7001))
     floor_plan = _small(expert_floor=100, experts=100)
     add("experts-at-floor", "expert residency equal to its floor: admitted", _small(expert_floor=100, experts=100),
@@ -275,7 +277,7 @@ def boundary_vectors() -> list[dict]:
         _small(expert_floor=100, experts=99), expected=floor_plan)
     plane = _small()
     plane["vram"]["cards"][0]["engine_expert_plane"] = 101
-    add("card-plane-differs", "the card's expert plane is a stable fact", plane)
+    add("card-plane-moved", "the card's expert plane moves with the expert ranking: not compared", plane)
     # Placements with no staging region (all_vram keeps every expert resident, layer_offload keeps none): stage is 0 and
     # the requirement is statics + experts + resolved KV (3000 + 100 + 4200 resident, 3000 + 4200 offloaded).
     resident = _small(expert_floor=100, experts=100, stage=0, claimable=7300, kv_resolved=4200)
@@ -299,7 +301,7 @@ def boundary_vectors() -> list[dict]:
         _small(cards=[(10000, 100, 10), (6001, 80, 20)]), expected=uneven)
     add("uneven-cards-second-capacity-short", "the second card has less VRAM live than planned: plan drift naming card 1",
         _small(cards=[(10000, 100, 10), (5999, 80, 20)]), expected=uneven)
-    add("uneven-cards-second-plane-differs", "the second card's expert plane is a stable fact: plan drift naming card 1",
+    add("uneven-cards-second-plane-moved", "the second card's expert plane moves with the expert ranking: not compared",
         _small(cards=[(10000, 100, 10), (6000, 81, 20)]), expected=uneven)
     add("uneven-cards-second-unit-differs", "the second card's largest expert unit is a stable fact: plan drift naming card 1",
         _small(cards=[(10000, 100, 10), (6000, 80, 21)]), expected=uneven)

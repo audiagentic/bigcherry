@@ -194,6 +194,10 @@ int check(const v2::EnginePlan& live) {
         }
         return report(*e);
     }
+    if (live.vram.expert_floor != g_expected.vram.expert_floor || live.vram.kv_resolved != g_expected.vram.kv_resolved)
+        std::fprintf(stderr, "radiance: plan check: expert floor %lld -> %lld bytes, KV pool %lld -> %lld bytes\n",
+                     (long long)g_expected.vram.expert_floor, (long long)live.vram.expert_floor,
+                     (long long)g_expected.vram.kv_resolved, (long long)live.vram.kv_resolved);
     const v2::AdmissionMargins m = v2::admission_margins(g_expected, live);
     std::fprintf(stderr,
                  "radiance: plan check: admitted: claimable %lld >= required %lld bytes (margin %lld); resolved KV %lld "

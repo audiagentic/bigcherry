@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_191029_experimental-groundwork-for-co_3851",
+  "files": [
+    "engines/radiance/patches/rad0133_kv_ranked_cuts/patch.py",
+    "engines/radiance/components/kv-cache/conversation_order.h",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC44: experiment kv-conversation. The host tier can choose its victims by conversation rank for a method that ranks; no such method is registered.",
+  "timestamp-utc": "2026-12-22T19:10:29.392392Z",
+  "user-summary-candidate": "Experimental groundwork for conversation-aware host KV cache eviction."
+}

@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0133_kv_ranked_cuts"
+order = 133
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC44"]
+requires = ["rad0082_kv_cache_method"]
+conflicts = []
+tags = ["kv-cache"]

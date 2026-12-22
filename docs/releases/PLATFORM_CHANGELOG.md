@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.105.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.2...bc-platform-2.105.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** admit a KV pool below one session again after the refit change ([#3494](https://github.com/audiagentic/bigcherry/issues/3494)) ([3c3a1c4](https://github.com/audiagentic/bigcherry/commit/3c3a1c49b96121a7bac80d4f94adc9965be3ecfe))
+* **radiance:** refit the KV pool to a changed expert ranking instead of measuring again ([#3490](https://github.com/audiagentic/bigcherry/issues/3490)) ([36de7b1](https://github.com/audiagentic/bigcherry/commit/36de7b14c4b4072e696946db7a7d8d077e375649))
+
+## [2.105.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.1...bc-platform-2.105.2) (2026-12-22)
+
+
+### Fixes
+
+* **bench:** allow scheduler publication before ENG22 snapshots ([#3487](https://github.com/audiagentic/bigcherry/issues/3487)) ([6171c99](https://github.com/audiagentic/bigcherry/commit/6171c9971028fe66f9429554d7693472e186d283))
+
+## [2.105.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.0...bc-platform-2.105.1) (2026-12-22)
+
+
+### Performance
+
+* **configs:** Glimmer TP3 uses 8 exchange pieces and verifies drafts in blocks ([#3480](https://github.com/audiagentic/bigcherry/issues/3480)) ([0dcfe0c](https://github.com/audiagentic/bigcherry/commit/0dcfe0c3f9c134d1e33bd85077ef0cf084bdca9e))
+
 ## [2.105.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.6...bc-platform-2.105.0) (2026-12-22)
 
 

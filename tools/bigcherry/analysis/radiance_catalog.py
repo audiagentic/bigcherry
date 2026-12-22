@@ -56,7 +56,7 @@ CATALOG = (
             "serving rad0011 rad0073 rad0074 rad0078 rad0130", "max-model-len kv-cache-tokens max-num-seqs max-num-batched-tokens x.memory.host-pool-mib rope-scaling",
             "Measure admitted sessions, peak memory and final legal token at the target context."),
     Feature("kv_host_tier", "RSC30",
-            "kv-cache rad0076 rad0079 rad0080 rad0081 rad0082 rad0086", "x.memory.host-kv-mib kv-cache-method kv-host-tokens",
+            "kv-cache rad0076 rad0079 rad0080 rad0081 rad0082 rad0086 rad0132 rad0133", "x.memory.host-kv-mib kv-cache-method kv-host-tokens",
             "Compare resident and host restore under eviction. Verify the admitted pool size."),
     Feature("prefix_cache", "RSC30", "native rad0083",
             "no-prefix-cache prefix-resume prefix-cache-early-publish checkpoint-interval checkpoint-draft-window checkpoint-slots checkpoint-policy checkpoint-dtype",

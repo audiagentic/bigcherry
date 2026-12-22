@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_191901_corrected-a-drafting-benchmark_1057",
+  "files": [
+    "tools/lab/radiance/eng22_baseline.py",
+    "tools/tests/lab/test_eng22_baseline.py"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Allow idle publication before the single ENG22 stats read at each workload boundary. Preserve the isolation check and stream timing.",
+  "timestamp-utc": "2026-12-22T19:19:01.397976Z",
+  "user-summary-candidate": "Corrected a drafting benchmark race after stream completion."
+}
