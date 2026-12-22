@@ -73,7 +73,10 @@ Merged from RSC41: every NCK13 to NCK21 opportunity has a shared owner or a docu
 
 2026-12-22 (AEDT) lead's decision: RSC40 and RSC41 folded in here, catalogue first. Their files, mappings and roster review (docs/evidence/2026-12-22-radiance-feature-review, RV9859) stay in the superseded items.
 
+2026-12-22 (AEDT): the human catalogue table (features over plain Radiance, with controls, shipped configs, 2.12 status and proof) is docs/reference/engines/radiance/models/features.md, written from existing records only. It is hand-kept: the generated and machine-readable projection, stable capability IDs and the gap report (steps 1 to 9) are still open. Rows marked not measured or not checked are the known gaps.
+
 ## Change Log
 
 - 2026-12-21T22:06:48.686054+00:00 (created-by): Created by codex
 - 2026-12-22T05:56:33.466871+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-22T06:59:29.939370+00:00 (updated-by): Updated: section:notes
