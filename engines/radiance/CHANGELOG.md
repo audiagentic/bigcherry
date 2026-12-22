@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.3.0...bc-radiance-2120.3.1) (2026-12-22)
+
+
+### Performance
+
+* **configs:** Glimmer TP3 uses 8 exchange pieces and verifies drafts in blocks ([#3480](https://github.com/audiagentic/bigcherry/issues/3480)) ([0dcfe0c](https://github.com/audiagentic/bigcherry/commit/0dcfe0c3f9c134d1e33bd85077ef0cf084bdca9e))
+
 ## [2120.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.6...bc-radiance-2120.3.0) (2026-12-22)
 
 

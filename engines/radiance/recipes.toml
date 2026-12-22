@@ -291,6 +291,10 @@ patches = []
 description = "RSC42: context length and KV cache size defaults; card check pending."
 patches = ["rad0130_context_defaults"]
 
+[experiment.tier-empty-leader]
+description = "RSC44: host KV tier with a leading rank that keeps no cache; card check pending."
+patches = ["rad0132_tier_empty_leader"]
+
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
 patches = ["rad0133_kv_ranked_cuts"]

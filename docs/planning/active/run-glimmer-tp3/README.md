@@ -23,6 +23,7 @@ Design: [Glimmer 1.5 TP3 with a copied KV head](../../../design/glimmer15-tp3-co
 | [GLM06](../../completed/run-glimmer-tp3/GLM06.md) | TP3 bring-up and identity | GLM02, GLM04, GLM05 | yes |
 | [GLM07](../../completed/run-glimmer-tp3/GLM07.md) | A/B against TP2, FFN split sweep | GLM06 | yes |
 | [GLM08](../../completed/run-glimmer-tp3/GLM08.md) | Optional: token table and tower on the R9700 | GLM07 | yes |
+| [GLM13](GLM13.md) | Bound overlapped TP2 drafting before implementation | GLM02, FMTP01–04 | no |
 
 GLM03-GLM05 run alongside GLM02 once the RUM53 candidate exists. Critical path: RUM53, GLM02 and GLM05, GLM06.
 

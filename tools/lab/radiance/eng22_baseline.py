@@ -11,6 +11,7 @@ import json
 import math
 import statistics
 import threading
+from time import sleep
 import urllib.request
 from pathlib import Path
 
@@ -24,10 +25,14 @@ PROMPTS = {
 
 
 def snapshot(url):
+    # SSE completion can precede Scheduler::publish. Idle snapshots are
+    # throttled to 20 ms in 2.12. Allow five intervals outside stream timing.
+    sleep(0.1)
     with urllib.request.urlopen(url.rstrip("/") + "/stats", timeout=15) as response:
         stats = json.load(response)
     if stats["running"] or stats["waiting"] or stats["preempted"]:
-        raise ValueError("server has outstanding requests at a round boundary")
+        counts = {k: stats[k] for k in ("running", "waiting", "preempted")}
+        raise ValueError(f"server has outstanding requests at a round boundary: {counts}")
     return stats
 
 

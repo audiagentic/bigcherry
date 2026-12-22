@@ -72,6 +72,7 @@ def test_full_arm_with_sse_and_usage(monkeypatch, tmp_path):
     import sys
     import threading
 
+    monkeypatch.setattr(bench, "sleep", lambda seconds: None)
     requests = 0
     lock = threading.Lock()
 
@@ -97,3 +98,24 @@ def test_full_arm_with_sse_and_usage(monkeypatch, tmp_path):
     assert [row["clients"] for row in rows] == [4]*8 + [1]*8 + [8]*8
     assert requests == 104
     assert all(s["tokens"] == 3 for row in rows for s in row["streams"])
+
+
+@pytest.mark.parametrize("running", [0, 1])
+def test_snapshot_allows_publication_before_single_read(monkeypatch, running):
+    import io
+    import json
+
+    calls = []
+    monkeypatch.setattr(bench, "sleep", calls.append)
+
+    def respond(url, timeout):
+        calls.append(url)
+        return io.StringIO(json.dumps(dict(running=running, waiting=0, preempted=0)))
+
+    monkeypatch.setattr(bench.urllib.request, "urlopen", respond)
+    if running:
+        with pytest.raises(ValueError, match="outstanding requests"):
+            bench.snapshot("http://test")
+    else:
+        assert bench.snapshot("http://test")["running"] == 0
+    assert calls == [0.1, "http://test/stats"]

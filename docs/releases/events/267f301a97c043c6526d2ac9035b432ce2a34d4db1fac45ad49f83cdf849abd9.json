@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_130823_nemochonks-three-card-layout_6115",
+  "files": [
+    "engines/radiance/patches/rad0132_tier_empty_leader/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experiment tier-empty-leader: the host KV tier configures on a leading rank with no KV cache, its restore reserves block ids, a tier that cannot be set up warns once and /metrics reports 0. Card check pending.",
+  "timestamp-utc": "2026-12-22T13:08:23.364684Z",
+  "user-summary-candidate": "NemoChonk's three-card layout can keep a RAM cache (experiment)."
+}
