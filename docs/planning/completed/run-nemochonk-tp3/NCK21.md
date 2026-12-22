@@ -2,7 +2,7 @@
 id: NCK21
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-22T08:27:13.885227+00:00'
 breadth: ''
 skill: advanced
@@ -25,11 +25,23 @@ Track kernel_selection, provider_parity and mtp as batch size crosses the four-c
 
 ## Detailed Solution & Technical Design
 
+The gfx1100 grouped launcher and router already bound small steps at 64 tokens. Use their shared bound for rad0126 up and down dot2 selection. Validate the ten-way route, layout, activation groups, dimensions and chain flag before choosing it. Fall back to the existing kernel for other shapes. Keep BF16 and four full slots. Use the existing scheduler to choose one to three verified drafts per sequence. Measure verification depths from the histogram in /metrics. Interleave incoming prefill with active decoders at auto:1. Leave hybrid lookup enabled.
 
+Smallest disproving test: on one XTX check the two projections at 160 and 170 routes against libref. Reject malformed 161. Isolate GDP at the same boundary. Stop widening if the generic fallback does not cause the measured slowdown, if correctness fails, or if eight clients cannot beat four in aggregate without preserving the primary four-slot control and the approved NCK07 comparison. Revert a failing arm independently. Keep the existing profile if the final binary spills experts or misses retrieval.
 
 ## Code Samples & Guidance
 
-
+```text
+small_routes = router.small_tokens * router.top_k
+if routes <= small_routes and supported_top_k and projection_checks_pass:
+    launch one dot2 grid row per route
+else:
+    run existing dispatch
+for each measured cell:
+    counts = verify_histogram_after - verify_histogram_before
+    reject negative counts
+    report sum(depth * count) / sum(count) when observed
+```
 
 ## Files
 
@@ -37,7 +49,7 @@ Track kernel_selection, provider_parity and mtp as batch size crosses the four-c
 
 ## Validation
 
-Use identical signed fixtures and compare hashes for equivalent paths, otherwise check errors against libref. Check draft acceptance, final answers, cache and residency on matched work. Compare before and after the pin or provider change.
+Original, wide and generic kernels passed 54 reference checks. The GDP comparison passed six. 16 long and 16 short documents passed the NCK07 paired comparison. The four-slot 250000-token cold probe returned all three facts. Eight-slot throughput rose from 278.54 to 470.85 tok/s greedy and 276.00 to 467.65 sampled. See docs/evidence/2026-12-22-nemochonk/adaptive.md for prompt lengths, disagreements and the sampled solo tradeoff.
 
 ## Effort & Risk
 
@@ -61,3 +73,6 @@ The 160-route limit sized the first four-client trial. At eight clients it disab
 
 - 2026-12-22T08:27:13.885227+00:00 (created-by): Created by agent
 - 2026-12-22T13:42:56.344648+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:50:37.485013+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-22T14:53:09.882910+00:00 (state-transition): State: pending → in_progress
+- 2026-12-22T14:53:26.100613+00:00 (state-transition): State: in_progress → completed

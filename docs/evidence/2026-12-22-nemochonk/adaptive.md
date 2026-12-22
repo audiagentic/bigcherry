@@ -51,3 +51,19 @@ The [paired gate](README.md) with MTP off reproduced the stock top entries byte 
 The 96-token greedy control agreed on stock with adaptive drafting. Both wider runs first diverged from stock at zero-based position 53. Stock preferred “ n” to a space by 0.079 log probability. The wider path picked the space. Changing projection reduction order can alter routing. The adaptive scheduler can also change greedy results when verify widths change. These tests do not establish exact token identity.
 
 The isolated comparison used build `71e234485104cbefa3a231de3f503658` with a private relink of only the XTX MXFP4 unit. Original and wider libr3d-bc SHA-256 values were `a80bf9b1260038d6d2f4223b1c332f06f6dde31d0a259f746ba21e842240b37c` and `7857a7ee40d076997a0db71ba9d00b204996f280636ee1820a18d8b0259a148e`. The trial compared token rows to 64 after division by top-k. The shared production bound uses the equivalent routed-row product for validated inputs. No other rank changes provider.
+
+## Integrated confirmation
+
+Production lane `ad446ba8b640dec321c82ba7244573f6` from commit `e1dc2446c` uses the shared bound and includes the subsequent R9700 IQ8R change. The full and short paired quality measurements reproduced the reported scores. The XTX library had zero outstanding LDS stores at barriers across 5538 functions checked. These medians include three repetitions per cell. Use the matching [raw counters](adaptive.jsonl) with trial names prodadapt4v2 and prodadapt8v2.
+
+| Slots | Active clients | Greedy tok/s | Sampled tok/s | Mean greedy verify depth | Greedy ms/step |
+|---|---:|---:|---:|---:|---:|
+| 4 × 262144 | 1 | 184.71 | 194.87 | 3.00 | 11.42 |
+| 4 × 262144 | 4 | 365.52 | 368.27 | 2.12 | 17.18 |
+| 8 × 131072 | 1 | 184.40 | 193.23 | 3.00 | 11.44 |
+| 8 × 131072 | 4 | 368.87 | 367.57 | 2.11 | 17.07 |
+| 8 × 131072 | 8 | 476.78 | 464.50 | 1.38 | 21.31 |
+
+The integrated four-slot trial took 101.72 seconds including 124 output tokens on the cold 250000-token whole-record probe. VRAM reuse shortened the 34304-token probe from 13.69 to 1.03 seconds. All answers included the three requested codes in order. No expert promotions were observed. The sampled solo result is slightly lower than the earlier control. Use repeated matched workloads before assuming a benefit at one client.
+
+Two early measurement attempts stopped when counters read by separate HTTP requests differed. Both parsers agreed on each shared snapshot. Use the depth counts from the same metrics requests as the other counters. The independent poll in the raw data illustrates why separate reads can differ.
