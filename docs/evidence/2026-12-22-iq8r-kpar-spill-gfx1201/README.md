@@ -58,4 +58,18 @@ changes output bytes (240 of 640 cases, same error). A possible follow-up for th
 
 As in `docs/evidence/2026-12-22-iq8r-kpar-64-gfx11`: the row is called directly with operands drawn from seeds
 (`<dev-root>/tmp/bigcherry/kernel-layout/iq8r/`: `gemm_bench.cpp`, `run.sh`, `out/r97-*.txt`, `var/*.log`). The candidates
-were single-unit builds of the final 2.12 source with `rad0112`. No engine run is claimed here.
+were single-unit builds of the final 2.12 source with `rad0112`.
+
+## Engine: Glimmer on two 7900 XTX and one R9700
+
+`glimmer15-tp3-iq8r`, installed 2.12 build against the same build with `libr4d` rebuilt from the patched unit and
+`libr3d-bc` with the K-parallel rule of `docs/evidence/2026-12-22-iq8r-kpar-64-gfx11`, four starts in the order stock,
+new, new, stock (2026-12-23 00:15 AEDT). Each engine's memory map showed the library files of its own arm.
+Milliseconds a decode step and total tokens a second, both starts of an arm:
+
+| Sessions | stock ms/step | new ms/step | stock tok/s | new tok/s |
+|---|---|---|---|---|
+| 1 | 24.2, 24.2 | 24.2, 24.2 | 134, 136 | 136, 136 |
+| 4 | 42.7, 42.7 | 42.7, 42.7 | 298, 298 | 298, 298 |
+| 5 | 70.0, 70.0 | 45.7, 45.7 | 229, 229 | 344, 344 |
+| 8 | 99.5, 99.5 | 62.3, 62.2 | 257, 257 | 410, 410 |
