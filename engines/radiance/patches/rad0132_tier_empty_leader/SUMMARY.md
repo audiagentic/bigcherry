@@ -9,7 +9,8 @@ The host KV tier stays on when the leading rank keeps no KV cache (a layout that
 
 ## Outcome
 
-Card-free: the tier round trip passes with empty leading ranks (worlds 2 and 3, plain and fragmented, verify on). Card check pending.
+Card-free: the tier round trip passes with empty leading ranks (worlds 2 and 3, plain and fragmented, verify on); the 270 other memory tests are unchanged.
+Card: NemoChonk with a 16 GiB tier evicted a 34,304-token prompt and reused 32,768 tokens of it, with the same reply and 2,048 of 2,048 verify checks passed. The shipped NemoChonk config still sets `host-kv-mib: 0`.
 
 ## Detail
 
