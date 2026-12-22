@@ -14,6 +14,7 @@ int r4d_shape_router_sigmoid_gemm_topk_scatter(const RadParam*, int, int, RadOpd
 }
 
 #include "bc_nck_mx.h"
+#include "nck_limits.h"
 namespace nck {
 // Both launchers consume the same canonical MXFP4 planes and group-32
 // activations. Operand 8 is the BF16 output in sorted (M * top_k) order.
@@ -21,17 +22,17 @@ namespace nck {
 // tiles were the dominant cost on both XTX ranks.
 inline int grouped_mx(const RadArgs* a, RadStream stream) {
     if (!a || !a->t || a->n_t < 9) return RAD_E_INVAL;
-    if (a->t[8].shape[0] > 64 * 10) return r3d_rad_moe_gemm_mxfp4a8(a, stream);
+    if (a->t[8].shape[0] > nck_limits::small_routes) return r3d_rad_moe_gemm_mxfp4a8(a, stream);
     return r4d_rad_moe_mxfp4(a, stream);
 }
 
 constexpr RadConstraint router[] = {
-    C_GE("M",1), C_LE("M",64), C_DIV("K",16), C_GE("n_expert",1), C_LE("n_expert",512),
-    C_EQ("top_k",10), C_IN("dtype","bf16"),
+    C_GE("M",1), C_LE("M",nck_limits::small_tokens), C_DIV("K",16), C_GE("n_expert",1), C_LE("n_expert",512),
+    C_EQ("top_k",nck_limits::top_k), C_IN("dtype","bf16"),
 };
-constexpr RadConstraint gather[] = {C_GE("M",1), C_GE("n",1), C_EQ("top_k",10), C_IN("dtype","bf16")};
+constexpr RadConstraint gather[] = {C_GE("M",1), C_GE("n",1), C_EQ("top_k",nck_limits::top_k), C_IN("dtype","bf16")};
 constexpr RadConstraint inverse[] = {
-    C_GE("M",1), C_GE("n_expert",1), C_LE("n_expert",512), C_EQ("top_k",10),
+    C_GE("M",1), C_GE("n_expert",1), C_LE("n_expert",512), C_EQ("top_k",nck_limits::top_k),
 };
 constexpr RadConstraint vision[] = {
     C_IN("dtype","bf16"), C_GE("M",1), C_LE("M",2147483647), C_EQ("head_dim",128), C_EQ("causal",0),

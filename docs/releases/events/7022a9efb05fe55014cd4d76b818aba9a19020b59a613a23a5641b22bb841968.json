@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_130744_release-builds-no-longer-fail_7587",
+  "files": [
+    "tools/bigcherry/release/runtime_inputs.py",
+    "tools/tests/release/test_runtime_inputs.py",
+    "engines/radiance/components/moe-remote/worker_policy_driver_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The runtime digest takes the pinned upstream source from the vendor checkout or the workflow's restored clone, else fetches with retries. The policy driver test waits for its evaluation worker instead of sleeping one millisecond.",
+  "timestamp-utc": "2026-12-22T13:07:44.477633Z",
+  "user-summary-candidate": "Release builds no longer fail on one gateway error or a slow runner."
+}

@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from bigcherry.core import engines, paths
 from bigcherry.release import runtime_inputs as ri
@@ -145,6 +146,63 @@ class RealReleaseTagTests(unittest.TestCase):
         if not present or not (vendor / ".git").exists():
             self.skipTest("needs the release tags and the radiance vendor checkout")
         self.assertEqual(len({ri.runtime_digest(root, f"refs/tags/{t}") for t in RELEASE_TAGS}), 1)
+
+
+class UpstreamTreeTests(unittest.TestCase):
+    """The pinned source comes from a clone that holds it; a fetch is retried, and an absent commit fails clearly."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        upstream = self.root / "upstream"
+        upstream.mkdir()
+        git(upstream, "init", "-q")
+        write(upstream, "core/a.cpp", "int a;\n")
+        commit(upstream)
+        git(upstream, "config", "uploadpack.allowAnySHA1InWant", "true")
+        self.upstream, self.pinned = upstream, git(upstream, "rev-parse", "HEAD")
+        self.engine_dir = self.root / "engine"
+        write(self.engine_dir, "engine.toml", f'upstream = "{upstream.as_uri()}"\n')
+        vendor = mock.patch.object(engines, "load")
+        vendor.start().return_value.vendor_root.return_value = self.root / "no-vendor"
+        self.addCleanup(vendor.stop)
+        sleep = mock.patch.object(ri.time, "sleep")
+        self.sleep = sleep.start()
+        self.addCleanup(sleep.stop)
+
+    def tree(self, pinned: str) -> Path:
+        scratch = self.root / "scratch"
+        scratch.mkdir(exist_ok=True)
+        return ri.upstream_tree(self.root, self.engine_dir, pinned, scratch)
+
+    def test_the_workflow_clone_is_used_without_a_fetch(self):
+        clone = self.root / ri.WORKFLOW_CLONE
+        clone.parent.mkdir(parents=True)
+        subprocess.run(["git", "clone", "-q", "--bare", str(self.upstream), str(clone)], check=True)
+        write(self.engine_dir, "engine.toml", 'upstream = "file:///nowhere"\n')
+        self.assertEqual((self.tree(self.pinned) / "core/a.cpp").read_text(), "int a;\n")
+        self.sleep.assert_not_called()
+
+    def test_a_failed_fetch_is_tried_again(self):
+        real, calls = ri._git, []
+
+        def flaky(repo, *args):
+            if args[0] == "fetch":
+                calls.append(args)
+                if len(calls) < 3:
+                    raise ri.RuntimeInputsError("HTTP 504")
+            return real(repo, *args)
+
+        with mock.patch.object(ri, "_git", flaky):
+            self.assertTrue((self.tree(self.pinned) / "core/a.cpp").is_file())
+        self.assertEqual(len(calls), 3)
+        self.assertEqual([c.args[0] for c in self.sleep.call_args_list], list(ri.FETCH_PAUSES[:2]))
+
+    def test_an_absent_commit_fails_and_is_named(self):
+        with self.assertRaisesRegex(ri.RuntimeInputsError, "cannot fetch the pinned commit 0{40}"):
+            self.tree("0" * 40)
+        self.assertEqual(self.sleep.call_count, len(ri.FETCH_PAUSES))
 
 
 if __name__ == "__main__":
