@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_031009_resolve-a-missing-gfx11-attent_7588",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/gfx11-not-built.toml",
+    "tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Build the upstream h128 GQA3 unit through the existing gfx11 geometry wrapper. The 2.12 shared decode scratch dispatcher references it even without a GQA3 registration. Track both upstream dependencies and remove the incorrect exclusion.",
+  "timestamp-utc": "2026-12-22T03:10:09.528532Z",
+  "user-summary-candidate": "Resolve a missing gfx11 attention scratch helper when linking the Radiance 2.12 plugin."
+}

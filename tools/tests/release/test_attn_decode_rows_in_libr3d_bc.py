@@ -100,12 +100,12 @@ class DecodeRows(unittest.TestCase):
         self.assertIn("bc_attn_decode_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_decode_chain(k)", reg.split("rad_kernel_chain")[1])
 
-    def test_only_the_four_geometry_wrappers_are_added_and_none_is_rewritten(self):
+    def test_only_the_required_geometry_wrappers_are_added_and_none_is_rewritten(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("attn_decode_rows.cpp"), 1)
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa6.hip"), 1)
         geos = re.search(r"foreach\(geo ([^)]*)\)", cm).group(1).split()
-        self.assertEqual(sorted(geos), ["h128_gqa2w", "h128_gqa4", "h128_gqa4w", "h128_gqa8w", "h256_gqa2"])
+        self.assertEqual(sorted(geos), ["h128_gqa2w", "h128_gqa3", "h128_gqa4", "h128_gqa4w", "h128_gqa8w", "h256_gqa2"])
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_${geo}.hip"), 1)  # one template: each geometry unit is compiled exactly once, from libr4d's text
         self.assertEqual(cm.count("${attn_geo_wrappers}"), 1)
         for g in geos:
