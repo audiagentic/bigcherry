@@ -1,5 +1,17 @@
 # Changelog
 
+## [2120.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.0.0...bc-radiance-2120.1.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** serve NemoChonk Nano with resident TP3 experts and block MTP ([#3428](https://github.com/audiagentic/bigcherry/issues/3428)) ([6e3652a](https://github.com/audiagentic/bigcherry/commit/6e3652ae6e3d5273d9626b00f9465cfebe4e6861))
+
+
+### Fixes
+
+* **configs:** restore decode time between Glimmer prefill chunks ([#3429](https://github.com/audiagentic/bigcherry/issues/3429)) ([197d53a](https://github.com/audiagentic/bigcherry/commit/197d53a5132ab844a5f642bbaead4dbd6e3a77bb))
+
 ## [2120.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.13.0...bc-radiance-2120.0.0) (2026-12-22)
 
 
