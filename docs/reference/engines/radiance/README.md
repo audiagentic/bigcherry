@@ -44,6 +44,7 @@ and then follow the [build and serving runbook](RUNBOOK.md). See the
 [scheduler and patch history](IMPLEMENTATION_NOTES.md) for technical details.
 
 Rules for every kernel library we build or change: [kernel library rules](KERNEL_LIBRARIES.md).
+How to write one, with the evidence: [kernel patterns](KERNEL_PATTERNS.md).
 
 For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
 [Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/qwen4-35b-a3b.md),
