@@ -298,3 +298,95 @@ On this reference, 2110.13.0 scored 8,240 finite positions in each arm.
 Compatibility attention had mean KL 0.000977235 and 178 top-1 disagreements.
 Native attention had mean KL 0.000959154 and 137 disagreements. These
 are two controls for the separate 2.12 comparisons.
+
+## Candidate at `f0e814935`
+
+The 2.12 Radiance executable has SHA-256
+`304c0ce44099784e6111e502e4db436801c696b5a5b8ce9c1602e909758331e2`.
+This matches the preliminary build. The serving binary was rebuilt.
+The focused gfx1100 scan found no missing waits in 328 functions in
+the same INT8 code object as above. All 20 bundled configurations
+and seven candidates passed native inspection. The 20 value maps and
+nine heat inputs still match the 2110.13.0 bundle. On private copies
+of the four measured Gate E plans, records-rekey reported all four
+already current.
+
+### Qwen4 repeatability
+
+The full-vocabulary IQ8R reference was recorded by 2090.27.1 with exact
+TP2 and i8 KV. All arms used identical native inputs with drafting
+disabled. Run IDs below share the prefix `q4-kld-`. Every score was
+finite. All 8,240 rows in the preliminary and rebuilt candidates
+matched byte for byte, SHA-256
+`43bf6a3879fa5612d5e3964b0061c9b7ca57ac6015fde8dc56012eb692b5a784`.
+
+| Run | Mean KL | Top-1 errors | First document errors | First row over KL 0.00001 |
+|---|---:|---:|---:|---:|
+| 211013-a | 0.01311225 | 389 | 30 | 1096 |
+| 212-a | 0.01587807 | 482 | 124 | 64 |
+| 212-b | 0.01587807 | 482 | 124 | 64 |
+| 211013-b | 0.01509347 | 465 | 108 | 200 |
+| 211013-c | 0.01345587 | 426 | 53 | 460 |
+
+The 2.12 top-1 error count exceeds the largest control count by 17.
+The 2110.13.0 runs differ from one another on identical inputs.
+Keep this comparison open. The earlier version's missing LDS wait
+makes its numerical output unsuitable as a reference.
+
+### Pin and native checks
+
+The tagged pin-bump completed through reaudit at `f9806e60e`,
+build plan `6ef7e1ab1a8890ac919c74d73b6bf3a9`. All three built plugin
+tests, 59 helper tests, 50 serving tests and CPU smoke passed.
+Both supplementary native tests passed. The own-row check matched
+all 666 recorded cases, and the Hadamard FP8 numeric check passed.
+The two diagnostic helper jobs are separate from these kernel checks.
+
+### 27B on the fixed TP3 reference
+
+With identical exact-wire TP2 settings, the native and compatibility
+runs on 2.12 each reproduced every 2110.13.0 score in their respective
+controls. All 8,240 positions were finite in each arm. The per-position
+SHA-256 values in `quality27-212b-*` are
+`bef6f4e70f2fbf907d4ea791aef7823dd78f78a80ff8f07878c9e05ed5fe884b`
+for native and
+`c4d915a8ca828c03679f607247174633d2bd5755b53c6f07f0ef418b42198fe8`
+for compatibility.
+
+### First paired Flash-Next timing
+
+In `flash-{211013,212}-quiet1`, both four-card launches reused the
+stored measurement. Owner maps, power plans, heat content, KV capacity
+(1,429,204 tokens), host weights (12.92 GiB) and free engine memory
+(364 MiB) matched. The previous zero mixed-step target and its variant
+annotation are absent on 2.12. Both completed four repeats with no
+failures and shut down cleanly. The compiler worker was paused during
+the timed load on both arms.
+
+| Metric | 2110.13.0 | 2.12 candidate |
+|---|---:|---:|
+| Easy / realistic ms per step | 20.06 / 19.74 | 19.93 / 19.34 |
+| Easy / realistic tokens per step | 3.16 / 2.75 | 3.15 / 2.74 |
+| Prefill tokens/s | 3909 | 3860 |
+| Mixed pause seconds | 0.54 | 0.54 |
+| Supplemental six-stream tokens/s | 217.73 | 217.84 |
+| Supplemental eight-stream tokens/s | 244.50 | 253.82 |
+
+### Open issues found by model tests
+
+Glimmer's raw KL run needs draft verification and coupling disabled
+alongside speculative tokens. With these disabled, the 146,329-position
+run stopped in pipelined prefill with a zero operation handle at
+28,672 rows. Upstream now declares fused QKV store and fused gate
+multiplication independently. The pipeline still called each separate
+operation unconditionally. Exercise both fusions and both fallbacks.
+
+The Qwen4 stored plan expected 2,933,190,656 static bytes. Live usage
+was 2,922,541,056. The 27B checkpoint slot grew from 181,960,704 to
+182,290,944 bytes. Both copies safely remeasured. Reuse across these
+changes is unresolved. Shared stores were untouched.
+
+The corrected GLM10 pipeline passed the host architecture suite
+(`glm-test9.log`, 91,737 checks in 38 cases), including independent
+selection of each fusion on both pieces and checks of the second
+piece's slot and position offsets. Device confirmation is pending.
