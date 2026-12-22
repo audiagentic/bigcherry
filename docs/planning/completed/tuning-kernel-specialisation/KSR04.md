@@ -2,7 +2,7 @@
 id: KSR04
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: superseded
 created-at: '2026-12-21T12:44:46.153248+00:00'
 breadth: ''
 skill: advanced
@@ -52,6 +52,8 @@ Promoted variants show measured gains, correctness, speculative acceptance where
 
 2026-12-22 evidence: docs/evidence/2026-12-21-glm11-exact-native-window/README.md reports identical outputs and about 2% serving prefill improvement; retain GLM11 ownership. docs/evidence/2026-12-21-nck02-tp1-control/README.md reports corrected XTX MXFP4 scaling but strict BF16 parity still open; packed DOT4 and matched E4M3 close on rotating experts, expanded weights lose bandwidth. Do not promote probe or claim end-to-end speedup. Both use existing evidence rather than redoing completed measurements.
 
+2026-12-22 (AEDT) superseded by KSR05 (one kernel-layout plan, lead's decision); open steps moved there.
+
 ## Change Log
 
 - 2026-12-21T12:44:46.153248+00:00 (created-by): Created by agent
@@ -64,3 +66,4 @@ Promoted variants show measured gains, correctness, speculative acceptance where
 - 2026-12-21T13:42:57.395983+00:00 (updated-by): Updated: section:steps
 - 2026-12-21T13:44:23.770220+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-21T13:44:47.616849+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:24:22.680188+00:00 (state-transition): State: pending → superseded
