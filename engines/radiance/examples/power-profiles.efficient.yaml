@@ -31,6 +31,10 @@ profiles:
         arch: gfx1201
         evidence: docs/evidence/2026-12-02-rsc30-reply-stability/README.md
         settings: {sclk_offset_mhz: -300, power_cap_w: 210}
+      - role: "helper*"
+        arch: gfx1030
+        evidence: docs/evidence/2026-12-23-rx6900xt-power-limit/README.md
+        settings: {sclk_max_mhz: 2000, power_cap_w: 272}
   default: {extends: efficient}
   # A tweak of an inherited profile: no power cap on the R9700 engine rank, everything else as efficient.
   # efficient-uncapped:
