@@ -209,6 +209,8 @@ class HarnessTests(unittest.TestCase):
             self.assertTrue(fam["units"], name)
             self.assertIn("hash", fam)
             self.assertIn("rows", fam)
+        tiled = uh.overlays()["iqr_gemm"]
+        self.assertEqual((tiled["replay-iters"], tiled["replay-max-windows"]), (255, 32))
         owned = uh.overlays()["iqr_gemm_m64"]
         self.assertTrue({"r4d_fused_quant", "r4d_quant_act_fp8"} <= set(owned["base-units"]))   # the gated chain's quantiser
         owned_cases = set(uh.hash_cases(owned["hash"]).split(","))

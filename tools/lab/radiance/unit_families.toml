@@ -261,6 +261,10 @@ base-units = ["r4d_gemm_i8a8", "r4d_keyed"]
 hash-family = "iqr"
 rounds = 1
 replay-family = "iqr"
+# At 20 us per launch, 15 warm-up iterations left the R9700 under 0.3 ms
+# to ramp up. Sample longer and allow more ABBA windows at the same tolerance.
+replay-iters = 255
+replay-max-windows = 32
 replay-bits = [4, 7]
 replay-rows = [1, 16, 64, 65, 96, 128, 129, 256, 512, 2048]
 replay-shapes = [[13312, 5120], [6144, 5120], [5120, 2304]]

@@ -1759,6 +1759,9 @@ def stage_overlay_measure(out: Path, rounds: int | None = None, replay_only: boo
     if "replay-family" in ov:
         spec = dict(families()[ov["replay-family"]]["replay"])
         spec["shapes"] = ov.get("replay-shapes", spec["shapes"])
+        iters = ov.get("replay-iters", 15)
+        max_windows = ov.get("replay-max-windows", 10)
+        result["replay_sampling"] = {"iters": iters, "max_windows": max_windows, "tol": 0.015}
         required=[{"row":"gemm_iqr_nt_m64" if point["M"]<=64 else row,**point}
                   for row in spec["rows"] for point in replay_points(spec,ov.get("replay-bits"),ov.get("replay-rows"))]
         result["required_replay"]=required
@@ -1769,7 +1772,7 @@ def stage_overlay_measure(out: Path, rounds: int | None = None, replay_only: boo
                 # --perfiqr times the 16/64-token row up to 64 rows and the prefill row above (its label differs)
                 small = point["M"] <= 64
                 got = replay_point(binary, ref_plugin, cand_plugin, arch, device, {**spec, "label": "iqr k{B} m64" if small else spec["label"]},
-                                   point, "gemm_iqr_nt_m64" if small else row, iters=15, tol=0.015, max_windows=10,
+                                   point, "gemm_iqr_nt_m64" if small else row, iters=iters, tol=0.015, max_windows=max_windows,
                                    arm_env={"ref": ref_env, "cand": cand_env})
                 got["row"], got["verdict"] = ("gemm_iqr_nt_m64" if small else row), classify(got["ratio"], 0.04)
                 result["replay"].append(got)
