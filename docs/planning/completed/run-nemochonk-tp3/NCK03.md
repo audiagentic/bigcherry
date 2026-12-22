@@ -2,7 +2,7 @@
 id: NCK03
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: superseded
 created-at: '2026-12-20T09:24:41.041722+00:00'
 breadth: ''
 skill: advanced
@@ -94,6 +94,8 @@ Added opt-in gfx1100 dot2 for the two small Nano expert projections. A first scr
 
 Normalizing E4M3 subnormals in the FP16 conversion eliminated 688 scalar product mismatches. Both signed projection tests and 112 selected local libref comparisons per layout passed. Diagnostic 164/164/184 A 127.74/350.45, B 129.04/354.52 single/four tok/s. Correct short answer in both. Awaiting matched build checks.
 
+Use the 17 additional gfx1100 registrations together with the existing grouped MXFP4 and spechub libraries. The 2.12 graph selected 55 plugin bands. All 221 built-plugin tests passed. The proposal to duplicate upstream rows is displaced by the tested combination. Reopen on a missing selection or numerical regression. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:24:41.041722+00:00 (created-by): Created by claude
@@ -112,3 +114,5 @@ Normalizing E4M3 subnormals in the FP16 conversion eliminated 688 scalar product
 - 2026-12-21T16:45:20.772387+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:51:06.655091+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T18:47:36.075888+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:25:44.407651+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:25:53.517316+00:00 (state-transition): State: in_progress → superseded

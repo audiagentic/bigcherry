@@ -2,7 +2,7 @@
 id: NCK14
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: deprecated
 created-at: '2026-12-21T18:51:38.915241+00:00'
 breadth: ''
 skill: advanced
@@ -56,8 +56,12 @@ Publish activation evidence and matched quality, latency, capacity and throughpu
 
 At 150/150/212 serial A/B 32K timings 13.813/13.932 s, GDP split 14.181/14.202 and shared split 13.824/13.874. No repeatable gain. Keep pipelining off and revisit only if timelines show independent work hiding reductions. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Reject the tested split schedules for this deployment. The 32K screen above showed no consistent gain, so there was no qualifying two-lane finalist for extended latency or quality testing. Keep serial prefill. Reopen on measured overlap that shortens the critical path. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T18:51:38.915241+00:00 (created-by): Created by codex
 - 2026-12-21T19:08:16.121245+00:00 (state-transition): State: pending → in_progress
 - 2026-12-22T04:45:39.821882+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:26:21.613333+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:26:30.425600+00:00 (state-transition): State: in_progress → deprecated

@@ -1,0 +1,28 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_072713_nano-tests-retain-the-same-pro_2587",
+  "files": [
+    "docs/planning/active/run-nemochonk-tp3/README.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK02.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK03.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK08.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK14.md",
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/nck04_depth.py",
+    "tools/lab/radiance/nck18_mtp.py",
+    "tools/tests/lab/test_nck04_depth.py",
+    "tools/tests/lab/test_nck18_mtp.py"
+  ],
+  "plan-item-ids": [
+    "NCK02",
+    "NCK03",
+    "NCK04",
+    "NCK08",
+    "NCK14",
+    "NCK18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Measure hybrid lookup, issue-ahead interruptions and eight-client stress. Separate the output cap from the fixed retrieval input. Record the placement and serial prefill decisions.",
+  "timestamp-utc": "2026-12-22T07:27:13.464646Z",
+  "user-summary-candidate": "Nano tests retain the same prompt on output-budget retries and report drafting performance through eight streams."
+}

@@ -30,3 +30,13 @@ def test_mtp_no_drafts():
         summarize(before, before, 1, [11])
     with pytest.raises(ValueError):
         summarize(before, dict(after, draft_accepted_total=2), 1, [11])
+
+
+def test_hybrid_counters_appear_after_first_proposal():
+    before = dict.fromkeys(COUNTERS, 0)
+    after = dict(before, engine_steps_decode_total=10, draft_hybrid_lookup_total=3)
+    row = summarize(before, after, 1, [11])
+    assert row["draft_hybrid_lookup_total"] == 3
+    assert row["draft_hybrid_unahead_total"] == 0
+    with pytest.raises(ValueError, match="reset"):
+        summarize(dict(before, draft_hybrid_lookup_total=4), after, 1, [11])

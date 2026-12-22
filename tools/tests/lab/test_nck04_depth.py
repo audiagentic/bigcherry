@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -57,3 +59,31 @@ class Depth(unittest.TestCase):
             self.assertNotEqual(a, depth.build("", 32768, 42))
             for i, num in zip(a[1], a[2]):
                 self.assertIn(str(num).encode(), bytes(a[0][i : i + 130]))
+
+    def test_retry_changes_only_output_budget(self):
+        codes = [123456, 234567, 345678]
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(
+                depth, "build", return_value=([1, 2, 3], [0, 1, 2], codes)
+            ) as build,
+            patch.object(depth, "answer_text", return_value="123456 234567 345678"),
+            patch.object(depth, "post") as post,
+        ):
+            hashes = []
+            for finish, budget in (("length", 512), ("stop", 2048)):
+                out = Path(tmp) / finish
+                post.return_value = {
+                    "usage": {"prompt_tokens": 3, "completion_tokens": budget},
+                    "choices": [{"finish_reason": finish}],
+                }
+                self.assertEqual(
+                    depth.probe("", 34816, 4732, out, max_tokens=budget),
+                    finish == "stop",
+                )
+                build.assert_called_with("", 34816, 4732)
+                self.assertEqual(post.call_args.kwargs["max_tokens"], budget)
+                result = json.loads(out.read_text())
+                self.assertEqual(result["finish_reason"], finish)
+                hashes.append(result["input_sha256"])
+            self.assertEqual(hashes[0], hashes[1])

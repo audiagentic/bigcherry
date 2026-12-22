@@ -21,6 +21,9 @@ COUNTERS = (
 )
 
 
+HYBRID = ("draft_hybrid_lookup_total", "draft_hybrid_head_total", "draft_hybrid_unahead_total")
+
+
 def metrics(base):
     with urllib.request.urlopen(base + "/metrics", timeout=10) as response:
         lines = response.read().decode().splitlines()
@@ -28,6 +31,12 @@ def metrics(base):
     for name in COUNTERS:
         (line,) = [line for line in lines if line.startswith(f"radiance:{name}{{")]
         result[name] = float(line.split()[-1])
+    # Radiance omits the hybrid family until the first proposal.
+    for name in HYBRID:
+        values = [line for line in lines if line.startswith(f"radiance:{name}{{")]
+        if len(values) > 1:
+            raise ValueError(f"ambiguous counter {name}")
+        result[name] = float(values[0].split()[-1]) if values else 0.0
     return result
 
 
@@ -40,7 +49,11 @@ def summarize(before, after, elapsed, replies):
     if steps <= 0 or not 0 <= accepted <= proposed or mixed < 0:
         raise ValueError("invalid server counters")
     total = sum(replies)
+    hybrid = {k: after.get(k, 0) - before.get(k, 0) for k in HYBRID}
+    if min(hybrid.values()) < 0:
+        raise ValueError("hybrid counters reset during measurement")
     return {
+        **hybrid,
         "output_tokens": total,
         "wall_tps": total / elapsed,
         "decode_ms_step": 1000 * delta["engine_step_seconds_decode_total"] / steps,
@@ -54,7 +67,7 @@ def summarize(before, after, elapsed, replies):
     }
 
 
-def run(port, count):
+def run(port, count, streams=(1, 4)):
     base = f"http://127.0.0.1:{port}"
 
     def request(index):
@@ -77,14 +90,14 @@ def run(port, count):
             raise ValueError(f"short response at prompt {index}")
         return tokens
 
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(max(streams)) as pool:
         for temperature in (0, 1):
-            for clients in (1, 4):
+            for clients in streams:
                 before = metrics(base)
                 start = time.monotonic()
                 replies = []
-                # Three complete waves of four give each prompt two appearances.
-                for first in range(0, 6 if clients == 1 else 12, clients):
+                # Three complete waves at four or eight clients balance all six prompts.
+                for first in range(0, 6 if clients == 1 else 3 * clients, clients):
                     replies.extend(pool.map(request, range(first, first + clients)))
                 elapsed = time.monotonic() - start
                 result = summarize(before, metrics(base), elapsed, replies)
@@ -95,6 +108,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("port", type=int)
     parser.add_argument("--tokens", type=int, default=128)
+    parser.add_argument("--streams", type=int, choices=(1, 4, 8), nargs="+", default=[1, 4])
     args = parser.parse_args()
-    for row in run(args.port, args.tokens):
+    for row in run(args.port, args.tokens, args.streams):
         print(json.dumps(row, allow_nan=False), flush=True)

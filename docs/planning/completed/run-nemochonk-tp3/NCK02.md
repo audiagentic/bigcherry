@@ -2,7 +2,7 @@
 id: NCK02
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-20T09:24:18.636305+00:00'
 breadth: ''
 skill: advanced
@@ -90,6 +90,8 @@ TP1 serves correctly and the control table, the host-pool curve and the identity
 
 2026-12-21 isolated nck02-pitch plugin completed 262142 uncached input tokens plus one output in 495.662 s on the corrected INT8 head, BF16 KV, MTP 3. Four-slot limits 65536/131072/262144 gave 59.18/63.23/63.04 aggregate tok/s at four clients, with 24.89/27.61/33.04 GiB of host-routed weights. Single-slot 1048576 admitted 10.21 GiB KV and completed short requests only. See docs/evidence/2026-12-21-nck02-tp1-control. Per-step nonresident route counts, matched head quality and deep retrieval on the corrected model remain open.
 
+Use the verified IQ8R INT8-head conversion as TP1. The three host reservations and cold 262142-token completion are in docs/evidence/2026-12-21-nck02-tp1-control. NCK07 repeated the TP1 control on 2.12 against the native trunk. Per-step miss attribution and an isolated head conversion were outside this control. Reopen for single-card deployment. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:24:18.636305+00:00 (created-by): Created by claude
@@ -99,3 +101,5 @@ TP1 serves correctly and the control table, the host-pool curve and the identity
 - 2026-12-21T12:15:01.112963+00:00 (state-transition): State: pending → in_progress
 - 2026-12-21T12:41:36.540711+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:22:37.159086+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:25:24.075634+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:25:35.951623+00:00 (state-transition): State: in_progress → completed

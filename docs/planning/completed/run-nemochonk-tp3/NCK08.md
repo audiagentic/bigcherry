@@ -2,7 +2,7 @@
 id: NCK08
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-20T09:26:33.374400+00:00'
 breadth: ''
 skill: intermediate
@@ -65,6 +65,8 @@ Same grouped kernel with a per-rank resident allocator eliminated 41.26/43.78 Gi
 
 Follow-up profiles show 2363/4874 ms in rank 0 up/down experts and 61.5% of R9700 time in collectives in A decode at 164. At 154/154/204, A then B gave 62.34/165.13 and 62.61/164.99. At 150/150/212 they gave 62.60/167.88 and 62.77/168.03. No migrations. The narrower R9700 margin suggests 154 for further controls. See docs/evidence/2026-12-21-nck-decode.
 
+Matched dense A then B at 150/150/212 reached 128.85/353.91 and 129.47/361.03 solo/four. The GDP and shared screens found no repeatable improvement. NCK18 restored residency at 164/164/184 with three draft tokens. Select A on the paired evidence. Reopen if B improves materially at matched quality. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:26:33.374400+00:00 (created-by): Created by claude
@@ -81,3 +83,5 @@ Follow-up profiles show 2363/4874 ms in rank 0 up/down experts and 61.5% of R970
 - 2026-12-21T16:33:41.619540+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T16:45:31.102153+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:21:35.653554+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:26:01.707883+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:26:13.442465+00:00 (state-transition): State: in_progress → completed

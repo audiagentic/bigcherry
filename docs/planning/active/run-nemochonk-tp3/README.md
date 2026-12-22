@@ -20,19 +20,19 @@ Record each missing shared capability once and link affected models to it.
 | Item | Deliverable | Depends on |
 |---|---|---|
 | [NCK01](../../completed/run-nemochonk-tp3/NCK01.md) | Reconcile 2.11.0 source, model metadata and kernel coverage | Pinned source |
-| [NCK02](NCK02.md) | TP1 R9700 reference, head precision and host miss cost | NCK01 |
-| [NCK03](NCK03.md) | gfx1100 GDP, MXFP4, wide residual and dense shapes | NCK01 |
+| [NCK02](../../completed/run-nemochonk-tp3/NCK02.md) | TP1 R9700 reference, head precision and host miss cost | NCK01 |
+| [NCK03](../../completed/run-nemochonk-tp3/NCK03.md) | gfx1100 GDP, MXFP4, wide residual and dense shapes | NCK01 |
 | [NCK04](../../completed/run-nemochonk-tp3/NCK04.md) | BF16 reference, native FP8 and BF16-key/INT8-value sparse cache at 1M | NCK02 |
 | [NCK05](../../completed/run-nemochonk-tp3/NCK05.md) | Empty attention and independent zero compute shares | GLM03 |
 | [NCK06](../../completed/run-nemochonk-tp3/NCK06.md) | Uneven TP3, separate GDP, dense, shared and whole-expert ownership | NCK01, NCK05, rad0064 |
 | [NCK07](../../completed/run-nemochonk-tp3/NCK07.md) | Three-card activation, memory margins and identity | NCK02, NCK03, native NCK04 result, NCK06 |
-| [NCK08](NCK08.md) | Isolated dense comparison, then GDP, shared and expert sweeps | NCK07 |
+| [NCK08](../../completed/run-nemochonk-tp3/NCK08.md) | Isolated dense comparison, then GDP, shared and expert sweeps | NCK07 |
 | [NCK09](../../completed/run-nemochonk-tp3/NCK09.md) | Optional copied-KV and vision controls | NCK08 |
 | [NCK10](../../completed/run-nemochonk-tp3/NCK10.md) | 6900 XT latent helper correctness and off/2/4/6/8 GiB sweep | NCK07, NCK08 finalists for timing |
 | [NCK11](NCK11.md) | Same-build throughput and full-context capacity decision | NCK04, NCK08, NCK10 |
 | [NCK12](NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
 | [NCK13](../../completed/run-nemochonk-tp3/NCK13.md) | Isolate TP3 drift, arithmetic order and routing sensitivity before promotion | NCK07 controls |
-| [NCK14](NCK14.md) | Qualify two-lane TP3 pipelined prefill against serial execution | NCK06, NCK13 baseline |
+| [NCK14](../../completed/run-nemochonk-tp3/NCK14.md) | Qualify two-lane TP3 pipelined prefill against serial execution | NCK06, NCK13 baseline |
 | [NCK15](NCK15.md) | Layer-major grouped expert prefill | NCK13 reference, NCK14 for overlap comparison |
 | [NCK16](../../completed/run-nemochonk-tp3/NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
 | [NCK17](../../completed/run-nemochonk-tp3/NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |

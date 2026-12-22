@@ -135,7 +135,10 @@ def answer_text(url, choice, count):
     return post(url, "/detokenize", tokens=ids)["content"] if ids else ""
 
 
-def probe(url, size, seed, out):
+def probe(url, size, seed, out, *, max_tokens=RESERVE):
+    # Keep size in the registry header and the exact input even on a budget retry.
+    if max_tokens < 1:
+        raise ValueError("max_tokens must be positive")
     ids, positions, codes = build(url, size, seed)
     signature = hashlib.sha256(struct.pack(f"<{len(ids)}I", *ids)).hexdigest()
     start = time.monotonic()
@@ -144,7 +147,7 @@ def probe(url, size, seed, out):
         "/v1/completions",
         prompt=ids,
         temperature=0,
-        max_tokens=RESERVE,
+        max_tokens=max_tokens,
         return_token_ids=True,
     )
     elapsed = time.monotonic() - start
@@ -156,6 +159,8 @@ def probe(url, size, seed, out):
     ).get("cached_tokens")
     result = {
         "size": size,
+        "max_tokens": max_tokens,
+        "finish_reason": response["choices"][0]["finish_reason"],
         "seed": seed,
         "input_sha256": signature,
         "positions": positions,
@@ -181,12 +186,29 @@ def probe(url, size, seed, out):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--port", type=int, default=18416)
-    p.add_argument("--size", type=int, choices=(32768, 262144, 1048576), required=True)
+    p.add_argument(
+        "--size",
+        type=int,
+        choices=(32768, 34816, 250512, 262144, 1048576),
+        required=True,
+    )
+    p.add_argument(
+        "--max-tokens",
+        type=int,
+        default=RESERVE,
+        help="Generation budget. Keep --size fixed to repeat a prompt.",
+    )
     p.add_argument("--seed", type=int, default=20261221)
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     raise SystemExit(
         0
-        if probe(f"http://127.0.0.1:{args.port}", args.size, args.seed, args.out)
+        if probe(
+            f"http://127.0.0.1:{args.port}",
+            args.size,
+            args.seed,
+            args.out,
+            max_tokens=args.max_tokens,
+        )
         else 1
     )
