@@ -18,4 +18,6 @@ The [quality report](../../../../evidence/2026-12-22-nemochonk/README.md#what-th
 
 The [context table](README.md) distinguishes the aggregate BF16 pool from the per-request limit. For two simultaneous million-token requests the [capacity experiment](../../../../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml) uses a different expert split and disables speculation. Keep BF16 for long requests. Mixed cache saved memory but missed the quality target.
 
+Prefix reuse is enabled in VRAM. Leave `host-kv-mib: 0` on this build. In the [reuse check](../../../../evidence/2026-12-22-nemochonk/README.md#prefix-reuse-and-ram-admission), a 34304-token prompt reused 32768 tokens even after six other chats. Automatic RAM sizing advertised 5805 MiB while the engine disabled transfers on this layout. Check the startup tier report before relying on host copies.
+
 To roll back, stop the serving owner, verify that its processes have released the cards and restore the previous release and profile under the lease. For isolation, use the [single R9700 control](../../../../../engines/radiance/configs/candidates/nemochonk-r9700.yaml) via `--native-config` with only the R9700 visible. See the [deployment guide](../../../../guides/RADIANCE_EXTENSIONS.md#nano-95b-a7b-deployment-trial).

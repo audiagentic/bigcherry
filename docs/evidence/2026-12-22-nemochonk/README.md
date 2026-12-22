@@ -139,3 +139,20 @@ The first three prompts have the same hash as the 2.11 test. The longer allowanc
 ### Eight-client follow-up
 
 All 18 eight-client waves had eight requests in flight before the first completion. At temperature zero, median proposals divided by three times the sum of mixed and decode steps correspond to 1.00, 3.45 and 6.93 full-depth sequences per step at one, four and eight clients. The eight-client slowdown remained with hybrid off and zero hybrid interruptions. The [follow-up](../../planning/active/run-nemochonk-tp3/NCK21.md) separates two dispatch changes. Four full verification groups occupy 16 rows. Eight occupy 32. The gfx1100 MXFP4 dot path accepts at most 160 routed rows at top-10, and the BF16 GDP projection with N=40 and K=3072 changes from m16 to m64. The graph alone cannot attribute the extra time to either change.
+
+### Prefix reuse and RAM admission
+
+The selected profile sets `host-kv-mib: 0`. On build `71e234485104cbefa3a231de3f503658` a separate four-slot trial changed only host KV sizing to `auto` and used an isolated port. Admission and the cache configuration metric reported 5805 MiB, with 161.70 GiB available after startup. The engine logged `kv tiers: off`. In `TierExec::configure` a rank with only zero-byte groups could be a follower but could not lead. Rank zero here is an XTX with both paged groups empty. The engine closed all transfers. A requested or advertised capacity does not prove offload.
+
+The R9700 holds 65541 blocks of 16 tokens. Each entry combines 147456 bytes of BF16 sparse core with 19008 bytes of index across nine layers. Exact reuse also requires a matching checkpoint of the GDP state and convolution across all ranks. Forty pinned slots at 30.19 MiB each use 1.18 GiB separately from the RAM page tier. Every 2048 tokens the engine can save a checkpoint. Geometric backoff retains the tip and progressively coarser history. When full, the store first applies retention to every session and then discards the least recently used eligible checkpoint. More host pages alone cannot preserve an evicted checkpoint.
+
+Repeat the whole-record 34304-token screen on one server at temperature zero, seed 4732. Between returns use distinct seeds 4733–4735 and then 4736–4741, each with a one-token reply. All four target responses were identical across all 82 generated token IDs.
+
+| Return | Cached tokens | First token | Cumulative retention drops | Cumulative full-store drops |
+|---|---:|---:|---:|---:|
+| Cold | 0 | 12.82 s | 0 | 0 |
+| Immediate | 32768 | 0.59 s | 0 | 0 |
+| After three other prompts | 32768 | 0.58 s | 40 | 0 |
+| After six more | 32768 | 0.59 s | 100 | 20 |
+
+The working set fit in VRAM. There were no paged evictions. Before enabling a host tier, check live transfer activation and require a correct return after displacing the original pages from VRAM.
