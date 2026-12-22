@@ -22,7 +22,7 @@ Found on main d1fb677de, card-free:
 - The engine opens one generation for all its ranks, through the plugin named libr3moe (rad0002). Two libraries that each carried the host side would each have their own state, so mixed engine cards would not share one ledger.
 - The host side launches only two kernels itself: the ticket and the seal.
 - gfx1030 is a helper only (archs.yaml roles) and the helper process does not load the plugin: its code there is never used.
-- 9 of 28 configs have helpers; their engine ranks are all of one card type. 9 more list libr3moe with no helper and never use it. No config mixes engine cards with a helper today.
+- 9 of 28 configs have helpers; their engine ranks are all of one card type. 8 more list libr3moe with no helper and never use it. No config mixes engine cards with a helper today.
 
 ## Steps
 
