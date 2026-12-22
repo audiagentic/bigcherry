@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_122940_muse-glimmer-on-7900-xtx-cards_8154",
+  "files": [
+    "engines/radiance/components/libr3d-bc/native/r4d_gemm_i8a8.hip.rw",
+    "docs/evidence/2026-12-22-iq8r-kpar-64-gfx11/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc: at IQ8R's 256 scale group the int8 GEMM stays on the K-parallel tile for 49-64 tokens of weights with 8192 rows or more on gfx1100, instead of upstream's narrow tile.",
+  "timestamp-utc": "2026-12-22T12:29:40.682166Z",
+  "user-summary-candidate": "Muse Glimmer on 7900 XTX cards no longer slows down sharply when a sixth or seventh session decodes at once (the large GEMM is about 3x faster at those sizes)."
+}
