@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "68fd271dec5406def7e205a5050f9b5362a32838",
+  "bigcherry_revision": "c58ea207d6eab89d6afba845f6e4705f70991682",
   "evidence_gate": {
     "failures": [],
     "first_five_patch_ids": [],
@@ -25,7 +25,7 @@
   },
   "first_seen": "2026-12-21T22:11:28.328576+00:00",
   "manifest_hash": "",
-  "notes": "pin-bump lane build: radiance:stock:linux-radiance build_plan_id=6ef7e1ab1a8890ac919c74d73b6bf3a9 binary_sha256=304c0ce44099784e6111e502e4db436801c696b5a5b8ce9c1602e909758331e2\npin-bump hardware checks: PASSED (libr3d-bc-own-rows, libr3d-bc-had-quant-fp8; evidence artifacts/pin-bump/radiance/resume-v2.12.0/hardware-checks/acceptance.json)\npin-bump lane build: radiance:stock:linux-radiance build_plan_id=cbc7ee67692884a1ebad5cc2cb0f01fb binary_sha256=304c0ce44099784e6111e502e4db436801c696b5a5b8ce9c1602e909758331e2",
+  "notes": "pin-bump lane build: radiance:stock:linux-radiance build_plan_id=6ef7e1ab1a8890ac919c74d73b6bf3a9 binary_sha256=304c0ce44099784e6111e502e4db436801c696b5a5b8ce9c1602e909758331e2\npin-bump hardware checks: PASSED (libr3d-bc-own-rows, libr3d-bc-had-quant-fp8; evidence artifacts/pin-bump/radiance/resume-v2.12.0/hardware-checks/acceptance.json)\npin-bump lane build: radiance:stock:linux-radiance build_plan_id=cbc7ee67692884a1ebad5cc2cb0f01fb binary_sha256=304c0ce44099784e6111e502e4db436801c696b5a5b8ce9c1602e909758331e2\npin-bump lane build: radiance:stock:linux-radiance build_plan_id=fc0b1a041793b8842df5c9a0cbcb4909 binary_sha256=438a49c49fa8428bd9c21fc090a120e597e9f144bc16768a9fbb601c9d9b4537",
   "patches": {
     "applied_cleanly": true,
     "failed_edits": [],
@@ -586,5 +586,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-22T07:57:16.680562+00:00"
+  "updated_at": "2026-12-22T07:57:16.972376+00:00"
 }
