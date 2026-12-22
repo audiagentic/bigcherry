@@ -2,7 +2,7 @@
 id: RUM61
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-20T21:02:38.084053+00:00'
 breadth: ''
 skill: advanced
@@ -73,6 +73,8 @@ Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-req
 
 2026-12-21 (AEDT), window 6: 2.11.0 built without rad0112, rad0114, rad0115, rad0116 and rad0117 (from the 2110.3.0 release commit; rad0113 and rad0119 kept) against the installed 2110.3.0, Qwen4 TP2, stock power. Without them: easy 12.01 ms a step against 11.15, tok/step 3.52 against 3.41 (2.9.0: 3.62), 287.7 against 300.6 tok/s one stream; real tok/step 2.49 against 2.60, 200 against 224 tok/s. Texts differ on 15 of 16. KL without drafting, 8240 positions: patches-off against 2.9.0 mean 0.0131, top-1 0.950, perplexity ratio 1.0016; patches-off against patched 2.11.0 mean 0.0081, top-1 0.964, perplexity ratio 1.0028. So both the patches and upstream move the numerics, the patches are worth about 7% of step time, and patched 2.11.0 has the best perplexity of the three arms (equal to 2.9.0). Decision: keep the patches; no further arms. The easy-prompt tok/step stays at 3.42 against 2.9.0's 3.62.
 
+2026-12-22 (AEDT) superseded by RUM60, which now lists the losses still open on 2.12. The measurements above stay the record.
+
 ## Change Log
 
 - 2026-12-20T21:02:38.084053+00:00 (created-by): Created by bigcherry-2
@@ -83,3 +85,5 @@ Not yet tested: block-drafter propose kernel rewrite (one wave per row), per-req
 - 2026-12-21T03:50:24.988796+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T03:54:48.027845+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T04:21:49.417998+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:42:54.794382+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:42:54.918261+00:00 (state-transition): State: pending → superseded
