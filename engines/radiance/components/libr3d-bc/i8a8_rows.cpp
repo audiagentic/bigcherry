@@ -43,6 +43,7 @@ constexpr const char* kI8 = "i8 A with an f32 scale per (row, 128 K), i8 W with 
 
 
 extern "C" int bc_rad_gemm_iq8r_multi(const RadArgs*, RadStream);
+extern "C" int bc_rad_gemm_iq8r_m16(const RadArgs*, RadStream);   // gemm_iq8r.hip: native gfx11 for 33..64 rows, else the int8 unit
 
 const RadKernelInfo kRows[] = {
     row("gemm_i8a8_nt_m16_bc", "gemm_nt_q",
@@ -57,7 +58,7 @@ const RadKernelInfo kRows[] = {
         (int)(sizeof(kRow) / sizeof(kRow[0])), r4d_rad_gemm_i8a8_row, nullptr, r4d_rad_layout_i8_rowmajor, nullptr, nullptr),
     row("gemm_iq8r_nt_m16_bc", "gemm_nt_q", "gemm_i8a8_nt_m16 at IQ8R's group: one scale per 256 of K on both sides",
         "M <= 64; K a multiple of 256; N a multiple of 16", "i8 A with an f32 scale per (row, 256 K), rotated i8 W with a bf16 scale per ROW per 256 K, bf16 C",
-        R4D_PRIO_GEMM_I8_M16, kIq8rM16, (int)(sizeof(kIq8rM16) / sizeof(kIq8rM16[0])), r4d_rad_gemm_i8a8_m16, r4d_rad_gemm_i8a8_m16_scratch,
+        R4D_PRIO_GEMM_I8_M16, kIq8rM16, (int)(sizeof(kIq8rM16) / sizeof(kIq8rM16[0])), bc_rad_gemm_iq8r_m16, r4d_rad_gemm_i8a8_m16_scratch,
         r4d_rad_layout_i8_block, r4d_rad_relayout_i8_block, r4d_rad_unrelayout_i8_block),
     row("gemm_iq8r_tiled_bc", "gemm_nt_q", "gemm_i8a8_tiled at IQ8R's group: four staged tiles a scale block, one fold per 256 of K",
         "any M; K a multiple of 256; N a multiple of 128", "i8 A with an f32 scale per (row, 256 K), rotated i8 W with a bf16 scale per ROW per 256 K, bf16 C",
