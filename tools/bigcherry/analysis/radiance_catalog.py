@@ -50,7 +50,7 @@ CATALOG = (
     Feature("asymmetric_workers", "NCK17", "worker replay", "",
             "Compare exposed handoff cost with displaced compute before adding workers.", "moe", "experiment"),
     Feature("cache_format", "NCK04",
-            "native rad0048 rad0051 rad0127 rad0049 rad0050 rad0052", "kv-cache-dtype state-cache-dtype",
+            "native rad0048 rad0056 rad0127", "kv-cache-dtype state-cache-dtype",
             "Check matching stores and readers against BF16 at fixed placement, including retrieval."),
     Feature("capacity", "NCK11",
             "serving rad0011 rad0073 rad0074 rad0078 rad0130", "max-model-len kv-cache-tokens max-num-seqs max-num-batched-tokens x.memory.host-pool-mib rope-scaling",

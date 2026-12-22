@@ -16,32 +16,21 @@ from _vtp_promotion_support import CANDIDATE_COMMIT, load_patch_files
 from bigcherry.patcher import apply_all
 from test_vtp14_n1_rank_code_selection import radiance_checkout
 
-PACKAGES = (
-    "rad0049_qwen4exp_e4m3_kv",
-    "rad0051_b16_kv_kernels",
-    "rad0052_b16_kv_geometries",
-)
+PACKAGE = "rad0056_b16i8_kv"
 ROWS = "libr4d/r4d_rows.cpp"
 OWNED = "libr4d/bc_kv_rows.h"
 
 
 class KvRowHelperTest(unittest.TestCase):
     def test_only_one_upstream_kv_attachment_and_explicit_shared_owner(self):
-        for name in PACKAGES:
-            file_patches = load_patch_files(name)
-            source = [fp for fp in file_patches if fp.path == ROWS]
-            if name == PACKAGES[0]:
-                self.assertEqual(len(source), 1)
-                self.assertEqual(len(source[0].edits), 1)
-                self.assertEqual(source[0].edits[0].id, "bc-kv-row-registry-hook")
-                created = [fp for fp in file_patches if fp.path == OWNED]
-                self.assertEqual(len(created), 1)
-                self.assertTrue(created[0].create)
-            else:
-                self.assertEqual(source, [], name)
-                table = [fp for fp in file_patches if fp.path == OWNED]
-                self.assertEqual(len(table), 1)
-                self.assertFalse(table[0].create)
+        file_patches = load_patch_files(PACKAGE)
+        source = [fp for fp in file_patches if fp.path == ROWS]
+        self.assertEqual(len(source), 1)
+        self.assertEqual(len(source[0].edits), 1)
+        self.assertEqual(source[0].edits[0].id, "bc-kv-row-registry-hook")
+        table = [fp for fp in file_patches if fp.path == OWNED]
+        self.assertEqual(len(table), 1)
+        self.assertTrue(table[0].create)
 
     def test_hook_refuses_missing_or_ambiguous_upstream_anchor(self):
         import tempfile
@@ -49,7 +38,7 @@ class KvRowHelperTest(unittest.TestCase):
         checkout = radiance_checkout()
         if checkout is None:
             self.skipTest("Radiance frozen source not available")
-        hook = next(p for p in load_patch_files(PACKAGES[0]) if p.path == ROWS)
+        hook = next(p for p in load_patch_files(PACKAGE) if p.path == ROWS)
         pin = CANDIDATE_COMMIT
         source = subprocess.check_output(
             ["git", "-C", str(checkout), "show", f"{pin}:{ROWS}"], text=True
