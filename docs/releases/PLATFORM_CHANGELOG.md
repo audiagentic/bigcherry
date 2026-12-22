@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.100.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.2...bc-platform-2.100.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** key stored plans by the model's container, not its path and mtime ([#3372](https://github.com/audiagentic/bigcherry/issues/3372)) ([09210e4](https://github.com/audiagentic/bigcherry/commit/09210e442ed14c60d47a6b51dfeb1fcb852c2f6c))
+
 ## [2.100.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.1...bc-platform-2.100.2) (2026-12-22)
 
 
