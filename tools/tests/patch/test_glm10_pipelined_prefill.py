@@ -31,7 +31,7 @@ class GlimmerPipelineTests(unittest.TestCase):
         self.assertEqual(meta["order"], 128)
         self.assertIn("GLM10", meta["plan-ids"])
         self.assertIn("rad0121_glm04_museglimmer_owned", meta["requires"])
-        self.assertIn("rad0052_b16_kv_geometries", meta["requires"])
+        self.assertIn("rad0056_b16i8_kv", meta["requires"])
         self.assertEqual(data["experiment"]["glm10-pipelined-prefill"]["patches"], [])
         self.assertIn(NAME, data["patch-set"]["serving-core"]["patches"])
 
@@ -64,7 +64,7 @@ class GlimmerPipelineTests(unittest.TestCase):
             names.index(NAME), names.index("rad0121_glm04_museglimmer_owned")
         )
         self.assertGreater(
-            names.index(NAME), names.index("rad0052_b16_kv_geometries")
+            names.index(NAME), names.index("rad0056_b16i8_kv")
         )
 
         texts = {}
