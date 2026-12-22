@@ -13,6 +13,7 @@
 #include "manifest_writer.h"
 #include "v2/helper_settings.h"
 #include "plan_cache.h"
+#include "records_rekey.h"
 #include "rank_demand.h"
 #include "resources.h"
 #include "s8_replay.h"
@@ -3455,7 +3456,7 @@ std::string key_differences(const Json& was, const Json& now) {
 struct NamedCache {
     std::string key;
     fs::path index;          // the work root's named-config store entry; empty without a work root
-    std::string model_digest; // model_stat_identity(): path, size, mtime
+    std::string model_digest; // container_identity()
     std::map<std::string, std::string> inputs; // static_input_digests(): lets a later miss name what moved
 };
 
@@ -3527,7 +3528,8 @@ static bool native_settings_match(const NativeEngineSettings& native, const v2::
 std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeConfigInspection& inspected,
                                       const Resolved& resolved, const Json& facts,
                                       const fs::path& engine, const fs::path& helper, const fs::path& run_dir,
-                                      const NativeConfigSnapshot* native = nullptr) {
+                                      const NativeConfigSnapshot* native = nullptr,
+                                      bool before_rekey = false) {
     if (in.named_config.empty())
         return std::nullopt; // preserve the existing --set/layout serve path
     const Json& values = resolved.values;
@@ -3551,7 +3553,7 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeCo
     // store sits in the work root (--work-root, passed explicitly: no environment is read here); without one
     // nothing is stored and every start measures.
     const std::string model_path = values.at("engine").at("model").get<std::string>();
-    static_inputs.model_digest = model_stat_identity(model_path);
+    static_inputs.model_digest = before_rekey ? stat_model_identity_before_rekey(model_path) : container_identity(model_path);
     static_inputs.power_profile = power_selection_inputs(inspected);
     static_inputs.native_options = plan_native_options(inspected.settings.options);
 
@@ -3791,6 +3793,19 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         // admission, engine or helper child, so no GPU is touched.
         out.native_preflight_receipt = native_inspection.receipt;
         out.native_preflight_values = resolve(in.options, facts, &native_inspection.settings).values;
+        if (in.rekey_dry_run) {
+            if (in.work_root.empty())
+                throw PlanFailed("records-rekey: --work-root is required (the named-config store lives there)");
+            const Resolved resolved = resolve(in.options, facts, &native_inspection.settings);
+            const auto key = [&](bool before) {
+                return *named_cache(in, native_inspection, resolved, facts, engine, helper_binary, run_dir, &snapshot, before);
+            };
+            const NamedCache now = key(false), old = key(true);
+            out.rekey_old_key = old.key;
+            out.rekey_new_key = now.key;
+            out.rekey_outcome = rekey_outcome_name(rekey_stored_measurement(
+                old.index, now.index, now.key, now.model_digest, now.inputs.at("model_artifact"), *in.rekey_dry_run));
+        }
         out.port = native_inspection.settings.port;
         return out;
     }

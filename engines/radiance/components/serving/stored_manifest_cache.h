@@ -18,7 +18,7 @@ struct StaticResolutionInputs {
     nlohmann::json effective_values;        // RSC12 resolved values; transport and S8 budgets are projected out
     std::vector<std::string> operator_sets; // original CLI overrides, excluding layout selection and transport
     nlohmann::json ordered_devices;         // BDF, architecture, ordinal, total VRAM; no free/claimable room
-    std::string model_digest; // model_stat_identity(): path, size and mtime
+    std::string model_digest; // container_identity(): the container's size, header and tables, never its path or mtime
     std::string power_profile;
     nlohmann::json native_options = nlohmann::json::object(); // native YAML: stated option -> value text, plan-neutral ones removed
     nlohmann::json defaults = nlohmann::json::object(); // schema_defaults(): members at these do not count as inputs
@@ -27,11 +27,6 @@ struct StaticResolutionInputs {
 
 // The options a native YAML states that decide the plan: every stated option but the plan-neutral ones (native_plan_neutral.h).
 nlohmann::json plan_native_options(const std::map<std::string, std::vector<std::string>>& stated);
-
-// A model is identified by its canonical path, size and mtime. The bytes are never read, so starting
-// costs nothing however large it is; a model replaced in place with the same size and mtime is not noticed
-// here (the engine's own admission is the check on what it loads).
-std::string model_stat_identity(const std::filesystem::path& model);
 
 // SHA-256 over RFC8785/JCS of these typed static inputs, with a version.
 // Independent of the stored manifest's own digest and per-start execution record.
