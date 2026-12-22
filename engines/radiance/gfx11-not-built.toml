@@ -20,14 +20,14 @@ units = [
 reason = "weight formats no shipped configuration uses on gfx11; libr3's rows were dropped"
 units = [
     "r4d_gemm_bf16x12_nt_m64", "r4d_gemm_fp8a8", "r4d_gemm_mxfp4a8_decode", "r4d_gemm_mxfp4a8_gemv", "r4d_gemm_mxfp4a8_tiled", "r4d_gemm_mxfp4a8_nt_m64", "r4d_gemm_w4a8_prefill", "r4d_gemm_wa16_nt_m64", "r4d_gemm_wa8_nt_m64",
-    "r4d_gemm_wa8_tiled", "r4d_gemm_wpa8i8_tiled", "r4d_moe_mxfp4",
+    "r4d_gemm_wa8_tiled", "r4d_gemm_wpa8i8_tiled",
 ]
 
 [[group]]
 reason = "other models' operations (DeepSeek, MLA, media, adapters) no shipped configuration serves on gfx11; libr3's rows were dropped"
 units = [
     "r4d_attn_dense_rope_h64", "r4d_attn_rel", "r4d_attn_window_small_h64", "r4d_audio", "r4d_conv2d_nhwc", "r4d_ds41_walk",
-    "r4d_dsa", "r4d_ernie_dsa", "r4d_gram_accum", "r4d_inkling", "r4d_logits_vocab", "r4d_lora_bf16", "r4d_mla", "r4d_nemotron_bf16",
+    "r4d_dsa", "r4d_ernie_dsa", "r4d_gram_accum", "r4d_inkling", "r4d_logits_vocab", "r4d_lora_bf16", "r4d_mla",
     "r4d_rmsnorm_quant_i8", "r4d_sam_attn_bf16", "r4d_upscaler", "r4d_vsa",
 ]
 
@@ -59,12 +59,12 @@ units = [
 [[group]]
 reason = "units new upstream in 2.10 (junction, attention geometries, QSA) that no gfx11 plugin compiles yet; gfx11 serves attention from libr3d and libr3d-bc. Adopting one is measured work after the bump"
 units = [
-    "r4d_ar_ihc_junction", "r4d_attn_embed_h64_bf16", "r4d_attn_paged_h128_gqa6", "r4d_attn_paged_h128_gqa9w",
+    "r4d_ar_ihc_junction", "r4d_attn_paged_h128_gqa6", "r4d_attn_paged_h128_gqa9w",
     "r4d_attn_qsa_pair_bf16", "r4d_qsa_score_h16_bf16",
 ]
 
 [[group]]
-reason = "kernels new in 2.11.0 for models no shipped configuration serves (NemoChonk, Mistral Large 5, sigmoid-routed MoE); a model that needs one gets it built then"
+reason = "unused gfx11 variants introduced in 2.11.0. Nano sparse attention runs on gfx12"
 units = [
-    "r4d_ar_wres_i8g", "r4d_attn_mqa_sparse_h256", "r4d_gdp", "r4d_nemochonk_elem_bf16", "r4d_quant_pow2_e4m3", "r4d_router_sigmoid",
+    "r4d_ar_wres_i8g", "r4d_attn_mqa_sparse_h256", "r4d_quant_pow2_e4m3",
 ]

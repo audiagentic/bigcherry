@@ -6,6 +6,7 @@ with its diagnostic; they need the pinned radiance checkout and the ROCm compile
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -23,6 +24,14 @@ HEADER = "libr4d/r4d_gemm_8a8_prefill.h"
 
 
 class UnitSelectionTests(unittest.TestCase):
+    def test_nano_gfx11_wrappers_are_not_excluded(self):
+        # The full composition gate needs ROCm. Check the wrapper list in offline CI too.
+        cmake = paths.REPO_ROOT / "engines/radiance/components/libr3d-bc/CMakeLists.txt"
+        block = cmake.read_text(encoding="utf-8").split("if(nck_owned)", 1)[1].split("endforeach(", 1)[0]
+        units = re.search(r"foreach\(unit\s+([^)]+)\)", block)
+        self.assertIsNotNone(units)
+        self.assertEqual(set(units.group(1).split()).intersection(cc.not_built(ENGINE)), set())
+
     def test_units_and_include_closure(self):
         with tempfile.TemporaryDirectory() as tmp:
             tree = Path(tmp)
