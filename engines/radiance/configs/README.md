@@ -102,6 +102,30 @@ paged KV group exists or the target/room cannot fit one block; retention `discar
 it off. The explanation names the expression, room, reserve and any checkpoint/wire bound.
 Retention targets follow measured host-tier bytes per token independently of concurrency.
 
+### Time limits
+
+`bc-serve` bounds each phase of a session. A config overrides a limit with `x-bigcherry.limits: {KEY: SECONDS}`; an
+absent key keeps the default. `explain` and the start log print each value and where it came from. Unknown keys and
+values below 1 are refused.
+
+| Key | Default | Bounds |
+|---|---|---|
+| `helper-ready-s` | 900 | one serving helper's ready line |
+| `health-s` | 900 | engine start to `/health` |
+| `canary-s` | 120 | the start canary |
+| `stop-grace-s` | 60 | each stop stage of the engine, and the card release |
+| `helper-stop-s` | `stop-grace-s` | each stop stage of a helper |
+| `quality-s` | 5400 | a KL score or record run |
+| `measuring-helper-s` | 900 | one measuring helper's ready line |
+| `measuring-engine-s` | 1800 | one measuring engine run |
+| `detached-start-s` | sum of the phases | how long `start` waits |
+| `stop-wait-s` | sum of the stop stages | how long `stop` waits |
+
+`start` waits for the health limit while the config is inspected, then for the sum of the phases the session has entered:
+a measuring pass is one `measuring-helper-s` per helper plus `measuring-engine-s`, the serving start one `helper-ready-s`
+per helper plus `health-s` and `canary-s`. A second measuring pass adds its own. A stated `detached-start-s` or
+`stop-wait-s` below what its phases allow refuses the start.
+
 ### Power profile
 
 Shipped model configurations name no power profile, so they use `default` from `<work-root>/power-profiles.yaml`; a config
