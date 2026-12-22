@@ -37,11 +37,52 @@ Merged from RUM54, after d: either reapply the lane-signal work (PR #3228, head 
 
 ## Detailed Solution & Technical Design
 
+Learned placement between sessions (first of the two RUM57 routes; live moves come after).
 
+Where: the serving session only (components/serving: learned_placement.{h,cpp}, session.cpp planning and teardown). No engine, kernel or protocol change. Key x-bigcherry.handoff.learned-placement: off (default) or on.
+
+What is counted: the engine's existing route histogram, one count per (layer, expert) each time the router picks it, on every rank. Counts only: no tokens, prompts or request identity. On keeps the histogram that a plain start otherwise drops.
+
+Decay: the store keeps at most as many routes as the largest single run folded into it. After adding a run, everything is scaled to that total. A run of the largest size seen replaces about half the history, a short run moves it little. The cap is measured, not chosen.
+
+Storage: <work-root>/learned-placement/<digest of model file name and expert shape>.counts (magic, entry count, largest run, one double per expert), written by rename. Nothing about an engine, library or container build is in the key, so a bump or a reconversion keeps the history. The ranking made from it is the .hot-first file beside it.
+
+How a plain start reads it: before the stored-plan lookup, set handoff.heat to the ranking file. The heat file is not part of the measurement key, so a changed ranking seals the stored plan again and measures nothing.
+
+Failure and fallback: nothing here may stop a start. No store, a store or seed of another shape, no --work-root, no helpers, histogram off, or any read or write error: place by the config's heat file and say so. Lab, scoring and calibration runs neither learn nor apply. An owner that is killed leaves the histogram in its run directory; the next start in that directory folds it. A folded histogram is renamed, so it counts once. Deleting the store forgets.
+
+Stays default: off. It goes on in a shipped config only after a card run shows the counting cost, with the standard gate load as its own arm.
 
 ## Code Samples & Guidance
 
+```
+# session, before the stored-plan lookup
+if learned_placement == on and serve/start:
+    store = work_root/learned-placement/sha(model_identity).counts
+    fold(store, run_dir/heat.live)              # leftover of a killed owner
+    ranked = rank_file(store, config_heat_file, config_heat_form)
+    if ranked: set handoff.heat = ranked, heat_form = hot-first; resolve again
+# session, after every child is verified gone
+    fold(store, run_dir/heat.live)
 
+fold(store, prefix):
+    run = per expert max over prefix.rank*     # ranks hold the same experts or disjoint ones
+    if no files or shapes differ: return 0
+    old = read(store) or zeros
+    largest = max(old.largest_run, sum(run))
+    counts = old.counts + run
+    if sum(counts) > largest: counts *= largest / sum(counts)
+    write by rename(store, largest, counts)
+    rename prefix.rank* to *.learned
+
+rank_file(store, seed, form):
+    if store missing or shape != seed: return none
+    position = rank of each expert in the seed's order
+    top = max(counts)
+    key[e] = top - count[e]        if count[e] > 0     # seen: by use
+             top + position[e]     otherwise           # never seen: seed order
+    write by rename(store.hot-first, key)
+```
 
 ## Files
 
@@ -50,6 +91,12 @@ Merged from RUM54, after d: either reapply the lane-signal work (PR #3228, head 
 ## Validation
 
 a: the three times recorded in evidence. b: harness tests pass; card replies with prequeue and moves identical to the original path within numerics. c: the reason tally and a replay result that names the cause. d: all 24 forced swaps commit with no helper stop, replies compared with the no-move run (KL alone cannot judge a move on this model). Then the default-on gate in Acceptance Criteria.
+
+Learned placement, smallest disproving test (card-free): the real fold and rank code over a recording of mixed traffic, learned on one half of the prompts and scored on the other, against the fixed seed list. Done on one Flash-Next four-card recording: code 97.9 to 99.2-99.4, coding agent 98.9 to 99.4-99.6, prose 85.3 to 98.6-99.1, other languages 84.6 to 97.5-98.0 percent of routes on the engine and XTX cards; the standard load fell from 96.4 to 94.1-94.3. Round-trip test bc_learned_placement_test.
+
+Card test: two starts of one build on flashnext-4gpu, learned on against off, with the store filled by a first session: ms per step at one and eight streams, prefill, on code and prose.
+
+Stop rule: keep it off and out of every shipped config if counting costs a measurable part of a decode step (more than the spread between repeats of the same start), or if the learned placement is slower on code or agent traffic than the fixed list. Drop the feature if neither prose nor other languages gets faster.
 
 ## Effort & Risk
 
@@ -83,6 +130,8 @@ Further options, not scheduled:
 3. Per-layer balance between the XTX cards as a second term of the score. In one mixed-traffic sample the slower card was 6 to 7 percent over ideal, summed over layers, so that is the most it can recover.
 4. An optional short calibration prompt set, run on request, that records which experts fire for a kind of work, for a new model or when there is no history.
 
+2026-12-23 (AEDT), learned placement: the store is keyed by the model file name and its expert shape (layers and experts), with nothing about an engine, library or container build, so a bump or a reconversion keeps the history. The card test has the standard gate load as its own arm: learned placement stays out of shipped configs unless the step time on that load is within the spread between repeats.
+
 2026-12-23 (AEDT), helper ranking with engine-local layers left out (branch node/ranking-fix, PR #3462): measured, not merged.
 
 The fault: a layer with a protected expert is the engine's as a whole, but its other experts are still ranked for the helpers, which drop them: 1,630 picks and 3.85 GiB of helper VRAM stay empty on Flash-Next.
@@ -90,6 +139,15 @@ The fault: a layer with a protected expert is the engine's as a whole, but its o
 With the fix (flashnext-4gpu, against current main, prompts twice; tok/s main -> fix): each XTX helper fills (9,723 experts against about 9,000); host pool 12.92 -> 10.74 GiB; KV capacity 1,429,204 -> 1,536,948 tokens (+7.5 percent); decode ms per step unchanged; prose 8 streams +3.5 percent, prose 1 and 4 flat; coding agent at 1, 4 and 8 streams -1.3, -1.7 and -1.5 percent, the ranges at 1 and 4 not overlapping. That loss is a regression by the owner's rule, so the fix is not merged.
 
 Engine reservation, tried as the way back: the fixed plan is engine-first no_room, so the engine reserves none of the hottest experts (737 today). A scratch build that asked to reserve 737 did not hold them: the reserved measurement held 0 and the start fell back to the single-pass plan (room_shrank). A reservation request alone does not move KV VRAM to experts, so whether the lost reservation causes the agent loss is untested. No further card time on it (lead's decision).
+
+2026-12-23 (AEDT), learned placement card test (flashnext-4gpu, quiet host, off / on / on / off; tok/s off, off vs on, on):
+- ms per step 19.3 to 19.9 in all four: counting and the learned ranking cost and gain nothing measurable
+- standard load, 8 streams: real 263.7, 257.6 vs 272.1, 259.2; easy 345.2, 349.0 vs 337.7, 342.9
+- coding agent 1 and 8: 121.2, 121.2 / 209.4, 211.0 vs 124.0, 121.6 / 207.8, 201.7
+- code 1 and 8: 115.0, 122.0 / 264.1, 255.3 vs 125.2, 122.8 / 260.0, 253.9
+- prose 1 and 8: 106.7, 106.9 / 238.3, 238.3 vs 114.5, 108.4 / 250.6, 239.0
+- other 1 and 8: 127.2, 126.7 / 261.2, 251.0 vs 129.6, 131.8 / 268.5, 266.1
+Same stored measurement, VRAM and helper ownership in all four; a session's counts are kept and used at the next start. Agent and easy at 8 streams read 1.7 to 2.4 percent lower with it on, other points level or higher; differences in tok/s follow tokens per step. The replay's gain in routes served from the fast cards does not show as step time on these loads, so it stays off and out of shipped configs.
 
 ## Change Log
 
@@ -99,4 +157,9 @@ Engine reservation, tried as the way back: the fixed plan is engine-first no_roo
 - 2026-12-21T23:31:11.131702+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T09:11:33.882741+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-22T10:18:04.070860+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:11:17.383907+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
+- 2026-12-22T14:11:19.497578+00:00 (updated-by): Updated: section:validation
+- 2026-12-22T14:11:49.110602+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:11:56.888889+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-22T16:20:53.266238+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T17:59:07.021293+00:00 (updated-by): Updated: section:notes

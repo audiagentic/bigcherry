@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_134241_optional-a-start-can-place-ex_7221",
+  "files": [
+    "engines/radiance/components/serving/learned_placement.cpp",
+    "engines/radiance/components/serving/learned_placement.h",
+    "engines/radiance/components/serving/learned_placement_test.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "docs/reference/engines/radiance/LIVE_PLACEMENT.md"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "handoff.learned_placement (off by default): keep decayed per-expert route counts per model in the work root and rank the helpers' experts from them at the next start; the stored plan is re-sealed, not re-measured.",
+  "timestamp-utc": "2026-12-22T13:42:41.498244Z",
+  "user-summary-candidate": "Optional: a start can place experts by what earlier sessions used."
+}
