@@ -79,6 +79,8 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 
 2026-12-22 (AEDT) after the model reviews: the museglimmer plugin refuses the packed cache unless the local gqa is 16 (only gqa-16 attention rows exist; a TP3 layout with gqa 8 needs its rows before this opens), and museglimmer_test covers that refusal and that a DFlash2 drafter's cache stays int8. Not covered by the harness: non-causal window, several sequences or KV heads, ragged batches; the serving run has to cover them.
 
+2026-12-22 (AEDT) 16/8 KLD measured (lead): release 2110.12.0, two 7900 XTX, IQ8R, long corpus, 146,329 positions against bf16 keys and values. bf16_i8: mean 0.002629, p99 0.02034, p99.9 0.08804, top-1 98.558%, perplexity ratio 1.000033. int8: mean 0.002905, p99 0.02574, p99.9 0.10595, top-1 98.350%, ratio 1.000174. A bf16 repeat is at the 1e-7 level with top-1 1.0. Evidence: docs/evidence/2026-12-22-glimmer-kv-kld/. The shipped TP2 config moves to bf16_i8; TP3 stays on i8 while its 16/8 prefill uses the slow kernel. The lead reports equal TP2 prefill speed with the pipeline on (2,490 tok/s at 32K for both forms); that run is not part of this evidence.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
@@ -87,3 +89,4 @@ KV per token on each TP2 card (arithmetic from row sizes, ignoring the window la
 - 2026-12-21T12:50:10.441301+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T12:50:24.508290+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:32:50.764277+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T01:30:09.588412+00:00 (updated-by): Updated: section:notes

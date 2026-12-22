@@ -53,9 +53,10 @@ Both shipped Glimmer configs start at stock power, and the choice is recorded he
 
 ## Notes
 
-
+2026-12-22 (AEDT) step 1 done in the Glimmer KV PR: both shipped Glimmer configs name power profile stock, with the reason in a comment.
 
 ## Change Log
 
 - 2026-12-21T23:01:53.697524+00:00 (created-by): Created by claude
 - 2026-12-21T23:02:11.931207+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-22T01:30:15.056292+00:00 (updated-by): Updated: section:notes

@@ -78,8 +78,12 @@ class NativeProfileTests(unittest.TestCase):
             with self.subTest(name=name):
                 section = load(name)["x-bigcherry"]
                 self.assertEqual(section["schema"], 1)
-                # Shipped configs name no power profile: the host's `default` applies.
-                self.assertNotIn("power", section)
+                # Shipped configs name no power profile (the host's `default` applies), except where a workload has faulted
+                # under an undervolt: Glimmer is pinned to stock (GLM12).
+                if name.startswith("glimmer15-"):
+                    self.assertEqual(section.get("power"), {"profile": "stock"})
+                else:
+                    self.assertNotIn("power", section)
                 self.assertTrue(section["description"] and section["ranks"])
                 self.assertLessEqual(set(section), {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers",
                                                     "service", "memory", "handoff", "helper", "kernels", "tuning", "diagnostics"})
