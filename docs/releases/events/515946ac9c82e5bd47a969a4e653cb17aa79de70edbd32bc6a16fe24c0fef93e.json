@@ -1,0 +1,12 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_024251_recorded-a-flash-next-retrieva_8729",
+  "files": [
+    "docs/evidence/2026-12-22-flashnext-yarn4-retrieval/README.md",
+    "docs/evidence/2026-12-22-flashnext-yarn4-retrieval/probe.py.txt"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Evidence note: Flash-Next with rope-scaling yarn:4 returned three planted codes from a 490,883-token prompt on release 2110.12.2, four cards, bf16_i8 KV.",
+  "timestamp-utc": "2026-12-22T02:42:51.135000Z",
+  "user-summary-candidate": "Recorded a Flash-Next retrieval run past its trained length with YaRN factor 4."
+}
