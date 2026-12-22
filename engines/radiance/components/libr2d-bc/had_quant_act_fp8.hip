@@ -15,32 +15,35 @@ __device__ unsigned e4m3(float x) {
     return ((bits >> 24) & 128u) | (mag < 0x3c800000u ? tiny : normal);
 }
 
-template <bool Chain>
-__global__ void rotate128(const uint16_t *x, uint8_t *out, float *scales, unsigned rows, unsigned groups, size_t xs,
-                          size_t qs, size_t ss) {
+template <unsigned Group, bool Chain, bool PowerOfTwo>
+__global__ void quantize(const uint16_t *x, uint8_t *out, float *scales, unsigned rows, unsigned groups, size_t xs,
+                         size_t qs, size_t ss) {
     if constexpr (Chain)
         r4d_chain_wait_vec();
-    unsigned lane = threadIdx.x % 32;
-    unsigned g = blockIdx.x * 4 + threadIdx.x / 32;
+    constexpr unsigned lanes = Group / 4;
+    unsigned lane = threadIdx.x % lanes;
+    unsigned g = blockIdx.x * (128 / lanes) + threadIdx.x / lanes;
     for (unsigned row = blockIdx.y; row < rows; row += gridDim.y) {
         if (g < groups) {
-            unsigned col = g * 128 + lane * 4;
+            unsigned col = g * Group + lane * 4;
             const uint16_t *p = x + row * xs + col;
             float v[4];
 #pragma unroll
             for (int i = 0; i < 4; ++i)
                 v[i] = __uint_as_float(unsigned(p[i]) << 16);
-            float a = v[0] + v[1], b = v[0] - v[1], c = v[2] + v[3], d = v[2] - v[3];
-            v[0] = a + c;
-            v[1] = b + d;
-            v[2] = a - c;
-            v[3] = b - d;
+            if constexpr (Group == 128) {
+                float a = v[0] + v[1], b = v[0] - v[1], c = v[2] + v[3], d = v[2] - v[3];
+                v[0] = a + c;
+                v[1] = b + d;
+                v[2] = a - c;
+                v[3] = b - d;
 #pragma unroll
-            for (unsigned mask = 1; mask < 32; mask *= 2) {
+                for (unsigned mask = 1; mask < 32; mask *= 2) {
 #pragma unroll
-                for (float &f : v) {
-                    float peer = __shfl_xor(f, mask, 32);
-                    f = peer + ((lane & mask) ? -f : f);
+                    for (float &f : v) {
+                        float peer = __shfl_xor(f, mask, 32);
+                        f = peer + ((lane & mask) ? -f : f);
+                    }
                 }
             }
             float peak = 0;
@@ -48,9 +51,14 @@ __global__ void rotate128(const uint16_t *x, uint8_t *out, float *scales, unsign
             for (float f : v)
                 peak = fmaxf(peak, fabsf(f));
 #pragma unroll
-            for (int delta = 16; delta; delta >>= 1)
-                peak = fmaxf(peak, __shfl_xor(peak, delta, 32));
+            for (int delta = lanes / 2; delta; delta >>= 1)
+                peak = fmaxf(peak, __shfl_xor(peak, delta, lanes));
             float scale = peak > 0 ? peak * (1.f / 448.f) : 1.f;
+            // MXFP8 uses the next power of two, bounded by the normal f32 exponent range.
+            if constexpr (PowerOfTwo) {
+                unsigned raw = __float_as_uint(fmaxf(scale, 0x1p-126f));
+                scale = __uint_as_float(min((raw + 0x7fffffu) & 0x7f800000u, 0x7f000000u));
+            }
             if (!lane)
                 scales[row * ss + g] = scale;
             unsigned pack = 0;
@@ -68,7 +76,7 @@ __global__ void rotate128(const uint16_t *x, uint8_t *out, float *scales, unsign
 
 extern "C" int r4d_quant_act_fp8_group() { return 128; }
 
-extern "C" int r4d_quant_act_fp8_bc(const RadArgs *args, RadStream stream) {
+template <unsigned Group, bool PowerOfTwo> static int launch(const RadArgs *args, RadStream stream) {
     auto x = r4d_opt(args, QF_X), q = r4d_opt(args, QF_Q), s = r4d_opt(args, QF_S);
     if (!x || !q || !s)
         return R4D_NO(RAD_E_INVAL);
@@ -76,8 +84,9 @@ extern "C" int r4d_quant_act_fp8_bc(const RadArgs *args, RadStream stream) {
         return R4D_NO(RAD_E_SHAPE);
     auto m = x->shape[0];
     auto k = m > 0 ? r4d_numel(x) / m : 0;
-    if (m <= 0 || k <= 0 || k % 128 || r4d_geti_or(args, "group", 128) != 128 || r4d_geti_or(args, "ue8m0", 0) ||
-        q->shape[0] != m || s->shape[0] != m || q->shape[1] != k || s->shape[1] != k / 128)
+    if (m <= 0 || k <= 0 || k % Group || r4d_geti_or(args, "group", 128) != Group ||
+        (Group == 128 && r4d_geti_or(args, "ue8m0", 0)) || q->shape[0] != m || s->shape[0] != m || q->shape[1] != k ||
+        s->shape[1] != k / Group)
         return R4D_NO(RAD_E_SHAPE);
     auto xs = r4d_row_pitch(x), qs = r4d_row_pitch(q), ss = r4d_row_pitch(s);
     if (xs < 0 || qs < 0 || ss < 0)
@@ -95,10 +104,19 @@ extern "C" int r4d_quant_act_fp8_bc(const RadArgs *args, RadStream stream) {
             height = padded;
     }
     auto send = [&](auto kernel) {
-        return R4D_EMIT(stream, kernel, dim3(blocks, height), dim3(128), 0,
-                        (const uint16_t *)r4d_addr(x), (uint8_t *)r4d_addr(q), (float *)r4d_addr(s), unsigned(m),
-                        unsigned(k / 128), size_t(xs ? xs : k), size_t(qs ? qs : k), size_t(ss ? ss : k / 128));
+        return R4D_EMIT(stream, kernel, dim3(blocks, height), dim3(128), 0, (const uint16_t *)r4d_addr(x),
+                        (uint8_t *)r4d_addr(q), (float *)r4d_addr(s), unsigned(m), unsigned(k / Group), size_t(xs ? xs : k),
+                        size_t(qs ? qs : k), size_t(ss ? ss : k / Group));
     };
-    int rc = m <= 512 && r4d_geti_or(args, "chain", 0) ? send(rotate128<true>) : send(rotate128<false>);
+    int rc = m <= 512 && r4d_geti_or(args, "chain", 0) ? send(quantize<Group, true, PowerOfTwo>)
+                                                       : send(quantize<Group, false, PowerOfTwo>);
     return rc == RAD_OK && hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_SHAPE;
 }
+
+extern "C" int r4d_quant_act_fp8_bc(const RadArgs *args, RadStream stream) { return launch<128, false>(args, stream); }
+
+#ifdef BC_NCK_MX
+extern "C" int r4d_rad_quant_act_fp8(const RadArgs *args, RadStream stream) {
+    return r4d_geti_or(args, "ue8m0", 0) ? launch<32, true>(args, stream) : launch<32, false>(args, stream);
+}
+#endif
