@@ -74,6 +74,8 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 
 2026-12-22 [Radiance roster review](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use the ranked queue in this folder’s README. First cache test is Qwen4 TP2 IQ4R actual fills at 393216 × 4 then 1048576 × 2 against 65536 × 4. Next test Qwen27 long pressure and restore in Stage 2 with RSC31. First throughput follow-up is to consume GLM10 pipeline controls, then Stage 3 Flash-Next at 1/6/8 with ENG21 attribution. Keep NCK13 quality independent. Reuse completed arms and native diagnostics before requesting leased repeats.
 
+2026-12-22 (AEDT) carried from MRC08 at its completion, as possible later work: benchmark depth and warm-cache matrices; hardware class, effective profile or cohort and drafter identity in the exported summary for matched comparisons.
+
 ## Change Log
 
 - 2026-12-08T22:52:24.721438+00:00 (created-by): Created by agent
@@ -93,3 +95,4 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 - 2026-12-19T07:39:27.805032+00:00 (updated-by): Updated: section:notes
 - RV9858
 - 2026-12-21T23:00:21.443795+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:21:50.691675+00:00 (updated-by): Updated: section:notes

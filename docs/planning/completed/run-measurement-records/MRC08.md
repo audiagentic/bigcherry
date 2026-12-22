@@ -2,7 +2,7 @@
 id: MRC08
 order: 0
 plan: run-measurement-records
-state: pending
+state: completed
 created-at: '2026-11-27T08:36:23.897113+00:00'
 breadth: ''
 skill: ''
@@ -64,6 +64,13 @@ Still open: (1) no test under tools/tests calls _export_summary or --export-dir,
 
 2026-12-22 (AEDT) rechecked on main; left open, reported to the lead. Still true: tools/bigcherry/bench/stream_bench.py:465-468 exports kv_cache_dtype only for a list without "i8", so shipped i8 configs lose it silently; and nothing under tools/tests calls _export_summary or --export-dir.
 
+2026-12-22 (AEDT) both gaps fixed; acceptance met.
+- kv_cache_dtype is exported by shape ([a-z0-9_]{1,16}); a malformed dtype, context size, build ID or identity hash now raises StreamBenchError (build ID and hashes were silently nulled before). Values from real 2110.11.0 manifests pass.
+- Normal serving: --export-dir exists only on the explicit stream-bench command.
+- Explicit benchmarks: the local run record keeps the full workload config and report.
+- tools/tests/bench/test_stream_bench_export.py: repeat and concurrent export, a checkout with other files, a failed benchmark, a changed serving session, host path, URL, machine name and prompt sentinels.
+Outside the acceptance criteria and not done: hardware class, effective profile or cohort and drafter identity for matched comparisons; depth and warm-cache matrices (noted on ENG18).
+
 ## Change Log
 
 - 2026-11-27T08:36:23.897113+00:00 (created-by): Created by agent
@@ -77,3 +84,5 @@ Still open: (1) no test under tools/tests calls _export_summary or --export-dir,
 - 2026-11-27T20:14:39.641368+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:27:49.684067+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T00:07:06.681211+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:21:45.178821+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:21:56.191077+00:00 (state-transition): State: pending → completed
