@@ -58,6 +58,7 @@ patches = [
   "rad0126_nck06_nemochonk",
   "rad0128_glm10_pipelined_prefill",
   "rad0132_tier_empty_leader",
+  "rad0130_context_defaults",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -284,10 +285,6 @@ patches = ["rad0127_nck04_sparse_i8"]
 [experiment.glm10-pipelined-prefill]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
 patches = []
-
-[experiment.context-defaults]
-description = "RSC42: context length and KV cache size defaults; card check pending."
-patches = ["rad0130_context_defaults"]
 
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."

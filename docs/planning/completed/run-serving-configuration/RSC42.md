@@ -2,7 +2,7 @@
 id: RSC42
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-22T00:47:53.870108+00:00'
 breadth: ''
 skill: advanced
@@ -60,9 +60,13 @@ An omitted length serves the model's own length or the largest that fits and /v1
 
 ## Notes
 
+Card check, 2026-12-23, main at 47ab14453 against the same with rad0130. Omitted length: Glimmer 1,048,576, Flash-Next 262,144. 27B with yarn:4: 910,416 (the KV pool), the same after a restart from the stored plan. kv-cache-tokens 500000: served, pool cut from 11.56 to 6.76 GiB on each XTX; 900000000 refused, naming 925,440. Four configs that state their length: same limit, KV capacity, split, short greedy reply and stored-plan key with and without the patch.
 
+Not run: a start from a plan an older build stored. Known limit: a stored derived limit is not lowered when a changed expert ranking later refits a smaller KV pool (RUM57); it needs a mixture-of-experts model whose pool, not its own length, sets the limit, and every shipped config states its length.
 
 ## Change Log
 
 - 2026-12-22T00:47:53.870108+00:00 (created-by): Created by claude
 - 2026-12-22T00:48:11.685891+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:acceptance_criteria
+- 2026-12-22T22:37:06.174782+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T22:37:12.033044+00:00 (state-transition): State: pending → completed

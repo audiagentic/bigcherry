@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_223706_max-model-len-can-now-be-left_3373",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0130_context_defaults/patch.toml",
+    "engines/radiance/patches/rad0130_context_defaults/SUMMARY.md",
+    "engines/radiance/patches/rad0130_context_defaults/README.md",
+    "engines/radiance/patches/rad0130_context_defaults/evidence/promotion.json",
+    "engines/radiance/configs/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC42"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promotes rad0130 into the release patch set: an omitted max-model-len serves the model's own (or YaRN) length, lowered to what the KV pool holds; kv-cache-tokens sizes the KV cache. Configs that state their length are unchanged.",
+  "timestamp-utc": "2026-12-22T22:37:06.228284Z",
+  "user-summary-candidate": "max-model-len can now be left out: the server uses the model's own context length, or as much as fits. kv-cache-tokens sets the KV cache size in tokens."
+}

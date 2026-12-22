@@ -53,6 +53,7 @@
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
       "rad0128_glm10_pipelined_prefill",
+      "rad0130_context_defaults",
       "rad0132_tier_empty_leader"
     ],
     "radiance-diag": [
@@ -105,6 +106,7 @@
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
       "rad0128_glm10_pipelined_prefill",
+      "rad0130_context_defaults",
       "rad0132_tier_empty_leader"
     ],
     "radiance-native": [],
@@ -157,6 +159,7 @@
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
       "rad0128_glm10_pipelined_prefill",
+      "rad0130_context_defaults",
       "rad0132_tier_empty_leader"
     ],
     "radiance-vtp44-evidence": [
@@ -209,18 +212,19 @@
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
       "rad0128_glm10_pipelined_prefill",
+      "rad0130_context_defaults",
       "rad0132_tier_empty_leader"
     ]
   },
   "totals": {
-    "composed_patches": 53,
-    "edits": 862,
-    "anchors": 836,
-    "upstream_anchors": 829,
-    "created_target_anchors": 7,
-    "anchor_sites": 842,
-    "anchor_bytes": 158544,
-    "inserted_bytes": 769865,
+    "composed_patches": 54,
+    "edits": 875,
+    "anchors": 849,
+    "upstream_anchors": 839,
+    "created_target_anchors": 10,
+    "anchor_sites": 855,
+    "anchor_bytes": 159418,
+    "inserted_bytes": 774196,
     "created_edits": 26,
     "upstream_files": 110
   },
@@ -1104,6 +1108,35 @@
       "anchor_sites": 13,
       "anchor_bytes": 2689,
       "inserted_bytes": 10282,
+      "created_edits": 0
+    },
+    {
+      "patch": "rad0130_context_defaults",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/bc_plan_memory.cpp",
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/rad_core.h"
+      ],
+      "upstream_files": [
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/rad_core.h"
+      ],
+      "created_files": [],
+      "edits": 13,
+      "anchors": 13,
+      "upstream_anchors": 10,
+      "created_target_anchors": 3,
+      "anchor_sites": 13,
+      "anchor_bytes": 874,
+      "inserted_bytes": 4331,
       "created_edits": 0
     },
     {
@@ -2012,13 +2045,14 @@
         "rad0044_expert_route_record_replay",
         "rad0056_b16i8_kv",
         "rad0074_session_beyond_pool",
-        "rad0126_nck06_nemochonk"
+        "rad0126_nck06_nemochonk",
+        "rad0130_context_defaults"
       ],
-      "anchors": 28,
-      "anchor_sites": 28,
-      "anchor_bytes": 2468,
-      "inserted_bytes": 23212,
-      "patch_count": 11
+      "anchors": 36,
+      "anchor_sites": 36,
+      "anchor_bytes": 3018,
+      "inserted_bytes": 26748,
+      "patch_count": 12
     },
     {
       "path": "core/config.cpp",
@@ -2032,13 +2066,14 @@
         "rad0081_tier_verify",
         "rad0082_kv_cache_method",
         "rad0083_prefix_early_publish",
-        "rad0120_glm03_kvfirst"
+        "rad0120_glm03_kvfirst",
+        "rad0130_context_defaults"
       ],
-      "anchors": 15,
-      "anchor_sites": 15,
-      "anchor_bytes": 1050,
-      "inserted_bytes": 9723,
-      "patch_count": 10
+      "anchors": 16,
+      "anchor_sites": 16,
+      "anchor_bytes": 1097,
+      "inserted_bytes": 9947,
+      "patch_count": 11
     },
     {
       "path": "core/engine.cpp",
@@ -2079,6 +2114,25 @@
       "patch_count": 9
     },
     {
+      "path": "core/rad_core.h",
+      "patch_ids": [
+        "rad0016_vtp14_rank_code_selection",
+        "rad0018_vtp14_n2_tp_ownership",
+        "rad0020_vtp14_tp3_pipelined_prefill",
+        "rad0036_prefill_governor",
+        "rad0044_expert_route_record_replay",
+        "rad0081_tier_verify",
+        "rad0082_kv_cache_method",
+        "rad0083_prefix_early_publish",
+        "rad0130_context_defaults"
+      ],
+      "anchors": 10,
+      "anchor_sites": 10,
+      "anchor_bytes": 1069,
+      "inserted_bytes": 3287,
+      "patch_count": 9
+    },
+    {
       "path": "core/runtime/ctx.cpp",
       "patch_ids": [
         "rad0002_moe_remote_handoff",
@@ -2112,24 +2166,6 @@
       "anchor_sites": 32,
       "anchor_bytes": 4225,
       "inserted_bytes": 11140,
-      "patch_count": 8
-    },
-    {
-      "path": "core/rad_core.h",
-      "patch_ids": [
-        "rad0016_vtp14_rank_code_selection",
-        "rad0018_vtp14_n2_tp_ownership",
-        "rad0020_vtp14_tp3_pipelined_prefill",
-        "rad0036_prefill_governor",
-        "rad0044_expert_route_record_replay",
-        "rad0081_tier_verify",
-        "rad0082_kv_cache_method",
-        "rad0083_prefix_early_publish"
-      ],
-      "anchors": 9,
-      "anchor_sites": 9,
-      "anchor_bytes": 988,
-      "inserted_bytes": 2912,
       "patch_count": 8
     },
     {
