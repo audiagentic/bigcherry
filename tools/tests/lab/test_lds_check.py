@@ -1,5 +1,8 @@
 """The LDS-before-barrier check on written listings (the built plugins are checked by test_kernel_lds_waits)."""
+import os
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from lab.radiance import lds_check
 
@@ -18,6 +21,15 @@ def findings(text: str) -> list[int]:
 
 
 class LdsCheckTests(unittest.TestCase):
+    @mock.patch.dict(os.environ, {}, clear=True)
+    def test_llvm_bin_requires_explicit_tools_or_sdk(self):
+        with self.assertRaisesRegex(ValueError, "BC_LLVM_BIN or ROCM_PATH"):
+            lds_check.llvm_bin()
+        os.environ["ROCM_PATH"] = "/sdk"
+        self.assertEqual(lds_check.llvm_bin(), Path("/sdk/lib/llvm/bin"))
+        os.environ["BC_LLVM_BIN"] = "/tools"
+        self.assertEqual(lds_check.llvm_bin(), Path("/tools"))
+
     def test_a_store_carried_over_a_back_edge_to_a_barrier_is_found(self):
         self.assertEqual(findings(LOOP), [0x1004])
 
