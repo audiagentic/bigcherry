@@ -260,23 +260,50 @@ def pct(values, p):
     return v[min(len(v) - 1, int(p * len(v)))] if v else float("nan")
 
 
+def first_prefill(before, samples, streams):
+    """Report a fully observed first prefill step. The client barrier cannot ensure server admission order."""
+    # A previous request can still be retiring when the next round starts.
+    for snapshot in samples:
+        if all(snapshot.get(k) == 0 for k in _GAUGES):
+            before = snapshot
+            continue
+        if not before or any(before.get(k) != 0 for k in _GAUGES):
+            return None
+        running, waiting = (snapshot.get(k) for k in _GAUGES)
+        if running not in range(1, streams + 1) or waiting != streams - running:
+            continue
+        delta = engine_delta(before, snapshot, [])
+        if delta and delta.get("engine_steps_total") == delta.get("engine_steps_prefill_total") == 1:
+            tokens = delta.get("prefill_tokens_total", 0)
+            if tokens > 0:
+                return {"running": int(running), "waiting": int(waiting), "tokens": int(tokens)}
+    return None
+
+
 def run_round(url: str, model: str, streams: int, prompt_tokens: int, max_tokens: int, temperature: float,
               timeout: float, seed: int, shared_prefix: bool, allow_estimate: bool = False) -> dict:
     """N simultaneous streams released together by a controller; returns the round's record.
 
     Aggregate throughput here is finite-batch makespan throughput: all tokens over the time from the first request start to
     the last response end. The last straggler can dominate that denominator, so it is not sustained serving throughput."""
+    prompts = [make_prompt(i, prompt_tokens, seed, shared_prefix) for i in range(streams)]
     results: list = [None] * streams
     gate = threading.Barrier(streams + 1)
     before = scrape_metrics(url)
     running: list = []
+    snapshots: list = []
     stop = threading.Event()
+
+    def observe(m):
+        if m and "vllm:num_requests_running" in m:
+            running.append((m["vllm:num_requests_running"], m.get("vllm:num_requests_waiting", 0.0)))
+            snapshots.append({k: m[k] for k in (*_GAUGES, "radiance:engine_steps_total",
+                                                "radiance:engine_steps_prefill_total", "radiance:prefill_tokens_total")
+                              if k in m})
 
     def sample():
         while True:
-            m = scrape_metrics(url, timeout=2.0)
-            if m and "vllm:num_requests_running" in m:
-                running.append((m["vllm:num_requests_running"], m.get("vllm:num_requests_waiting", 0.0)))
+            observe(scrape_metrics(url, timeout=2.0))
             if stop.wait(0.25):
                 break
 
@@ -285,7 +312,7 @@ def run_round(url: str, model: str, streams: int, prompt_tokens: int, max_tokens
 
     def work(i):
         gate.wait()
-        results[i] = one_stream(url, model, i, make_prompt(i, prompt_tokens, seed, shared_prefix), max_tokens,
+        results[i] = one_stream(url, model, i, prompts[i], max_tokens,
                                 temperature, timeout, seed, allow_estimate)
 
     threads = [threading.Thread(target=work, args=(i,), daemon=True) for i in range(streams)]
@@ -295,9 +322,7 @@ def run_round(url: str, model: str, streams: int, prompt_tokens: int, max_tokens
     wall_start_ns = time.time_ns()                 # epoch clock, so helper TRACE lines can be bucketed by round
     gate.wait()
     time.sleep(0.03)                       # let the streams get admitted, then read the gauges once more
-    mid = scrape_metrics(url, timeout=2.0)
-    if mid and "vllm:num_requests_running" in mid:
-        running.append((mid["vllm:num_requests_running"], mid.get("vllm:num_requests_waiting", 0.0)))
+    observe(scrape_metrics(url, timeout=2.0))
     for t in threads:
         t.join()
     stop.set()
@@ -319,6 +344,7 @@ def run_round(url: str, model: str, streams: int, prompt_tokens: int, max_tokens
                               "response_tail_ms": round((r.t_end - r.t_last) * 1000.0, 2) if r.ok else None,
                               "text_sha256": r.text_sha256, "text_head": r.text_head} for r in results]}
     record["engine"] = engine_delta(before, after, running)
+    record["first_prefill"] = first_prefill(before, snapshots, streams) if ok else None
     if ok:
         total = sum(r.tokens for r in results)
         gaps = [g for r in results for g in r.gaps_ms]
@@ -364,6 +390,11 @@ def run(url: str, model: str, stream_counts: list, prompt_tokens: int, max_token
                                "aggregate_tps_median": statistics.median(g["aggregate_tps"] for g in good),
                                "ttft_ms_max_median": statistics.median(g["ttft_ms_max"] for g in good),
                                "event_gap_ms_p95_median": statistics.median(g["event_gap_ms_p95"] for g in good)}
+            observed = [r for r in rounds if r["streams"] == n and r["ok"] and r.get("first_prefill")]
+            if observed:
+                summary[str(n)]["prefill_by_rep"] = [
+                    {"rep": r["rep"], **r["first_prefill"], "event_gap_ms_p95": r["aggregate"]["event_gap_ms_p95"],
+                     "aggregate_tps": r["aggregate"]["aggregate_tps"]} for r in observed]
             eng = [r["engine"] for r in rounds if r["streams"] == n and r["ok"] and r.get("engine")]
             for key in ("decode_ms_per_step", "decode_tokens_per_step", "decode_tps_engine", "draft_acceptance", "requests_running_mean"):
                 vals = [e[key] for e in eng if key in e]
@@ -572,6 +603,10 @@ def run_from_namespace(args) -> int:
               f"ttft max {s['ttft_ms_max_median']:8.1f} ms  event gap p95 {s['event_gap_ms_p95_median']:7.2f} ms"
               + (f"  step {s['decode_ms_per_step_median']:6.2f} ms  {s['decode_tokens_per_step_median']:5.2f} tok/step"
                  if "decode_tokens_per_step_median" in s and "decode_ms_per_step_median" in s else ""), file=sys.stderr)
+        for row in s.get("prefill_by_rep", []):
+            print(f"  rep {row['rep']}  first prefill {row['running']} running, {row['waiting']} waiting, "
+                  f"{row['tokens']} tokens  {row['aggregate_tps']:.2f} tok/s  p95 gap {row['event_gap_ms_p95']:.2f} ms",
+                  file=sys.stderr)
     if not record["ok"]:
         print("stream-bench: FAIL: at least one stream failed (see per_stream errors)", file=sys.stderr)
         return 1

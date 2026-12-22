@@ -2,6 +2,7 @@
 // (build_manifest), for EVERY layout the release ships (engines/radiance/configs/*.yaml, through the generated presets) on the
 // card-free four-card host. They must agree byte for byte; a layout the full path refuses must be refused by the plan alone too.
 #include "manifest_writer.h"
+#include "test_manifest_fixture.h"
 #include "test_native_session_fixture.h"
 #include "v2/manifest.h"
 
@@ -18,6 +19,30 @@ static void check(bool ok, const std::string& what) {
         std::cerr << "owner plan layouts FAIL: " << what << "\n";
         std::exit(1);
     }
+}
+
+// A complete live-placement record (readings of one Flash-Next policy run; effect, lane and drift values synthetic) under
+// the identity a start computes for `spec`, as a store file.
+static void write_record(const fs::path& file, const Json& spec) {
+    const Json identity = sv::policy_identity(spec);
+    const auto cards = [](const Json& list) {
+        std::string out;
+        for (const Json& c : list) out += (out.empty() ? "{arch = " : ", {arch = ") + c.at("arch").dump() + "}";
+        return "[" + out + "]";
+    };
+    std::ofstream(file) << "schema_version = 1\n[[live_policy_record]]\nkind = \"radiance.live_policy\"\n"
+        "layout = \"flashnext-4gpu\"\nobjective = \"balanced\"\nseeded = \"2026-11-05\"\nevidence = \"test record\"\n"
+        "identity.model = " << identity.at("model").dump() << "\nidentity.engine_cards = " << cards(identity.at("engine_cards")) <<
+        "\nidentity.helper_cards = " << cards(identity.at("helper_cards")) << "\n"
+        "measured_under.histogram_period_s = 1\nmeasured_under.power_profile = \"stock\"\n"
+        "costs.txn_p50_ns = 1770000000\ncosts.txn_p95_ns = 2720000000\ncosts.copy_bytes_per_s = 160000000\n"
+        "costs.lane_lost_ns = 100000000\ncosts.abort_quiescent_ns = 1500000000\npriors.heat_gap_max_ns = 5040000000\n"
+        "priors.heat_watermarked = 0\npriors.hot_set_k = 5931\npriors.marginal_error_ppm = 23000\n"
+        "priors.marginal_observations = 3\npriors.drift_half_life_observations = 59000000\n"
+        "priors.observation_rate_per_s = 10000000\npriors.tail_share_gain_ppm = 45000\n"
+        "priors.tail_lane_service_ns_per_s = 750000000\npriors.tail_lane_row_ns = 22222222\npriors.effect_rows_per_s = 64\n"
+        "priors.effect_noise_max_ns = 2500000\npriors.effect_row_noise_ns = 1550000\n"
+        "priors.effect_window_noise_ladder = [[8, 80000], [16, 40000], [32, 16000], [64, 10000], [128, 8000]]\n";
 }
 
 int main() {
@@ -127,6 +152,31 @@ int main() {
                   layout + ": helper " + std::to_string(i) + " settings differ");
         }
         helpers_seen += n;
+        // RUM57: the manifest a production start writes with a matching record in the store carries live_policy only when
+        // handoff.live_moves is on.
+        if (layout == "flashnext-4gpu") {
+            const fs::path store = host / "live-policy-calibration.toml";
+            write_record(store, full->document.at("spec"));
+            sv::ManifestInputs measured = inputs;
+            bc::test::set_measured_manifest_fixture(measured, *full, facts);
+            // the writer also asks for the receipt parts the fixture leaves to the session
+            const fs::path binary = host / "radiance-test-binary";
+            std::ofstream(binary) << "matched engine fixture\n";
+            measured.engine_binary = binary;
+            measured.measured->plan.owner.emplace();
+            measured.measured->plan.key = sv::plan_key(measured.measured->key_inputs);
+            // the fixture's stand-in worker footprint is not what this checks: the helpers keep their whole budget
+            for (auto& card : measured.s10.p1_record["resource_inputs"]["helper_footprints"])
+                for (const char* part : {"lanes_bytes", "pointer_banks_bytes", "slot_map_bytes", "incoming_slot_bytes", "total_bytes"})
+                    card[part] = 0;
+            measured.calibration_cache = store;
+            const auto placement = [&](const char* moves) {
+                measured.resolved.values["handoff"]["live_moves"] = moves;
+                return sv::build_manifest(measured).document.at("spec").at("handoff").at("placement");
+            };
+            check(!placement("off").contains("live_policy"), "live moves off: a matching record must not be applied");
+            check(placement("on").contains("live_policy"), "live moves on: the matching record is applied");
+        }
         std::printf("owner-plan %-36s identical (%zu helpers)\n", layout.c_str(), n);
         ++compared;
     }

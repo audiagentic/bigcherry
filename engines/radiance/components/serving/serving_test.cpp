@@ -365,6 +365,11 @@ void type_range_required(Fixture& t) {
             const auto eight = tresolve(private_lane, t.facts);
             assert(eight.values.at("handoff").at("small_rows") == 8);
             assert(eight.provenance.at("handoff.small_rows").at("origin") == "schema-default");
+            // RUM57: live moves are off unless the config turns them on.
+            assert(!sv::live_moves_on(eight));
+            Options moving = standard;
+            moving.sets.push_back("handoff.live_moves=on");
+            assert(sv::live_moves_on(tresolve(moving, t.facts)));
         }
     }
 }

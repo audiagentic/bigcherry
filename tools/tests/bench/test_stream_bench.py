@@ -319,3 +319,22 @@ def test_mixed_step_counters_do_not_claim_pure_decode_throughput():
     after["radiance:engine_steps_mixed_total"] = 0
     before["radiance:engine_steps_mixed_total"] = 1
     assert "decode_tps_engine" not in sb.engine_delta(before, after, [])
+
+
+def test_first_prefill_distinguishes_initial_batches_and_skipped_steps():
+    before = {"vllm:num_requests_running": 0, "vllm:num_requests_waiting": 0,
+              "radiance:engine_steps_total": 24, "radiance:engine_steps_prefill_total": 3,
+              "radiance:prefill_tokens_total": 3000}
+    for running, tokens in [(1, 905), (5, 2048)]:
+        sample = {"vllm:num_requests_running": running, "vllm:num_requests_waiting": 8 - running,
+                  "radiance:engine_steps_total": 25, "radiance:engine_steps_prefill_total": 4,
+                  "radiance:prefill_tokens_total": 3000 + tokens}
+        assert sb.first_prefill(before, [before, sample], 8) == {
+            "running": running, "waiting": 8 - running, "tokens": tokens}
+        for key, value in [("radiance:engine_steps_total", 26), ("radiance:prefill_tokens_total", 0),
+                           ("vllm:num_requests_waiting", 0), ("radiance:engine_steps_prefill_total", 3)]:
+            assert sb.first_prefill(before, [{**sample, key: value}], 8) is None
+        assert sb.first_prefill({**before, "vllm:num_requests_running": 1}, [sample], 8) is None
+        assert sb.first_prefill(None, [sample], 8) is None
+        retiring = {**before, "vllm:num_requests_running": 1, "radiance:engine_steps_total": 23}
+        assert sb.first_prefill(retiring, [before, sample], 8)["running"] == running
