@@ -92,21 +92,20 @@ int main() {
         e.effective_spec["processes"]["engine"]["server"]["port"] = 9999;
         refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,
                 v2::ConfigErrorCode::plan_mismatch);
-        // A production start with the live policy on stores the policy the start derived (from the calibration store, which
-        // the replay key already binds, and the measured plan). The replay's current draft is unmeasured and derives none:
-        // that absence is not a configuration change and must not refuse a stored policy-on manifest.
+        // A manifest stored with a live policy against a draft that derives none (the unmeasured replay draft). With
+        // handoff.live_moves off it is refused, so the start seals the stored measurement again without the policy; with it
+        // on the policy is the start's own derivation and the manifest replays.
         e = evidence;
         e.effective_spec["handoff"]["placement"].erase("live_policy");
+        refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,
+                v2::ConfigErrorCode::plan_mismatch);
+        e.live_moves = true;
         require(std::holds_alternative<v2::Manifest>(ss::authenticate_replay(bytes, path.string(), e)),
-                "a stored production manifest with a derived live policy must replay against a draft that derives none");
-        // Real configuration changes still refuse, with the policy present or not.
+                "with live moves on, a stored derived policy must replay against a draft that derives none");
+        e = evidence;
         e.effective_spec["handoff"]["placement"]["strategy"] = "roundrobin";
         refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,
                 v2::ConfigErrorCode::plan_mismatch);
-        e = evidence;
-        e.effective_spec["handoff"]["placement"]["live_policy"]["cadence_ns"] = 1;
-        require(std::holds_alternative<v2::Manifest>(ss::authenticate_replay(bytes, path.string(), e)),
-                "a different derived policy value is a startup derivation, not configuration (production)");
         // A schema update that adds a defaulted field: the draft writes it at its default, the stored manifest predates
         // it. Same configuration. Away from the default it is a change.
         e = evidence;

@@ -10,8 +10,8 @@
   "checks": {
     "ab": "upstream-only 27B 248/697/155/522 tok/s vs 2.9.0 245/698/152/510. Single interleaved runs per arm on the bump branch with a fixed load test (easy and real prompts, 1 and 8 requests).",
     "activation": "Waves and cached loads for the int8 K-parallel GEMM on the R9700. Applied by the build; the change is in compiled code, so the measured difference is the activation evidence.",
-    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that.",
+    "identity": "Greedy replies of the fixed load test completed on every arm without failures (repeat 4/4, failed 0). No output-hash comparison beyond that. The 2026-12-22 change of the 33 to 64 row tiles: 640 of 640 outputs identical to stock (docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201).",
     "mechanics": "Applies to a clean v2.11.0 tree; patch-lint clean; built and served on gfx1100 and gfx1201.",
-    "no-regression": "27B decode 248/697/155/522 tok/s against 245/698/152/510 for 2.9.0 (same day); Qwen4 measured with the full set."
+    "no-regression": "27B decode 248/697/155/522 tok/s against 245/698/152/510 for 2.9.0 (same day); Qwen4 measured with the full set. 2026-12-22: the R9700 kernel table in docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201 (no size slower beyond run noise)."
   }
 }

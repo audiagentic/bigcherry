@@ -104,12 +104,6 @@ Json execution_projection(const Json& spec) {
         // This is an S10 startup decision, checked by live calibration and
         // runtime policy gates; it is not a static config setting.
         handoff.at("placement").erase("live_policy_state");
-        // A production manifest's live_policy is derived by the start (S10) from the calibration store and the measured
-        // plan: the replay key already binds the store's file identity and the stored plan is replayed as measured. The
-        // replay's draft is unmeasured and derives none, so comparing it would refuse every stored policy-on manifest for an
-        // unchanged config. A lab manifest's policy is explicit operator input (--live-policy) and stays compared.
-        if (spec.at("intent").at("service").at("profile") == "production")
-            handoff.at("placement").erase("live_policy");
         projected["handoff"] = std::move(handoff);
     }
     // A member at its registry default means what its absence means: a schema that adds one stales no stored manifest.
@@ -158,6 +152,11 @@ ReplayResult authenticate_replay(std::string_view bytes, std::string_view source
                           "stored calibration no longer matches current seeded/refit records");
         Json stored_projection = execution_projection(saved_spec);
         const Json current_projection = execution_projection(evidence.effective_spec);
+        // With live moves on, a production start derives live_policy from the store and the measured plan (the replay key
+        // binds both), and the unmeasured draft derives none. With them off, a stored policy is a difference: it is not replayed.
+        if (evidence.live_moves && stored_projection.contains("handoff") &&
+            saved_spec.at("intent").at("service").at("profile") == "production")
+            stored_projection.at("handoff").at("placement").erase("live_policy");
         // A configuration that leaves the n-gram tier to the engine ("auto") has it resolved by the measuring run
         // (the rank receipt of --plan-memory), and the stored manifest records that tier. The replay's draft is
         // unmeasured, so it still says "auto": that is the same configuration, not a different one. An explicit tier

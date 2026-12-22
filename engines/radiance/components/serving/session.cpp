@@ -4696,6 +4696,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     evidence.model_identity = container_identity(m.spec.intent.model);
     evidence.fresh_facts = fresh;
     evidence.effective_spec = draft_manifest.document.at("spec");
+    evidence.live_moves = live_moves_on(resolved);
     attestation = named_cache(in, report, resolved, fresh, engine, helper_binary, stored.parent_path(),
                               &*native_snapshot);
     // The live checks compare the context length (S8's scope), so they read the draft's: the stored one when the YAML

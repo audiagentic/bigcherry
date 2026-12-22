@@ -1,5 +1,36 @@
 # Changelog
 
+## [2120.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.1...bc-radiance-2120.2.2) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** live expert moves are off unless the config turns them on ([#3442](https://github.com/audiagentic/bigcherry/issues/3442)) ([8cf6681](https://github.com/audiagentic/bigcherry/commit/8cf6681f3528276a8f48ccde15ed868e5a80953b))
+
+## [2120.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.0...bc-radiance-2120.2.1) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** stop the IQ8R int8 GEMM spilling registers above 32 rows on gfx1201 ([#3435](https://github.com/audiagentic/bigcherry/issues/3435)) ([1583fee](https://github.com/audiagentic/bigcherry/commit/1583fee49218969c7f82eeaa482268178134926d))
+
+## [2120.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.1.0...bc-radiance-2120.2.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** context length defaults and configurable session time limits ([#3433](https://github.com/audiagentic/bigcherry/issues/3433)) ([2b4db62](https://github.com/audiagentic/bigcherry/commit/2b4db6249e387acdd3a73c99e2a17f9ba41358b6))
+
+
+### Fixes
+
+* **radiance:** account for compiled Nano kernels in gfx11 coverage ([#3436](https://github.com/audiagentic/bigcherry/issues/3436)) ([dcc207e](https://github.com/audiagentic/bigcherry/commit/dcc207e5081944bfb50b84c61367aa357797054a))
+
+
+### Performance
+
+* **radiance:** keep the 256-group int8 GEMM K-parallel above 48 rows on gfx1100 ([#3432](https://github.com/audiagentic/bigcherry/issues/3432)) ([dece868](https://github.com/audiagentic/bigcherry/commit/dece868bbbc6e383b252209eb3cfe2db9d0ae4df))
+
 ## [2120.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.0.0...bc-radiance-2120.1.0) (2026-12-22)
 
 

@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_125154_muse-glimmer-on-a-radeon-r9700_3125",
+  "files": [
+    "engines/radiance/patches/rad0112_int8_kpar_launch/patch.py",
+    "docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0112: on gfx1201 the 256-group K-parallel int8 GEMM's 3 and 4 token-tile rows take 6 and 5 waves a SIMD with the two 128-K units rolled, ending most vector register spills; output bytes unchanged.",
+  "timestamp-utc": "2026-12-22T12:51:54.789081Z",
+  "user-summary-candidate": "Muse Glimmer on a Radeon R9700 no longer slows down sharply when a fifth session decodes at once."
+}

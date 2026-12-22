@@ -19,14 +19,20 @@ Prints one line of key=value pairs. For each set (<set> is easy or real):
 
 Then:
 
-  mixed_first_s    a long prompt arriving beside four real requests: its time to first token
-  mixed_pause_s    the longest gap between tokens that any of those four saw
+  mixed_first_s    time to first token for a long prompt arriving beside up to four real replies
+  mixed_pause_s    longest gap between output events for those replies over their whole lifetime
+  mixed_active     replies with output on both sides of the join, over requested replies
+  mixed_p95_ms     p95 event gap intersecting the long prefill, or na if none
+  mixed_worst_ms   longest such gap, or na if none
+  mixed_done_s     mean elapsed time for the short replies to finish
   repeat           how many of the four real single requests gave the same text a second time (temperature 0)
   failed           request errors and short replies counted; the exit code is 1 when this is not zero
 
 The rates are recorded, not judged: a threshold belongs to a baseline measured with this same file.
 """
 import json
+import math
+import statistics
 import sys
 import threading
 import time
@@ -65,6 +71,35 @@ def long_prompt():
     return "Read these notes, then answer in one line what they have in common.\n\n" + "\n\n".join(REAL * 12)
 
 
+def mixed_load(pool, one, slots):
+    """Reserve a slot for the long prompt. Record actual overlap even if a reply finishes early."""
+    width = min(4, slots - 1)
+    if width < 1:
+        return "mixed_active=0/0"
+    ready = [threading.Event() for _ in range(width)]
+    jobs = []
+    for text, event in zip(REAL, ready):
+        job = pool.submit(one, text, 2 * TOKENS, True, event)
+        # Also unblock on failure or a stream with no visible output.
+        job.add_done_callback(lambda _, signal=event: signal.set())
+        jobs.append(job)
+    for event in ready:
+        event.wait()
+    long_reply = one(long_prompt(), 16)
+    replies = [job.result() for job in jobs]
+    start = long_reply["begin"]
+    first = start + long_reply["first"]
+    active = sum(bool(r["events"]) and r["events"][0] <= start < r["events"][-1] for r in replies)
+    gaps = sorted(1000 * (b - a) for r in replies for a, b in zip(r["events"], r["events"][1:])
+                  if first > start and a < first and b > start)
+    p95 = f"{gaps[math.ceil(.95 * len(gaps)) - 1]:.2f}" if gaps else "na"
+    worst = f"{gaps[-1]:.2f}" if gaps else "na"
+    done = statistics.mean(r["elapsed"] for r in replies)
+    pause = max(r["pause"] for r in replies)
+    return (f"mixed_first_s={long_reply['first']:.2f} mixed_pause_s={pause:.2f} mixed_active={active}/{width} "
+            f"mixed_p95_ms={p95} mixed_worst_ms={worst} mixed_done_s={done:.2f}")
+
+
 def main(port):
     base = f"http://127.0.0.1:{port}"
 
@@ -95,6 +130,7 @@ def main(port):
                                          json.dumps(body).encode(), {"content-type": "application/json"})
         begin = time.monotonic()
         first = last = None
+        events = []
         pause, answer, count = 0.0, [], 0
         try:
             with urllib.request.urlopen(request, timeout=600) as reply:
@@ -109,8 +145,10 @@ def main(port):
                                  or delta.get("reasoning"))
                         if piece:
                             first = first or now
-                            if started:
-                                started.set()
+                            if started is not None:
+                                events.append(now)
+                                if len(events) == 1:
+                                    started.set()
                             if last:
                                 pause = max(pause, now - last)
                             last = now
@@ -121,7 +159,8 @@ def main(port):
             failed.append(str(error))
         if count < tokens:
             failed.append(f"{count} of {tokens} tokens")
-        return {"tokens": count, "first": (first or begin) - begin, "pause": pause, "text": "".join(answer)}
+        return {"begin": begin, "elapsed": time.monotonic() - begin, "events": events,
+                "tokens": count, "first": (first or begin) - begin, "pause": pause, "text": "".join(answer)}
 
     def timed(run):
         seconds, count = steps()
@@ -146,14 +185,9 @@ def main(port):
             out.append(f"{name}1_tps={rate:.1f} {name}8_tps={rate8:.1f} {name}1_ms_step={ms:.2f} "
                        f"{name}1_tok_step={per_step:.2f}")
 
-        started = threading.Event()
-        decoding = [pool.submit(one, text, 2 * TOKENS, True, started) for text in REAL[:4]]
-        started.wait(600)
-        long_reply = one(long_prompt(), 16)
-        pause = max(job.result()["pause"] for job in decoding)
+        mixed = mixed_load(pool, one, int(json.loads(get("/props"))["total_slots"]))
 
-    print(" ".join(out), f"mixed_first_s={long_reply['first']:.2f} mixed_pause_s={pause:.2f} repeat={same}/4 "
-                         f"failed={len(failed)}")
+    print(" ".join(out), mixed, f"repeat={same}/4 failed={len(failed)}")
     for reason in failed[:5]:
         print(reason, file=sys.stderr)
     return 1 if failed else 0
