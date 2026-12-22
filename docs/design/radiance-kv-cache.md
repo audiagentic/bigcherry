@@ -47,11 +47,15 @@ For Qwen3.8-27B, from a recorded tier of 34.34 GiB holding 734,800 tokens (about
 can spare. Where the host cannot spare the minimum the engine starts, logs the shortfall in tokens, and keeps starts of
 conversations rather than whole ones (decision D1).
 
-The minimum guarantees rule 3 of section 5 only. A newest departure is then held in what that conversation leaves free.
-**Both are whole in the worst case only from window + two of the largest request** (27B: about 24.5 GiB at 262,144 tokens,
-76.5 GiB at 819,200).
+RAM is overflow, not a second copy of everything: the conversation in use is in VRAM, so this minimum holds one more of
+the largest size beside it. When both have left VRAM, the protected one is kept and the other keeps as much of its start
+as fits.
 
-The start line states window, minimum and history in tokens, and which of the two guarantees the size gives.
+The start line states window, minimum and history in tokens.
+
+A conversation's size is not estimated: its row holds the chain of entries it has published. Only the minimum assumes a
+size, the configured maximum context. A conversation that does not fit is **kept in part**, from its start, down to a
+position it can resume from (section 6); a return computes only what was cut.
 
 ## 4. Conversations
 
