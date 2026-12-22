@@ -19,7 +19,7 @@ Shared contracts retained here:
 These are **not** examples for new engine-specific configuration. They must
 move together with owner-aware path resolution, release/build provenance,
 frozen waiver handling, CI and operator acceptance. See
-`docs/reviews/repository-layout-2026-11-20/README.md` for the scoped plan.
+`docs/archive/reviews/repository-layout-2026-11-20/README.md` for the scoped plan.
 
 Engine-specific registries already live with their engine:
 `engines/llamacpp/external-sources.toml` and the non-runtime

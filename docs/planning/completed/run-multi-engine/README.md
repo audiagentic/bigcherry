@@ -15,4 +15,4 @@
 
 Superseded source plans and review records remain under [completed/run-multi-engine](./). No historical pass is promoted to current-pin acceptance. REL01 release scope is unchanged.
 
-See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md).
+See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md).

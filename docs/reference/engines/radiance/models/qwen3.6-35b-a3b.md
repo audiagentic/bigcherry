@@ -1,8 +1,13 @@
 # Qwen3.6-35B-A3B
 
-The 34.6 GiB FP8 MoE container routes eight of 256 experts and uses
-host-tiered placement on the 32 GiB R9700.
+A mixture-of-experts model (256 routed experts, eight used a token) with a built-in MTP drafter. No BigCherry config
+ships for it. See [context length](README.md) for the window.
 
-No end-to-end throughput or quality benchmark is reported for this model
-on the Radiance v2.4.1 pin. See the [Radiance overview](../README.md)
-for measured layouts.
+## Performance
+
+Not measured on a BigCherry release.
+
+## Configurations
+
+None shipped. The publisher's card gives a two-card tensor-parallel example. The [Radiance overview](../README.md) covers
+the shipped layouts.

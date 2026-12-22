@@ -169,7 +169,7 @@ RCS15 to RCS18 decide the gfx11 provider; RCS19 to RCS23 make whichever provider
 
 ## 8b. Related documents and their status
 
-- `docs/reviews/radiance-native-libr3d/ASSESSMENT.md`, `INTEGRATION.md`, `native-rows.tsv`: written against pin 1.17 and an earlier upstream snapshot; input to RCS15, not a statement of current facts.
+- `docs/archive/reviews/radiance-native-libr3d/ASSESSMENT.md`, `INTEGRATION.md`, `native-rows.tsv`: written against pin 1.17 and an earlier upstream snapshot; input to RCS15, not a statement of current facts.
 - `engines/radiance/components/libr3/README.md`: component description; its terms follow section 0.
 - `docs/reference/build/PIN_BUMP.md` and the bump-radiance skill: the pin-bump flow; the planned drift check for owned kernel overlays (RCS23) is noted there and is not implemented yet.
 - `engines/radiance/components/libr3/exclude.txt`: units our gfx11 build leaves out; currently none.
