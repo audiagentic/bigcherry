@@ -6,24 +6,28 @@ IQ4R-V4 on one Radeon AI PRO R9700. None uses a helper card. See [GPU layouts](.
 
 ## Performance
 
-Session measurements through the managed start, stream-bench workload: decode at one stream and at 4 streams,
-then cold prompts of 8K and about 16K tokens. Time to first token is a latency, not a prefill rate; prefill throughput
-was not measured as a separate workload.
+Published bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2110.13.0), 22 December 2026; upstream Radiance 2.11.0 (`127f164786e107d2c93c7021d9711db1c06a4a43`), runtime archive `4e849707`. [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) passed on the published archive at stock power. A concurrent engine build and 55 GB model copy shared the host; these observations are not controlled peak-speed benchmarks.
 
-| Config | Release | Decode, 1 stream | Decode, 4 streams | Time to first token, 8K / ~16K | Evidence |
-| --- | --- | --- | --- | --- | --- |
-| [qwen4-r9700-iq4r](configs/qwen4-r9700-iq4r.md) | 2090.27.5 | 267 to 282 tok/s (11.19 to 11.33 ms a step) | 429 to 464 tok/s | 0.86 s / 1.75 s | [summary](../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) |
-| [qwen4-tp2-xtx-iq4r](configs/qwen4-tp2-xtx-iq4r.md) | 2090.27.5 | 232 to 262 tok/s (10.78 ms a step) | 346 tok/s | 1.45 s / 2.92 s | [summary](../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) |
-| [qwen4-tp2-xtx-iq8r](configs/qwen4-tp2-xtx-iq8r.md) | 2090.27.1 | about 180 tok/s (11.03 to 11.11 ms a step) | 328 tok/s | 1.42 s / 4.87 s | [summary](../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) |
+Tested preset: `qwen4-tp2-xtx-iq8r` — IQ8R; two RX 7900 XTX (TP2), int8 KV; 262,144 tokens × 4 configured sessions; draft width 3. The configured window and session limits are not actual workload lengths.
 
-Single-stream tokens per second follows draft acceptance, so compare configs on milliseconds a step. The 4-stream
-figure is the stream-bench aggregate. The IQ4R-V4 container scored a KL divergence of 0.031 and top-1 agreement of
-0.916 against the stock IQ8R reference in an earlier record (the IQ8R floor: 0.019 and 0.934). Full tables and earlier
-records: [Qwen4-35B-A3B metrics](metrics/qwen4-35b-a3b.md).
+The timed completion uses the five-token France-capital prompt immediately after a short canary. The [load driver](../../../../../tools/lab/radiance/gate_e_load.py) warms up first, then uses 256 output tokens per request at temperature 0: repetitive number facts (easy) or eight distinct chat tasks (real). The single-stream arm runs four prompts sequentially; the aggregate arm runs eight together. Mixed load uses four 512-token chat completions and a long repeated-chat-task prompt generating 16 tokens.
 
-The release gate's run of `qwen4-tp2-xtx-iq8r` on release 2110.11.0 gave 240.6 tok/s decode on one stream, about
-5,808 tok/s prefill at about 1,000 tokens, and 515.2 tok/s aggregate on eight requests ([Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md)). It is a different
-workload from the table above.
+| Client-side workload | Tokens/s |
+| --- | ---: |
+| 128-token temperature-0 completion, one stream | 250.3 |
+| Easy-text load, one stream | 294.7 |
+| Easy-text load, eight requests aggregate | 757.2 |
+| Real-text load, one stream | 220.8 |
+| Real-text load, eight requests aggregate | 525.1 |
+
+| Engine decode, one stream | ms/step | Client completion tokens per engine step |
+| --- | ---: | ---: |
+| Easy text | 11.15 | 3.44 |
+| Real text | 11.12 | 2.59 |
+
+The long prompt's mixed-load first-token time was 5.19 s and the pause was 0.36 s; repeat checks passed 4/4 with no failures. Aggregate rates are not measured individual stream rates. The gate explicitly treats Qwen4 short prefill and start-time readings as functional only because of shared host load; no prefill rate is published. The gate does not establish cold-cache state, detailed load prompt lengths or per-stream rates in the retained summary.
+
+Current-release KLD, top-1 agreement, measured draft acceptance and long-context capacity/quality are not established by this gate. Earlier results remain in the linked evidence rather than the current-release comparison.
 
 ## Configurations
 

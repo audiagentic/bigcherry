@@ -2,30 +2,18 @@
 
 Back to [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md).
 
-## Release gate, flashnext-4gpu
+## Current release
 
-Gate E installs each published bc-radiance release, starts [flashnext-4gpu](../configs/flashnext-4gpu.md) (R9700
-engine, XTX pair and RX 6900 XT as helpers), and times two single-stream requests: a 128-token completion at
-temperature 0 (decode, completion tokens over wall seconds) and a prompt of about 1,000 tokens with one generated token
-(prefill). They check each release against the last; they are not capacity or concurrency measurements. Rows of the
-2090.27 series, from the [Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md):
+Published bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2110.13.0), 22 December 2026; upstream Radiance 2.11.0 (`127f164786e107d2c93c7021d9711db1c06a4a43`), runtime archive `4e849707`. [Gate E](../../../../../evidence/2026-11-24-gate-e-runs/README.md) passed on the published archive at stock power. A concurrent engine build and 55 GB model copy shared the host; these observations are not controlled peak-speed benchmarks.
 
-| Release | Decode, 1 stream (tok/s) | Prefill, about 1,000 tokens (tok/s) |
-| --- | ---: | ---: |
-| 2090.27.5 | 134.5 | 3,749 |
-| 2090.27.4 | 134.4 | 3,836 |
-| 2090.27.2 | 134.1 | 3,590 |
-| 2090.27.1 | 134.5 | 3,812 |
-| 2090.27.0 | 134.6 | 3,809 |
+Tested preset: `flashnext-4gpu` — FP8 trunk / IQ4R experts; R9700 (TP1), two RX 7900 XTX and RX 6900 XT remote expert helpers; int8 KV; 262,144 tokens × 8 configured sessions; draft width 3. The configured window and session limits are not actual workload lengths.
 
-2090.27.3 has no Gate E row. One sample per release; none of 2090.27.1 to 2090.27.5 changed a Flash-Next path.
+The gate explicitly treats this layout's speed readings as functional results because of the concurrent host load. No qualified current-release throughput or latency result is published here. A quiet-host repeat is required.
 
-## Not measured on the current release
-
-Decode at more than one stream, time to first token at long prompts, and output quality for `flashnext-4gpu`; every
-measure for the other nine Flash-Next configs.
+Current-release KLD, top-1 agreement, measured draft acceptance and long-context capacity/quality are not established by this gate. Earlier results remain in the linked evidence rather than the current-release comparison.
 
 ## Earlier records
+
 
 Older releases; these are not current-release results.
 
