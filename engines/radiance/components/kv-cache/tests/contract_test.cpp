@@ -470,7 +470,7 @@ std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> all(kvc::Recl
     return [a, seen](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
         p.take.push_back({ 1000000, a });
         const std::vector<kvc::Candidate> got = drain(q.resident);
-        if (seen) *seen = got.size();
+        if (seen) *seen += got.size();          /* a trim may ask twice: what can go, then what a full host refused */
         for (const auto& c : got) {
             p.take.push_back({ c.id, a });
             p.take.push_back({ c.id, a });
