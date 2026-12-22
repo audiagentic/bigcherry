@@ -55,6 +55,9 @@ Identify which dispatch causes the time increase or reject the hypothesis with m
 
 See docs/evidence/2026-12-22-nemochonk/README.md and RSC39–41.
 
+The 160-route limit sized the first four-client trial. At eight clients it disabled both XTX dot2 projections. Use the same small-token bound as the router and grouped launcher. Keep four slots of 262144 BF16 tokens, adapt one to three drafts and interleave prefill at auto:1. See docs/evidence/2026-12-22-nemochonk/adaptive.md for comparisons, limitations and the eight-slot override. RSC44 tracks the independent host tier.
+
 ## Change Log
 
 - 2026-12-22T08:27:13.885227+00:00 (created-by): Created by agent
+- 2026-12-22T13:42:56.344648+00:00 (updated-by): Updated: section:notes

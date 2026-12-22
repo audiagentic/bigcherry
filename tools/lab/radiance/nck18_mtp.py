@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -37,7 +38,25 @@ def metrics(base):
         if len(values) > 1:
             raise ValueError(f"ambiguous counter {name}")
         result[name] = float(values[0].split()[-1]) if values else 0.0
+    result["depths"] = verify_depths(lines)
     return result
+
+
+def verify_depths(lines):
+    """Radiance exposes these counters only with an adaptive draft window."""
+    depths = {}
+    for line in lines:
+        if not line.startswith("radiance:draft_verify_depth_total{"):
+            continue
+        match = re.search(r'[{,]depth="([0-9]+)"[,}]', line)
+        if not match:
+            raise ValueError("missing verification depth")
+        depth = int(match[1])
+        value = float(line.split()[-1])
+        if depth in depths or depth < 1 or value < 0 or not value.is_integer():
+            raise ValueError("invalid or ambiguous verification depth counter")
+        depths[depth] = int(value)
+    return depths
 
 
 def summarize(before, after, elapsed, replies):
@@ -52,8 +71,15 @@ def summarize(before, after, elapsed, replies):
     hybrid = {k: after.get(k, 0) - before.get(k, 0) for k in HYBRID}
     if min(hybrid.values()) < 0:
         raise ValueError("hybrid counters reset during measurement")
+    start, end = before.get("depths", {}), after.get("depths", {})
+    depths = {d: end.get(d, 0) - start.get(d, 0) for d in sorted(start.keys() | end.keys())}
+    if any(n < 0 for n in depths.values()):
+        raise ValueError("verification depth counters reset during measurement")
+    verifies = sum(depths.values())
     return {
         **hybrid,
+        "verify_depth_counts": depths,
+        "mean_verify_depth": sum(d * n for d, n in depths.items()) / verifies if verifies else None,
         "output_tokens": total,
         "wall_tps": total / elapsed,
         "decode_ms_step": 1000 * delta["engine_step_seconds_decode_total"] / steps,
