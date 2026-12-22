@@ -15,6 +15,8 @@ models:
     # DFlash2 draft width 7 (GLM02, two XTX): 193 tok/s one stream and about 310 on four. Width 15 is faster on one stream (235) and about half as
     # fast on four (161); with no drafting 47 and 172.
     num-speculative-tokens: 7
+    # Use the same DFlash2 proposal policy as the two-card Glimmer profile.
+    draft-hybrid: "off"
     vision-tower-placement: ram
     rope-scaling: none
     p2p: "off"

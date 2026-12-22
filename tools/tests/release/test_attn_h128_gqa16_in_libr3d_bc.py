@@ -3,7 +3,7 @@ from libr4d's units r4d_attn_paged_h128_gqa16 (global prefill and decode) and r4
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_h128_gqa16_rows.json, extracted from
 the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py --refresh <radiance
-source tree>`); the one tunable table and its values; libr4d's concurrent and chain answers (none of these rows is chained or stateful); and that the units are built
+source tree>`); the one tunable table and its values; libr4d's concurrent and chain answers (four decode and window rows are chained); and that the units are built
 unchanged (two wrappers, no rewrite block)."""
 import json
 import os
@@ -83,7 +83,7 @@ class Gqa16Rows(unittest.TestCase):
             "launch callback": ("r4d_rad_attn_decode_h128_gqa16_i8,", "r4d_rad_attn_decode_h128_gqa16_bf16,"),
             "scratch callback": ("r4d_rad_attn_decode_h128_gqa16_i8_scratch", "r4d_rad_attn_decode_h128_gqa16_scratch"),
             "window scratch callback": ("r4d_rad_attn_window_h128_scratch", "r4d_rad_attn_decode_h128_gqa16_scratch"),
-            "operand shape": ("r4d_rad_attn_prefill_h128_gqa16_i8, nullptr, nullptr, nullptr, nullptr", "r4d_rad_attn_prefill_h128_gqa16_i8, nullptr, nullptr, nullptr, r4d_shape_attn_paged"),
+            "operand shape": ("r4d_rad_attn_prefill_h128_gqa16_i8, r4d_rad_attn_prefill_h128_gqa16_i8_scratch, nullptr, nullptr, nullptr", "r4d_rad_attn_prefill_h128_gqa16_i8, r4d_rad_attn_prefill_h128_gqa16_i8_scratch, nullptr, nullptr, r4d_shape_attn_paged"),
             "window lower bound": ('RAD_CGE("window", 0),', 'RAD_CGE("window", 1),'),
             "tunable table": ("tAttnSplit, (int)(sizeof(tAttnSplit)", "nullptr, (int)(sizeof(tAttnSplit)"),
         }
@@ -120,12 +120,13 @@ class Gqa16Rows(unittest.TestCase):
         for n in ROWS:
             self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 0 for {n}")
         self.assertEqual(self.fx["gated"], [], "the opt-in chain list of libr4d names none of these rows")
-        self.assertEqual(self.fx["chained"], [], "libr4d chains none of these rows")
         text = self.path.read_text(encoding="utf-8")
-        self.assertNotIn("kChainedRows", text)
+        owned = re.findall(r'"([a-z0-9_]+)_bc",', text.split("kChainedRows[] = {")[1].split("};")[0])
+        self.assertEqual(owned, self.fx["chained"])
+        self.assertEqual(len(owned), 4)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_h128_gqa16_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
-        self.assertNotIn("bc_attn_h128_gqa16_chain", reg)
+        self.assertIn("bc_attn_h128_gqa16_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_units_are_built_unchanged(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")

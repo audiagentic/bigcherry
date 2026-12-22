@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_073053_keep-the-27b-lab-configuration_8441",
+  "files": [
+    "tools/lab/radiance/27b-native-kld/attn-native.yaml",
+    "tools/lab/radiance/27b-native-kld/compat.yaml",
+    "tools/lab/radiance/native-arms/27b-native-kld/reference.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Regenerate the native 27B reference and both TP2 quality YAMLs from the updated drafting presets. Both lab recipe consistency tests pass.",
+  "timestamp-utc": "2026-12-22T07:30:53.335074Z",
+  "user-summary-candidate": "Keep the 27B lab configurations consistent with the deployed drafting settings."
+}

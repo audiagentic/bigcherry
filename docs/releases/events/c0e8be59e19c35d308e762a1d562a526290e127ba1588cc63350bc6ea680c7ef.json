@@ -1,0 +1,30 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261221_223950_update-glimmer-attention-dispa_1602",
+  "files": [
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa16_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/moe_iqr_rows.cpp",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/gfx11-not-built.toml",
+    "engines/radiance/model_constant_guard.toml",
+    "engines/radiance/patches/rad0083_prefix_early_publish/patch.py",
+    "tools/tests/patch/fixtures/radiance_ar_allocation_test.cpp",
+    "tools/tests/release/fixtures/libr4d_attn_decode_rows.json",
+    "tools/tests/release/fixtures/libr4d_attn_h128_gqa16_rows.json",
+    "tools/tests/release/fixtures/libr4d_attn_h128_gqa8_rows.json",
+    "tools/tests/release/fixtures/libr4d_moe_iqr_rows.json",
+    "tools/tests/release/libr4d_rows.py",
+    "tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py",
+    "tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Port gfx11 prefill scratch and decode chain declarations to the 2.12 row tables, preserve GQA8 qrow routing, guard prefix publication across mid-step reset, and refresh the source checks and IQ6 harness shape ownership.",
+  "timestamp-utc": "2026-12-21T22:39:50.503410Z",
+  "user-summary-candidate": "Update Glimmer attention dispatch for Radiance 2.12 and prevent early publication of cache checkpoints invalidated during a reset."
+}

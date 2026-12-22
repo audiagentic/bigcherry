@@ -28,7 +28,7 @@ int main() {
     d.g8 = 256;
     expect(d, RAD_SHARD_ROW, 16, 48, {{1, 16, 48}, {2, 16, 48}});
     expect(d, RAD_SHARD_COL, 256, 768, {{1, 256, 768}, {2, 1, 3}});
-    d.w8h_s_full = true;
+    d.w8h_two = true;
     expect(d, RAD_SHARD_COL, 256, 768, {{1, 256, 768}, {2, 256, 768}});
     spans.clear();
     assert(d.span(nullptr, RAD_SHARD_COL, 128, 768) == RAD_E_INVAL && spans.empty());

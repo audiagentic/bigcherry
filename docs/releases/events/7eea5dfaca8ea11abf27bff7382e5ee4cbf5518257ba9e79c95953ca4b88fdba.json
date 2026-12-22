@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_012212_collect-longer-r9700-samples-f_7749",
+  "files": [
+    "tools/lab/radiance/unit_families.toml",
+    "tools/lab/radiance/unit_harness.py",
+    "tools/tests/lab/test_unit_harness.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record sampling settings and use 255 iterations with up to 32 windows for tiled IQR. The original 15-iteration warm-up spans only 0.3 ms at 20 us per operation. Keep all 120 points, the 1.5% convergence test and the 4% loss rule.",
+  "timestamp-utc": "2026-12-22T01:22:12.402469Z",
+  "user-summary-candidate": "Collect longer R9700 samples for tiled IQR comparisons when short runs leave timings unstable."
+}

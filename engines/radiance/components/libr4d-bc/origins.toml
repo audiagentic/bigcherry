@@ -9,7 +9,9 @@ name = "r4d_gemm_iqr"
 upstream-path = "libr4d/r4d_gemm_iqr.hip"
 owned-source = "bc_iqr_gemm.hip"
 base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
-last-integrated = "fb0b4a3cfdf4f810592f1bdb3d02dd1f10fa8949"
+# 2.12.0: Keep owned m64 dispatch. Defer the IQ6 six-row specialization pending a direct speed win.
+# docs/evidence/RUM64/README.md records the m64 and gated overlay check.
+last-integrated = "45bdf760b6269c60f172a84ff5cad84107717569"
 strategy = "whole-unit"
 # the three part files (bc_iqr_gemm_p1.hip .. p3) are the origin's r4d_gemm_iqr_p1 .. p3 (five-line wrappers); the single-band fused tile
 # is the text of the retired patch rad0065 (archived), so the origin's text here is upstream's plus that tile
@@ -40,7 +42,9 @@ upstream-path = "libr4d/r4d_gemm_i8a8.hip"
 owned-source = "bc_8a8_host.cpp"
 base-commit = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
 # 2.11.0 reviewed: the extracted host rules (narrow_mw, narrow_fk) are unchanged upstream.
-last-integrated = "127f164786e107d2c93c7021d9711db1c06a4a43"
+# 2.12.0: The occupancy change is outside the extracted narrow and split-K rules. No helper edits.
+# docs/evidence/RUM64/README.md records the m64 and gated overlay check.
+last-integrated = "45bdf760b6269c60f172a84ff5cad84107717569"
 strategy = "extracted-family"
 base-rows = []
 overlay-rows = []

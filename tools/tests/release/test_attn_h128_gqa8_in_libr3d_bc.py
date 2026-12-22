@@ -55,6 +55,8 @@ class Gqa8Rows(unittest.TestCase):
         """libr4d's descriptors with the two deliberate differences of the query-row rows: they are registered under attn_paged (the Glimmer block never asks for
         attn_paged_qrow) and start at q_len 9 (below it the decode rows answer, and one op group must not hold two rows for a shape)."""
         rows = json.loads(json.dumps(self.fx["rows"]))
+        for name in ("attn_decode_h128_gqa8_i8", "attn_decode_h128_gqa8_bf16kv"):
+            lr.reserve_gqa8_verify_rows(rows[name])
         for n in QROW:
             r = rows[n]
             self.assertEqual(r["op"], "attn_paged_qrow")
@@ -91,7 +93,7 @@ class Gqa8Rows(unittest.TestCase):
             "string inner whitespace": ("paged attention, causal or not, split-KV", "paged attention, causal or not,  split-KV"),
             "launch callback": ("r4d_rad_attn_decode_h128_gqa8_i8,", "r4d_rad_attn_decode_h128_gqa8_bf16,"),
             "scratch callback": ("r4d_rad_attn_decode_h128_gqa8_i8_scratch", "r4d_rad_attn_decode_h128_gqa8_scratch"),
-            "operand shape": ("r4d_rad_attn_prefill_h128_gqa8_i8, nullptr, nullptr, nullptr, nullptr", "r4d_rad_attn_prefill_h128_gqa8_i8, nullptr, nullptr, nullptr, r4d_shape_attn_paged"),
+            "operand shape": ("r4d_rad_attn_prefill_h128_gqa8_i8, r4d_rad_attn_prefill_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr", "r4d_rad_attn_prefill_h128_gqa8_i8, r4d_rad_attn_prefill_h128_gqa8_i8_scratch, nullptr, nullptr, r4d_shape_attn_paged"),
             "qrow lower bound": ('RAD_CGE("q_len", 9), ', ""),
             "tunable table": ("tAttnSplit, (int)(sizeof(tAttnSplit)", "nullptr, (int)(sizeof(tAttnSplit)"),
         }

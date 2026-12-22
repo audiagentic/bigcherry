@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_044023_keep-212-configuration-checks_9393",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "engines/radiance/components/moe-remote/worker_policy_driver_test.cpp",
+    "engines/radiance/components/serving/component.toml",
+    "engines/radiance/components/serving/native_plan_neutral.h",
+    "engines/radiance/components/serving/native_variant_contract_test.cpp",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove fleet-only flags from plan-neutral keys and component inventory, account for declared native option projections in variant tests, align the feature catalog with archived packages and the Muse test, and start the policy test clock beyond the maximum accepted file age.",
+  "timestamp-utc": "2026-12-22T04:40:23.369609Z",
+  "user-summary-candidate": "Keep 2.12 configuration checks and the feature inventory in sync with the native engine."
+}

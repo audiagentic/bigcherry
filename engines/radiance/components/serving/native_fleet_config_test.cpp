@@ -132,9 +132,9 @@ int main() {
     test_x_bigcherry_subtree();
     test_plan_neutral_options_are_the_engines();
     const std::string original = "# café\r\ncards: [0]\r\nmodels:\r\n  tiny:\r\n"
-                                 "    model: tiny.rad\r\n    mixed-step-target-ms: 17\r\n"
+                                 "    model: tiny.rad\r\n    preempt-wait-ms: 17\r\n"
                                  "    prefill-interleave: 0\r\n";
-    const std::string expected = "70e3e90e6f05596a0f84f078437ec8b0c2e68811bd6d9e77c87bdf4b4255fb77";
+    const std::string expected = "4aba3d9ba2e481c1f95ac6ffb188e81db110224d653b854f58a08bb7ac5d5131";
     std::string directory = (fs::temp_directory_path() / "bc-native-fleet-XXXXXX").string();
     check(::mkdtemp(directory.data()) != nullptr, "cannot create test directory");
     const fs::path path = fs::path(directory) / "fleet.yaml";
@@ -144,9 +144,9 @@ int main() {
     check(first.snapshot().sha256() == expected && first.snapshot().yaml_utf8() == original,
           "original bytes or digest changed");
     const auto& model = first.fleet().models.at(0);
-    check(model.cfg.mixed_step_target_ms == 17 && model.cfg.prefill_interleave == 0 &&
+    check(model.cfg.preempt_wait_ms == 17 && model.cfg.prefill_interleave == 0 &&
               model.cfg.prefill_interleave_set &&
-              model.cfg.given.at("--mixed-step-target-ms") == "models.tiny.mixed-step-target-ms" &&
+              model.cfg.given.at("--preempt-wait-ms") == "models.tiny.preempt-wait-ms" &&
               model.cfg.given.at("--prefill-interleave") == "models.tiny.prefill-interleave",
           "native option or its YAML provenance changed");
 
@@ -259,7 +259,7 @@ int main() {
 
 #if defined(__linux__)
     const std::string inspected_yaml = "server: {host: 127.0.0.1, port: 8123}\ncards: [2, 0]\nmodels:\n"
-                                       "  tiny:\n    model: tiny.rad\n    mixed-step-target-ms: 17\n"
+                                       "  tiny:\n    model: tiny.rad\n"
                                        "    busy-prefill-chunk: 512\n"
                                        "    state-cache-dtype: f16\n    tp-wire-min-kb: 256\n    expert-split: \"128,128\"\n";
     const Json inspected_field = config_field(inspected_yaml);
@@ -308,9 +308,6 @@ int main() {
               report.at("engine").at("options").at("--tp-wire-min-kb") == Json::array({"256"}) &&
               report.at("engine").at("scheduler") == Json({
                   {"interleave_authored", false}, {"interleave_steps", 0}, {"interleave_share", nullptr},
-                  {"mixed_step_target_ms", 17}, {"mixed_step_target_authored", true},
-                  {"room_gate", false}, {"room_gate_authored", false},
-                  {"long_prefill_token_threshold", 0}, {"long_prefill_authored", false},
                   {"preempt_wait_ms", 5000}, {"preempt_wait_authored", false}}) &&
               report.at("engine").at("max_context") == 0 &&
               report.at("engine").at("settings") == Json({
@@ -362,7 +359,7 @@ int main() {
 
     for (const auto& mode : {std::string("0"), std::string("auto"), std::string("auto:1")}) {
         const int fd = sealed_memfd(inspected_yaml + "    prefill-interleave: " + mode +
-                                  "\n    prefill-room-gate: on\n    long-prefill-token-threshold: 128\n    preempt-wait-ms: 0\n");
+                                  "\n    preempt-wait-ms: 0\n");
         const auto arg = std::to_string(fd);
         char* argv[] = {command, inspect, const_cast<char*>(arg.c_str()), nullptr};
         std::ostringstream buf;
@@ -378,9 +375,6 @@ int main() {
         check(scheduler == Json({
                   {"interleave_authored", true}, {"interleave_steps", automatic ? -1 : 0},
                   {"interleave_share", automatic ? Json(mode == "auto" ? "0.25" : "1.0") : Json(nullptr)},
-                  {"mixed_step_target_ms", 17}, {"mixed_step_target_authored", true},
-                  {"room_gate", true}, {"room_gate_authored", true},
-                  {"long_prefill_token_threshold", 128}, {"long_prefill_authored", true},
                   {"preempt_wait_ms", 0}, {"preempt_wait_authored", true}}),
               "explicit scheduler values lost in receipt");
     }

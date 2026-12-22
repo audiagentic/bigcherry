@@ -17,6 +17,8 @@ models:
     # DFlash2 draft width 7 (GLM02, two XTX): 193 tok/s one stream and about 310 on four. Width 15 is faster on one stream (235) and about half as
     # fast on four (161); with no drafting 47 and 172.
     num-speculative-tokens: 7
+    # Retain the DFlash2 head on repeated text so the next step can issue ahead (RUM64).
+    draft-hybrid: "off"
     # Block verification samples from the same distribution as token verification. At temperature 1.0 it gives more tokens per
     # decode step (+6% on one stream, +11% on four); greedy speed is unchanged (docs/evidence/2026-12-22-glimmer-draft-verify-block).
     draft-verify: block

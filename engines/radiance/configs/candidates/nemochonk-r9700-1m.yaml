@@ -1,4 +1,4 @@
-# NCK02 single-slot admission. Use nck02-pitch for boundary work. Full depth unqualified.
+# NCK02 single-slot admission. 2.12 caps full-group pitch in the scheduler. Full depth unqualified.
 # Use --native-config for qualification. Keep this outside the release profiles.
 cards: [0]
 server:

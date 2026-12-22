@@ -18,8 +18,8 @@ PATCHES = (
     FilePatch(path='core/engine_server.cpp', language="none", description="MRC09 recorder integration", edits=(
         _edit('recorder-include', '#include "server/liveview.h"\n',
               '#include "server/liveview.h"\n#include "session.h"\n', '#include "session.h"'),
-        _edit('recorder-lifecycle', '    server::Deps d{};\n',
-              '    server::Deps d{};\n    bc::recorder::Session recorder(cfg_.served_model_name, ranks_, sched_);\n    if (!recorder.registry()) return RAD_E_STATE;\n', 'bc::recorder::Session recorder('),
+        _edit('recorder-lifecycle', '    server::Deps d{};\n    d.sched = &sched_bridge;\n',
+              '    server::Deps d{};\n    bc::recorder::Session recorder(cfg_.served_model_name, ranks_, sched_);\n    if (!recorder.registry()) return RAD_E_STATE;\n    d.sched = &sched_bridge;\n', 'bc::recorder::Session recorder('),
         _edit('recorder-dependency', '    d.sched = &sched_bridge;\n',
               '    d.sched = &sched_bridge;\n    d.recorder = recorder.registry();\n', 'd.recorder = recorder.registry();'),
     )),

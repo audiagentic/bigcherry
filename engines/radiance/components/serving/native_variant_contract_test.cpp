@@ -129,14 +129,20 @@ std::set<std::string> native_paths(const std::string& path) {
         {"max-num-seqs", {"max_sequences"}},
         {"max-num-batched-tokens", {"settings.max_batched_tokens"}},
         {"kv-cache-dtype", {"settings.kv_dtype"}},
-        {"mixed-step-target-ms", {"scheduler.mixed_step_target_ms", "scheduler.mixed_step_target_authored"}},
+        {"kv-cache-method", {"settings.kv_cache_method"}},
+        {"rope-scaling", {"settings.rope_scaling"}},
+        {"num-speculative-tokens", {"settings.speculative_tokens"}},
+        {"draft-short-from", {}},
+        {"prefix-cache-early-publish", {}},
         {"prefill-governor", {"tuning.prefill_governor"}},
         {"prefill-interleave", {"scheduler.interleave_authored", "scheduler.interleave_steps",
                                  "scheduler.interleave_share", "settings.prefill_interleave"}},
     };
     auto found = fields.find(key);
     require(found != fields.end(), "new native differing field needs inspector coverage: " + path);
-    return found->second;
+    auto paths = found->second;
+    paths.insert("options.--" + key);
+    return paths;
 }
 
 // Compare the typed extension, not only authored YAML leaf spelling. The native

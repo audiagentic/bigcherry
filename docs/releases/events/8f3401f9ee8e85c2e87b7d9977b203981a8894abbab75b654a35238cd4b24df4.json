@@ -1,0 +1,21 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_041715_7667",
+  "files": [
+    "tools/lab/radiance/lds_check.py",
+    "tools/tests/lab/test_lds_check.py",
+    "tools/tests/release/test_kernel_lds_waits.py",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr2d-bc/CMakeLists.txt",
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/pr-ci.yml"
+  ],
+  "plan-item-ids": [
+    "NCK13"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The built-plugin tests of our three kernel libraries now read every gfx1030/gfx1100 kernel and fail when a local-memory store can reach a workgroup barrier without the wait that retires it; replaces the single-symbol audit.",
+  "timestamp-utc": "2026-12-22T04:17:15.081306Z",
+  "user-summary-candidate": ""
+}

@@ -589,10 +589,25 @@ class RealSubprocessTests(unittest.TestCase):
                 '''))
             bad = root / "bad-src"
             bad.mkdir()
+            # CMake's Ninja generator strips newlines inside a command argument.
+            # Run a file so the failure waits until the sibling process exists.
+            fail_script = bad / "fail.py"
+            fail_script.write_text(textwrap.dedent("""
+                import sys, time
+                from pathlib import Path
+
+                pidfile = Path(sys.argv[1])
+                deadline = time.monotonic() + 30
+                while not pidfile.exists() or not pidfile.read_text().strip():
+                    if time.monotonic() >= deadline:
+                        sys.exit("sibling failed to start")
+                    time.sleep(0.05)
+                sys.exit(3)
+                """))
             (bad / "CMakeLists.txt").write_text(textwrap.dedent(f'''
                 cmake_minimum_required(VERSION 3.20)
                 project(t NONE)
-                add_custom_command(OUTPUT ${{CMAKE_BINARY_DIR}}/boom.out COMMAND "{sys.executable}" -c "import os,sys,time\nwhile not os.path.exists('{pidfile}') or not open('{pidfile}').read().strip(): time.sleep(0.05)\nsys.exit(3)" VERBATIM)
+                add_custom_command(OUTPUT ${{CMAKE_BINARY_DIR}}/boom.out COMMAND "{sys.executable}" "{fail_script}" "{pidfile}" VERBATIM)
                 add_custom_target(boomtgt ALL DEPENDS ${{CMAKE_BINARY_DIR}}/boom.out)
                 '''))
             trees = {"slow": root / "bld-slow", "bad": root / "bld-bad"}

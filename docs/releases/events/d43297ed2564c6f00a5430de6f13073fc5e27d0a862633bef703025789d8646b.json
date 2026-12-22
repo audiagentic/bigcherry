@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261221_224913_fix-overlay-qualification-for_8532",
+  "files": [
+    "docs/evidence/RUM64/README.md",
+    "tools/lab/radiance/unit_harness.py",
+    "tools/tests/lab/test_unit_harness.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Restore the composed libr4d unit manifest after the stub and selftest builds so libr4d-bc reads real MoE flags. Cover success and selftest failure and record the card-free results.",
+  "timestamp-utc": "2026-12-21T22:49:13.196278Z",
+  "user-summary-candidate": "Fix overlay qualification for plugins that use upstream MoE build settings."
+}

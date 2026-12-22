@@ -32,7 +32,7 @@ PATCHES = (
             ),
             Edit(
                 id="route-ring-open",
-                anchor=r'^    for \(RadEvent& e : route_done_\) RAD_TRY\(rad_event_create_local\(&e\)\);$',
+                anchor=r'^    for \(RadEvent& e : route_done_\) RAD_TRY\(rad_event_create_as\(&e, 0\)\);$',
                 text='\n    bc_moe_remote_evidence_open(this, (int)route_.size(), kRouteBanks);',
                 guard=r'bc_moe_remote_evidence_open\(this, \(int\)route_\.size\(\), kRouteBanks\)',
                 expect_matches=1,

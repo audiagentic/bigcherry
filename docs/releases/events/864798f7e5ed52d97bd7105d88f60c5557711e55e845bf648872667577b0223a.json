@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_040021_fix-inconsistent-int8-prefill_7250",
+  "files": [
+    "engines/radiance/components/libr3d-bc/native/r4d_gemm_8a8_prefill.h.rw",
+    "tools/lab/radiance/nck13_lds.py",
+    "tools/tests/lab/test_nck13_lds.py"
+  ],
+  "plan-item-ids": [
+    "NCK13"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Drain outstanding LDS stores on every gfx1100 INT8 prefill tile before the workgroup barrier. Follow loop back edges in a card-free ISA regression test.",
+  "timestamp-utc": "2026-12-22T04:00:21.785574Z",
+  "user-summary-candidate": "Fix inconsistent INT8 prefill results on Radeon RX 7900 XTX GPUs."
+}

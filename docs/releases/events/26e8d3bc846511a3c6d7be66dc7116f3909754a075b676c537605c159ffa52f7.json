@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_072039_keep-the-serving-components-d_8023",
+  "files": [
+    "engines/radiance/components/serving/component.toml"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Declare the runtime --draft-hybrid option in serving's owned-flags to match native_plan_neutral.h and the measured plan key test.",
+  "timestamp-utc": "2026-12-22T07:20:39.742507Z",
+  "user-summary-candidate": "Keep the serving component's declared options aligned with 2.12."
+}

@@ -4,7 +4,7 @@ One table of the features our releases offer over upstream Radiance. It was writ
 release patch set (`serving-core` in [recipes.toml](../../../../../engines/radiance/recipes.toml)), the shipped
 [configs](../../../../../engines/radiance/configs/README.md) and existing records. Nothing was run for it.
 
-Releases are built on Radiance 2.11.0. The "Plain 2.12" column says whether upstream 2.12 has its own version:
+The table compares the Radiance 2.11.0 releases with upstream 2.12. See the [RUM64 evidence](../../../../evidence/RUM64/README.md) for the changes selected for 2.12.
 
 - **yes**: upstream has it; our copy goes with the bump.
 - **candidate**: an upstream option may replace ours; not compared by a run.
@@ -66,7 +66,7 @@ Configs: **27B-3** the four three-card Qwen3.8-27B files; **27B-2** `qwen27b-2xt
 | GDN update without spills | less memory traffic on Qwen4 | automatic | Q4 | no | [plugin A/B](../../../../evidence/2026-12-10-kab08-bc-plugin-ab/) |
 | int8 and MoE speed changes carried from 2.9.0 | recover decode speed lost in 2.11.0 | automatic | varies | no | not measured on the shipped build |
 | Launch chaining fixes | decode speed on chained launches | automatic | varies | yes for the upstream change; the extension on top is dropped, not compared | not measured |
-| Muse Glimmer reply parser | two tool calls in one reply no longer leak framing | automatic | GL | yes | [patch record](../../../../../engines/radiance/patches/rad0122_muse_channel_parser/SUMMARY.md) (card check) |
+| Muse Glimmer reply parser | two tool calls in one reply no longer leak framing | automatic | GL | yes | [patch record](../../../../../engines/radiance/patches/archive/rad0122_muse_channel_parser/SUMMARY.md) (card check) |
 
 ## Setup and operation (`bc-serve`)
 

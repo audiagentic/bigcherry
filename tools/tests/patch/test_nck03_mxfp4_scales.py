@@ -1,4 +1,4 @@
-"""Check the opt-in gfx1100 MXFP4 scale fix against the pinned kernel."""
+"""Check the upstream gfx1100 MXFP4 scale handling against the pinned kernel."""
 
 import shutil
 import subprocess
@@ -9,45 +9,30 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _vtp_promotion_support import (
-    CANDIDATE_COMMIT,
-    apply_all,
-    load_patch_files,
-    recipe,
-    seed_pinned_paths,
-)
+from _vtp_promotion_support import CANDIDATE_COMMIT
 from test_vtp14_n1_rank_code_selection import radiance_checkout
-
-NAME = "rad0123_nck03_mxfp4_scales"
 
 
 class ScaleTests(unittest.TestCase):
-    def test_opt_in(self):
-        data = recipe()
-        self.assertEqual(data["experiment"]["nck03-mxfp4"]["patches"], [NAME])
-        self.assertNotIn(NAME, data["patch-set"]["serving-core"]["patches"])
-
-    def test_pinned_kernel(self):
+    def test_pinned_source(self):
         source = radiance_checkout()
         if not source or not shutil.which("c++"):
             self.skipTest("requires pinned RADIANCE_SRC and C++")
-        files = load_patch_files(NAME)
+
+        def read(path):
+            return subprocess.check_output(
+                ["git", "-C", str(source), "show", f"{CANDIDATE_COMMIT}:{path}"], text=True
+            )
+
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            seed_pinned_paths(source, root, files, CANDIDATE_COMMIT)
-            for expected in ("applied", "already-applied"):
-                result = apply_all(files, root)
-                self.assertTrue(
-                    all(
-                        f.ok and all(e.status == expected for e in f.results)
-                        for f in result
-                    ),
-                    result,
-                )
-            src = (root / "libr3d/r3d_moe_gemm_mxfp4a8.hip").read_text()
+            src = read("libr3d/r3d_moe_gemm_mxfp4a8.hip")
             # Exercise the actual expressions without linking the HIP runtime.
             exponent = src.split("return __uint_as_float(", 1)[1].split(");", 1)[0]
-            index = src.split("const int scale_col = ", 1)[1].split(";", 1)[0]
+            index = src.split("r3d_moe::fold_scales(", 1)[1].split("as_ld,", 1)[1].split(", lane)", 1)[0]
+            gemv = src.split("const float sa = s_as[", 1)[1].split("]", 1)[0]
+            prefill = src.rsplit("const int col = ", 1)[1].split(";", 1)[0]
+            self.assertEqual(src.count("(int)(a_group / 32)"), 3)
             code = f"""
 #include <cmath>
 #include <cstdint>
@@ -62,7 +47,9 @@ int main() {{
     for (int group = 32; group <= 128; group *= 4)
         for (int k = 0; k < 4096; k += 32) {{
             const int b = k / 128, g32 = k / 32 % 4;
-            const bool per32 = group == 32;
+            const int ag32n = group / 32, g = k / 32;
+            const int kc = k - k % 128, sa_g = g32;
+            if (({gemv}) != k / group || ({prefill}) != k / group) return 3;
             if (({index}) != k / group) return 2;
         }}
 }}

@@ -213,9 +213,6 @@ int main(int argc, char** argv) {
                           {"interleave_steps", native_settings.at("prefill_interleave").is_null()
                               ? json(0) : native_settings.at("prefill_interleave")},
                           {"interleave_share", nullptr},
-                          {"mixed_step_target_ms", 0}, {"mixed_step_target_authored", false},
-                          {"room_gate", false}, {"room_gate_authored", false},
-                          {"long_prefill_token_threshold", 0}, {"long_prefill_authored", false},
                           {"preempt_wait_ms", 5000}, {"preempt_wait_authored", false}};
         if (const char* configured = std::getenv("TEST_NATIVE_INSPECT_SCHEDULER"))
             scheduler.update(json::parse(configured));

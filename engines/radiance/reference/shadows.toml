@@ -262,3 +262,222 @@ row = "bc_gemm_iqr_tiled"
 upstream = "libr4d"
 slice = 1
 status = "unmeasured"
+
+# Additional libr3d shadows in Radiance 2.12. Review INT8 GEMMs in KSR05 slice 2 and the remaining rows in slice 3.
+
+[[shadow]]
+library = "libr3d-bc"
+row = "attn_decode_h128_gqa16_bf16kv_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "attn_decode_h128_gqa16_i8_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "attn_prefill_h128_gqa16_bf16kv_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "attn_prefill_h128_gqa16_i8_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "attn_window_h128_gqa16_bf16kv_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "attn_window_h128_gqa16_i8kv_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "ds41_index_candidates_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "ds41_index_score_d128_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "ds41_index_topk_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "ds41_pack3x3_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "ds41_rope_rows_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "ds41_span_rows_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "ds41_vit_rope2d_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "embed_lookup_planes_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "entry_store_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "gate_quant_fp8_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "gemm_i8a8_multi_m16_bc"
+upstream = "libr3d"
+slice = 2
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "gemm_i8a8_row_bc"
+upstream = "libr3d"
+slice = 2
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "mhc_collapse_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "mhc_collapse_rmsnorm_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "mhc_mix_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "mhc_post_collapse_rmsnorm_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "quant_roundtrip_fp4_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "quant_roundtrip_fp8_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "rope_rows_roundtrip_fp4_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "rope_rows_roundtrip_fp8_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "router_scored_topk_f32_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "router_scored_topk_vl_f32_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "softmax_pool_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "stream_gate_add_bf16_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "token_map_i32_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"

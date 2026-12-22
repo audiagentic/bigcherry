@@ -57,6 +57,14 @@ MEM_TEST = FilePatch(path="tests/mem_test.cpp", language="none",
           "                                       /*shared=*/nullptr), RAD_OK);",
           "                                       /*shared=*/nullptr, /*code_rank, BC_RSC21_TIER_RANK_TEST=*/r), RAD_OK);",
           "BC_RSC21_TIER_RANK_TEST", "the test's call of TierExec::configure"),
+    _edit("tier-rank-empty-follower",
+          "leader.configure(&reg, &fx.back()->kv, &t, cg, 3, 64, 64, true, 0, 0, nullptr)",
+          "leader.configure(&reg, &fx.back()->kv, &t, cg, 3, 64, 64, true, 0, 0, nullptr, world - 1)",
+          "nullptr, world - 1)", "the refused leader uses the last follower's rank"),
+    _edit("tier-rank-loan-test",
+          "/*slot_off=*/L.own_off[0],\n                           /*shared=*/nullptr), RAD_OK);",
+          "/*slot_off=*/L.own_off[0],\n                           /*shared=*/nullptr, /*code_rank=*/0), RAD_OK);",
+          "/*shared=*/nullptr, /*code_rank=*/0), RAD_OK);", "the loan test owns a single rank"),
 ))
 
 # The selection rule this patch relies on, with two device libraries that each run on part of the ranks.

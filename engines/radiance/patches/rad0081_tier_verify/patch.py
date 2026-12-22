@@ -21,7 +21,7 @@ def _edit(id: str, before: str, after: str, guard: str) -> Edit:
 # three BC_RSC26_TIER_VERIFY_* markers. Inserted between --prefix-cache-ttl and --lora.
 CORE_CONFIG_CPP = FilePatch(path='core/config.cpp', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-config-1',
-          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n        opt_str("--prefix-cache-save", "FILE",\n',
+          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n        opt_bool("--prefix-cache-ttl-stop", "BOOL",\n',
           '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n'
           '        opt_custom("--kv-tier-verify", "MODE",\n'
           '                "off (default), sample or all: sum each host-tier entry when its\\n"\n'
@@ -41,7 +41,7 @@ CORE_CONFIG_CPP = FilePatch(path='core/config.cpp', language="none", description
           '                [](const Config& c) {   /* BC_RSC26_TIER_VERIFY_EXPLAIN */\n'
           '                    return std::string(c.kv_tier_verify == 0 ? "off" : c.kv_tier_verify == 1 ? "all" : "sample");\n'
           '                }),\n'
-          '        opt_str("--prefix-cache-save", "FILE",\n',
+          '        opt_bool("--prefix-cache-ttl-stop", "BOOL",\n',
           'BC_RSC26_TIER_VERIFY_HELP'),
 ))
 
@@ -65,8 +65,8 @@ CORE_MEM_KVTIER_H = FilePatch(path='core/mem/kvtier.h', language="none", descrip
 
 CORE_RAD_CORE_H = FilePatch(path='core/rad_core.h', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-rad-core-1',
-          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n    /* A file the host tier and the snapshot store are written to at a graceful stop and read back\n',
-          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n    /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */\n    int32_t kv_tier_verify = 0;\n    /* A file the host tier and the snapshot store are written to at a graceful stop and read back\n',
+          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n    /* Older expired conversations are discarded as usual; when the last cached conversation would\n',
+          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n    /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */\n    int32_t kv_tier_verify = 0;\n    /* Older expired conversations are discarded as usual; when the last cached conversation would\n',
           'BC_RSC26_TIER_VERIFY_CONFIG'),
 ))
 
@@ -165,8 +165,8 @@ TESTS_MEM_TEST_CPP = FilePatch(path='tests/mem_test.cpp', language="none", descr
           'static void run_transfer(const TransferCase& tc) {\n    const int world = tc.world;\n    const bool fragment = tc.fragment, zero_last = tc.zero_last;\n    /* BC_RSC26_TIER_VERIFY_NO_ENV: --kv-tier-verify is set on each rank\'s TierExec below. */\n    /* Host backend only: the stand-in kernels copy rows on the CPU, where host-backend "device"\n     * memory lives; on a card the staging buffer is VRAM and production kernels apply. */\n    if (!device_is_host())\n',
           'BC_RSC26_TIER_VERIFY_NO_ENV'),
     _edit('tier-verify-mem-test-3',
-          "                                       /*max_copy=*/64, /*max_chain=*/64, /*leader=*/r == 0,\n                                       /*device=*/0, /*slot_off=*/win_off[(size_t)r],\n                                       /*shared=*/nullptr, /*code_rank, BC_RSC21_TIER_RANK_TEST=*/r), RAD_OK);\n    }\n\n    /* Skew the groups' block ids: they allocate in step, so an index row read for the wrong group\n",
-          "                                       /*max_copy=*/64, /*max_chain=*/64, /*leader=*/r == 0,\n                                       /*device=*/0, /*slot_off=*/win_off[(size_t)r],\n                                       /*shared=*/nullptr, /*code_rank, BC_RSC21_TIER_RANK_TEST=*/r), RAD_OK);\n        x.back()->set_verify(tc.verify ? tc.verify_every : 0);   /* BC_RSC26_TIER_VERIFY_SET */\n    }\n\n    /* Skew the groups' block ids: they allocate in step, so an index row read for the wrong group\n",
+          "                                       /*max_copy=*/64, /*max_chain=*/64, /*leader=*/r == 0,\n                                       /*device=*/0, /*slot_off=*/win_off[(size_t)r],\n                                       /*shared=*/nullptr, /*code_rank, BC_RSC21_TIER_RANK_TEST=*/r), RAD_OK);\n    }\n\n    RadStream shared = nullptr;\n",
+          "                                       /*max_copy=*/64, /*max_chain=*/64, /*leader=*/r == 0,\n                                       /*device=*/0, /*slot_off=*/win_off[(size_t)r],\n                                       /*shared=*/nullptr, /*code_rank, BC_RSC21_TIER_RANK_TEST=*/r), RAD_OK);\n        x.back()->set_verify(tc.verify ? tc.verify_every : 0);   /* BC_RSC26_TIER_VERIFY_SET */\n    }\n\n    RadStream shared = nullptr;\n",
           'BC_RSC26_TIER_VERIFY_SET'),
     _edit('tier-verify-mem-test-4',
           '        REQUIRE(x[0]->plan_promote(k, &j));\n        up.push_back(j);\n    }\n    std::vector<char> ok(up.size(), 1);\n    for (int r = 0; r < world; ++r) {\n        std::vector<char> mine;\n        CHECK_OK(x[(size_t)r]->issue_restore(up, compute[(size_t)r], &mine));\n        for (size_t i = 0; i < ok.size(); ++i) ok[i] = ok[i] && i < mine.size() && mine[i];\n    }\n    for (char c : ok) CHECK(c);\n    x[0]->report_pass(up, ok, 0);\n    for (const TierJob& j : up) CHECK_OK(f.pc.rebind(j.key, j.blocks));\n',
@@ -177,9 +177,9 @@ TESTS_MEM_TEST_CPP = FilePatch(path='tests/mem_test.cpp', language="none", descr
           '    int64_t moved = 0;\n    for (size_t k = 0; k < was[0].size(); ++k) moved += was[0][k] != now[0][k];\n    CHECK(moved > 0);\n    for (int r = 0; r < world; ++r)   /* an unsampled changed slot comes back as it now is */\n        CHECK_EQ(same_bytes(*fx[(size_t)r], r, was, now), r == tc.corrupt_rank ? 19 : 20);\n    /* The host copy stays, so the entries are clean on landing. */\n    CHECK_EQ(t.arena().used_slots(), held_before + 20);\n    for (const BlockHash& k : keys) CHECK(t.droppable(k));\n',
           '        CHECK_EQ(same_bytes(*fx[(size_t)r], r, was, now), r == tc.corrupt_rank ? 19 : 20);'),
     _edit('tier-verify-mem-test-6',
-          '    for (auto& xp : x) xp->close();\n    for (RadStream s : compute) rad_stream_destroy(s);\n    f.pc.set_tiers(nullptr);\n    unsetenv("RADIANCE_DEBUG_TIER_VERIFY");\n}\n\nTEST(a_conversation_restored_from_host_is_byte_identical_in_new_blocks) {\n',
-          '    for (auto& xp : x) xp->close();\n    for (RadStream s : compute) rad_stream_destroy(s);\n    f.pc.set_tiers(nullptr);\n}\n\nTEST(a_conversation_restored_from_host_is_byte_identical_in_new_blocks) {\n',
-          '    for (auto& xp : x) xp->close();\n    for (RadStream s : compute) rad_stream_destroy(s);\n    f.pc.set_tiers(nullptr);\n}\n\nTEST(a_conversation_restored_from_host_is_byte_identical_in_new_blocks) {\n'),
+          '    for (RadStream s : compute) rad_stream_destroy(s);\n    f.pc.set_tiers(nullptr);\n    unsetenv("RADIANCE_DEBUG_TIER_VERIFY");\n}\n\nTEST(host_prefix_reuse_survives_a_follower_with_only_zero_groups) {\n',
+          '    for (RadStream s : compute) rad_stream_destroy(s);\n    f.pc.set_tiers(nullptr);\n}\n\nTEST(host_prefix_reuse_survives_a_follower_with_only_zero_groups) {\n',
+          '    for (RadStream s : compute) rad_stream_destroy(s);\n    f.pc.set_tiers(nullptr);\n}\n\nTEST(host_prefix_reuse_survives_a_follower_with_only_zero_groups) {\n'),
     _edit('tier-verify-mem-test-7',
           '/* RADIANCE_DEBUG_TIER_VERIFY: a follower hashes the replicated bytes it would have written and\n * the leader compares them with its window. Alike, nothing is reported (seven followers at eight\n * ranks); differing, every entry, which the two-rank arm logs twenty times. */\nTEST(tier_verify_catches_a_follower_whose_replicated_group_differs) {\n    run_transfer({ 2, /*fragment=*/false, false, /*replicated=*/true, /*alike=*/true, /*verify=*/true });\n    run_transfer({ 8, /*fragment=*/true, false, /*replicated=*/true, /*alike=*/true, /*verify=*/true });\n',
           "/* RADIANCE_DEBUG_TIER_VERIFY: a follower hashes the replicated bytes it would have written and\n * the leader compares them with its window. Alike, nothing is reported (seven followers at eight\n * ranks); differing, every entry, which the two-rank arm logs twenty times. */\n/* BC_RSC26_TIER_VERIFY_TESTS: --kv-tier-verify fails an entry whose host copy changed on any rank, and\n * only that entry; off, or a slot the sample skips, the transfer is as before. */\nTEST(kv_tier_verify_fails_an_entry_whose_host_copy_changed) {\n    for (int world : { 1, 2, 3 })\n        for (int rank = 0; rank < world; ++rank) {\n            TransferCase tc;\n            tc.world = world;\n            tc.verify = true;\n            tc.corrupt_rank = rank;\n            run_transfer(tc);\n        }\n    TransferCase tc;\n    tc.world = 2;\n    tc.verify = true;\n    tc.fragment = true;\n    tc.replicated = true;\n    tc.alike = true;\n    tc.corrupt_rank = 0;          /* the replicated window and rank 0's own sit before rank 1's */\n    run_transfer(tc);\n}\nTEST(kv_tier_verify_passes_unchanged_entries_and_samples_by_slot) {\n    TransferCase tc;\n    tc.world = 2;\n    tc.verify = true;\n    run_transfer(tc);              /* every slot checked, nothing fails */\n    tc.verify_every = 16;\n    run_transfer(tc);              /* slots 0 and 16 */\n    tc.corrupt_rank = 1;\n    run_transfer(tc);              /* slot 5 is not sampled: nothing is caught */\n}\nTEST(tier_verify_catches_a_follower_whose_replicated_group_differs) {\n    run_transfer({ 2, /*fragment=*/false, false, /*replicated=*/true, /*alike=*/true, /*verify=*/true });\n    run_transfer({ 8, /*fragment=*/true, false, /*replicated=*/true, /*alike=*/true, /*verify=*/true });\n",
