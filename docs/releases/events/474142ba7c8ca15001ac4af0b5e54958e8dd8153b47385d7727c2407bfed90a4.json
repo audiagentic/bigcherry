@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_223010_glimmer-with-168-kv-on-two-xt_3487",
+  "files": [
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa16_b16.inc"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "attn_prefill_h128_gqa16_b16i8_bc launches without O_FOLDQ: relative L2 error against the exact reference is lower in all eight unit-harness cases (0.1-6.1 %), maximum error equal or lower, time within 2 %; output bytes change.",
+  "timestamp-utc": "2026-12-22T22:30:10.743406Z",
+  "user-summary-candidate": "Glimmer with 16/8 KV on two XTX computes prompt attention slightly more accurately at the same speed."
+}
