@@ -1,0 +1,15 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261222_032918_8913",
+  "files": [
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/origins.toml",
+    "engines/radiance/reference/shadows.toml",
+    "tools/lab/radiance/unit_families.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed libr4d-bc's owned IQR embedding gather and vocabulary head (about 810 lines of copied kernels): no shipped, candidate or local config has a trellis embedding or output head, and upstream's rows serve one.",
+  "timestamp-utc": "2026-12-22T03:29:18.351066Z",
+  "user-summary-candidate": ""
+}

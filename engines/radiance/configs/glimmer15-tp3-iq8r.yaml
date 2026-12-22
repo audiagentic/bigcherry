@@ -30,3 +30,5 @@ x-bigcherry:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
   memory: {host-pool-mib: 0, host-kv-mib: auto}
+  # Stock power (GLM12): TP2 faulted twice on an XTX under the efficient undervolt (one flipped bit in a kernel address), never at stock.
+  power: {profile: stock}

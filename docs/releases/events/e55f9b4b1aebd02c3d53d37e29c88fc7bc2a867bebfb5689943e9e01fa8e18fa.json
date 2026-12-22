@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_013015_glimmer-on-two-xtx-now-uses-th_9853",
+  "files": [
+    "engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml",
+    "engines/radiance/configs/glimmer15-tp3-iq8r.yaml",
+    "engines/radiance/components/serving/test_config_presets.inc"
+  ],
+  "plan-item-ids": [
+    "GLM09",
+    "GLM12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "glimmer15-tp2-xtx-iq8r uses kv-cache-dtype bf16_i8; both shipped Glimmer configs set power profile stock.",
+  "timestamp-utc": "2026-12-22T01:30:15.095539Z",
+  "user-summary-candidate": "Glimmer on two XTX now uses the 16/8 KV cache (closer to full precision; less total cache), and both Glimmer configs run at stock power."
+}

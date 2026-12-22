@@ -55,6 +55,12 @@ class FeatureReportTests(unittest.TestCase):
             self.assertEqual(set(p["features"]), ids)
         self.assertEqual(report, collect("--all"))
 
+    def test_only_stock_power_is_classified(self):
+        from bigcherry.analysis.radiance_features import _unclassified
+
+        self.assertEqual(_unclassified({"x": {"power": {"profile": "stock"}}}), [])
+        self.assertEqual(_unclassified({"x": {"power": {"profile": "efficient"}}}), ["x.power.profile"])
+
     def test_live_provider_inventory(self):
         inventory = collect("--inventory")["inventory"]
         self.assertFalse(inventory["unresolved_patch_references"])

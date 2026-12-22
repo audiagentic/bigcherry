@@ -78,11 +78,13 @@ class NativeProfileTests(unittest.TestCase):
             with self.subTest(name=name):
                 section = load(name)["x-bigcherry"]
                 self.assertEqual(section["schema"], 1)
-                # Shipped configs name no power profile: the host's `default` applies.
-                self.assertNotIn("power", section)
+                # A shipped config names no power profile (the host's `default` applies) or `stock`, the one profile every
+                # host has; the config's comment says why.
+                if "power" in section:
+                    self.assertEqual(section["power"], {"profile": "stock"})
                 self.assertTrue(section["description"] and section["ranks"])
                 self.assertLessEqual(set(section), {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers",
-                                                    "service", "memory", "handoff", "helper", "kernels", "tuning", "diagnostics"})
+                                                    "service", "memory", "handoff", "helper", "kernels", "tuning", "diagnostics", "power"})
                 tp = next(iter(load(name)["models"].values()))["tp"]
                 self.assertEqual(sum(r["count"] for r in section["ranks"]), tp)
                 self.assertEqual("variant-of" in section, "differs" in section)

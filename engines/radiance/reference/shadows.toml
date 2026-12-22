@@ -244,20 +244,6 @@ status = "unmeasured"
 
 [[shadow]]
 library = "libr4d-bc"
-row = "bc_embed_lookup_iqr"
-upstream = "libgeneric"
-slice = 1
-status = "unmeasured"
-
-[[shadow]]
-library = "libr4d-bc"
-row = "bc_logits_gemm_vocab_iqr"
-upstream = "libr4d"
-slice = 1
-status = "unmeasured"
-
-[[shadow]]
-library = "libr4d-bc"
 row = "bc_gemm_iqr_nt_m64"
 upstream = "libr4d"
 slice = 1

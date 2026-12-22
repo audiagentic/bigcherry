@@ -207,7 +207,8 @@ def _unclassified(config):
     def unknown_keys(node, prefix):
         for key, value in node.items():
             field = prefix + str(key)
-            if field in known:
+            # Stock power leaves the cards' settings alone, so it controls no feature; any other profile stays unclassified.
+            if field in known or (field, value) == ("x.power.profile", "stock"):
                 continue
             if isinstance(value, dict):
                 yield from unknown_keys(value, field + ".")

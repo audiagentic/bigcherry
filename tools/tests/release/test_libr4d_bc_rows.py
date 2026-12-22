@@ -113,12 +113,12 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 7)   # the quantiser row, the five IQR rows of extra_rows.cpp, then the owned W4 Gemv row
+        self.assertEqual(lib.rad_kernel_count(), 5)   # the quantiser row, the three IQR rows of extra_rows.cpp, then the owned W4 Gemv row
         self.assertEqual(lib.rad_kernel_schema_count(), 1)   # moe_gemm_q, the Gemv row's op
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(7))
-        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 7)],
-                         [b"bc_embed_lookup_iqr", b"bc_logits_gemm_vocab_iqr", b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc"])
+        self.assertFalse(lib.rad_kernel_at(5))
+        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 5)],
+                         [b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc"])
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"had_quant_act_fp8_bc", b"had_quant_act_fp8", b"quant"))
