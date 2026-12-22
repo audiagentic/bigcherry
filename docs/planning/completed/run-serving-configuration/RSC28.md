@@ -2,7 +2,7 @@
 id: RSC28
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-11-29T23:57:33.858244+00:00'
 breadth: ''
 skill: ''
@@ -51,9 +51,11 @@ RDNA2's role in RAM offload is stated from tests; an unsupported layout turns th
 
 ## Notes
 
-
+2026-12-22 (AEDT) folded into RSC31 (cache follow-ons that do not gate production).
 
 ## Change Log
 
 - 2026-11-29T23:57:33.858244+00:00 (created-by): Created by agent
 - 2026-11-29T23:57:48.426540+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:acceptance_criteria
+- 2026-12-22T05:52:36.770991+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:52:36.864897+00:00 (state-transition): State: pending → superseded
