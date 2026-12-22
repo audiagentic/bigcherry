@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_142722_kernel-library-rules-and-the-p_9596",
+  "files": [
+    "docs/reference/engines/radiance/KERNEL_LIBRARIES.md",
+    "docs/reference/engines/radiance/README.md",
+    "docs/planning/active/tuning-kernel-specialisation/KSR06.md",
+    "docs/planning/active/tuning-kernel-specialisation/KSR05.md",
+    "docs/planning/active/run-glimmer-tp3/GLM11.md"
+  ],
+  "plan-item-ids": [
+    "KSR05",
+    "KSR06",
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Write down the kernel library rules and plan the work: KSR06 (boundaries between libraries, serving and helper), GLM11 widened to every shimmed or wrapped unit, KSR05 ordered and bound to the rules.",
+  "timestamp-utc": "2026-12-22T14:27:22.949866Z",
+  "user-summary-candidate": "Kernel library rules and the plan to meet them are written down."
+}

@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_090422_6610",
+  "files": [
+    "engines/radiance/patches/rad0131_sched_kv_growth_fault_test/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC20"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Test-only patch: a device error from any scheduler KV growth call fails at most the request that asked (RSC20).",
+  "timestamp-utc": "2026-12-22T09:04:22.211455Z",
+  "user-summary-candidate": ""
+}
