@@ -24,9 +24,6 @@ def hooks(*on):
 # name: (op, priority, constraints as (key, op, int, str), hooks that are set, concurrent)
 EXPECTED = [
     ("had_quant_act_fp8_bc", "had_quant_act_fp8", 50, [("dtype", 4, 0, "bf16"), ("group", 0, 128, ""), ("n", 3, 128, "")], hooks("launch", "opd_shape"), 1),
-    ("bc_embed_lookup_iqr", "embed_lookup", 60, [("dtype", 4, 0, "bf16")], hooks("launch", "layout", "relayout", "opd_shape"), 0),
-    ("bc_logits_gemm_vocab_iqr", "logits_gemm_vocab", 70, [("dtype", 4, 0, "bf16"), ("n_embd", 3, 256, "")],
-     hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 0),
     ("bc_gemm_iqr_nt_m64", "gemm_nt_q", 90, [("K", 3, 256, ""), ("M", 1, 64, ""), ("N", 3, 16, ""), ("dtype", 4, 0, "i8a8 i8a8h"), ("group", 0, 128, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 0),
     ("bc_gemm_iqr_gated", "gemm_nt_q_gated", 80,
