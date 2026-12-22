@@ -62,3 +62,20 @@ With 150/150/212, the serial A and B trials took 13.813 and 13.932 seconds for 3
 ## Cold retrieval with drafting
 
 Call `nck04_depth.probe` with size 250512 and seed 7193 after startup and the short greedy and sampled checks. The [response](retrieval.json) returned all three codes in order at offsets 25,000, 125,000 and 225,000. Of 250,000 prompt tokens, zero came from cache. The engine reported 100.69 s to the first token (about 2,483 prompt tokens/s including startup of the request), 163 generated tokens and a stop finish. The client measured 101.58 s total. All ranks recorded 258 mover dispatches each with zero promotions, demotions and staged transfers. This is one retrieval probe. It does not establish reasoning quality at depth.
+
+## Radiance 2.12 release verification
+
+The production lane used source pin `45bdf760b6269c60f172a84ff5cad84107717569` and build `c965b654441e4c57f6e766daaa438922`. It includes the two ownership patches and no experimental cache or helper patches. The model store copy matched the research container byte for byte.
+
+The initial 2.12 Nano build exposed a second outstanding-store path at the fused A/B tail barrier of the gfx1100 GDP anchor. The compiled-code audit flagged 14 variants. Only the GDP wrapper now includes the rewritten GDP source. An LGKM drain immediately before the loop barrier cleared all 14 findings. The rebuilt audit checked 36 GDP functions with barriers and 5,538 across the entire plugin with zero findings. There was no observed output error specifically attributed to this barrier.
+
+Repeat the three 16-document recordings with this build. The top entries matched the earlier binary files byte for byte for native, TP1 and A. The complete [paired report](paired.json) was identical after removing local input paths. The native owner admitted the profile, ran its canary and logged the expected spans at stock power. Drafting off and depth three repeated the same token 54 near tie as the development test. The sampled run confirmed `spechub_mtp_couple_verify` on device. All 100 deterministic one-token requests returned token 34 with the same log probability. A continuous 30-minute soak was outside this check.
+
+The undrafted pool had 1,048,672 tokens and the drafted pool 1,048,656, including 10.20 GiB on the attention rank. All ranks reported zero promotions, demotions and staged transfers on both runs. The live `/graph` export yielded 55 selected bands for the gfx1100 plugin. Reproduce the release fixtures with the unmodified export and the matching library.
+
+```bash
+python3 tools/tests/release/shipped_graph_selections.py --config nemochonk-tp3-xtx --graph "$GRAPH"
+python3 tools/tests/release/test_libr3d_bc_own_rows.py --refresh "$LIBR3D_BC_SO"
+```
+
+The production libr3d-bc CTest ran all 221 built-plugin tests with no failures or skips. The row fixture adds 17 Nano registrations. The 121 earlier registrations retained identical answers. The older IQ8R boundary test now checks the full registry size and ABI 52 from this pin.

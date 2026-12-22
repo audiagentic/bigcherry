@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_071629_verify-the-three-card-configur_6775",
+  "files": [
+    "docs/evidence/2026-12-22-nemochonk/README.md",
+    "tools/tests/release/fixtures/libr3d_bc_own_rows.json",
+    "tools/tests/release/fixtures/shipped_graph_selections.json",
+    "tools/tests/release/test_libr3d_bc_skeleton.py"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK07",
+    "NCK12",
+    "NCK13"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record the live 2.12 graph, exported ABI and row boundary for the three-card Nano profile. The corrected production kernel passes the LDS scan and all 221 built-plugin tests. Reproduce the paired gate against BF16 on this build.",
+  "timestamp-utc": "2026-12-22T07:16:29.318358Z",
+  "user-summary-candidate": "Verify the three-card configuration on Radiance 2.12 and include the measured kernel selections in release tests."
+}
