@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_202204_a-start-with-room-for-less-tha_5914",
+  "files": [
+    "engines/radiance/components/serving/v2/admission.cpp",
+    "engines/radiance/components/serving/v2/admission.h",
+    "engines/radiance/components/serving/v2/s5_refusal_test.cpp",
+    "tools/tests/core/serving_admission_model.py",
+    "docs/design/serving-manifest-v2/admission-vectors.json",
+    ".github/workflows/pr-ci.yml"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A KV pool below one full-length session is admitted and reported again (drops the refusal added with the KV refit). The shared admission vectors and their reference model follow the refit: expert floor, ceiling and card plane are not compared. CI runs the patch tests for any radiance component change.",
+  "timestamp-utc": "2026-12-22T20:22:04.285335Z",
+  "user-summary-candidate": "A start with room for less than one full-length session is served again instead of refused."
+}
