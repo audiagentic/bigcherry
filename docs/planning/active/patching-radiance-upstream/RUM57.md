@@ -177,6 +177,34 @@ Stop rule: agent at 1 or 4 streams below main's repeat range, or a second start 
 - Comparing the expert floor on the live split only (branch node/floor-physical-admission, local, 17 of 17 serving tests): disproved on the card. With the engine-kept layers ranked first, the start was refused on the next compared value, expert_ceiling (13,564,518,400 live against 14,398,672,896 planned), and measured again: engine VRAM 8.03 against 7.07 GiB, KV 1,367,164 against 1,429,204 tokens. The planned statics, experts, staging and KV fill the claimable VRAM exactly, so a ranking that raises the engine's share does not fit beside the stored KV pool whatever is compared.
 Left: replay refits the KV pool to the live floor (no re-measure, KV capacity moves with the floor), the ranking-independent fill with one refusal, or leave it.
 
+2026-12-23 (AEDT), heat-file open item, design for the lead's choice (replay refits KV to the live expert floor; no re-measurement).
+
+What exists: the engine already refits its pools at every start (rad0011, refit_serving_pools): experts keep the live floor and the KV pool takes what is left, so a risen floor shrinks KV by exactly that without new code. What refuses the start is the replay check comparing numbers that are arithmetic from the helper owner map, not measurements: expert_floor, expert_ceiling and each card's engine_expert_plane.
+
+```
+check_engine_plan(planned, live):
+    exact compare as today, without expert_floor, expert_ceiling, cards[].engine_expert_plane
+    live.experts >= live.expert_floor                                   # was the planned floor
+    statics + live.experts + live.stage + live.kv_resolved <= claimable  # as today
+    if planned.kv_resolved >= planned.one_session and live.kv_resolved < live.one_session:
+        refuse (gpu room)                                               # a session that fitted no longer does
+plan check, on admission:
+    if live floor != planned floor or live kv_resolved != planned kv_resolved:
+        log "expert floor P -> L bytes, KV pool P -> L bytes"
+```
+
+Same-heat starts: the refit is untouched and every compared number is equal, so the engine's split is today's. The KV minimum: there is no configured one; the line above keeps the one the plan itself met (one full-length session).
+
+Tests: card-free, a risen floor admitted with a smaller KV pool; refused when the experts are under the floor, when the total does not fit, and when KV falls below one session that the plan held. Card: one start with the reordered heat file on a stored plan: no measurement, KV tokens not below the 1,367,164 that today's re-measurement gives, then a same-heat start with KV 1,429,204 as today.
+
+Stop rule: the reordered start measures again, or its KV is below today's re-measured figure.
+
+2026-12-23 (AEDT), KV refit on the card (flashnext-4gpu, stored plan, one start each; expert floor bytes, KV tokens):
+- shipped heat, twice: 1,871,388,672, 1,429,204, identical
+- engine-kept layers ranked first: 1,037,234,176, 1,478,072, no measurement
+- a learned ranking that raised the floor: 2,064,080,896, 1,417,800 (KV pool down 162.5 MB for a floor up 192.7 MB), no measurement, admitted
+Correction to the floor-on-the-live-split result above: with the engine-kept layers ranked first the floor falls, it does not rise. The smaller KV seen there came from the re-measured plan, not from a risen floor, and the statement that a risen share cannot fit beside the stored pool holds only without the refit.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -193,3 +221,5 @@ Left: replay refits the KV pool to the live floor (no re-measure, KV capacity mo
 - 2026-12-22T17:59:07.021293+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T18:08:43.967531+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T18:53:18.318953+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T18:54:24.515431+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T19:43:35.748161+00:00 (updated-by): Updated: section:notes

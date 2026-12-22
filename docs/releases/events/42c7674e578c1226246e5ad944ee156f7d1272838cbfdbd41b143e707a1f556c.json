@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_194334_changing-the-expert-ranking-fi_4191",
+  "files": [
+    "engines/radiance/components/serving/v2/admission.cpp",
+    "engines/radiance/components/serving/v2/admission.h",
+    "engines/radiance/components/serving/bc_plan_check.cpp",
+    "engines/radiance/components/serving/v2/s5_refusal_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The replay check no longer compares numbers that are arithmetic from the helper owner map (expert floor, expert ceiling, each card's expert plane). Experts must cover the live floor, the live split must fit, and a plan that held one full-length session is refused if the refitted KV pool no longer does.",
+  "timestamp-utc": "2026-12-22T19:43:34.868214Z",
+  "user-summary-candidate": "Changing the expert ranking file no longer makes a start measure again; the KV cache resizes to fit."
+}

@@ -78,6 +78,34 @@ int main() {
     assert(refused);
     check_wire(*refused, "gpu_room", "vram", MiB, true);
 
+    // The expert floor is this start's, not a pinned value: one that rose (another expert ranking) is admitted where
+    // the experts, staging and KV still fit, and refused, not served short, where they do not or the experts are under it.
+    {
+        auto risen = expected;
+        risen.vram.expert_floor = risen.vram.experts = 8 * MiB;
+        risen.vram.claimable = required + MiB;
+        assert(!v2::check_engine_plan(expected, risen, kBdf));
+        risen.vram.claimable = required;   // no room for the extra expert beside the same KV pool
+        auto short_room = v2::check_engine_plan(expected, risen, kBdf);
+        assert(short_room);
+        check_wire(*short_room, "gpu_room", "vram", MiB, true);
+        risen.vram.claimable = required + MiB;
+        risen.vram.experts = 7 * MiB;   // under the floor
+        assert(v2::check_engine_plan(expected, risen, kBdf));
+        // The pool the engine refitted to keep the floor: smaller than planned is admitted while it still holds one
+        // session, refused once it does not. The ceiling and the card's plane move with the ranking and are not compared.
+        auto planned = expected;
+        planned.vram.kv_resolved = 5 * MiB;
+        auto refit = planned;
+        refit.vram.expert_floor = refit.vram.experts = 8 * MiB;
+        refit.vram.expert_ceiling += MiB;
+        refit.vram.kv_resolved = 4 * MiB;
+        refit.vram.claimable = required + 2 * MiB;
+        assert(!v2::check_engine_plan(planned, refit, kBdf));
+        refit.vram.kv_resolved = 2 * MiB;
+        assert(v2::check_engine_plan(planned, refit, kBdf));
+    }
+
     // No authoritative BDF: offline tests can inspect the config error, but
     // must not manufacture a retryable S11 wire result.
     refused = v2::check_engine_plan(expected, live);
