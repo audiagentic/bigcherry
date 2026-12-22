@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.100.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.4...bc-platform-2.100.5) (2026-12-22)
+
+
+### Fixes
+
+* **build:** map the checkout's engines/ into the ccache slot so component units hit from any worktree ([#3376](https://github.com/audiagentic/bigcherry/issues/3376)) ([42443b3](https://github.com/audiagentic/bigcherry/commit/42443b3e612086c3ef19ab7007331f51beba919f))
+
 ## [2.100.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.3...bc-platform-2.100.4) (2026-12-22)
 
 
