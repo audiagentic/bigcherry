@@ -6,7 +6,7 @@ performance and configs.
 | Model | Native length | Longest shipped config | Extended length and how it is reached | What has been tested |
 | --- | ---: | ---: | --- | --- |
 | [Qwen3.8-27B](qwen3.8-27b.md) | 262,144 [1] | 819,200 x 8 [2] | 819,200 with static YaRN, `rope-scaling: yarn:4` [2] | 5 of 5 planted keys at 737,175 input tokens (819,200, one prompt) [3]; 5 of 5 at 422,632 (window of 450,560, `yarn:4`) [4]. Effect of YaRN on short requests: not tested [3] |
-| [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 262,144 [5] | 262,144 x 8 [2] | No shipped config extends it. The publisher describes static YaRN, factor 4, up to 1,000,000, and warns it can affect short texts [5]; `rope-scaling` is the Radiance setting [6] | 9 of 9 passphrases at about 49,000 tokens and 8 of 9 at about 95,000, the miss a refusal (`flashnext-4gpu-bf16i8`) [7]. Past 262,144: not tested |
+| [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 262,144 [5] | 262,144 x 8 [2] | No shipped config extends it. The publisher describes static YaRN, factor 4, up to 1,000,000, and warns it can affect short texts [5]; `rope-scaling` is the Radiance setting [6] | 9 of 9 passphrases at about 49,000 tokens and 8 of 9 at about 95,000, the miss a refusal (`flashnext-4gpu-bf16i8`) [7]. 3 of 3 planted codes in one 490,883-token prompt (2110.12.2, four GPUs, bf16_i8, YaRN factor 4) [12]. This was a retrieval check, not a general quality or capacity test. |
 | [Qwen4-35B-A3B](qwen4-35b-a3b.md) | 1,048,576 [8] | 393,216 x 4 [2] | 1,048,576 by raising `max-model-len`; no rope scaling [8] | A start at 1,048,576 x 2 sessions with decode measured on short prompts [9]. Retrieval or a long fill: not tested |
 | [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 1,048,576 [8] | 262,144 x 8 [2] | 1,048,576 by raising `max-model-len` [10] | One 522,238-token prompt, planted fact found (TP2, window of 1,048,576) [10]; a 260,116-token session, found [11] |
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] | Not tested by us |
@@ -33,3 +33,4 @@ The [candidate configs](../../../../../engines/radiance/configs/candidates/) are
 9. [Qwen4 context shapes](../../../../evidence/2026-12-14-qwen4-tp2-xtx-contexts/README.md).
 10. [GLM10](../../../../planning/active/run-glimmer-tp3/GLM10.md), 2026-12-21 reading.
 11. [Exact native window check](../../../../evidence/2026-12-21-glm11-exact-native-window/README.md).
+12. [Flash-Next long-context retrieval with YaRN](../../../../evidence/2026-12-22-flashnext-yarn4-retrieval/README.md).
