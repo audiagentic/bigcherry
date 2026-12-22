@@ -85,6 +85,8 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-22 (AEDT) the pipeline has shipped, so the acceptance gain is met; left open only for the 8192-chunk run on 2.12 (running under the lead's lease; numbers to follow).
 
+2026-12-22 (AEDT) measured on 2.12, three cards: 8192 chunks against 2048 raise prefill at 33.7k from about 2430 to about 2930 tok/s and at 132k from 2086 to 2571, with the same decode step and longest pause (1.25 and 1.27 s): docs/evidence/2026-12-22-glimmer-tp3-exchange. Left open: the config change (#3392 plus 8192 chunks) ships after 2.12 merges.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -106,3 +108,4 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T21:49:18.095479+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:17:45.770579+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:35:23.876771+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T06:06:26.848078+00:00 (updated-by): Updated: section:notes

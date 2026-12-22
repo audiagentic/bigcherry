@@ -46,3 +46,17 @@ lies inside the step.
 `ts_pieces=8` (from 4). Chunks stay at 2048, KV at int8 and the feed-forward split at 7424/7424/5120. The config also
 takes `draft-verify: block` on the strength of the
 [two-card measurement](../2026-12-22-glimmer-draft-verify-block/README.md); its gain was not measured on three cards.
+
+## On Radiance 2.12
+
+Three cards, 8 exchange pieces, draft verification in blocks, one pass per arm, 22 December 2026 (AEDT). The 8192 arm
+sets `max-num-batched-tokens` and `checkpoint-interval` to 8192 (2048 in the other) and `busy-prefill-chunk: 2048`.
+
+| Arm | 33.7k, three cold prompts, tok/s | 132k, tok/s | Longest pause of running replies | ms a step, 1 / 4 streams |
+| --- | --- | ---: | ---: | --- |
+| 2048 chunks | 2445, 2013, 2428 | 2086 | 1.25 s | 24.0 / 34.9 |
+| 8192 chunks | 2883, 2960, 2934 | 2571 | 1.27 s | 24.3 / 35.0 |
+
+Prefill is from build 319c31c1c ([212-prefill.log](212-prefill.log)); pause and decode are from build f0e814935
+([212-decode-and-pause.log](212-decode-and-pause.log)). Pipelined prefill crashed on f0e814935 (unfused operations);
+fixed by da6e8fe00 and verified on the final build.
