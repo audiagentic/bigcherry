@@ -2,7 +2,7 @@
 id: KSR01
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: superseded
 created-at: '2026-12-21T12:44:13.122592+00:00'
 breadth: ''
 skill: advanced
@@ -52,6 +52,8 @@ All targets assessed equally; existing owners reconciled; correctness and perfor
 
 
 
+2026-12-22 (AEDT) superseded by KSR05 (one kernel-layout plan, lead's decision); open steps moved there.
+
 ## Change Log
 
 - 2026-12-21T12:44:13.122592+00:00 (created-by): Created by agent
@@ -62,3 +64,4 @@ All targets assessed equally; existing owners reconciled; correctness and perfor
 - RV9850
 - 2026-12-21T13:24:40.762478+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-21T13:39:58.731386+00:00 (updated-by): Updated: section:steps
+- 2026-12-22T02:24:03.341193+00:00 (state-transition): State: pending → superseded

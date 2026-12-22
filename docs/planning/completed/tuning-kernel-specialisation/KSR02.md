@@ -2,7 +2,7 @@
 id: KSR02
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: superseded
 created-at: '2026-12-21T12:44:23.995005+00:00'
 breadth: ''
 skill: advanced
@@ -59,6 +59,8 @@ Disposition vocabulary: retain, migrate to upstream extension, relocate to nativ
 
 Review identity repaired: active KSR02 RV9846 rekeyed to RV9857 using the Planning durable transaction and collection/item locks; original NCK03 RV9846 preserved byte-for-byte. RV9857 closed through the normal Planning API; no outstanding KSR review.
 
+2026-12-22 (AEDT) superseded by KSR05 (one kernel-layout plan, lead's decision); open steps moved there.
+
 ## Change Log
 
 - 2026-12-21T12:44:23.995005+00:00 (created-by): Created by agent
@@ -73,3 +75,4 @@ Review identity repaired: active KSR02 RV9846 rekeyed to RV9857 using the Planni
 - 2026-12-21T13:45:40.694246+00:00 (updated-by): Updated: section:notes
 - RV9857
 - 2026-12-21T14:26:41.356953+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:24:09.270463+00:00 (state-transition): State: pending → superseded

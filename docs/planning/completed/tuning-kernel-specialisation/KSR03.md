@@ -2,7 +2,7 @@
 id: KSR03
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: superseded
 created-at: '2026-12-21T12:44:35.247462+00:00'
 breadth: ''
 skill: advanced
@@ -52,6 +52,8 @@ Selected/issued row proof, numerical parity and leased performance gates; redund
 
 
 
+2026-12-22 (AEDT) superseded by KSR05 (one kernel-layout plan, lead's decision); open steps moved there.
+
 ## Change Log
 
 - 2026-12-21T12:44:35.247462+00:00 (created-by): Created by agent
@@ -63,3 +65,4 @@ Selected/issued row proof, numerical parity and leased performance gates; redund
 - 2026-12-21T13:25:05.286153+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-21T13:42:46.981962+00:00 (updated-by): Updated: section:steps
 - 2026-12-21T13:44:13.186985+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-22T02:24:15.124344+00:00 (state-transition): State: pending → superseded

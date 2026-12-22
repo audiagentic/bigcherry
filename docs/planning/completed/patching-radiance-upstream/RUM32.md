@@ -2,7 +2,7 @@
 id: RUM32
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-06T01:03:40.794258+00:00'
 breadth: ''
 skill: advanced
@@ -175,6 +175,8 @@ D2-4 device check (2026-12-13, one gfx1030 card, rad-kbench on the Flash-Next fp
 
 2026-12-22 (AEDT): RUM42 merged into this item; its inventory and exit history stay in completed/patching-radiance-upstream/RUM42.md. Its file counts are stale: components/libr3d-bc/native now holds seven .rw files.
 
+2026-12-22 (AEDT) superseded by KSR05 (one kernel-layout plan, lead's decision); open steps moved there.
+
 ## Change Log
 
 - 2026-12-06T01:03:40.794258+00:00 (created-by): Created by agent
@@ -185,3 +187,4 @@ D2-4 device check (2026-12-13, one gfx1030 card, rad-kbench on the Flash-Next fp
 - 2026-12-06T13:23:30.219991+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-12T00:44:21.390945+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:30:59.660715+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-22T02:24:28.516339+00:00 (state-transition): State: pending → superseded
