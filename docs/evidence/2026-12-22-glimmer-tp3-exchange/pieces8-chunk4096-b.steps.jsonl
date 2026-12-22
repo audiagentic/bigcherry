@@ -1,0 +1,5 @@
+{"step": "one_stream_2", "tokens": 1536, "tok_s": 122.3, "decode_steps": 479.0, "ms_per_step": 25.863, "acceptance": 0.319}
+{"step": "four_streams_2", "tokens": 1024, "tok_s": 252.2, "decode_steps": 112.0, "ms_per_step": 35.659, "acceptance": 0.349}
+{"step": "prefill", "prompt_tokens": 33704, "seconds": 11.83, "tok_s": 2849, "cached": 0}
+{"step": "prefill", "prompt_tokens": 33704, "seconds": 11.85, "tok_s": 2843, "cached": 0}
+{"step": "prefill", "prompt_tokens": 132404, "seconds": 52.81, "tok_s": 2507, "cached": 0}

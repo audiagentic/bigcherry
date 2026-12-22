@@ -23,6 +23,7 @@ also covers an unfamiliar container and verified diagnostics from a run.
 - **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
 Availability depends on the model, hardware and selected build. See the [patch and component catalogue](ENHANCEMENTS.md) for details and validation status.
+[Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
 
 ## Primary model performance
 

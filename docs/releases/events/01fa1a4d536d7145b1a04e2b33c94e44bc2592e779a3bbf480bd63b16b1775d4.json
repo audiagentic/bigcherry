@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_060556_quality-comparisons-now-refuse_6793",
+  "files": [
+    "tools/bigcherry/experiment/engine_quality.py",
+    "tools/bigcherry/campaign/quality_capture.py"
+  ],
+  "plan-item-ids": [
+    "RAD08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A radiance KL report is refused when its figures are non-finite, out of range or out of order, or it does not reconcile with its reference manifest.",
+  "timestamp-utc": "2026-12-22T06:05:56.785309Z",
+  "user-summary-candidate": "Quality comparisons now refuse malformed or mismatched results."
+}

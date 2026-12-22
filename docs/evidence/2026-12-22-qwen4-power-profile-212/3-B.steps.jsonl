@@ -1,0 +1,7 @@
+{"step": "one_stream_1", "tokens": 1536, "tok_s": 195.0, "decode_steps": 624.0, "ms_per_step": 12.454, "acceptance": 0.487, "watts": {"per_gpu": {"0": 163.5, "1": 160.7, "2": 12.9, "3": 9.0}, "all": 346.1, "samples": 11}}
+{"step": "four_streams_1", "tokens": 1024, "tok_s": 446.5, "decode_steps": 132.0, "ms_per_step": 16.904, "acceptance": 0.517, "watts": {"per_gpu": {"0": 182.7, "1": 180.3, "2": 13.7, "3": 9.0}, "all": 385.7, "samples": 3}}
+{"step": "one_stream_2", "tokens": 1536, "tok_s": 195.3, "decode_steps": 623.0, "ms_per_step": 12.441, "acceptance": 0.486, "watts": {"per_gpu": {"0": 163.3, "1": 159.8, "2": 12.7, "3": 9.0}, "all": 344.8, "samples": 11}}
+{"step": "four_streams_2", "tokens": 1024, "tok_s": 447.3, "decode_steps": 132.0, "ms_per_step": 16.88, "acceptance": 0.517, "watts": {"per_gpu": {"0": 175.0, "1": 172.0, "2": 12.2, "3": 9.0}, "all": 368.2, "samples": 4}}
+{"step": "prefill_34k_1", "prompt_tokens": 40283, "seconds": 7.54, "tok_s": 5340, "watts": {"per_gpu": {"0": 172.5, "1": 169.2, "2": 12.6, "3": 9.0}, "all": 363.3, "samples": 10}, "cached": 0}
+{"step": "prefill_34k_2", "prompt_tokens": 40283, "seconds": 7.53, "tok_s": 5350, "watts": {"per_gpu": {"0": 180.5, "1": 171.4, "2": 12.6, "3": 9.0}, "all": 373.5, "samples": 11}, "cached": 0}
+{"step": "prefill_100k", "prompt_tokens": 122783, "seconds": 23.45, "tok_s": 5235, "watts": {"per_gpu": {"0": 182.6, "1": 173.7, "2": 12.6, "3": 9.0}, "all": 377.9, "samples": 34}, "cached": 0}

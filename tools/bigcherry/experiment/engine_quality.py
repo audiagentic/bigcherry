@@ -11,6 +11,7 @@ Two pieces every engine's campaign needs and each engine reports in its own word
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -43,8 +44,32 @@ _KLD_REQUIRED = ("mean", "median", "p99", "p99_9")
 _PPL_REQUIRED = ("candidate", "reference")
 
 
+#: the order radiance's distribution figures must be in, over whichever of them a document has
+_KLD_ORDER = ("median", "p90", "p95", "p99", "p99_9", "p99_99", "max")
+
+
 def _number(table: object, key: str) -> bool:
     return isinstance(table, dict) and isinstance(table.get(key), (int, float)) and not isinstance(table.get(key), bool)
+
+
+def _count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _check_values(section: dict[str, Any], name: str) -> None:
+    """Every figure of one section is finite, in range and in order; a section without that is not a result."""
+    kld, ppl = section["kld"], section["ppl"]
+    bad = [f"kld.{key}" for key in kld if not _number(kld, key) or not math.isfinite(kld[key])]
+    bad += [f"ppl.{key}" for key in _PPL_REQUIRED if not (math.isfinite(ppl[key]) and ppl[key] > 0)]
+    if not 0.0 <= section["top1_agreement"] <= 1.0:  # false for NaN too
+        bad.append("top1_agreement")
+    if not _count(section.get("positions")):
+        bad.append("positions")
+    if bad:
+        raise QualityParseError(f"KL output '{name}' section has unusable {', '.join(bad)}")
+    ordered = [kld[key] for key in _KLD_ORDER if key in kld]
+    if ordered != sorted(ordered) or ("max" in kld and kld["mean"] > kld["max"]):
+        raise QualityParseError(f"KL output '{name}' section's distribution figures are out of order")
 
 
 def parse_radiance_kld_json(document: dict[str, Any]) -> KldResult:
@@ -64,6 +89,7 @@ def parse_radiance_kld_json(document: dict[str, Any]) -> KldResult:
         missing.append("top1_agreement")
     if missing:
         raise QualityParseError(f"KL output 'all' section lacks {', '.join(missing)}; has {sorted(section)}")
+    _check_values(section, "all")
     return KldResult(
         kld_mean=float(kld["mean"]),
         kld_median=float(kld["median"]),
@@ -73,6 +99,37 @@ def parse_radiance_kld_json(document: dict[str, Any]) -> KldResult:
         ppl=float(ppl["candidate"]),
         ppl_reference=float(ppl["reference"]),
     )
+
+
+def check_against_reference(document: dict[str, Any], reference: object) -> None:
+    """The report scored exactly the rows of this reference (its ``kld.json``): same model, corpus, documents and row
+    counts, with the reference's own documents covering its rows once each. Raises :class:`QualityParseError`."""
+    if not isinstance(reference, dict) or reference.get("format") != "radiance-kld-1":
+        raise QualityParseError("the reference has no radiance-kld-1 manifest")
+    docs, rows = reference.get("docs"), reference.get("rows")
+    if not _count(rows) or not isinstance(docs, list) or not docs:
+        raise QualityParseError("the reference manifest names no documents or rows")
+    expected: dict[str, int] = {}
+    at = 0
+    for doc in docs:
+        if not (isinstance(doc, dict) and isinstance(doc.get("source"), str) and _count(doc.get("tokens"))
+                and isinstance(doc.get("score_from"), int) and doc.get("row0") == at):
+            raise QualityParseError(f"the reference manifest has missing or repeated rows at row {at}")
+        scored = doc["tokens"] - 1 - doc["score_from"]
+        if scored < 1:
+            raise QualityParseError(f"the reference manifest has a document without scored rows at row {at}")
+        expected[doc["source"]] = expected.get(doc["source"], 0) + scored
+        at += scored
+    if at != rows:
+        raise QualityParseError(f"the reference's documents add up to {at} rows, not {rows}")
+    for key, want in (("reference", reference.get("model")), ("corpus", reference.get("corpus")), ("docs", len(docs))):
+        if document.get(key) != want:
+            raise QualityParseError(f"KL output {key} {document.get(key)!r} is not the reference's {want!r}")
+    sources = document.get("by_source")
+    scored_by_source = {name: section.get("positions") for name, section in sources.items()} if isinstance(
+        sources, dict) else None
+    if document["all"]["positions"] != rows or scored_by_source != expected:
+        raise QualityParseError(f"KL output positions do not reconcile with the reference's {rows} rows by source")
 
 
 @dataclass(frozen=True)

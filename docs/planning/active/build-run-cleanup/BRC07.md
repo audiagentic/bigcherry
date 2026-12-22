@@ -78,6 +78,10 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 - Bundles: the evidence README has a note per removed branch, but the resume/supersede/drop triage step is not done.
 - The five-worktree cap is not yet in docs/reference/agents/WORKFLOW.md. Proposed sentence for the Worktrees section, pending the owner's word because it changes the agent instructions: "Keep at most five active worktrees; finish merged ones before starting another, and leave only main before a Radiance bump."
 
+2026-12-22 (AEDT, later) disk is now 67 percent used (992 GB free), so the 85 percent clause is met today; worktrees are at the cap (primary plus five). Still missing: the resume/supersede/drop verdict for each preserved bundle, a free-space floor and retention rule (merged from WSL11), and the owner's word on the five-worktree sentence for WORKFLOW.md.
+
+2026-12-22 (AEDT) bundle triage done: docs/evidence/2026-12-19-worktree-cleanup/TRIAGE.md (15 resume, 61 superseded, 9 drop), from the index notes and owning item states; nothing deleted. Still open: the retention rule and free-space floor merged from WSL11, and the owner's answer on the five-worktree sentence for WORKFLOW.md (with the lead).
+
 ## Change Log
 
 - 2026-12-19T00:23:49.319430+00:00 (created-by): Created by bigcherry-1
@@ -86,3 +90,5 @@ Resume a bundle: `tar -xJf bundles/<branch with / as __>.tar.xz`, then `git appl
 - 2026-12-19T07:39:33.142704+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:31:22.507968+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T00:07:01.082563+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:24.136221+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:50:08.809874+00:00 (updated-by): Updated: section:notes

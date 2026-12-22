@@ -11,6 +11,7 @@ from bigcherry.campaign import benchmark
 from bigcherry.campaign.benchmark import run_server_arm_capture
 from bigcherry.tuning.server_runner import ShutdownResult
 from bigcherry.source.identity import SourceAttestation
+from ._kld_fixture import WRITE, report, write_reference
 
 
 class ServerAttestationBindingTests(unittest.TestCase):
@@ -245,6 +246,7 @@ class ServerComparisonCaptureTests(unittest.TestCase):
         ref = self.root / "ref"
         ref.mkdir(exist_ok=True)
         (ref / "logits.bin").write_bytes(b"x")
+        write_reference(ref)
         return {"reference_dir": str(ref), "args": ["--tp", "1"], "thresholds": {
             "max_kld_mean_increase": 0.002, "max_kld_median_increase": 0.001, "max_kld_p99_increase": 0.02,
             "max_kld_p999_increase": 0.1, "max_top1_drop_points": 0.5, "max_ppl_ratio_increase": 0.005}, **updates}
@@ -290,9 +292,7 @@ class ServerComparisonCaptureTests(unittest.TestCase):
             def quality_command(self, kind, arm, env, run_dir, binary, model, quality):
                 served[arm["name"]] = {"model": model, "rocr": env.get("ROCR_VISIBLE_DEVICES"), "hip": env.get("HIP_VISIBLE_DEVICES")}
                 result = run_dir / f"{arm['name']}.kld.json"
-                program = ("import json,sys;json.dump({'all':{'kld':{'mean':0.003,'median':0.001,'p99':0.02,'p99_9':0.1},"
-                           "'top1_agreement':0.968,'ppl':{'candidate':8.55,'reference':8.56,'ratio':0.9988}}},open(sys.argv[1],'w'))")
-                return QualityCommand((sys.executable, "-c", program, str(result)), dict(env),
+                return QualityCommand((sys.executable, "-c", WRITE, str(result), report(0.003)), dict(env),
                                       run_dir / f"{arm['name']}.score.log", result, 60.0)
         return LayoutAdapter()
 
@@ -468,9 +468,7 @@ class ServerComparisonCaptureTests(unittest.TestCase):
         class FakeQualityAdapter(RadianceAdapter):
             def quality_command(self, kind, arm, env, run_dir, binary, model, quality):
                 result = run_dir / f"{arm['name']}.kld.json"
-                program = ("import json,sys;json.dump({'all':{'kld':{'mean':0.003,'median':0.001,'p99':0.02,'p99_9':0.1},"
-                           "'top1_agreement':0.968,'ppl':{'candidate':8.55,'reference':8.56,'ratio':0.9988}}},open(sys.argv[1],'w'))")
-                return QualityCommand((sys.executable, "-c", program, str(result)), dict(env),
+                return QualityCommand((sys.executable, "-c", WRITE, str(result), report(0.003)), dict(env),
                                       run_dir / f"{arm['name']}.score.log", result, 60.0)
         self.write_config(engine="radiance", execution_evidence="observe", quality_only=True, quality=self.quality_block(), server_args=[],
                           arms=[dict(arm, mode="stock") for arm in self.arms])

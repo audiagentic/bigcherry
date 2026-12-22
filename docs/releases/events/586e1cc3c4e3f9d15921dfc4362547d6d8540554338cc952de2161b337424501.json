@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_055008_sorted-the-saved-work-of-old-b_9406",
+  "files": [
+    "docs/evidence/2026-12-19-worktree-cleanup/TRIAGE.md",
+    "docs/evidence/2026-12-19-worktree-cleanup/README.md"
+  ],
+  "plan-item-ids": [
+    "BRC07"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Triage verdict (resume, superseded or drop) for each preserved branch bundle; nothing deleted.",
+  "timestamp-utc": "2026-12-22T05:50:08.851729Z",
+  "user-summary-candidate": "Sorted the saved work of old branches into resume, superseded and drop."
+}

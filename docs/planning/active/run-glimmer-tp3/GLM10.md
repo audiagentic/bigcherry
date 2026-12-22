@@ -81,6 +81,12 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 
 2026-12-22 (AEDT) TP3 FFN split result, lead's run on release 2110.11.0, one run each: split 6144,6144,7680 against the shipped 7424,7424,5120 gives prefill +12% (35.7k tokens 1662 to 1867 tok/s) and +9% (142.8k tokens 1387 to 1506 tok/s), decode is undecided: the first reading (one stream 206 to 165 tok/s, four streams about 280 to 252) came from one 256-token prompt with the drafter on, the texts differed between the arms and tok/s follows draft acceptance, with no step time recorded, so it does not support a rejection. Re-measuring ms per step over six prompts with the pipeline on; glimmer15-tp3 stays unchanged meanwhile, and the prefill numbers stand. Shelved option, not dropped: a split that helps prefill only pays if decode holds.
 
+2026-12-22 (AEDT) follow-up for after the Radiance 2.12 bump: try 8192-token prefill chunks with busy-prefill-chunk 2048 on the three-card Glimmer config, one run measuring both prompt speed and the pauses of running replies. On 2.11, 8192 chunks gave 2938-2947 / 2610-2627 tok/s at 33.7k / 132.4k but paused running replies for up to 4.7 s (mixed-step-target-ms 1000 removed the pause and is gone in 2.12). Evidence: docs/evidence/2026-12-22-glimmer-tp3-exchange (PR #3392, held for the freeze).
+
+2026-12-22 (AEDT) the pipeline has shipped, so the acceptance gain is met; left open only for the 8192-chunk run on 2.12 (running under the lead's lease; numbers to follow).
+
+2026-12-22 (AEDT) measured on 2.12, three cards: 8192 chunks against 2048 raise prefill at 33.7k from about 2430 to about 2930 tok/s and at 132k from 2086 to 2571, with the same decode step and longest pause (1.25 and 1.27 s): docs/evidence/2026-12-22-glimmer-tp3-exchange. Left open: the config change (#3392 plus 8192 chunks) ships after 2.12 merges.
+
 ## Change Log
 
 - 2026-12-21T04:43:04.790215+00:00 (created-by): Created by agent
@@ -100,3 +106,6 @@ Open lead (2026-12-21 AEDT): ffn_down GEMM row (gemm_nt_q i8a8h N=6656 K=9984, g
 - 2026-12-21T18:16:20.380589+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T21:43:58.616334+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T21:49:18.095479+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:17:45.770579+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:35:23.876771+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T06:06:26.848078+00:00 (updated-by): Updated: section:notes
