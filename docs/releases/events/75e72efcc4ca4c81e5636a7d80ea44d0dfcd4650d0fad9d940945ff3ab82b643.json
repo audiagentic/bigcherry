@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_130744_kv-tier-verify-off-by-default_1360",
+  "files": [
+    "engines/radiance/patches/rad0081_tier_verify/patch.py",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "tools/lab/radiance/scheduler_burst.py",
+    "tools/tests/lab/test_scheduler_burst.py"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0081 allocates a follower's verify scratch in set_verify (configure had already allocated buffers), so replicated KV groups are compared again. rad0082 updates the sweep tests to drops at settle() and adds a proof that nothing past a dropped entry is served and its host slots return. The host gate now builds and runs the native memory suite.",
+  "timestamp-utc": "2026-12-22T13:07:44.036481Z",
+  "user-summary-candidate": "KV tier verify (off by default) checks replicated cache groups again; CI now runs the memory tests."
+}
