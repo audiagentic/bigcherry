@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261222_143534_bigcherrys-rdna3-and-rdna4-ov_5861",
+  "files": [
+    "engines/radiance/components/libr4d-bc/iqr_rows.cpp",
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp",
+    "engines/radiance/components/libr3d-bc/iqr_rows.cmake",
+    "engines/radiance/patches/rad0112_int8_kpar_launch/patch.py"
+  ],
+  "plan-item-ids": [
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr4d-bc builds for gfx1201 only; libr3d-bc builds the gfx1100 IQR GEMM rows from the same sources; the gfx1201 IQ8R spill fix moves from rad0112 into a libr4d-bc row. libr3moe still carries three cards' code (planned separately).",
+  "timestamp-utc": "2026-12-22T14:35:34.567743Z",
+  "user-summary-candidate": "BigCherry's RDNA3 and RDNA4 override kernel libraries now each serve one card generation; no change in output."
+}
