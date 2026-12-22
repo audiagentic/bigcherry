@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 static void require(bool ok, const char* what) {
     if (ok) return;
@@ -10,7 +11,44 @@ static void require(bool ok, const char* what) {
     std::exit(1);
 }
 
+/* A rank's cache as the two functions see it: one paged group of 16-token blocks at `per_mib` tokens a MiB. */
+struct Plan {
+    int64_t block_size = 16;
+    bool paged() const { return true; }
+};
+struct Probe {
+    int64_t per_mib;
+    std::vector<Plan> groups{Plan{}};
+    const std::vector<Plan>& plans() const { return groups; }
+    int64_t paged_tokens(int64_t bytes) const { return (bytes >> 20) * per_mib + 2; }
+    int64_t pool_mib_for_tokens(int64_t tokens, int64_t max_mib) const {
+        for (int64_t mib = 0; mib <= max_mib; ++mib)
+            if (paged_tokens(mib << 20) >= tokens) return mib;
+        return -1;
+    }
+};
+struct Pool {
+    int64_t vram_kv_mib;
+};
+
+static void stated_amount_sizes_every_pool() {
+    using namespace bc::context;
+    /* An uneven world: the second rank pays twice as much a token, and its own split gave it twice the pool. */
+    const Probe cheap{100}, dear{50};
+    const std::vector<const Probe*> probes{&cheap, &dear};
+    std::vector<Pool> pools{{1000}, {2000}};
+    require(pool_tokens(probes, pools, -1) == 100000, "whole blocks only: 100002 pages 100000");
+    cap_pools(probes, pools, 0);
+    require(pools[0].vram_kv_mib == 1000 && pools[1].vram_kv_mib == 2000, "nothing stated, nothing cut");
+    cap_pools(probes, pools, 50000);
+    require(pools[0].vram_kv_mib == 500 && pools[1].vram_kv_mib == 1000, "each rank keeps what the amount needs");
+    require(pool_tokens(probes, pools, -1) == 50000, "the pool is the stated amount");
+    cap_pools(probes, pools, 900000);
+    require(pools[0].vram_kv_mib == 500, "an amount that does not fit grows nothing");
+}
+
 int main() {
+    stated_amount_sizes_every_pool();
     using namespace bc::context;
     const auto is = [](Length got, int64_t tokens, const char* why) {
         return got.tokens == tokens && std::string(got.why) == why;

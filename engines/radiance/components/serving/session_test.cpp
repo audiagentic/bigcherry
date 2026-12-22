@@ -1922,12 +1922,23 @@ ss::EngineStart plan_engine_only_without_length(const fs::path& scratch, int por
     return ss::plan_engine_only(native.inputs, scratch / "run", bc::test::standalone_plan_hooks());
 }
 
+std::string plan_refusal_after_measure(const bc::test::NativeSessionPlan& native, const fs::path& run) {
+    fs::create_directories(run);
+    try {
+        (void)ss::plan_engine_only(native.inputs, run, bc::test::standalone_plan_hooks());
+    } catch (const ss::PlanFailed& error) {
+        return error.what();
+    }
+    return {};
+}
+
 // No max-model-len (RSC42): the measuring engine's length is sealed into the manifest, the next start reuses that plan
 // without measuring, a stated length keeps its own plan, and an engine that reports none is refused by name.
 void an_omitted_context_length_is_measured_once_and_sealed() {
     const fs::path scratch = g_root / "plan-context-omitted";
     const int port = bc::test::free_port();
     int measured = 0;
+    std::string outcome;
     const auto plan = [&](const std::string& label, const std::string& stated, const char* decided) {
         auto native = bc::test::native_session_inputs(g_host, scratch / "native", port);
         auto& env = native.inputs.native_admission->runtime_overrides;
@@ -1944,10 +1955,12 @@ void an_omitted_context_length_is_measured_once_and_sealed() {
         fs::create_directories(run);
         const ss::EngineStart start = ss::plan_engine_only(native.inputs, run, hooks);
         assert(start.admitted);
+        outcome = start.plan_reuse.value("outcome", std::string("?"));
         return start.admitted->spec.intent.service.max_context_tokens;
     };
     assert(plan("first", "", "8192") == 8192 && measured == 1);
     assert(plan("again", "", "8192") == 8192 && measured == 0);
+    assert(outcome == "hit");   // replayed as stored, not sealed again
     assert(plan("stated", "262144", nullptr) == 262144 && measured == 1);
     bool refused = false;
     try {
@@ -1956,6 +1969,12 @@ void an_omitted_context_length_is_measured_once_and_sealed() {
         refused = std::string(error.what()).find("state max-model-len") != std::string::npos;
     }
     assert(refused);
+    // A configuration the engine refuses while it plans: the reason reaches the user, not only the log's path.
+    auto native = bc::test::native_session_inputs(g_host, g_root / "plan-context-refused" / "native", port);
+    native.inputs.native_admission->runtime_overrides["TEST_FAKE_MEASURE_REFUSAL"] =
+        "E kv-cache-tokens 900000000 does not fit: the KV cache holds 925444 tokens";
+    const std::string why = plan_refusal_after_measure(native, g_root / "plan-context-refused" / "run");
+    assert(why.find("900000000 does not fit: the KV cache holds 925444 tokens") != std::string::npos);
 }
 
 void native_only_planning_refusals() {

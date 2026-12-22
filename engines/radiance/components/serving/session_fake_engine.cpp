@@ -500,6 +500,12 @@ int main(int argc, char** argv) {
     }
     const std::string plan = arg_after(argc, argv, "--plan-memory");
     if (!plan.empty()) {
+        // As the engine refuses a configuration while it plans: its reason is an error line, then it stops.
+        if (const char* refusal = std::getenv("TEST_FAKE_MEASURE_REFUSAL")) {
+            std::printf("I startup\n%s\nE startup stopped\n", refusal);
+            std::fflush(stdout);
+            return 42;
+        }
         if (m.contains("measure_error")) {
             std::printf("%s\n", m.at("measure_error").get<std::string>().c_str());
             std::fflush(stdout);

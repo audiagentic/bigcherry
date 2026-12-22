@@ -3355,6 +3355,19 @@ void release_measuring_helpers(MeasuringHelpers& group, const vram::Baseline& ba
     }
 }
 
+// Why a measuring engine stopped, as it said it: the first error line of its log ("E ..." or "E[rank] ..."), for the
+// refusal the user reads. Empty when the log names none.
+std::string engine_reason(const fs::path& log) {
+    std::ifstream in(log);
+    for (std::string line; std::getline(in, line);) {
+        if (line.size() < 3 || line[0] != 'E' || (line[1] != ' ' && line[1] != '[')) continue;
+        const size_t at = line[1] == ' ' ? 2 : line.find(' ');
+        const size_t text = at == std::string::npos ? std::string::npos : line.find_first_not_of(' ', at);
+        if (text != std::string::npos) return ": " + line.substr(text, 500);
+    }
+    return {};
+}
+
 int wait_measuring_engine(pid_t pid, const MeasuringHelpers& helpers, const Hooks& hooks) {
     std::optional<int> status;
     std::string refusal;
@@ -4126,8 +4139,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             !fs::is_regular_file(plan_path) || !fs::is_regular_file(ranks_path) ||
             fs::file_size(plan_path) == 0 || fs::file_size(ranks_path) == 0 ||
             fs::file_size(plan_path) > v2::kMaxDocumentBytes || fs::file_size(ranks_path) > v2::kMaxDocumentBytes)
-            throw PlanFailed("native v3 measuring engine failed or produced incomplete plan/rank output; see " +
-                             measurement_log.string());
+            throw PlanFailed("native v3 measuring engine failed or produced incomplete plan/rank output" +
+                             engine_reason(measurement_log) + "; see " + measurement_log.string());
         release_measuring_helpers(group, baseline, in, hooks);
         if (!handoff.empty() && complete_file_identity(helper_binary) != helper_identity)
             throw PlanFailed("native v3 helper worker changed during measurement");
@@ -4577,6 +4590,13 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
         throw PlanFailed("replay: only a production manifest can be replayed");
     ManifestInputs draft;
     draft.resolved = resolved;
+    if (!report.settings.max_context) {
+        // No max-model-len in the YAML: the stored length is the measured one, so the draft that is compared with the
+        // stored manifest carries it (RSC42). The attestation key above stays on the authored state.
+        NativeEngineSettings sealed = report.settings;
+        sealed.max_context = static_cast<uint32_t>(m.spec.intent.service.max_context_tokens);
+        draft.resolved = resolve(in.options, fresh, &sealed);
+    }
     draft.native_config = native_snapshot;
     draft.profile = expected_profile;
     draft.instance_id = new_instance_id();

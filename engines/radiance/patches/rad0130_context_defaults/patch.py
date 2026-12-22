@@ -71,11 +71,10 @@ _SPARE = """
 
 _LIMIT = """        /* RSC42: the served length, from what the least rank's KV pool holds. */
         {
-            int64_t pool = 0;
-            for (size_t i = 0; i < bc_kv_probes.size() && i < rank_cfg_.size(); ++i) {
-                const int64_t t = bc_kv_probes[i]->paged_tokens(rank_cfg_[i].vram_kv_mib * (int64_t(1) << 20));
-                if (t != KVManager::kUnboundedTokens && (pool <= 0 || t < pool)) pool = std::max<int64_t>(t, 1);
-            }
+            bc::context::cap_pools(bc_kv_probes, rank_cfg_, cfg_.kv_cache_tokens);
+            const int64_t pool = bc::context::pool_tokens(bc_kv_probes, rank_cfg_, KVManager::kUnboundedTokens);
+            /* configure_kv holds a re-sized pool to the common count plan() sized it for: the stated amount now. */
+            if (cfg_.kv_cache_tokens > 0) kv_planned_tokens_ = std::min(kv_planned_tokens_, cfg_.kv_cache_tokens);
             if (const std::string no = bc::context::refuse_pool(pool, cfg_.kv_cache_tokens); !no.empty()) {
                 RAD_ERR("%s", no.c_str());
                 return RAD_E_NOMEM;
