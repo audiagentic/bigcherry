@@ -98,9 +98,14 @@ Show measured choices and repeat evidence by hardware and actual shape, or recor
 
 First private three-rank BF16 test on two XTX and an R9700 over host memory, four blocks of 256 threads. One versus two pieces at 212992 elements took 179.94 versus 136.99 microseconds per collective, and at 53248 elements took 50.06 versus 41.90. Means of two reversed-order trials using the slowest rank in each trial. Integer-valued BF16 in-place and repeated out-of-place sums passed byte checks on every rank. This is an isolated exchange measurement. Held-out verification and end-to-end testing remain separate.
 
+2026-12-23 — Private TP3 trial remains open. Two XTX and one R9700 over host memory. At 1/4/8 sessions the measured split used two pieces for 53248/212992/425984 elements against 1/1/8. Control, trial, trial, control wall tok/s on 512-token greedy travel prompts were 95.89/99.79/99.72/95.96, 209.23/233.62/233.62/209.02 and 263.66/288.67/287.94/263.68. Gains were 4.0%, 11.7% and 9.3%. Cold 4188-token prefill changed by −0.70%, +0.01%, +0.81%. Four-session prefill stayed low even when run last. Slowest resumed first token at four rose from 810 to 820 ms against 15 ms control spread.
+
+Hold integration. Only 49 of 52 per-client hashes matched across launches. Eight identical travel prompts always yielded the same seven copies of one output and one of another, but assignment varied even between controls. The final control restarted after a host reboot. Repeat on one boot with distinct prompts and fixed admission order. Require exact per-request outputs and repeat cold single-session and resumed four-session measurements to exclude losses beyond control spread. No serving defaults changed. Local evidence under archive15/eng22/glm14/e2e/matched includes validated.json, report.md, arm data.jsonl files and reverse814/result.txt.
+
 ## Change Log
 
 - 2026-12-22T20:49:46.222144+00:00 (created-by): Created by codex-rum64-212
 - 2026-12-22T20:50:36.287783+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-22T20:59:54.067907+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
 - 2026-12-22T21:01:36.343517+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-12-22T23:15:44.124147+00:00 (updated-by): Updated: section:notes
