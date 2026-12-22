@@ -35,3 +35,10 @@ process per shape, five rounds with the order of builds rotating, M = 33, 40, 48
 B removes the narrow outlier (256x5120 and 512x5120 at M 48: from about +50 % to +3 and +5 %, inside today's spread) but is slower than today on large
 shapes (up to 7 %). A and D keep the outlier (D: +67 %). 8192x5120 at M 48 is +15 % in every variant, so it has another cause. No variant meets the stop
 rule; today's row stays.
+
+## Weight exchange through the LDS permute unit (`timing-lds-weight-exchange.csv`)
+
+The current form of the kernel: the weight halves are exchanged with `ds_bpermute` (as today's kernel does) instead of `permlanex16`. Full check, 25 shapes,
+one process per shape, five alternating rounds: bytes identical at all 850 points; M 48 to 64 no point slower than today's in every round; M 33 two points
+slower (up to 6 %), M 40 four (up to 14 %, large shapes); total per M 1.7 to 15 % faster. 8192x5120 at M 48 is no longer slower. The stop rule is still not
+met at M 33 and 40.

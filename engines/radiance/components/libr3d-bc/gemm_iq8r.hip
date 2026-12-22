@@ -25,7 +25,8 @@ __device__ __forceinline__ uint32_t other_half(uint32_t v) {   // the value lane
 
 // A operand: this lane holds bytes 0-3 and 8-11 (lower half) or 4-7 and 12-15 (upper half) of its row; the WMMA takes all sixteen.
 __device__ __forceinline__ i4 row_a(uint32_t lo, uint32_t hi_, bool upper) {
-    const int p0 = (int)other_half(lo), p1 = (int)other_half(hi_);
+    const int from = (int)((((uint32_t)__builtin_amdgcn_mbcnt_lo(~0u, 0u)) ^ 16u) << 2);   // this exchange through the LDS permute unit
+    const int p0 = __builtin_amdgcn_ds_bpermute(from, (int)lo), p1 = __builtin_amdgcn_ds_bpermute(from, (int)hi_);
     i4 r;
     r.x = upper ? p0 : (int)lo;
     r.y = upper ? (int)lo : p0;
