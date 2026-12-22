@@ -638,3 +638,85 @@ test reached 486.79 versus 464.55. The canary, four repeats and drain
 passed. Confirm the real-prompt rate and stability on a production
 build. Keep the upstream barrier when engines share a card. The earlier
 decision to archive the entire patch is superseded.
+
+## Production qualification at e4513a491
+
+The 2.12 stock build `fc0b1a041793b8842df5c9a0cbcb4909` used
+source slice `aff7e18e933cc017d20d17a454017ceb` and revision
+`68fd271de`. The binary SHA-256 matched the two-edit peer barrier
+diagnostic. Rebase checks covered 70 packages, all five source selections
+and all 20 named experiments. The first resume found an undeclared
+serving flag. The next stopped for a missing second model in the
+rad0114 evidence. After declaring the flag and running Glimmer and
+27B on the same diagnostic, resume14 passed stock compilation, three
+plugin suites, 59 helper tests, 50 serving tests, CPU smoke and the
+own-rows and Hadamard hardware checks.
+
+These are pre-release executions of the Gate E launch and load scripts
+from the worktree with additional stream benchmarks. They compare
+the 2110.13.0 release with the 2.12 production build. All runs below
+served the Paris canary, matched 4/4 repeats, reported zero failed
+requests and returned zero on stop and serve. Tagged archive verification
+and installation remain separate steps.
+
+| Run | Easy / real ms per step | Easy / real 8 tok/s | Prefill tok/s |
+|---|---:|---:|---:|
+| q4-211013-quiet1 | 11.15 / 11.12 | 765.0 / 539.1 | 5710 |
+| q4-final14 | 11.17 / 11.14 | 756.8 / 543.2 | 5761 |
+| 27b-211013-quiet10 | 21.40 / 21.44 | 698.9 / 518.3 | 2407 |
+| 27b-final14 | 21.44 / 21.47 | 705.6 / 521.5 | 2460 |
+| Glimmer TP2 2110.13.0 release Gate E | 26.93 / 27.44 | 558.9 / 275.6 | 2730 |
+| glm-final14 | 26.48 / 26.92 | 556.4 / 265.4 | 2700 |
+| glm14-211013-b | 26.88 / 27.37 | 558.2 / 264.8 | 2703 |
+| glm14-212-b | 26.46 / 26.90 | 557.6 / 266.6 | 2691 |
+| flash-211013-quiet1 | 20.06 / 19.74 | 347.4 / 251.7 | 3909 |
+| flash14-new-plain | 19.71 / 19.44 | 350.1 / 244.3 | 3916 |
+| flash14-old-cal | 39.81 / 38.56 | 306.4 / 227.1 | 2862 |
+| flash-final14 (calibrated) | 38.86 / 37.74 | 304.2 / 237.2 | 2895 |
+
+The matched Glimmer repeat placed the apparent 3.7% real-prompt drop
+inside the old build's observed range. The 27B and Flash-Next profiles
+carried their measured plans. Both XTX pairs correctly rejected the
+previous static byte counts and measured again once. Glimmer's second
+start reused the new measurement. The 20 deployed YAML files passed
+the native inspector.
+
+### Flash-Next calibration
+
+The two uncalibrated runs enabled native prequeue. The two runs with
+the same saved calibration disabled prequeue for the placement policy.
+Each evaluated 20 times and committed no expert moves. Calibration
+roughly doubled single-stream step time on both versions. Treat these
+as separate operating conditions. The broad host test suite overlapped
+part of the uncalibrated 2.12 startup and ended before its load finished.
+
+| Setting | Six streams tok/s, old / new | Event gap p95 ms, old / new | Mixed pause s, old / new |
+|---|---:|---:|---:|
+| No calibration | 217.73 / 213.86 | 66.38 / 67.06 | 0.54 / 0.54 |
+| Saved calibration | 183.22 / 179.07 | 75.20 / 112.43 | 0.72 / 1.11 |
+
+Repeat the calibrated comparison to assess the tail. The two original
+diagnostic helper jobs remain unqualified. The kernel checks are
+independent of those jobs. The four-layout screen alone does not
+establish full phase 4 coverage.
+
+The longer 2110.13.0 control `parity14-a1` completed 27K and 44K
+prefills, six-stream decode, eight sessions and the two 256K rounds.
+Its run record is
+`f5eedb766fe80d0727cc174f755a420c336992016e238e2a2fe84ce0857045cc`.
+Six streams delivered 183.21 tokens/s with a 77.47 ms p95 event gap.
+The placement policy evaluated 82 times and again committed no moves.
+The candidate launch was withdrawn before starting to yield the cards
+to RUM57. There is no paired long-context parity verdict.
+
+### Host checks
+
+The two stale native-arm tests passed after regenerating the three
+27B YAMLs. The broad host run returned 5,165 passes, 87 skips and
+11 failures. Nine fixture tests required the composed libr4d source,
+the real inspector needed the model root, and the stream-isolation
+stub missed its expected solo repeat. All eleven passed on rerun with
+the composed source and explicit model root. The stub required no code
+change. The remaining host tests returned 1,896 passes and three skips.
+The LDS tool now requires an explicit LLVM directory or ROCm SDK.
+The SDK and LDS unit tests passed, including the missing-SDK refusal.
