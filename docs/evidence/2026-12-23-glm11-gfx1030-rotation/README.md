@@ -1,0 +1,7 @@
+# RX 6900 XT helper input rotation
+
+GLM11 compared the installed 2120.3.1 libr2d-bc row had_quant_act_fp8_bc with the native gfx1030 implementation. The 2120.4.0 plugin compared byte-identical to that baseline. The helper uses BF16 rows of width 2560 and groups of 128. The six Flash-Next layouts with a gfx1030 helper reach this operation.
+
+The leased card ran tools/tests/release/had_quant_fp8_numeric.py against the new plugin and passed all six reference cases. For the paired graph check, launch row zero through rad_kernel_at with identical contiguous inputs, including a zero group and negative impulse, and different sentinel bytes in the two output buffers. Require identical codes and float scales by byte comparison before timing. Capture 100 calls per graph. Alternate arm order over 17 rounds, warming with one graph before each timed set of four. Discard two rounds. The CSV records minimum, median and maximum microseconds per call for the remaining 15 rounds. No engine throughput claim.
+
+The unpadded grid at M=128 took 10.0103 µs against 5.1750. Padding only 2560 waves left M=127 at 10.0079 against 5.1701. Covering only the first window missed M=255 and 256 at 11.2199 and 11.2427. Padding grids in the last 32 wave slots through each multiple of 2560 removed those regressions. Across the final 43 heights median time fell 15.4–29.9%. The code objects use 30 VGPRs (ordinary) and 31 (chain), no private segment or spills. The graph check used the ordinary row as registered.

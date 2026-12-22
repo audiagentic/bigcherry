@@ -20,9 +20,8 @@ KNOWN_MULTI = {"libr3moe.so": {"gfx1030", "gfx1100", "gfx1201"}}
 KNOWN = Counter(
     {
         "kernel-shared/iqr/bc_iqr_gemm.hip -> shim/bc_gfx11_i8.h": 1,
-        "libr2d-bc/CMakeLists.txt -> -include r3_compat.h": 3,
+        "libr2d-bc/CMakeLists.txt -> -include r3_compat.h": 2,
         "libr2d-bc/CMakeLists.txt -> libr3d-bc/r4d_cfg.cpp": 1,
-        "libr2d-bc/CMakeLists.txt -> libr4d-bc/had_quant_act_fp8.hip": 2,
         "libr2d-bc/CMakeLists.txt -> libr4d-bc/registry.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> libr4d-bc/shapes.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,

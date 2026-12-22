@@ -34,6 +34,23 @@ An upstream unit of the same card included directly is not a shim. A file that o
 
 What stays default: nothing changes selection until the native row passes; the old row is removed in the same PR (no switch, no fallback). If a native form cannot match, the unit stays, is listed with the reason and goes to the owner.
 
+### RX 6900 XT helper (gfx1030)
+
+At aab70d7a7, libr2d-bc forces r3_compat.h into three production units. The Flash-Next helper selects the rotated E4M3 input (libr4d-bc/had_quant_act_fp8.hip), gated E4M3 output (generated fused_unit from r4d_fused_quant) and grouped W4 plus BF16 gather (generated moe_unit from r4d_moe). The owned many-row W4 source already runs directly. The same MoE unit exposes I8 for Qwen4 helper experiments. The six Flash-Next configs with gfx1030 are 2xtx-rdna2-head, 2xtx-rdna2-tail, 2xtx-rdna2-tail-combine, tp2xtx, 4gpu and 4gpu-bf16i8. Individual time shares unmeasured. nck_mx.cmake forces two more wrappers only with the experimental NCK06_LATENT_PUBLISH patch (r4d_moe_mxfp4 and r4d_nemochonk_elem_bf16). No shipped Nano helper. r2_i8_tile_test.hip is a standalone test.
+
+Start with the independent input quantiser, then gated output, then MoE. Keep the existing row ABI and validation, replace only the measured unit in each PR and trim the boundary baseline. Use gfx1030 wave32 operations and direct packed byte arithmetic. No injected headers. Compare with the installed plugin on gpu3 alone.
+
+```
+validate BF16 operands, group and launch dimensions before writes
+for each row and aligned 128 columns in a wave:
+    load four BF16 values per lane
+    apply the ordered Hadamard butterflies locally and across lanes
+    reduce absolute maximum and store the existing scale (one for zero)
+    clamp and round to nearest even E4M3, store four bytes per lane
+```
+
+Disprove first on one all-zero group and a signed impulse. Stop at any difference in output bytes, scales, rejection or launch semantics. Require exact results over serving widths and row counts including tails, then graph timings with no reproducible served shape regression. Keep the current build if either fails. Coordinate a separate serving window with the lead before promotion.
+
 ## Code Samples & Guidance
 
 ```
@@ -99,3 +116,4 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 - 2026-12-21T13:13:34.689109+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:25:37.352239+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
+- 2026-12-22T20:42:44.228333+00:00 (updated-by): Updated: section:detailed_solution

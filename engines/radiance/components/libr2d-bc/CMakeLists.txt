@@ -1,7 +1,5 @@
-# libr2d-bc: BigCherry's gfx1030 library. libr4d-bc's one row (the rotated FP8 activation quantiser) and the helper's other rows (extra_rows.cpp:
-# W4 and int8 experts, the gather, the gated quantiser, and the owned many-row W4 kernel r2_w4_rows.hip), each over upstream's unit read from RADIANCE_SRC as it stands. The
-# units reach gfx10.3 through the shared compatibility header (../../shim), included ahead of them by the compiler (the units are not edited, no
-# build-time rewrite), with the owned tiles in this directory: r3_mma16.h (16x16x16), r2_i8_tile.h (int8 dot4).
+# Native gfx1030 input rotation and many-row W4. The grouped expert and gated
+# quantiser units still use the compatibility header and the local tiles.
 cmake_minimum_required(VERSION 3.21)
 project(libr2d_bc LANGUAGES CXX HIP)
 find_package(radiance REQUIRED)
@@ -16,7 +14,6 @@ set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../libr4d-bc)
 set(tile ${CMAKE_CURRENT_SOURCE_DIR})   # r3_mma16.h: the gfx10.3 tile, this component's own
 set(compat ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)   # r3_compat.h
 
-set_source_files_properties(${shared}/had_quant_act_fp8.hip PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h")
 # libr4d's grouped routed-expert unit, with its own flags from libr4d's build file (the shared reader of the shim).
 include(${compat}/r3_groups.cmake)
 r3_read_unit_lines("${RADIANCE_SRC}" unit_lines)
@@ -67,7 +64,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/nck_mx.cmake)
 rad_add_plugin(libr2d-bc kernels
   SOURCES     ${shared}/registry.cpp ${shared}/shapes.cpp ${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
               ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
-  HIP_SOURCES ${nck_units} ${shared}/had_quant_act_fp8.hip ${moe_unit} ${fused_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
+  HIP_SOURCES ${nck_units} had_quant_act_fp8.hip ${moe_unit} ${fused_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS gfx1030
   INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/libquant ${shared} ${tile} ${compat})
 target_compile_definitions(libr2d-bc PRIVATE R2_EXPERIMENTAL_I8=1)
@@ -81,8 +78,6 @@ target_compile_definitions(libr2d-bc PRIVATE BC_PLUGIN_NAME="libr2d-bc" BC_PLUGI
 # every plugin the plan names, and libr4d's own units here read them through bc_r4d_helper_config. The two functions are exported by the unit's visibility pragma.
 target_link_libraries(libr2d-bc PRIVATE ${RAD_HIP_RUNTIME})
 target_link_options(libr2d-bc PRIVATE "LINKER:--no-undefined")
-# RUM32: BigCherry's gfx1030 library, listed ahead of upstream's libr2d in a helper's libraries (libr2 was deleted in D2-4). The
-# rows and sources are libr4d-bc's (../libr4d-bc) and this directory's; only the card and the compatibility layer differ.
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 include(CTest)

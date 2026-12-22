@@ -92,9 +92,19 @@ No library or kernel component includes or compiles another's source except kern
 
 ## Notes
 
+### Selection and shipped code audit (2120.3.1)
 
+Step 4. In core/plugin/select.cpp, the selector matches the op and domain, resolved geometry, card facts and constraints. Plugin order, priority and declaration order break ties. The selected row name goes into the result. No model predicate found for these rows. In libr3d-bc/attn_decode_rows.cpp the Qwen35 DFlash2 mention is descriptive. Replace it with the E4M3 windowed split-KV geometry. Preserve explicit row pins by updating references in the same change.
+
+Proposed names for review before editing
+- libr3d-bc/nck_rows.h → grouped_quant_and_gdp_rows.h, nck namespace → grouped_quant_and_gdp. Replace _nck_bc with _bc on the twelve macro rows plus the five explicit rows. Use _g32_bc for quant_act_fp8 and relu2_clamped_quant_fp8, _top10_bc for router_sigmoid_gemm_topk_scatter. Check uniqueness against the full table first.
+- libr2d-bc/nck_mx_rows.h → mxfp4_rows.h, nck_mx.cmake → mxfp4.cmake, bc_nck_mx.h → bc_mxfp4.h, nck_mx_shape.cmake → mxfp4_shape.cmake. Drop _nck from the four experimental names. Change local variables and includes together. Retain upstream ABI names.
+- No literal _nck_bc in shipped configs. Row references are in tools/tests/release/fixtures/{libr3d_bc_row_answers,shipped_graph_selections}.json, test_libr2d_bc_moe_rows.py, test_libr3d_bc_reference_rows.py and docs/design/radiance-libr3-row-disposition.md. Path references include both components, engine.toml, test_nck06_tp3.py, test_libr4d_bc_rows.py and test_kernel_library_boundaries.py. Preserve historical events.
+
+Step 5 fails. Read all 15 installed kernels/*.so with llvm-readelf and the code-object reader from tools/lab/radiance/lds_check.py for gfx1030, gfx1100 and gfx1201. Counted 34,081 kernel descriptors across objects (.kd, deduplicated per object). libavx and libref have no device descriptors. None of run_tile, new_kernel, ref_kernel, publish_like, request_reader or late_lane_reader from standalone tests appeared as those kernels. A name search for test/probe/bench alone misses two diagnostics. On all three targets libr3moe.so contains mailbox_mask_ref_kernel and mailbox_shadow_rows_kernel. moe_mailbox_ops.hip registers mask-only capture/restore and shadow comparison. See rad0004_moe_remote_diagnostics. Separate diagnostic registration and callers before removing them. route_observe_kernel counts routes and needs its own policy review for calibration. Presence does not imply execution in normal inference. No removals in this audit.
 
 ## Change Log
 
 - 2026-12-22T14:26:42.942087+00:00 (created-by): Created by bigcherry-1
 - 2026-12-22T14:27:06.619761+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria
+- 2026-12-22T20:48:00.561095+00:00 (updated-by): Updated: section:notes
