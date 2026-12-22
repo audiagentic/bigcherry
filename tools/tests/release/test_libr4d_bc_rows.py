@@ -100,10 +100,12 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
         spec = tomllib.loads((comp / "component.toml").read_text())
         self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
-        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "nck_mx.cmake", "nck_mx_rows.h", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "had_quant_act_fp8.hip", "nck_mx.cmake", "nck_mx_rows.h", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
         cmake = (comp / "CMakeLists.txt").read_text()
-        for shared in ("registry.cpp", "shapes.cpp", "had_quant_act_fp8.hip"):
+        for shared in ("registry.cpp", "shapes.cpp"):
             self.assertIn("${shared}/" + shared, cmake)
+        self.assertNotIn("${shared}/had_quant_act_fp8.hip", cmake)
+        self.assertIn(" had_quant_act_fp8.hip ", cmake)
         self.assertIn("-include;r3_compat.h", cmake)
         self.assertIn('BC_PLUGIN_NAME="libr2d-bc" BC_PLUGIN_ARCH="gfx1030"', cmake)
 
