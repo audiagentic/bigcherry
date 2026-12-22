@@ -4592,7 +4592,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     draft.resolved = resolved;
     if (!report.settings.max_context) {
         // No max-model-len in the YAML: the stored length is the measured one, so the draft that is compared with the
-        // stored manifest carries it (RSC42). The attestation key above stays on the authored state.
+        // stored manifest carries it (RSC42).
         NativeEngineSettings sealed = report.settings;
         sealed.max_context = static_cast<uint32_t>(m.spec.intent.service.max_context_tokens);
         draft.resolved = resolve(in.options, fresh, &sealed);
@@ -4631,7 +4631,9 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     evidence.effective_spec = draft_manifest.document.at("spec");
     attestation = named_cache(in, report, resolved, fresh, engine, helper_binary, stored.parent_path(),
                               &*native_snapshot);
-    current_config = resolved;
+    // The live checks compare the context length (S8's scope), so they read the draft's: the stored one when the YAML
+    // states none. The attestation key above stays on the authored state.
+    current_config = draft.resolved;
     const Json& facts = evidence.fresh_facts;
     const ReplayResult checked = authenticate_replay(bytes, stored.string(), evidence,
                                                      CalibrationVerification::require_fresh_measured_s8);
