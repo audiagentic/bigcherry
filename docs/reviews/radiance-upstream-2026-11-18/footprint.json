@@ -222,15 +222,15 @@
   },
   "totals": {
     "composed_patches": 55,
-    "edits": 808,
-    "anchors": 783,
-    "upstream_anchors": 770,
+    "edits": 823,
+    "anchors": 798,
+    "upstream_anchors": 785,
     "created_target_anchors": 13,
-    "anchor_sites": 797,
-    "anchor_bytes": 168151,
-    "inserted_bytes": 767834,
+    "anchor_sites": 813,
+    "anchor_bytes": 168875,
+    "inserted_bytes": 776935,
     "created_edits": 25,
-    "upstream_files": 107
+    "upstream_files": 108
   },
   "patches": [
     {
@@ -348,7 +348,7 @@
       "created_target_anchors": 3,
       "anchor_sites": 55,
       "anchor_bytes": 3950,
-      "inserted_bytes": 110242,
+      "inserted_bytes": 113608,
       "created_edits": 3
     },
     {
@@ -409,7 +409,7 @@
       "created_target_anchors": 0,
       "anchor_sites": 46,
       "anchor_bytes": 2601,
-      "inserted_bytes": 61165,
+      "inserted_bytes": 61537,
       "created_edits": 5
     },
     {
@@ -511,6 +511,51 @@
       "anchor_sites": 35,
       "anchor_bytes": 6311,
       "inserted_bytes": 30321,
+      "created_edits": 0
+    },
+    {
+      "patch": "rad0052_b16_kv_geometries",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "arch/common/rad_block_dflash2.h",
+        "arch/museglimmer/museglimmer.cpp",
+        "arch/qwen35_fp8/qwen35_fp8.cpp",
+        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
+        "libr4d/bc_kv_rows.h",
+        "libr4d/r4d.h",
+        "libr4d/r4d_attn_paged_gqa8.hip",
+        "libr4d/r4d_attn_paged_h128_gqa4.hip",
+        "libr4d/r4d_attn_paged_h256_gqa6.hip",
+        "libr4d/r4d_plugin.h",
+        "tests/arch_test.cpp",
+        "tests/museglimmer_test.cpp"
+      ],
+      "upstream_files": [
+        "arch/common/rad_block_dflash2.h",
+        "arch/museglimmer/museglimmer.cpp",
+        "arch/qwen35_fp8/qwen35_fp8.cpp",
+        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
+        "libr4d/r4d.h",
+        "libr4d/r4d_attn_paged_gqa8.hip",
+        "libr4d/r4d_attn_paged_h128_gqa4.hip",
+        "libr4d/r4d_attn_paged_h256_gqa6.hip",
+        "libr4d/r4d_plugin.h",
+        "tests/arch_test.cpp",
+        "tests/museglimmer_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 34,
+      "anchors": 34,
+      "upstream_anchors": 31,
+      "created_target_anchors": 3,
+      "anchor_sites": 34,
+      "anchor_bytes": 2223,
+      "inserted_bytes": 24389,
       "created_edits": 0
     },
     {
@@ -689,47 +734,6 @@
       "anchor_sites": 27,
       "anchor_bytes": 13593,
       "inserted_bytes": 19489,
-      "created_edits": 0
-    },
-    {
-      "patch": "rad0052_b16_kv_geometries",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "arch/common/rad_block_dflash2.h",
-        "arch/qwen35_fp8/qwen35_fp8.cpp",
-        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
-        "libr4d/bc_kv_rows.h",
-        "libr4d/r4d.h",
-        "libr4d/r4d_attn_paged_gqa8.hip",
-        "libr4d/r4d_attn_paged_h128_gqa4.hip",
-        "libr4d/r4d_attn_paged_h256_gqa6.hip",
-        "libr4d/r4d_plugin.h",
-        "tests/arch_test.cpp"
-      ],
-      "upstream_files": [
-        "arch/common/rad_block_dflash2.h",
-        "arch/qwen35_fp8/qwen35_fp8.cpp",
-        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
-        "libr4d/r4d.h",
-        "libr4d/r4d_attn_paged_gqa8.hip",
-        "libr4d/r4d_attn_paged_h128_gqa4.hip",
-        "libr4d/r4d_attn_paged_h256_gqa6.hip",
-        "libr4d/r4d_plugin.h",
-        "tests/arch_test.cpp"
-      ],
-      "created_files": [],
-      "edits": 26,
-      "anchors": 26,
-      "upstream_anchors": 23,
-      "created_target_anchors": 3,
-      "anchor_sites": 26,
-      "anchor_bytes": 1761,
-      "inserted_bytes": 21351,
       "created_edits": 0
     },
     {
@@ -955,7 +959,7 @@
       "created_target_anchors": 0,
       "anchor_sites": 18,
       "anchor_bytes": 2889,
-      "inserted_bytes": 13401,
+      "inserted_bytes": 15464,
       "created_edits": 2
     },
     {
@@ -1453,6 +1457,32 @@
       "anchor_sites": 8,
       "anchor_bytes": 2719,
       "inserted_bytes": 42431,
+      "created_edits": 0
+    },
+    {
+      "patch": "rad0117_mtp_grouped_norm",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
+        "tests/arch_test.cpp"
+      ],
+      "upstream_files": [
+        "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
+        "tests/arch_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 8,
+      "anchors": 8,
+      "upstream_anchors": 8,
+      "created_target_anchors": 0,
+      "anchor_sites": 9,
+      "anchor_bytes": 279,
+      "inserted_bytes": 281,
       "created_edits": 0
     },
     {
@@ -2015,30 +2045,6 @@
       "anchor_bytes": 51,
       "inserted_bytes": 68,
       "created_edits": 0
-    },
-    {
-      "patch": "rad0117_mtp_grouped_norm",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "arch/qwen4exp_fp8/rad_block_mtp_hc.h"
-      ],
-      "upstream_files": [
-        "arch/qwen4exp_fp8/rad_block_mtp_hc.h"
-      ],
-      "created_files": [],
-      "edits": 1,
-      "anchors": 1,
-      "upstream_anchors": 1,
-      "created_target_anchors": 0,
-      "anchor_sites": 1,
-      "anchor_bytes": 17,
-      "inserted_bytes": 19,
-      "created_edits": 0
     }
   ],
   "upstream_files": [
@@ -2175,6 +2181,22 @@
       "patch_count": 8
     },
     {
+      "path": "tests/arch_test.cpp",
+      "patch_ids": [
+        "rad0027_mixed_one_pipelined_prefill",
+        "rad0028_rank_consistent_block_drafts",
+        "rad0049_qwen4exp_e4m3_kv",
+        "rad0051_b16_kv_kernels",
+        "rad0052_b16_kv_geometries",
+        "rad0117_mtp_grouped_norm"
+      ],
+      "anchors": 18,
+      "anchor_sites": 19,
+      "anchor_bytes": 1155,
+      "inserted_bytes": 14043,
+      "patch_count": 6
+    },
+    {
       "path": "tests/mem_test.cpp",
       "patch_ids": [
         "rad0076_tier_kernels_per_rank",
@@ -2264,21 +2286,6 @@
       "anchor_sites": 15,
       "anchor_bytes": 1875,
       "inserted_bytes": 4577,
-      "patch_count": 5
-    },
-    {
-      "path": "tests/arch_test.cpp",
-      "patch_ids": [
-        "rad0027_mixed_one_pipelined_prefill",
-        "rad0028_rank_consistent_block_drafts",
-        "rad0049_qwen4exp_e4m3_kv",
-        "rad0051_b16_kv_kernels",
-        "rad0052_b16_kv_geometries"
-      ],
-      "anchors": 11,
-      "anchor_sites": 11,
-      "anchor_bytes": 893,
-      "inserted_bytes": 13781,
       "patch_count": 5
     },
     {
@@ -2670,6 +2677,18 @@
       "patch_count": 3
     },
     {
+      "path": "arch/museglimmer/museglimmer.cpp",
+      "patch_ids": [
+        "rad0052_b16_kv_geometries",
+        "rad0121_glm04_museglimmer_owned"
+      ],
+      "anchors": 21,
+      "anchor_sites": 21,
+      "anchor_bytes": 2104,
+      "inserted_bytes": 3789,
+      "patch_count": 2
+    },
+    {
       "path": "core/fleet/fleet.cpp",
       "patch_ids": [
         "rad0070_managed_native_entry",
@@ -2714,7 +2733,7 @@
       "anchors": 6,
       "anchor_sites": 6,
       "anchor_bytes": 787,
-      "inserted_bytes": 2034,
+      "inserted_bytes": 2051,
       "patch_count": 2
     },
     {
@@ -2812,17 +2831,6 @@
       "anchor_bytes": 96,
       "inserted_bytes": 491,
       "patch_count": 2
-    },
-    {
-      "path": "arch/museglimmer/museglimmer.cpp",
-      "patch_ids": [
-        "rad0121_glm04_museglimmer_owned"
-      ],
-      "anchors": 14,
-      "anchor_sites": 14,
-      "anchor_bytes": 1659,
-      "inserted_bytes": 2756,
-      "patch_count": 1
     },
     {
       "path": "libr4d/r4d_qk_norm_rope_gate.hip",
@@ -3008,7 +3016,7 @@
       "anchors": 3,
       "anchor_sites": 3,
       "anchor_bytes": 407,
-      "inserted_bytes": 1034,
+      "inserted_bytes": 1051,
       "patch_count": 1
     },
     {
@@ -3030,7 +3038,7 @@
       "anchors": 3,
       "anchor_sites": 3,
       "anchor_bytes": 120,
-      "inserted_bytes": 3399,
+      "inserted_bytes": 3991,
       "patch_count": 1
     },
     {
@@ -3372,6 +3380,17 @@
       "anchor_sites": 1,
       "anchor_bytes": 64,
       "inserted_bytes": 619,
+      "patch_count": 1
+    },
+    {
+      "path": "tests/museglimmer_test.cpp",
+      "patch_ids": [
+        "rad0052_b16_kv_geometries"
+      ],
+      "anchors": 1,
+      "anchor_sites": 1,
+      "anchor_bytes": 17,
+      "inserted_bytes": 2005,
       "patch_count": 1
     },
     {
