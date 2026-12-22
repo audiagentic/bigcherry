@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "373aa400bb9790482d12b964a3b16fda294b5381",
+  "bigcherry_revision": "fc64267e68903b60b621e350ae6f6124f47f83ca",
   "evidence_gate": {},
   "first_seen": "2026-12-21T22:11:28.328576+00:00",
   "manifest_hash": "",
@@ -84,16 +84,20 @@
         "msp-pieces": "applied"
       },
       "arch/museglimmer/museglimmer.cpp": {
-        "glm04-dflash1": "applied",
-        "glm04-inputs": "applied",
-        "glm04-iq8r": "applied",
-        "glm04-mixed": "applied",
-        "glm04-o": "applied",
-        "glm04-optin": "applied",
-        "glm04-plain": "applied",
-        "glm04-plain_o": "applied",
-        "glm04-ranges": "applied",
-        "glm04-vocab": "applied"
+        "glm10-attn-reduce": "applied",
+        "glm10-declare": "applied",
+        "glm10-defaults": "applied",
+        "glm10-dispatch": "applied",
+        "glm10-ffn-reduce": "applied",
+        "glm10-free": "applied",
+        "glm10-include": "applied",
+        "glm10-layer": "applied",
+        "glm10-state": "applied",
+        "glm10-window-begin": "applied",
+        "glm10-window-end": "applied"
+      },
+      "arch/museglimmer/rad_museglimmer_pipeline.h": {
+        "glm10-pipeline-file": "applied"
       },
       "arch/qwen35_fp8/qwen35_fp8.cpp": {
         "owned-vhead": "applied"
@@ -549,7 +553,7 @@
         "early-publish-mem-test-cpp-tests-1": "applied"
       },
       "tests/museglimmer_test.cpp": {
-        "b16-muse-test": "applied"
+        "glm10-tests": "applied"
       },
       "tests/plugin_test.cpp": {
         "abi44-loader-migration-cases": "applied"
@@ -568,5 +572,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-22T03:34:25.804301+00:00"
+  "updated_at": "2026-12-22T03:52:17.183537+00:00"
 }
