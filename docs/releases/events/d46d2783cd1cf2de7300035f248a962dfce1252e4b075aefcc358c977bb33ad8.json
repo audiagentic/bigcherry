@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_090603_serving-no-longer-turns-on-liv_6366",
+  "files": [
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/stored_manifest.cpp",
+    "engines/radiance/components/serving/feature_state.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/stored_manifest_test.cpp",
+    "docs/reference/engines/radiance/LIVE_PLACEMENT.md"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A serving start no longer derives live_policy from the calibration store; a stored manifest carrying one is refused at replay and its measurement sealed again. Records are kept.",
+  "timestamp-utc": "2026-12-22T09:06:03.867579Z",
+  "user-summary-candidate": "Serving no longer turns on live expert moves from a saved calibration, which had roughly doubled Flash-Next decode step time."
+}
