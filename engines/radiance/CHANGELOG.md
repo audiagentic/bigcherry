@@ -1,5 +1,13 @@
 # Changelog
 
+## [2110.13.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.12.3...bc-radiance-2110.13.0) (2026-12-22)
+
+
+### New and changed
+
+* **patch:** promote rad0128_glm10_pipelined_prefill ([#3359](https://github.com/audiagentic/bigcherry/issues/3359)) ([1b3dae6](https://github.com/audiagentic/bigcherry/commit/1b3dae641415287073c98e822bc9a24f471ea57d))
+* **radiance:** Glimmer TP2 serves 16/8 KV; both Glimmer configs run at stock power ([#3371](https://github.com/audiagentic/bigcherry/issues/3371)) ([f2e967e](https://github.com/audiagentic/bigcherry/commit/f2e967e41a33ea223af5c7233a13e16202317337))
+
 ## [2110.12.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.12.2...bc-radiance-2110.12.3) (2026-12-22)
 
 
