@@ -1808,8 +1808,8 @@ void session_engine_plan(Fixture& t) {
                 });
                 if (!pass.empty()) throw std::runtime_error("preflight: valid automatic interleave refused: " + pass);
             }
-            refused_for("invalid scheduler room_gate", [](ss::Env& e) {
-                e["TEST_NATIVE_INSPECT_SCHEDULER"] = Json{{"room_gate", "on"}}.dump(); });
+            refused_for("invalid scheduler preempt_wait_authored", [](ss::Env& e) {
+                e["TEST_NATIVE_INSPECT_SCHEDULER"] = Json{{"preempt_wait_authored", "on"}}.dump(); });
             refused_for("invalid scheduler interleave", [](ss::Env& e) {
                 e["TEST_NATIVE_INSPECT_SCHEDULER"] = Json{{"interleave_steps", -1}, {"interleave_share", "5.0"}}.dump(); });
             refused_for("inconsistent scheduler interleave", [](ss::Env& e) {

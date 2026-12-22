@@ -2952,18 +2952,14 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
         settings.prefill_interleave = bounded("prefill_interleave", 0);
     const Json& scheduler = engine_report.at("scheduler");
     if (!exact_keys(scheduler, {"interleave_authored", "interleave_steps", "interleave_share",
-                                "mixed_step_target_ms", "mixed_step_target_authored",
-                                "room_gate", "room_gate_authored", "long_prefill_token_threshold",
-                                "long_prefill_authored", "preempt_wait_ms", "preempt_wait_authored"}))
+                                "preempt_wait_ms", "preempt_wait_authored"}))
         throw PlanFailed("native config inspector: incomplete scheduler projection");
-    for (const char* key : {"interleave_authored", "mixed_step_target_authored", "room_gate",
-                            "room_gate_authored", "long_prefill_authored", "preempt_wait_authored"})
+    for (const char* key : {"interleave_authored", "preempt_wait_authored"})
         if (!scheduler.at(key).is_boolean())
             throw PlanFailed(std::string("native config inspector: invalid scheduler ") + key);
-    for (const char* key : {"mixed_step_target_ms", "long_prefill_token_threshold", "preempt_wait_ms"})
-        if (!scheduler.at(key).is_number_integer() || scheduler.at(key) < 0 ||
-            scheduler.at(key) > std::numeric_limits<int64_t>::max())
-            throw PlanFailed(std::string("native config inspector: invalid scheduler ") + key);
+    const auto& wait_ms = scheduler.at("preempt_wait_ms");
+    if (!wait_ms.is_number_integer() || wait_ms < 0 || wait_ms > std::numeric_limits<int64_t>::max())
+        throw PlanFailed("native config inspector: invalid scheduler preempt_wait_ms");
     const auto& steps = scheduler.at("interleave_steps");
     const auto& share = scheduler.at("interleave_share");
     bool valid_share = share.is_null();
@@ -2976,9 +2972,8 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     } else if (steps == -1) {
         valid_share = false;
     }
-    if (!steps.is_number_integer() || steps < -1 || steps > 64 ||
-        scheduler.at("mixed_step_target_ms") > 60000 || !valid_share)
-        throw PlanFailed("native config inspector: invalid scheduler interleave or mixed-step target");
+    if (!steps.is_number_integer() || steps < -1 || steps > 64 || !valid_share)
+        throw PlanFailed("native config inspector: invalid scheduler interleave");
     const Json fixed = scheduler.at("interleave_authored") == true && steps >= 0 ? steps : Json(nullptr);
     if (fixed != runtime.at("prefill_interleave"))
         throw PlanFailed("native config inspector: inconsistent scheduler interleave projection");

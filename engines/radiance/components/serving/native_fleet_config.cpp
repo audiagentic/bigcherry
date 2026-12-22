@@ -271,12 +271,6 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                         {"interleave_steps", cfg.prefill_interleave},
                                         {"interleave_share", cfg.prefill_interleave < 0
                                             ? nlohmann::json(nlohmann::json(cfg.prefill_interleave_share).dump()) : nlohmann::json(nullptr)},
-                                        {"mixed_step_target_ms", cfg.mixed_step_target_ms},
-                                        {"mixed_step_target_authored", cfg.given.contains("--mixed-step-target-ms")},
-                                        {"room_gate", cfg.prefill_room_gate},
-                                        {"room_gate_authored", cfg.given.contains("--prefill-room-gate")},
-                                        {"long_prefill_token_threshold", cfg.long_prefill_token_threshold},
-                                        {"long_prefill_authored", cfg.given.contains("--long-prefill-token-threshold")},
                                         {"preempt_wait_ms", cfg.preempt_wait_ms},
                                         {"preempt_wait_authored", cfg.given.contains("--preempt-wait-ms")}}},
                          {"settings", {{"max_batched_tokens", cfg.max_tok},

@@ -441,7 +441,7 @@ def test_bundle_cannot_trust_observed_claim_without_process_evidence(tmp_path):
 @pytest.mark.parametrize("mutation", ["missing", "duplicate", "wrong", "failed", "unsupported"])
 def test_tuning_diagnostics_fail_closed(mutation):
     from bigcherry.bench.radiance_lab_records import reconcile_tuning_diagnostics
-    row = {"option": "--mixed-step-target-ms", "value": "100", "source": "models.qwen27b.mixed-step-target-ms"}
+    row = {"option": "--preempt-wait-ms", "value": "100", "source": "models.qwen27b.preempt-wait-ms"}
     doc = {"startup_failed": False, "unsupported_configuration": False, "configuration": [row]}
     if mutation == "missing":
         doc["configuration"] = []
@@ -454,7 +454,7 @@ def test_tuning_diagnostics_fail_closed(mutation):
     else:
         doc["unsupported_configuration"] = True
     with pytest.raises(run_records.RecordError):
-        reconcile_tuning_diagnostics(doc, {"--mixed-step-target-ms": "100"})
+        reconcile_tuning_diagnostics(doc, {"--preempt-wait-ms": "100"})
 
 
 def test_tuning_diagnostics_only_performance_rows():
@@ -476,8 +476,8 @@ def test_tuning_receipt_pair_bound_to_manifest(tmp_path):
         "schema_version": 1, "run_id": context["run_id"],
         "manifest_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "identity": context["identity"], "recorded_at": "2026-11-27T00:00:00Z",
-        "expected": {"--mixed-step-target-ms": "100"},
-        "observed": {"--mixed-step-target-ms": {"value": "100", "source": "models.qwen27b.mixed-step-target-ms"}},
+        "expected": {"--preempt-wait-ms": "100"},
+        "observed": {"--preempt-wait-ms": {"value": "100", "source": "models.qwen27b.preempt-wait-ms"}},
     }
     assert lab._verified_tuning_pair(context) == ({}, {})
     with pytest.raises(run_records.RecordError, match="no paired"):
@@ -522,16 +522,17 @@ def test_capture_tuning_receipt_refuses_manifest_conflict(tmp_path, monkeypatch)
 def test_scheduler_expectations_from_sealed_owner(authored, steps, share, expected):
     from bigcherry.bench.radiance_lab_records import _context_tuning_expectations
     parsed = {"interleave_authored": authored, "interleave_steps": steps, "interleave_share": share,
-              "mixed_step_target_ms": 75, "mixed_step_target_authored": True,
-              "room_gate": False, "room_gate_authored": False, "long_prefill_token_threshold": 0,
-              "long_prefill_authored": False, "preempt_wait_ms": 5000, "preempt_wait_authored": False}
+              "preempt_wait_ms": 75, "preempt_wait_authored": True}
     ctx = {"manifest": {"spec": {"native_config": {"sha256": "a"*64}, "intent": {},
                                 "processes": {"engine": {}}}},
            "session": {"selection": {"native_scheduler": {"snapshot_sha256": "a"*64, "parsed": parsed}}}}
     observed = _context_tuning_expectations(ctx)
-    assert observed["--mixed-step-target-ms"] == "75"
-    assert observed["--prefill-room-gate"] == "off"
+    assert observed["--preempt-wait-ms"] == "75"
     assert observed.get("--prefill-interleave") == expected
+    parsed["room_gate"] = False
+    with pytest.raises(run_records.RecordError, match="malformed parsed scheduler"):
+        _context_tuning_expectations(ctx)
+    del parsed["room_gate"]
     ctx["session"]["selection"]["native_scheduler"]["snapshot_sha256"] = "b"*64
     with pytest.raises(run_records.RecordError, match="bind native YAML"):
         _context_tuning_expectations(ctx)

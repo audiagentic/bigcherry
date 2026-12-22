@@ -308,9 +308,6 @@ int main() {
               report.at("engine").at("options").at("--tp-wire-min-kb") == Json::array({"256"}) &&
               report.at("engine").at("scheduler") == Json({
                   {"interleave_authored", false}, {"interleave_steps", 0}, {"interleave_share", nullptr},
-                  {"mixed_step_target_ms", 0}, {"mixed_step_target_authored", false},
-                  {"room_gate", false}, {"room_gate_authored", false},
-                  {"long_prefill_token_threshold", 0}, {"long_prefill_authored", false},
                   {"preempt_wait_ms", 5000}, {"preempt_wait_authored", false}}) &&
               report.at("engine").at("max_context") == 0 &&
               report.at("engine").at("settings") == Json({
@@ -378,9 +375,6 @@ int main() {
         check(scheduler == Json({
                   {"interleave_authored", true}, {"interleave_steps", automatic ? -1 : 0},
                   {"interleave_share", automatic ? Json(mode == "auto" ? "0.25" : "1.0") : Json(nullptr)},
-                  {"mixed_step_target_ms", 0}, {"mixed_step_target_authored", false},
-                  {"room_gate", false}, {"room_gate_authored", false},
-                  {"long_prefill_token_threshold", 0}, {"long_prefill_authored", false},
                   {"preempt_wait_ms", 0}, {"preempt_wait_authored", true}}),
               "explicit scheduler values lost in receipt");
     }
