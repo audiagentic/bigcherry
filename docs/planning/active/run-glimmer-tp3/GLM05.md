@@ -87,9 +87,12 @@ Every attention path on the XTX ranks selects a libr3d-bc row in a TP3 Glimmer g
 Device selections for attn_paged: attn_decode_h128_gqa8_i8_bc, attn_decode_h128_gqa8w_i8_bc, attn_prefill_h128_gqa8_i8_bc, attn_prefill_h128_gqa8w_i8_bc, attn_qrow_h128_gqa8_i8_bc (libr3d-bc), and attn_decode_h128_gqa4_i8 (libr3d, the drafter's i8 cache, as step 2 expected). No device libref: the only libref entries are host-domain ("libref (host)" in the kernel selection line; Qwen 27B and Flash-Next logs list the same ref_attn_paged host entry).
 Not met as written: "every attention path selects a libr3d-bc row" - the drafter's decode selects a libr3d row. Also outstanding from Validation and needing a card: output hashes (own_rows_output_compare.py) and q_len 16 timing. The i8 replay is carried by GLM02/GLM07 end to end, agreed with the lead (docs/evidence/2026-12-21-glm05-h128-gqa8-rows).
 
+2026-12-22 (AEDT) lead: the drafter's gqa4 i8 decode row coming from upstream's libr3d is fine, not a defect. Left open for the card run: output hashes and q_len 16 timing, by <dev-root>/tmp/bigcherry/glm05/card-check/glm05_card_check.py --repo <checkout> (bf16 KV; libref cannot describe the i8 cache).
+
 ## Change Log
 
 - 2026-12-20T05:39:45.216296+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:20.502960+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
 - 2026-12-20T22:08:27.457877+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:notes
 - 2026-12-22T00:06:55.548834+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:36:04.620350+00:00 (updated-by): Updated: section:notes

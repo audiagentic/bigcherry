@@ -2,7 +2,7 @@
 id: GLM04
 order: 0
 plan: run-glimmer-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-20T05:39:36.809673+00:00'
 breadth: ''
 skill: advanced
@@ -97,6 +97,10 @@ Met: the TP3 world builds from the spec (starts in 30 s, 8.06 sessions at 262144
 Not met: per-rank weights are 10,851 / 10,851 / 9,431 MiB (engine log "own split: weights pool"; tower in host RAM) against the modelled 11,237 / 11,237 / 9,649 MiB: 3.4 / 3.4 / 2.3 % below, outside 2 %. Missing: an accepted target (the modelled figure was never measured; using less memory than modelled is not by itself a fault).
 Also: the startup output shows the configured spec, not a per-rank line of heads and FFN rows, so "the startup report shows the copied head and each rank's shares" rests on the geometry test (test_glm04_museglimmer_owned.py), not on the report.
 
+2026-12-22 (AEDT) lead decision: accept the measured weights as the target (below the model does no harm). Completed.
+Accounting for the 386 / 386 / 218 MiB: NOT fully accounted. The design table's split has a third of the vocabulary rows on each rank (design section 2; about 855 MiB of token table a rank), while the engine pins the whole token table in host memory: "placement: 'token_embd.weight' (856.38 MiB) in the pinned host pool, read in place (--embedding-placement ram, the default)" (852.31 MiB on rank 2), and the towers there too: "the encoder towers, 54 units (3.24 GiB), in the pinned host pool"; together "the host pool holds the 4.07 GiB the placement flags put there". The table alone is more than the gap, so other VRAM weights are about 470 MiB (XTX) and 634 MiB (R9700) above what the model counted; the model's per-tensor breakdown was not kept, so that part cannot be split. Measured: "own split: weights pool 10851 / 10851 / 9431 MiB".
+Startup report: it shows the configured spec (kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120), which states the copied head and the shares; there is no separate per-rank line (geometry checked by test_glm04_museglimmer_owned.py).
+
 ## Change Log
 
 - 2026-12-20T05:39:36.809673+00:00 (created-by): Created by claude
@@ -107,3 +111,5 @@ Also: the startup output shows the configured spec, not a per-rank line of heads
 - 2026-12-21T06:57:44.558347+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T09:28:11.604346+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T00:06:49.525269+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:35:53.674743+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:35:59.215483+00:00 (state-transition): State: in_progress → completed
