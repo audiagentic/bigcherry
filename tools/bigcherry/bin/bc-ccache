@@ -26,6 +26,10 @@ if [ -n "${BC_CCACHE_REAL_SRC:-}" ] && [ -n "${BC_CCACHE_REAL_BLD:-}" ]; then
       case "$a" in -o|-MF|-MT|-MQ) keep=1 ;; esac
       a=${a//"$BC_CCACHE_REAL_BLD"/"$BC_CCACHE_LINK_BLD"}
       a=${a//"$BC_CCACHE_REAL_SRC"/"$BC_CCACHE_LINK_SRC"}
+      # the checkout's engines/ (component sources and headers): a different path in every worktree
+      if [ -n "${BC_CCACHE_REAL_ENGINES:-}" ]; then
+        a=${a//"$BC_CCACHE_REAL_ENGINES"/"$BC_CCACHE_LINK_ENGINES"}
+      fi
     fi
     case "$a" in
       -cuid=*)
@@ -52,6 +56,12 @@ if [ -n "${BC_CCACHE_REAL_SRC:-}" ] && [ -n "${BC_CCACHE_REAL_BLD:-}" ]; then
     source=${source//"$BC_CCACHE_LINK_SRC"/source}
     object=${object//"$BC_CCACHE_REAL_BLD"/build}
     object=${object//"$BC_CCACHE_LINK_BLD"/build}
+    if [ -n "${BC_CCACHE_REAL_ENGINES:-}" ]; then
+      source=${source//"$BC_CCACHE_REAL_ENGINES"/engines}
+      source=${source//"$BC_CCACHE_LINK_ENGINES"/engines}
+      # ninja names an object of an outside source with the source's path inside it, without the leading slash
+      object=${object//"${BC_CCACHE_REAL_ENGINES#/}"/engines}
+    fi
     digest=$(printf '%s\0%s' "$source" "$object" | sha256sum)
     digest=${digest%% *}
     args[cuid_position]="-cuid=${digest:0:${#cuid_original}}"
