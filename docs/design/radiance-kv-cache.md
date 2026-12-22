@@ -1,6 +1,6 @@
 # Conversation KV cache: features and design
 
-Status: draft for review, 2026-12-22. Plan: RSC44. The engine seam, the methods and their safety invariants are in
+Status: not yet built; reference design, 2026-12-22, decisions D1 to D3 made. Plan: RSC44. The engine seam, the methods and their safety invariants are in
 [radiance-kv-cache-methods.md](radiance-kv-cache-methods.md) (RSC30); this page says what the cache must do, which part
 decides what, and where the code does not yet do it.
 
@@ -173,9 +173,11 @@ No new setting. No model name in the engine: each layout states only the method 
 - Entry sizes and minimums for Flash-Next, Glimmer, Qwen4 and NemoChonk.
 - How much an expert loan empties the window on helper layouts.
 
-## 11. Decisions for the owner
+## 11. Decided
 
-| | Question | Proposed |
+Owner, 2026-12-22.
+
+| | Question | Decision |
 |---|---|---|
 | D1 | The host cannot spare the minimum | Start, warn, keep conversation starts |
 | D2 | A conversation leaving VRAM when RAM holds only returned ones | It gets in; the least recently used returned one is shortened |

@@ -19,13 +19,13 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 
 ## Steps
 
-0. Owner settles decisions D1 to D3 of the design.
+0. Done 2026-12-22: owner accepted D1 to D3 of the design.
 1. Replay that can prove F2 to F7 and F5b: conversation sizes in tokens per model, real snapshot spacing, parallel requests, copies that take time; record the shape of real traffic (lengths, arrivals, shared prefix lengths; no content). Diagnose why the first ranking attempt lost blocks. (codex-rum64-212, bigcherry-3; card-free)
-2. Conversation rows: returned state, rewritten and branching chains. Card-free tests. (bigcherry-3)
+2. Conversation rows: returned state, its lapse, rewritten and branching chains. Card-free tests. (bigcherry-3)
 3. Victim order in the mechanism and the admission rule, behind the method interface; copy-all and overlap traces unchanged; decision time at 226,000 entries. (codex-rum64-212 rule, bigcherry-3 plumbing; card-free)
 4. Snapshots ranked and sized for the conversations held. (bigcherry-3; card-free)
 5. RAM size: minimum in bc-serve auto, start line with window, minimum and history; sizes for every model. (bigcherry-3; card-free, then one start per model)
-6. Stop, save and swap: VRAM-only entries saved, ranked order, one log line per conversation (RSC38). (bigcherry-3)
+6. Stop, save and swap: VRAM-only entries saved, the same ranking code, one log line per conversation (RSC38). (bigcherry-3)
 7. Card check per model (F1, F3, F7 to F9); enable each as it passes; one default for all; remove copy-all and unused methods.
 
 ## Detailed Solution & Technical Design
@@ -64,3 +64,4 @@ Already done, local and unmerged: host-kv-mib auto for the Qwen4 layouts, flashn
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
 - 2026-12-22T10:05:50.133468+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-22T10:15:20.468523+00:00 (updated-by): Updated: section:steps
