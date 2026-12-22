@@ -10,16 +10,16 @@ mean the migration was implemented. Edit their scope/state through Planning MCP.
 
 | Stage | Item | Small deliverable and cleanup boundary |
 | --- | --- | --- |
-| 1 | [RUM01](../../planning/active/patching-radiance-upstream/RUM01.md) | Exact target, one deployed configuration, ownership and patch dispositions. Approve exclusions before coding. |
+| 1 | [RUM01](../../planning/completed/patching-radiance-upstream/RUM01.md) | Exact target, one deployed configuration, ownership and patch dispositions. Approve exclusions before coding. |
 | 2 | [RUM03](../../planning/completed/patching-radiance-upstream/RUM03.md) | Pin JSON independently and rebuild matched ABI/SDK; port only required eligibility. |
-| 3 | [RUM04](../../planning/active/patching-radiance-upstream/RUM04.md) | Original native YAML bytes bound to existing measured admission; delete native-only resolver/registry/argv duplication. No new bundle index or native serializer. |
-| 4A | [RUM02](../../planning/active/patching-radiance-upstream/RUM02.md) | Extract only surviving implementations after removal decisions; record deleted attachments separately from moved lines. |
-| 4B | [RUM05](../../planning/active/patching-radiance-upstream/RUM05.md) | Fresh per-BDF admission, ordered child-local devices in normal/offline paths, disjoint helpers; retain independent owner verification. |
-| 5 | [RUM06](../../planning/active/patching-radiance-upstream/RUM06.md) | Engine/group-owned remote execution, exact ticket terminal states and drain-before-free; no new transport algorithm. |
-| 6 | [RUM07](../../planning/active/patching-radiance-upstream/RUM07.md) | Native sizing/dispatch first; extend existing table only if a non-native format survives. |
-| 7 | [RUM08](../../planning/active/patching-radiance-upstream/RUM08.md) | Reuse upstream replay/controller where equivalent; remove old overrides only with focused proof. |
-| 8 | [RUM09](../../planning/active/patching-radiance-upstream/RUM09.md) | Minimum production transition gates, pin update and one installable release bundle. |
-| Later | [RUM10](../../planning/active/patching-radiance-upstream/RUM10.md) | Optional multi-model helper/reclaim support after single-model acceptance; does not block the bump. |
+| 3 | [RUM04](../../planning/completed/patching-radiance-upstream/RUM04.md) | Original native YAML bytes bound to existing measured admission; delete native-only resolver/registry/argv duplication. No new bundle index or native serializer. |
+| 4A | [RUM02](../../planning/completed/patching-radiance-upstream/RUM02.md) | Extract only surviving implementations after removal decisions; record deleted attachments separately from moved lines. |
+| 4B | [RUM05](../../planning/completed/patching-radiance-upstream/RUM05.md) | Fresh per-BDF admission, ordered child-local devices in normal/offline paths, disjoint helpers; retain independent owner verification. |
+| 5 | [RUM06](../../planning/completed/patching-radiance-upstream/RUM06.md) | Engine/group-owned remote execution, exact ticket terminal states and drain-before-free; no new transport algorithm. |
+| 6 | [RUM07](../../planning/completed/patching-radiance-upstream/RUM07.md) | Native sizing/dispatch first; extend existing table only if a non-native format survives. |
+| 7 | [RUM08](../../planning/completed/patching-radiance-upstream/RUM08.md) | Reuse upstream replay/controller where equivalent; remove old overrides only with focused proof. |
+| 8 | [RUM09](../../planning/completed/patching-radiance-upstream/RUM09.md) | Minimum production transition gates, pin update and one installable release bundle. |
+| Later | [RUM10](../../planning/completed/patching-radiance-upstream/RUM10.md) | Optional multi-model helper/reclaim support after single-model acceptance; does not block the bump. |
 
 RUM03 precedes RUM04; RUM04 precedes RUM02 and RUM05. Evaluate native KV/replay/controller equivalence early, before porting affected hunks. Subsequent dependencies
 are recorded in each item. Keep independently compilable changes in small PRs.
@@ -59,11 +59,11 @@ of the initial qualification unless selected for actual production.
 
 ## Memory follow-ups
 
-[BHK01](../../planning/active/build-host-kernel/BHK01.md) already owns kernel
-recovery. [BHK02](../../planning/active/build-host-kernel/BHK02.md) prepares verified
-active timing readout, [BHK03](../../planning/active/build-host-kernel/BHK03.md)
+[BHK01](../../planning/completed/build-host-kernel/BHK01.md) already owns kernel
+recovery. [BHK02](../../planning/completed/build-host-kernel/BHK02.md) prepares verified
+active timing readout, [BHK03](../../planning/completed/build-host-kernel/BHK03.md)
 investigates a supported write path, and
-[BHK04](../../planning/active/build-host-kernel/BHK04.md) audits and repeats the RAM
+[BHK04](../../planning/completed/build-host-kernel/BHK04.md) audits and repeats the RAM
 comparison. Writer feasibility does not block a read-only before/after report.
 No kernel load, RAM write, service restart or reboot occurs during planning.
 

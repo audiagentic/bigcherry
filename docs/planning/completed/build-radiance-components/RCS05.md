@@ -2,7 +2,7 @@
 id: RCS05
 order: 5
 plan: build-radiance-components
-state: deferred
+state: superseded
 created-at: '2026-10-18T12:57:46.527170+00:00'
 breadth: ''
 skill: advanced
@@ -60,8 +60,12 @@ Depends on RCS04. Check the indirect-call cost with the trace overhead arms alre
 
 2026-11-26 roadmap reconciliation at 165d6f724: Explicitly deferred with RCS01: proposed separate gfx1100 helper DSO is not implemented or currently required; keep working host-owned streams/allocations/lane backend. Do not force extra ABI/vtable or duplicate per-arch library; reopen only if measured maintenance/build or actual new role/backend need and reviewed coarse enqueue seam with matching replay/ABI/lifetime proof. No claim that earlier proposed plugin shipped.
 
+2026-12-22 (AEDT): superseded. libr3, the component this split targets, no longer exists (engines/radiance/components; RCS29 and RUM32).
+
 ## Change Log
 
 - 2026-10-18T12:57:46.527170+00:00 (created-by): Created by agent
 - 2026-11-25T22:04:13.756495+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T22:04:18.512004+00:00 (state-transition): State: pending → deferred
+- 2026-12-21T23:33:10.823656+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:33:16.545883+00:00 (state-transition): State: deferred → superseded

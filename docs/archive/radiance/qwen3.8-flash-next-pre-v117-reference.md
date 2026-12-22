@@ -42,7 +42,7 @@ produced them sent no temperature, so the text was sampled and the rate follows
 the draft acceptance of whatever was sampled (the RAD23 record found 93% against 43% on
 two builds with identical draft counts and no kernel change). With `temperature: 0`
 on pinned prompts, launcher decode is 100 to 140 tokens/s at one stream
-([RAD23](../../planning/active/patching-radiance-rdna3/RAD23.md), decode paragraph),
+([RAD23](../../planning/completed/patching-radiance-rdna3/RAD23.md), decode paragraph),
 and temperature-0 runs on 2026-11-04 measured 91 to 110 at one stream and 211 to 249 at
 six streams on three builds of the four-card layout (with the live placement policy on). Compare builds only with temperature 0
 (or a seed) pinned.
@@ -152,7 +152,7 @@ share of promotions that re-admit a just-demoted expert (61-66% in every arm), a
 the run-to-run spread (58 to 80 at 710K), so that slowdown is mostly attention over the cache. Without a tail the
 default 9,216 MiB host pool cannot serve 1M: one sequence's cache (14.24 GiB) leaves the experts 8.63 GiB, short of
 the 9.41 GiB the pool cannot hold, and startup stops out of memory; the no-tail row used 12,288 MiB. One run per arm;
-details and caveats in [RHP10](../../planning/active/patching-radiance-heat-placement/RHP10.md).
+details and caveats in [RHP10](../../planning/completed/patching-radiance-heat-placement/RHP10.md).
 
 ## RX 6900 XT tail size, measured 2026-11-04
 
@@ -197,7 +197,7 @@ result above uses a 14 GiB tail, where the placement fits the workload.
 
 The retained results and comparison conditions are in the
 [dated Radiance lab record](LAB_HISTORY.md),
-[the RAD23 layout record](../../planning/active/patching-radiance-rdna3/RAD23.md),
-[the RAD42 combine record](../../planning/active/patching-radiance-rdna3/RAD42.md)
+[the RAD23 layout record](../../planning/completed/patching-radiance-rdna3/RAD23.md),
+[the RAD42 combine record](../../planning/completed/patching-radiance-rdna3/RAD42.md)
 and [the RAD37 current-pin check](../../planning/completed/patching-radiance-rdna3/RAD37.md).
 The [Radiance overview](../../reference/engines/radiance/README.md) lists the related components.

@@ -2,7 +2,7 @@
 id: MEN14
 order: 0
 plan: run-multi-engine
-state: deferred
+state: deprecated
 created-at: '2026-10-14T22:28:08.305053+00:00'
 breadth: ''
 skill: intermediate
@@ -108,6 +108,8 @@ Consolidates MEN03/04/06/08 and generic CLI portions of MEN10. Native adapters, 
 
 2026-11-30: implement shared Radiance qualification execution view in NEXT_EXECUTION_ROADMAP.md through existing run planning and receipts; before GPU work enumerate missing/invalidated cells, compatible prior receipts and independent repeats, launch/time budget and stop conditions. Report planned/actual GPU launches and avoided duplicates; reuse one run across owners only on matching identity and metric; do not introduce another orchestrator.
 
+2026-12-22 (AEDT): closed as llama.cpp work (docs/planning/LLAMACPP_PAUSE.md). The shared llama.cpp and Radiance workflow it finishes has no llama.cpp arm now; its 2026-11-04 triage had already merged the launcher cutover into RSC02. Its model-path guard exception moved to RCS12. Not met, not waived.
+
 ## Change Log
 
 - 2026-10-14T22:28:08.305053+00:00 (created-by): Created by agent
@@ -142,3 +144,5 @@ Consolidates MEN03/04/06/08 and generic CLI portions of MEN10. Native adapters, 
 - 2026-11-30T05:57:26.638652+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T06:05:26.446719+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T08:40:59.338168+00:00 (state-transition): State: pending → deferred
+- 2026-12-21T23:33:35.225893+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:33:40.872910+00:00 (state-transition): State: deferred → deprecated

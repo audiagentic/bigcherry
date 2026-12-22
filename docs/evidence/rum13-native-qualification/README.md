@@ -13,7 +13,7 @@ owner: Planning MCP registration required
 
 # Reuse native Radiance AQL qualification across mixed GPU families
 
-**Registration completed 2026-11-22:** authoritative [RUM13](../../planning/active/patching-radiance-upstream/RUM13.md) is pending in the existing Radiance migration group. This document is the preserved candidate/evidence, not the authority. RUM13 owns only generic **lab qualification**; RUM06 retains the production collective/group lifecycle. No new kernel or runtime implementation is implied by registration.
+**Registration completed 2026-11-22:** authoritative [RUM13](../../planning/completed/patching-radiance-upstream/RUM13.md) is pending in the existing Radiance migration group. This document is the preserved candidate/evidence, not the authority. RUM13 owns only generic **lab qualification**; RUM06 retains the production collective/group lifecycle. No new kernel or runtime implementation is implied by registration.
 
 ## Description
 

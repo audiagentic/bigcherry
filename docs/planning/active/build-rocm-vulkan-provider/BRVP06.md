@@ -67,6 +67,8 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive BRVP04. BRVP04 is the HIP/ROCm SDK sta
 
 2026-12-19 plan pass: llama.cpp lanes and the CI job that builds llama-server are out of scope (llama.cpp work paused 2026-12-19, see docs/planning/LLAMACPP_PAUSE.md); migrate Radiance lanes only. Platform pass found most scope delivered by PR #611; close once bc-serve identity refusal is verified. ROCm 7.14 acquisition stays deferred pending approval.
 
+2026-12-22 (AEDT) acceptance check, not complete. Met: the Radiance platform names a stack (recipes.toml stack = rocm-7-2), tools/tests/build/test_rocm_sdk_explicit.py passes (8), and bc-serve refuses a different SDK (sdk_check). Open: components/moe-remote/CMakeLists.txt still hints /opt/rocm/lib for amdhip64; the transferred BRVP04 gate asks for side-by-side build and runtime tests with a second installed SDK, and no record of one was found. CI image binding and cache-key separation were not re-verified.
+
 ## Change Log
 
 - 2026-11-04T22:49:46.482473+00:00 (created-by): Created by agent
@@ -85,3 +87,4 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive BRVP04. BRVP04 is the HIP/ROCm SDK sta
 - RV4530
 - 2026-11-22T11:09:05.685095+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-19T00:50:06.447379+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:34:48.084500+00:00 (updated-by): Updated: section:notes

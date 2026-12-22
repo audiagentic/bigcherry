@@ -17,7 +17,7 @@ or future versions. Repository citations
 refer to unchanged files. PR2143 was OPEN at inspection: its H13a writer/oracle
 and format document were read-only references, not copied or integrated.
 KAB04 is the bridge audit. [KAB02](../KAB02/README.md) records pilot
-preparation, and [KAB03](../../planning/active/run-kernel-ab/KAB03.md) owns
+preparation, and [KAB03](../../planning/completed/run-kernel-ab/KAB03.md) owns
 the legacy H13a implementation.
 
 ## Actual native contract and the blocking seams

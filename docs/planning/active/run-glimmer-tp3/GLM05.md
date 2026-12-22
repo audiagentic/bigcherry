@@ -83,8 +83,13 @@ Every attention path on the XTX ranks selects a libr3d-bc row in a TP3 Glimmer g
 
 2026-12-20 planned from analysis only. 2026-12-21 revised from a read of the v2.11.0 tag and node/bump-port-ts3: three of the five rows need registration only, one needs a wrapper unit, and the 16-wide verify can reuse the qrow body instead of a wider tile. Not run: nothing here was built or measured. Dependencies outside this item: GLM03 (kvfirst) and GLM04 (museglimmer opt-in) are needed before a TP3 start; the rows alone allow a TP2 control on the XTX pair to select libr3d-bc rows for prefill. 2.11.0 plugin facts are in tmp notes NCK01 and GLM05 under newmodels (scratch).
 
+2026-12-22 (AEDT) checked against the kept GLM06 TP3 engine logs (selection section, rank 0, gfx1100); left open.
+Device selections for attn_paged: attn_decode_h128_gqa8_i8_bc, attn_decode_h128_gqa8w_i8_bc, attn_prefill_h128_gqa8_i8_bc, attn_prefill_h128_gqa8w_i8_bc, attn_qrow_h128_gqa8_i8_bc (libr3d-bc), and attn_decode_h128_gqa4_i8 (libr3d, the drafter's i8 cache, as step 2 expected). No device libref: the only libref entries are host-domain ("libref (host)" in the kernel selection line; Qwen 27B and Flash-Next logs list the same ref_attn_paged host entry).
+Not met as written: "every attention path selects a libr3d-bc row" - the drafter's decode selects a libr3d row. Also outstanding from Validation and needing a card: output hashes (own_rows_output_compare.py) and q_len 16 timing. The i8 replay is carried by GLM02/GLM07 end to end, agreed with the lead (docs/evidence/2026-12-21-glm05-h128-gqa8-rows).
+
 ## Change Log
 
 - 2026-12-20T05:39:45.216296+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:20.502960+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
 - 2026-12-20T22:08:27.457877+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:notes
+- 2026-12-22T00:06:55.548834+00:00 (updated-by): Updated: section:notes

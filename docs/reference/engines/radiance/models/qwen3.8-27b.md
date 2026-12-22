@@ -3,17 +3,19 @@
 A dense model, served from upstream's IQ8R container with the DFlash drafter inside. The recommended config,
 [qwen27b-tp3-long-q8](configs/qwen27b-tp3-long-q8.md), runs it tensor-parallel over two RX 7900 XTX cards and one
 Radeon AI PRO R9700 with an uneven split. See the [GPU layout guide](../LAYOUTS.md) for setup, and
-[release validation](../README.md#release-validation) for the results recorded against published bundles.
+[release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
+what was tested at length are in [context length](README.md).
 
 ## Performance
 
 | Config | Release | Decode, 1 stream | Decode, 4 streams | Prefill, 1 stream | Evidence |
 | --- | --- | ---: | --- | --- | --- |
+| [qwen27b-tp3-q8](configs/qwen27b-tp3-q8.md) | 2110.11.0 | 219.6 tok/s | not measured | about 2,695 tok/s at about 1,000 tokens | [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
 | [qwen27b-tp3-q8](configs/qwen27b-tp3-q8.md) | 2090.27.5 | 214.8 tok/s | not measured | about 2,435 tok/s at about 1,000 tokens | [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
 
 These are the release gate's single-stream runs (a 128-token completion at temperature 0 for decode, a prompt of
 about 1,000 tokens with one generated token for prefill), not capacity measurements. The other configs are not
-measured on the current release. Per-release rows and earlier records: [Qwen3.8-27B metrics](metrics/qwen3.8-27b.md).
+measured by the gate. Per-release rows and earlier records: [Qwen3.8-27B metrics](metrics/qwen3.8-27b.md).
 
 ## Configurations
 

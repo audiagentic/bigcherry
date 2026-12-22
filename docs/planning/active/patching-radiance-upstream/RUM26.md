@@ -144,6 +144,8 @@ Replay repair merged #3179 (bf8ef81aec): compare and replay prepare their one-he
 
 Replay gate for the private-enqueue deletion now passes with the merged #3179 harness repair: rebuilt cleanup production plan 9a6dbdeb8b53ca0c8ad17db3b2f5d5ea and repaired N4 baseline both produced hash 90571fc20707b93e for the 2048-row capture; each host comparison returned rel_l2 0.0012048441 (<0.005). Evidence <dev-root>/tmp/bigcherry/rum26-cleanup/replay-precision-test.log and replay-cleanup-final.log. This resolves the earlier replay blocker for that capture; broader lifecycle, memory/accounting, selectors and IQ2 full-model gates remain open.
 
+2026-12-22 (AEDT): RUM14 superseded into this item. Its one surviving deliverable is the step already listed here: native selected-weight loading and residency (host half: rad0092_selected_load, not composed).
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -182,3 +184,4 @@ C3 landed (2026-12-19): #3194 (private lane kernels, selftest, zero-valued servi
 C3 exceptions, not retired:
 - rad0012 (helper kernel config): live consumer. The worker configures every kernel plugin through `bc_r4d_configure_helper`; retiring it needs the D2-2B work (instance-aware W4 execution, owned gfx1030 and gfx1201 rows, per-instance selection of the two launch pins). rad0102 stays.
 - Policy lane service source (`LaneServiceSource`, `SharedTailServiceSource`, the effect gate and the `tail_lane_*` calibration quantities): the signal has been empty since the native path stopped feeding it, but calibration settles only after the effect-window stage, so removal redefines policy calibration (about 450 effect/service references across the worker policy headers and tests, plus manifest fields, calibration record kinds and stored fixtures). Tracked as RUM54 (policy calibration without the lane service and effect stage).
+- 2026-12-21T23:31:16.837578+00:00 (updated-by): Updated: section:notes
