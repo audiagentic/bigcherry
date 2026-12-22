@@ -51,6 +51,24 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
   matched engine) offline: it uses the matched engine's config inspector without starting a server or helpers. The released bundle ships every `NAME.yaml`
   (`tools/bigcherry/release/runtime_assets.py NATIVE_RELEASE_PROFILES`).
 
+### Context length and KV cache size
+
+These need a build with `rad0130_context_defaults` (experiment `context-defaults`, card check pending).
+
+| Key under `models.<id>` | Omitted | Stated |
+| --- | --- | --- |
+| `max-model-len` | The model's trained length, or what a YaRN rotary reaches (`rope-scaling: yarn:F[:ORIG]`, or the container's own), lowered to what one sequence finds in the KV pool | Served as stated |
+| `kv-cache-tokens` | The largest cache that fits | The cache's size in tokens over all sequences |
+
+- A derived length is a ceiling. The KV floor and ceiling are sized by the trained length at most, so what YaRN adds comes
+  only from VRAM nothing else wants. State `max-model-len` or `kv-cache-tokens` to take that room from resident experts.
+- `kv-cache-tokens` that does not fit is refused with the number that fits. Below a stated `max-model-len` it is refused
+  with both numbers; below a derived length the length drops to it.
+- `gpu-headroom-mib` is the VRAM to leave free, not a way to size the cache.
+- The engine logs `context limit: N tokens (model|YaRN|cache|explicit)` and `/v1/models` reports that number. The measured
+  plan carries it, so a repeated start reuses the plan. Static YaRN changes every prompt, so it stays opt-in.
+- Image, audio and other generator plugins keep their own defaults.
+
 ### Automatic host KV tier
 
 `memory.host_kv_mib` (YAML `x-bigcherry.memory.host-kv-mib`) accepts:
@@ -83,6 +101,30 @@ Both respect the manifest's exact integer byte budget (2^53 - 1 bytes). The tier
 paged KV group exists or the target/room cannot fit one block; retention `discard` also keeps
 it off. The explanation names the expression, room, reserve and any checkpoint/wire bound.
 Retention targets follow measured host-tier bytes per token independently of concurrency.
+
+### Time limits
+
+`bc-serve` bounds each phase of a session. A config overrides a limit with `x-bigcherry.limits: {KEY: SECONDS}`; an
+absent key keeps the default. `explain` and the start log print each value and where it came from. Unknown keys and
+values below 1 are refused.
+
+| Key | Default | Bounds |
+|---|---|---|
+| `helper-ready-s` | 180 | one serving helper's ready line |
+| `health-s` | 600 | engine start to `/health` |
+| `canary-s` | 90 | the start canary |
+| `stop-grace-s` | 60 | each stop stage of the engine, and the card release |
+| `helper-stop-s` | `stop-grace-s` | each stop stage of a helper |
+| `quality-s` | 1800 | a KL score or record run |
+| `measuring-helper-s` | 900 | one measuring helper's ready line |
+| `measuring-engine-s` | 900 | one measuring engine run |
+| `detached-start-s` | sum of the phases | how long `start` waits |
+| `stop-wait-s` | sum of the stop stages | how long `stop` waits |
+
+`start` waits for the health limit while the config is inspected, then for the sum of the phases the session has entered:
+a measuring pass is one `measuring-helper-s` per helper plus `measuring-engine-s`, the serving start one `helper-ready-s`
+per helper plus `health-s` and `canary-s`. A second measuring pass adds its own. A stated `detached-start-s` or
+`stop-wait-s` below what its phases allow refuses the start.
 
 ### Power profile
 

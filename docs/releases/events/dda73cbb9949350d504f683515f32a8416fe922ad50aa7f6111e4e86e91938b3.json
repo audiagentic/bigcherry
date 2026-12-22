@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_011502_configs-can-omit-max-model-len_5657",
+  "files": [
+    "engines/radiance/patches/rad0130_context_defaults/patch.py",
+    "engines/radiance/components/serving/context_limit.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/rank_demand.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/configs/README.md",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC42"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experiment context-defaults (rad0130): an omitted max-model-len serves the model's own length or what YaRN reaches, lowered to what the KV pool holds; kv-cache-tokens states the cache size in tokens. bc-serve seals the measured length instead of refusing the config.",
+  "timestamp-utc": "2026-12-22T01:15:02.311197Z",
+  "user-summary-candidate": "Configs can omit max-model-len, and state the KV cache size in tokens (experiment; card check pending)."
+}

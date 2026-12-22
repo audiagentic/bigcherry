@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0130_context_defaults"
+order = 130
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC42"]
+requires = ["rad0011_plan_memory"]
+conflicts = []
+tags = ["kv-cache"]
