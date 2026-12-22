@@ -2,7 +2,7 @@
 id: RSC39
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-21T22:06:48.686054+00:00'
 breadth: ''
 skill: advanced
@@ -49,9 +49,8 @@ tools/bigcherry/core/feature_registry.py, feature_states.py and schemas, engines
 
 ## Validation
 
-Compare the generated inventory to both pins, patches, components, experiments and native controls. Test duplicate IDs, multiple providers, unimplemented proposals, unknown draft type, MTP and DFlash2 at equal depth, legacy snapshots and stale evidence.
-
-Offline fixtures for Qwen 27B, Qwen4 MoE, Flash-Next, Glimmer, Nano A and B and an unseen model with no preset, one trait changed at a time, no state writes from inspection. A provider swap keeps the feature but invalidates incompatible evidence. Device probes and paired finalist runs under a whole-GPU lease.
+The table's links resolve, tools/tests/test_docs_catalog.py passes, and every patch of the 2.12 production set except
+rad0036 has a read-only verdict against upstream 2.12.0 in its last section.
 
 ## Effort & Risk
 
@@ -63,17 +62,20 @@ Offline fixtures for Qwen 27B, Qwen4 MoE, Flash-Next, Glimmer, Nano A and B and 
 
 ## Acceptance Criteria
 
-Every checklist row has a stable identity, provider or explicit proposal, applicable traits, controls, costs, refusal reason and test reference. Adding a provider or model does not duplicate the catalogue or change production expectations. The rendered catalogue distinguishes tentative options from measured recommendations.
-
-Merged from RSC40: every feature is accounted for, including disabled options and unknowns; the report shows why a dense model skips expert routing, why an MoE model can still lack helper support, and why equal draft depths need different checks; a new model of known geometry needs no name-based engine edits.
-
-Merged from RSC41: every NCK13 to NCK21 opportunity has a shared owner or a documented architecture constraint; an additional model reuses the same tests and sees open gaps without repeating discovery; all shipped and candidate configs have a report; an omitted feature, silent fallback or stale qualification is visible in review; optional experiments remain opt-in.
+Scope cut by the lead on 2026-12-22 (AEDT): no generated or machine-readable catalogue and no gap report. The
+deliverable is the hand-written table in docs/reference/engines/radiance/models/features.md: each feature with what it
+does, its control, the shipped configs that use it, its 2.12 status and its proof or "not measured". The earlier
+criteria and steps 1 to 9 are not met and are not carried forward.
 
 ## Notes
 
 2026-12-22 (AEDT) lead's decision: RSC40 and RSC41 folded in here, catalogue first. Their files, mappings and roster review (docs/evidence/2026-12-22-radiance-feature-review, RV9859) stay in the superseded items.
 
+2026-12-22 (AEDT): the human catalogue table (features over plain Radiance, with controls, shipped configs, 2.12 status and proof) is docs/reference/engines/radiance/models/features.md, written from existing records only. It is hand-kept: the generated and machine-readable projection, stable capability IDs and the gap report (steps 1 to 9) are still open. Rows marked not measured or not checked are the known gaps.
+
 ## Change Log
 
 - 2026-12-21T22:06:48.686054+00:00 (created-by): Created by codex
 - 2026-12-22T05:56:33.466871+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-22T06:59:29.939370+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T07:03:08.543575+00:00 (state-transition): State: pending → completed

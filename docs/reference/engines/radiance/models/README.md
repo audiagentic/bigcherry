@@ -1,7 +1,8 @@
 # Radiance models
 
 The models BigCherry documents for Radiance. This page is the one place for context lengths; each model page covers its
-performance and configs.
+performance and configs. For what BigCherry adds over upstream Radiance, feature by feature, see
+[features](features.md).
 
 | Model | Native length | Longest shipped config | Extended length and how it is reached | What has been tested |
 | --- | ---: | ---: | --- | --- |

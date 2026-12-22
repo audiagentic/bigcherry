@@ -36,7 +36,7 @@ owners. The offline report adds no serving process or alternate config resolver.
 
 | Plan | Deliverable |
 |---|---|
-| [RSC39](RSC39.md) | One feature catalogue with upstream, BC, experimental and proposed providers |
+| [RSC39](../../completed/run-serving-configuration/RSC39.md) (closed 2026-12-22: the hand-written table) | One feature catalogue with upstream, BC, experimental and proposed providers |
 
 ### How to onboard a model
 
