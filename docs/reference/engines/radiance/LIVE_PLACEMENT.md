@@ -229,8 +229,8 @@ experts by what earlier sessions used, without moving anything while serving.
   short session moves it little. A session whose owner was killed is folded at
   the next start in the same run directory.
 - The next start ranks the helpers' experts by the store. Experts never seen keep
-  the config's heat-file order. The stored plan is sealed again; nothing is
-  measured again.
+  the config's heat-file order. The stored measurement is reused where the engine accepts it; a changed ranking can make the engine
+refuse it, and that start measures again.
 - It needs `--work-root`. Lab, scoring and calibration runs neither learn nor
   apply. A failure to read or write the store is reported and never stops a
   start. Delete the store to forget.
