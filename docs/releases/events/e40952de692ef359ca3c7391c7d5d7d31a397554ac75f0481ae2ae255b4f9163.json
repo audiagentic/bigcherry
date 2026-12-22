@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261222_215438_run-flash-next-helper-input-ro_1913",
+  "files": [
+    "engines/radiance/components/libr2d-bc/had_quant_act_fp8.hip",
+    "engines/radiance/components/libr2d-bc/CMakeLists.txt",
+    "docs/evidence/2026-12-23-glm11-gfx1030-rotation/timing.csv"
+  ],
+  "plan-item-ids": [
+    "GLM11",
+    "KSR06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Run Flash-Next helper input rotation natively on gfx1030 with identical codes and scales and 15\u201330% lower median kernel time in the tested shapes.",
+  "timestamp-utc": "2026-12-22T21:54:38.807454Z",
+  "user-summary-candidate": "Run Flash-Next helper input rotation natively on gfx1030 with identical codes and scales and 15\u201330% lower median kernel time in the tested shapes."
+}

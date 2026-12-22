@@ -13,6 +13,6 @@ if(nck_helper)
   endforeach()
   include("${compat}/nck_mx_shape.cmake")
   nck_mx_shape("${r4d}")
-  set_source_files_properties(extra_rows.cpp PROPERTIES COMPILE_DEFINITIONS BC_NCK_MX=1
+  set_source_files_properties(extra_rows.cpp had_quant_act_fp8.hip PROPERTIES COMPILE_DEFINITIONS BC_NCK_MX=1
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
 endif()
