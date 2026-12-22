@@ -159,6 +159,7 @@ bc_add_mailbox_library(libr3moe_gfx11 gfx1100)
 
 - Use full source paths (CMAKE_CURRENT_LIST_DIR). The cards are written out: the guard reads them.
 - rad_add_plugin appends a -cuid option to the source files, so both libraries' units get both options and the last one wins. Harmless (separate files), but the bytes of the libraries differ from before; compare with kernel_code_compare.py, not with a hash.
+- #3514 compiles two diagnostic kernels only with -DBC_MOE_REMOTE_DIAG, which it passes from CMAKE_CXX_FLAGS to the HIP units of libr3moe. Do that inside bc_add_mailbox_library, so both libraries get it: a library without it in a diagnostic build lacks two operations the engine declares.
 - moe_mailbox_plugin.cpp: rad_plugin_info uses BC_MAILBOX_NAME and BC_MAILBOX_CARD in place of "libr3moe" and R3MOE_TARGETS.
 - component.toml: targets = ["gfx1100", "gfx1201"], outputs the two libraries, [test] r3_moe_mailbox_lifetime_test and r3_moe_factory_bind_test, [coupling] with only what these files use. moe-remote's outputs become the worker and the host library, its two tests and their coupling entries leave it. R3MOE_TARGETS stays for the worker.
 - r3_moe_factory_bind_test takes both libraries as arguments, runs its present body for each, and asserts that dlsym of BC_MOE_REMOTE_OPEN_SYMBOL gives the same address through both handles.
@@ -223,7 +224,7 @@ Every PR: component tests, tools/tests, the boundary guard with fewer entries an
 tools/lab/radiance/kernel_code_compare.py OLD/libr3moe.so NEW/libr3moe.so                                     # PR 1, 2
 tools/lab/radiance/kernel_code_compare.py OLD/libr3moe.so NEW/libr3moe.so,NEW/libr3moe_gfx11.so --drop-card gfx1030   # PR 3
 ```
-with OLD from main at the PR's merge base, exit 0. PR 1 and 4 run it for libr2d-bc, libr3d-bc and libr4d-bc as well.
+with OLD from main at the PR's merge base, exit 0. OLD must contain #3514. PR 1 and 4 run it for libr2d-bc, libr3d-bc and libr4d-bc as well.
 
 | PR | Accept | Stop and report |
 |---|---|---|
@@ -254,7 +255,7 @@ Each mailbox library carries one card; none has a gfx1030 build. No kernel libra
 
 Tool for every PR: tools/lab/radiance/kernel_code_compare.py (this item's design PR). Checked on 2026-12-23 against #3477: libr3d-bc, libr4d-bc, libr2d-bc, libr3moe and libr4d have no changed kernel, only the named removals.
 
-Left out on purpose: diagnostic kernels in the mailbox library (mask reference, shadow rows: KSR06 step 5), the dlsym setter (KSR06 step 3).
+Left out on purpose: the dlsym setter (KSR06 step 3). The diagnostic kernels are #3514 (KSR06 step 5), reviewed 2026-12-23: a stock build loses exactly the two on each card and no other kernel changes; a diagnostic build equals the main before it.
 
 ## Change Log
 
