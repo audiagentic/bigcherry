@@ -32,14 +32,10 @@ for GPU layouts, weight formats, and configured context and session limits.
 Those limits are not a measurement of how many sessions can reach full context
 at once.
 
-There is no verified performance and output-quality comparison for all three
-models on the current published bundle. Release tests cover specific layouts,
-which may use different presets or weight formats from the deployment table.
+The [current-release measurements](../../../../README.md#current-release-measurements) are from bundle 2110.13.0, upstream 2.11.0, at stock power. They cover the 27B short TP3 preset, Qwen4 IQ8R TP2 and Muse Glimmer IQ8R TP2; a concurrent build and model copy limit the interpretation of the results. Flash-Next and Qwen4 short-prefill speed measurements are excluded because the release gate explicitly marked them functional-only.
 
-For release-labelled measurements and their test conditions, see the metrics
-for [Qwen3.8-27B](models/metrics/qwen3.8-27b.md),
-[Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md) and
-[Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md).
+For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md) and [Muse Glimmer](models/muse-glimmer-1.5-30b.md). Current-release KLD, top-1 agreement and long-context capacity remain unqualified.
+
 
 ## Choose a layout
 
