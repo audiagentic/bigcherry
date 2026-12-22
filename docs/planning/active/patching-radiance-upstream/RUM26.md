@@ -2,7 +2,7 @@
 id: RUM26
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-05T00:08:05.714854+00:00'
 breadth: ''
 skill: advanced
@@ -22,52 +22,53 @@ Current state (2026-12-18): N4 merged (#3104, 94c094e5e). All four admitted form
 ## Steps
 
 - [x] 2.5.0 matched baseline and handcrafted Flash-Next replay/release gate (#2241/#2246).
-- [ ] Remove block-FP8 expert weights completely: helper deletion #2280 done; rad0046 retirement awaits the three -bc quantiser parity/cutover gates. Keep E4M3 activations, scales and KV.
 - [x] W4NL64 many-row provider in libr2, ordinary selection and private many-row deletion (#2276/#2285); retain row-level Gate E evidence.
-- [ ] RUM25: measured W4 small forms/tunables, not slower than private control; remove remaining W4 dispatch.
-- [ ] W4, IQ8R and IQ2 use one native routed-expert block and declared operand, geometry, layout, scratch and device weight-table binding.
-- [ ] All helper operations use native registry selection by operation/geometry, not row name, format lists or private configuration; retire rad0012 and pins.
-- [ ] RUM14: native selected-weight loading and residency, no parallel discovery, size calculation or loading owner.
-- [ ] Replace redundant private quant/scatter/gather/reduce with shared rows or write the measured, semantics-based retained reason.
-- [ ] DeepSeek handoff type/layout comes from the graph; unknown combinations refuse by native eligibility before enqueue.
-- [ ] Reduce handoff to transport, ownership, placement and lifecycle hooks; delete duplicate execution and legacy reads, preserve exact-once.
-
-
-- [ ] rad0102 exit (lead decision 2026-12-16): rad0102 stays, promoted and shipped by RUM47. It exits only when upstream exposes a claim API for device weight tables; the proposal is recorded in the RUM34/35/40 style and nothing is invented in vendor. Until then the W4 small-row form (S3) uses the existing claim like the IQ8R and IQ2 small lanes.
-
 - [x] N4 native W4 cutover qualified and merged (#3104); rad0111 promoted (#3169).
 - [x] C1: prove format admission, delete unreachable private dispatch and lifecycle branches. Preserve completion events, prequeue, cancellation, exact-once and placement.
 - [x] C2: audit scratch consumers; delete unused allocations and reconcile worker/serving footprint estimates atomically. Verify allocated bytes and placement.
 - [x] C3: remove unused launchers, selectors, settings and timing after consumer audit (including replay/lab); preserve native provider rows and transport. Retire rad0012 only after consumer migration; retain rad0102 and rad0111 until equivalent native interfaces exist.
 - [x] C4: qualify each slice against merged N4, with native-to-native identical replies, A/A and alternating A/B, fixed then normal placement, component tests, production build and CI. Record evidence and merge. Full IQ2 model and release Gate E remain open.
 
+Remaining scope agreed 2026-12-22. Earlier N4 and cleanup results stand.
+
+1. Resolve helper operations through the engine block and selector. Remove remaining selection lists and pins only after proving the issued rows. rad0012 is already archived.
+2. Verify whether any private W4 small-row launch remains after N4. Remove a reachable one only after comparing native small forms against its control. If absent, record the call graph and close this step without reviving a private implementation.
+3. Audit quantise, scatter, gather and reduce individually. Reuse a matching native row or document the precise semantics preventing reuse and measure the remaining cost.
+4. Remove selected-weight loading from this delivery. rad0092 is confined to the selected-load experiment. Check consumers before retiring the experiment separately. Retain rad0102 until upstream provides device-table claims.
+
 ## Detailed Solution & Technical Design
 
-RUM16/RUM32 D2-2 is the concrete shared provider-selection delivery for this item: remove last-library dlopen/private pins, synthetic generic filenames, IQ8R exact-name lookup and IQ2 callback from arbitrary last library; use one public Registry/typed-option path for all arches. D2-2 is owned here for helper code; RUM32 owns component builds, row disposition, leased cutover and old library deletion. W4 same-row GU/down and native IQ8R/IQ2 executor contracts must survive; no second loader or compatibility path. See RUM32 for exact source locations and tests.
+Use the declared ExpertForm and operand layouts in native_helper_executor.h to instantiate MoeQ for the helper device. Let normal selector eligibility decide by operation, geometry, dtype and device. Distinguish the stored_expert_form bootstrap before declaration from an execution capability list. Never turn an unknown format into an implicit fallback. Preserve prequeue safety checks, mailbox ordering, completion, cancellation, expert ownership and placement. Leave loading and accounting unchanged. Keep the current execution default until paired proof.
 
-1. Operand types, shared-gate form, top-k and expert layout come from what the engine graph declares and travel with the hand-off. No per-model or per-type branches.
-2. A combination with no kernel is refused by name at load, by selector miss.
-3. Accepted formats follow from what the selector resolves.
-4. W4NL64 moves onto the same execution as IQ8R and IQ2. The small-row path needs device-selected layer weight tables, which the managed operand path does not take today (RUM25): add the smallest generic binding.
-5. Fast private kernels become full-semantics rows in the library of the card that needs them, chosen by ordinary selection.
-6. Loading, layout sizes and memory figures come from the native planner and the declared program, not helper arithmetic: weight-source discovery uses the declared weight information, and helper scratch and resident memory follow declared layouts and arenas.
-7. Where a hand-off kernel repeats native arithmetic, use the native operation if it can consume helper rows; otherwise record why.
-8. Delete what the above makes redundant. Transport, ownership, mailbox, worker process, lifecycle and physical resource accounting stay.
-
-Library row contract (design review 2026-12-06): declare the exact shared moe_gemm_q schema with all ten operand slots; constrain to what the kernels do; give full op semantics including zero-fill; a precondition the constraints cannot express is refused before anything is queued.
+For W4, follow both device-selected small and many-row tables from declaration to issue. Compare the resolved instance, bindings and actual issued row on each card. For every handoff transform compare layout, rounding, row order, weighting, aliasing and synchronization. A transport fence must remain with transport even when a native row can perform the arithmetic. Unsupported execution must fail before enqueue.
 
 ## Code Samples & Guidance
 
-
+```
+for declared operation in MoeQ(helper_expert_form, operands):
+    row = registry.resolve(operation, geometry, dtype, card)
+    if missing(row) or unsupported_binding(row): refuse_before_enqueue(operation)
+    retain(row.instance, row.layout, row.scratch)
+for W4 shape in reachable_device_table_calls:
+    compare(selected_row, issued_row, bindings, output, elapsed)
+    remove_private_call_only_after_parity()
+for transform in [quantise, scatter, gather, reduce]:
+    if equivalent_semantics_and_timing(transform): reuse_engine_row()
+    else: record_counterexample_and_cost(transform)
+assert selected_load absent from serving composition
+keep device_table_claim until upstream replacement passes parity
+```
 
 ## Files
 
-
+engines/radiance/components/moe-remote/ (native_helper_executor.h, r3_moe_worker.cpp, native_helper_* tests), engines/radiance/recipes.toml, engines/radiance/patches/rad0102_native_device_weight_tables/, relevant device kernel libraries.
 
 ## Validation
 
 - Unit-harness output hashes per moved kernel per helper architecture; timing judged against an A/A floor.
 - Temperature-0 canaries for the four goal models; Gate E on the release that carries a cutover.
+
+Smallest disproof per step. Remove one eligible row in a CPU selector fixture and require a named refusal before enqueue. Replay one small W4 device table on both sides of a row boundary. Try a repeated destination and nontrivial route weights for scatter and reduce. Compare production composition with the experiment excluded. Stop on any silently selected substitute, output mismatch, double completion, changed placement, or repeatable loss outside matched A/A spread. Preserve the existing implementation for that slice. Compare Flash-Next in alternating order with fixed then normal placement before any serving change.
 
 ## Effort & Risk
 
@@ -79,7 +80,7 @@ Library row contract (design review 2026-12-06): declare the exact shared moe_ge
 
 ## Acceptance Criteria
 
-Shared native expert formats 2/3 -> 3/3, with W4 device-selected weights and no second helper executor/selector/loader. An eligible row/layout/loader improvement reaches both roles; unsupported combinations refuse natively. No private expert arithmetic launcher, hand-picked form threshold or format capability table. Four goal models serve, Flash-Next same-pin per-step and end-to-end no slower than handcrafted control, selected/issued-row and numerical proofs, unchanged transport/exact-once and rollback.
+Each reachable expert operation uses normal engine selection and declared bindings. W4 dispatch and every private transform have either deletion evidence or a specific retained reason with measurements. No duplicate selected-weight loader enters production. Preserve the handcrafted Flash-Next anchor, same-pin A/A and A/B evidence, four model canaries, unchanged transport and exact-once completion. No slower steady decode or end-to-end delivery beyond control spread. Retain rad0102 as the named upstream dependency.
 
 ## Notes
 
@@ -188,3 +189,5 @@ C3 exceptions, not retired:
 - Policy lane service source (`LaneServiceSource`, `SharedTailServiceSource`, the effect gate and the `tail_lane_*` calibration quantities): the signal has been empty since the native path stopped feeding it, but calibration settles only after the effect-window stage, so removal redefines policy calibration (about 450 effect/service references across the worker policy headers and tests, plus manifest fields, calibration record kinds and stored fixtures). Tracked as RUM54 (policy calibration without the lane service and effect stage).
 - 2026-12-21T23:31:16.837578+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T02:21:05.069085+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:18:15.975160+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
+- 2026-12-22T14:23:24.760678+00:00 (state-transition): State: pending → in_progress

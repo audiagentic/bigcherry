@@ -100,9 +100,6 @@ class NoImplicitSystemRocmInBuildPaths(unittest.TestCase):
         "tools/bigcherry/analysis/binary_size.py",
         # a comment naming the ROCm SMI header the file deliberately does not include
         "engines/llamacpp/overlay/ggml/src/ggml-cuda/hip-autotune-smi.cpp",
-        # find_library fallbacks, skipped when the build passes RAD_HIP_RUNTIME / RAD_HSA_RUNTIME (engine.toml rocm-paths)
-        "engines/radiance/components/libr3/CMakeLists.txt",
-        "engines/radiance/components/moe-remote/CMakeLists.txt",
         # documentation of the rule
         "tools/bigcherry/campaign/build.py",
         "tools/bigcherry/build/compile_check.py",

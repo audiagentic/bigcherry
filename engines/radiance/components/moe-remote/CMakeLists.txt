@@ -23,16 +23,19 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_L
 if(NOT EXISTS "${RADIANCE_SRC}/abi")
   message(FATAL_ERROR "moe-remote: -DRADIANCE_SRC must name a radiance source tree (no ${RADIANCE_SRC}/abi)")
 endif()
+# The SDK is the one the build names (BRVP06): no search of the system's ROCm.
 if(NOT RAD_HIP_RUNTIME)
-  find_library(RAD_HIP_RUNTIME amdhip64 HINTS /opt/rocm/lib ENV ROCM_PATH PATH_SUFFIXES lib REQUIRED)
+  message(FATAL_ERROR "moe-remote: -DRAD_HIP_RUNTIME=<sdk>/lib/libamdhip64.so is required (engine.toml build.rocm-paths passes it)")
 endif()
+get_filename_component(r3moe_sdk_lib "${RAD_HIP_RUNTIME}" DIRECTORY)
+get_filename_component(r3moe_sdk "${r3moe_sdk_lib}" DIRECTORY)
 
 # The helper process shares the native core, source, ABI and toolchain. Its GPU mailbox service owns one HIP stream per
 # producer rank; engine-side publication/join are the plugin's kernels.
 set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp PROPERTIES LANGUAGE HIP)
 add_executable(r3_moe_worker ${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp)
 set_property(TARGET r3_moe_worker PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
-target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../../shim $ENV{ROCM_PATH}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_args.h, r4d_plugin.h
+target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../../shim ${r3moe_sdk}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_args.h, r4d_plugin.h
 target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__ RAD_ARCH_HAVE_GGML=1)
 # A stock Nano graph can omit the BF16 latent before it would be published.
 set(nck_latent "${RADIANCE_SRC}/arch/mistrallarge5/rad_block_latent_moe.h")

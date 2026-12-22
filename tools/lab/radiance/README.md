@@ -20,6 +20,8 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt
 ```
 
+The mixed load reserves one slot for the long prompt and starts it after up to four short replies produce output. Check `mixed_active` before comparing runs. It counts replies that produced output on both sides of the arrival. `mixed_p95_ms` and `mixed_worst_ms` describe output gaps overlapping the long prefill. `mixed_pause_s` covers the entire short replies. Treat older samples separately because they released the long prompt after the first reply started.
+
 The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
 
 ## bump-sweep: OLD against NEW after a release bump

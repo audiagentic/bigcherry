@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.104.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.2...bc-platform-2.104.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** live expert moves are off unless the config turns them on ([#3442](https://github.com/audiagentic/bigcherry/issues/3442)) ([8cf6681](https://github.com/audiagentic/bigcherry/commit/8cf6681f3528276a8f48ccde15ed868e5a80953b))
+
+## [2.104.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.1...bc-platform-2.104.2) (2026-12-22)
+
+
+### Fixes
+
+* **bench:** report burst admission and measure Gate E long-prompt overlap ([#3437](https://github.com/audiagentic/bigcherry/issues/3437)) ([0d8b9ea](https://github.com/audiagentic/bigcherry/commit/0d8b9ea2f9f4ec021dd83cddc0b38be53aa82b0e))
+
 ## [2.104.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.0...bc-platform-2.104.1) (2026-12-22)
 
 

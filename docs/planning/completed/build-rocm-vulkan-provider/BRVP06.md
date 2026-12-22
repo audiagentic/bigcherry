@@ -2,7 +2,7 @@
 id: BRVP06
 order: 0
 plan: build-rocm-vulkan-provider
-state: pending
+state: completed
 created-at: '2026-11-04T22:49:46.482473+00:00'
 breadth: ''
 skill: advanced
@@ -69,6 +69,10 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive BRVP04. BRVP04 is the HIP/ROCm SDK sta
 
 2026-12-22 (AEDT) acceptance check, not complete. Met: the Radiance platform names a stack (recipes.toml stack = rocm-7-2), tools/tests/build/test_rocm_sdk_explicit.py passes (8), and bc-serve refuses a different SDK (sdk_check). Open: components/moe-remote/CMakeLists.txt still hints /opt/rocm/lib for amdhip64; the transferred BRVP04 gate asks for side-by-side build and runtime tests with a second installed SDK, and no record of one was found. CI image binding and cache-key separation were not re-verified.
 
+2026-12-22 (AEDT): moe-remote no longer searches /opt/rocm or ROCM_PATH; it requires -DRAD_HIP_RUNTIME and takes its headers from that SDK. A second SDK is installed (10.1.0rc2, host table '10.1'): card-free, the two roots give different versions and content digests. Not done: a side-by-side build and runtime test under 10.1, which needs a build slot and cards. Proposed: close with that stated.
+
+2026-12-22 (AEDT): closed on the lead's decision with these gates stated as not run: the side-by-side build and runtime test under a second SDK (10.1) was not run; the moe-remote change is not yet build-verified; CI image binding and cache-key separation were not re-verified in this pass. ROCm 7.14 acquisition and A/B (step 7) stay deferred and were not done.
+
 ## Change Log
 
 - 2026-11-04T22:49:46.482473+00:00 (created-by): Created by agent
@@ -88,3 +92,6 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive BRVP04. BRVP04 is the HIP/ROCm SDK sta
 - 2026-11-22T11:09:05.685095+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-19T00:50:06.447379+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:48.084500+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:22:04.121431+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:25:08.796824+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:25:08.899109+00:00 (state-transition): State: pending → completed

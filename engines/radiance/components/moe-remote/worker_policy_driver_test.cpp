@@ -119,6 +119,19 @@ struct DriverTestAccess {
         std::lock_guard<std::mutex> guard(d.lock_);
         return d.ready_;
     }
+    /* Wait until the worker has finished what was submitted: a loaded runner can take far longer than one tick.
+     * The bound only turns a hung worker into a failure. */
+    static void settle(Driver& d) {
+        const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(30);
+        for(;;) {
+            {
+                std::lock_guard<std::mutex> guard(d.lock_);
+                if(!d.queued_ && !d.evaluating_)return;
+            }
+            check(std::chrono::steady_clock::now()<until,"the evaluation worker finished what was submitted");
+            std::this_thread::sleep_for(std::chrono::microseconds(100));
+        }
+    }
     static void seed_cache(Driver& d,uint64_t now) {
         for(uint32_t i=0;i<512;++i)
             d.negatives_[{i,i%2}]={now+i,now+1000000,3};
@@ -271,7 +284,7 @@ static bool pump(Fixture& f,Driver& d,bool want_move,int limit=200) {
         if(f.controller->control().state==uint32_t(PlacementState::PROPOSED))
             return true;
         f.clock.advance(1001);
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        DriverTestAccess::settle(d);
     }
     if(want_move) {
         const auto& ev=d.evidence();
@@ -312,7 +325,7 @@ static bool pump_effect(Fixture& f,Driver& d,FakeService& service,int limit=200)
         if(f.controller->control().state==uint32_t(PlacementState::PROPOSED))
             return true;
         f.clock.advance(1001);
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        DriverTestAccess::settle(d);
     }
     const auto& ev=d.evidence();
     std::fprintf(stderr,"effect pump evaluated=%llu proposed=%llu judged=%llu\n",
@@ -425,7 +438,7 @@ static void test_calibrating_mode() {
         for(int i=0;i<200 && d.adoption_pending();++i) {
             f.clock.advance(1001);
             check(d.submit(f.map,*f.controller,f.clock.now_ns()),"submit");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            DriverTestAccess::settle(d);
         }
         const Settings now=DriverTestAccess::current(d);
         check(!d.adoption_pending() && !now.calibrating && now.enabled && !now.effect_gate &&
@@ -835,8 +848,7 @@ int main() {
         d.observe(*f.controller,f.map,f.clock.now_ns());
         check(d.evidence().aborted==1,"A aborted before B finishes");
         paused->release(2);
-        for(int i=0;i<200&&!r3::policy::DriverTestAccess::ready(d);++i)
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        r3::policy::DriverTestAccess::settle(d);
         check(r3::policy::DriverTestAccess::ready(d),"B ready after A abort");
         check(d.submit(f.map,*f.controller,f.clock.now_ns()),"consume stale B");
         check(d.evidence().proposed==1 &&
@@ -852,8 +864,7 @@ int main() {
         Driver d(settings(),std::move(src),{20,20},10,{0,0,0,0},f.clock);
         check(d.start() && d.submit(f.map,*f.controller,f.clock.now_ns()),
               "queue delayed-ready result");
-        for(int i=0;i<200&&!r3::policy::DriverTestAccess::ready(d);++i)
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        r3::policy::DriverTestAccess::settle(d);
         check(r3::policy::DriverTestAccess::ready(d),"ready before delay");
         f.clock.advance(settings().controls.max_heat_age_ns+1);
         check(d.submit(f.map,*f.controller,f.clock.now_ns()),"submit after deadline");
@@ -1146,7 +1157,7 @@ int main() {
         for(int i=0;i<4 && f.clock.now_ns()+1001<start+wait;++i) {
             check(d.submit(f.map,*f.controller,f.clock.now_ns()),"waiting driver submit");
             f.clock.advance(1001);
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            DriverTestAccess::settle(d);
         }
         const auto m_during=d.measured();
         check(d.evidence().effect_undecided==0 &&
@@ -1166,7 +1177,7 @@ int main() {
         for(int i=0;i<24;++i) {
             f.clock.advance(1001);
             check(d.submit(f.map,*f.controller,f.clock.now_ns()),"next cadence submit");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            DriverTestAccess::settle(d);
         }
         const auto m_after=d.measured();
         check(m_after.accepted_heat_deltas>m_before.accepted_heat_deltas+1 &&

@@ -1,5 +1,19 @@
 # Changelog
 
+## [2120.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.1...bc-radiance-2120.2.2) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** live expert moves are off unless the config turns them on ([#3442](https://github.com/audiagentic/bigcherry/issues/3442)) ([8cf6681](https://github.com/audiagentic/bigcherry/commit/8cf6681f3528276a8f48ccde15ed868e5a80953b))
+
+## [2120.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.0...bc-radiance-2120.2.1) (2026-12-22)
+
+
+### Performance
+
+* **radiance:** stop the IQ8R int8 GEMM spilling registers above 32 rows on gfx1201 ([#3435](https://github.com/audiagentic/bigcherry/issues/3435)) ([1583fee](https://github.com/audiagentic/bigcherry/commit/1583fee49218969c7f82eeaa482268178134926d))
+
 ## [2120.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.1.0...bc-radiance-2120.2.0) (2026-12-22)
 
 
