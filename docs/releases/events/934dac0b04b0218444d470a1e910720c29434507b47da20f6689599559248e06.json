@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261221_231010_engine-graph-tests-pass-again_2788",
+  "files": [
+    "engines/radiance/patches/rad0117_mtp_grouped_norm/patch.py",
+    "docs/reviews/radiance-upstream-2026-11-18/footprint.json",
+    "docs/reviews/radiance-upstream-2026-11-18/footprint.md"
+  ],
+  "plan-item-ids": [
+    "RUM61"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0117 now carries the engine graph-test pins that go with its grouped MTP head norm (the values upstream v2.10.1 pinned), so the 13 qwen4exp_fp8 pin failures in arch_test are gone. No engine code changes.",
+  "timestamp-utc": "2026-12-21T23:10:10.433691Z",
+  "user-summary-candidate": "Engine graph tests pass again for Qwen4 with the grouped MTP head norm."
+}

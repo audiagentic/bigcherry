@@ -89,6 +89,8 @@ Related: RSC30 (first provider), MRC08 (portable summaries; reconcile default re
 
 2026-12-19 owner-approved: check whether rad0106 (route observer) covers rad0044's record half; if it does, shrink rad0044 to replay only. rad0090 (step probe, never tested) is archived, so its optional recorder read-out slice no longer applies.
 
+2026-12-22 (AEDT) from closed review RV9814: the first vertical slice (serving policy moved from rad0085 into the recorder component) passed composition, standalone recorder, composed source and provider checks. Still open from it: the full composed front test was not run.
+
 ## Slices (2026-12-19)
 
 1. **M1, record the finding** (basic): this note; rad0090 and rad0044 remain patches; rad0044's flags move with RUM56 R4. Accept: RUM53 A and RUM55 reference it; no code.
@@ -117,3 +119,4 @@ Neither result needs a card. MRC09's P1 (provider-registered recorder) is unaffe
 - 2026-12-19T10:42:47.569423+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T11:26:06.098474+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:notes
 - 2026-12-19T11:46:17.967193+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:27:55.448457+00:00 (updated-by): Updated: section:notes

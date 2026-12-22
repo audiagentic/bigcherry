@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261221_235233_radiance-model-docs-now-list-e_5436",
+  "files": [
+    "docs/reference/engines/radiance/models/README.md",
+    "docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md",
+    "tools/tests/test_docs_catalog.py",
+    "docs/archive/reviews",
+    "docs/archive/planning"
+  ],
+  "status": "unreleased",
+  "technical-summary": "One context-length table for the Radiance models with sources, a Muse Glimmer page, matching model pages with release 2110.11.0 gate figures; November reviews (except the generated upstream footprint folder) and two historical planning docs archived with links repointed.",
+  "timestamp-utc": "2026-12-21T23:52:33.991601Z",
+  "user-summary-candidate": "Radiance model docs now list each model's native and extended context length and what has been tested."
+}

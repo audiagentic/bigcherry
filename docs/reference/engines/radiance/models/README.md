@@ -1,0 +1,35 @@
+# Radiance models
+
+The models BigCherry documents for Radiance. This page is the one place for context lengths; each model page covers its
+performance and configs.
+
+| Model | Native length | Longest shipped config | Extended length and how it is reached | What has been tested |
+| --- | ---: | ---: | --- | --- |
+| [Qwen3.8-27B](qwen3.8-27b.md) | 262,144 [1] | 819,200 x 8 [2] | 819,200 with static YaRN, `rope-scaling: yarn:4` [2] | 5 of 5 planted keys at 737,175 input tokens (819,200, one prompt) [3]; 5 of 5 at 422,632 (window of 450,560, `yarn:4`) [4]. Effect of YaRN on short requests: not tested [3] |
+| [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 262,144 [5] | 262,144 x 8 [2] | No shipped config extends it. The publisher describes static YaRN, factor 4, up to 1,000,000, and warns it can affect short texts [5]; `rope-scaling` is the Radiance setting [6] | 9 of 9 passphrases at about 49,000 tokens and 8 of 9 at about 95,000, the miss a refusal (`flashnext-4gpu-bf16i8`) [7]. Past 262,144: not tested |
+| [Qwen4-35B-A3B](qwen4-35b-a3b.md) | 1,048,576 [8] | 393,216 x 4 [2] | 1,048,576 by raising `max-model-len`; no rope scaling [8] | A start at 1,048,576 x 2 sessions with decode measured on short prompts [9]. Retrieval or a long fill: not tested |
+| [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 1,048,576 [8] | 262,144 x 8 [2] | 1,048,576 by raising `max-model-len` [10] | One 522,238-token prompt, planted fact found (TP2, window of 1,048,576) [10]; a 260,116-token session, found [11] |
+| [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] | Not tested by us |
+
+Upstream Radiance reports its own long-context checks [6]: Qwen3.8-27B, Qwen3.6-35B-A3B and Flash-Next at YaRN factor 2
+with retrieval near 500,000 tokens; Muse Glimmer with retrieval at 495,000 tokens unscaled and 913,000 with `yarn:8`.
+These are upstream's results, not runs on our hardware.
+
+A longer window reserves a longer request; it does not mean that many sessions can be that long at once, or that the
+model stays accurate. Retrieval checks show that planted facts were found, not that reasoning at depth holds.
+
+The [candidate configs](../../../../../engines/radiance/configs/candidates/) are not shipped and are not listed here.
+
+## Sources
+
+1. `max_position_embeddings` in the model's published `config.json` and in the served `.rad` header.
+2. The shipped [configs](../../../../../engines/radiance/configs/README.md) (`max-model-len`, `max-num-seqs`, `rope-scaling`).
+3. [819,200-token sessions](../../../../evidence/2026-12-20-long-context-800k/README.md).
+4. [Long-context retrieval, 27B](../../../../evidence/2026-12-03-long-context-retrieval/README.md).
+5. The publisher's Flash-Next model card ("Context Length" and "Processing Ultra-Long Texts").
+6. `docs/YARN.md` in upstream Radiance 2.11.0.
+7. [Needle retrieval, KV formats](../../../../evidence/2026-11-19-eng06-bf16i8/README.md#needle-retrieval).
+8. `text_config.max_position_embeddings` in the served `.rad` header, with `rope_type` `default`.
+9. [Qwen4 context shapes](../../../../evidence/2026-12-14-qwen4-tp2-xtx-contexts/README.md).
+10. [GLM10](../../../../planning/active/run-glimmer-tp3/GLM10.md), 2026-12-21 reading.
+11. [Exact native window check](../../../../evidence/2026-12-21-glm11-exact-native-window/README.md).

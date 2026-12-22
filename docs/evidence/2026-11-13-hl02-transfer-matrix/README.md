@@ -3,7 +3,7 @@
 **Measured on the target GPU host under exclusive `gpu` leases.** This is new experimental
 evidence following PR #951, not a TP3 host-reduced implementation or inference
 benchmark. See [HL01](../../planning/completed/run-radiance-host-link/HL01.md)
-for the physical slot-swap diagnosis and [HL02](../../planning/active/run-radiance-host-link/HL02.md)
+for the physical slot-swap diagnosis and [HL02](../../planning/completed/run-radiance-host-link/HL02.md)
 for the remaining gates.
 
 ## Provenance and reproducibility

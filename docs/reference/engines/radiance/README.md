@@ -47,13 +47,9 @@ and then follow the [build and serving runbook](RUNBOOK.md). See the
 [scheduler and patch history](IMPLEMENTATION_NOTES.md) for technical details.
 
 For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
-[Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md) and [Qwen4-35B-A3B](models/qwen4-35b-a3b.md).
-Each model page lists its configs; each config page has a diagram of which card does what.
-
-Another shipped option is [Muse Glimmer 1.5 30B IQ8R](../../../../engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml).
-Choose two RX 7900 XTX cards (TP2) or [two XTX cards plus an R9700 (TP3)](../../../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml).
-Both presets configure 262,144 tokens per session and eight session slots. These are settings, not a
-measurement of simultaneous full-context capacity.
+[Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/qwen4-35b-a3b.md),
+[Muse Glimmer 1.5 30B](models/muse-glimmer-1.5-30b.md) and [Qwen3.6-35B-A3B](models/qwen3.6-35b-a3b.md).
+[Context lengths](models/README.md) lists each model's window, how it is extended and what was tested.
 
 ## Release validation
 

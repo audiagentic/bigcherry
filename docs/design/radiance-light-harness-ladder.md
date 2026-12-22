@@ -129,5 +129,5 @@ and integration signoff, not an L3 shortlist.
 [disposition authority](../reference/tooling/TOOL_DISPOSITION.md),
 [qualification design](radiance-kernel-group-qualification.md),
 [enhancement parity](radiance-enhancement-parity.md),
-[KAB01](../planning/active/run-kernel-ab/KAB01.md) and
+[KAB01](../planning/completed/run-kernel-ab/KAB01.md) and
 [RCS27](../planning/active/build-radiance-components/RCS27.md).

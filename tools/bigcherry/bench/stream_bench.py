@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import math
 import random
 import statistics
@@ -447,12 +448,21 @@ def _record_target(args):
     return info, manifest.read_bytes(), snapshot, session["owner_pid"], session["started_at"], meta, release_inputs
 
 
+_HEX_ID = r"[a-f0-9]{16,64}"
+
+
+def _export_value(name, value, pattern):
+    """An exported string has a controlled shape. Absent stays null; anything else is refused, never dropped."""
+    if value is not None and not (isinstance(value, str) and re.fullmatch(pattern, value)):
+        raise StreamBenchError(f"not exporting: {name} does not match {pattern}")
+    return value
+
+
 def _export_summary(directory, run_id, config, report, build_id, recorded_at, identity=None):
     """Export only fields with controlled values or numeric measurements."""
     from ..core import engines
 
     from tempfile import NamedTemporaryFile
-    import re
 
     if not re.fullmatch(r"stream-bench-[a-f0-9]{32}", run_id):
         raise StreamBenchError("invalid stream benchmark run ID")
@@ -462,10 +472,13 @@ def _export_summary(directory, run_id, config, report, build_id, recorded_at, id
         "streams", "prompt_tokens_target", "prompt_words", "max_tokens",
         "reps", "temperature", "seed", "shared_prefix", "max_context_tokens",
     )}
-    if config["kv_cache_dtype"] in (
-        "fp8", "fp16", "f16", "bf16", "bf16_fp8", "bf16_i8", "fp8_v4", "k6_v4",
-    ):
-        settings["kv_cache_dtype"] = config["kv_cache_dtype"]
+    # by shape, not by a list of dtypes: the value comes from the live manifest and new formats appear there
+    settings["kv_cache_dtype"] = _export_value("kv_cache_dtype", config["kv_cache_dtype"], r"[a-z0-9_]{1,16}")
+    context = settings["max_context_tokens"]
+    if context is not None and type(context) is not int:
+        raise StreamBenchError("not exporting: max_context_tokens is not an integer")
+    build_id = _export_value("build_id", build_id, _HEX_ID)
+    identity = {key: _export_value(key, value, _HEX_ID) for key, value in (identity or {}).items()}
     rounds = [
         {
             "streams": row["streams"], "rep": row["rep"], "ok": row["ok"],
@@ -479,9 +492,9 @@ def _export_summary(directory, run_id, config, report, build_id, recorded_at, id
     raw = (json.dumps({
         "schema_version": 1, "run_id": run_id, "settings": settings,
         "engine": engines.RADIANCE, "recorded_at": recorded_at,
-        "build_id": build_id if re.fullmatch(r"[a-f0-9]{16,64}", build_id) else None,
+        "build_id": build_id,
         "ok": report["ok"], "summary": report["summary"], "rounds": rounds,
-        "identity": identity or {},
+        "identity": identity,
     }, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
     with NamedTemporaryFile(dir=directory) as tmp:
         tmp.write(raw)
@@ -507,11 +520,8 @@ def _publish_benchmark(args, report, target):
         "max_context_tokens": spec["intent"]["service"]["max_context_tokens"],
         "kv_cache_dtype": spec["processes"]["engine"]["execution"]["kv_cache_dtype"],
     }
-    import re
-    def hex_id(value):
-        return value if isinstance(value, str) and re.fullmatch(r"[a-f0-9]{16,64}", value) else None
-    identity = {key: hex_id(meta.get(key)) for key in ("source_commit", "source_slice_id", "build_plan_id", "binary_hash", "runtime_bundle_hash")}
-    identity["model_table_identity"] = hex_id(spec.get("plan", {}).get("engine_memory", {}).get("model_identity"))
+    identity = {key: meta.get(key) for key in ("source_commit", "source_slice_id", "build_plan_id", "binary_hash", "runtime_bundle_hash")}
+    identity["model_table_identity"] = spec.get("plan", {}).get("engine_memory", {}).get("model_identity")
     config["portable_identity"] = identity
     metrics = {}
     if report["ok"] and len(config["streams"]) == 1 and report["summary"]:

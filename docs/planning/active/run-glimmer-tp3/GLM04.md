@@ -92,6 +92,11 @@ TP2 prefill profile (window I), for the three-rank work: at 128K, global attenti
 
 2026-12-21 (AEDT) attention path (GLM11, docs/evidence/2026-12-21-glm11-exact-native-attention). Global int8 prefill, q2048/ctx131072: shim 76.8 ms; plain native 28.8 ms (12.8% of output elements differ, NOT taken); exact native 35.4 ms (byte-identical, taken). TP2 serving: greedy output identical, 32K prefill 1518 -> 1615 tok/s, 128K 1353 -> 1733, 260K session 298.8 -> 216.7 s. Window row stays on the shim; the prefill kernel with a window floor is about 2.4x faster but cannot be exact (27% differ), rejected.
 
+2026-12-22 (AEDT) checked against the kept GLM06 window logs; left open.
+Met: the TP3 world builds from the spec (starts in 30 s, 8.06 sessions at 262144).
+Not met: per-rank weights are 10,851 / 10,851 / 9,431 MiB (engine log "own split: weights pool"; tower in host RAM) against the modelled 11,237 / 11,237 / 9,649 MiB: 3.4 / 3.4 / 2.3 % below, outside 2 %. Missing: an accepted target (the modelled figure was never measured; using less memory than modelled is not by itself a fault).
+Also: the startup output shows the configured spec, not a per-rank line of heads and FFN rows, so "the startup report shows the copied head and each rank's shares" rests on the geometry test (test_glm04_museglimmer_owned.py), not on the report.
+
 ## Change Log
 
 - 2026-12-20T05:39:36.809673+00:00 (created-by): Created by claude
@@ -101,3 +106,4 @@ TP2 prefill profile (window I), for the three-rank work: at 128K, global attenti
 - 2026-12-21T06:46:43.514596+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T06:57:44.558347+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T09:28:11.604346+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T00:06:49.525269+00:00 (updated-by): Updated: section:notes

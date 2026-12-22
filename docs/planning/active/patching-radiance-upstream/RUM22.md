@@ -87,6 +87,13 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 
 2026-12-19 DEFERRED (owner approved; DeepSeek deprioritised). Resume when the owner reprioritises DeepSeek. First check whether upstream's IQ1_S container fits the XTX pair plus helpers, which would avoid the pinned-host shortfall, then rewrite the steps to the current release.
 
+2026-12-22 (AEDT) carried from the open copy of review RV9822 (native IQ2 arena reservation). That ID is also used by two closed reviews, so the planning tool cannot close this copy; its content is kept here.
+Found on a leased gfx1030: slot_cost charged 256 B per projection for an absent scale and compare_resident required a scale pointer with zero scale bytes. Both are fixed on main (moe_backend.h charges no IQ2 scales; moe_remote_gpu.h tests scale_bytes).
+Oracle fault, outside the tree: iq2_ref.py casts encoded BF16 words to float64 for the down GEMM, so its published full-chain output is invalid; compute expected outputs by decoding BF16 first.
+Still open: serving-side native pre-split sizing, real starts, the three-card scalar run and the native host-demand receipt.
+
+2026-12-22 (AEDT): the 2026-12-19 deferral stands, but the state stays pending until the duplicate review ID RV9822 is repaired.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -114,3 +121,5 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 - 2026-12-04T22:12:56.836592+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:04:00.660398+00:00 (updated-by): Updated: priority='P1', section:steps, section:notes
 - 2026-12-19T07:41:39.417946+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:28:01.193082+00:00 (updated-by): Updated: section:notes
+- 2026-12-21T23:34:42.493923+00:00 (updated-by): Updated: section:notes
