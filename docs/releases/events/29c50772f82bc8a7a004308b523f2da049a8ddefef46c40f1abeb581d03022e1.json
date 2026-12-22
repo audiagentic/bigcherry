@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_021848_kernel-benchmark-scripts-no-lo_8981",
+  "files": [
+    "tools/lab/radiance/kbench_ab.py",
+    "tools/lab/radiance/kbench_sweep.py",
+    "tools/tests/lab/test_kbench_cache_dir.py",
+    "docs/planning/completed/run-glimmer-tp3/GLM05.md"
+  ],
+  "plan-item-ids": [
+    "GLM05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Lab scripts pass --cache-dir to rad-kbench so it never writes its cache into an installed release; completed GLM05.",
+  "timestamp-utc": "2026-12-22T02:18:48.604830Z",
+  "user-summary-candidate": "Kernel benchmark scripts no longer write into an installed release."
+}

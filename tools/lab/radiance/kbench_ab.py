@@ -608,7 +608,7 @@ def execute_op(args, side, op, report, manifest, max_cases):
     attempt_report = attempt_dir / (op + ".report.md")
     cmd = [side["binary"], "--fixture", str(args.fixture.resolve()),
            "--home", side["home"], "--kernels", side["kernels"],
-           "--op", op, "--timing-only"]
+           "--op", op, "--timing-only", "--cache-dir", str(report.parent.resolve() / "kbench-cache")]
     for flag, value in (("--seed", args.seed), ("--max-cases", max_cases),
                         ("--bench-warm-ms", args.bench_warm_ms),
                         ("--bench-reps", args.bench_reps),

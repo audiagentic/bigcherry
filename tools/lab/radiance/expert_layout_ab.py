@@ -57,7 +57,8 @@ def timing(report: Path, op: str):
 
 
 def kbench(args, home: Path, report: Path, extra: list[str]):
-    cmd = [str(args.kbench), "-m", str(args.model), "--home", str(home), "--kernels", args.kernels, "--op", args.op, "--report", str(report), *extra]
+    cmd = [str(args.kbench), "-m", str(args.model), "--home", str(home), "--kernels", args.kernels, "--op", args.op, "--report", str(report),
+           "--cache-dir", str(report.parent.resolve() / "kbench-cache"), *extra]
     env = {**os.environ, "RADIANCE_HOME": str(home)}
     done = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     report.with_suffix(".log").write_text(done.stdout, encoding="utf-8")
