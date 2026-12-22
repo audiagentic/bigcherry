@@ -53,7 +53,7 @@ ABI version cannot certify a plugin from the prior release.
 |---|---|
 | rad0113 | All eight I8A8 guards and eight of nine AQL guards match. The remaining comment names the two models in the hang example. Check ordered launches and soak. |
 | rad0114 | Keep 2.12 peer barriers and row eligibility for both output heads during comparison. The earlier unshared-card and unconditional-chain variants remain in the archive. Measure both effects before deciding. |
-| rad0117 | The upstream MTP group count matches the patch guard. Compare draft acceptance by position. |
+| rad0117 | The upstream MTP group count matches the patch guard. All seven graph-test guards added by #3367 match at the expected counts. Compare draft acceptance by position. |
 | rad0122 | All six parser guards match. The upstream parallel-call test differs. The local newline case is a separate test-only experiment, rad0129. Replay GLM02 before acceptance. |
 | rad0123 | The host test compiles the upstream E8M0 expression and the three scale indices. Device projections and signed boundary rows still need comparison. |
 | rad0124 | The host test exercises the scheduler cap and SDSA allocation including partial pages. Verify both group pitches during long-context resume. |
@@ -124,3 +124,44 @@ The newer installed `bc-radiance-2110.12.0` reports archive SHA-256
 Recursive content checks of bin, radiance_home and configs found no differences
 from the frozen 2110.11.0 control. Their installer records agree on engine and
 bc-serve hashes. Continue using the frozen control.
+
+## R9700 overlay qualification
+
+At `542376be0` on the gfx1201 card, compare each arm with the installed
+2110.11.0 overlay (SHA-256
+`a5fa5feefc5e125782238e33986b3b157d497c89e3ba864449b4bcfa145852cb`).
+The harness stages the same minimal base with unsupported stubs for the
+omitted IQR kernels. Successful launches must use the staged overlay.
+The selftest SHA-256 is
+`ad54c1f24731f549f422c66e6d32a5fd8e0a63e7a5640512eef09ae376d9632c`.
+
+* Initial testing found a duplicate built-in shape at M16 N4096 K2560.
+  After changing the boundary pair to K3072, both explicit rounds matched
+  all 718 distinct hashes. The explicit rounds counted as partial.
+* The default `iqr_gemm_m64` check passed all 718 cases. Both arms refused
+  plain BF16 with code −2. At six rows the IQ6 row-f32 hashes at N3072
+  and N4096 were `9d2cb2bf663b8fe5` and `1e74353e45d52b1c`.
+* The default `iqr_gemm` check matched 656 hashes with no selftest failures,
+  missing cases or device control changes. Timing failed. Of 120 points,
+  24 did not converge. Ten exceeded 4% loss, including seven that converged.
+
+| N | K | M | Bits | Cache | Reference µs | Candidate µs | Converged |
+|---:|---:|---:|---:|---|---:|---:|---|
+| 13312 | 5120 | 64 | 4 | warm | 101.0 | 105.7 | False |
+| 6144 | 5120 | 16 | 4 | warm | 33.1 | 35.5 | False |
+| 6144 | 5120 | 128 | 7 | warm | 111.4 | 119.9 | True |
+| 6144 | 5120 | 256 | 4 | cold | 148.8 | 155.4 | True |
+| 5120 | 2304 | 1 | 4 | cold | 20.2 | 31.9 | True |
+| 5120 | 2304 | 16 | 4 | cold | 21.2 | 37.2 | True |
+| 5120 | 2304 | 16 | 4 | warm | 17.5 | 20.1 | True |
+| 5120 | 2304 | 64 | 4 | warm | 25.6 | 48.8 | True |
+| 5120 | 2304 | 96 | 4 | warm | 50.6 | 64.0 | True |
+| 5120 | 2304 | 512 | 4 | warm | 99.2 | 105.9 | False |
+
+The harness disassembly comparison found matching instruction digests
+for all 2,002 shared unchained IQR symbols and differences in 1,122
+chained symbols. The upstream chain counter validation changed. One
+other shared prefill symbol also differs. Keep the safety checks intact.
+Recheck the complete matrix with 255 timed iterations instead of 15 and
+up to 32 paired windows. Keep the 1.5% convergence requirement and
+4% timing threshold. Model parity remains open.
