@@ -58,6 +58,7 @@ patches = [
   "rad0126_nck06_nemochonk",
   "rad0128_glm10_pipelined_prefill",
   "rad0132_tier_empty_leader",
+  "rad0130_context_defaults",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -287,7 +288,7 @@ patches = []
 
 [experiment.context-defaults]
 description = "RSC42: context length and KV cache size defaults; card check pending."
-patches = ["rad0130_context_defaults"]
+patches = []
 
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
