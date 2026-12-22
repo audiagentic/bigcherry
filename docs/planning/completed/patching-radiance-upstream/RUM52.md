@@ -2,7 +2,7 @@
 id: RUM52
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-17T20:50:25.221536+00:00'
 breadth: ''
 skill: advanced
@@ -60,6 +60,8 @@ MEN24 and REL03 historical acceptance and validation apply for current Radiance 
 
 2026-12-18: single bump tooling owner. Historical MEN24/REL03 plans remain authoritative references for inherited detailed gates; obsolete engine lanes and retired components excluded.
 
+2026-12-22 (AEDT) folded into RUM60 (lead's decision): its open steps and acceptance points are there. The libr3d-bc rewrite residue belongs to bigcherry-2's kernel-layout plan.
+
 ## Change Log
 
 - 2026-12-17T20:50:25.221536+00:00 (created-by): Created by bigcherry-1
@@ -68,3 +70,5 @@ MEN24 and REL03 historical acceptance and validation apply for current Radiance 
 
 - RV9832
 - 2026-12-18T08:46:24.862090+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-22T02:20:53.364213+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:20:59.214538+00:00 (state-transition): State: pending → superseded
