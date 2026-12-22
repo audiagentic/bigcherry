@@ -231,7 +231,7 @@ int use(Injected& cb) { return cb.callback(3); }
 
 The private wrappers protect current injection sites; the scanner alone
 cannot inventory arbitrary aliases, layouts, virtual interfaces or
-indirect calls. [RSC13](../../../../docs/planning/active/run-serving-configuration/RSC13.md)
+indirect calls. [RSC13](../../../../docs/planning/completed/run-serving-configuration/RSC13.md)
 plans a clang AST inventory and CI gate with negative counterexamples.
 
 ## Detail
@@ -342,7 +342,8 @@ store's own copy of the manifest, its S8 evidence and the measuring attempt (one
 copy per key, replaced). Deleting a run directory loses nothing.
 
 The key holds only what the engine's own `--plan-memory` run depends on and
-bc-serve cannot recompute: the model (canonical path, size, mtime; never read),
+bc-serve cannot recompute: the model (its container identity: size, header and
+tables, never its path or mtime, so a moved model keeps its plan),
 the ordered engine and helper cards (role, architecture, total VRAM), the
 configured host pool (`memory.host_pool_mib`) and helper budgets, and the engine settings `tp`, `tp_ownership`, `max_model_len`,
 `max_num_seqs`, `max_num_batched_tokens`, `kv_cache_dtype`,
@@ -435,6 +436,15 @@ explain` against a synthetic KFD/
 PCI/proc filesystem, real named configs, and producer-shaped route heat,
 checking provenance, manifest fields and typed refusal cases. The test's
 unmeasured manifest is not serving authorization. GPU parity remains S15.
+
+## Re-keying the named-config store (records-rekey)
+
+Stored plans written before the key took the model's container identity are keyed by its canonical path, size and mtime.
+Convert each config once, while its model is still where it was measured:
+`bc-serve records-rekey [--dry-run] CONFIG --work-root DIR --model-root DIR` (plus whatever `--set`, `--configs` or
+`--native-config` its start passes). It reads the config as `explain` does (no card is used) and prints `re-keyed`
+(`would re-key` under `--dry-run`), `already new` or `no stored plan`. The old entry is removed only after the new one is
+written; running it again changes nothing. Serving never computes the old key.
 
 ## Converting stored manifests (records-migrate)
 

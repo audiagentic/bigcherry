@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_013822_moving-or-touching-a-model-fil_8907",
+  "files": [
+    "engines/radiance/components/serving/stored_manifest_cache.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/records_rekey.cpp",
+    "engines/radiance/components/serving/main.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The named-config stored-plan key takes the model's container identity instead of canonical path, size and mtime; bc-serve records-rekey converts existing entries once.",
+  "timestamp-utc": "2026-12-22T01:38:22.369378Z",
+  "user-summary-candidate": "Moving or touching a model file no longer makes the next start measure its memory plan again. Run bc-serve records-rekey once per config right after installing, before any start."
+}

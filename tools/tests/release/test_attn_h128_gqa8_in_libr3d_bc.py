@@ -139,10 +139,11 @@ class Gqa8Rows(unittest.TestCase):
     def test_unit_is_built_unchanged_with_libr4ds_fusion_hooks(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa8_bs4.hip"), 1)
-        # the one rewrite of the shared body changes only what BC_G8_NATIVE_LAUNCH guards (GLM11), which the h128 gqa-16 wrapper alone defines
+        # the one rewrite of the shared body changes only what BC_G8_NATIVE_LAUNCH guards (GLM11), which the h128 gqa-16 and gqa-8 wrappers alone define
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa8*")), ["r4d_attn_paged_gqa8.hip.rw"])
-        self.assertEqual(cm.count("#define BC_G8_NATIVE_LAUNCH"), 1)
-        self.assertIn('#define BC_G8_NATIVE_LAUNCH 1', cm.split("GENERATE OUTPUT ${attn_h128_gqa16_wrapper}")[1].split("\n")[0])
+        self.assertEqual(cm.count("#define BC_G8_NATIVE_LAUNCH"), 2)
+        for wrapper in ("attn_h128_gqa8_wrapper", "attn_h128_gqa16_wrapper"):
+            self.assertIn('#define BC_G8_NATIVE_LAUNCH 1', cm.split("GENERATE OUTPUT ${" + wrapper + "}")[1].split("\n")[0])
         self.assertEqual((BC / "fuse.cpp").read_text(encoding="utf-8").count("#include <r4d_fuse.cpp>"), 1)
         sharing = (ENGINE / "patches" / "unit-sharing.toml").read_text(encoding="utf-8")
         self.assertNotIn("rewrite:libr3d-bc", sharing.split("[unit.r4d_attn_paged_gqa8]")[1].split("[unit.")[0])

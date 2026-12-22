@@ -62,8 +62,8 @@ CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", descripti
 
 BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description="the setting reaches the device layer before any queue exists", edits=(
     _edit("karg-shadow-apply",
-          "    log_rank_tags(cfg_.tp > 1);\n",
-          "    log_rank_tags(cfg_.tp > 1);\n"
+          "    if (cfg_.tp > 1) log_rank_tags(true);\n",
+          "    if (cfg_.tp > 1) log_rank_tags(true);\n"
           "    /* BC_RSC26_KARG_SHADOW_APPLY: before the first queue exists, so every queue gets its shadow. */\n"
           "#if defined(RAD_HAVE_HIP) && RAD_HAVE_HIP\n"
           "    (void)aql_set_karg_shadow(cfg_.aql_karg_shadow ? 1 : 0);\n"
@@ -127,10 +127,10 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           "    if (!s->kshadow.empty()) karg_shadow_note(s, idx, ka, n);   /* BC_RSC26_KARG_SHADOW_ISSUE */\n",
           "BC_RSC26_KARG_SHADOW_ISSUE", "an issued dispatch's slot"),
     _edit("karg-shadow-play",
-          "                std::memcpy(slot, tape->karg_host.data() + r.karg_off, r.karg_len);\n",
-          "                std::memcpy(slot, tape->karg_host.data() + r.karg_off, r.karg_len);\n"
-          "                if (!s->kshadow.empty())   /* BC_RSC26_KARG_SHADOW_PLAY */\n"
-          "                    karg_shadow_note(s, idx, tape->karg_host.data() + r.karg_off, r.karg_len);\n",
+          "            std::memcpy(slot, tape->karg_host.data() + r.karg_off, r.karg_len);\n",
+          "            std::memcpy(slot, tape->karg_host.data() + r.karg_off, r.karg_len);\n"
+          "            if (!s->kshadow.empty())   /* BC_RSC26_KARG_SHADOW_PLAY */\n"
+          "                karg_shadow_note(s, idx, tape->karg_host.data() + r.karg_off, r.karg_len);\n",
           "BC_RSC26_KARG_SHADOW_PLAY", "a played chained dispatch's slot"),
     _edit("karg-shadow-report",
           '            RAD_ERR("  argument +%u = %#" PRIx64 ": %s", i * 8, w, where_is((uintptr_t)w).c_str());\n        }\n',

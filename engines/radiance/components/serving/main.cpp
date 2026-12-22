@@ -69,6 +69,8 @@ void usage() {
            "  --model-root DIR    the directory a config's relative model path is under (none by default)\n"
            "  --calibration FILE  calibration cache over seeds, including RHP16 per-plan measurement records\n"
            "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
+           "  records-rekey [--dry-run] CONFIG --work-root DIR --model-root DIR [explain's options]   (once per config, before its model\n"
+           "      is moved: key its stored plan by the container, not path and mtime)\n"
            "  records-migrate --root DIR [--root DIR ...] [--apply]   (convert stored manifests written before the private GEMV was removed; dry run unless --apply)\n"
            "  calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
            "No process is started by these commands.\n"
@@ -633,6 +635,9 @@ int explain_command(int argc, char** argv) {
     std::string name;
     bool json = false;
     fs::path native_config, engine_binary, work_root;
+    // records-rekey reads a config exactly as explain does, then converts its stored plan.
+    const bool rekey = std::string(argv[1]) == "records-rekey";
+    bool dry_run = false;
     for (int i = 2; i < argc; ++i) {
         const std::string arg = argv[i];
         auto need = [&]() {
@@ -645,6 +650,8 @@ int explain_command(int argc, char** argv) {
             return 0;
         } else if (arg == "--json") {
             json = true;
+        } else if (arg == "--dry-run" && rekey) {
+            dry_run = true;
         } else if (arg == "--configs") {
             opts.configs.emplace_back(need());
         } else if (arg == "--site") {
@@ -697,6 +704,15 @@ int explain_command(int argc, char** argv) {
         const char* env = std::getenv("BIGCHERRY_CONFIGS");
         if (opts.configs.empty() && (!env || !*env)) opts.configs.push_back(*prefix / "configs");
     }
+    if (rekey) {
+        if (native_config.empty())
+            native_config = bc::serving::config_yaml_for(name, opts.configs,
+                                                         bc::serving::installed_prefix(self)
+                                                             ? *bc::serving::installed_prefix(self) / "configs"
+                                                             : fs::path{});
+        if (native_config.empty() || work_root.empty())
+            throw std::runtime_error("records-rekey: needs the config's YAML, --model-root and --work-root");
+    }
     if (!native_config.empty() &&
         (opts.model_root.empty() || !fs::is_regular_file(native_config) || !fs::is_directory(opts.model_root)))
         throw std::runtime_error("explain: --native-config and --model-root must name an existing file and directory");
@@ -726,6 +742,10 @@ const std::string cache_note = work_root.empty()
         preflight.engine_binary = engine_binary;
         preflight.native_admission = ss::NativeAdmissionRequest{native_config, opts.model_root, {}};
         preflight.native_preflight = true;
+        if (rekey) {
+            preflight.work_root = work_root;
+            preflight.rekey_dry_run = dry_run;
+        }
         // The planner's scratch directory: nothing persistent is written, no child outlives the inspector.
         char scratch[] = "/tmp/bc-explain-XXXXXX";
         if (!::mkdtemp(scratch))
@@ -737,6 +757,10 @@ const std::string cache_note = work_root.empty()
         try {
             const ss::EngineStart plan = ss::plan_engine_only(preflight, scratch, reading);
             const Json& report = plan.native_preflight_receipt;
+            if (rekey) {
+                std::cout << name << ": " << plan.rekey_outcome << '\n';
+                return 0;
+            }
             if (json) {
                 std::cout << Json{{"result", "pass"}, {"config", name}, {"values", plan.native_preflight_values},
                                   {"parsed_scheduler", report.at("engine").at("scheduler")},
@@ -859,7 +883,7 @@ int main(int argc, char** argv) {
                 bc::serving::set_data_dir(*prefix / "data");
         if (argc > 1) {
             const std::string cmd(argv[1]);
-            if (cmd == "explain")
+            if (cmd == "explain" || cmd == "records-rekey")
                 return explain_command(argc, argv);
             if (cmd == "init")
                 return init_command(argc, argv);

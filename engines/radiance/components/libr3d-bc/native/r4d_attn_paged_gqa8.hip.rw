@@ -5,8 +5,8 @@
 # shim's operand conversion fixes: each WMMA product is added to the accumulator afterwards, the row sum adds the rounded P pairs in key order, and each WMMA takes its
 # sixteen values in the CONTIG order (0-3, 8-11, 4-7, 12-15). Plain native differs from the shim in 4-13 % of the output elements by one bf16 step.
 # GLM09: the packed 16/8 row (RAD_KVQ_B16I8: bf16 keys, int8 values) takes the same exact form; the same harness compares its bytes with the shim build's.
-# The block is scoped by BC_G8_NATIVE_LAUNCH, which only the units that opt in define (the h128 gqa-16 wrapper), so the other units built from this text (h128
-# gqa-8, Flash-Next gqa-12, LFM) keep their instantiation; within it only the int8 and packed 16/8 rows take the native form (the bf16-cache row stays on the shim). The
+# The block is scoped by BC_G8_NATIVE_LAUNCH, which only the units that opt in define (the h128 gqa-16 and gqa-8 wrappers), so the other units built from this text
+# (Flash-Next gqa-12, LFM) keep their instantiation; within it only the int8 and packed 16/8 rows take the native form (the bf16-cache row stays on the shim). The
 # attn_native serving setting (default on) turns it off, as for the h256 unit (r4d_attn_paged_h256_gqa6.hip.rw), so the A/B needs no second build. The e4m3 legs
 # are gfx12 fragment maps and never take the native form; the native form drops O_KLATE (RAD53: the spill it takes at 240 VGPRs).
 @@ find 1

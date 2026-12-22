@@ -4,7 +4,7 @@
 # lease per start.
 #
 # Usage:
-#   bash tools/lab/radiance/gate-e.sh TAG [--wait [--wait-timeout MIN]] [--from DIR] [--result FILE] [--keep]
+#   bash tools/lab/radiance/gate-e.sh TAG [--wait [--wait-timeout MIN]] [--from DIR] [--result FILE] [--keep] [--force]
 #
 #   TAG              the release tag, e.g. bc-radiance-2020.11.2 (or the bare version 2020.11.2)
 #   --wait           poll the GitHub release until its three assets exist (archive, .sha256, .receipt.json); safe to run
@@ -14,6 +14,11 @@
 #   --result FILE    also append the one-line result to FILE (the only thing kept; keep it next to the evidence)
 #   --keep           keep the temp directory and install root (the default; accepted for old callers' scripts)
 #   --discard        delete the temp directory and install root at the end when the run passes (a failed run always keeps them)
+#   --force          start the layouts even when this payload already passed (a changed driver, host or model store)
+#
+# A bundle whose runtime files, configs and ROCm version equal those of the last recorded PASS (and the same layout list) is
+# not started again: the line says SKIP and names that tag. The record is $GATE_E_STATE/last-pass, written only on PASS; the
+# result line carries the payload digest.
 #
 # Each layout's start also leaves out-LAYOUT/host-load.txt: the load average and the busiest processes just before the start
 # and again after the decode sample, so a slow start can be told from a busy host.
@@ -44,7 +49,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
 REPO=${GATE_E_REPO:-audiagentic/bigcherry}
 LAYOUTS=(flashnext-4gpu qwen27b-tp3-q8 qwen4-tp2-xtx-iq8r glimmer15-tp2-xtx-iq8r)
-TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=1
+TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=1 FORCE=0
 
 usage() {
   sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2
@@ -58,6 +63,7 @@ while [ $# -gt 0 ]; do
     --wait-timeout) [ $# -ge 2 ] || usage; WAIT_MIN=$2; shift 2 ;;
     --result) [ $# -ge 2 ] || usage; RESULT=$2; shift 2 ;;
     --keep) KEEP=1; shift ;;
+    --force) FORCE=1; shift ;;
     --discard) KEEP=0; shift ;;
     -h|--help) usage ;;
     -*) echo "gate-e: unknown option: $1" >&2; usage ;;
@@ -203,12 +209,34 @@ EOF
 chmod +x "$TMP/start-one.sh"
 
 declare -A SECS TPS PPS LOADS
+# the layouts keep their measured plans between releases (one directory a layout), so a start after the first reuses the
+# last good plan and admission remains the safety net, instead of measuring again every run
+STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
+
+# one digest over what the bundle runs: every file of bundle.json but the build record (it names the source slice), with the
+# ROCm version and the layouts this gate starts
+PAYLOAD=""
+if [ -x "$BS" ] && [ ${#FAILS[@]} -eq 0 ]; then
+  PAYLOAD=$(python3 - "$ROOT/releases/$TAG/bundle.json" "${LAYOUTS[*]}" <<'PY'
+import hashlib, json, sys
+m = json.load(open(sys.argv[1]))
+rows = [f"{name} {f['sha256']} {f['mode']}" for name, f in sorted(m["files"].items()) if name != "bigcherry-build-metadata-radiance.json"]
+print(hashlib.sha256("\n".join(rows + [m["rocm_version"], sys.argv[2]]).encode()).hexdigest()[:16])
+PY
+  ) || PAYLOAD=""
+fi
+if [ -n "$PAYLOAD" ] && [ "$FORCE" = 0 ] && [ -f "$STATE/last-pass" ]; then
+  read -r passed_tag passed_payload <"$STATE/last-pass"
+  if [ "$passed_payload" = "$PAYLOAD" ]; then
+    line="${TAG#bc-radiance-} | $ID | - | - | SKIP: the runtime files and configs equal $passed_tag's passing run (payload $PAYLOAD)"
+    echo "$line"
+    [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
+    exit 0
+  fi
+fi
 if [ -x "$BS" ]; then
   ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
   BUNDLE_CONFIGS=$ROOT/releases/$TAG/configs
-  # the layouts keep their measured plans between releases (one directory a layout), so a start after the first reuses the
-  # last good plan and admission remains the safety net, instead of measuring again every run
-  STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
   LOAD=$PWD/tools/lab/radiance/gate_e_load.py
   export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE LOAD
   for cfg in "${LAYOUTS[@]}"; do
@@ -233,7 +261,10 @@ if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; ec
 # the layouts after the two that have their own columns
 rest=""
 for c in "${LAYOUTS[@]:2}"; do rest+="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"; done
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-q8: ${LOADS[qwen27b-tp3-q8]:--}$rest)"
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-q8: ${LOADS[qwen27b-tp3-q8]:--}$rest) payload ${PAYLOAD:--}"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
+if [ ${#FAILS[@]} -eq 0 ] && [ -n "$PAYLOAD" ]; then
+  mkdir -p "$STATE" && printf '%s %s\n' "$TAG" "$PAYLOAD" >"$STATE/last-pass"
+fi
 [ ${#FAILS[@]} -eq 0 ]
