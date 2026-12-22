@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (72)
+## Engine patches (73)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -84,6 +84,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0128_glm10_pipelined_prefill](../../../../engines/radiance/patches/rad0128_glm10_pipelined_prefill/SUMMARY.md) | `validated` | Adds the full two-piece Muse Glimmer prefill schedule, including the embedding, attention and FFN collectives. Preserves per-group KV coordinates, combined mixed attention launches and the serial block-boundary arithmetic. |
 | [rad0129_muse_newline_test](../../../../engines/radiance/patches/rad0129_muse_newline_test/SUMMARY.md) | `untested` | Retain GLM02 window F from rad0122 after Radiance 2.12 adopted the parser fixes. The host chatparse test checks that two calls separated by a newline before the end marker leave content empty and preserve reasoning. No runtime edits. |
 | [rad0130_context_defaults](../../../../engines/radiance/patches/rad0130_context_defaults/SUMMARY.md) | `untested` | A config without max-model-len serves the model's own length (trained, or what YaRN reaches), lowered only when the KV pool cannot hold it; kv-cache-tokens states the cache size in tokens. |
+| [rad0132_tier_empty_leader](../../../../engines/radiance/patches/rad0132_tier_empty_leader/SUMMARY.md) | `untested` | The host KV tier stays on when the leading rank keeps no KV cache (a layout that splits KV 0,0,1). Before, that rank refused to configure, which turned the tier off for every rank while /metrics still reported its size. |
 | [rad0133_kv_ranked_cuts](../../../../engines/radiance/patches/rad0133_kv_ranked_cuts/SUMMARY.md) | `untested` | For a cache method that ranks conversations, the host entry given up is the deepest host-only leaf of the conversation the method ranks lowest. |
 
 ## Components (8)

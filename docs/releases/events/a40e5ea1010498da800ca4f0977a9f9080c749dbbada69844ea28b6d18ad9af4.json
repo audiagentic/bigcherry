@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_212428_with-the-ram-kv-cache-full-a_6829",
+  "files": [
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0133_kv_ranked_cuts/patch.py",
+    "engines/radiance/components/kv-cache/overlap.cpp",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "docs/design/radiance-kv-cache-methods.md"
+  ],
+  "plan-item-ids": [
+    "RSC44",
+    "RSC30"
+  ],
+  "status": "unreleased",
+  "technical-summary": "PrefixCache::admit no longer discards a refused entry together with everything that follows it. With the host full, an entry others follow stays and the host-only leaf that left VRAM last goes. A conversation of 11 entries into room for 10 kept none and now keeps 10.",
+  "timestamp-utc": "2026-12-22T21:24:28.509462Z",
+  "user-summary-candidate": "With the RAM KV cache full, a conversation that does not fit now keeps as much of its start as fits instead of losing most or all of it (cache method overlap, used by the Qwen3.8-27B configs)."
+}
