@@ -13,7 +13,7 @@ _GOOD = {"all": {"positions": 42761,
                          "p99_99": 0.7817, "max": 1.3892},
                  "top1_agreement": 0.96801, "ppl": {"candidate": 8.5583, "reference": 8.5610, "ratio": 0.99968}},
          "by_source": {"docs": {"kld": {"mean": 0.004}}}}
-_BROKEN = {"all": {"kld": {"mean": 6.499024, "median": 6.366023, "p99": 14.04798, "p99_9": 16.4834, "p99_99": 18.3643,
+_BROKEN = {"all": {"positions": 42761, "kld": {"mean": 6.499024, "median": 6.366023, "p99": 14.04798, "p99_9": 16.4834, "p99_99": 18.3643,
                            "max": 20.6620},
                    "top1_agreement": 0.07322, "ppl": {"candidate": 4903.6748, "reference": 8.5610, "ratio": 572.8}}}
 _LIMITS = eq.QualityThresholds(
@@ -37,6 +37,31 @@ class KldTests(unittest.TestCase):
                          {"all": {k: v for k, v in _GOOD["all"].items() if k != "top1_agreement"}}):
             with self.subTest(document=document), self.assertRaises(eq.QualityParseError):
                 eq.parse_radiance_kld_json(document)
+
+    def test_refuses_values_that_cannot_be_a_result(self):
+        good = _GOOD["all"]
+        for change in ({"kld": {**good["kld"], "mean": float("nan")}}, {"kld": {**good["kld"], "max": float("inf")}},
+                       {"kld": {**good["kld"], "p99": 0.5}}, {"kld": {**good["kld"], "mean": 2.0}},
+                       {"ppl": {"candidate": 0.0, "reference": 8.5}}, {"top1_agreement": 1.5}, {"positions": 0},
+                       {"positions": 42761.0}):
+            with self.subTest(change=change), self.assertRaises(eq.QualityParseError):
+                eq.parse_radiance_kld_json({"all": {**good, **change}})
+
+    def test_report_must_reconcile_with_its_reference(self):
+        reference = {"format": "radiance-kld-1", "model": "m.rad", "corpus": "c.jsonl", "rows": 7,
+                     "docs": [{"source": "a", "tokens": 4, "score_from": 0, "row0": 0},
+                              {"source": "b", "tokens": 6, "score_from": 1, "row0": 3}]}
+        report = {"reference": "m.rad", "corpus": "c.jsonl", "docs": 2, "all": {"positions": 7},
+                  "by_source": {"a": {"positions": 3}, "b": {"positions": 4}}}
+        eq.check_against_reference(report, reference)
+        for bad in ({"reference": "other.rad"}, {"corpus": "other.jsonl"}, {"docs": 1}, {"all": {"positions": 6}},
+                    {"by_source": {"a": {"positions": 4}, "b": {"positions": 3}}}, {"by_source": None}):
+            with self.subTest(report=bad), self.assertRaises(eq.QualityParseError):
+                eq.check_against_reference({**report, **bad}, reference)
+        repeated = {**reference, "docs": [reference["docs"][0], {**reference["docs"][1], "row0": 2}]}
+        for bad in (repeated, {**reference, "rows": 8}, {**reference, "format": "x"}):
+            with self.subTest(reference=bad), self.assertRaises(eq.QualityParseError):
+                eq.check_against_reference(report, bad)
 
     def test_gate_passes_a_neutral_arm_and_fails_the_broken_delta_net(self):
         control = eq.parse_radiance_kld_json(_GOOD)

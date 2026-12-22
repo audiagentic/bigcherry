@@ -37,7 +37,7 @@ from typing import Any
 from ..core import paths
 from ..engine_adapters import EngineAdapter, QualityCommand, SidecarError, SidecarSet, failed_sidecars
 from ..experiment.engine_quality import (
-    KldResult, QualityParseError, QualityThresholds, parse_radiance_kld_json, quality_gate,
+    KldResult, QualityParseError, QualityThresholds, check_against_reference, parse_radiance_kld_json, quality_gate,
 )
 
 _KEYS = {"reference_dir", "args", "thresholds", "control", "timeout_s", "corpus", "record", "gate", "reference_metadata"}
@@ -245,7 +245,10 @@ def run_quality_capture(
                 if command.owner_run_dir is not None:
                     entry["owner_receipt"] = _owner_completion(command, Path(quality["reference_dir"]))
                 document = json.loads(command.result_path.read_text(encoding="utf-8"))
-                results[name] = parse_radiance_kld_json(document)
+                parsed = parse_radiance_kld_json(document)
+                manifest = Path(quality["reference_dir"]) / "kld.json"
+                check_against_reference(document, json.loads(manifest.read_text(encoding="utf-8")))
+                results[name] = parsed
                 entry["result"] = dataclasses.asdict(results[name])
                 entry["all"] = document["all"]
                 entry["by_source"] = document.get("by_source")
