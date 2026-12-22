@@ -147,6 +147,8 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 
 2026-12-23 h128, option (a) measured on the unit harness (one 7900 XTX, 3 alternating runs): upstream libr3d's own attn_prefill_h128_gqa16_i8, attn_decode_h128_gqa16_i8 and attn_decode_h128_gqa8w_i8 are faster than our _bc rows in all 24 cases (decode 5-43 %, prefill 17-71 %). Bytes differ. Relative L2 error against the exact reference is level within 0.3 % except long-context prefill (q1373/ctx32768 +2.5 %, q2048/ctx131072 +3.7 %) and one max error (q2048/ctx32768 1.26e-4 to 1.48e-4). Rule 9 (error no larger) is not met as written; decision with the lead and owner. Not yet covered: chained forms, window, qrow, gqa8, prefill gqa8w, serving.
 
+2026-12-23 h128 int8 prefill error: cause is O_FOLDQ (softmax scale folded into the query) in upstream's gqa16 prefill; with that option off the error is at or below ours in all eight harness cases at upstream's speed (evidence: docs/evidence/2026-12-23-glm11-h128-upstream, prefill-options.csv). Fix form: a thin libr3d-bc launcher that includes upstream's source and launches without O_FOLDQ (no copy), for int8-KV layouts and TP3's XTX ranks; decode not yet checked. 2026-12-23 shipped TP2 16/8 rows, kernels actually launched: prefill runs the exact native form; window runs r4d_win kernels; decode runs the native form only at one wave, its 4- and 8-wave kernels carry no native option (shim form). The remaining native work for bf16_i8 h128 is therefore the split-KV decode, not new prefill kernels.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -161,3 +163,4 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 - 2026-12-22T21:26:04.915936+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T21:26:26.954644+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T21:35:14.928466+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T21:55:04.037226+00:00 (updated-by): Updated: section:notes
