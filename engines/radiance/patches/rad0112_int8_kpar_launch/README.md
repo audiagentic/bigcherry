@@ -16,7 +16,3 @@ and eight requests with the chain rule then in this patch, now in rad0113.
 
 - The chain rule that was here is covered by rad0113.
 - Waves and loads change for gfx1201 only; no other architecture was measured.
-- At the 256 scale group (IQ8R) the three- and four-token-tile rows take 6 and 5 waves, with the group's two units
-  rolled for them. This replaces the 8 and 7 (upstream's counts, which this patch had kept): at those counts both rows
-  spilled vector registers and ran up to 3.3 times slower. Output bytes do not change.
-  docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201.
