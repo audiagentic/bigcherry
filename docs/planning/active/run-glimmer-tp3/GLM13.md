@@ -73,6 +73,12 @@ Stop if even perfect overlap cannot beat four-client repeat spread. The ideal ti
 
 ## Notes
 
+2026-12-23 (AEDT) parked, lead's decision. The item stays open and nobody works on it.
+Done: step 1, the offline bound. Perfect overlap could gain about 13% at four sessions, more than the repeat spread, so the idea is not disproved.
+It waits for two things: (1) traces that keep the order of draft, correction and committed tokens, because today's counters cannot say how often a guessed next block would have been right; (2) a way to give the drafter the features it needs before verification ends, which the engine does not offer.
+Reopen when ENG22 records such traces for Glimmer, or when upstream adds early feature hand-over. No scope was removed.
+
 ## Change Log
 
 - 2026-12-22T19:09:55.761780+00:00 (created-by): Created by codex
+- 2026-12-22T23:46:59.505335+00:00 (updated-by): Updated: section:notes

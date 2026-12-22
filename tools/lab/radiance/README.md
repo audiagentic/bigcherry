@@ -105,7 +105,7 @@ and check offline first; reserve the full engine for finalists, run by Codex
 or the lead under a lead-scheduled lease. **Never use L4 to search variants.**
 The [compact ladder design](../../../docs/design/radiance-light-harness-ladder.md)
 records the proposed gates and implementation handoffs, extending KAB01 and
-RCS27 rather than creating another qualification authority.
+KSR05 rather than creating another qualification authority.
 
 `[READ]` means source-inspected existing behavior, not fresh runtime proof.
 `[PROPOSED/UNVERIFIED]` means a design contract or missing implementation.
@@ -132,7 +132,7 @@ L1 rejects illegal/losing cells; L2 tests observed routes and the serial chain;
 L3 shortlists against a faithful legacy comparator. A pure native change may
 skip L3 only with documented scope and the same native baseline. Integration-only
 defects that cannot be isolated need an explicit L4 justification. Existing
-RCS27/MEN17 owners alone promote or retire implementations.
+KSR05 and release-gate owners alone promote or retire implementations.
 
 **[PROPOSED/UNVERIFIED] Noise-derived escalation:** calibrate interleaved A/A
 fresh-process blocks on the same physical card, power/thermal state, fixture and

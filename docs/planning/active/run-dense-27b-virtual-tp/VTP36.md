@@ -11,43 +11,37 @@ work: L
 priority: P1
 ---
 
-# TP3 performance programme: prefill and decode on XTX + XTX + R9700 (kernels, all-reduce, split, layer formats)
+# Three-card 27B on Radiance 2.12: baseline, waits between the cards, and the split of work per card
 
 ## Description
 
-The single owning item for performance of the native Radiance TP3 world: dense Qwen3.8-27B (MXFP4 and w8a8) on XTX + XTX (gfx1100, Gen4 x8) + R9700 (gfx1201, Gen4 x4), no GPU peer access, every all-reduce host-staged. Layouts `qwen27b-tp3`, `qwen27b-tp3-capacity` and `qwen27b-tp3-int8`.
+Qwen3.8 27B IQ8R runs on two RX 7900 XTX (PCIe Gen4 x8) and one R9700 (Gen4 x4). The cards cannot reach each other's memory, so every sum across cards goes through host memory. This item asks where a decode step and a prefill chunk wait today, and whether another split of the work between the cards removes waiting.
 
-It takes over VTP35 (MXFP4 prefill parity, superseded by this item) and the untried steps of VTP31 (completed; its acceptance was met). It links rather than duplicates the per-kernel and split items that keep their own acceptance: VTP32 (split solver), RAD47 (gfx1100 MXFP4 GEMM row selection at M 9-128), RAD48 (native gfx11 int8 prefill tile) and RAD36 (MXFP4 GEMV at 2-8 rows, drafter verify).
+Starting point, release gate of bc-radiance 2120.5.0, qwen27b-tp3-q8: 21.34 ms per step and 249.8 tok/s with one session on easy prompts, 716.4 tok/s with eight; 154.5 and 525.1 tok/s on real prompts; prefill 2641 tok/s at about 1K tokens (docs/evidence/2026-11-24-gate-e-runs). There is no four-session, long-prompt or per-card figure on 2.12.
 
-**Baseline (2026-11-12, VTP14 N7/N6 refresh, build 8a6f2776, DFlash2 depth 3, exact wire):**
+Shipped split (XTX, XTX, R9700): delta-net 6/6/4, feed-forward 6656/6656/4096, KV heads 1/1/2. The shipped all-reduce settings are four fused pieces, write-once and duplex (rad0032, rad0033).
 
-| | 1 / 4 / 6 / 8 streams tok/s | prefill tok/s at 512 / 2048 / 8192 (one prompt) |
-|---|---|---|
-| MXFP4 TP2 | 83.1 / 199.9 / 194.3 / 224.2 | 1595 / 2384 / 2846 |
-| MXFP4 TP3 | 115.6 / 222.7 / 214.2 / 239.3 | 1848 / 1919 / 2709 |
-| w8a8 TP2 | 65.3 / 175.9 / 167.9 / 194.4 | 1438 / 1487 / 1903 |
-| w8a8 TP3 | 83.6 / 188.0 / 179.2 / 213.1 | 1547 / 1615 / 2181 |
-
-Where the time goes (VTP31): collectives are about two thirds of TP3 prefill device time (experiment 8) and half of 8-stream decode device time (experiment 9); a decode all-reduce costs 0.55-0.67 ms against TP2's 0.32 ms and is latency (flag round trips, slowest-rank wait), not bandwidth; the fused all-reduce + RMSNorm + fp8 quant exists only for world 2, so TP3 runs an extra pass; the R9700's extra collective share is mostly waiting for the XTX cards.
+The Results section below is from 2026-11-13 on retired formats and an older engine. It explains the method and the closed ideas; its figures are not a baseline for 2.12.
 
 ## Steps
 
-Each lever is a managed patch or validated layout setting with measured ABBA and explicit quality baseline. **VTP36 owns the TP3 programme, not a duplicate host transport (VTP38).**
+1. Baseline on the current release, shipped configs, one lease per start, three repeats: qwen27b-tp3-q8 at 1, 4 and 8 sessions, easy and real prompts, with ms per step, tokens per step and tok/s; one cold prompt of 2K and 6K tokens; qwen27b-tp3-long-q8 with one cold prompt of 32K and 100K, and the 100K prompt joining four replies (p95 and longest gap). Record KV tokens per card.
+2. Waits per card. One profiled start of the diagnostic build: a decode step at 1, 4 and 8 sessions and a 2048-token prefill chunk. Per card: compute by layer kind, sending, reducing, waiting for a peer. Try upstream's profile-ops and our step phase trace (rad0055) first. rad0031, which stamped the phases of each all-reduce, is archived; restore it as a diagnostic only if those two cannot show which card arrives last. Compare the profiled step time with the unprofiled one from step 1 and state the difference.
+3. Bound, card-free. From step 2 compute, for each candidate split, the slowest card's time per layer and the step time it implies. Do the arithmetic in a short script over the measured table: splits must divide the heads and feed-forward rows as the engine requires, and KV capacity must not fall below today's.
+4. First candidate: delta-net 5/5/6 with feed-forward 5632/5632/6144. On the November build it gave +2.3% at four, +12.0% at six and +5.4% at eight sessions, and passed its quality gate, but the format and drafting depth have changed since. Run it only if step 3 predicts more than the repeat spread.
+5. Ship a winner as the configs' tp-ownership value, or record why today's split stays.
 
-1. Finish the existing rad0031/rad0032/rad0033 GPU two-shot fused-pieces/write-once/duplex candidate, record build/split/tuning and phase timelines, complete 12-run int8/speculation stress and repeat 5,5,6 split 3x ABBA. Two already completed int8/MXFP4 ABBA comparisons with bit-identical logprobs are evidence, not final production approval.
-2. Profile 512/2048/8192 one-prompt prefill and 1/4/6/8-stream decode with rad0023/rad0031 push/barrier/reduce/assemble phases, per rank and per layer kind; keep summed `--profile-ops` device events distinct from wall time. Revisit pipeline row floor where relevant.
-3. Kernel owners: RAD47 gfx1100 MXFP4 crossover, RAD48 native gfx11 int8 (already on main), RAD36 low-row MXFP4 GEMV. Validate incremental complete-TP3 gain rather than double-count merged work.
-4. VTP32 split solver: per-rank/per-op calibration and prefill versus decode regimes; 5,5,6 split validation remains independent of transport.
-5. XDP03 mixed per-card/layer-kind formats through explicit KLD/quality; re-check P2P after justified host/BIOS changes only.
-6. Give VTP38 the best validated GPU baseline, arithmetic and phase evidence. HL02 owns host-link measurement; **VTP38 alone** implements generic per-rank CPU-push/host-reduce collective and fallback. Do not implement the same production path twice.
-7. Refresh accepted programme baseline with 3 final matched ABBA repeats versus proper TP2/TP3 exact-wire controls, full stress and VTP37 reordering gate.
-
-8. **Long context (2026-11-14).** Add 30k / 60k / 100k one-prompt TTFT and the long-prompt-beside-4-streams arm at 100k to the workload for the `-long` configs, with decode chunks/s and gap p50/max during the prefill. Report TTFT as a linear and a quadratic term (two prompt lengths per arm).
-9. **Wide steps for a lone prefill (settings only).** Arms: 2048; 4096; `checkpoint_interval 2048` + `max_num_batched_tokens 4096` + `prefill_span 2`; the same with `prefill_interleave 2`; 8192 with `prefill_span 2`. 3x ABBA for the chosen pair, the VTP37 reordering gate at the chosen chunk, int8 stress. The winner becomes a named variant of `qwen27b-tp3-int8-556-long` (RSC12).
-10. **Report decode and prompt phase separately.** The multi-stream rows mix a 512-token prompt phase (~40% of the 8-stream round) with decode; record decode-only tok/s beside the round figure.
-11. **R9700 after-boundary GEMM time.** Explain the ~0.65 ms the R9700's first GEMM after each all-reduce costs in the pipelined prefill (VTP37 `prof-base` against `prof-on`) before any split or transport change that relies on the R9700's prefill compute.
-
-Current supported 27B IQ8R TP3 layouts only; old MXFP4/Q4/Q6 presets and power settings are historical. Derive per-rank split from measured phase/layer shapes, identify residual collective waits, no metric regression. VTP37 native non-IQR kernel/prefill scope and shared-provider gates retained; no new private kernel path. VTP55 Flash-Next helper and VTP57 IQR remain independent.
+pseudocode for step 3:
+```
+for split in legal_splits(heads, ffn_rows, kv_floor):
+    for phase in (decode_1, decode_4, decode_8, prefill_2048):
+        t = 0
+        for layer_kind, n in layers:
+            work = [cost[card][layer_kind][phase] * share(split, card) / share(today, card) for card in cards]
+            t += n * (max(work) + allreduce_after_last_arrival[phase])
+        predicted[split][phase] = t
+keep splits where no phase is slower and one is faster by more than the step 1 spread
+```
 
 ## Detailed Solution & Technical Design
 
@@ -63,10 +57,7 @@ Current supported 27B IQ8R TP3 layouts only; old MXFP4/Q4/Q6 presets and power s
 
 ## Validation
 
-- Matched ABBA (at least 2x, 3x for the final refresh) per lever: 1/4/6/8-stream tok/s with speculation on, one-prompt TTFT at 512/2048/8192, four 4096-token prompts, an 8192-token prompt beside 4 generating streams.
-- Greedy identity against the exact wire for every exact method; KLD against BF16 for any lossy option or format change.
-- `--profile-ops` / rad0023 phase times before and after.
-- int8 stress (12 runs) for any change to the speculative or collective path (rad0028 regression guard).
+Smallest disproving test: apply step 3 to today's split. If it does not reproduce the measured step time within the step 1 spread, the model is wrong and no candidate is run on it. Candidate runs: order A B B A on one build at 1, 4 and 8 sessions plus the prefill lengths of step 1. A split changes rounding, so replies may differ: score both splits against a BF16 reference; the candidate must be no further from it than today's split. Then twelve fresh starts with four long replies and a joining prompt, no fault.
 
 ## Effort & Risk
 
@@ -78,16 +69,9 @@ Current supported 27B IQ8R TP3 layouts only; old MXFP4/Q4/Q6 presets and power s
 
 ## Acceptance Criteria
 
-- Current supported IQ8R/IQR TP3 one-stream TTFT within the accepted matched TP2 budget at 2048 tokens, or a recorded measured NO-GO stating the transport limit. Historical MXFP4 VTP35 result (+5.7%, 775 vs 733 ms, not met) remains historical only.
-- TP3 aggregate tok/s at 4/6/8 streams stays at or above the baseline table for the currently supported model formats.
-- Every shipped lever is selectable per layout or run (no model or card constants), with its gain attributed by ABBA.
-- Every reordering change passes the reordering quality gate defined in VTP37 (noise floor against serial; no quality loss against BF16).
-
-2026-11-30 Transferred VTP32: measure per rank and actual layer kind for current IQ8R/IQR, M/N/K, decode 1/4/8 streams, prefill 2048/8192 and 50K-100K context, separate compute and collective/critical wait. Solve integer native tuning.tp_ownership with model-derived ratios/divisibility, rank order, memory/KV capacity and slowest rank per layer objective; no named model/card constants or new scheduler. Card-free infeasible/sum/ratio tests, best hand split vs solver matched ABBA 4/6/8 spec-on, within noise or better; record latency vs throughput compromises per layout and no capacity loss hidden. Historical 5/5/6 and 4.5/4.5/7 estimates are not new proof. VTP38 retains transport.
-
-2026-11-30 RWQ01/05 research deferred only for NEW lossy wire alternatives. Existing supported exact and dense WHT6 contracts remain active: actual issue/provider/graph/refusal, matched independent quality for lossy modes and rank symmetry, protocol/replay/epoch correctness; no blanket disable or lowered gates. Reopen experimental RWQ01/05 only on measured exposed multi-rank benefit; exact wins if no candidate.
-
-Applicable source acceptance and validation remain binding in VTP37 VTP64; no pass claimed.
+- The step 1 baseline and the step 2 table of waits per card are recorded for a named 2.12 release.
+- Every candidate split is shipped or rejected with its predicted and measured figures. A shipped one is no slower at 1, 4 or 8 sessions or in prefill beyond the repeat spread, keeps the KV capacity, and passes the quality check.
+- If no legal split is predicted to gain more than the spread, that is recorded and the item closes. No kernel or transport work starts under this item; a wait that a split cannot remove is reported to the lead with its size.
 
 ## Notes
 
@@ -176,6 +160,19 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 2026-12-18: Current supported 27B IQ8R TP3 layouts only; old MXFP4/Q4/Q6 presets and power settings are historical. Derive per-rank split from measured phase/layer shapes, identify residual collective waits, no metric regression. VTP37 native non-IQR kernel/prefill scope and shared-provider gates retained; no new private kernel path. VTP55 Flash-Next helper and VTP57 IQR remain independent.
 
 2026-12-19 transfer from VTP60 (the governor shipped in rad0036; its qualification framework is not wanted): only the uncovered production concurrency cells remain, using the VTP59 method and the 4096 target on the TP3 q8 and TP2 short configs, reusing compatible existing results.
+
+2026-12-23 (AEDT) rewritten for 2.12, lead's decision; owner codex-rum64-212. Removed from steps and acceptance, with the reason (the old text is in git history):
+- The MXFP4 and w8a8 baseline table and its targets, RAD36 and RAD47: those formats are retired.
+- Finishing rad0032 and rad0033: both ship in the production recipe.
+- Two-card time to first token as the target: the formats it was measured on are gone, and the two-card config now uses other settings (lossy wire, larger chunks).
+- The general split solver from VTP32: replaced by a short script over one measured table. Build a solver only if the best split turns out to differ per layout.
+- Mixed formats per card (XDP03): a quality trade that nobody has asked for.
+- Handing a baseline to VTP38, and the pointers to VTP37: both items are closed.
+- The wide-prefill-step arms: chunk size is a per-config setting now, 4096 on the short config and 2048 on the long ones.
+- Reopening lossy wire formats: only exact options are wanted.
+- The separate explanation of the R9700's slow first GEMM after an all-reduce: step 2 shows whether it still exists.
+- The leftover concurrency cells from VTP60: covered by step 1.
+The notes on Flash-Next's collective above belong to ENG21 and RUM57, not to this item.
 
 ## Results (2026-11-13): the all-reduce
 
@@ -518,3 +515,5 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - RV9839
 - 2026-12-18T08:54:43.231420+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-19T07:39:38.441926+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:46:59.267713+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-22T23:46:59.370402+00:00 (updated-by): Updated: section:notes
