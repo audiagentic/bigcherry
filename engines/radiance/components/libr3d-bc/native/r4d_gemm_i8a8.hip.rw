@@ -287,3 +287,12 @@ __global__ __launch_bounds__(KW * kWave) __attribute__((amdgpu_waves_per_eu(1, (
 @@ replace
                     if (!kDropAhead_gfx11_bc && j + 1u == NT && un < nunit) bload(0u, un, bq[NT & 1u]);
 @@ end
+
+# The launcher hands 49-64 tokens of a weight of 8192 rows and up to the narrow tile, a limit upstream measured on
+# gfx1201 at the 128 group. At IQ8R's 256 group on gfx1100 (N 14848, K 6656, per rank of a three-card Glimmer) that
+# step took about four times as long as the K-parallel one, which has no spills here: the 256 group stays K-parallel.
+@@ find 1
+    if (!split_pinned && M <= 64 && (M <= 48 || N < 8192) &&
+@@ replace
+    if (!split_pinned && M <= 64 && (wide || M <= 48 || N < 8192) &&
+@@ end
