@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.104.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.103.0...bc-platform-2.104.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** context length defaults and configurable session time limits ([#3433](https://github.com/audiagentic/bigcherry/issues/3433)) ([2b4db62](https://github.com/audiagentic/bigcherry/commit/2b4db6249e387acdd3a73c99e2a17f9ba41358b6))
+* **radiance:** serve NemoChonk Nano with resident TP3 experts and block MTP ([#3428](https://github.com/audiagentic/bigcherry/issues/3428)) ([6e3652a](https://github.com/audiagentic/bigcherry/commit/6e3652ae6e3d5273d9626b00f9465cfebe4e6861))
+
+
+### Fixes
+
+* **configs:** restore decode time between Glimmer prefill chunks ([#3429](https://github.com/audiagentic/bigcherry/issues/3429)) ([197d53a](https://github.com/audiagentic/bigcherry/commit/197d53a5132ab844a5f642bbaead4dbd6e3a77bb))
+* **tools:** missing patch evidence records warn instead of stopping a build or pin-bump ([#3413](https://github.com/audiagentic/bigcherry/issues/3413)) ([0b9834f](https://github.com/audiagentic/bigcherry/commit/0b9834f5724c5f7f1383f33fd708fb4e9af20e84))
+
 ## [2.103.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.102.1...bc-platform-2.103.0) (2026-12-22)
 
 

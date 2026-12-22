@@ -148,6 +148,9 @@ if(BUILD_TESTING)
   add_executable(bc_helper_memory_test EXCLUDE_FROM_ALL helper_memory_test.cpp)
   target_link_libraries(bc_helper_memory_test PRIVATE bc_serving)
   add_test(NAME bc_helper_memory_test COMMAND bc_helper_memory_test)
+  add_executable(bc_context_limit_test EXCLUDE_FROM_ALL context_limit_test.cpp)
+  target_link_libraries(bc_context_limit_test PRIVATE bc_serving)
+  add_test(NAME bc_context_limit_test COMMAND bc_context_limit_test)
 
   # RSC02: a card-free stand-in for the engine (/health, /v1/completions, --plan-memory), for the session owner's tests.
   add_executable(bc_fake_engine EXCLUDE_FROM_ALL session_fake_engine.cpp sha256.cpp)
@@ -239,6 +242,9 @@ if(BUILD_TESTING)
   # The same executable's host-start case; a build target of the test's name so the component gate can declare it.
   add_custom_target(bc_session_host_start_test DEPENDS bc_session_test)
   add_test(NAME bc_session_host_start_test COMMAND bc_session_test --host-start-only)
+  add_executable(bc_limits_test EXCLUDE_FROM_ALL limits_test.cpp)
+  target_link_libraries(bc_limits_test PRIVATE bc_serving)
+  add_test(NAME bc_limits_test COMMAND bc_limits_test)
   # A build target so the component test gate can declare it; building it runs the tripwire.
   add_custom_target(bc_session_callback_guard
     COMMAND ${CMAKE_COMMAND} -P "${CMAKE_CURRENT_SOURCE_DIR}/callback_boundary_guard.cmake"

@@ -1313,7 +1313,13 @@ class Owner {
             }
             event("planning");
             Hooks hooks;
-            hooks.helper_stop_timeout = s_.timing.stop_grace;
+            hooks.helper_stop_timeout = timing_.helper_stop();
+            publish_waits(false);
+            hooks.limits = [this](const Json& section) {
+                apply_limits(section, timing_);
+                publish_waits(false);
+            };
+            hooks.phase = [this](bool measuring, size_t helpers) { begin_phase(measuring, helpers); };
             hooks.wait = [this](std::chrono::milliseconds d) { return service(d); };
             hooks.started = [this](ChildKind kind, const std::string& role, pid_t pid, const fs::path& log) {
                 // Register first, even on forbidden starts; cleanup must
@@ -1474,6 +1480,7 @@ class Owner {
             recheck_native_host_room(plan_.native_helper_resident_mib);
             {
                 const auto helpers_began = std::chrono::steady_clock::now();
+                begin_phase(false, plan_.helpers.size());
                 start_helpers();
                 record_phase("helper_start", helpers_began);
             }
@@ -1511,11 +1518,12 @@ class Owner {
                     throw;
                 }
                 event("healthy");
+                plan_.canary_timeout = timing_.canary_timeout;
                 if (s_.power_hook.gfxoff_window)
                     require_callback(s_.power_hook.gfxoff_window.invoke("session.gfxoff.loaded_idle", true),
                                      "gfxoff loaded idle receipt");
                 if (const auto why =
-                        canary(plan_.port, s_.canary.prompt, s_.canary.expect, s_.timing.canary_timeout)) {
+                        canary(plan_.port, s_.canary.prompt, s_.canary.expect, timing_.canary_timeout)) {
                     failures.push_back("start canary failed: the engine is up but " + *why);
                     code = 96;
                     throw Failed{};
@@ -1531,7 +1539,7 @@ class Owner {
                 record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
                 event("running"); // One atomic journal write, even across owner death.
                 start_calibration_watch();
-                while (service(s_.timing.poll)) {
+                while (service(timing_.poll)) {
                     poll_calibration_watch();
                     if (s_.runtime_watch)
                         require_callback(s_.runtime_watch.invoke("session.runtime_watch"),
@@ -1608,7 +1616,8 @@ class Owner {
         if (!children_.empty()) {
             event("stopping");
             for (auto it = children_.rbegin(); it != children_.rend(); ++it) {
-                if (!stop_child(it->pid, SIGINT, s_.timing.stop_grace)) {
+                if (!stop_child(it->pid, SIGINT,
+                                it->role.rfind("helper", 0) == 0 ? timing_.helper_stop() : timing_.stop_grace)) {
                     exited = false;
                     failures.push_back(
                         it->role + " (pid " + std::to_string(it->pid) +
@@ -1714,6 +1723,9 @@ class Owner {
     };
 
     const Session& s_;
+    Timing timing_ = s_.timing;   // with the config's x-bigcherry.limits once it has been inspected
+    std::chrono::milliseconds phases_{0};
+    size_t helpers_ = 0;
     int lock_ = -1, listen_ = -1, handoff_lock_ = -1;
     bool stop_ = false;
     bool power_attempted_ = false;
@@ -1756,7 +1768,7 @@ class Owner {
                 save();
                 return;
             }
-            const auto timeout = std::min(s_.timing.health_interval, s_.timing.stop_grace);
+            const auto timeout = std::min(timing_.health_interval, timing_.stop_grace);
             const auto models = http(plan_.port, "GET", "/v1/models", "", timeout);
             if (!models) {
                 mark("timeout");
@@ -1910,6 +1922,35 @@ class Owner {
         if (calibration_watch_->state() != CalibrationWatch::State::waiting) calibration_watch_.reset();
     }
 
+    // What `start` and `stop` wait for, in the session record: the sum of the phases entered so far (a second
+    // measuring pass adds its own), or the stated total.
+    void publish_waits(bool announce) {
+        using std::chrono::duration_cast;
+        using std::chrono::seconds;
+        const auto stated = timing_.detached_start_timeout;
+        record_["start_wait_s"] = duration_cast<seconds>(stated.count() ? stated : phases_ + timing_.health_timeout).count();
+        const auto stop = timing_.stop_wait_timeout.count() ? timing_.stop_wait_timeout : timing_.stop_total(helpers_);
+        record_["stop_wait_s"] = duration_cast<seconds>(stop).count();
+        if (announce)
+            save();
+    }
+
+    void begin_phase(bool measuring, size_t helpers) {
+        helpers_ = std::max(helpers_, helpers);
+        const auto allowed = measuring ? timing_.measuring_total(helpers) : timing_.serving_total(helpers);
+        const auto refuse = [](const char* key, std::chrono::milliseconds stated, std::chrono::milliseconds least) {
+            if (stated.count() && stated < least)
+                throw PlanFailed(std::string("x-bigcherry.limits.") + key + " is " +
+                                 std::to_string(stated.count() / 1000) + " s, below the " +
+                                 std::to_string(least.count() / 1000) +
+                                 " s its phases are allowed one after another; raise it or lower their limits");
+        };
+        refuse("detached-start-s", timing_.detached_start_timeout, allowed);
+        refuse("stop-wait-s", timing_.stop_wait_timeout, timing_.stop_total(helpers));
+        phases_ += allowed;
+        publish_waits(true);
+    }
+
     bool event(const std::string& kind, const Json& detail = Json::object()) {
         Json e = {{"at", utc_now()}, {"kind", kind}};
         for (auto it = detail.begin(); it != detail.end(); ++it)
@@ -2004,7 +2045,7 @@ class Owner {
             return;
         try {
             const auto unowned =
-                vram::await_release(cards_baseline_, s_.card_sys_root, s_.timing.stop_grace, s_.card_release, "engine");
+                vram::await_release(cards_baseline_, s_.card_sys_root, timing_.stop_grace, s_.card_release, "engine");
             Json detail = Json::object();
             if (!unowned.empty())
                 detail["unowned_bytes"] = unowned;
@@ -2069,7 +2110,7 @@ class Owner {
                 h.argv, child_environment(environ, h.runtime), log, [&](pid_t p) { track(h.role, p, log); },
                 h.settings ? h.settings->descriptor() : -1);
             HelperReadinessReader readiness(log);
-            const auto deadline = Clock::now() + s_.timing.helper_timeout;
+            const auto deadline = Clock::now() + timing_.helper_timeout;
             bool ready = false;
             while (Clock::now() < deadline) {
                 if (const auto gone = exited_child())
@@ -2077,12 +2118,12 @@ class Owner {
                 ready = readiness.ready();
                 if (ready)
                     break;
-                if (!service(s_.timing.helper_interval))
+                if (!service(timing_.helper_interval))
                     throw Stop{};
             }
             if (!ready)
                 throw std::runtime_error(h.role + " not ready within " +
-                                         std::to_string(s_.timing.helper_timeout.count() / 1000) + "s; see " +
+                                         std::to_string(timing_.helper_timeout.count() / 1000) + "s; see " +
                                          log.string());
             // A ready line from a process that just exited does not satisfy the gate.
             if (const auto gone = exited_child())
@@ -2159,7 +2200,7 @@ class Owner {
         static const std::regex swap_line(
             R"(forced resolved transaction=([0-9]+) epoch=([0-9]+) swap=([0-9]+):([0-9]+):([0-9]+):([0-9]+) helpers=([0-9]+):([0-9]+))");
         const uint64_t expected = plan_.forced_transactions;
-        const auto deadline = Clock::now() + s_.timing.stop_grace;
+        const auto deadline = Clock::now() + timing_.stop_grace;
         size_t seen = 0;
         {
             const std::string text = read_file(helper->log);
@@ -2213,8 +2254,8 @@ class Owner {
                                  std::to_string(last[3]) + "); see " + helper->log.string());
             }
             if (!s_.quality)
-                std::this_thread::sleep_for(s_.timing.poll); // the stop is already requested: service() would not wait
-            else if (!service(s_.timing.poll))
+                std::this_thread::sleep_for(timing_.poll); // the stop is already requested: service() would not wait
+            else if (!service(timing_.poll))
                 throw Stop{};
         }
     }
@@ -2231,8 +2272,8 @@ class Owner {
                     throw PlanFailed("quality: " + child.role + " died during KL scoring");
             }
         };
-        const auto status = wait_for_finite_engine(engine, Clock::now() + s_.timing.quality_timeout,
-                                                   check_helpers, [&] { return service(s_.timing.poll); });
+        const auto status = wait_for_finite_engine(engine, Clock::now() + timing_.quality_timeout,
+                                                   check_helpers, [&] { return service(timing_.poll); });
         if (!status) {
             if (stop_requested()) throw Stop{};
             throw PlanFailed("quality: KL scoring timed out");
@@ -2379,22 +2420,22 @@ class Owner {
     }
 
     bool wait_health() {
-        const auto deadline = Clock::now() + s_.timing.health_timeout;
+        const auto deadline = Clock::now() + timing_.health_timeout;
         while (Clock::now() < deadline) {
             if (const auto gone = exited_child())
                 child_gone_in_health_gate(*gone);
             if (const auto reply =
-                    http(plan_.port, "GET", "/health", "", std::min(s_.timing.health_interval, 5000ms)))
+                    http(plan_.port, "GET", "/health", "", std::min(timing_.health_interval, 5000ms)))
                 if (reply->status >= 200 && reply->status <= 299) {
                     if (const auto gone = exited_child())
                         child_gone_in_health_gate(*gone);
                     return true;
                 }
-            if (!service(s_.timing.health_interval))
+            if (!service(timing_.health_interval))
                 return false;
         }
         throw std::runtime_error("the engine did not answer /health within " +
-                                 std::to_string(s_.timing.health_timeout.count() / 1000) + " s; log " +
+                                 std::to_string(timing_.health_timeout.count() / 1000) + " s; log " +
                                  children_.back().log.string());
     }
 };
@@ -2479,11 +2520,17 @@ int start_detached(const std::vector<std::string>& self_argv, const fs::path& ru
             env[kv.substr(0, eq)] = kv.substr(eq + 1);
     }
     const pid_t pid = spawn(self_argv, env, run_dir / "owner.log");
-    const auto deadline = Clock::now() + timeout;
+    // `timeout` holds until the owner states its own wait: the sum of the phases it has entered, or the stated total.
+    const auto began = Clock::now();
+    auto deadline = began + timeout;
     while (Clock::now() < deadline) {
         int st = 0;
         const bool alive = running(pid, &st);
         if (const auto r = read_record(run_dir); r && r->value("owner_pid", 0) == pid) {
+            if (r->contains("start_wait_s")) {
+                timeout = std::chrono::seconds(r->at("start_wait_s").get<int64_t>());
+                deadline = began + timeout;
+            }
             const std::string state = r->value("state", "");
             if (state == "running" && alive && [&] {
                     const auto answer = control(run_dir, "status", 2s);
@@ -2690,6 +2737,12 @@ static void log_power_profile(const NativeConfigInspection& inspected) {
               << '\n';
 }
 
+static void announce_limits(const NativeConfigInspection& inspected, const Hooks& hooks) {
+    std::cerr << describe_limits(inspected.x_bigcherry.limits);
+    if (hooks.limits)
+        require_callback(hooks.limits.invoke("session.hooks.limits", inspected.x_bigcherry.limits), "hooks.limits");
+}
+
 // What of the selected profile a stored manifest's bytes reflect: a change re-seals the stored measurement.
 static std::string power_selection_inputs(const NativeConfigInspection& inspected) {
     const std::string name = inspected.x_bigcherry.power_profile();
@@ -2892,8 +2945,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
                          std::to_string(tp));
     auto& settings = out.settings;
     settings.port = static_cast<uint32_t>(port);
-    if (context == 0)
-        throw PlanFailed("native config admission: model-defined context is not representable; set max-model-len");
+    // 0: the YAML states no max-model-len, so the engine's measuring start decides it (RSC42).
     settings.max_context = static_cast<uint32_t>(context);
     settings.max_sequences = static_cast<uint32_t>(sequences);
     {
@@ -3226,7 +3278,7 @@ void launch_measure_helpers(const std::vector<HelperStart>& helpers, const fs::p
         }, h.settings ? h.settings->descriptor() : -1);
         pids->push_back(pid);
         HelperReadinessReader readiness(log);
-        const auto deadline = Clock::now() + std::chrono::minutes(15);
+        const auto deadline = Clock::now() + hooks.measuring_helper_timeout;
         bool ready = false;
         while (Clock::now() < deadline) {
             for (const pid_t p : *pids)
@@ -3356,6 +3408,19 @@ void release_measuring_helpers(MeasuringHelpers& group, const vram::Baseline& ba
     }
 }
 
+// Why a measuring engine stopped, as it said it: the first error line of its log ("E ..." or "E[rank] ..."), for the
+// refusal the user reads. Empty when the log names none.
+std::string engine_reason(const fs::path& log) {
+    std::ifstream in(log);
+    for (std::string line; std::getline(in, line);) {
+        if (line.size() < 3 || line[0] != 'E' || (line[1] != ' ' && line[1] != '[')) continue;
+        const size_t at = line[1] == ' ' ? 2 : line.find(' ');
+        const size_t text = at == std::string::npos ? std::string::npos : line.find_first_not_of(' ', at);
+        if (text != std::string::npos) return ": " + line.substr(text, 500);
+    }
+    return {};
+}
+
 int wait_measuring_engine(pid_t pid, const MeasuringHelpers& helpers, const Hooks& hooks) {
     std::optional<int> status;
     std::string refusal;
@@ -3367,14 +3432,14 @@ int wait_measuring_engine(pid_t pid, const MeasuringHelpers& helpers, const Hook
                     throw PlanFailed("plan: helper" + std::to_string(i) + " died during engine memory measurement");
             }
         };
-        status = wait_for_finite_engine(pid, Clock::now() + 30min, check_helpers, [&] {
+        status = wait_for_finite_engine(pid, Clock::now() + hooks.measuring_engine_timeout, check_helpers, [&] {
             const bool continuing =
                 require_callback(hooks.wait.invoke("session.hooks.wait", 200ms), "measuring wait");
             stopped |= !continuing;
             return continuing;
         });
         if (!status)
-            refusal = "plan: the measuring start was stopped (a stop request or 30 min)";
+            refusal = "plan: the measuring start was stopped (a stop request or its measuring-engine-s limit)";
     } catch (...) {
         if (stop_child(pid, SIGINT, 60s) && hooks.ended)
             require_callback(hooks.ended.invoke("session.hooks.ended", pid), "hooks.ended");
@@ -3505,7 +3570,7 @@ static bool native_settings_match(const NativeEngineSettings& native, const v2::
             return false;
     }
     return native.port == engine.server.port &&
-           native.max_context == service.max_context_tokens && native.max_sequences == service.max_sessions &&
+           (native.max_context == 0 || native.max_context == service.max_context_tokens) && native.max_sequences == service.max_sessions &&
            native.kernels == engine.runtime.kernels &&
            native.max_batched_tokens == engine.scheduler.max_num_batched_tokens &&
            native.checkpoint_interval == engine.scheduler.checkpoint_interval &&
@@ -3810,6 +3875,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     out.summary["native_scheduler"] = {{"snapshot_sha256", native_inspection.snapshot_sha256},
                                        {"parsed", native_inspection.receipt.at("engine").at("scheduler")}};
     log_power_profile(native_inspection);
+    announce_limits(native_inspection, hooks);
     const auto& settings = native_inspection.settings;
     out.native_profile_ops = settings.profile_ops;
     const Resolved native_resolved = resolve(in.options, facts, &settings);
@@ -4076,7 +4142,19 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const auto measuring_helpers = helper_starts(
             {processes, current_facts}, frozen_runtime_home, helper_binary, verified.parsed, true);
         const auto baseline = measure_helper_baseline(processes, in);
-        MeasuringHelpers group(hooks);
+        Hooks measuring = hooks;
+        {
+            Timing limits;
+            apply_limits(native_inspection.x_bigcherry.limits, limits);
+            measuring.measuring_helper_timeout = limits.measuring_helper_timeout;
+            measuring.measuring_engine_timeout = limits.measuring_engine_timeout;
+            measuring.helper_stop_timeout = limits.helper_stop_timeout.count() ? limits.helper_stop_timeout
+                                                                               : hooks.helper_stop_timeout;
+        }
+        if (measuring.phase)
+            require_callback(measuring.phase.invoke("session.hooks.phase", true, measuring_helpers.size()),
+                             "hooks.phase");
+        MeasuringHelpers group(measuring);
         // Whether the helpers come up or one refuses, what each reported about its card is recorded.
         std::vector<fs::path> helper_logs;
         const auto record_helper_memory = [&] {
@@ -4088,7 +4166,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                          *room);
         };
         try {
-            launch_measure_helpers(measuring_helpers, run_dir, hooks, &group.pids, &helper_logs);
+            launch_measure_helpers(measuring_helpers, run_dir, measuring, &group.pids, &helper_logs);
         } catch (const PlanStopped&) {
             throw;
         } catch (const PlanFailed&) {
@@ -4122,14 +4200,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                      "native v3 measuring engine registration");
             },
             measuring_inputs.config->descriptor(), launch.root.descriptor(), {measuring_inputs.admission->descriptor()});
-        const int measuring_status = wait_measuring_engine(measuring_pid, group, hooks);
+        const int measuring_status = wait_measuring_engine(measuring_pid, group, measuring);
         if (!WIFEXITED(measuring_status) || WEXITSTATUS(measuring_status) != 0 ||
             !fs::is_regular_file(plan_path) || !fs::is_regular_file(ranks_path) ||
             fs::file_size(plan_path) == 0 || fs::file_size(ranks_path) == 0 ||
             fs::file_size(plan_path) > v2::kMaxDocumentBytes || fs::file_size(ranks_path) > v2::kMaxDocumentBytes)
-            throw PlanFailed("native v3 measuring engine failed or produced incomplete plan/rank output; see " +
-                             measurement_log.string());
-        release_measuring_helpers(group, baseline, in, hooks);
+            throw PlanFailed("native v3 measuring engine failed or produced incomplete plan/rank output" +
+                             engine_reason(measurement_log) + "; see " + measurement_log.string());
+        release_measuring_helpers(group, baseline, in, measuring);
         if (!handoff.empty() && complete_file_identity(helper_binary) != helper_identity)
             throw PlanFailed("native v3 helper worker changed during measurement");
 
@@ -4578,6 +4656,13 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
         throw PlanFailed("replay: only a production manifest can be replayed");
     ManifestInputs draft;
     draft.resolved = resolved;
+    if (!report.settings.max_context) {
+        // No max-model-len in the YAML: the stored length is the measured one, so the draft that is compared with the
+        // stored manifest carries it (RSC42).
+        NativeEngineSettings sealed = report.settings;
+        sealed.max_context = static_cast<uint32_t>(m.spec.intent.service.max_context_tokens);
+        draft.resolved = resolve(in.options, fresh, &sealed);
+    }
     draft.native_config = native_snapshot;
     draft.profile = expected_profile;
     draft.instance_id = new_instance_id();
@@ -4595,6 +4680,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     draft.s10.power_rules = selected_power_rules(report.power_profiles, m.spec.intent.power.profile);
     if (!expected_native)   // a start that came here from the named store has logged it
         log_power_profile(report);
+        announce_limits(report, hooks);
     // This start's own request. A stored plan that chose otherwise differs and is refused here; its measurement is
     // then sealed again with this start's power plan.
     draft.s10.power_apply = in.power.apply;
@@ -4612,7 +4698,9 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     evidence.effective_spec = draft_manifest.document.at("spec");
     attestation = named_cache(in, report, resolved, fresh, engine, helper_binary, stored.parent_path(),
                               &*native_snapshot);
-    current_config = resolved;
+    // The live checks compare the context length (S8's scope), so they read the draft's: the stored one when the YAML
+    // states none. The attestation key above stays on the authored state.
+    current_config = draft.resolved;
     const Json& facts = evidence.fresh_facts;
     const ReplayResult checked = authenticate_replay(bytes, stored.string(), evidence,
                                                      CalibrationVerification::require_fresh_measured_s8);

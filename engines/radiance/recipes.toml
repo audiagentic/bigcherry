@@ -286,3 +286,7 @@ patches = ["rad0127_nck04_sparse_i8"]
 [experiment.glm10-pipelined-prefill]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
 patches = []
+
+[experiment.context-defaults]
+description = "RSC42: context length and KV cache size defaults; card check pending."
+patches = ["rad0130_context_defaults"]

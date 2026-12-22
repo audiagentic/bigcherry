@@ -1,5 +1,6 @@
 #include "xbigcherry.h"
 #include "host_kv_setting.h"
+#include "session_limits.h"
 
 #include <map>
 #include <set>
@@ -9,7 +10,7 @@ namespace bc::serving {
 namespace {
 
 using Json = nlohmann::json;
-enum class Kind { text, integer, host_kv_setting, system_reserve, boolean, integers, scalar };
+enum class Kind { seconds, text, integer, host_kv_setting, system_reserve, boolean, integers, scalar };
 
 [[noreturn]] void refuse(const std::string& path, const std::string& what) {
     throw std::invalid_argument("x-bigcherry: " + path + " " + what);
@@ -40,7 +41,12 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
                      {"fuse-stage", Kind::scalar},
                      {"moe-ahalf", Kind::scalar}, {"moe-fp16", Kind::scalar}, {"moe-native", Kind::scalar}}},
     };
-    return table;
+    static const auto with_limits = [] {
+        auto out = table;
+        for (const Limit& limit : kLimits) out["limits"][limit.key] = Kind::seconds;
+        return out;
+    }();
+    return with_limits;
 }
 
 void require_object(const Json& value, const std::string& path) {
@@ -75,6 +81,7 @@ Json section(const Json& source, const std::string& key) {
         switch (sections().at(key).at(field)) {
             case Kind::text: name(value, at); break;
             case Kind::integer: whole(value, at, 0); break;
+            case Kind::seconds: whole(value, at, 1); break;
             case Kind::host_kv_setting:
                 (void)parse_host_kv_setting(value);
                 break;
@@ -110,7 +117,7 @@ XBigcherry decode_x_bigcherry(const Json& source) {
     require_object(source, "x-bigcherry");
     closed(source, "x-bigcherry",
            {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers", "power", "service", "memory",
-            "handoff", "helper", "kernels", "tuning", "diagnostics"});
+            "handoff", "helper", "kernels", "tuning", "diagnostics", "limits"});
     for (const char* required : {"schema", "description", "ranks"})
         if (!source.contains(required)) refuse(std::string("x-bigcherry.") + required, "is required");
     if (whole(source.at("schema"), "x-bigcherry.schema", 0) != 1)
@@ -169,11 +176,11 @@ XBigcherry decode_x_bigcherry(const Json& source) {
     }
     for (Json XBigcherry::*field : {&XBigcherry::power, &XBigcherry::service, &XBigcherry::memory,
                                     &XBigcherry::handoff, &XBigcherry::helper, &XBigcherry::kernels,
-                                    &XBigcherry::tuning, &XBigcherry::diagnostics}) {
+                                    &XBigcherry::tuning, &XBigcherry::diagnostics, &XBigcherry::limits}) {
         const char* key = field == &XBigcherry::power ? "power" : field == &XBigcherry::service ? "service"
                           : field == &XBigcherry::memory ? "memory" : field == &XBigcherry::handoff ? "handoff"
                           : field == &XBigcherry::helper ? "helper" : field == &XBigcherry::tuning ? "tuning"
-                          : field == &XBigcherry::diagnostics ? "diagnostics" : "kernels";
+                          : field == &XBigcherry::diagnostics ? "diagnostics" : field == &XBigcherry::limits ? "limits" : "kernels";
         if (source.contains(key)) out.*field = section(source, key);
     }
     return out;

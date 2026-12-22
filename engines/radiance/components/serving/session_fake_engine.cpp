@@ -500,6 +500,12 @@ int main(int argc, char** argv) {
     }
     const std::string plan = arg_after(argc, argv, "--plan-memory");
     if (!plan.empty()) {
+        // As the engine refuses a configuration while it plans: its reason is an error line, then it stops.
+        if (const char* refusal = std::getenv("TEST_FAKE_MEASURE_REFUSAL")) {
+            std::printf("I startup\n%s\nE startup stopped\n", refusal);
+            std::fflush(stdout);
+            return 42;
+        }
         if (m.contains("measure_error")) {
             std::printf("%s\n", m.at("measure_error").get<std::string>().c_str());
             std::fflush(stdout);
@@ -565,6 +571,9 @@ int main(int argc, char** argv) {
                       {"resident_other_bytes", resident_other_bytes}};
         if (requested_ngram == "auto")
             ranks["ngram_placement"] = ngram;
+        // As the engine does for a config that states no max-model-len: the length it decided.
+        if (std::getenv("TEST_FAKE_CONTEXT_TOKENS"))
+            ranks["context_tokens"] = fake_env("TEST_FAKE_CONTEXT_TOKENS", 0);
         {
             json rank = {{"bdf", "?"}, {"required_bytes", 10}, {"fixed_bytes", 1},
                          {"claimable_bytes", card}, {"evidence", "rad0011 fake measurement"}};

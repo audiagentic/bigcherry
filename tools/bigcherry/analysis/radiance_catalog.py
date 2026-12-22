@@ -53,7 +53,7 @@ CATALOG = (
             "native rad0048 rad0051 rad0127 rad0049 rad0050 rad0052", "kv-cache-dtype state-cache-dtype",
             "Check matching stores and readers against BF16 at fixed placement, including retrieval."),
     Feature("capacity", "NCK11",
-            "serving rad0011 rad0073 rad0074 rad0078", "max-model-len max-num-seqs max-num-batched-tokens x.memory.host-pool-mib rope-scaling",
+            "serving rad0011 rad0073 rad0074 rad0078 rad0130", "max-model-len kv-cache-tokens max-num-seqs max-num-batched-tokens x.memory.host-pool-mib rope-scaling",
             "Measure admitted sessions, peak memory and final legal token at the target context."),
     Feature("kv_host_tier", "RSC30",
             "kv-cache rad0076 rad0079 rad0080 rad0081 rad0082 rad0086", "x.memory.host-kv-mib kv-cache-method kv-host-tokens",

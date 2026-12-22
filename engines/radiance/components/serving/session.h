@@ -15,6 +15,7 @@
  * runtime's own (RADIANCE_HOME and the device visibility of its cards). Power is an interface for RSC02 step 4;
  * the lab modes and guards are step 3. The Python supervisor remains the behavioural reference through RSC11
  * S16. */
+#include "session_limits.h"
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -44,6 +45,8 @@ class SessionPower;
 }
 
 namespace bc::serving::session {
+
+using bc::serving::Timing;
 
 class PinnedManifest; // a sealed, owner-held execution handoff, not a rewritten v2 manifest
 struct NativeEngineLaunch;
@@ -122,6 +125,7 @@ struct EngineStart {
     std::string stored_sha256; // original authenticated bytes, verified again against the pinned handoff
     std::shared_ptr<PinnedManifest>
         pinned_manifest;              // keeps a sealed file open across children; null on first start
+    std::chrono::milliseconds canary_timeout{};   // the owner's, for the runtime guard's replay
     std::vector<std::string> argv;    // the engine binary, --config /proc/self/fd/N, --bc-admission-fd M; nothing else
     std::shared_ptr<PinnedManifest> config;     // the admitted raw YAML, sealed (--config)
     std::shared_ptr<PinnedManifest> admission;  // the engine admission document, sealed (--bc-admission-fd)
@@ -169,17 +173,6 @@ struct EngineStart {
     v2::Result<v2::Manifest> admitted_manifest() const;
 };
 
-struct Timing {
-    std::chrono::milliseconds helper_timeout{std::chrono::minutes(15)};
-    std::chrono::milliseconds helper_interval{std::chrono::milliseconds(200)};
-    std::chrono::milliseconds health_timeout{std::chrono::minutes(15)};
-    std::chrono::milliseconds health_interval{std::chrono::seconds(2)};
-    std::chrono::milliseconds canary_timeout{std::chrono::minutes(2)};
-    std::chrono::milliseconds stop_grace{std::chrono::seconds(60)};
-    std::chrono::milliseconds poll{std::chrono::milliseconds(200)};
-    std::chrono::milliseconds quality_timeout{std::chrono::minutes(90)};
-};
-
 struct Canary {
     std::string prompt = "The capital of France is";
     std::string expect = "Paris";
@@ -214,6 +207,13 @@ struct Hooks {
     bool power_profiles_writable = false;
     // One owner-recorded bound for verified measuring-helper teardown AND counter release.
     std::chrono::milliseconds helper_stop_timeout{std::chrono::seconds(60)};
+    std::chrono::milliseconds measuring_helper_timeout{Timing{}.measuring_helper_timeout};
+    std::chrono::milliseconds measuring_engine_timeout{Timing{}.measuring_engine_timeout};
+    // The config's x-bigcherry.limits, after each inspection: the owner's waits from here on.
+    Callback<void(const nlohmann::json& section)> limits;
+    // A phase with `helpers` helpers begins (a measuring pass, or the serving start): the owner publishes how long the
+    // clients are to wait, and refuses a stated total below what the phases allow.
+    Callback<void(bool measuring, std::size_t helpers)> phase;
 };
 
 /* The plan step refused or could not make the manifest (the session ends with exit 97, nothing started for

@@ -345,7 +345,10 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         opts.calibration_cache = fs::absolute(calibration_store);
     } else if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
     if (cmd == "stop") {
-        const auto reply = ss::control(run_dir, "stop", std::chrono::minutes(10));
+        std::chrono::milliseconds wait = bc::serving::Timing{}.stop_total(0);
+        if (const auto r = ss::read_record(run_dir); r && r->contains("stop_wait_s"))
+            wait = std::chrono::seconds(r->at("stop_wait_s").get<int64_t>());
+        const auto reply = ss::control(run_dir, "stop", wait);
         if (!reply) {
             // No owner: nothing is stopped by a recorded PID (it can be reused). A process of the last session
             // that is still the same process (PID and start time) means its owner died without stopping it: not
@@ -504,7 +507,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         for (size_t i = 0; i + 1 < child.size(); ++i)
             if (child[i] == "--run-dir")
                 child[i + 1] = run_dir.string();
-        return ss::start_detached(child, run_dir, std::chrono::minutes(45));
+        return ss::start_detached(child, run_dir, bc::serving::Timing{}.health_timeout);
     }
     ss::EnginePlanInputs inputs;
     inputs.options = opts;
@@ -573,10 +576,9 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.power_hook.restore = [power] { return power->finish(); };
     auto guards = std::make_shared<ss::RuntimeGuards>();
     const ss::Canary canary = session.canary;
-    const auto timeout = session.timing.canary_timeout;
-    session.runtime_guard = [guards, canary, timeout](const ss::EngineStart& plan,
+    session.runtime_guard = [guards, canary](const ss::EngineStart& plan,
                                                       const fs::path& engine_log) -> bc::serving::v2::Status {
-        ss::RuntimeGuards::Retry retry = [port = plan.port, canary, timeout]() -> bc::serving::v2::Status {
+        ss::RuntimeGuards::Retry retry = [port = plan.port, canary, timeout = plan.canary_timeout]() -> bc::serving::v2::Status {
             if (const auto why = ss::canary(port, canary.prompt, canary.expect, timeout))
                 return bc::serving::v2::make_error(bc::serving::v2::ConfigErrorCode::admission_refused,
                                                    "session.runtime.mtp.retry", *why);
@@ -847,7 +849,8 @@ int init_command(int argc, char** argv) {
     if (list || found.empty() || !found.front().fits) {
         for (const auto& c : found)
             std::cout << (c.fits ? "  fits     " : "  no       ") << c.name
-                      << (c.fits ? " (" + std::to_string(c.cards) + " cards, context " + std::to_string(c.max_model_len) + ")"
+                      << (c.fits ? " (" + std::to_string(c.cards) + " cards, context " +
+                                       (c.max_model_len ? std::to_string(c.max_model_len) : "the model's own") + ")"
                                  : ": " + c.why_not) << '\n';
         if (found.empty())
             throw std::runtime_error("init: no shipped config matches '" + model + "'");

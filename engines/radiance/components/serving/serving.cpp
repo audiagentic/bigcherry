@@ -1366,7 +1366,11 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     if (native) {
         // reconcile_native_config (session.cpp) refuses an unset depth or RoPE scaling before the resolver is reached.
         native_value("engine.port", native->port);
-        native_value("service.max_context", native->max_context);
+        if (native->max_context)
+            native_value("service.max_context", native->max_context);
+        else
+            put(values, provenance, *field_for("service.max_context"), value_at(values, "service.max_context"), "derived",
+                "no max-model-len: the engine's measuring start decides it; this is a placeholder until then");
         native_value("service.max_sessions", native->max_sequences);
         native_value("engine.max_num_batched_tokens", native->max_batched_tokens);
         native_value("engine.checkpoint_interval", native->checkpoint_interval);

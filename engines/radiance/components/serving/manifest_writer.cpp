@@ -532,7 +532,9 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
             fail("the native measured plan is missing its exact key or owner measurement receipt");
         const std::string model_id = container_identity(in.resolved.values.at("engine").at("model").get<std::string>());
         const fs::path home = in.resolved.values.at("engine").at("radiance_home").get<std::string>();
-        const Json expected = plan_key_inputs(in.resolved.values, in.resolved.facts,
+        Json key_values = in.resolved.values;
+        if (in.key_max_model_len) key_values["engine"]["max_model_len"] = *in.key_max_model_len;
+        const Json expected = plan_key_inputs(key_values, in.resolved.facts,
                                               model_id, in.plan_engine_args, *in.native_config);
         if (key != expected)
             fail("the measured plan key differs from the resolved native YAML, root or ordered device identity");
@@ -764,7 +766,8 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     Options opts = request.options;
     opts.inspected = request.inspected;
     const auto facts = detect(opts.sys_root);
-    Resolved r = resolve(opts, facts, &request.settings);
+    NativeEngineSettings settings = request.settings;
+    Resolved r = resolve(opts, facts, &settings);
     const auto& v = r.values;
     const fs::path home = v.at("engine").at("radiance_home").get<std::string>();
     ManifestInputs in;
@@ -793,7 +796,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         if (v.at("memory").at("host_kv_mib").get<uint64_t>() > 0) {
             Options probe = opts;
             probe.sets.push_back("memory.host_kv_mib=" + std::to_string(kHostKvProbeMib));
-            in.resolved = resolve(probe, facts, &request.settings);
+            in.resolved = resolve(probe, facts, &settings);
             in.resolved.provenance["memory.host_kv_mib"]["source"] =
                 "measuring-start staging probe; final fixed/expression target is capped after measurement";
         }
@@ -819,6 +822,24 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         outcome.plan_key = plan_key(key_inputs);
         return outcome;
     }
+    if (!settings.max_context) {
+        // No max-model-len in the YAML: the measured engine's length, before anything is sized by it. The plan key was
+        // taken from the authored state above, so it does not carry this value (RSC42).
+        const auto selected = v.at("layout").at("engine_cards").get<std::vector<std::string>>();
+        const auto ranks = decode_engine_rank_demand(plan->rank_demand, selected, "context length receipt");
+        if (!ranks.context_tokens)
+            throw std::runtime_error("max-model-len is not stated and the engine's measuring start reported no context "
+                                     "length: state max-model-len");
+        settings.max_context = *ranks.context_tokens;
+        in.key_max_model_len = v.at("engine").at("max_model_len").get<uint32_t>();
+        r = resolve(opts, facts, &settings);
+        r.provenance["service.max_context"] = Json{{"origin", "derived"},
+                                                   {"source", "rad0011 measured context length"},
+                                                   {"lifecycle", "startup-only"}};
+        r.manifest["provenance"] = r.provenance;
+        r.hash = sha256_hex(r.manifest.dump());
+        in.resolved = r;
+    }
     if (r.values.at("memory").at("host_kv_mib").get<uint64_t>() > 0) {
         // Every positive setting is sized/capped here before P1. One numeric allocation reaches
         // retention, manifest and engine admission; explicit zero remains off.
@@ -833,7 +854,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             return outcome;
         }
         opts.sets.push_back("memory.host_kv_mib=" + std::to_string(size.mib));
-        r = resolve(opts, facts, &request.settings);
+        r = resolve(opts, facts, &settings);
         r.provenance["memory.host_kv_mib"] =
             Json{{"origin", "derived"}, {"source", line}, {"lifecycle", "startup-only"}};
         r.manifest["provenance"] = r.provenance;
