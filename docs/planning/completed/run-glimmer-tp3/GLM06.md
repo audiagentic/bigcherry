@@ -2,7 +2,7 @@
 id: GLM06
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: completed
 created-at: '2026-12-20T05:39:53.707628+00:00'
 breadth: ''
 skill: advanced
@@ -88,6 +88,10 @@ KLD mean, p99.9 and top-1 inside the 27B TP3 bands (0.00307, 0.084, 96.80%) or b
 
 2026-12-21 (AEDT) window C2 TP3 (pin already in config): 32K prefill 1664 base vs 1663 with chain_pays; decode 1/2/4/8 streams 216/356/199/267 vs 222/360/204/269 (+1-3%, noise). Window C3 on TP2 shows the tune-pin is worth +5.5% prefill (1525 to 1609) and +3-6% decode at 8 streams: add it to glimmer15-tp2-xtx-iq8r.yaml (config only, exact).
 
+2026-12-22 (AEDT) KLD measured on bc-radiance-2110.13.0 (not on 2.12): three cards, int8 KV, 146,329 positions against a bf16-KV reference: mean 0.002840, median 0.000335, p99 0.02466, p99.9 0.10176, top-1 98.35%, perplexity ratio 1.000599. Two cards, int8, same reference (2110.12.0): mean 0.002905, p99 0.02574, p99.9 0.10595, top-1 98.35%. So the uneven three-card split costs no quality. The bf16_i8 figure (mean 0.002629, two cards) is a different KV format. Against the written bands: mean and top-1 pass; p99.9 is above 0.084. The bands were set for a comparison against a two-card control of the same KV type, which is not what this reference measures, and two cards are above 0.084 on it as well.
+
+2026-12-22 (AEDT) completed with two deviations accepted by the lead, neither a pass: (1) p99.9 0.10176 is above the 0.084 band (band written for a same-KV comparison; two cards against the same reference 0.10595); (2) weight pools are 3.4%, 3.4% and 2.3% below the design, outside the 2% clause, cause not verified. Stability was run with 8 streams rather than 4. Evidence: docs/evidence/2026-12-22-glimmer-tp3-bringup.
+
 ## Change Log
 
 - 2026-12-20T05:39:53.707628+00:00 (created-by): Created by claude
@@ -95,3 +99,6 @@ KLD mean, p99.9 and top-1 inside the 27B TP3 bands (0.00307, 0.084, 96.80%) or b
 - 2026-12-20T22:08:47.694765+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T06:46:54.424810+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T07:17:33.303761+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:53:55.977753+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:54:46.797462+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T05:54:46.886082+00:00 (state-transition): State: pending → completed
