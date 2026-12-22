@@ -143,8 +143,13 @@ Upstream minus ours, positive = upstream worse. Intervals are 95%. Four document
 
 Lead's decision: the copies stay; only the R9700 NLL interval excludes zero in every form, so it is not called noise. Next, card-free: read both kernels and name the differing arithmetic; if one is found, measure both against the exact decode in the single-card harness. No more full quality runs.
 
+
+
+Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.cpp) launches 4 of libr4d's 10 packed bf16_i8 rows on gfx1201. The other 6 return rc=-12 for every case, on main as well: attn_prefill/decode_h256_gqa12_b16i8, attn_decode_gq/ghq_h256_gqa12_b16i8 and attn_decode_gq/ghq_h256_gqa6_bs4_b16i8. Three of the gqa12 rows are the ones flashnext-4gpu-bf16i8 selects. Find what those launches need, make the harness pass it, and count a non-zero rc as a failure instead of hashing the empty output. For the fp8 KV retirement (#3477) the compiled kernels were compared instead: no surviving libr4d kernel changed and the 51 remaining h256 gqa12 attention kernels are byte-identical to main; the serving start, KV capacity and a short greedy reply match.
+
 ## Change Log
 
 - 2026-12-22T02:23:36.209259+00:00 (created-by): Created by agent
 - 2026-12-22T14:11:18.093969+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-22T14:27:11.978149+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-22T21:18:16.312387+00:00 (updated-by): Updated: section:notes
