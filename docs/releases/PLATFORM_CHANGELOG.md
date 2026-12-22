@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.105.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.1...bc-platform-2.105.2) (2026-12-22)
+
+
+### Fixes
+
+* **bench:** allow scheduler publication before ENG22 snapshots ([#3487](https://github.com/audiagentic/bigcherry/issues/3487)) ([6171c99](https://github.com/audiagentic/bigcherry/commit/6171c9971028fe66f9429554d7693472e186d283))
+
 ## [2.105.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.0...bc-platform-2.105.1) (2026-12-22)
 
 
