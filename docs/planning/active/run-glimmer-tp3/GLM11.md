@@ -23,7 +23,26 @@ Owner rule (2026-12-21): we should not be using shims anymore. Every device unit
 
 ## Detailed Solution & Technical Design
 
+### First unit: int8 GEMM on gfx1100 (i8a8 with the 8a8 prefill header)
 
+What it still takes from the shim (compile without the include: every error is one of these): the vector types bcg_i2/i4/i8, bcg_lane(), bcg_bytes_12_to_11() (2 call sites: rebuilds a gfx11 16-byte WMMA row from a gfx12 8-byte fragment by a lane exchange) and bcg_acc_i32_11_to_12() (3 call sites: permutes the gfx11 int32 accumulator into the gfx12 layout before the fold). No gfx12 instruction is emulated any more; what remains is gfx12 data layout carried on gfx11.
+
+Design: the native gfx11 path loads and folds in gfx11 layout. Changes live in libr3d-bc/native/*.rw (the one upstream source, a gfx11 branch per block); the gfx1201 text is untouched.
+
+```
+# operands: each lane owns a whole 16-byte row, so load it, do not rebuild it from two fragments
+row(lane, ks) = load 16 bytes at weight_base + tile(lane & 15) + 16*ks      # k 0..15, gfx11 B order (0-3, 8-11, 4-7, 12-15 as the WMMA takes them)
+A side: the same 16-byte row from the staged activations, k order matched to B
+
+# accumulate: stay in the gfx11 int32 layout for the whole scale group (already done in kpar_mma11_128_gfx11_bc)
+# fold: index the output by the gfx11 accumulator slot directly
+for slot s of this lane: (m, n) = gfx11_acc_slot(lane, s); out[m][n] += float(acc11[s]) * sA[m] * sB[n]
+# no permutation back to the gfx12 slot order; scales are read by (m, n), so they follow the slot
+```
+
+The component keeps only gfx11 names for gfx11 operations (ds_bpermute where a kernel needs a neighbour's value for its own sake); no function named for a gfx12 form, no type from engines/radiance/shim, and the i8a8 wrapper drops its bc_gfx11_i8.h line.
+
+Order of work: (1) the two tiled and GEMV forms in r4d_gemm_i8a8.hip.rw, (2) the prefill header rule, (3) remove the include.
 
 ## Code Samples & Guidance
 
@@ -36,6 +55,8 @@ engines/radiance/shim/*, engines/radiance/components/libr3d-bc/CMakeLists.txt (w
 ## Validation
 
 Per unit: byte-identical output to the shim form on the unit harness for the serving shapes (not just close), then rad-kbench --graph speed, then a card window under the lead. No auto-merge on a unit until the harness shows byte-identical.
+
+First unit (int8 GEMM). Smallest disproving test: rad-kbench on one XTX, every int8 and IQ8R gemm_nt_q row of libr3d-bc at the shapes the declarations show, ragged M, output hashed against the current build: bit-identical (int32 sums are exact, so any difference is a layout bug). Then timing of the same rows, repeated runs, against the current build. Card-free: the unit compiles without any shim include, no bcg_ symbol in the composed source, register and spill records reported. Stop rule: any differing byte, or a row slower beyond the repeat spread, stops the unit; it is fixed or the native path is not taken and the measurement is recorded here. The wrapper's include is removed only when both pass.
 
 ## Effort & Risk
 
@@ -64,6 +85,24 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 
 2026-12-22 (AEDT) gqa-8 global int8 prefill (the eight-head rows of a three-rank split) takes the exact native form: byte-identical to the shim on the unit harness, q2048/ctx131072 38.95 to 19.17 ms, q2048/ctx32768 10.69 to 4.92 ms, no spill. Evidence: docs/evidence/2026-12-22-glm11-exact-gqa8. Three-card engine check queued. Beside it, GLM10's pipelined prefill on the same three-card layout (same build, pipeline off to on): 32K 1761 to 2198 tok/s, 128K 1387 to 1487 tok/s. Not covered: bf16 KV, gqa-8 decode rows, attn_prefill_h128_gqa8w.
 
+2026-12-23 INVENTORY against reach (no-shim owner direction: shared source means native per-card paths; no compat header, forced include or wrapper). Reach = rows chosen on gfx1100 engine ranks in 50 declarations (every shipped config plus the served local ones; NemoChonk and the two-card lossy-wire 27B still to declare). Not covered by declare: vision towers, KV store/restore paths, helper ranks, collectives that need measured links.
+
+| Order | Unit (libr3d-bc unless named) | Shim headers | Rows reached, models | Known share |
+|---|---|---|---|---|
+| 1 | int8 GEMM: i8a8 + 8a8 prefill | i8, compat | gemm_i8a8_*, gemm_iq8r_nt_m16_bc, halo tiled; Glimmer, 27B, Qwen4, Flash-Next | ~40% of Glimmer 32K prefill |
+| 2 | attention h128 gqa8/gqa8w/gqa16/window/qrow | compat, i8, fp8, attn, attn_native, fp8_f16 | attn_*_h128_*_i8_bc; Glimmer (gqa8w also Qwen4) | unknown |
+| 3 | attention h256 gqa6, h128 gqa4, h256 gqa8_bs4 | same | 27B (gqa6, gqa4), Qwen4 (gqa8_bs4) | unknown |
+| 4 | logits int8 | compat, i8, fp8 | logits_gemm_i8_bc; all five models | unknown |
+| 5 | dense GDN, prefetch, quantiser and gate rows | compat, i8, fp8, attn | gdn_*, gated_*, gate_*, *had_quant*, gemm_bf16/w2a8; Qwen, Flash-Next, Glimmer | unknown |
+| 6 | routed experts: moe, moe_iqr, w4 gemv | compat, i8 | moe_gemm_*, moe_gather_bf16, router; Flash-Next, Qwen4 | unknown |
+| 7 | hc_read, hc_pristine | compat | hc_*; Qwen4, Flash-Next | unknown |
+| 8 | IQR GEMM (libr4d-bc source, built into libr3d-bc) | i8 | bc_gemm_iqr_*; Qwen4, 27B prefill | unknown |
+| 9 | libr2d-bc units | r3_compat.h (forced include) | gfx1030 helper only; not in declare | unknown |
+
+No declaration reached (deletion candidates, only after the uncovered paths above are checked): ds41 elem/sparse/ggml/ggml_mr/ggml_wmma (no DeepSeek config is shipped: owner's call), attention gqa12, h128 gqa3, h256 gqa2, gqa2w, gqa4w, qsa pair, fused_quant. Not to be judged from declare: ar_* collectives, quant_vit, kv_store.
+
+Shares marked unknown need one profiled prefill and decode run per model; they reorder rows 2 to 8 only.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -71,3 +110,4 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 - 2026-12-21T09:07:55.164076+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:13:34.689109+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T13:25:37.352239+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:29:30.878913+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
