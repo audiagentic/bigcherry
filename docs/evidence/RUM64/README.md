@@ -268,3 +268,33 @@ are in the 2.12 upstream library and absent from the 2110.13.0 upstream
 library. The built shadow check passed after registration in `3ad0c7ee7`.
 These names remain unmeasured under KSR05. The registration does not
 change dispatch.
+
+## Production build checks at `cabc42611`
+
+The build includes the INT8 wait from `992174c12` and the built-library
+check from `5fb09cb2b`. The gfx1100 i8a8 object has SHA-256
+`3451c3a7c48972aa149ecb4924b9555e2c66826aaec562ce40837f3fd11175f7`.
+Both the focused check and a repeat of the 328-function scan passed
+(`lds7-fixed/audit.json`). The candidate native inspector accepted
+20 shipped profiles and seven candidates. All 20 resolved value maps and
+nine heat inputs matched 2110.13.0 with bundle paths normalized.
+
+### Fixed quality controls
+
+The stock 2110.13.0 Qwen4 IQ8R pair with drafting off scored all 8,240
+positions (`q4-kld-211013-a`). Every KL and negative log likelihood
+was finite. Recomputing from the per-position file confirmed mean KL
+0.01311225, median 0.00134481, p99 0.119519, top-1 agreement 95.2791%
+and perplexity ratio 1.003070. Two positions exceeded KL 1. At 262,144
+tokens per session, both ranks reported 1,025,176 KV tokens.
+
+For 27B IQ8R, `quality27-211013-ref` recorded the full 248,320-token
+vocabulary at 8,240 positions with TP3 on 2110.13.0. Its logp.f16
+SHA-256 is `6ac97644b8190f62d49ea8a3e7feb6d5734476bad6f4576a474d07396b392dda`.
+Use the same reference with TP2 exact wire, bf16_i8 KV and no drafts for
+both native and compatibility attention.
+
+On this reference, 2110.13.0 scored 8,240 finite positions in each arm.
+Compatibility attention had mean KL 0.000977235 and 178 top-1 disagreements.
+Native attention had mean KL 0.000959154 and 137 disagreements. These
+are two controls for the separate 2.12 comparisons.
