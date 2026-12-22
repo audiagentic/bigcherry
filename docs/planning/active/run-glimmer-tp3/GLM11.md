@@ -145,6 +145,8 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 
 2026-12-23 queued option for IQ8R 33-64 (lead, not dropped): the two load orders each win on different shapes, so the row could pick the instantiation by shape at launch; the choice must follow from a stated rule (e.g. waves per SIMD), not a table of shapes. That leaves 8192x5120 M 48 (+15 % in every variant) to explain; codex-nck13 may take it.
 
+2026-12-23 h128, option (a) measured on the unit harness (one 7900 XTX, 3 alternating runs): upstream libr3d's own attn_prefill_h128_gqa16_i8, attn_decode_h128_gqa16_i8 and attn_decode_h128_gqa8w_i8 are faster than our _bc rows in all 24 cases (decode 5-43 %, prefill 17-71 %). Bytes differ. Relative L2 error against the exact reference is level within 0.3 % except long-context prefill (q1373/ctx32768 +2.5 %, q2048/ctx131072 +3.7 %) and one max error (q2048/ctx32768 1.26e-4 to 1.48e-4). Rule 9 (error no larger) is not met as written; decision with the lead and owner. Not yet covered: chained forms, window, qrow, gqa8, prefill gqa8w, serving.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -158,3 +160,4 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 - 2026-12-22T20:00:34.734177+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T21:26:04.915936+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T21:26:26.954644+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T21:35:14.928466+00:00 (updated-by): Updated: section:notes
