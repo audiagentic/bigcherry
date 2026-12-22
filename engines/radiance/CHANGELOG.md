@@ -1,5 +1,13 @@
 # Changelog
 
+## [2120.2.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.2...bc-radiance-2120.2.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** moe-remote takes the SDK the build names, with no system fallback ([#3453](https://github.com/audiagentic/bigcherry/issues/3453)) ([fbbe6af](https://github.com/audiagentic/bigcherry/commit/fbbe6af9fa3cbfad772d4e3b7f6ad2f1ac535048))
+* **tools:** release builds survive a gateway error and a slow runner ([#3452](https://github.com/audiagentic/bigcherry/issues/3452)) ([1a139c0](https://github.com/audiagentic/bigcherry/commit/1a139c08701f5a9e84c3b87aab0f5e52f88b1ae2))
+
 ## [2120.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.2.1...bc-radiance-2120.2.2) (2026-12-22)
 
 
