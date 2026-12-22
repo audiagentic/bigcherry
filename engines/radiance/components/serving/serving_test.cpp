@@ -1616,6 +1616,19 @@ std::string without_power_line(std::string text) {
     return text.erase(at, text.find('\n', at) + 1 - at);
 }
 
+/* Every start lists its limits, one line each. */
+std::string without_limit_lines(const std::string& text) {
+    std::istringstream in(text);
+    std::string line, out;
+    size_t dropped = 0;
+    while (std::getline(in, line)) {
+        if (line.starts_with("limit ")) ++dropped;
+        else out += line + '\n';
+    }
+    assert(dropped > 0);
+    return out;
+}
+
 void session_engine_plan(Fixture& t) {
     namespace ss = bc::serving::session;
     const fs::path configs = fs::path(BC_CONFIGS_DIR);
@@ -2051,7 +2064,7 @@ void session_engine_plan(Fixture& t) {
             return ss::plan_engine_only(gated, gated_run, stored_hooks);
         }();
         // The reuse is named once on stderr and recorded with the planning phase durations.
-        const std::string hit_line = without_power_line(hit_err.str());
+        const std::string hit_line = without_limit_lines(without_power_line(hit_err.str()));
         assert(hit_line.find("bc-serve: stored plan reused") == 0 &&
                std::count(hit_line.begin(), hit_line.end(), '\n') == 1);
         assert(hit.plan_reuse.at("outcome") == "hit" && hit.phase_ms.contains("yaml_inspect") &&
@@ -2131,7 +2144,7 @@ void session_engine_plan(Fixture& t) {
                 return ss::plan_engine_only(rebuilt, unusable_run, admission_hooks);
             }();
             // A miss that measures again says why, in one line.
-            const std::string miss_line = without_power_line(miss_err.str());
+            const std::string miss_line = without_limit_lines(without_power_line(miss_err.str()));
             assert(measured_again.plan_reuse.at("outcome") == "carried_plan_unusable" &&
                    miss_line.find("bc-serve: no stored plan reused (stored plan unusable: ") == 0 &&
                    std::count(miss_line.begin(), miss_line.end(), '\n') == 1);
@@ -2165,7 +2178,7 @@ void session_engine_plan(Fixture& t) {
                 struct Restore { std::streambuf* b; ~Restore() { std::cerr.rdbuf(b); } } restore{carry_before};
                 return ss::plan_engine_only(second, second_run, admission_hooks);
             }();
-            const std::string carry_line = without_power_line(carry_err.str());
+            const std::string carry_line = without_limit_lines(without_power_line(carry_err.str()));
             assert(carry_line.find("bc-serve: stored plan carried") == 0 && carry_line.find("not replayable") == std::string::npos &&
                    carry_line.find("measuring") == std::string::npos &&
                    std::count(carry_line.begin(), carry_line.end(), '\n') == 1);
