@@ -45,6 +45,46 @@ Rules (lead, 2026-12-22):
 - Byte-identical output is not required: within the unit's accuracy bound, plus one KLD run per affected shipped model with no loss against its stored reference.
 - Slices are decided against Radiance 2.12, not 2.11.
 
+### Split by card: one override library per card (owner decision, 2026-12-23)
+
+Why: the loader masks a library for a rank as a whole (does it carry code for that card), not row by row. `libr4d-bc` carried gfx1100 and gfx1201 code and is listed first, so a gfx1201-only row in it would also have been taken by the XTX ranks.
+
+Row ownership after the split:
+
+| Library | Card | Rows of this change |
+|---|---|---|
+| libr4d-bc | gfx1201 only | had_quant_act_fp8_bc; bc_gemm_iqr_nt_m64, bc_gemm_iqr_gated, bc_gemm_iqr_tiled; moe_gemm_w4a8_gemv_bc; gemm_iq8r_nt_m16_bc (new here, was rad0112 lines) |
+| libr3d-bc | gfx1100 only | its existing rows, plus the three bc_gemm_iqr_* rows. Its own had_quant_act_fp8_bc replaces the second gfx1100 copy that libr4d-bc had |
+| libr4d, libr3d, libgeneric | by card | unchanged fallback |
+
+Where the change goes: the IQR row table moves to `libr4d-bc/iqr_rows.cpp`; both libraries compile it with the same `bc_iqr_gemm*.hip` and `bc_8a8_host.cpp` (`libr3d-bc/iqr_rows.cmake`), so there is one source and no copy. `libr4d-bc` compiles upstream's `r4d_gemm_i8a8.hip` from a build-tree copy with two block rules (`native/r4d_gemm_i8a8.hip.rw`); `rad0112` returns to its earlier content. No config changes: every config that loads libr4d-bc without libr3d-bc has only gfx1201 engine ranks, and gfx1100 helper cards take libr3d-bc from archs.yaml.
+
+Selection (existing engine behaviour, not changed):
+
+```
+rows(rank, op):
+  for library in config.kernels, in order:
+    if library has no code object for rank.card: skip all its device rows
+    best = highest priority row of library whose constraints hold and whose layout hook accepts the weight
+    if best: return best          # a later library cannot outbid it
+  return generic or host fallback
+
+gfx1100 rank, IQR weight:  libr4d-bc skipped -> libr3d-bc bc_gemm_iqr_* (before: libr4d-bc's)
+gfx1100 rank, IQ8R weight: libr3d-bc gemm_iq8r_nt_m16_bc (IQR rows decline the group/layout)
+gfx1201 rank, IQ8R weight: libr4d-bc gemm_iq8r_nt_m16_bc (before: libr4d's gemm_iq8r_nt_m16)
+```
+
+Rewrite rule (libr4d-bc, gfx1201):
+
+```
+kpar_waves(group 256): token tiles 3 -> 6 waves, 4 -> 5 waves      (were 8, 7)
+unroll of the group's two units: 1 if group == 256 and token tiles >= 3, else full
+```
+
+Failure behaviour: a rule that no longer matches upstream's text fails the configure step; a row that declines a form falls to the next library. Nothing is off by default: these rows already ship or (IQ8R) replace lines that shipped in rad0112.
+
+Note: the code on the local branch was written before the design-before-code rule reached this item; it is not pushed and waits for the lead's ok.
+
 ## Code Samples & Guidance
 
 
@@ -60,6 +100,8 @@ Inventory of 2026-12-22 (480 rows against the installed 2.110.12.0 libraries): 3
 ## Validation
 
 Per slice: the unit harness or rad-kbench on one card (smallest test that decides), accuracy bound, KLD per affected shipped model; built-plugin tests including the shadow gate; no measurement repeated for a move or a rebuild with the same kernels.
+
+Split by card. Smallest disproving test: declare every shipped model per rank on a card of that rank's type with the old and with the new libraries and compare the kernel chosen for every op and band; the only differences allowed are (a) gfx1100 IQR ops moving from libr4d-bc to libr3d-bc under the same row name and (b) gfx1201 IQ8R gemm_nt_q up to 64 rows moving from libr4d to libr4d-bc. Beside it, card-free: kernel resource records identical for every moved or rebuilt kernel, and the built-plugin tests of both libraries. Stop rule: any other difference in choice or resource record means the split is not merged until explained; if it cannot be removed, the split is dropped and the fix stays in rad0112. No timing run is needed while records and choices are identical.
 
 ## Effort & Risk
 
@@ -100,3 +142,4 @@ Lead's decision: the copies stay; only the R9700 NLL interval excludes zero in e
 ## Change Log
 
 - 2026-12-22T02:23:36.209259+00:00 (created-by): Created by agent
+- 2026-12-22T14:11:18.093969+00:00 (updated-by): Updated: section:detailed_solution, section:validation
