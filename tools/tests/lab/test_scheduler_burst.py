@@ -116,3 +116,14 @@ def test_memory_suite_must_have_run(tmp_path):
 def test_failed_memory_checks_are_named():
     text = "ok   a\n  FAIL a_case\n    x.cpp:1: CHECK_EQ(a, b): 1 vs 2\nE why\nok   b\n2 failure(s)\n"
     assert burst.failed_checks(text) == ["  FAIL a_case", "    x.cpp:1: CHECK_EQ(a, b): 1 vs 2", "E why"]
+
+
+def test_every_kv_cache_test_must_have_run_and_passed(tmp_path):
+    log = tmp_path / "kv-cache-test.log"
+    lines = [f"{i}/2 Test #{i}: {name} .....   Passed    1.00 sec" for i, name in enumerate(burst.KV_CACHE_TESTS, 1)]
+    log.write_text("\n".join([*lines, "100% tests passed out of 2"]))
+    burst.validate_kv_cache_tests(log)
+    for bad in (lines[:1], [lines[0], lines[1].replace("   Passed", "***Skipped")]):
+        log.write_text("\n".join([*bad, "100% tests passed out of 1"]))
+        with pytest.raises(ValueError, match=burst.KV_CACHE_TESTS[1]):
+            burst.validate_kv_cache_tests(log)

@@ -470,7 +470,7 @@ std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> all(kvc::Recl
     return [a, seen](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
         p.take.push_back({ 1000000, a });
         const std::vector<kvc::Candidate> got = drain(q.resident);
-        if (seen) *seen = got.size();
+        if (seen) *seen += got.size();          /* a trim may ask twice: what can go, then what a full host refused */
         for (const auto& c : got) {
             p.take.push_back({ c.id, a });
             p.take.push_back({ c.id, a });
@@ -875,6 +875,71 @@ struct Overlap : Cache {
         invariants(*this);
     }
 };
+
+/* How many of a conversation's entries are indexed from its start, with nothing of it after the first that is not. */
+int kept(const Overlap& x, const std::vector<BlockHash>& keys) {
+    int n = 0;
+    while (n < (int)keys.size() && x.pc.indexed(keys[(size_t)n])) ++n;
+    for (size_t i = (size_t)n; i < keys.size(); ++i) CHECK(!x.pc.indexed(keys[i]));
+    return n;
+}
+
+/* Everything leaves VRAM, its end first, with the tier's ticks between. */
+void leave_vram(Overlap& x) {
+    for (int i = 0; i < 4096 && x.pc.resident() > 0; ++i) {
+        x.tick();
+        if (x.pc.trim(1) == 0) x.tick(1);
+    }
+    CHECK(x.pc.resident() == 0);
+}
+
+/* The host of 12 with an overlap of 2 has room for 10 entries. */
+void conversation_larger_than_its_room() {
+    g_case = "a conversation larger than the host keeps as much of its start as fits";
+    for (const int n : { 9, 10, 11, 12, 15, 21, 22, 40 }) {
+        Overlap x(12, 2);
+        x.publish(0, n);
+        leave_vram(x);
+        CHECK(kept(x, Cache::keys(0, n)) == std::min(n, 10));
+    }
+    g_case = "beside an older one it keeps the start that fits, and the older one is whole";
+    for (const int n : { 4, 5, 9, 10, 11 }) {
+        Overlap x(12, 2);
+        x.publish(0, 6);
+        leave_vram(x);
+        x.publish(1, n);
+        leave_vram(x);
+        CHECK(kept(x, Cache::keys(0, 6)) == 6);
+        CHECK(kept(x, Cache::keys(1, n)) == std::min(n, 4));
+    }
+    g_case = "a reused one takes the older one's end, and what it still lacks is its own end";
+    {
+        Overlap x(12, 2);
+        x.publish(0, 6);
+        leave_vram(x);
+        x.publish(1, 11);
+        x.adopt(1, 11);
+        x.adopt(1, 11);                                /* twice: the count halves once while it leaves */
+        leave_vram(x);
+        CHECK(kept(x, Cache::keys(1, 11)) == 10 && kept(x, Cache::keys(0, 6)) == 0);
+    }
+    g_case = "conversations behind one system prompt: a new one never costs an older one its entries";
+    for (const int own : { 3, 4, 6, 12 }) {
+        Overlap x(12, 2);
+        x.publish(0, 5);                               /* entry 0 is the shared prompt */
+        leave_vram(x);
+        for (int family = 1; family < 6; ++family) {
+            std::vector<int32_t> t = Cache::prompt(0, 1);
+            const std::vector<int32_t> rest = Cache::prompt(100 + family, own);
+            t.insert(t.end(), rest.begin(), rest.end());
+            x.publish_tokens(t);
+            leave_vram(x);
+            CHECK(kept(x, Cache::keys(0, 5)) == 5);
+            const std::vector<BlockHash> hs = Cache::chain(t);
+            CHECK(kept(x, hs) >= 1);
+        }
+    }
+}
 
 void overlap_method() {
     const std::vector<BlockHash> a = Cache::keys(0, 2), b = Cache::keys(1, 2), l = Cache::keys(0, 4);
@@ -1291,7 +1356,7 @@ void overlap_method() {
         CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == want);
         CHECK(CacheMethodTestAccess::reuse(x.pc, b[1]) == want);
     }
-    g_case = "a removed subtree is remembered whole";
+    g_case = "an entry refused a place stays when others follow it, and an end goes for it";
     {
         struct ParentFirst final : kvc::CacheMethod {  /* offers a chain's first block first, and admits nothing */
             std::string_view name() const override { return "parent-first"; }
@@ -1309,11 +1374,9 @@ void overlap_method() {
         x.publish(1, 2);
         x.tick();
         CacheMethodTestAccess::set(x.tiers, std::make_unique<ParentFirst>());
-        (void)x.pc.trim(1);                            /* b[0] loses to A, and b[1] goes with it */
-        CHECK(!x.pc.indexed(b[0]) && !x.pc.indexed(b[1]));
-        CacheMethodTestAccess::set(x.tiers, kvc::make_overlap());
-        x.publish(1, 2);
-        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 1 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 1);
+        (void)x.pc.trim(1);                            /* b[0] is refused; b[1], still in VRAM, needs it */
+        CHECK(x.pc.indexed(b[0]) && x.pc.indexed(b[1]));
+        CHECK(x.pc.indexed(a[0]) && !x.pc.indexed(a[1]));
         invariants(x);
     }
     g_case = "what an exclusive method may not ask for";
@@ -1954,6 +2017,7 @@ int main() {
     review_fixes();
     overlap_method();
     save_drain();
+    conversation_larger_than_its_room();
 #ifdef BC_KV_RANKED_CUTS
     conversation_method();
     shared_block_owners();

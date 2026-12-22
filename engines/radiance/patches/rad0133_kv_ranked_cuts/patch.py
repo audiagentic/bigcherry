@@ -70,8 +70,8 @@ CORE_MEM_KVTIER_CPP = FilePatch(path="core/mem/kvtier.cpp", language="none", des
 
 CORE_MEM_PREFIX_H = FilePatch(path="core/mem/prefix.h", language="none", description="ranked host victims", edits=(
     _edit('kv-ranked-prefix-h-1',
-          "    /* The host-only leaf that left VRAM longest ago and that nothing waiting or restoring holds. */\n    bool oldest_host_leaf(BlockHash* key) const;\n    /* An exclusive method's host-only entries by when they left VRAM: those without a child, where the search above\n     * looks, and those with one. An entry's node is taken when it leaves and moves between the two as its first child\n",
-          "    /* The host-only leaf that left VRAM longest ago and that nothing waiting or restoring holds. */\n    bool oldest_host_leaf(BlockHash* key) const;\n    bool ranked_leaf(const BlockHash* arriving, BlockHash* key);\n    /* An exclusive method's host-only entries by when they left VRAM: those without a child, where the search above\n     * looks, and those with one. An entry's node is taken when it leaves and moves between the two as its first child\n",
+          "    bool oldest_host_leaf(BlockHash* key) const;\n    bool newest_host_leaf(const Entry& k, BlockHash* key);\n    /* An exclusive method's host-only entries by when they left VRAM: those without a child, where the search above\n     * looks, and those with one. An entry's node is taken when it leaves and moves between the two as its first child\n",
+          "    bool oldest_host_leaf(BlockHash* key) const;\n    bool newest_host_leaf(const Entry& k, BlockHash* key);\n    bool ranked_leaf(const BlockHash* arriving, BlockHash* key);\n    /* An exclusive method's host-only entries by when they left VRAM: those without a child, where the search above\n     * looks, and those with one. An entry's node is taken when it leaves and moves between the two as its first child\n",
           '    bool ranked_leaf(const BlockHash* arriving, BlockHash* key);'),
 ))
 
@@ -86,8 +86,8 @@ CORE_MEM_PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", des
           '            if (!c.ranked_leaf(c.cursor_ == c.lru_.end() ? nullptr : &*c.cursor_, &h)) return false;'),
     _edit('kv-ranked-prefix-cpp-3',
           '    const int64_t cap = tiers_->host_capacity(), permanent = cap - std::min(cap, overlap_target());\n    BlockHash old;\n    if (tiers_->host_only_entries() >= permanent &&\n        oldest_host_leaf(&old) && old != k) {\n        if (method().admits(value_of(e), value_of(map_.find(old)->second))) {\n            tiers_->note_host_drop();\n            (void)discard(old, nullptr);\n',
-          '    const int64_t cap = tiers_->host_capacity(), permanent = cap - std::min(cap, overlap_target());\n    BlockHash old;\n    const bool ranks = method().ranks_conversations();\n    if (tiers_->host_only_entries() >= permanent &&\n        (ranks || (oldest_host_leaf(&old) && old != k))) {\n        /* A ranking method with nothing it may remove keeps what it has and shortens the arrival. */\n        if (ranks ? ranked_leaf(&k, &old) : method().admits(value_of(e), value_of(map_.find(old)->second))) {\n            tiers_->note_host_drop();\n            (void)discard(old, nullptr);\n',
-          '        if (ranks ? ranked_leaf(&k, &old) : method().admits(value_of(e), value_of(map_.find(old)->second))) {'),
+          '    const int64_t cap = tiers_->host_capacity(), permanent = cap - std::min(cap, overlap_target());\n    BlockHash old;\n    const bool ranks = method().ranks_conversations();\n    if (tiers_->host_only_entries() >= permanent &&\n        (ranks || (oldest_host_leaf(&old) && old != k))) {\n        /* Ranked: an entry others follow may cost its own conversation its end; one at the end may not. */\n        if (ranks ? ranked_leaf(e.first_child.valid() ? nullptr : &k, &old)\n                  : method().admits(value_of(e), value_of(map_.find(old)->second))) {\n            tiers_->note_host_drop();\n            (void)discard(old, nullptr);\n',
+          '        /* Ranked: an entry others follow may cost its own conversation its end; one at the end may not. */'),
     _edit('kv-ranked-prefix-cpp-4',
           '    }\n    ++admitted_;\n    return true;\n}\n',
           '    }\n    ++admitted_;\n    tiers_->note_admitted();\n    return true;\n}\n',
