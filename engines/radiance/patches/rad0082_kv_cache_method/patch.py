@@ -88,6 +88,14 @@ TESTS_MEM_TEST_CPP = FilePatch(path="tests/mem_test.cpp", language="none", descr
           '        REQUIRE(x.t.plan_promote(ch[1], &j1));\n        x.f.pc.drop_offdevice(ch[2]);                  /* reach = 2, resume = 0 */\n        CHECK_EQ(x.f.pc.sweep_dead(), 0);\n        CHECK(!x.t.doomed(ch[1]));\n',
           '        REQUIRE(x.t.plan_promote(ch[1], &j1));\n        x.f.pc.drop_offdevice(ch[2]);                  /* reach = 2, resume = 0 */\n        CHECK_EQ(x.f.pc.settle(), 1);\n        CHECK_EQ(x.f.pc.sweep_dead(), 0);\n        CHECK(!x.t.doomed(ch[1]));\n',
           '        CHECK_EQ(x.f.pc.settle(), 1);'),
+    _edit('kv-cache-mem-test-small-pools-1',
+          'TEST(vram_budget_kv_zero_dense_offload_gets_1mib_kv_pool) {\n    constexpr int64_t MiB = 1 << 20;\n    constexpr int64_t GiB = 1024 * MiB;\n',
+          'TEST(vram_budget_kv_zero_dense_offload_gets_1mib_kv_pool) {\n    constexpr int64_t MiB = 1 << 20;\n    /* A sixteenth of a GiB: the host backend really allocates the pools, and 31 GiB does not fit a CI runner. */\n    constexpr int64_t GiB = 64 * MiB;\n',
+          'A sixteenth of a GiB: the host backend really allocates the pools'),
+    _edit('kv-cache-mem-test-small-pools-2',
+          '        CHECK(has(err, "38.00 GiB"));\n\n        Pools p;\n',
+          '        CHECK(has(err, "2.38 GiB"));\n\n        Pools p;\n',
+          'CHECK(has(err, "2.38 GiB"));'),
 ))
 
 CORE_RAD_CORE_H = FilePatch(path="core/rad_core.h", language="none", description="Config.kv_cache_method", edits=(
