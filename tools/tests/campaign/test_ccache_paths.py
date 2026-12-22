@@ -231,6 +231,55 @@ class StableSlotTests(unittest.TestCase):
         self.assertEqual(hits(), 1, "the second build's unchanged unit hits with only what the slot sets")
         self.assertTrue((self.root / ".ccache").is_dir(), "the cache lives in the work root, not in $HOME")
 
+    @unittest.skipUnless(CC and shutil.which("ccache"), "needs a C compiler and the real ccache")
+    def test_a_component_unit_hits_from_another_checkout_only_with_its_engines_mapped(self) -> None:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CCACHE_")}
+
+        def hits() -> int:
+            out = subprocess.run(["ccache", "-s"], env={**env, "CCACHE_DIR": str(self.root / ".ccache")},
+                                 capture_output=True, text=True, check=True).stdout
+            return int(next(l for l in out.splitlines() if l.strip().startswith("Hits:")).split()[1])
+
+        def build(checkout: str, plan: str, mapped: bool) -> None:
+            # as real checkouts are: further from the build than the slot is (ccache takes the shorter relative spelling of
+            # a path through a link, and only the slot's spelling is the same from every checkout)
+            repo = self.root / "worktrees" / f"{checkout}-checkout-outside-the-work-root"
+            component = repo / "engines" / "x" / "components" / "kern"
+            component.mkdir(parents=True, exist_ok=True)
+            (component / "value.h").write_text("#define VALUE 7\n")
+            (component / "unit.c").write_text('#include "value.h"\nint f(void) { return VALUE; }\n')
+            source, build_dir = self._tree(plan)
+            command = [str(LAUNCHER), CC, "-c", f"-I{component}", f"{component}/unit.c", "-o", str(build_dir / "unit.o")]
+            with ccache_paths.stable_paths(self.root, source, build_dir, repo_root=repo if mapped else None):
+                names = ccache_paths.VARIABLES + ccache_paths.CCACHE_VARIABLES
+                subprocess.run(command, env={**env, **{k: os.environ[k] for k in names if k in os.environ}}, check=True,
+                               cwd=build_dir)
+
+        build("one", "h" * 32, False)
+        build("two", "i" * 32, False)
+        self.assertEqual(hits(), 0, "the checkout path is in the command (the defect)")
+        build("three", "j" * 32, True)
+        build("four", "k" * 32, True)
+        self.assertEqual(hits(), 1)
+
+    def test_hip_cuid_does_not_depend_on_the_checkout(self) -> None:
+        log = self.root / "cuid-args.log"
+        bindir = _fake_ccache(self.root, log)
+        env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}")
+        for checkout, plan in (("one", "l" * 32), ("two", "m" * 32)):
+            repo = self.root / "worktrees" / checkout
+            unit = repo / "engines" / "x" / "unit.hip"
+            unit.parent.mkdir(parents=True)
+            unit.write_text("int placeholder;\n")
+            source, build_dir = self._tree(plan)
+            with ccache_paths.stable_paths(self.root, source, build_dir, repo_root=repo):
+                subprocess.run([str(LAUNCHER), "true", "-cuid=0123456789abcdef", "-o",
+                                f"CMakeFiles/t.dir{unit}.o", "-c", str(unit)],
+                               env={**env, **{k: os.environ[k] for k in ccache_paths.VARIABLES if k in os.environ}},
+                               cwd=build_dir, check=True)
+        first, second = [next(a for a in line.split() if a.startswith("-cuid=")) for line in log.read_text().splitlines()]
+        self.assertEqual(first, second)
+
     def test_the_slot_restores_the_ccache_settings_it_set(self) -> None:
         before = {k: os.environ.get(k) for k in ccache_paths.CCACHE_VARIABLES}
         source, build_dir = self._tree("g" * 32)
