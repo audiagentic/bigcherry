@@ -2,7 +2,7 @@
 id: NCK18
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-21T19:09:18.153687+00:00'
 breadth: ''
 skill: advanced
@@ -56,7 +56,11 @@ Show a measured net gain after verifier, rollback and transfer costs with no une
 
 Use coupled block verification at depth 3 with 164/164/184. Undrafted vs drafted at temperature zero, 122.33 vs 183.63 solo and 320.58 vs 355.94 aggregate tok/s. No expert moves. One near tie at token 54 on the greedy control. Leave adaptive depth and suffix proposals experimental. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Accept MTP 3 with block verification and coupling. On 2.12, hybrid on versus off at T0 reached 183.81 vs 180.13 solo, 344.33 vs 343.24 at four and 278.45 vs 281.36 at eight. Use the default hybrid lookup for the four-slot profile. At low acceptance compare the undrafted control. The 34K T0 length failures, first differences and whole-record diagnostic are recorded. No unverified proposals or extra adaptive policies are enabled. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:09:18.153687+00:00 (created-by): Created by codex
 - 2026-12-22T04:45:50.245245+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:07:20.055893+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:07:28.071329+00:00 (state-transition): State: pending → completed

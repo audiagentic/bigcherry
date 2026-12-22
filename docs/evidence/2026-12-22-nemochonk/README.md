@@ -91,3 +91,34 @@ python3 tools/tests/release/test_libr3d_bc_own_rows.py --refresh "$LIBR3D_BC_SO"
 ```
 
 The production libr3d-bc CTest ran all 221 built-plugin tests with no failures or skips. The row fixture adds 17 Nano registrations. The 121 earlier registrations retained identical answers. The older IQ8R boundary test now checks the full registry size and ABI 52 from this pin.
+
+### Hybrid lookup on 2.12
+
+On build `c965b654441e4c57f6e766daaa438922` before the exclusive-card AQL change, keep MTP at depth three with block verification and coupling. Toggle only `draft-hybrid`. Use the [lab recipe](../../../tools/lab/radiance/README.md#nano-drafting-and-quality) with fresh servers, the same prompts and three repetitions per cell. The [samples](hybrid.jsonl) below are summarized by median. One and four clients used the four-slot profile. Eight used eight 131072-token slots, with 1,048,640 pooled tokens. All arms had zero promotions, demotions and staged transfers.
+
+| Temperature | Clients | Off tok/s | On tok/s | Off ms/step | On ms/step | On tokens/step | On acceptance |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 1 | 180.13 | 183.81 | 11.54 | 11.57 | 2.43 | 48.2% |
+| 0 | 4 | 343.24 | 344.33 | 19.73 | 19.68 | 8.56 | 49.5% |
+| 0 | 8 | 281.36 | 278.45 | 50.14 | 50.87 | 16.39 | 46.1% |
+| 1 | 1 | 189.57 | 198.40 | 11.70 | 11.73 | 2.66 | 56.3% |
+| 1 | 4 | 346.39 | 348.24 | 20.30 | 20.25 | 8.86 | 49.6% |
+| 1 | 8 | 280.18 | 273.12 | 51.19 | 52.29 | 16.84 | 48.6% |
+
+Keep the 2.12 default on for four slots. It gained 2–5% solo and changed four-client throughput by less than 1%. Relative to the 2.11 temperature-zero development sample, solo was effectively unchanged and four clients fell 3.3%. The builds include other changes, so this comparison cannot isolate the engine version. At eight clients both settings lost throughput despite full residency. Turning hybrid off recovered 1–3% at eight. The 96-token square-number control was identical between hybrid modes at both slot counts.
+
+### Cold 34K failure and controls
+
+At temperature zero, seed 4732, the 34304-token probe inserts three facts by replacing individual tokens. This can split a distractor record and leave a second apparent receipt number next to the target. [Diagnostic results](diagnostic.json) retain the original misses. All prompts were uncached.
+
+| Mode | Output budget | Tokens generated | Outcome |
+|---|---:|---:|---|
+| No drafting | 512 | 512 | Length limit |
+| MTP 3, hybrid off | 512 | 380 | All three facts correct |
+| MTP 3, hybrid on | 512 | 512 | Length limit |
+| MTP 3, hybrid on | 2048 | 2048 | Length limit |
+| MTP 3, hybrid on, whole records | 512 | 82 | All three facts correct |
+
+The first four inputs have the same SHA-256. The last control blanks clipped distractors and preserves the input count and offsets 3430, 17152 and 30873. It changes the prompt. Its success suggests ambiguity matters and does not erase the original failures. Hybrid on took 12.93 s to first token on the original (about 2653 prompt tokens/s), off took 13.25 s and undrafted took 12.91 s.
+
+For the first three arms, repeat the original completion with `return_token_ids=true` and `logprobs=3`. Compare only up to the first unequal token of each pair. Hybrid on first disagreed with undrafted at token 89 on a trailing newline (top-two gaps 0.126 and 0.165 log units). Hybrid off first disagreed with undrafted at 207 (0.171 and 0.029). Each generated token across all 1404 positions had the highest reported log probability to within 1e-5. This checks greedy selection locally. It cannot establish identical distributions or identical final answers.

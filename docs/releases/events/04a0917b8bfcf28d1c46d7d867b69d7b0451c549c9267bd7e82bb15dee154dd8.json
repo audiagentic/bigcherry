@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_080750_the-nano-model-guide-now-expla_7535",
+  "files": [
+    "docs/evidence/2026-12-22-nemochonk/README.md",
+    "docs/evidence/2026-12-22-nemochonk/diagnostic.json",
+    "docs/evidence/2026-12-22-nemochonk/hybrid.jsonl",
+    "docs/planning/active/run-nemochonk-tp3/README.md",
+    "docs/planning/completed/run-nemochonk-tp3/NCK18.md",
+    "docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md"
+  ],
+  "plan-item-ids": [
+    "NCK18",
+    "NCK13",
+    "NCK12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare 2.12 hybrid drafting at one, four and eight clients and audit T0 divergences on 34304 prompt tokens. Keep the four-slot default and report the length failures separately.",
+  "timestamp-utc": "2026-12-22T08:07:50.334031Z",
+  "user-summary-candidate": "The Nano model guide now explains measured throughput, generation budget failures and the limits of token agreement."
+}

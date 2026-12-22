@@ -36,7 +36,7 @@ Record each missing shared capability once and link affected models to it.
 | [NCK15](NCK15.md) | Layer-major grouped expert prefill | NCK13 reference, NCK14 for overlap comparison |
 | [NCK16](../../completed/run-nemochonk-tp3/NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
 | [NCK17](../../completed/run-nemochonk-tp3/NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
-| [NCK18](NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
+| [NCK18](../../completed/run-nemochonk-tp3/NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
 | [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
 | [NCK20](NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 
