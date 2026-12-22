@@ -32,5 +32,22 @@ A side effect: a session's greedy text no longer changes tile when a sixth or se
 
 A small harness calls the registered row directly (`<dev-root>/tmp/bigcherry/kernel-layout/iq8r/`: `gemm_bench.cpp`,
 `run.sh`, `out/xtx-*.txt`); `rad-kbench` cannot ask for M 40 or 56 or for a chosen N. Operands are drawn from seeds, not
-read from a model. No engine run is claimed here: the two-card Glimmer width run is separate. The gfx1201 (R9700) part of
-the same profile, register spills above 32 rows, is not addressed by this change.
+read from a model. The gfx1201 (R9700) part of the same profile, register spills above 32 rows, is not addressed by this
+change.
+
+## Engine: Glimmer on two 7900 XTX
+
+`glimmer15-tp2-xtx-iq8r`, installed 2.12 build against the same build with only `libr3d-bc` replaced, four starts in the
+order stock, new, new, stock (2026-12-23 00:00 AEDT). Each start decodes 1, 4, 6, 7 and 8 sessions at once. Milliseconds
+a decode step and total tokens a second, both starts of an arm:
+
+| Sessions | stock ms/step | new ms/step | stock tok/s | new tok/s |
+|---|---|---|---|---|
+| 1 | 26.8, 26.8 | 26.8, 26.8 | 120, 120 | 121, 119 |
+| 4 | 36.9, 36.9 | 36.9, 36.9 | 316, 316 | 287, 315 |
+| 6 | 46.1, 46.2 | 46.1, 46.2 | 404, 402 | 403, 402 |
+| 7 | 80.9, 81.1 | 54.9, 55.0 | 212, 210 | 401, 402 |
+| 8 | 83.3, 83.5 | 57.1, 57.1 | 300, 299 | 441, 437 |
+
+The one low four-session rate (287) has the same step time as the others: that start accepted fewer draft tokens a step
+(2.65 against 2.92).
