@@ -53,15 +53,15 @@ endif()
 file(GLOB bc_native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules} ${r4d}/r4d_gemm_i8a8.hip)
 rad_add_plugin(libr4d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/iqr_rows.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/bc_8a8_host.cpp" ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_fuse.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg_gemm.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp"
+              ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_fuse.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg_gemm.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip" ${moe_unit} "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip"
-              ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p1.hip
-              ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p2.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p3.hip
               ${r4d}/r4d_keyed.hip ${r4d_rw}/r4d_gemm_i8a8.hip
   GPU_TARGETS gfx1201
   INCLUDES    ${CMAKE_CURRENT_SOURCE_DIR} ${r4d} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)   # the gfx11 instruction stand-ins (bc_gfx11_i8.h)
 target_include_directories(libr4d-bc PRIVATE ${RADIANCE_SRC}/abi)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/iqr/iqr.cmake)
+bc_add_iqr_rows(libr4d-bc)
 # libr4d builds its device code at C++17: the owned copies of its units do the same (contraction is off for every plugin: rad_add_plugin).
 set_target_properties(libr4d-bc PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
 target_compile_definitions(libr4d-bc PRIVATE BC_PLUGIN_NAME="libr4d-bc" BC_PLUGIN_ARCH="gfx1201" BC_QUANT_CONCURRENT=1)

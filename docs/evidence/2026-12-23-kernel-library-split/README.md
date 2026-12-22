@@ -1,6 +1,6 @@
 # Override kernel libraries split by card (KSR05)
 
-`libr4d-bc` builds for gfx1201 only. `libr3d-bc` builds the gfx1100 IQR GEMM rows from the same sources. The gfx1201 IQ8R spill fix is a `libr4d-bc` row instead of lines in `rad0112`.
+`libr4d-bc` builds for gfx1201 only. `libr3d-bc` builds the gfx1100 IQR GEMM rows from the same sources, which live in `components/kernel-shared/iqr/`. The gfx1201 IQ8R spill fix is a `libr4d-bc` row instead of lines in `rad0112`.
 
 ## Kernel resource records
 

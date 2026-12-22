@@ -183,7 +183,7 @@ const RadKernelInfo* bc_w4_gemv_row_at(int);
 int bc_w4_gemv_owns(const RadKernelInfo*);
 int bc_w4_gemv_chain(const RadKernelInfo*);
 // ds41_rows.cpp: DeepSeek-V4.1's element and sparse-attention rows, libr4d's own table text (RUM22).
-int bc_iqr_row_count();                  // ../libr4d-bc/iqr_rows.cpp: the owned IQR GEMM rows, gfx1100's here
+int bc_iqr_row_count();                  // ../kernel-shared/iqr/iqr_rows.cpp: the owned IQR GEMM rows, gfx1100's here
 const RadKernelInfo* bc_iqr_row_at(int);
 int bc_ds41_row_count();
 const RadKernelInfo* bc_ds41_row_at(int);

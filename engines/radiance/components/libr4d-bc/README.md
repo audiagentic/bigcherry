@@ -16,7 +16,7 @@ overlay-build` and `overlay-measure`, both architectures): output hashes and the
 The FP8 quantiser row is built, not yet qualified on a card through a live engine: it is not a row a shipped config selects from this library.
 
 gfx1100 gets nothing from this library. A library is masked by card as a whole, so one built for both cards took the other card's rows with it:
-the IQR rows for gfx1100 are built by libr3d-bc from the sources here (`../libr3d-bc/iqr_rows.cmake`), and libr3d-bc has its own FP8 quantiser row.
+the IQR rows for gfx1100 are built by libr3d-bc from the same shared source (`../kernel-shared/iqr`), and libr3d-bc has its own FP8 quantiser row.
 
 ## Detail
 
@@ -38,7 +38,7 @@ that has them.
 `gemm_iq8r_nt_m16_bc` is libr4d's `gemm_iq8r_nt_m16` over upstream's int8 GEMM unit, built from a copy with the block rules in `native/`: above 32
 tokens the K-parallel tile takes fewer waves and rolled group units and no longer spills (docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201).
 
-The IQR rows (`iqr_rows.cpp`, units in `origins.toml`):
+The IQR rows (`../kernel-shared/iqr/iqr_rows.cpp`, units in `origins.toml`):
 
 - `origins.toml` names each owned unit's upstream path, the commit it was taken from and the last commit integrated;
   `pin-triage` reports a drift of that path as `candidate` (changed upstream) or `blocked` (path or commit missing).

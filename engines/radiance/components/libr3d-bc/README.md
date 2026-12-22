@@ -8,7 +8,7 @@ decode performance, configure `server.kernels` in the order
 is compiled unchanged, except libr4d's int8 GEMM unit (below), which is built from a rewritten copy.
 
 It also builds the owned IQR GEMM rows (`bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_gated`, `bc_gemm_iqr_tiled`) for gfx1100, from libr4d-bc's sources
-(`iqr_rows.cmake`; one table and one unit, two libraries).
+(`../kernel-shared/iqr`; one table and one unit, built once per card).
 
 ## Outcome
 

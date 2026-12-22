@@ -1,11 +1,11 @@
-// libr4d-bc's own rows beside the shared one (registry.cpp), for gfx1201: the IQR GEMM family (iqr_rows.cpp, which libr3d-bc compiles too for gfx1100)
+// libr4d-bc's own rows beside the shared one (registry.cpp), for gfx1201: the IQR GEMM family (kernel-shared/iqr, which libr3d-bc compiles too for gfx1100)
 // and the owned W4NL64 Gemv row. A row here wins where its constraints hold (radiance's plugin hierarchy: the first plugin with a matching row supplies
 // it) and the base library serves everything else. The op schemas are the base's (this component declares none of its own beyond the rows' ops).
 #include "rad_abi.h"
 #include "rad_abi_layout.h"
 #include "r4d_plugin.h"
 
-int bc_iqr_row_count();                  // iqr_rows.cpp
+int bc_iqr_row_count();                  // kernel-shared/iqr/iqr_rows.cpp
 const RadKernelInfo* bc_iqr_row_at(int);
 extern "C" int r4d_rad_gemm_i8a8_m16(const RadArgs* a, RadStream s);          // libr4d's int8 GEMM unit, built with native/*.rw
 extern "C" int64_t r4d_rad_gemm_i8a8_m16_scratch(const RadArgs* a);

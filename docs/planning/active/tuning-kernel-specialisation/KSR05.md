@@ -59,7 +59,7 @@ Row ownership after the split:
 | libr3d-bc | gfx1100 only | its existing rows, plus the three bc_gemm_iqr_* rows. Its own had_quant_act_fp8_bc replaces the second gfx1100 copy that libr4d-bc had |
 | libr4d, libr3d, libgeneric | by card | unchanged fallback |
 
-Where the change goes: the IQR row table moves to `libr4d-bc/iqr_rows.cpp`; both libraries compile it with the same `bc_iqr_gemm*.hip` and `bc_8a8_host.cpp` (`libr3d-bc/iqr_rows.cmake`), so there is one source and no copy. `libr4d-bc` compiles upstream's `r4d_gemm_i8a8.hip` from a build-tree copy with two block rules (`native/r4d_gemm_i8a8.hip.rw`); `rad0112` returns to its earlier content. No config changes: every config that loads libr4d-bc without libr3d-bc has only gfx1201 engine ranks, and gfx1100 helper cards take libr3d-bc from archs.yaml.
+Where the change goes: the IQR row table, its units and host helpers move to `components/kernel-shared/iqr/` (library rule 6: a library includes nothing from another library's directory); both libraries compile them for their own card (`iqr.cmake`), so there is one source and no copy. `libr4d-bc` compiles upstream's `r4d_gemm_i8a8.hip` from a build-tree copy with two block rules (`native/r4d_gemm_i8a8.hip.rw`); `rad0112` returns to its earlier content. No config changes: every config that loads libr4d-bc without libr3d-bc has only gfx1201 engine ranks, and gfx1100 helper cards take libr3d-bc from archs.yaml.
 
 Selection (existing engine behaviour, not changed):
 
@@ -85,7 +85,7 @@ unroll of the group's two units: 1 if group == 256 and token tiles >= 3, else fu
 
 Failure behaviour: a rule that no longer matches upstream's text fails the configure step; a row that declines a form falls to the next library. Nothing is off by default: these rows already ship or (IQ8R) replace lines that shipped in rad0112.
 
-Note: the code on the local branch was written before the design-before-code rule reached this item; it is not pushed and waits for the lead's ok.
+The code predates the design-before-code rule; the lead approved the design before the pull request.
 
 ## Code Samples & Guidance
 

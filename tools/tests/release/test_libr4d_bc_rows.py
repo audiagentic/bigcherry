@@ -38,7 +38,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["name"], "libr4d-bc")
         self.assertEqual(spec["targets"], ["gfx1201"])   # one card per library: a library is masked by card as a whole
         # gfx1100 gets the same IQR rows from libr3d-bc, compiled from these sources.
-        fragment = (COMP.parent / "libr3d-bc" / "iqr_rows.cmake").read_text()
+        fragment = (COMP.parent / "kernel-shared" / "iqr" / "iqr.cmake").read_text()
         for source in ("iqr_rows.cpp", "bc_8a8_host.cpp", "bc_iqr_gemm.hip", "bc_iqr_gemm_p3.hip"):
             self.assertIn("${bc_iqr}/" + source, fragment)
         self.assertEqual(spec["outputs"], ["kernels/libr4d-bc.so"])
