@@ -1,0 +1,13 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261222_234717_kernel-library-boundary-check_7105",
+  "files": [
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "engines/radiance/components/libr3d-bc/launcher.hip",
+    "engines/radiance/components/libr3d-bc/shapes.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Library boundary guard: a -bc library may include its own card's upstream directory when the include names it; libr3d-bc's two such includes are explicit and leave the crossing list.",
+  "timestamp-utc": "2026-12-22T23:47:17.192331Z",
+  "user-summary-candidate": "Kernel library boundary check allows own-card upstream sources."
+}
