@@ -2892,8 +2892,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
                          std::to_string(tp));
     auto& settings = out.settings;
     settings.port = static_cast<uint32_t>(port);
-    if (context == 0)
-        throw PlanFailed("native config admission: model-defined context is not representable; set max-model-len");
+    // 0: the YAML states no max-model-len, so the engine's measuring start decides it (RSC42).
     settings.max_context = static_cast<uint32_t>(context);
     settings.max_sequences = static_cast<uint32_t>(sequences);
     {
@@ -3505,7 +3504,7 @@ static bool native_settings_match(const NativeEngineSettings& native, const v2::
             return false;
     }
     return native.port == engine.server.port &&
-           native.max_context == service.max_context_tokens && native.max_sequences == service.max_sessions &&
+           (native.max_context == 0 || native.max_context == service.max_context_tokens) && native.max_sequences == service.max_sessions &&
            native.kernels == engine.runtime.kernels &&
            native.max_batched_tokens == engine.scheduler.max_num_batched_tokens &&
            native.checkpoint_interval == engine.scheduler.checkpoint_interval &&

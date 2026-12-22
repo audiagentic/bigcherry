@@ -847,7 +847,8 @@ int init_command(int argc, char** argv) {
     if (list || found.empty() || !found.front().fits) {
         for (const auto& c : found)
             std::cout << (c.fits ? "  fits     " : "  no       ") << c.name
-                      << (c.fits ? " (" + std::to_string(c.cards) + " cards, context " + std::to_string(c.max_model_len) + ")"
+                      << (c.fits ? " (" + std::to_string(c.cards) + " cards, context " +
+                                       (c.max_model_len ? std::to_string(c.max_model_len) : "the model's own") + ")"
                                  : ": " + c.why_not) << '\n';
         if (found.empty())
             throw std::runtime_error("init: no shipped config matches '" + model + "'");

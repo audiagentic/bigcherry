@@ -27,6 +27,8 @@ struct EngineRankDemand {
     // Resolved by the actual engine placement planner during --plan-memory.
     // Missing only in older explicit-placement records; auto must not guess.
     std::optional<std::string> ngram_placement;
+    // The context length the engine decided for a config that states no max-model-len (RSC42); absent when it states one.
+    std::optional<uint32_t> context_tokens;
     std::vector<EngineRankGpuDemand> gpu;
 };
 

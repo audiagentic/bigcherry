@@ -86,10 +86,12 @@ const char* engine_first_reason_name(EngineFirstReason reason) {
 EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
                                            const std::vector<std::string>& ordered_bdfs,
                                            const std::string& where) {
-    if (record.is_object() && record.contains("ngram_placement"))
-        exact_fields(record, {"schema_version", "kind", "gpu", "resident_other_bytes", "ngram_placement"}, where);
-    else
-        exact_fields(record, {"schema_version", "kind", "gpu", "resident_other_bytes"}, where);
+    nlohmann::json fixed = record;
+    if (fixed.is_object()) {
+        fixed.erase("ngram_placement");
+        fixed.erase("context_tokens");
+    }
+    exact_fields(fixed, {"schema_version", "kind", "gpu", "resident_other_bytes"}, where);
     if (!record.at("schema_version").is_number_integer() || record.at("schema_version") != 1 ||
         !record.at("kind").is_string() || record.at("kind") != "radiance_p1_rank_demand" ||
         !record.at("gpu").is_array() || record.at("gpu").size() != ordered_bdfs.size())
@@ -101,6 +103,11 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
         if (!choice.is_string() || (choice != "ram" && choice != "disk" && choice != "vram"))
             throw std::runtime_error(where + ".ngram_placement: resolved engine tier must be ram, disk or vram");
         out.ngram_placement = choice.get<std::string>();
+    }
+    if (record.contains("context_tokens")) {
+        const int64_t tokens = measured_integer(record.at("context_tokens"), where + ".context_tokens", false);
+        if (tokens > UINT32_MAX) throw std::runtime_error(where + ".context_tokens: out of range");
+        if (tokens) out.context_tokens = static_cast<uint32_t>(tokens);
     }
     out.resident_other_bytes = measured_integer(record.at("resident_other_bytes"),
                                                 where + ".resident_other_bytes", false);

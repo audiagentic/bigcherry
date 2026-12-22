@@ -565,6 +565,9 @@ int main(int argc, char** argv) {
                       {"resident_other_bytes", resident_other_bytes}};
         if (requested_ngram == "auto")
             ranks["ngram_placement"] = ngram;
+        // As the engine does for a config that states no max-model-len: the length it decided.
+        if (std::getenv("TEST_FAKE_CONTEXT_TOKENS"))
+            ranks["context_tokens"] = fake_env("TEST_FAKE_CONTEXT_TOKENS", 0);
         {
             json rank = {{"bdf", "?"}, {"required_bytes", 10}, {"fixed_bytes", 1},
                          {"claimable_bytes", card}, {"evidence", "rad0011 fake measurement"}};
