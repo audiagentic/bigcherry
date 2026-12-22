@@ -129,6 +129,9 @@ public:
      * in use again gives up its copy, a restore keeps none, and the host-only entries are ordered by when they left
      * VRAM. Constant. */
     virtual bool exclusive() const { return false; }
+    /* At a graceful stop the saved file holds host copies only, and VRAM is lost: whether `a` takes a host place
+     * before `b`. Newest first and a conversation from its start; a method that ranks differently says so here. */
+    virtual bool saved_before(const EntryValue& a, const EntryValue& b) const { return worth_less(b, a); }
     /* The mechanism must supply a safe conversation tail for both admission and
      * window refill. With no eligible tail, preserve the protected conversation. */
     virtual bool ranks_conversations() const { return false; }

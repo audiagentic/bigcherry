@@ -1547,6 +1547,19 @@ void save_drain() {
         CHECK(x.tiers.host_only_entries() == 0);
         invariants(x);
     }
+    g_case = "copies of older entries still in VRAM give up their places too";
+    {
+        Overlap x(6, 2);
+        converse(x, 0);
+        drain(x);
+        all(x, first, true);                           /* resident and copied: nothing is host-only */
+        x.tick();
+        converse(x, 1);
+        drain(x);
+        all(x, last, true);
+        for (size_t i = 0; i < first.size(); ++i) CHECK(x.tiers.has_copy(first[i]) == (i < 2));
+        invariants(x);
+    }
     std::remove(path.c_str());
 }
 
