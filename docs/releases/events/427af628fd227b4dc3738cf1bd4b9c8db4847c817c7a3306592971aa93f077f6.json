@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_230909_ci-now-checks-that-every-gfx11_8117",
+  "files": [
+    "engines/radiance/gfx11-not-built.toml",
+    ".github/workflows/radiance-build.yml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "r4d_attn_paged_h256_gqa12 recorded as not built by any gfx11 plugin (rows removed by #3477); the engine build job runs patch-compose-check, which the offline test jobs skip.",
+  "timestamp-utc": "2026-12-22T23:09:09.839671Z",
+  "user-summary-candidate": "CI now checks that every gfx11 kernel unit a patch touches is built or listed as not built."
+}
