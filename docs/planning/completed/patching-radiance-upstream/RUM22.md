@@ -2,7 +2,7 @@
 id: RUM22
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deferred
 created-at: '2026-12-02T17:27:50.137740+00:00'
 breadth: ''
 skill: advanced
@@ -94,6 +94,13 @@ Still open: serving-side native pre-split sizing, real starts, the three-card sc
 
 2026-12-22 (AEDT): the 2026-12-19 deferral stands, but the state stays pending until the duplicate review ID RV9822 is repaired.
 
+2026-12-22 (AEDT) DEFERRED, to be picked up later (owner, relayed by the lead); not dropped. No DeepSeek or IQ2 code is removed on the grounds that nothing uses it.
+Re-entry:
+1. Model: the local DeepSeek V4.1 RAD file was deleted on 2026-12-22 to free space. Download it again; upstream now ships it as six parts with the same total size (about 259 GiB). The model folder's verified.json keeps the old file's sha256.
+2. Built (see the notes above): the gfx11 ggml rows including IQ2_XXS (#2084), IQ2 expert layout and sizing, the native request executor and lane startup allocation for IQ2 helpers, and IQ8R helper integration; gfx1030 and gfx1100 row and worker checks passed on actual checkpoint layers.
+3. Missing: serving-side native pre-split sizing, a real engine start with helpers, the three-card scalar run, the native host-demand receipt, a fit inside 180 GB of pinned host memory (the text-only TP2 config measured about 358.7 GB against 191.3 GB available), and the unexplained 31.7 s first token on 2.5.0.
+4. First step on return: check whether upstream's IQ1_S container fits the XTX pair plus helpers, then rewrite the steps to the current release.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -124,3 +131,5 @@ Still open: serving-side native pre-split sizing, real starts, the three-card sc
 - 2026-12-21T23:28:01.193082+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:42.493923+00:00 (updated-by): Updated: section:notes
 - RV9872
+- 2026-12-22T04:24:24.862875+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:24:31.720144+00:00 (state-transition): State: pending → deferred
