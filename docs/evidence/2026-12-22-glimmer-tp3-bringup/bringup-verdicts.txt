@@ -1,0 +1,52 @@
+# window G: 8 concurrent streams against single-stream texts
+tp3: start running in 30 s
+tp3: bc-serve: power profile default -> stock; no settings: nothing is written to the cards
+tp3: I kv capacity: 2111696 tokens in all, 8.06 sessions of --max-model-len 262144; one session is limited to --max-model-len|I   vram split                         weights 10.60 GiB (experts 0 B of it), KV cache 6.87 GiB, a card|
+tp3: driver rc=0
+tp3: {"message": {"role": "assistant", "content": "391", "reasoning_content": "We need to answer: What is 17 times 23? Answer with the number only.\n\n17 * 23 = ?\n\n17*20 = 340\n17*3 = 51\nTotal = 391\n\nAnswer with number only.\n\nSo output: 391\n\nProbably no pu
+tp3: {"tokens": 256, "seconds": 1.24, "tok_s": 206.34, "ms_step": 4.85, "step": "decode_single", "t": "16:44:48"}
+tp3: {"prompt_tokens": 33731, "seconds": 20.18, "prefill_tok_s": 1672, "text": " MAPLE-4821.assistant to=user", "needle": true, "step": "ttft_32k", "t": "16:45:09"}
+tp3: {"prompt_tokens": 140831, "seconds": 81.0, "prefill_tok_s": 1739, "text": " MAPLE-4821.assistant to=user", "needle": true, "step": "ttft_128k", "t": "16:46:30"}
+tp3: {"ok": false, "identical": [false, true, true, false, false, true, false, false], "first_divergence": [{"token": 37, "margin_single": 0.1061, "margin_concurrent": 0.0386}, null, null, {"token": 23, "margin_single": 0.0373, "margin_concurrent": 0.0041}, {"token
+I chunk geometry: quantum 16 (attn block 16, state chunk 1), checkpoint interval 2048, max_tok 2048 -> prefill chunks of at most 2048
+tp3: selected 
+tp3: libref attention/gemm lines 0
+tp3: GPU fault lines 0
+tp3: stop rc=0
+tp3: serve rc=0
+end 2026-12-21T05:46:43Z, 148 s
+# window H: 262,144-token session
+tp3: start running in 30 s
+tp3: bc-serve: power profile default -> stock; no settings: nothing is written to the cards
+tp3: I kv capacity: 2111696 tokens in all, 8.06 sessions of --max-model-len 262144; one session is limited to --max-model-len|I   vram split                         weights 10.60 GiB (experts 0 B of it), KV cache 6.87 GiB, a card|
+tp3: driver rc=0
+tp3: {"message": {"role": "assistant", "content": "391", "reasoning_content": "We need to answer: What is 17 times 23? Answer with the number only.\n\n17 * 23 = ?\n\n17*20 = 340\n17*3 = 51\nTotal = 391\n\nAnswer with number only.\n\nSo output: 391\n\nProbably no pu
+tp3: {"case": 0, "ok": true, "calls": [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}], "want": 1, "leak": [], "finish": "tool_calls", "content": "Checking the current weather in Paris for you.", "step": "tool_call", "t": "16:49:25"}
+tp3: {"case": 1, "ok": true, "calls": [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}, {"name": "get_weather", "arguments": "{\"city\":\"Tokyo\"}"}], "want": 2, "leak": [], "finish": "tool_calls", "content": "I'll fetch the weather for Paris and Tokyo
+tp3: {"case": 2, "ok": true, "calls": [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}], "want": 1, "leak": [], "finish": "tool_calls", "content": "I'll check the current weather in Paris for you.", "step": "tool_call", "t": "16:49:28"}
+tp3: {"case": 3, "ok": true, "calls": [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}, {"name": "get_weather", "arguments": "{\"city\":\"Tokyo\"}"}], "want": 2, "leak": [], "finish": "tool_calls", "content": "Fetching weather for Paris and Tokyo in pa
+tp3: {"case": 4, "ok": true, "calls": [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}], "want": 1, "leak": [], "finish": "tool_calls", "content": "Checking the current weather in Paris now.", "step": "tool_call", "t": "16:49:32"}
+tp3: {"case": 5, "ok": true, "calls": [{"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}, {"name": "get_weather", "arguments": "{\"city\":\"Tokyo\"}"}], "want": 2, "leak": [], "finish": "tool_calls", "content": "I'll fetch the weather for Paris and Tokyo
+tp3: {"limit": 262144, "limit_source": "/v1/models max_model_len", "tokens_per_note": 21.0, "notes": 12385, "prompt_tokens": 260116, "seconds": 221.6, "text": " MAPLE-4821.assistant to=self", "needle": true, "step": "long_session", "t": "16:53:41"}
+tp3: {"message": {"role": "assistant", "content": "The word written is **GLIMMER**, and the circle is **red**.", "reasoning_content": "We need to answer: What word is written in the image, and what color is the circle?\n\nImage shows: GLIMMER with a red circle. Wai
+tp3: {"message": {"role": "assistant", "content": "The only thing that changes is the size of the two squares in the top-left corner.\n\n* The background stays plain white.\n* The outer square stays light periwinkle/lavender, and the smaller square in its top-left
+I chunk geometry: quantum 16 (attn block 16, state chunk 1), checkpoint interval 2048, max_tok 2048 -> prefill chunks of at most 2048
+tp3: selected 
+tp3: libref attention/gemm lines 0
+tp3: GPU fault lines 0
+tp3: stop rc=0
+tp3: serve rc=0
+nospec: start running in 31 s
+nospec: bc-serve: power profile default -> stock; no settings: nothing is written to the cards
+nospec: I kv capacity: 2097232 tokens in all, 8.00 sessions of --max-model-len 262144; one session is limited to --max-model-len|I   vram split                         weights 8.75 GiB (experts 0 B of it), KV cache 6.78 GiB, a card|
+nospec: driver rc=0
+nospec: {"tokens": 256, "seconds": 4.76, "tok_s": 53.75, "ms_step": 18.61, "step": "decode_single", "t": "16:55:07"}
+nospec: {"prompt_tokens": 33731, "seconds": 20.52, "prefill_tok_s": 1644, "text": " MAPLE-4821.assistant to=user", "needle": true, "step": "ttft_32k", "t": "16:55:28"}
+nospec: {"prompt_tokens": 140831, "seconds": 81.77, "prefill_tok_s": 1722, "text": " MAPLE-4821.assistant to=user", "needle": true, "step": "ttft_128k", "t": "16:56:50"}
+I chunk geometry: quantum 16 (attn block 16, state chunk 1), checkpoint interval 2048, max_tok 2048 -> prefill chunks of at most 2048
+nospec: selected 
+nospec: libref attention/gemm lines 0
+nospec: GPU fault lines 0
+nospec: stop rc=0
+nospec: serve rc=0
+end 2026-12-21T05:56:50Z, 477 s

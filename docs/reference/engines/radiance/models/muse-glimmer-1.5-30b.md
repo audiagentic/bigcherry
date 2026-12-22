@@ -22,7 +22,7 @@ the gate's eight-request load on real text. The TP3 config is not part of the re
 | [glimmer15-tp3-iq8r](../../../../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | int8 | Uneven ownership: query heads 8/8/16, one KV head copied to all ranks |
 
 Both configs run at stock power
-([GLM12](../../../../planning/active/run-glimmer-tp3/GLM12.md)). The TP2 KV cache quality is measured in
+([GLM12](../../../../planning/completed/run-glimmer-tp3/GLM12.md)). The TP2 KV cache quality is measured in
 [Glimmer KV cache KLD](../../../../evidence/2026-12-22-glimmer-kv-kld/README.md). TP3 stays on int8: its 16/8 prefill still
 uses the slow kernel.
 

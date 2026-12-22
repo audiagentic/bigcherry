@@ -74,7 +74,7 @@ r10 Part B final CPU acceptance passed: Debug serving targets rebuilt with nice 
 
 ## Reviews
 
-- RV4943
+- RV9865
 - 2026-12-03T00:56:42.223881+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T01:01:08.818191+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
 - 2026-12-03T01:01:13.843057+00:00 (state-transition): State: in_progress → completed

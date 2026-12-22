@@ -16,6 +16,7 @@ from bigcherry.cli.accept import cmd_accept
 from bigcherry.core import engines, paths
 from bigcherry.engine_adapters.base import QualityCommand
 from bigcherry.engine_adapters.radiance import RadianceAdapter
+from ._kld_fixture import WRITE, report, write_reference
 
 
 def base(arm="a", metric="pp_tps", value=100.0, direction="higher-better", tolerance=None):
@@ -526,20 +527,13 @@ class PinBumpAcceptPhaseTests(unittest.TestCase):
 
 # --- stored KLD references ---------------------------------------------------------------------------------------
 
-_PROGRAM = (
-    "import json,sys;out=sys.argv[1];mean=float(sys.argv[2]);top1=float(sys.argv[3]);"
-    "json.dump({'all':{'kld':{'mean':mean,'median':mean/2,'p99':mean*8,'p99_9':mean*30},'top1_agreement':top1,"
-    "'ppl':{'candidate':8.55,'reference':8.56,'ratio':0.9988}},'by_source':{}},open(out,'w'))"
-)
-
-
 class FakeAdapter(RadianceAdapter):
     """The control reproduces its own reference exactly (KL 0, top-1 100%): the case a control gate misreads."""
 
     def quality_command(self, kind, arm, env, run_dir, binary, model, quality):
         mean, top1 = {"control": ("0", "1.0"), "native": ("0.004", "0.966")}[arm["name"]]
         result = run_dir / f"{arm['name']}.kld.json"
-        return QualityCommand((sys.executable, "-c", _PROGRAM, str(result), mean, top1), dict(env),
+        return QualityCommand((sys.executable, "-c", WRITE, str(result), report(float(mean), float(top1))), dict(env),
                               run_dir / f"{arm['name']}.score.log", result, 60.0)
 
 
@@ -551,6 +545,7 @@ class StoredReferenceTests(unittest.TestCase):
         self.ref = self.root / "ref"
         self.ref.mkdir()
         (self.ref / "logits.bin").write_bytes(b"x")
+        write_reference(self.ref)
         self.meta = self.root / "ref.meta.json"
         self.meta.write_text(json.dumps({"pin": "1.7.0", "layout": "tp2 exact wire", "recorded_on": "2026-10-17"}),
                              encoding="utf-8")
@@ -589,6 +584,7 @@ class StoredReferenceTests(unittest.TestCase):
 
     def test_a_missing_stored_reference_is_refused(self):
         (self.ref / "logits.bin").unlink()
+        (self.ref / "kld.json").unlink()
         block = qc.validate_quality_block(self.block(), ["control", "native"])
         with self.assertRaisesRegex(ValueError, "missing or empty"):
             qc.check_reference_state(block)

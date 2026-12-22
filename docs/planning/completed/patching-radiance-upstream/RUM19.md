@@ -333,3 +333,4 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - 2026-12-04T20:41:22.728121+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:03:50.381716+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:03:55.521868+00:00 (state-transition): State: pending → superseded
+- RV9870

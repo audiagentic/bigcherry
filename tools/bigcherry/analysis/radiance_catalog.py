@@ -91,7 +91,7 @@ CATALOG = (
             "expert-pin-top", "Compare placement against held-out routes and observe load per rank.", "moe"),
     Feature("route_replay", "NCK16", "rad0004 rad0044", "",
             "Use a diagnostic composition to replay a captured route and verify IDs.", "moe", "diagnostic"),
-    Feature("launch_order", "RUM61", "native rad0116 rad0077", "",
+    Feature("launch_order", "RUM61", "native rad0114 rad0116 rad0077", "",
             "Inspect ordered packets and collective barriers. Repeat a mixed-rank soak."),
     Feature("step_trace", "NCK13", "recorder rad0055 rad0084 rad0085", "",
             "Separate phase timings and device stalls from uninstrumented throughput.", "", "diagnostic"),

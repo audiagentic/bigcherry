@@ -771,3 +771,14 @@ PYTHONPATH=tools python -m bigcherry.analysis.candidate_report  # -> docs/refere
 ```
 
 Reads the newest manifest plus every log in `artifacts/tuning-logs/`.
+
+## Radiance KL results: what is a result, and what is noise
+
+A KL result counts only if its figures are finite, in range and in order, and it reconciles with the reference it names:
+same model and corpus, the same documents, and the reference's rows scored once each. The campaign refuses anything else
+(`bigcherry/experiment/engine_quality.py`).
+
+The noise floor of a comparison is a repeat of the same configuration against the same reference. A difference between
+two arms that is not larger than the difference between repeats is not a quality difference. A repeat of zero (the
+engine reproducing itself exactly) means any non-zero difference is real, not that it matters: the thresholds of the
+feature being judged decide that.

@@ -6,19 +6,19 @@ Governing designs: [native YAML launch](../../../design/radiance-native-yaml-lau
 
 | Item | Owns | Dependencies / boundary |
 | --- | --- | --- |
-| [RSC01](RSC01.md) | Native option authority, closed BC/site/profile YAML, one explain/resolver | RSC12, PWR08 policy fields |
-| [RSC12](RSC12.md) | Named full-file variants, native semantic checks, approved release roster | RSC01, RSP01; no inheritance |
-| [RSC05](RSC05.md) | Physical selection, ordered visibility/ranks and provider coverage | RSC01, native matched parser |
-| [RSC03](RSC03.md) | Measured resources/cache, fresh host/VRAM/pin checks | RSC05; RSC14 contention proof |
-| [RSC06](RSC06.md) | Helper role/transport settings, generation, readiness and drain | RSC03/05, RHP09/11/12 |
-| [RSC02](RSC02.md) | Existing owner, native online/offline entry, status/stop, power lifecycle | RSC01/03/05/06/12, PWR07/08 |
-| [RSC13](RSC13.md) | AST callable guard audit | RSC02; independent |
-| [RSC14](RSC14.md) | Host contention and early refusal/retry qualification | RSC03 and RSC11's one bounded retry |
-| [RSC11](RSC11.md) | Single integrator: S17 residual proof and S18 native launch cutover | All above; MEN17/20/21, RSP01, PWR10, RHP12; WSL08 independently gates detached power |
+| [RSC01](../../completed/run-serving-configuration/RSC01.md) | Native option authority, closed BC/site/profile YAML, one explain/resolver | RSC12, PWR08 policy fields |
+| [RSC12](../../completed/run-serving-configuration/RSC12.md) | Named full-file variants, native semantic checks, approved release roster | RSC01, RSP01; no inheritance |
+| [RSC05](../../completed/run-serving-configuration/RSC05.md) | Physical selection, ordered visibility/ranks and provider coverage | RSC01, native matched parser |
+| [RSC03](../../completed/run-serving-configuration/RSC03.md) | Measured resources/cache, fresh host/VRAM/pin checks | RSC05; RSC14 contention proof |
+| [RSC06](../../completed/run-serving-configuration/RSC06.md) | Helper role/transport settings, generation, readiness and drain | RSC03/05, RHP09/11/12 |
+| [RSC02](../../completed/run-serving-configuration/RSC02.md) | Existing owner, native online/offline entry, status/stop, power lifecycle | RSC01/03/05/06/12, PWR07/08 |
+| [RSC13](../../completed/run-serving-configuration/RSC13.md) | AST callable guard audit | RSC02; independent |
+| [RSC14](../../completed/run-serving-configuration/RSC14.md) | Host contention and early refusal/retry qualification | RSC03 and RSC11's one bounded retry |
+| [RSC11](../../completed/run-serving-configuration/RSC11.md) | Single integrator: S17 residual proof and S18 native launch cutover | All above; MEN17/20/21, RSP01, PWR10, RHP12; WSL08 independently gates detached power |
 
 Completed RSC04/07–10 obligations transferred to RSC11 are historical or residual acceptance, not duplicate implementation. S18 order: A contract/roster/callers, B measured facts/helpers/power, C native entry and caller migration, D shared representative installed acceptance and affected paths. Routine releases retain Gate E plus affected-path gates. Capture and run manifests may remain evidence only (WSL01). Live policy remains separately qualified (RHP09/11/12); calibration and derived kernel/lane settings stay with their existing owners. Every changed default passes the existing RHP12 cohort. No source or hardware qualification is implied by this index.
 
-Post-baseline native serving consolidation is owned by [RUM16](../patching-radiance-upstream/RUM16.md) (former RSC29). RHP13 owns deferred dynamic placement accounting; RSC27 and RSC30 retain independent scope.
+Post-baseline native serving consolidation is owned by [RUM16](../../completed/patching-radiance-upstream/RUM16.md) (former RSC29). RHP13 owns deferred dynamic placement accounting; RSC27 and RSC30 retain independent scope.
 
 ## Shared Radiance feature checklist
 
@@ -26,7 +26,7 @@ Use the [offline feature report](../../../guides/RADIANCE_EXTENSIONS.md#review-f
 for a new model or config. The table below assigns test ownership. The CLI
 renders the live inventory. No row grants runtime support.
 
-RSC39–41 share one diagnostics path. Native Radiance owns effective options.
+RSC39 (with the former RSC40 and RSC41) has one diagnostics path. Native Radiance owns effective options.
 MRC06 captures the paired observations and verifies identity. MRC03 supplies
 the startup snapshot. Reuse MRC09 providers for missing counters. Extend
 the existing source and consumer together before adding any collection path.
@@ -36,9 +36,7 @@ owners. The offline report adds no serving process or alternate config resolver.
 
 | Plan | Deliverable |
 |---|---|
-| [RSC39](RSC39.md) | One feature catalogue with upstream, BC, experimental and proposed providers |
-| [RSC40](RSC40.md) | Offline model and config gap report for init and explain |
-| [RSC41](RSC41.md) | Reusable qualification tests, config comparison and release coverage |
+| [RSC39](../../completed/run-serving-configuration/RSC39.md) (closed 2026-12-22: the hand-written table) | One feature catalogue with upstream, BC, experimental and proposed providers |
 
 ### How to onboard a model
 

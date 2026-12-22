@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_055446_three-card-glimmer-quality-mat_2939",
+  "files": [
+    "docs/evidence/2026-12-22-glimmer-tp3-bringup/README.md"
+  ],
+  "plan-item-ids": [
+    "GLM06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Three-card Glimmer bring-up and KLD record, with two accepted deviations from GLM06's criteria.",
+  "timestamp-utc": "2026-12-22T05:54:46.920355Z",
+  "user-summary-candidate": "Three-card Glimmer quality matches two cards."
+}

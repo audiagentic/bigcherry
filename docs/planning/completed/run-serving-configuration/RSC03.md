@@ -212,7 +212,7 @@ The shipped `engines/radiance/layouts.toml` now omits all literal helper `budget
 
 ## Reviews
 
-- RV4554
+- RV9862
 - 2026-11-22T12:18:29.092969+00:00 (updated-by): Updated: section:detailed_solution
 - RV4591
 - 2026-11-25T01:37:00.647185+00:00 (updated-by): Updated: section:notes, section:acceptance_criteria

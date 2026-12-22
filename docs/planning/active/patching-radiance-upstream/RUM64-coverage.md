@@ -15,7 +15,7 @@ their owners. Preserve the installed 2110 release for comparison and rollback.
 [The 2.9 to 2.11 port](https://github.com/audiagentic/bigcherry/pull/3258)
 crossed two ABI changes, needed a serving contract refresh, and exposed
 missing gfx1030 dot products and missing attention build units.
-[RUM61](RUM61.md) separates GDN ordering, kernel tile and draft acceptance
+[RUM61](../../completed/patching-radiance-upstream/RUM61.md) separates GDN ordering, kernel tile and draft acceptance
 losses. [RUM63](../../completed/patching-radiance-upstream/RUM63.md) records metadata and diagnostic failures that a
 production build missed. Recheck those cases against the live branch.
 Use the [bump procedure](../../../../.claude/skills/bump-radiance/SKILL.md),

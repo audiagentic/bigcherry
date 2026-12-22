@@ -1,6 +1,6 @@
 # flashnext-4gpu-bf16i8
 
-flashnext-4gpu with a bf16_i8 cache at 4 sessions (not the default: fp8 at 8 sessions is). Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-4gpu-bf16i8.yaml`](../../../../../../engines/radiance/configs/flashnext-4gpu-bf16i8.yaml).
+flashnext-4gpu with a bf16_i8 cache at 4 sessions (not the default: i8 at 8 sessions is). Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-4gpu-bf16i8.yaml`](../../../../../../engines/radiance/configs/flashnext-4gpu-bf16i8.yaml).
 
 ![flashnext-4gpu-bf16i8: which GPU does what, and what lives in host memory](../images/flashnext-4gpu-bf16i8.svg)
 

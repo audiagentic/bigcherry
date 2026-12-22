@@ -95,6 +95,16 @@ Merged from RUM52: two real bumps compared for phase and cache timings, with res
 
 2026-12-22 (AEDT): RUM62 merged into this item. Upstream reports still need the owner's approval.
 
+Merged from RUM61 (2026-12-22 (AEDT)): the 2.11 decode losses still open on 2.12, as the bump owner reports them (RUM61 keeps the measurements):
+1. GDN ordering behind the unchained paired K-parallel int8 kernel: needs stamps.
+2. Head eligibility changed in 2.12: the ordered bit is unproven.
+3. MoE tile experiment retained: needs a matched A/B.
+4. Wide SB256 spills: need a gfx1201 test.
+5. Group128, relu2 and non-temporal loads: unmeasured.
+6. Qwen4 prefill: three LDS wait omissions confirmed in both builds, fixed on the bump branch, timing pending.
+7. Upstream MTP group count matches rad0117: acceptance needs live runs.
+Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-effect, as in RUM61's validation.
+
 ## Change Log
 
 - 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
@@ -102,3 +112,4 @@ Merged from RUM52: two real bumps compared for phase and cache timings, with res
 - 2026-12-20T21:03:54.899041+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:31:05.409080+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T02:20:47.140257+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-22T05:42:54.700849+00:00 (updated-by): Updated: section:notes

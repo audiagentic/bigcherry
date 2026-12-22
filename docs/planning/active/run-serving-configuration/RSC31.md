@@ -51,9 +51,10 @@ Each step is either done with its evidence or explicitly dropped; none of this i
 
 ## Notes
 
-
+Merged from RSC28 (2026-12-22 (AEDT)): RAM offload with RDNA2 (gfx1030), helper layouts first, engine-rank support a separate decision. Not required for production. Acceptance carried over: RDNA2's role in RAM offload is stated from tests, and an unsupported layout turns the tier off and says which card and why. Source note: components/libr2d-bc has no gather_rows or scatter_rows (the KV tier copy ops).
 
 ## Change Log
 
 - 2026-12-02T02:28:52.570913+00:00 (created-by): Created by agent
 - 2026-12-02T02:29:33.465803+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-22T05:52:36.598403+00:00 (updated-by): Updated: section:notes

@@ -170,7 +170,7 @@ Replay gate for the private-enqueue deletion now passes with the merged #3179 ha
 
 ## Reviews
 
-- RV9843
+- RV9874
 - 2026-12-18T12:29:46.665291+00:00 (updated-by): Updated: section:description, section:steps
 - 2026-12-18T13:10:37.659916+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T13:54:43.187566+00:00 (updated-by): Updated: section:notes
