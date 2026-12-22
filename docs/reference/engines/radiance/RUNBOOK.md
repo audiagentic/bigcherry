@@ -107,4 +107,4 @@ The packaged serving configs are one native YAML per config (`configs/NAME.yaml`
 
 For opt-in engine tracing and buffer probes, see the [managed YAML diagnostics example](../../../../engines/radiance/configs/README.md#engine-diagnostics).
 
-For paired hardware experiments prefer `bigcherry ab-benchmark`; preserve the exact build/model/SDK hashes, immutable manifest, observed helper roles, quality digests, temperatures and power receipts. The RDNA2 helper tail has a documented worst-case quality penalty (RAD46); performance alone is not an acceptance result.
+For paired hardware experiments prefer `bigcherry ab-benchmark`; preserve the exact build/model/SDK hashes, immutable manifest, observed helper roles, quality digests, temperatures and power receipts. The RDNA2 helper tail once showed a worst-case quality penalty (RAD46, superseded by RAD08). The output-lane fix has shipped, but no KL run has measured the tail on Radiance 2.12: performance alone is not an acceptance result.
