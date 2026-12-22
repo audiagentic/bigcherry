@@ -2,7 +2,7 @@
 id: PWR20
 order: 0
 plan: run-power-efficiency
-state: pending
+state: completed
 created-at: '2026-12-20T04:26:25.551485+00:00'
 breadth: ''
 skill: ''
@@ -53,8 +53,12 @@ Cost and power saving recorded for Qwen4, and each shipped Qwen4 config's profil
 
 2026-12-22 (AEDT) measured on 2.12, ABBA with board power (docs/evidence/2026-12-22-qwen4-power-profile-212): efficient is 7 to 8% slower in decode and prefill and draws about 35% less power across the four boards. Left open: the user's choice of profile for the shipped Qwen4 configs.
 
+2026-12-22 (AEDT) decided by the user: efficient, for Qwen4. No shipped qwen4 config names a power profile, so each takes the work root's default, which is efficient where the host's power-profiles.yaml says so (a fresh work root offers stock only). No config change. Completed.
+
 ## Change Log
 
 - 2026-12-20T04:26:25.551485+00:00 (created-by): Created by agent
 - 2026-12-20T04:26:36.183945+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-22T06:28:44.524304+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T06:34:11.544976+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T06:34:11.661171+00:00 (state-transition): State: pending → completed
