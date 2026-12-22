@@ -26,7 +26,61 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 
 ## Detailed Solution & Technical Design
 
+Design study, 2026-12-22 (AEDT). Proposed, awaiting the owner's decision; nothing is implemented and the proof run has not been made. Code references are to the Radiance 2.12 bump base (upstream 45bdf760), not yet on main.
 
+**Scope question.** The owner requirement under Acceptance Criteria covers every model, including Flash-Next with its helpers. The split below does not meet it: models without helpers move to upstream's fleet, Flash-Next with helpers stays managed and is still started and stopped by hand.
+
+### Effect for the user
+
+Gained, for models without helpers: one server and one port; a request naming a model loads it; an idle model parks to host RAM and returns without a restart. Conversations in the host KV tier are kept across a park (the engine releases VRAM entries only); an unload drops all.
+
+| Managed today | On the fleet | Smallest way to keep it |
+|---|---|---|
+| Host KV tier sized automatically (27B 33415 MiB, Glimmer 22853 MiB in recent starts) | off unless stated (prefix-cache-mib) | state it per model; two models need smaller values |
+| Host pool sized automatically (27B 10347, Glimmer 7180 MiB) | 0 unless stated (host-pool-mib) | copy both from a managed start's log |
+| Undervolt, where a config takes the release default | stock power | none (power control is out of scope for now) |
+| Refusal before loading | --check reads the file, not the model; a model that does not fit fails at load with a 503 while others keep serving | none |
+| Cards picked by type (ranks) | picked by number (cards) | check the numbers once per machine |
+| Start, stop, status from the dashboard (bc-model calls bc-serve) | a process id, SIGTERM, /admin/fleet | bc-model gets a second launch kind |
+| GPU lease ends when the model stops | lease held while the fleet runs, even with every model unloaded | accept, or stop the fleet |
+
+bc-serve explain cannot produce the two values: the host KV tier is only sized after the measuring start (explain sees the probe). Take them from a managed start's log.
+
+### Traps in writing the fleet file
+
+- Upstream skips every x- key: a shipped config loads on the stock entry and silently drops all x-bigcherry settings.
+- The tune pin becomes the environment variable RADIANCE_TUNE, one value per process. The 27B and Glimmer pin the same value; Qwen4 pins none and would receive theirs in a shared file.
+- server.kernels is one list for all models and the first library wins. The merged list puts Glimmer's libraries ahead of some the 27B uses: compare the 27B's kernel selection before trusting its speed.
+- Relative model paths must become absolute.
+
+Model names clients use are unchanged (the keys under models).
+
+### Which shipped layouts move
+
+Without helpers (11 of 21 files): Qwen 27B (5), Glimmer (2), Qwen4 (3), Flash-Next on the R9700 alone. With helpers, stay managed: the other 9 Flash-Next files. No Nano config ships yet.
+
+### How much code goes away
+
+Little. session.cpp is 4852 lines; functions that exist only for helpers are about 400 lines, about 600 to 800 with the helper branches inside run and plan_engine_only (estimated by reading, not by a build with them removed). The manifest writer, v2 rules, contract and plan cache (about 15k production lines) stay because Flash-Next needs them. The change is justified by load-by-name and switching, not as a clean-up.
+
+Deletable afterwards, in steps, each a few hundred lines at most (not measured): branches that only run for a managed start without helpers, then the x-bigcherry blocks of the moved configs. The one-model refusal (bc_serving_managed_bind.cpp, native_fleet_config.cpp) stays: the stock entry never reaches it.
+
+Must be converted first: the 11 configs, the bc-model launch and dashboard list, and KL quality runs for those models (upstream's --kld options).
+
+### Proof, one card window of about 20 minutes (not run)
+
+One fleet file with the 27B (qwen27b-tp3-q8, max-model-len raised to 262144) and Glimmer (glimmer15-tp3-iq8r), park: ram, preload: false, prefix-cache-mib 16384 each, host-pool-mib as above, the merged kernel list and RADIANCE_TUNE. --check accepts such a file with both models. The same 20,000-word prompt per conversation:
+
+1. Fleet: load the 27B by name, repeat it (resident baseline), switch to Glimmer, back, and twice more. Record time to first token, cached prompt tokens and /admin/fleet each time.
+2. Today: managed stop and start for the same switches; record start time and time to first token.
+
+Go: after a switch back, cached tokens are above zero and the first token is far sooner than stop and start. No-go: a park or restore fails, or host RAM does not hold both. Not covered: decode speed against the single-model start (its own A/B), and Qwen4.
+
+### Decisions for the owner
+
+1. Accept that Flash-Next with helpers is not loaded by name for now, against the requirement below? Recommendation: only as a first stage.
+2. Accept stock power and hand-written memory sizes for the moved models? Recommendation: yes.
+3. Run the proof, then add the fleet as a second launch kind in bc-model if it passes? Recommendation: yes.
 
 ## Code Samples & Guidance
 
@@ -64,3 +118,4 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 - 2026-12-21T11:02:06.193816+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-21T11:02:43.485262+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-21T12:39:23.982201+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T06:27:17.764167+00:00 (updated-by): Updated: section:detailed_solution
