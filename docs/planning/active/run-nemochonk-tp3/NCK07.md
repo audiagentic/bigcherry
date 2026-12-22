@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-Use the pinned 2.11.0 lane with NCK02–06, including at least one qualified native cache path. Validate TP3 against the same-head TP1 reference before sweeps.
+Verify A with two XTX ranks for dense work and the R9700 for attention. Score both IQ8R TP1 and TP3 against the original native BF16 trunk with the original packed MXFP4 experts. Verify activation on the release pin.
 
 ## Steps
 
@@ -27,11 +27,9 @@ Use the pinned 2.11.0 lane with NCK02–06, including at least one qualified nat
 
 ## Detailed Solution & Technical Design
 
-The world is the 27B's: mixed gfx1100/gfx1201 with per-rank code selection and the shared rendezvous. Decode reduces are M x 3,072 bf16 (under 100 KB at 16 rows), the even one-shot; prefill uses rad0021's link weights with the R9700 behind its Gen4 x4 root port.
+Use exact host exchange and BF16 KV. Keep the original 27B thresholds as diagnostics (direct TP3 vs TP1 mean KL 0.00307, p99.9 KL 0.084 and top-1 96.8%). The native BF16 trunk itself measured mean KL 0.005654 on A versus a separate R9700 recording. That cross-build screen cannot isolate quantization or assign a cause. The direct distance between quantized placements cannot show which is closer to the original model.
 
-**Identity.** #1394 reports greedy drift between MTP and non-MTP and under batching, so the gate is KLD bands, not text equality: inside the 27B TP3 bands (KLD mean 0.00307, p99.9 0.084, top-1 96.80%). MTP drafts come from gathered logits; any draft mismatch between ranks is a defect, not noise.
-
-**Upstream TP4 lessons** (#1416): a compiler-sunk shuffle chain corrupting two-shot reduces, stale reads without a full fence, and a nondeterministic int8 K-parallel tile on gfx1201. Run 100 identical greedy requests and count distinct first-token logprobs.
+On 2026-12-22 the user approved replacing the numerical gate with paired comparisons to native BF16. Use one build for all three recordings with MTP disabled. For each scored position subtract IQ8R TP1 from candidate A for KL and top-1 agreement against the same native distribution. Resample whole documents together with replacement. Report p99.9 and exclusive matches separately. A mismatch between rank draft IDs is still a defect.
 
 ## Code Samples & Guidance
 
@@ -43,7 +41,7 @@ engines/radiance/configs/nemochonk-tp3-xtx-r9700.yaml; docs/evidence/<date>-nck0
 
 ## Validation
 
-All five steps recorded on one build with its id; KLD and top-1 from the same corpus as the TP1 reference.
+Record build IDs, model digests, identical token streams and a minimum of 12 documents across code, prose, chat and maths. Use 50,000 resamples with seed 20261222. Check the actual three-card ownership, 4-stream operation, greedy drafting comparison, cold retrieval near 250K and release activation. Record remaining stress-test gaps separately.
 
 ## Effort & Risk
 
@@ -57,7 +55,7 @@ Medium. Reduce experts on both XTX cards if peak workspace or session state erod
 
 ## Acceptance Criteria
 
-TP3 serves correctly at 4 streams and 262K, deterministic over 100 repeats, with KLD and top-1 inside the 27B TP3 bands.
+TP3 serves four streams at 262144 tokens and is deterministic over 100 repeats. For the paired document bootstrap the 95% interval for mean KL change must include zero or favor lower candidate KL. The 95% interval for top-1 change must include zero or favor higher candidate agreement. Record the sample size and limits. A pass under this rule does not establish equivalence.
 
 ## Notes
 
@@ -87,3 +85,4 @@ Managed nck08-resident-01, same-head TP1, 7104 positions. A 164/164/184 mean KL 
 - 2026-12-21T16:33:32.772926+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:16:47.952687+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T17:49:37.413536+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:07:19.638782+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria

@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-Resolve the numerical discrepancy blocking NCK07 before NCK11 and NCK12 promotion. Establish a NemoChonk-specific numerical baseline while retaining the existing quality gates.
+Isolate numerical drift and test the user-approved NCK07 paired gate. Keep the original direct TP3 versus TP1 metrics as diagnostics.
 
 ## Steps
 
@@ -51,11 +51,14 @@ Compare identical teacher-forced positions and per-layer errors, mean KL, p99.9 
 
 ## Acceptance Criteria
 
-Publish reproducible traces, controlled comparisons and a correction or bounded unresolved cause. Keep NCK07 open if mean KL exceeds 0.00307, p99.9 exceeds 0.084 or top-1 falls below 96.8%. Separate model-specific tolerance proposals from promotion decisions.
+Publish reproducible traces, controlled comparisons, the paired mean KL and top-1 intervals from NCK07 and a correction or bounded unresolved cause. Report tail KL independently. Distinguish repeatability defects from differences between layouts.
 
 ## Notes
+
+
 
 ## Change Log
 
 - 2026-12-21T18:51:10.100275+00:00 (created-by): Created by codex
 - 2026-12-21T19:08:00.836067+00:00 (state-transition): State: pending → in_progress
+- 2026-12-22T04:07:31.716774+00:00 (updated-by): Updated: section:description, section:acceptance_criteria

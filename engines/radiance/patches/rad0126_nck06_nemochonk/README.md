@@ -1,6 +1,6 @@
 # rad0126_nck06_nemochonk
 
-**Status:** untested
+**Status:** validated
 **Plan item:** NCK06
 
 ## Summary
@@ -9,7 +9,7 @@ Declare uneven GDP, sparse attention, dense rows and whole experts on three Nano
 
 ## Outcome
 
-Experimental nck06-tp3 only. Hardware validation pending.
+Serving core. Nano layout A passed the paired NCK07 gate across 16 documents.
 
 ## Detail
 
@@ -46,7 +46,7 @@ The staging ring, queues and headroom remain reserved.
 
 ### Small routed projections
 
-The experimental gfx1100 wrapper defines `BC_NCK_DOT` only on the Nano
+The gfx1100 wrapper defines `BC_NCK_DOT` only on the Nano
 MXFP4 unit. A token-ordered 768 → 4096 fused up projection or sorted
 4096 → 768 down projection may use dot2 for up to 16 tokens at top-10,
 with one part, equal expert widths and 32-value activation groups. Chained

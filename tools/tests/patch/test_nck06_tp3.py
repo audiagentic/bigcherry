@@ -99,7 +99,7 @@ class NemoRanks(unittest.TestCase):
                 files = load_patch_files(name)
                 result = apply_all(files, root)
                 self.assertTrue(all(f.ok for f in result), (name, result))
-                if name in extra:
+                if name in extra or name.startswith(("rad0125_", "rad0126_")):
                     self.assertTrue(
                         all(
                             f.ok

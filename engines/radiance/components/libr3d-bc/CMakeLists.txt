@@ -189,8 +189,7 @@ set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
 file(GENERATE OUTPUT ${moe_iqr_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_moe_iqr.hip\"\n")
 file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/bc_i8a8_multi_wide.h\"\n")
 
-# The opt-in patch chain sets this marker in the architecture. Do not
-# expose new rows to the shipping resolver until device qualification.
+# Build Nano rows only when the architecture declares uneven ownership.
 set(nck_arch "${RADIANCE_SRC}/arch/mistrallarge5/mistrallarge5.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${nck_arch}")
 set(nck_wrappers)

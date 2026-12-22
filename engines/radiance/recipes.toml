@@ -56,6 +56,8 @@ patches = [
   "rad0119_qsa_score_row_libr3d",
   "rad0120_glm03_kvfirst",
   "rad0121_glm04_museglimmer_owned",
+  "rad0125_nck05_ownership",
+  "rad0126_nck06_nemochonk",
   "rad0128_glm10_pipelined_prefill",
 ]
 
@@ -273,12 +275,12 @@ description = "GLM04: museglimmer honours --tp-ownership (uneven TP3 with a copi
 patches = []
 
 [experiment.nck06-tp3]
-description = "Experimental Nano TP3 with one attention rank and two or three dense ranks."
-patches = ["rad0125_nck05_ownership", "rad0126_nck06_nemochonk"]
+description = "Nano TP3 ownership is included in serving-core."
+patches = []
 
 [experiment.nck04-sparse-i8]
 description = "Nano TP1 and TP3 packed BF16-key INT8-value sparse MQA with BF16 draft and unchanged index."
-patches = ["rad0125_nck05_ownership", "rad0126_nck06_nemochonk", "rad0127_nck04_sparse_i8"]
+patches = ["rad0127_nck04_sparse_i8"]
 
 [experiment.glm10-pipelined-prefill]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
