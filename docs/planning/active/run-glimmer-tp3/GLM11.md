@@ -139,6 +139,8 @@ No declaration reached (deletion candidates, only after the uncovered paths abov
 
 Shares marked unknown need one profiled prefill and decode run per model; they reorder rows 2 to 8 only.
 
+2026-12-23: native gfx11 IQ8R kernel for 33-64 rows measured (docs/evidence/2026-12-23-glm11-iq8r-native/; code on branch node/glm11-iq8r-native, not merged). Bytes identical at 800 points, totals faster per M, but served shapes remain slower: 256x5120 M 48 by 53 % (outlier), large shapes at M 40/48 by 2-9 %, M 49-64 by up to 1.9 %. Same kernel form, K split and wave count as today's. Open; 17-32 rows not written. Next unit taken meanwhile: Glimmer h128 attention.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -149,3 +151,4 @@ Shares marked unknown need one profiled prefill and decode run per model; they r
 - 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
 
 - 2026-12-22T14:29:30.878913+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
+- 2026-12-22T20:00:34.734177+00:00 (updated-by): Updated: section:notes
