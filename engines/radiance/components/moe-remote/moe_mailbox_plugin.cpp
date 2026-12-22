@@ -1,4 +1,4 @@
-// libr3moe kernel table: the remote-MoE mailbox rows (publish, merge, shadow, mask-ref) and the hook that
+// libr3moe kernel table: the remote-MoE mailbox rows (publish, merge, inject, observe and optional diagnostics) and the hook that
 // owns the shared segment. A plugin of its own, built for gfx1100 and gfx1201, so the same hand-off runs
 // beside libr3 on the XTX ranks and beside libr4d on an R9700 engine (RAD02).
 #include "rad_abi.h"

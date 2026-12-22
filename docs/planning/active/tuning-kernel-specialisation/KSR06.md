@@ -103,8 +103,11 @@ Proposed names for review before editing
 
 Step 5 fails. Read all 15 installed kernels/*.so with llvm-readelf and the code-object reader from tools/lab/radiance/lds_check.py for gfx1030, gfx1100 and gfx1201. Counted 34,081 kernel descriptors across objects (.kd, deduplicated per object). libavx and libref have no device descriptors. None of run_tile, new_kernel, ref_kernel, publish_like, request_reader or late_lane_reader from standalone tests appeared as those kernels. A name search for test/probe/bench alone misses two diagnostics. On all three targets libr3moe.so contains mailbox_mask_ref_kernel and mailbox_shadow_rows_kernel. moe_mailbox_ops.hip registers mask-only capture/restore and shadow comparison. See rad0004_moe_remote_diagnostics. Separate diagnostic registration and callers before removing them. route_observe_kernel counts routes and needs its own policy review for calibration. Presence does not imply execution in normal inference. No removals in this audit.
 
+Step 5 follow-up. Only rad0004 declares the mask and shadow operations, under BC_MOE_REMOTE_DIAG. Pass the diagnostic recipe definition to the HIP compiler as well. For each of gfx1030, gfx1100 and gfx1201 the stock mailbox translation unit contained 13 device kernel descriptors against 15 for diagnostics. The exact set difference was mailbox_mask_ref_kernel and mailbox_shadow_rows_kernel. Stock host objects omitted both row names. The separate route observer remains for calibration.
+
 ## Change Log
 
 - 2026-12-22T14:26:42.942087+00:00 (created-by): Created by bigcherry-1
 - 2026-12-22T14:27:06.619761+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria
 - 2026-12-22T20:48:00.561095+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:17:35.100039+00:00 (updated-by): Updated: section:notes

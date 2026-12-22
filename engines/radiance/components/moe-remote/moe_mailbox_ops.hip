@@ -75,6 +75,7 @@ static const RadOperandSpec kInjectOperands[] = {
     {"ew", RAD_OPD_INOUT, 0},
     {"eoff", RAD_OPD_IN, 0},
 };
+#ifdef BC_MOE_REMOTE_DIAG
 static const RadParamSpec kMaskRefParams[] = {
     {"owner", RAD_P_INT, RAD_REQUIRED},   /* the owning generation's serial (mailbox_init binds to it) */
     {"M", RAD_P_INT, RAD_REQUIRED},
@@ -97,6 +98,7 @@ static const RadOperandSpec kShadowOperands[] = {
     {"down", RAD_OPD_INOUT, 0},
     {"ew", RAD_OPD_IN, 0},
 };
+#endif
 /* RHP24: the counting-only op of a layer the engine does not hand off (abi/bc_moe_remote.h route_observer). */
 static const RadParamSpec kObserveParams[] = {
     {"owner", RAD_P_INT, RAD_REQUIRED},   /* the owning generation's serial (mailbox_init binds to it) */
@@ -122,12 +124,14 @@ static const RadOpSchema kSchemas[] = {
     {"moe_mailbox_inject", kInjectParams, NELEM(kInjectParams),
      kInjectOperands, NELEM(kInjectOperands),
      "on the layer's consumer rank, give each helper row of the step a spare sorted row (and weight 1) of the fused gather"},
+#ifdef BC_MOE_REMOTE_DIAG
     {"moe_mailbox_mask_ref", kMaskRefParams, NELEM(kMaskRefParams),
      kMaskRefOperands, NELEM(kMaskRefOperands),
      "capture or restore engine down rows for the mask-only diagnostic"},
     {"moe_mailbox_shadow", kShadowParams, NELEM(kShadowParams),
      kShadowOperands, NELEM(kShadowOperands),
      "compare the helper per-token weighted row against the engine own rows without changing model output"},
+#endif
 };
 
 __device__ __forceinline__ void store_sys_rel(uint32_t* p, uint32_t v) {
@@ -521,6 +525,7 @@ __global__ void mailbox_add_tail_wait_kernel(
     mailbox_wait_helpers(base, sequence, published, rank, world, helpers, traced, scratch, trace_every);
 }
 
+#ifdef BC_MOE_REMOTE_DIAG
 __global__ void mailbox_mask_ref_kernel(
     uint16_t* mask_ref, const int32_t* sorted, uint16_t* down,
     uint32_t slots, uint32_t hidden, uint32_t restore) {
@@ -535,6 +540,7 @@ __global__ void mailbox_mask_ref_kernel(
         else *ref = *local;
     }
 }
+#endif
 
 /* Per-step maps the merge and shadow kernels read instead of scanning the step: rmask[flat] is 1 + the
  * slot index k of the helper that computed the slot (0 when none; checked against the router's weight),
@@ -819,6 +825,7 @@ __global__ void mailbox_inject_kernel(
     }
 }
 
+#ifdef BC_MOE_REMOTE_DIAG
 /* Shadow: the engine computed every slot locally; compare, per token with helper routes, the sum of the
  * helpers' returned rows with the same weighted sum over the engine's own rows for those slots. */
 __global__ void mailbox_shadow_rows_kernel(
@@ -909,6 +916,7 @@ __global__ void mailbox_shadow_rows_kernel(
         }
     }
 }
+#endif
 
 /* Finish follows route-mark (engine Request identity check), noncombined
  * wait or combined tail wait (helper done_sequence acquire + Request identity),
@@ -1146,6 +1154,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
+#ifdef BC_MOE_REMOTE_DIAG
 int mask_ref_launch(const RadArgs* a, RadStream stream) {
     if (!a || !a->instance || !stream || a->n_t != 2) return RAD_E_INVAL;
     auto* d = static_cast<R3MoeMailboxDevice*>(a->instance);
@@ -1173,6 +1182,7 @@ int mask_ref_launch(const RadArgs* a, RadStream stream) {
                        (uint32_t)slots, (uint32_t)hidden, (uint32_t)restore);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
+#endif
 
 /* Wait for the helper, then build the step's slot maps (see mailbox_route_mark_kernel). */
 int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, const RadTensor& ew,
@@ -1312,6 +1322,7 @@ int inject_launch(const RadArgs* a, RadStream stream) {
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
+#ifdef BC_MOE_REMOTE_DIAG
 int shadow_launch(const RadArgs* a, RadStream stream) {
     if (!a || !a->instance || !stream || a->n_t != 3) return RAD_E_INVAL;
     auto* d = static_cast<R3MoeMailboxDevice*>(a->instance);
@@ -1352,6 +1363,7 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
                        static_cast<uint8_t*>(d->mailbox), d->trace_every, d->rank, d->world, d->helpers);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
+#endif
 
 /* RHP24: a layer the graph dropped still counts its routes. One block, so a rank's passes add in order (the histogram's
  * plain loads and stores need no atomics over the link); the count is the publish kernel's: a route to an expert this
@@ -1456,6 +1468,7 @@ const RadKernelInfo kInject = [] {
     return x;
 }();
 
+#ifdef BC_MOE_REMOTE_DIAG
 const RadKernelInfo kMaskRef = [] {
     RadKernelInfo x{};
     x.name = "r3_moe_mailbox_mask_ref";
@@ -1485,6 +1498,7 @@ const RadKernelInfo kShadow = [] {
     x.launch = shadow_launch;
     return x;
 }();
+#endif
 
 }  // namespace
 
@@ -1514,11 +1528,12 @@ extern "C" const RadOpSchema* r3_moe_mailbox_schema_at(int i) {
     return (i < 0 || i >= NELEM(kSchemas)) ? nullptr : &kSchemas[i];
 }
 extern "C" const RadKernelInfo* r3_moe_mailbox_row(int i) {
-    if (i == 0) return &kPublish;
-    if (i == 1) return &kAdd;
-    if (i == 2) return &kShadow;
-    if (i == 3) return &kMaskRef;
-    if (i == 4) return &kInject;
-    if (i == 5) return &kObserve;
-    return nullptr;
+    static const RadKernelInfo* const rows[] = {
+        &kPublish, &kAdd,
+#ifdef BC_MOE_REMOTE_DIAG
+        &kShadow, &kMaskRef,
+#endif
+        &kInject, &kObserve,
+    };
+    return i >= 0 && i < NELEM(rows) ? rows[i] : nullptr;
 }
