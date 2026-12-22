@@ -129,6 +129,9 @@ public:
      * in use again gives up its copy, a restore keeps none, and the host-only entries are ordered by when they left
      * VRAM. Constant. */
     virtual bool exclusive() const { return false; }
+    /* The mechanism must supply a safe conversation tail for both admission and
+     * window refill. With no eligible tail, preserve the protected conversation. */
+    virtual bool ranks_conversations() const { return false; }
     /* Exclusive methods: the entries of host capacity the method keeps for copies of resident entries, given the
      * scheduler's reserve. The rest is the permanent part. */
     virtual int64_t overlap_target(int64_t reserve_entries) const { (void)reserve_entries; return 0; }
@@ -152,5 +155,7 @@ std::string cache_method_list();
 
 std::unique_ptr<CacheMethod> make_copy_all();
 std::unique_ptr<CacheMethod> make_overlap();
+// Not registered for serving until the tier implements ranked cuts.
+std::unique_ptr<CacheMethod> make_conversation();
 
 }  // namespace bc::kv_cache

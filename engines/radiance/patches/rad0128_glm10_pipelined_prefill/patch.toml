@@ -10,7 +10,7 @@ requires = [
   "rad0020_vtp14_tp3_pipelined_prefill",
   "rad0027_mixed_one_pipelined_prefill",
   "rad0030_int8_pipelined_prefill",
-  "rad0052_b16_kv_geometries",
+  "rad0056_b16i8_kv",
   "rad0121_glm04_museglimmer_owned",
 ]
 conflicts = []

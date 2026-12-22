@@ -210,24 +210,6 @@ reason = "Packed KV descriptor row widths and scale geometry are the ABI44 forma
 
 
 [[allow]]
-path = "engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/patch.toml"
-anchor = "order = 49"
-category = "E"
-reason = "Patch ordering identifier matches its registered package number."
-
-[[allow]]
-path = "engines/radiance/patches/rad0050_b16_kv_runtime_contract/patch.py"
-anchor = "std::string words[] = {\"radiance\", \"--model\", \"unused.rad\", \"--kv-cache-dtype\", name};"
-category = "B"
-reason = "The patched runtime fixture uses a placeholder model to check parser behavior."
-
-[[allow]]
-path = "engines/radiance/patches/rad0050_b16_kv_runtime_contract/patch.py"
-anchor = "REQUIRE_EQ(fleet::parse(std::string(\"models:\\n  flash:\\n    model: unused.rad\\n\""
-category = "B"
-reason = "The patched runtime fixture uses a placeholder model to check parser behavior."
-
-[[allow]]
 path = "tools/lab/radiance/gemv-rows-bench.hip"
 anchor = "constexpr uint32_t hidden = 2560;"
 category = "B"
@@ -497,36 +479,6 @@ path = "engines/radiance/components/serving/main.cpp"
 anchor = "if (e.is_regular_file() && e.path().extension() == \".rad\") {"
 category = "E"
 reason = "calibration-migrate matches stored container digests against the containers under --model-root"
-
-[[name_allow]]
-path = "engines/radiance/patches/naming-exceptions.toml"
-match = 'patch:rad\d+_qwen4exp'
-category = "T"
-reason = "patch ids in the layer lists name the upstream qwen4exp architecture directory the patches edit (patch id, one architecture); metadata field is the architectures follow-up"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/patch.py"
-match = 'Flash-Next'
-category = "E"
-reason = "rationale and comment text naming the model whose page-4 geometries the patch restores"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0050_b16_kv_runtime_contract/patch.py"
-match = 'arch_id = \"qwen4exp\"'
-category = "T"
-reason = "the test fixture sets the architecture id of the arch/qwen4exp_fp8 plugin its contract test builds; this patch edits no arch/ file so it declares none"
-
-[[name_allow]]
-path = "engines/radiance/patches/rad0051_b16_kv_kernels/patch.py"
-match = 'Flash-Next'
-category = "E"
-reason = "a comment in the kernel text and edit prose naming the model whose page-4 geometry the packed cache serves"
-
-[[name_allow]]
-path = "engines/radiance/patches/unit-sharing.toml"
-match = 'patch:rad\d+_qwen4exp'
-category = "T"
-reason = "patch ids in the layer lists name the upstream qwen4exp architecture directory the patches edit (patch id, one architecture); metadata field is the architectures follow-up"
 
 [[name_allow]]
 path = "engines/radiance/components/libr3d-bc/attn_decode_rows.cpp"

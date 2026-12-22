@@ -16,6 +16,7 @@
 #include <sys/resource.h>
 #include <csignal>
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -1339,6 +1340,86 @@ void overlap_method() {
         invariants(x);
     }
 }
+
+#ifdef BC_KV_RANKED_CUTS   /* experiment kv-conversation (rad0133) */
+/* ------------------------------------------------------------------ a method that ranks conversations */
+
+/* Two conversations that have each come back once leave VRAM for a 12-entry host with a 2-entry window, then a short
+ * one-off and a long one. Returns the entries held of each, from its start, after each of the three steps. */
+std::vector<std::array<int, 4>> held_of_conversations(std::unique_ptr<kvc::CacheMethod> method) {
+    Overlap x(12, 2);
+    CacheMethodTestAccess::set(x.tiers, std::move(method));
+    x.pc.set_tiers(&x.tiers);
+    const int blocks[4] = { 8, 8, 2, 8 };
+    std::vector<std::array<int, 4>> seen;
+    const auto leave_vram = [&] {
+        for (int i = 0; i < 64 && x.pc.resident() > 0; ++i) {
+            x.tick();
+            if (x.pc.trim(1) == 0) x.tick(1);
+        }
+        CHECK(x.pc.resident() == 0 && x.tiers.arena().used_slots() <= 12);
+        std::array<int, 4> held{};
+        for (int family = 0; family < 4; ++family) {
+            const std::vector<BlockHash> keys = Cache::keys(family, blocks[family]);
+            int n = 0;
+            while (n < blocks[family] && x.pc.indexed(keys[(size_t)n])) ++n;
+            for (int i = n; i < blocks[family]; ++i) CHECK(!x.pc.indexed(keys[(size_t)i]));   /* a prefix, no gap */
+            held[(size_t)family] = n;
+        }
+        invariants(x);
+        seen.push_back(held);
+    };
+    for (int family = 0; family < 2; ++family) {
+        x.publish(family, 6);
+        x.adopt(family, 6);
+        x.publish(family, blocks[family]);
+    }
+    leave_vram();
+    for (int family = 2; family < 4; ++family) {
+        x.publish(family, blocks[family]);
+        leave_vram();
+    }
+    return seen;
+}
+
+void conversation_method() {
+    g_case = "the latest return is kept whole over an older one; overlap, the control, keeps the older";
+    const auto ranked = held_of_conversations(kvc::make_conversation()), plain = held_of_conversations(kvc::make_overlap());
+    CHECK(ranked[0][1] == 8);
+    CHECK(plain[0][1] < 8);
+    g_case = "a short one-off takes the older return's entries, not the latest one's";
+    CHECK(ranked[1][1] == 8 && ranked[1][2] == 2 && ranked[1][0] < ranked[0][0]);
+    g_case = "past one turnover of the host the latest return gives up its end first, and keeps a prefix";
+    CHECK(ranked[2][3] == 8 && ranked[2][1] < 8);
+    if (g_failed)
+        for (size_t i = 0; i < ranked.size(); ++i)
+            std::fprintf(stderr, "  step %zu: conversation %d %d %d %d, overlap %d %d %d %d\n", i, ranked[i][0], ranked[i][1],
+                         ranked[i][2], ranked[i][3], plain[i][0], plain[i][1], plain[i][2], plain[i][3]);
+}
+
+void shared_block_owners() {
+    g_case = "a block stays on a row while any conversation walks it, over growth, absorption and a drop";
+    Tier x(8);
+    CacheMethodTestAccess::set(x.t, kvc::make_conversation());
+    for (int i = 0; i < 5; ++i) x.publish(i, 10 + i);
+    const auto chain = [](std::initializer_list<int> ids) {
+        std::vector<BlockHash> v;
+        for (int i : ids) v.push_back(key_of(i));
+        return v;
+    };
+    x.t.note_session(1, chain({ 0, 1 }), 2 * kBlock, 20, "", -1);
+    x.t.note_session(2, chain({ 0, 1, 2 }), 3 * kBlock, 21, "", -1);       /* absorbs 1 */
+    x.t.note_session(3, chain({ 0, 3 }), 2 * kBlock, 22, "", -1);          /* shares block 0 */
+    x.t.note_session(4, chain({ 0, 3 }), 2 * kBlock, 23, "", -1);          /* the same turn again */
+    CHECK(!x.t.unrowed(key_of(0)) && !x.t.unrowed(key_of(2)) && !x.t.unrowed(key_of(3)) && x.t.unrowed(key_of(4)));
+    x.t.cut_session(2, 0, 0);
+    CHECK(!x.t.unrowed(key_of(0)) && x.t.unrowed(key_of(1)) && x.t.unrowed(key_of(2)) && !x.t.unrowed(key_of(3)));
+    x.t.cut_session(4, 1, kBlock);
+    CHECK(!x.t.unrowed(key_of(0)) && x.t.unrowed(key_of(3)));
+    x.t.cut_session(4, 0, 0);
+    CHECK(x.t.unrowed(key_of(0)));
+}
+#endif
 }  // namespace
 
 /* --prefix-cache-early-publish: a request still prefilling indexes its prompt's whole entries (PrefixCache::
@@ -1872,6 +1953,10 @@ int main() {
     review_fixes();
     overlap_method();
     save_drain();
+#ifdef BC_KV_RANKED_CUTS
+    conversation_method();
+    shared_block_owners();
+#endif
     early_publish();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;

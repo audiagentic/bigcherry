@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.105.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.3...bc-platform-2.105.4) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** one packed bf16_i8 KV patch; retire fp8 and bf16_fp8 KV on Flash-Next ([#3477](https://github.com/audiagentic/bigcherry/issues/3477)) ([8bf7b90](https://github.com/audiagentic/bigcherry/commit/8bf7b90e80d001fe7c2b1fe685915a637fe1d3a1))
+
+## [2.105.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.2...bc-platform-2.105.3) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** admit a KV pool below one session again after the refit change ([#3494](https://github.com/audiagentic/bigcherry/issues/3494)) ([3c3a1c4](https://github.com/audiagentic/bigcherry/commit/3c3a1c49b96121a7bac80d4f94adc9965be3ecfe))
+* **radiance:** refit the KV pool to a changed expert ranking instead of measuring again ([#3490](https://github.com/audiagentic/bigcherry/issues/3490)) ([36de7b1](https://github.com/audiagentic/bigcherry/commit/36de7b14c4b4072e696946db7a7d8d077e375649))
+
 ## [2.105.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.1...bc-platform-2.105.2) (2026-12-22)
 
 

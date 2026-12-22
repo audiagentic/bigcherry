@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261222_072610_flash-next-no-longer-offers-th_9760",
+  "files": [
+    "engines/radiance/patches/rad0056_b16i8_kv/patch.py",
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components/libr3d-bc/registry.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM07",
+    "RUM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0056_b16i8_kv replaces rad0049-rad0052; the four packages are archived unchanged. The composed Radiance 2.12 source differs only by the removed E4M3-value paths (Qwen4-Exp fp8 KV and the bf16_fp8 layout). libr3d-bc drops its two H256/GQA12 fp8 KV rows.",
+  "timestamp-utc": "2026-12-22T07:26:10.060942Z",
+  "user-summary-candidate": "Flash-Next no longer offers the fp8 or bf16_fp8 KV cache; bf16_i8 and i8 are unchanged."
+}

@@ -92,8 +92,8 @@ int main() {
         risen.vram.claimable = required + MiB;
         risen.vram.experts = 7 * MiB;   // under the floor
         assert(v2::check_engine_plan(expected, risen, kBdf));
-        // The pool the engine refitted to keep the floor: smaller than planned is admitted while it still holds one
-        // session, refused once it does not. The ceiling and the card's plane move with the ranking and are not compared.
+        // The pool the engine refitted to keep the floor: smaller than planned is admitted, also below one full session
+        // (reported, not refused; RSC17). The ceiling and the card's plane move with the ranking and are not compared.
         auto planned = expected;
         planned.vram.kv_resolved = 5 * MiB;
         auto refit = planned;
@@ -103,7 +103,7 @@ int main() {
         refit.vram.claimable = required + 2 * MiB;
         assert(!v2::check_engine_plan(planned, refit, kBdf));
         refit.vram.kv_resolved = 2 * MiB;
-        assert(v2::check_engine_plan(planned, refit, kBdf));
+        assert(!v2::check_engine_plan(planned, refit, kBdf));
     }
 
     // No authoritative BDF: offline tests can inspect the config error, but

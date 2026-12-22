@@ -8,147 +8,117 @@ name = "r4d_ts_push_assemble"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
+layer = "patch:rad0056_b16i8_kv"
 name = "BC_KV_CHAIN"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
+layer = "patch:rad0056_b16i8_kv"
 name = "BC_KV_DECLS"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
+layer = "patch:rad0056_b16i8_kv"
 name = "BC_KV_ROWS"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
-name = "BC_Q4_FP8_ATTN_BASE"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
-name = "BC_Q4_FP8_ATTN_C"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
-name = "BC_Q4_FP8_ATTN_ROWS"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
-name = "BC_Q4_FP8_CHAIN"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
-name = "BC_Q4_FP8_GEOMS"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
+layer = "patch:rad0056_b16i8_kv"
 name = "G8_BYTE_ENTRIES"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0049_qwen4exp_e4m3_kv"
+layer = "patch:rad0056_b16i8_kv"
 name = "rad_kernel_chain"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "BC_B16_QSA_BASE"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "BC_B16_QSA_CONSTRAINTS"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "BC_B16_QSA_ROWS"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "R4DGateQuant"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "R4D_KV_BYTES"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "R4D_QB"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "R4dKvBytes"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "kGqGroup"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "kv_store_b16_kernel"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4d_attn_decode_body"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4d_attn_decode_kernel"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4d_attn_prefill_kernel"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
-name = "r4d_b16_f8_pair"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4d_b16_i8_code"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4d_b16_scale_bits"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4d_gq_clamp"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4d_gq_gate"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0051_b16_kv_kernels"
+layer = "patch:rad0056_b16i8_kv"
 name = "r4dchain_attn_decode"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0052_b16_kv_geometries"
+layer = "patch:rad0056_b16i8_kv"
 name = "BC_B16_PAGE16"
 reason = "predates the naming rule"
 
