@@ -17,6 +17,9 @@ models:
     num-speculative-tokens: 7
     # Use the same DFlash2 proposal policy as the two-card Glimmer profile.
     draft-hybrid: "off"
+    # Block verification samples from the same distribution as token verification; measured on two cards
+    # (docs/evidence/2026-12-22-glimmer-draft-verify-block) and on three with 8 exchange pieces.
+    draft-verify: block
     # Give running replies a full chunk time between prefill chunks (docs/evidence/RUM66).
     prefill-interleave: "auto:1"
     vision-tower-placement: ram
@@ -27,7 +30,7 @@ models:
     tp-ownership: "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"
 x-bigcherry:
   tuning:
-    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=8,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
   description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens"
   ranks:
