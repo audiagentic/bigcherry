@@ -6,7 +6,8 @@ extern "C" int bc_rad_attn_prefill_h128_gqa16_b16i8(const RadArgs* a, RadStream 
     R4DArgs r;
     const int rc = fill_paged_row(a, &r, 128, BC_B16I8_H128_ROW);
     if (rc != RAD_OK) return rc;
-    return g8_prefill_launch<128, G8_P_OPT_128, 0, RAD_KVQ_B16I8>(&r, (hipStream_t)s);
+    // Without O_FOLDQ: folding the softmax scale into the query before the matrix step costs accuracy (docs/evidence/2026-12-23-glm11-h128-upstream).
+    return g8_prefill_launch<128, (G8_P_OPT_128 & ~O_FOLDQ), 0, RAD_KVQ_B16I8>(&r, (hipStream_t)s);
 }
 extern "C" int64_t bc_rad_attn_decode_h128_gqa16_b16i8_scratch(const RadArgs* a) { return g8_decode_scratch(a, 128, BC_B16I8_H128_ROW); }
 extern "C" int bc_rad_attn_decode_h128_gqa16_b16i8(const RadArgs* a, RadStream stream) {
