@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.105.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.6...bc-platform-2.105.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** learn expert placement from earlier sessions, off by default ([#3464](https://github.com/audiagentic/bigcherry/issues/3464)) ([5729553](https://github.com/audiagentic/bigcherry/commit/5729553ad5ec224d6cca63cdd6373aa651546f4f))
+
 ## [2.104.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.104.5...bc-platform-2.104.6) (2026-12-22)
 
 
