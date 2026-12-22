@@ -79,20 +79,18 @@ class TestPatchAdmission(unittest.TestCase):
             self.assertTrue(result.gate_active)
             self.assertIn("0001_test", result.failures[0])
 
-    def test_apply_escape_hatch_is_explicit_and_warns(self):
+    def test_apply_admits_a_missing_record_and_warns(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             catalog, patches = self._catalog(root)
-            evidence = root / "evidence"
             with mock.patch.object(patch_admission, "_has_non_grandfathered_eligible", return_value=True):
                 result = patch_admission.admit(
                     "llamacpp", ["0001_test"], mode="apply", catalog_path=catalog,
-                    patches_dir=patches, pinned_ref="pin", evidence_root=evidence,
-                    allow_stale_validation_evidence=True,
+                    patches_dir=patches, pinned_ref="pin", evidence_root=root / "evidence",
                 )
             self.assertTrue(result.admissible)
-            self.assertEqual(result.status, "escape-hatch")
-            self.assertTrue(result.warnings)
+            self.assertEqual(result.status, "admitted-with-warnings")
+            self.assertIn("0001_test", result.warnings[0])
 
     def test_ineligible_evidence_is_still_rejected(self):
         from bigcherry.patch import evidence as patch_evidence

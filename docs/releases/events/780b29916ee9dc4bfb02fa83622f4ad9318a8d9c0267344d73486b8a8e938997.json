@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_080419_missing-patch-records-no-longe_1527",
+  "files": [
+    "tools/bigcherry/patch/build_evidence.py",
+    "tools/bigcherry/campaign/lane.py",
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/bigcherry/patch_admission.py",
+    "tools/bigcherry/patch/source_policy.py",
+    "config/release.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Missing or outdated patch evidence records are named warnings in builds, apply and pin-bump; the evidence-gate mode and the stale-evidence apply flag are removed.",
+  "timestamp-utc": "2026-12-22T08:04:19.521822Z",
+  "user-summary-candidate": "Missing patch records no longer stop a build or a version bump."
+}

@@ -1431,7 +1431,7 @@ class PinBumpProductionLintTests(unittest.TestCase):
             self.assertEqual((stopped.exception.phase, stopped.exception.code),
                              ("patch-lint", "PATCH_LINT_FAILED"))
             self.assertEqual(stopped.exception.evidence["problems"], [problem])
-            catalog.assert_called_once_with("radiance", allow_legacy_grandfather=True)
+            catalog.assert_called_once_with("radiance", verify_validation_evidence=False)
             source_gate.assert_called_once_with("radiance")
             probe.assert_not_called()
 
