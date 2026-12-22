@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.13.0...bc-radiance-2120.0.0) (2026-12-22)
+
+
+### New and changed
+
+* **radiance:** bump to 2.12.0 and restore Gate E decode performance ([#3414](https://github.com/audiagentic/bigcherry/issues/3414)) ([4187716](https://github.com/audiagentic/bigcherry/commit/4187716eddac4fcd21062537eab5ee9f2a26fb10))
+
 ## [2110.13.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2110.12.3...bc-radiance-2110.13.0) (2026-12-22)
 
 
