@@ -4,6 +4,7 @@
 // Keep E2M1 packed in memory. Each magnitude fits in the high byte of a half.
 // Re-bias normal E4M3 codes into FP16. A table handles magnitudes 0..7
 // exactly, avoiding subnormal FP16 operands in the dot product.
+#include "nck_limits.h"
 namespace nck_dot {
 using HalfPair = _Float16 __attribute__((ext_vector_type(2)));
 template <bool shift>

@@ -40,3 +40,24 @@ def test_hybrid_counters_appear_after_first_proposal():
     assert row["draft_hybrid_unahead_total"] == 0
     with pytest.raises(ValueError, match="reset"):
         summarize(dict(before, draft_hybrid_lookup_total=4), after, 1, [11])
+
+
+def test_adaptive_verify_depths():
+    from lab.radiance.nck18_mtp import verify_depths
+
+    lines = [
+        'radiance:draft_verify_depth_total{model="nano",depth="1"} 9',
+        'radiance:draft_verify_depth_total{model="nano",depth="3"} 6',
+    ]
+    before = dict.fromkeys(COUNTERS, 0)
+    after = dict(before, engine_steps_decode_total=10, depths=verify_depths(lines))
+    assert summarize(before, after, 1, [11])["mean_verify_depth"] == 1.8
+    before["depths"] = {1: 3}
+    row = summarize(before, after, 1, [11])
+    assert row["verify_depth_counts"] == {1: 6, 3: 6}
+    assert row["mean_verify_depth"] == 2
+    with pytest.raises(ValueError, match="reset"):
+        summarize(before, dict(after, depths={}), 1, [11])
+    with pytest.raises(ValueError, match="ambiguous"):
+        verify_depths(lines * 2)
+    assert summarize(before, dict(after, depths={1: 3}), 1, [11])["mean_verify_depth"] is None

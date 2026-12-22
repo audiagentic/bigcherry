@@ -270,7 +270,7 @@
     if (name == "nemochonk-tp3-xtx") {
         Preset p;
         p.name = "nemochonk-tp3-xtx";
-        p.description = "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, four 262144-token BF16 slots with MTP 3";
+        p.description = "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, four 262144-token BF16 slots with adaptive MTP up to depth 3";
         p.model = "nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
