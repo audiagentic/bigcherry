@@ -2,7 +2,7 @@
 id: RUM26
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-05T00:08:05.714854+00:00'
 breadth: ''
 skill: advanced
@@ -190,3 +190,4 @@ C3 exceptions, not retired:
 - 2026-12-21T23:31:16.837578+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T02:21:05.069085+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T14:18:15.975160+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
+- 2026-12-22T14:23:24.760678+00:00 (state-transition): State: pending → in_progress
