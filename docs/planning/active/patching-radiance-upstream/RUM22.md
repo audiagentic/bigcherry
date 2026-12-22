@@ -114,7 +114,7 @@ Still open: serving-side native pre-split sizing, real starts, the three-card sc
 
 ## Reviews
 
-- RV9822
+- RV9871
 - 2026-12-04T20:57:58.498419+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:40:36.848252+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:49:02.195271+00:00 (updated-by): Updated: section:notes
@@ -123,3 +123,4 @@ Still open: serving-side native pre-split sizing, real starts, the three-card sc
 - 2026-12-19T07:41:39.417946+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:28:01.193082+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:42.493923+00:00 (updated-by): Updated: section:notes
+- RV9872

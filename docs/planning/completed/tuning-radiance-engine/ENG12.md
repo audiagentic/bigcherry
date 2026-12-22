@@ -89,7 +89,7 @@ Gates: fail loud for any unsupported width, missing per-layer tree row or unagre
 
 ## Reviews
 
-- RV9827
+- RV9873
 - 2026-12-08T12:00:56.872697+00:00 (updated-by): Updated: section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-08T13:03:54.772820+00:00 (updated-by): Updated: section:files, section:validation, section:notes
 - 2026-12-08T13:12:25.778278+00:00 (updated-by): Updated: section:notes, section:validation

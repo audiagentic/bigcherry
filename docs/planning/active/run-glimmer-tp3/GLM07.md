@@ -79,9 +79,12 @@ A decision recorded here. Proposed rule (owner to confirm): ship TP3 if single-s
 
 2026-12-21 (AEDT) the TP2 control's speculative text differences (GLM02 windows C and D) are near ties: margins 0.002 to 0.083 nats, inside the path-to-path logprob difference of up to about 0.10, which also appears between concurrent and single runs without speculation. So a TP2 against TP3 comparison must not use exact greedy text equality as its quality check; use a KLD against one common bf16 reference (reference to be chosen by the owner).
 
+2026-12-22 (AEDT) recommendation (bigcherry-1, team lead): ship both layouts; three cards for long-context single-user work, two cards for several users. Three cards win on prefill (+22% at 132k with 8192 chunks against the best two-card arm), one-stream decode (-5% ms per step) and KV cache (3.70M against 2.36M tokens at a 1M limit, i8 KV); they lose at four streams (+9% ms per step). Prefill and decode evidence: docs/evidence/2026-12-22-glimmer-tp3-exchange (PR #3392); the 8192 chunk is not in the shipped config.
+
 ## Change Log
 
 - 2026-12-20T05:40:01.944195+00:00 (created-by): Created by claude
 - 2026-12-20T05:51:36.839662+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:standards
 - 2026-12-21T00:34:49.649068+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T00:56:19.778300+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T04:17:45.873003+00:00 (updated-by): Updated: section:notes

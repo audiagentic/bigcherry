@@ -63,6 +63,6 @@ RV4952 author audit incorporated; not an independent GPT/F5 review. Report docs/
 
 ## Reviews
 
-- RV4952
+- RV9867
 - 2026-12-03T09:33:18.571959+00:00 (updated-by): Updated: section:files, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-03T09:33:37.249773+00:00 (state-transition): State: in_progress → completed
