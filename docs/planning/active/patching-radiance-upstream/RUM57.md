@@ -83,6 +83,14 @@ Further options, not scheduled:
 3. Per-layer balance between the XTX cards as a second term of the score. In one mixed-traffic sample the slower card was 6 to 7 percent over ideal, summed over layers, so that is the most it can recover.
 4. An optional short calibration prompt set, run on request, that records which experts fire for a kind of work, for a new model or when there is no history.
 
+2026-12-23 (AEDT), helper ranking with engine-local layers left out (branch node/ranking-fix, PR #3462): measured, not merged.
+
+The fault: a layer with a protected expert is the engine's as a whole, but its other experts are still ranked for the helpers, which drop them: 1,630 picks and 3.85 GiB of helper VRAM stay empty on Flash-Next.
+
+With the fix (flashnext-4gpu, against current main, prompts twice; tok/s main -> fix): each XTX helper fills (9,723 experts against about 9,000); host pool 12.92 -> 10.74 GiB; KV capacity 1,429,204 -> 1,536,948 tokens (+7.5 percent); decode ms per step unchanged; prose 8 streams +3.5 percent, prose 1 and 4 flat; coding agent at 1, 4 and 8 streams -1.3, -1.7 and -1.5 percent, the ranges at 1 and 4 not overlapping. That loss is a regression by the owner's rule, so the fix is not merged.
+
+Engine reservation, tried as the way back: the fixed plan is engine-first no_room, so the engine reserves none of the hottest experts (737 today). A scratch build that asked to reserve 737 did not hold them: the reserved measurement held 0 and the start fell back to the single-pass plan (room_shrank). A reservation request alone does not move KV VRAM to experts, so whether the lost reservation causes the agent loss is untested. No further card time on it (lead's decision).
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -91,3 +99,4 @@ Further options, not scheduled:
 - 2026-12-21T23:31:11.131702+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T09:11:33.882741+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-22T10:18:04.070860+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T16:20:53.266238+00:00 (updated-by): Updated: section:notes
