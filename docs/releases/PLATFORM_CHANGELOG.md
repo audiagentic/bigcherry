@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.100.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.100.0...bc-platform-2.100.1) (2026-12-22)
+
+
+### Fixes
+
+* **bench:** export every KV cache format and refuse malformed values instead of dropping them ([#3365](https://github.com/audiagentic/bigcherry/issues/3365)) ([6056616](https://github.com/audiagentic/bigcherry/commit/605661608f888147c04b355d7fbd99196d72c24c))
+
 ## [2.100.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.99.0...bc-platform-2.100.0) (2026-12-21)
 
 
