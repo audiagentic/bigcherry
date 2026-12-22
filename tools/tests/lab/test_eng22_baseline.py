@@ -1,0 +1,99 @@
+from types import SimpleNamespace
+
+import pytest
+
+from lab.radiance import eng22_baseline as bench
+
+
+def stats(n):
+    return dict(model="model", started_at=42, steps_decode=2*n, steps_mixed=n, step_ns_decode=6_000_000*n,
+                total_requests=4*n, rows_unspec=0, max_num_seqs=2,
+                draft_positions=[dict(reached=8*n, accepted=4*n)])
+
+
+def test_aggregate_and_conditional_acceptance():
+    end = stats(2)
+    end["draft_positions"].append(dict(reached=4, accepted=2))
+    row = bench.counters(stats(1), end, 4)
+    assert row["decode_ms_per_step"] == 3
+    assert row["accepted_per_generation_step"] == 2
+    assert bench.truncated_yield(row["positions"], 0) == 1
+    assert bench.truncated_yield(row["positions"], 2) == 1.75
+    with pytest.raises(ValueError):
+        bench.truncated_yield(row["positions"], 3)
+    with pytest.raises(ValueError):
+        bench.truncated_yield([dict(reached=0, accepted=0)], 1)
+
+
+@pytest.mark.parametrize("changes", [
+    dict(started_at=43), dict(total_requests=9), dict(step_ns_decode=1), dict(draft_positions=[]),
+    dict(draft_positions=[dict(reached=10, accepted=8)]),
+])
+def test_reject_unattributable_round(changes):
+    with pytest.raises(ValueError):
+        bench.counters(stats(1), dict(stats(2), **changes), 4)
+
+
+def test_round_uses_two_snapshots_and_wall_span(monkeypatch):
+    snapshots = iter([stats(1), stats(2)])
+    monkeypatch.setattr(bench, "snapshot", lambda url: next(snapshots))
+
+    def stream(url, model, i, prompt, tokens, temperature, timeout, seed):
+        assert seed == 7+i
+        return SimpleNamespace(stream=i, tokens=8, prompt_tokens=5, t_start=i, t_end=i+1,
+                               start_wall_ns=i, first_wall_ns=i, end_wall_ns=i+1, gaps_ms=[],
+                               ok=True, text_sha256=str(i), usage_source="server", finish_reason="length")
+
+    monkeypatch.setattr(bench, "one_stream", stream)
+    row = bench.measure("test", "model", 4, "pattern", 7, 0.8, 8)
+    assert row["tokens_per_s"] == 8
+    assert row["clients"] == 4 and row["max_num_seqs"] == 2
+    assert [s["text_sha256"] for s in row["streams"]] == list("0123")
+
+
+def test_screen_requires_gain_beyond_control_spread():
+    positions = [dict(reached=10, accepted=5), dict(reached=5, accepted=0)]
+    result = bench.screen(positions, {0: [6.5], 1: [8], 2: [10, 11]}, 4, 2)
+    assert result[1]["projected_tps"] == 750
+    assert result[1]["above_spread"]
+    assert not result[0]["above_spread"]
+    assert not result[2]["above_spread"]
+    with pytest.raises(ValueError):
+        bench.screen(positions, {2: [10]}, 4, 2)
+    with pytest.raises(ValueError):
+        bench.screen(positions, {1: [0], 2: [10, 11]}, 4, 2)
+    with pytest.raises(ValueError):
+        bench.screen(positions, {1: [10, 11]}, 4, 1)
+
+
+def test_full_arm_with_sse_and_usage(monkeypatch, tmp_path):
+    import io
+    import json
+    import sys
+    import threading
+
+    requests = 0
+    lock = threading.Lock()
+
+    def respond(request, timeout):
+        nonlocal requests
+        if isinstance(request, str):
+            assert request == "http://test/stats"
+            data = dict(stats(requests), total_requests=requests, running=0, waiting=0, preempted=0)
+            return io.BytesIO(json.dumps(data).encode())
+        assert request.full_url == "http://test/v1/chat/completions"
+        with lock:
+            requests += 1
+        return io.BytesIO(b'data: {"choices":[{"delta":{"content":"blue"}}]}\n'
+                          b'data: {"usage":{"completion_tokens":3,"prompt_tokens":9}}\n'
+                          b'data: [DONE]\n')
+
+    out = tmp_path / "arm.jsonl"
+    monkeypatch.setattr(bench.urllib.request, "urlopen", respond)
+    monkeypatch.setattr(sys, "argv", ["bench", "--url", "http://test", "--model", "model",
+                                     "--output", str(out), "--arm", "A1"])
+    bench.main()
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [row["clients"] for row in rows] == [4]*8 + [1]*8 + [8]*8
+    assert requests == 104
+    assert all(s["tokens"] == 3 for row in rows for s in row["streams"])
