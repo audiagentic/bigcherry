@@ -26,7 +26,7 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 - [ ] Slice 2: libr3d-bc rows shadowing libr3d, MoE and int8 GEMM families (rad-kbench on one card).
 - [ ] Slice 3: the other shadows (collectives, HC read/write, GDN, gqa8-bs4 attention, prefetch); collectives need two or three cards.
 - [x] Slice 4 (from RUM58): the copied all-reduce headers were already gone before this plan reached them (#3244 replaced them with small hooks in upstream's header). On 2.12 upstream wakes the peers of a failed rank itself; the about 30 lines of hooks that overlaps stay (they also fail a refused shared slot at once).
-- [ ] Slice 4 acceptance (from RUM58): the mixed XTX and R9700 group (qwen27b-tp3-q8) declares and serves on one short start of the 2.12 build. A failed rank waking its peers is covered by the CPU allocation test.
+- [x] Slice 4 acceptance (from RUM58): the mixed XTX and R9700 group (qwen27b-tp3-q8) declares and serves on one short start of the 2.12 build. A failed rank waking its peers is covered by the CPU allocation test. Started on the final 2.12 build, 2026-12-22: the mixed group declared and served (receipt libr3d-bc.so, libr4d.so).
 - [ ] Specialisation (from KSR04): after the deletion slices, one measured candidate per target model (Qwen4, Qwen3.8 27B, Flash-Next, Muse Glimmer, NemoChonk): replay a recorded same-pin workload, profile the critical path, try an existing upstream fusion first, then an isolated row, then an end-to-end A/B; stop where no repeatable gain shows. A measured win is what brings in a model library.
 - [ ] Rows no shipped or candidate config can reach are deleted: derive use card-free if the planner can list rows without a card, else from /graph exports of starts done anyway (Gate E covers four layouts). No starts for coverage.
 - [ ] From RUM32: qualify the rows that are built but unselected or delete them (FP8 rotated activation row, Hadamard FP8, IQ8R wide row); route the gfx1201 helper to libr4d-bc; qualify mixed-card all_reduce ranks before replacing old collectives.
@@ -74,6 +74,28 @@ Per slice: the unit harness or rad-kbench on one card (smallest test that decide
 Every shadowing row is either deleted or listed with its measurement; the owned IQR copies are deleted or justified row by row; the RUM55 clusters are done or recorded as staying with the reason; the replaced items are closed. No inherited libr3d-bc .rw file remains, or each exception is listed with its reason; no stale libr3 reference remains in lab tools (iq6r_v4_convert_experimental.py, native-mixed-ar).
 
 ## Notes
+
+### Slice 1 quality check, 2026-12-22: owned IQR set against upstream (copies stay)
+
+Owner's condition: delete only if upstream is no worse beyond repeat spread. Qwen4-35B-A3B IQ4R-V4, 8,240 positions over 4 documents, against the stored IQ8R reference (it gives no absolute IQ4R figure); the arms differ only in the deleted kernels. Our arm repeated byte-identical: that shows determinism, not the noise of a rounding change.
+
+| | R9700 ours -> upstream | 2x XTX ours -> upstream |
+|---|---|---|
+| mean KL | 0.031346 -> 0.031676 | 0.030458 -> 0.031106 |
+| median KL | 0.010547 -> 0.010490 | 0.010661 -> 0.010535 |
+| p99 KL | 0.26236 -> 0.25223 | 0.26282 -> 0.27326 |
+| p99.9 KL | 1.07186 -> 1.01414 | 0.83709 -> 0.75349 |
+| top-1 agreement | 91.517% -> 91.408% | 91.650% -> 91.299% |
+| perplexity ratio | 1.0055 -> 1.0119 | 1.0067 -> 1.0089 |
+
+Upstream minus ours, positive = upstream worse. Intervals are 95%. Four documents make the document bootstrap weak; the block figures resample 64 or 256 positions and are not independent documents. Both layouts score the same documents, so they are not independent repeats.
+
+1. KL mean: R9700 +0.00033, documents [-0.00064, +0.00195], blocks [-0.0012, +0.0019] (3 of 4 documents favour upstream). 2x XTX +0.00065, documents [+0.0001, +0.0013], blocks [-0.0002, +0.0016]. NLL mean: R9700 +0.0063 nats, documents [+0.0004, +0.0109], blocks [+0.0013, +0.0112]. 2x XTX +0.0023, documents [+0.0009, +0.0037], blocks [-0.0032, +0.0075].
+2. Top-1 discordant positions, ours only / upstream only: R9700 231 / 222, exact two-sided p 0.71; 2x XTX 240 / 211, p 0.19.
+3. The 20 largest rises / falls, as shares of the mean difference: KL R9700 +0.00127 / -0.00131 (the other 8,200 give all of it), 2x XTX +0.00104 / -0.00069 (net over half); NLL R9700 +0.0038 / -0.0040 (rest +0.0065), 2x XTX +0.0041 / -0.0034 (rest +0.0016).
+4. Kernel level: not measured yet.
+
+Lead's decision: the copies stay; only the R9700 NLL interval excludes zero in every form, so it is not called noise. Next, card-free: read both kernels and name the differing arithmetic; if one is found, measure both against the exact decode in the single-card harness. No more full quality runs.
 
 ## Change Log
 
