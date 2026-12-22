@@ -125,7 +125,42 @@ The owner asked for load-by-name for every model and for conversations to be kep
 
 ## Code Samples & Guidance
 
+`bc-serve front` (design 2 above). One mutex guards the state; `pump` runs after every event.
 
+```
+state: idle | loading(cfg, child) | loaded(cfg, child) | stopping(child)
+waiting: queue of (cfg, client, deadline)
+
+on request(r):
+    cfg = config named by r.model (or its one/default config for a model key)
+    unknown or ambiguous: 404 listing the configs
+    if loaded(cfg) and no waiter wants another config: relay(r)
+    else waiting.add(cfg, r, now + swap_wait); pump()
+
+pump():
+    drop waiters whose client left; 503 + Retry-After those past their deadline
+    if loaded(cur) and waiting.head.cfg != cur and in_flight == 0:
+        control(child).stop(); state = stopping          # normal session stop: power restored, cache saved
+    if stopping and child exited: state = idle
+    if idle and waiting: child = spawn(hold_prefix + [bc-serve serve head.cfg]); state = loading
+    if loading and control(child).state == running: state = loaded; relay every waiter of cfg
+    if loading or loaded and child exited: 503 (the session's reason) to every waiter of cfg; state = idle
+
+relay(r):  in_flight += 1; rewrite r.model to the engine's key; copy bytes both ways to the config's port;
+           client closes -> close upstream (the engine cancels); finally in_flight -= 1; pump()
+waiting stream: an SSE comment at intervals; a later failure is an error event
+--idle-stop D: loaded, nothing in flight or waiting for D: stop
+SIGTERM: 503 the waiters, stop the child, exit
+```
+
+Conversations across a swap use upstream's `prefix-cache-save` (writes the host tier and checkpoint snapshots on a graceful stop, loads them at the next start and deletes the file). Ours is only the shutdown drain for our cache method (rad0082), so that entries that live in VRAM alone are copied to the host first, most recently used first, before upstream writes the file:
+
+```
+Engine::prefix_file_save (upstream), before PrefixCache::save:
+    while the method still has a VRAM-only entry to write back, or copies are queued:
+        plan_writeback (the same call the step loop makes); flush_copies
+    a host tier that fills up keeps the most recently used and drops the rest (one line: kept, dropped, bytes)
+```
 
 ## Files
 
@@ -134,6 +169,10 @@ The owner asked for load-by-name for every model and for conversations to be kep
 ## Validation
 
 Each inventory row cites code. Step 3 records measured switch time and speed per model against the single-model start. Implementation slices pass Gate E.
+
+Smallest disproving test, before the front is written (one card window of at most 20 minutes, today's `serve` and `stop`, `prefix-cache-save` set in copies of the configs): a Qwen 27B conversation (the `overlap` method), stop, start and stop Glimmer, start the 27B again and continue the conversation. Pass: the last turn's cached prompt tokens cover the conversation so far, the saved file is gone after the load, each stop leaves the cards released and power stock, and the save finishes inside the stop grace.
+
+Stop rules: cached tokens zero or short of the conversation: fix the shutdown drain and rerun before any front code; a stop that leaves cards held or power applied, or a save that does not finish inside the grace: no front until that is fixed. Front: card-free tests with a fake child (queue order, limits, streaming, cancel, failed start, idle stop), then the same swaps through the port, Flash-Next with its helpers included; a swap that needs a hand-written value per model stops the slice.
 
 ## Effort & Risk
 
@@ -161,3 +200,4 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 - 2026-12-21T12:39:23.982201+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T06:27:17.764167+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-22T08:27:22.064536+00:00 (updated-by): Updated: section:title, section:steps
+- 2026-12-22T19:57:06.008830+00:00 (updated-by): Updated: section:code_samples, section:validation
