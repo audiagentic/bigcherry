@@ -8,6 +8,8 @@ Published bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/t
 
 Tested preset: `qwen4-tp2-xtx-iq8r` — IQ8R; two RX 7900 XTX (TP2), int8 KV; 262,144 tokens × 4 configured sessions; draft width 3. The configured window and session limits are not actual workload lengths.
 
+The timed completion uses the five-token France-capital prompt immediately after a short canary. The [load driver](../../../../../../tools/lab/radiance/gate_e_load.py) warms up first, then uses 256 output tokens per request at temperature 0: repetitive number facts (easy) or eight distinct chat tasks (real). The single-stream arm runs four prompts sequentially; the aggregate arm runs eight together. Mixed load uses four 512-token chat completions and a long repeated-chat-task prompt generating 16 tokens.
+
 | Client-side workload | Tokens/s |
 | --- | ---: |
 | 128-token temperature-0 completion, one stream | 250.3 |
@@ -16,12 +18,12 @@ Tested preset: `qwen4-tp2-xtx-iq8r` — IQ8R; two RX 7900 XTX (TP2), int8 KV; 26
 | Real-text load, one stream | 220.8 |
 | Real-text load, eight requests aggregate | 525.1 |
 
-| Engine decode, one stream | ms/step | Tokens/step |
+| Engine decode, one stream | ms/step | Client completion tokens per engine step |
 | --- | ---: | ---: |
 | Easy text | 11.15 | 3.44 |
 | Real text | 11.12 | 2.59 |
 
-The mixed-load first-token time was 5.19 s and the pause was 0.36 s; repeat checks passed 4/4 with no failures. Aggregate rates are not measured individual stream rates. The gate explicitly treats Qwen4 short prefill and start-time readings as functional only because of shared host load; no prefill rate is published. The gate does not establish cold-cache state, detailed load prompt lengths or per-stream rates in the retained summary.
+The long prompt's mixed-load first-token time was 5.19 s and the pause was 0.36 s; repeat checks passed 4/4 with no failures. Aggregate rates are not measured individual stream rates. The gate explicitly treats Qwen4 short prefill and start-time readings as functional only because of shared host load; no prefill rate is published. The gate does not establish cold-cache state, detailed load prompt lengths or per-stream rates in the retained summary.
 
 Current-release KLD, top-1 agreement, measured draft acceptance and long-context capacity/quality are not established by this gate. Earlier results remain in the linked evidence rather than the current-release comparison.
 
