@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_064206_order-shared-memory-writes-in_1265",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/native/r4d_gdp.hip.rw"
+  ],
+  "plan-item-ids": [
+    "NCK03",
+    "NCK13"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Route the gfx1100 GDP wrapper through a single native rewrite. Drain LDS stores before the fused A/B tail barrier where the built-library check flagged 14 anchor_v64 variants. No output error observed for this path.",
+  "timestamp-utc": "2026-12-22T06:42:06.649749Z",
+  "user-summary-candidate": "Order shared-memory writes in the XTX Nano recurrent kernel before reusing the workgroup tile."
+}
