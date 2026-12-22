@@ -485,6 +485,13 @@ jobs:
             python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}"
             # The composition gates (patch/compose_check.py): every unit a patch affects is compiled by a plugin or listed as not built.
             # The offline test jobs have neither the compiler nor the pinned source and skip these, so they run here.
+            # It composes from the pinned source as a checkout at vendor/radiance; CI only has the bare clone, so check the pin out here.
+            pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
+            git clone -q --shared --no-checkout work/upstream/radiance.git /tmp/compose-vendor
+            git -C /tmp/compose-vendor checkout -q --detach "$pin"
+            rm -rf vendor/radiance
+            mkdir -p vendor
+            mv /tmp/compose-vendor vendor/radiance
             python3 -m bigcherry --engine radiance patch-compose-check
             # Host-only upstream scheduler cases on a private copy of this build source: the managed build sets
             # RAD_BUILD_TESTS=OFF, so nothing else runs them (VTP60 burst and interleave-default cases, RSC18/rad0073).
