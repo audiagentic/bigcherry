@@ -59,6 +59,9 @@ jobs:
           engines/llamacpp/patches/**
           engines/radiance/patches/**
           engines/radiance/tests/**
+          # the patch tests compile the engine-side serving and component sources
+          engines/radiance/components/**
+          !engines/radiance/components/**/*.md
           engines/*/engine.toml
           tools/tests/patch/**
           tools/tests/tuning/**
