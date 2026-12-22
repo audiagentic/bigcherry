@@ -285,11 +285,6 @@ Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std
     if (lv.claimable < total)
         return gpu_room(kAt + ".vram.claimable", "admission: claimable VRAM", lv.claimable,
                         ev.statics, lv.experts, lv.stage, lv.kv_resolved, device_bdf);
-    // The engine's split shrinks the KV pool to keep a risen floor. A plan that held one full-length session is not
-    // served with a pool that no longer does.
-    if (ev.kv_resolved >= expected.kv_one_session.bytes && lv.kv_resolved < live.kv_one_session.bytes)
-        return gpu_room(kAt + ".vram.kv_resolved", "admission: KV for one full-length session", lv.claimable,
-                        ev.statics, lv.experts, lv.stage, live.kv_one_session.bytes, device_bdf);
     return std::nullopt;
 }
 

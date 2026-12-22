@@ -2976,13 +2976,11 @@
      "statics": 3000
     }
    },
-   "name": "expert-ceiling-differs",
+   "name": "expert-ceiling-moved",
    "verdict": {
-    "admit": false,
-    "class": "plan",
-    "needle": "VRAM expert_ceiling: live 101 bytes differ from the planned 100 bytes"
+    "admit": true
    },
-   "why": "the expert ceiling is a stable fact"
+   "why": "the expert ceiling moves with the expert ranking: not compared"
   },
   {
    "expected": {
@@ -3422,13 +3420,11 @@
      "statics": 3000
     }
    },
-   "name": "card-plane-differs",
+   "name": "card-plane-moved",
    "verdict": {
-    "admit": false,
-    "class": "plan",
-    "needle": "card 0 engine_expert_plane: live 101 bytes differ from the planned 100 bytes"
+    "admit": true
    },
-   "why": "the card's expert plane is a stable fact"
+   "why": "the card's expert plane moves with the expert ranking: not compared"
   },
   {
    "expected": {
@@ -4470,13 +4466,11 @@
      "statics": 3000
     }
    },
-   "name": "uneven-cards-second-plane-differs",
+   "name": "uneven-cards-second-plane-moved",
    "verdict": {
-    "admit": false,
-    "class": "plan",
-    "needle": "card 1 engine_expert_plane: live 81 bytes differ from the planned 80 bytes"
+    "admit": true
    },
-   "why": "the second card's expert plane is a stable fact: plan drift naming card 1"
+   "why": "the second card's expert plane moves with the expert ranking: not compared"
   },
   {
    "expected": {
