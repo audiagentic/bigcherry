@@ -11,10 +11,15 @@ models:
     max-model-len: 262144
     max-num-seqs: 8
     placement: expert_tiered
-    kv-cache-dtype: i8
+    # 16/8 KV (bf16 keys, int8 values), the owner's default. KLD against bf16 KV (GLM09): mean 0.00263 against 0.00290 for int8. The cache
+    # holds about 1.57M tokens across sessions at the 262,144 limit (about 2.1M with int8).
+    kv-cache-dtype: bf16_i8
     # DFlash2 draft width 7 (GLM02, two XTX): 193 tok/s one stream and about 310 on four. Width 15 is faster on one stream (235) and about half as
     # fast on four (161); with no drafting 47 and 172.
     num-speculative-tokens: 7
+    # Block verification samples from the same distribution as token verification. At temperature 1.0 it gives more tokens per
+    # decode step (+6% on one stream, +11% on four); greedy speed is unchanged (docs/evidence/2026-12-22-glimmer-draft-verify-block).
+    draft-verify: block
     vision-tower-placement: ram
     rope-scaling: none
     p2p: "off"
@@ -23,7 +28,9 @@ x-bigcherry:
   tuning:
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens"
+  description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), 16/8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens"
   ranks:
     - {arch: "gfx1100", count: 2}
   memory: {host-pool-mib: 0, host-kv-mib: auto}
+  # Stock power (GLM12): TP2 faulted twice on an XTX under the efficient undervolt (one flipped bit in a kernel address), never at stock.
+  power: {profile: stock}

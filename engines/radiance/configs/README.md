@@ -86,7 +86,8 @@ Retention targets follow measured host-tier bytes per token independently of con
 
 ### Power profile
 
-Shipped model configurations name no power profile, so they use `default` from `<work-root>/power-profiles.yaml`.
+Shipped model configurations name no power profile, so they use `default` from `<work-root>/power-profiles.yaml`; a config
+that needs stock power names `stock`, with the reason in its comment.
 `x-bigcherry.power: {profile: NAME}` in a config selects another profile of that file.
 
 - **The file.** A serving start creates it when missing: `stock` (no settings, writes nothing) and `default`, which

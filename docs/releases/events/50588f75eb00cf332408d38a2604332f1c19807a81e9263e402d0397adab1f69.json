@@ -1,0 +1,15 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261222_025912_muse-glimmer-on-two-7900-xtx-d_1807",
+  "files": [
+    "engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml",
+    "docs/evidence/2026-12-22-glimmer-draft-verify-block/README.md"
+  ],
+  "plan-item-ids": [
+    "GLM12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "glimmer15-tp2-xtx-iq8r sets draft-verify: block; measured at temperature 1.0 on the two XTX, one run per arm: tokens per decode step +6% on one stream and +11% on four, greedy speed unchanged.",
+  "timestamp-utc": "2026-12-22T02:59:12.429293Z",
+  "user-summary-candidate": "Muse Glimmer on two 7900 XTX decodes sampled requests faster."
+}

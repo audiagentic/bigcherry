@@ -1,0 +1,71 @@
+{
+ "model": "muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad",
+ "reference": "muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad",
+ "ref_dir": "<dev-root>/tmp/bigcherry/glm11/out-k/ref",
+ "ref_form": "full vocabulary",
+ "corpus": "<dev-root>/tmp/bigcherry/glm11/corpus-long.jsonl",
+ "created": "2026-12-22T01:22:43Z",
+ "docs": 2,
+ "percentile": "linear interpolation between order statistics",
+ "all": {
+  "positions": 146329,
+  "kld": {
+   "mean": 5.511245437393935e-08,
+   "median": 5.049779261412368e-09,
+   "p90": 1.8287323086951846e-07,
+   "p95": 2.793541568735236e-07,
+   "p99": 5.145986779098166e-07,
+   "p99_9": 7.521654365518733e-07,
+   "p99_99": 8.249701502791349e-07,
+   "max": 1.4169365840643877e-06
+  },
+  "top1_agreement": 1.0,
+  "ppl": {
+   "candidate": 3.8303805628386467,
+   "reference": 3.8303805628386467,
+   "ratio": 1.0
+  }
+ },
+ "by_source": {
+  "docs-128k": {
+   "positions": 110514,
+   "kld": {
+    "mean": 6.192066822321154e-08,
+    "median": 9.830924518894335e-09,
+    "p90": 1.9998205260662864e-07,
+    "p95": 2.976604136506466e-07,
+    "p99": 5.479962703702763e-07,
+    "p99_9": 7.6163101459769e-07,
+    "p99_99": 8.265132641327215e-07,
+    "max": 1.202630528496229e-06
+   },
+   "top1_agreement": 1.0,
+   "ppl": {
+    "candidate": 4.426830206901913,
+    "reference": 4.426830206901913,
+    "ratio": 1.0
+   },
+   "docs": 1
+  },
+  "docs-32k": {
+   "positions": 35815,
+   "kld": {
+    "mean": 3.4104414576690535e-08,
+    "median": 1.3439495349931718e-10,
+    "p90": 1.1607757102183316e-07,
+    "p95": 2.0475489606042172e-07,
+    "p99": 4.0934132812253685e-07,
+    "p99_9": 6.483269720547637e-07,
+    "p99_99": 7.904543599692982e-07,
+    "max": 1.4169365840643877e-06
+   },
+   "top1_agreement": 1.0,
+   "ppl": {
+    "candidate": 2.450774688058692,
+    "reference": 2.450774688058692,
+    "ratio": 1.0
+   },
+   "docs": 1
+  }
+ }
+}
