@@ -6,7 +6,7 @@ find_package(radiance REQUIRED)
 rad_plugin_defaults()
 
 set(RADIANCE_SRC "" CACHE PATH "radiance source tree (libr4d is read from it)")
-if(NOT EXISTS "${RADIANCE_SRC}/libr4d/r4d_quant_act_fp8.hip")
+if(NOT EXISTS "${RADIANCE_SRC}/libr4d/r4d_quant_args.h")
   message(FATAL_ERROR "libr2d-bc: -DRADIANCE_SRC must name a radiance source tree")
 endif()
 set(r4d ${RADIANCE_SRC}/libr4d)
