@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.102.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.102.0...bc-platform-2.102.1) (2026-12-22)
+
+
+### Fixes
+
+* **tools:** refuse a KL report that is malformed or does not match its reference (RAD08) ([#3404](https://github.com/audiagentic/bigcherry/issues/3404)) ([c0b45ba](https://github.com/audiagentic/bigcherry/commit/c0b45ba74dc0e242a746169f827e7dde116fe18c))
+
 ## [2.102.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.101.0...bc-platform-2.102.0) (2026-12-22)
 
 
