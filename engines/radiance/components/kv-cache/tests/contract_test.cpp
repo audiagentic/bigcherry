@@ -1396,6 +1396,29 @@ void conversation_method() {
             std::fprintf(stderr, "  step %zu: conversation %d %d %d %d, overlap %d %d %d %d\n", i, ranked[i][0], ranked[i][1],
                          ranked[i][2], ranked[i][3], plain[i][0], plain[i][1], plain[i][2], plain[i][3]);
 }
+
+void shared_block_owners() {
+    g_case = "a block stays on a row while any conversation walks it, over growth, absorption and a drop";
+    Tier x(8);
+    CacheMethodTestAccess::set(x.t, kvc::make_conversation());
+    for (int i = 0; i < 5; ++i) x.publish(i, 10 + i);
+    const auto chain = [](std::initializer_list<int> ids) {
+        std::vector<BlockHash> v;
+        for (int i : ids) v.push_back(key_of(i));
+        return v;
+    };
+    x.t.note_session(1, chain({ 0, 1 }), 2 * kBlock, 20, "", -1);
+    x.t.note_session(2, chain({ 0, 1, 2 }), 3 * kBlock, 21, "", -1);       /* absorbs 1 */
+    x.t.note_session(3, chain({ 0, 3 }), 2 * kBlock, 22, "", -1);          /* shares block 0 */
+    x.t.note_session(4, chain({ 0, 3 }), 2 * kBlock, 23, "", -1);          /* the same turn again */
+    CHECK(!x.t.unrowed(key_of(0)) && !x.t.unrowed(key_of(2)) && !x.t.unrowed(key_of(3)) && x.t.unrowed(key_of(4)));
+    x.t.cut_session(2, 0, 0);
+    CHECK(!x.t.unrowed(key_of(0)) && x.t.unrowed(key_of(1)) && x.t.unrowed(key_of(2)) && !x.t.unrowed(key_of(3)));
+    x.t.cut_session(4, 1, kBlock);
+    CHECK(!x.t.unrowed(key_of(0)) && x.t.unrowed(key_of(3)));
+    x.t.cut_session(4, 0, 0);
+    CHECK(x.t.unrowed(key_of(0)));
+}
 #endif
 }  // namespace
 
@@ -1870,6 +1893,7 @@ int main() {
     overlap_method();
 #ifdef BC_KV_RANKED_CUTS
     conversation_method();
+    shared_block_owners();
 #endif
     early_publish();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);

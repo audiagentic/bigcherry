@@ -25,7 +25,7 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 3. Victim order in the mechanism and the admission rule, behind the method interface; copy-all and overlap traces unchanged; decision time at 226,000 entries. (codex-rum64-212 rule, bigcherry-3 plumbing; card-free)
 4. Snapshots ranked and sized for the conversations held. (bigcherry-3; card-free)
 5. RAM size: minimum in bc-serve auto, start line with window, minimum and history; sizes for every model. (bigcherry-3; card-free, then one start per model)
-6. Stop, save and swap: VRAM-only entries saved, the same ranking code, one log line per conversation (RSC38). (bigcherry-3)
+6. Stop, save and swap: moved to RSC38 (bigcherry-4, lead's decision 2026-12-23), starting from the draft on node/rsc38-save-vram. Using the ranking there is later work, after the method is registered.
 7. Card check per model (F1, F3, F7 to F9); enable each as it passes; one default for all; remove copy-all and unused methods.
 
 ## Detailed Solution & Technical Design
@@ -101,6 +101,18 @@ To fix before registration:
 3. drop_session clears `rowed` on blocks another row still owns (rad0133, kv-ranked-kvtier-cpp-6); such a block can then go ahead of its owner's rank.
 4. A retained cut must end at a resumable checkpoint.
 
+Already done, local and unmerged: host-kv-mib auto for the Qwen4 layouts, flashnext-r9700 and qwen27b-tp3-long-q8-bf16 (node/cache-ram-tier); replay harness (node/cache-replay). Related: RSC30 (methods and seam), RSC31 (RAM cache follow-ons), RSC38 (swap).
+
+Review of the engine wiring (rad0133, 2026-12-23): merge as an unregistered experiment. The lapse after one host turnover is intended (not counting a conversation's own admissions could pin a full tier for good), so large returns are not guaranteed and the replay against overlap must pass before the method is registered.
+
+To fix before registration:
+1. A lookup hit on a conversation's private prefix (not the shared stem) refreshes its rank even without a publish.
+2. Rows restored from a save may start cold but regain rank on real reuse.
+3. Fixed: a block shared by two rows lost its mark when one was dropped; rad0133 now counts the rows that walk a block.
+4. A retained cut must end at a resumable checkpoint.
+
+Decision time (card-free cost benchmark, 2026-12-23): FAILS the stop rule, so the method stays unregistered. At a 226,000-entry host, turn tick median over two runs each: overlap 240 and 244 us, ranked 365 and 371 us. At a 459,000-entry host with 8,192-entry chains, publish plus room median: overlap 108 and 110 us, ranked 140 and 143 us; that run drops no host entry. The owner count did not change the second figure; its cause is not yet found.
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
@@ -109,3 +121,4 @@ To fix before registration:
 - 2026-12-22T18:45:43.850124+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-22T19:10:26.161793+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-22T19:11:58.448103+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T20:33:38.791204+00:00 (updated-by): Updated: section:steps, section:notes
