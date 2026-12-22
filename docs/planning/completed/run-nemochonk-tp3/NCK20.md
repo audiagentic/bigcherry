@@ -2,7 +2,7 @@
 id: NCK20
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: deprecated
 created-at: '2026-12-21T19:10:24.055990+00:00'
 breadth: ''
 skill: advanced
@@ -56,7 +56,11 @@ Publish a reproducible matched comparison or a precise compatibility gap. Label 
 
 Deferred for this profile. Reopen when another engine can match the packed experts, INT8 head, cache, placements and workload for a controlled comparison. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Drop the external engine arm from this decision. A matched packed container, cache and placement are unavailable for this comparison. Reopen with a reproducible matched control. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:10:24.055990+00:00 (created-by): Created by codex
 - 2026-12-22T07:19:13.172813+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:23:54.961179+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:24:03.080506+00:00 (state-transition): State: pending → deprecated

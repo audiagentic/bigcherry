@@ -96,6 +96,8 @@ Normalizing E4M3 subnormals in the FP16 conversion eliminated 688 scalar product
 
 Use the 17 additional gfx1100 registrations together with the existing grouped MXFP4 and spechub libraries. The 2.12 graph selected 55 plugin bands. All 221 built-plugin tests passed. The proposal to duplicate upstream rows is displaced by the tested combination. Reopen on a missing selection or numerical regression. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Limits of coverage. We did not benchmark every rotation group, chain mode, shape and provider independently. The effective 2.12 library combination was checked. The 16-to-32 row performance transition remains for NCK21. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:24:41.041722+00:00 (created-by): Created by claude
@@ -116,3 +118,4 @@ Use the 17 additional gfx1100 registrations together with the existing grouped M
 - 2026-12-21T18:47:36.075888+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T07:25:44.407651+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T07:25:53.517316+00:00 (state-transition): State: in_progress → superseded
+- 2026-12-22T08:28:12.896743+00:00 (updated-by): Updated: section:notes

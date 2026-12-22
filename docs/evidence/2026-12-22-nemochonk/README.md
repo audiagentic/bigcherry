@@ -57,7 +57,7 @@ These cumulative groups overlap. They describe this sample and were examined aft
 ## Alternatives
 
 - Two calibrated 6900 XT helper maps freed 642 R9700 slots each. Global and layer-specific placement added 0.004710 and 0.005304 mean KL respectively. Leave the helper off. The Flash-Next style worker trial reached 159.90 aggregate tok/s.
-- BF16 keys and INT8 values reduced the undrafted million-token pool from 9.04 to 7.16 GiB. The B screen added 0.006474 mean KL. Keep BF16. The [separate capacity trial](../../planning/active/run-nemochonk-tp3/NCK11.md) completed two 1,048,576-token sessions with 204/204/104 and no drafting. Its result does not extend the selected profile's per-request limit.
+- BF16 keys and INT8 values reduced the undrafted million-token pool from 9.04 to 7.16 GiB. The B screen added 0.006474 mean KL. Keep BF16. The [separate capacity trial](../../planning/completed/run-nemochonk-tp3/NCK11.md) completed two 1,048,576-token sessions with 204/204/104 and no drafting. Its result does not extend the selected profile's per-request limit.
 
 ## Isolating repeatability from placement
 
@@ -122,3 +122,20 @@ At temperature zero, seed 4732, the 34304-token probe inserts three facts by rep
 The first four inputs have the same SHA-256. The last control blanks clipped distractors and preserves the input count and offsets 3430, 17152 and 30873. It changes the prompt. Its success suggests ambiguity matters and does not erase the original failures. Hybrid on took 12.93 s to first token on the original (about 2653 prompt tokens/s), off took 13.25 s and undrafted took 12.91 s.
 
 For the first three arms, repeat the original completion with `return_token_ids=true` and `logprobs=3`. Compare only up to the first unequal token of each pair. Hybrid on first disagreed with undrafted at token 89 on a trailing newline (top-two gaps 0.126 and 0.165 log units). Hybrid off first disagreed with undrafted at 207 (0.171 and 0.029). Each generated token across all 1404 positions had the highest reported log probability to within 1e-5. This checks greedy selection locally. It cannot establish identical distributions or identical final answers.
+
+### Release retrieval after the AQL change
+
+Build `71e234485104cbefa3a231de3f503658` includes the 2.12 exclusive-card AQL change. At stock power, the owner passed startup and reproduced all 96 greedy tokens from the previous drafted build. The [cold retrieval runs](release-retrieval.json) used temperature zero, a fresh owner per arm, a 34K screen and then the 250K request. The whole-record 34K control passed in 82 tokens. The hybrid-off arm used the original 34K screen and passed in 380. Every rank recorded zero promotions, demotions and staged transfers.
+
+| 250000-token prompt | Hybrid | Budget | Generated | First token | Final answer |
+|---|---|---:|---:|---:|---|
+| Original | On | 512 | 512 | 98.40 s | Length limit |
+| Original | Off | 512 | 512 | 97.70 s | Length limit |
+| Original | On | 4096 | 711 | 97.77 s | All three correct |
+| Whole records | On | 512 | 124 | 97.69 s | All three correct |
+
+The first three prompts have the same hash as the 2.11 test. The longer allowance let Nano finish after considering conflicting fragments. With complete records, all facts stayed at the original offsets. The original 512-token result on 2.11 did not reproduce on 2.12. Keep the default hybrid setting based on the matched speed comparison. For long reasoning, leave room for generation inside the slot. A 4096-token allowance is a tested example, without a guarantee that every prompt will finish. On the successful original prompt, 250000 tokens divided by 97.77 s gives about 2557 prompt tokens/s versus 2483 on 2.11. These single observations are below the 4000 target and do not isolate a version effect.
+
+### Eight-client follow-up
+
+All 18 eight-client waves had eight requests in flight before the first completion. At temperature zero, median proposals divided by three times the sum of mixed and decode steps correspond to 1.00, 3.45 and 6.93 full-depth sequences per step at one, four and eight clients. The eight-client slowdown remained with hybrid off and zero hybrid interruptions. The [follow-up](../../planning/active/run-nemochonk-tp3/NCK21.md) separates two dispatch changes. Four full verification groups occupy 16 rows. Eight occupy 32. The gfx1100 MXFP4 dot path accepts at most 160 routed rows at top-10, and the BF16 GDP projection with N=40 and K=3072 changes from m16 to m64. The graph alone cannot attribute the extra time to either change.

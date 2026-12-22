@@ -2,7 +2,7 @@
 id: NCK15
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: deprecated
 created-at: '2026-12-21T19:08:27.347242+00:00'
 breadth: ''
 skill: advanced
@@ -56,7 +56,11 @@ Publish a supported group size or a measured rejection. Require correctness, rep
 
 Deferred for this profile. Reopen if whole-chain profiling shows grouped experts can recover time after the serial and split 32K results. No supported group size is claimed. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Drop grouped prefill from the chosen deployment. The smaller split trials did not shorten the critical path. Reopen only if a complete expert-block profile justifies grouping. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T19:08:27.347242+00:00 (created-by): Created by codex
 - 2026-12-22T07:18:45.773129+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:23:35.709847+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:23:44.977067+00:00 (state-transition): State: pending → deprecated

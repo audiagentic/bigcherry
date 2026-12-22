@@ -2,7 +2,7 @@
 id: NCK11
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-21T11:49:12.834772+00:00'
 breadth: ''
 skill: advanced
@@ -63,6 +63,8 @@ After waiting for the running journal state, nck04-masked-02 completed two indep
 
 Choose A 164/164/184, BF16, stock power and MTP3 for four 262144-token slots. Matched development trial recovered three codes from 250000 cold tokens, first token in 100.69 s, no expert transfers. Retain the undrafted two-session 1M profile as a separate capacity experiment. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Select A with four BF16 slots and separate undrafted pair capacity trial per NCK04/07/08/10/18. Both 1M sessions completed on the capacity layout. No full long-context ABBA matrix, all-length saturation sweep or latency SLA was established. The reported short samples exceeded 130 solo and 300 aggregate. Long prefill fell short of 4000 prompt tok/s. Treat these as observed results for the chosen workload, without extrapolating service guarantees. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-21T11:49:12.834772+00:00 (created-by): Created by codex
@@ -72,3 +74,5 @@ Choose A 164/164/184, BF16, stock power and MTP3 for four 262144-token slots. Ma
 - 2026-12-21T17:17:12.907019+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T18:47:20.134288+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:45:58.308290+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:27:37.227146+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T08:27:46.790798+00:00 (state-transition): State: in_progress → completed

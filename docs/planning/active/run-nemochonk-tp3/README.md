@@ -29,16 +29,17 @@ Record each missing shared capability once and link affected models to it.
 | [NCK08](../../completed/run-nemochonk-tp3/NCK08.md) | Isolated dense comparison, then GDP, shared and expert sweeps | NCK07 |
 | [NCK09](../../completed/run-nemochonk-tp3/NCK09.md) | Optional copied-KV and vision controls | NCK08 |
 | [NCK10](../../completed/run-nemochonk-tp3/NCK10.md) | 6900 XT latent helper correctness and off/2/4/6/8 GiB sweep | NCK07, NCK08 finalists for timing |
-| [NCK11](NCK11.md) | Same-build throughput and full-context capacity decision | NCK04, NCK08, NCK10 |
-| [NCK12](NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
+| [NCK11](../../completed/run-nemochonk-tp3/NCK11.md) | Same-build throughput and full-context capacity decision | NCK04, NCK08, NCK10 |
+| [NCK12](../../completed/run-nemochonk-tp3/NCK12.md) | Deployment profiles, extension guide and rollback | NCK11 for promotion |
 | [NCK13](../../completed/run-nemochonk-tp3/NCK13.md) | Isolate TP3 drift, arithmetic order and routing sensitivity before promotion | NCK07 controls |
 | [NCK14](../../completed/run-nemochonk-tp3/NCK14.md) | Qualify two-lane TP3 pipelined prefill against serial execution | NCK06, NCK13 baseline |
-| [NCK15](NCK15.md) | Layer-major grouped expert prefill | NCK13 reference, NCK14 for overlap comparison |
+| [NCK15](../../completed/run-nemochonk-tp3/NCK15.md) | Layer-major grouped expert prefill | NCK13 reference, NCK14 for overlap comparison |
 | [NCK16](../../completed/run-nemochonk-tp3/NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
 | [NCK17](../../completed/run-nemochonk-tp3/NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
 | [NCK18](../../completed/run-nemochonk-tp3/NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
 | [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
-| [NCK20](NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
+| [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
+| [NCK21](NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 
 ## Fast lab screens for NCK14–20
 
@@ -69,7 +70,7 @@ before implementing a new scheduler.
   root in separate experiment directories. Record source, model and fixture hashes,
   card order, actual kernel dispatch, scratch and warm-up policy. Leave installed
   kernels and serving profiles untouched. Run CPU fixture checks first.
-- Acquire the whole GPU lease for device tests, including standalone probes.
+- Lease only the cards an experiment uses. Reserve the full GPU set for whole-machine comparisons.
   For a supported recorded operation use
   `rad-kbench --fixture FIXTURE --all-rows --bench --report REPORT`.
   For helper transport use the worker replay path. Missing reference coverage,

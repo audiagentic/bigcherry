@@ -73,6 +73,8 @@ The managed same-layout incremental BF16/I8 comparison on nck04-masked-02 missed
 
 Retain BF16. Native FP8 failed quality (mean KL .006761, p99.9 .120346, top-1 96.06%). Mixed saved 1.88 GiB at 1M without a measured speed gain. Corrected B 164/164/184 mixed vs BF16 gave .006474/.166199/96.016%. Reopen on a change to the numerical path. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Limits of coverage. No million-token accuracy guarantee follows from the two completed BF16 capacity sessions or the short paired corpus. We did not establish a mixed-cache deployment that preserves the quality gate. See docs/evidence/2026-12-22-nemochonk/README.md.
+
 ## Change Log
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude
@@ -87,3 +89,4 @@ Retain BF16. Native FP8 failed quality (mean KL .006761, p99.9 .120346, top-1 96
 - 2026-12-21T18:47:27.787618+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:42:09.160253+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:42:29.405998+00:00 (state-transition): State: in_progress → completed
+- 2026-12-22T08:28:21.181800+00:00 (updated-by): Updated: section:notes
