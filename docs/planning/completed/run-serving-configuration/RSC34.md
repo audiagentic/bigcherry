@@ -2,7 +2,7 @@
 id: RSC34
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-04T04:25:29.808246+00:00'
 breadth: ''
 skill: ''
@@ -36,6 +36,8 @@ engines/radiance/configs/ candidate qwen35b-iq8r-tp2-2xtx.yaml and qwen35b-iq8r-
 ## Validation
 
 Leased start of the shipped file on 2090.26.0 (13.67 ms at 65,536-token sessions; 13.56 ms at 262,144) and the layout windows; docs/design/radiance-qwen4-iq8r-multicard-20261216.md.
+
+KL against the full-vocabulary IQ8R reference (recorded by 2090.27.1, exact TP2, i8 KV, drafting off; docs/evidence/RUM64/README.md, Qwen4 repeatability): 2110.13.0 mean KL 0.0131 to 0.0151 with 389 to 465 top-1 errors over three runs on identical inputs; 2.12.0 0.0159 with 482, the same in both runs; all 8,240 positions finite. The 2.12.0 error count exceeds the largest control by 17: that comparison is open under RUM66, not under this item. The 65K variant is not wanted (owner: one config).
 
 ## Effort & Risk
 
@@ -134,3 +136,5 @@ Official Qwen/Qwen3.6-35B-A3B BF16 revision 345d467b117d1fd5eda9b879a5988de9ae5f
 - 2026-12-04T05:07:52.034129+00:00 (updated-by): Updated (no visible changes)
 - 2026-12-15T20:04:46.227819+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-15T20:15:41.906897+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-22T10:17:54.921021+00:00 (updated-by): Updated: section:validation
+- 2026-12-22T10:17:55.029721+00:00 (state-transition): State: pending → completed
