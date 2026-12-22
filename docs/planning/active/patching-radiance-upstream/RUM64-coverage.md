@@ -2,7 +2,7 @@
 
 | Order | Owner | Exit |
 |---|---|---|
-| 1 | [RUM64](RUM64.md) | Frozen control and reviewed upstream coverage |
+| 1 | [RUM64](../../completed/patching-radiance-upstream/RUM64.md) | Frozen control and reviewed upstream coverage |
 | 2–3 | [RUM65](RUM65.md) | Minimal port and recorded pin-bump PASS |
 | 4 | [RUM66](RUM66.md) | Paired release qualification and regression decisions |
 | 5 | [RUM67](RUM67.md) | Installed archive verified and Gate E recorded |
