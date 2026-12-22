@@ -603,29 +603,18 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
                                          {"engine_identity", engine_identity(in.engine_binary,
                                               in.resolved.values.at("engine").at("radiance_home").get<std::string>())},
                                          {"expected", in.measured->plan.plan_json}};
-    // A trace-only lab experiment changes no calibrated quantities: derive
-    // from the identical narrow production key and strict record checks.
-    // All other lab experiments remain excluded from implicit activation.
+    // A serving start derives no live_policy from the calibration store: live expert moves cost about half the decode
+    // speed (they turn the helper's native prequeue off) and committed no move in the measured runs. Stored records are
+    // kept and still read by `calibrate`; a lab names its policy explicitly.
     if (!owner_map_out && live_policy.is_null() && !engine_only &&
         (in.profile == "production" ||
          (in.profile == "lab" && lab_lane_trace_only(in.experiment)))) {
-        std::string skipped_reason;
-        const auto derived = derive_manifest_live_policy(in, container, spec, &skipped_reason);
-        if (derived) {
-            live_policy = derived->policy;
-            spec["handoff"]["placement"]["live_policy"] = live_policy;
-            derived_provenance = derived->provenance;
-            if (!derived->note.empty()) std::fprintf(stderr, "%s\n", derived->note.c_str());
-        } else if (!skipped_reason.empty()) {
-            std::fprintf(stderr, "live policy calibration skipped: %s; serving without live_policy\n",
-                         skipped_reason.c_str());
-            // The absent live_policy has no JSON pointer. Record the decision
-            // on its existing placement parent, which survives strict reading.
+        // Recorded on the placement parent: the absent live_policy has no JSON pointer.
+        if (in.measured)   // as a skipped derivation was recorded: the unmeasured draft carries no reason
             derived_provenance["/spec/handoff/placement"] =
-                record("derived", ("live policy disabled: " + skipped_reason).c_str(),
+                record("derived", "live policy disabled: serving starts do not apply calibration records",
                        "derived", "measured", Json::array({"/spec/calibration"}));
-        }
-        if (!derived && in.auto_calibrate) {
+        if (in.auto_calibrate) {
             std::string why;
             if (const auto block = derive_manifest_live_calibration(in, spec, &why)) {
                 spec["handoff"]["placement"]["live_calibration"] = *block;

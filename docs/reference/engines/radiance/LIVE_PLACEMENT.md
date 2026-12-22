@@ -47,6 +47,10 @@ Not built yet: the device-speed and phase-aware solver (RHP17, RHP04 stage 3), t
 
 ## How it is switched on
 
+**A serving start no longer applies stored records.** Live expert moves turn the helper's native prequeue off, which on
+Flash-Next about doubled the decode step (20 to 40 ms) while committing no move. Records stay in the store and `calibrate`
+still writes them; the paragraphs below that describe a start deriving the policy no longer apply to `serve`.
+
 The policy is a field of the serving manifest: `spec.handoff.placement.live_policy`. bc-serve fills it when
 `derive_manifest_live_policy` finds a record in the calibration store (`${BC_WORK_ROOT}/live-policy-calibration.toml`) for this
 configuration's **calibration key** and the record is complete. Otherwise the field is absent and the policy is off. The native manifest and `bc-serve explain CONFIG` expose the selection and reason; a startup ON is not proof of effective migration.
