@@ -1822,7 +1822,10 @@ void session_engine_plan(Fixture& t) {
                 e["TEST_NATIVE_INSPECT_SCHEDULER"] = Json{{"interleave_steps", -1}, {"interleave_share", "5.0"}}.dump(); });
             refused_for("inconsistent scheduler interleave", [](ss::Env& e) {
                 e["TEST_NATIVE_INSPECT_SCHEDULER"] = Json{{"interleave_steps", 2}}.dump(); });
-            refused_for("model-defined context", [](ss::Env& e) { e["TEST_NATIVE_INSPECT_MAX_CONTEXT"] = "0"; });
+            // No max-model-len is admitted: the engine's measuring start decides the length (RSC42).
+            if (const std::string pass = preflight([](ss::Env& e) { e["TEST_NATIVE_INSPECT_MAX_CONTEXT"] = "0"; });
+                !pass.empty())
+                throw std::runtime_error("preflight: an omitted context length was refused: " + pass);
             // Radiance's measured auto n-gram placement is admitted as an intent (the engine decides, the owner seals it).
             if (const std::string pass = preflight([](ss::Env& e) {
                     e["TEST_NATIVE_INSPECT_SETTINGS"] = Json{{"ngram_placement", "auto"}}.dump(); });

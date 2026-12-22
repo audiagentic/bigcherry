@@ -532,7 +532,9 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
             fail("the native measured plan is missing its exact key or owner measurement receipt");
         const std::string model_id = container_identity(in.resolved.values.at("engine").at("model").get<std::string>());
         const fs::path home = in.resolved.values.at("engine").at("radiance_home").get<std::string>();
-        const Json expected = plan_key_inputs(in.resolved.values, in.resolved.facts,
+        Json key_values = in.resolved.values;
+        if (in.key_max_model_len) key_values["engine"]["max_model_len"] = *in.key_max_model_len;
+        const Json expected = plan_key_inputs(key_values, in.resolved.facts,
                                               model_id, in.plan_engine_args, *in.native_config);
         if (key != expected)
             fail("the measured plan key differs from the resolved native YAML, root or ordered device identity");
@@ -829,6 +831,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             throw std::runtime_error("max-model-len is not stated and the engine's measuring start reported no context "
                                      "length: state max-model-len");
         settings.max_context = *ranks.context_tokens;
+        in.key_max_model_len = v.at("engine").at("max_model_len").get<uint32_t>();
         r = resolve(opts, facts, &settings);
         r.provenance["service.max_context"] = Json{{"origin", "derived"},
                                                    {"source", "rad0011 measured context length"},
