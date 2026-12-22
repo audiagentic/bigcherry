@@ -14,7 +14,7 @@
 namespace bc::kv_cache {
 namespace {
 
-class Overlap final : public CacheMethod {
+class Overlap : public CacheMethod {
 public:
     std::string_view name() const override { return "overlap"; }
     bool exclusive() const override { return true; }
@@ -49,8 +49,20 @@ public:
     }
 };
 
+
+/* Same window and reclaim mechanics. The tier already excluded the arriving
+ * row and the most recent live return from its offer. A one-off arriving at a
+ * full tier may therefore displace an older return. */
+class Conversation final : public Overlap {
+public:
+    std::string_view name() const override { return "conversation"; }
+    bool ranks_conversations() const override { return true; }
+    bool admits(const EntryValue&, const EntryValue&) const override { return true; }
+};
 }  // namespace
 
 std::unique_ptr<CacheMethod> make_overlap() { return std::make_unique<Overlap>(); }
+
+std::unique_ptr<CacheMethod> make_conversation() { return std::make_unique<Conversation>(); }
 
 }  // namespace bc::kv_cache

@@ -5,6 +5,11 @@ target_sources(rad_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/copy_all.cpp" "${CMAK
     "${CMAKE_CURRENT_LIST_DIR}/registry.cpp")
 target_include_directories(rad_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 if(RAD_BUILD_TESTS)
+  # The engine enables testing at the root after adding core. Register this directory too.
+  enable_testing()
+  add_executable(bc_kv_conversation_order_test "${CMAKE_CURRENT_LIST_DIR}/tests/conversation_order_test.cpp")
+  target_link_libraries(bc_kv_conversation_order_test PRIVATE rad_core)
+  add_test(NAME bc_kv_conversation_order_test COMMAND bc_kv_conversation_order_test)
   # The tier's behaviour against the recorded traces, and what it refuses a method that answers wrongly; the engine's
   # tests/CMakeLists.txt registers both.
   # The retention comparison between the methods, and the tier's step-thread cost (reports, run by hand).

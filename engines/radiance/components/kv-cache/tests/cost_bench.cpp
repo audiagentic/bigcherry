@@ -1,6 +1,7 @@
 /* cost_bench.cpp -- step-thread CPU cost of the host KV tier at about a million cache entries, card-free.
  *
- *   bc_kv_cache_cost_bench [method] [ticks]        method: copy-all (default) or overlap
+ *   bc_kv_cache_cost_bench [method] [ticks]        method: copy-all (default) or overlap; with rad0133 composed,
+ *                                                  also conversation (here and in `steps`)
  *   bc_kv_cache_cost_bench held [entries]          overlap's admission with the oldest host-only leaves protected
  *   bc_kv_cache_cost_bench append                  early publication (--prefix-cache-early-publish): one checkpoint's
  *                                                  append (4,096 tokens) at prompt depths of 4K, 64K and 262K
@@ -22,6 +23,9 @@
 #include "mem/prefix.h"
 #include "rad_internal.h"
 #include "sched/mem_iface.h"
+#ifdef BC_KV_RANKED_CUTS
+#include "invariants.h"
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -47,6 +51,19 @@ using namespace rad;
 namespace {
 constexpr int kBlock = 16;
 constexpr int32_t G = 1;
+
+/* The tier with `c`'s method, or the unregistered conversation method put in its place. */
+int configure_tier(IdleTiers& tiers, IdleTiers::Config c) {
+#ifdef BC_KV_RANKED_CUTS
+    if (c.method == "conversation") {
+        c.method = "overlap";
+        const int rc = tiers.configure(c);
+        if (rc >= 0) CacheMethodTestAccess::set(tiers, bc::kv_cache::make_conversation());
+        return rc;
+    }
+#endif
+    return tiers.configure(c);
+}
 
 std::vector<KVGroupInfo> groups() {
     KVGroupInfo k;
@@ -238,7 +255,7 @@ int decode_steps(const char* method, int64_t pool, int64_t host, int turns, int 
     c.host_cap_bytes = host * c.entry_bytes;
     c.block_tokens = kBlock;
     c.method = method;
-    if (tiers.configure(c) < 0 || !tiers.host_on()) return 2;
+    if (configure_tier(tiers, c) < 0 || !tiers.host_on()) return 2;
     pc.set_tiers(&tiers);
     tiers.set_drop_sink([&pc](const BlockHash& h) { pc.drop_offdevice(h); });
     const int64_t reserve = kv.total_blocks(G) / 4;
@@ -370,7 +387,7 @@ int main(int argc, char** argv) {
     c.host_cap_bytes = (entries / 2) * c.entry_bytes;
     c.block_tokens = kBlock;
     c.method = method;
-    if (tiers.configure(c) < 0 || !tiers.host_on()) {
+    if (configure_tier(tiers, c) < 0 || !tiers.host_on()) {
         std::fprintf(stderr, "tier setup failed\n");
         return 2;
     }
