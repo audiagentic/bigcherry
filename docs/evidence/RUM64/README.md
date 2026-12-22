@@ -564,3 +564,22 @@ both eight-stream rates. Qwen4 still needs a step-time comparison.
 | 2110.13.0 Glimmer TP2 Gate E | 7.06 | 26.93 | 3.36 | 27.44 | 558.9 | 275.6 |
 | glm-212-quiet10 | 6.13 | 27.14 | 3.36 | 26.97 | 532.9 | 265.7 |
 | glm-hybrid-off | 7.06 | 26.45 | 3.36 | 26.91 | 561.6 | 276.5 |
+
+### Long-context 27B
+
+The recommended long Q8 preset reproduced the eight-stream slowdown.
+The 2.12 run with hybrid off used the same stock workload. All three
+passed four repeats and drained cleanly. CPU work overlapped the first
+run. Repeat prefill and the supplemental eight-stream measurement in a
+quiet window before drawing conclusions about the remaining differences.
+
+| Run | Easy 8 tok/s | Real 8 tok/s | Prefill tok/s | Supplemental 8 tok/s |
+|---|---:|---:|---:|---:|
+| 27long-211013 | 701.4 | 516.5 | 2696 | 336.47 |
+| 27long-212 | 530.0 | 434.8 | 2486 | 287.06 |
+| 27long-off | 694.8 | 506.4 | 2442 | 318.80 |
+
+Keep the previous head-only policy across the 27B family and on
+three-card Glimmer. This extends the observed result to the 27B
+capacity, BF16 and two-XTX variants and Glimmer TP3 by policy.
+Those four profiles lack a matched hybrid comparison here.

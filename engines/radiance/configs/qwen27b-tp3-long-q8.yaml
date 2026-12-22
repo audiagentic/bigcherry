@@ -27,6 +27,8 @@ models:
     # reply whose drafts miss; 2-8 streams level
     # (docs/evidence/2026-12-09-eng18-switch).
     num-speculative-tokens: 7
+    # Keep DFlash ahead on repeated text, as in the 27B Gate E profile (RUM64).
+    draft-hybrid: "off"
     draft-short-from: 2
     # The drafter's own window KV rides in the checkpoint slots, so a prefix hit restores it instead of
     # recomputing the last 2,048 prompt tokens. Small turns at 262-327K: tokens computed a turn 2,601 -> 891, first
@@ -66,7 +68,7 @@ x-bigcherry:
   description: "qwen27b-tp3-q8 at 819,200 tokens a session (yarn:4) with the prefill governor: about 942 K tokens of cache"
   recommended: true
   variant-of: "qwen27b-tp3-q8"
-  differs: ["models.qwen27b.draft-hybrid", "models.qwen27b.max-model-len", "models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
+  differs: ["models.qwen27b.max-model-len", "models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
