@@ -162,11 +162,7 @@ class NemoRanks(unittest.TestCase):
             block = arch[
                 start : arch.index("    int s;\n    /* The attention world", start)
             ]
-            harness = HARNESS.replace(
-                "struct Geom {",
-                "struct Geom {\n"
-                + arch.split("/* NCK05_FIELDS */")[1].split("/* NCK05_END */")[0],
-            ).replace("g.world = W;", "g.world = W; g.nck_owned_ok = argc>6;")
+            harness = HARNESS.replace("g.world = W;", "g.world = W; g.nck_owned_ok = argc>6;")
             cpp = root / "geometry.cpp"
             cpp.write_text(harness % (helpers, block))
             exe = root / "test"
