@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261222_130249_adds-offline-tests-for-retaini_3892",
+  "files": [
+    "engines/radiance/components/kv-cache/CMakeLists.txt",
+    "engines/radiance/components/kv-cache/README.md",
+    "engines/radiance/components/kv-cache/cache_method.h",
+    "engines/radiance/components/kv-cache/conversation_order.h",
+    "engines/radiance/components/kv-cache/overlap.cpp",
+    "engines/radiance/components/kv-cache/tests/conversation_order_test.cpp",
+    "engines/radiance/engine.toml"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add the CPU-only conversation cache policy and tier ordering index with checkpoint-aware cuts, last-return protection and expiry at RAM turnover. Retain the existing serving registry. Cover admission, shared prefixes, pinned suffixes, expiry and 30,000 randomized index decisions.",
+  "timestamp-utc": "2026-12-22T13:02:49.093074Z",
+  "user-summary-candidate": "Adds offline tests for retaining resumable conversation history under memory pressure. Serving defaults are unchanged."
+}
