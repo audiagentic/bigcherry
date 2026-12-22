@@ -218,7 +218,7 @@ Listed per PR above.
 
 ## Validation
 
-Every PR: component tests, tools/tests, the boundary guard with fewer entries and none added, and
+Every PR: component tests, tools/tests with test_compose_check included (needs ROCM_PATH; do not deselect it), the boundary guard with fewer entries and none added, and
 
 ```
 tools/lab/radiance/kernel_code_compare.py OLD/libr3moe.so NEW/libr3moe.so                                     # PR 1, 2
@@ -230,10 +230,10 @@ with OLD from main at the PR's merge base, exit 0. OLD must contain #3514. PR 1 
 |---|---|---|
 | 1 | no kernel changed; four guard entries gone | a moved header needs a content change beyond includes |
 | 2 | r3_rank_launch_test, factory bind and library tests pass; one card start of flashnext-4gpu: same greedy reply as main | the factory is not found through the plugin's handle; any changed kernel |
-| 3 | one card per library; both libraries give the same factory address; `bc-serve explain` for all 28 configs lists the expected libraries, and refuses flashnext-tp2xtx with the old name; card runs below | a config needs a library its cards do not explain; the installer test refuses the bundle |
+| 3 | one card per library; both libraries give the same factory address; `bc-serve explain` for all 28 configs lists the expected libraries, and refuses flashnext-tp2xtx with the old name; test_moe_host_library.py also asserts that a stock build of either library has no symbol containing mask_ref or shadow_rows; card runs below | a config needs a library its cards do not explain; the installer test refuses the bundle |
 | 4 | four guard entries and KNOWN_HELPER gone; helper plugin tests pass | the fixture test cannot pass without the library's header |
 
-Cards, for PR 3 only: flashnext-4gpu (R9700 engine) and flashnext-tp2xtx (two XTX engine), main and PR alternating off/on/on/off, one lease per start. Same greedy reply; decode ms per step and time to first token within main's own spread. Install the PR's bundle once with the bc-release of the release then current.
+Cards, for PR 3 only: flashnext-4gpu (R9700 engine) and flashnext-tp2xtx (two XTX engine), main and PR alternating off/on/on/off, one lease per start. Same greedy reply; decode ms per step and time to first token within main's own spread. Install the PR's bundle once with the bc-release of the release then current. From the flashnext-tp2xtx start and one start of flashnext-tp2xtx-r9700, export /graph and refresh their entries in tools/tests/release/fixtures/shipped_graph_selections.json (shipped_graph_selections.py): they still name the attn_*_h256_gqa12_fp8kv rows removed in #3477.
 
 Not covered: an engine with mixed cards and a helper has no config; the two-library case is proven card-free only. Say so in the PR.
 
