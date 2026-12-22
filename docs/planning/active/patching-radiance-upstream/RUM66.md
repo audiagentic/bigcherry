@@ -11,18 +11,28 @@ work: L
 priority: P1
 ---
 
-# Two remaining 2.12 checks: Flash-Next gap at six sessions and the 27B at maximum context
+# Three remaining 2.12 checks: Flash-Next gap at six sessions, Flash-Next 16/8 against 8/8 KV, and the 27B at maximum context
 
 ## Description
 
-Two comparisons between Radiance 2.12 and 2.11 are still missing. Flash-Next at six sessions: one pair with a saved placement calibration gave a p95 gap between output events of 112.43 ms on 2.12 against 75.20 ms on 2.11, without a repeat; without calibration it was 67.06 against 66.38 ms. The three-card 27B at its longest context has no paired result at all. Everything else 2.12 changed is covered by the release gate on every release since, or has its own item. Figures: docs/evidence/RUM64/README.md.
+Three checks on Radiance 2.12 are still missing.
+
+- Flash-Next at six sessions against 2.11: one pair with a saved placement calibration gave a p95 gap between output events of 112.43 ms on 2.12 against 75.20 ms on 2.11, without a repeat; without calibration it was 67.06 against 66.38 ms.
+- Flash-Next with the 16/8 KV format against 8/8, which it still ships.
+- The three-card 27B at its longest context, which has no paired result at all.
+
+Everything else 2.12 changed is covered by the release gate on the releases since, or has its own item. Figures: docs/evidence/RUM64/README.md.
 
 ## Steps
 
 1. Flash-Next, flashnext-4gpu, shipped settings (live moves off, no calibration loaded): six sessions, same prompts and seeds, order old, new, new, old, one lease per start. Record p50, p95 and longest gap, ms per step, tokens per step and total tok/s.
 2. The calibrated pair, once more in the same order, only if live moves are to be switched on again. The setting is off by default (RUM57), so its result goes to RUM57 and does not hold this item.
-3. 27B, qwen27b-tp3-long-q8 (819,200 tokens): one cold prompt near the maximum on each release, with the needle check, time to first token, a 256-token reply and a warm repeat of the same prompt; then ten minutes with that session and three short ones.
-4. The old arm is the last 2.11 release (2110.13.0) installed from its release files into a private folder. If it cannot start any more, use the recorded 2.11 figures and say so. Do not rebuild it.
+3. Flash-Next KV format, bf16_i8 (16-bit keys, 8-bit values) against i8, on 2.12 only. Owner codex-rum64-212, after the kernel library work. The owner made 16/8 the default format and is waiting for the Flash-Next figures; flashnext-4gpu still ships i8.
+   a. Same config in both arms, flashnext-4gpu, with only kv-cache-dtype changed. Do not compare it with flashnext-4gpu-bf16i8 as it stands: that config also halves the sessions to 4, so the comparison would mix two changes. Order A B B A, one lease per start.
+   b. Record KV tokens and the longest session each arm admits at 8 session slots, expert memory on each card, ms per step, tokens per step and tok/s at 1, 4 and 8 sessions, prefill at 2K and 32K, and the kernel rows used for attention. If 16/8 is refused at 8 slots, record the refusal and repeat both arms at 4.
+   c. Quality: record the expert route of a bf16 run once and replay it in both arms (method in docs/evidence/2026-11-16-vtp44-generic-kv-layouts). Plain KLD cannot rank KV formats on this model, because any change in arithmetic changes some expert choices. The November replay compared 16/8 with fp8, not with i8, so it does not answer this.
+4. 27B, qwen27b-tp3-long-q8 (819,200 tokens): one cold prompt near the maximum on each release, with the needle check, time to first token, a 256-token reply and a warm repeat of the same prompt; then ten minutes with that session and three short ones.
+5. The old arm of steps 1 and 4 is the last 2.11 release (2110.13.0) installed from its release files into a private folder. If it cannot start any more, use the recorded 2.11 figures and say so. Do not rebuild it.
 
 ## Detailed Solution & Technical Design
 
@@ -50,7 +60,7 @@ Smallest disproving test: step 1 alone. If the two new runs lie within the range
 
 ## Acceptance Criteria
 
-Flash-Next p95 gap at six sessions on shipped settings is within the repeat range of 2.11, or the loss is recorded with its cause and an owner. The 27B at maximum context finishes on 2.12 with the needle found, no GPU fault and time to first token recorded beside 2.11.
+Flash-Next p95 gap at six sessions on shipped settings is within the repeat range of 2.11, or the loss is recorded with its cause and an owner. Flash-Next with 16/8 and 8/8 KV has capacity, speed at 1, 4 and 8 sessions and replayed-route quality recorded side by side, and the owner has the figures to choose the default. The 27B at maximum context finishes on 2.12 with the needle found, no GPU fault and time to first token recorded beside 2.11.
 
 ## Notes
 
@@ -78,3 +88,5 @@ Phase 4 evidence audit after #3438. RUM67 covers release and installed Gate E. S
 - 2026-12-22T14:16:09.133151+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:46:57.439828+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-22T23:46:58.984086+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:48:41.525218+00:00 (updated-by): Updated: section:title, section:steps, section:acceptance_criteria
+- 2026-12-22T23:48:43.354093+00:00 (updated-by): Updated: section:description

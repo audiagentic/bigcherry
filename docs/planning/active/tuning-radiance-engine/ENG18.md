@@ -105,7 +105,7 @@ Each of the three patches is deleted, or kept with the measurement or code refer
 - Settings candidates of stage 2 other than the restore test: measured on 2.6.0 with a verdict each, none better than production.
 - Stage 3 options outside drafting (static placement from a profile, disaggregated prefill): the table records no use now, or a use only if live moves are removed, which is RUM57's decision.
 - rad0084 step-time histogram, and rad0101 against upstream's expert-split: not among the three deletions chosen. Their table rows stay as the record.
-- Flash-Next equal-slot i8 against bf16_i8 from the folder's test queue: not chosen; not scheduled.
+- Flash-Next i8 against bf16_i8 with equal session slots, from the folder's test queue: moved to RUM66 as its third check.
 - Ideas carried from MRC08 (depth and warm-cache matrices, exported cohort identity) and RUM51 (W4 GEMV block ideas): unranked and without a measurement asking for them. The text above keeps them; nobody owns them.
 
 ## Change Log
