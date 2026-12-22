@@ -6,7 +6,8 @@ id, so ccache saw a new command for every unchanged translation unit and almost 
 in CI; the engine took 24 minutes and libr3 48 of an 82 minute CI run).
 
 ``stable_paths`` gives the build a *slot*: two symlinks, ``<work>/.cc-stable/slotN/src`` and ``.../bld``, pointing at this
-build's source and build directories, and sets the variables ``tools/bigcherry/bin/bc-ccache`` rewrites the compile command
+build's source and build directories (and ``.../engines``, at the checkout's ``engines/``, where the components are compiled
+from: otherwise every new worktree misses on every component unit), and sets the variables ``tools/bigcherry/bin/bc-ccache`` rewrites the compile command
 with. The same unit in two builds then has the same command text and ccache hits on its content.
 
 Correctness: a slot's links name one build's directories, so a slot is held *exclusively* (an OS file lock, released by the
@@ -26,7 +27,8 @@ from typing import Iterator
 from ..core.host_lock import HostFileLock, HostLockError
 
 SLOTS = 4
-VARIABLES = ("BC_CCACHE_REAL_SRC", "BC_CCACHE_REAL_BLD", "BC_CCACHE_LINK_SRC", "BC_CCACHE_LINK_BLD")
+VARIABLES = ("BC_CCACHE_REAL_SRC", "BC_CCACHE_REAL_BLD", "BC_CCACHE_LINK_SRC", "BC_CCACHE_LINK_BLD",
+             "BC_CCACHE_REAL_ENGINES", "BC_CCACHE_LINK_ENGINES")
 # ccache's own settings while a slot is held, as CI sets them (radiance-build.yml): the slot is the base dir, so the rewritten
 # paths become relative and equal whichever slot a build holds; the working directory (a real, per-build directory that the
 # wrapper cannot rewrite) must not enter the hash, which ccache does by default whenever debug info is on (-g, RelWithDebInfo);
@@ -46,7 +48,7 @@ def _link(path: Path, target: Path) -> None:
 
 @contextmanager
 def stable_paths(work_root: Path, source_root: Path, build_dir: Path, *, slots: int = SLOTS,
-                 max_size: str = "") -> Iterator[int | None]:
+                 max_size: str = "", repo_root: Path | None = None) -> Iterator[int | None]:
     """Hold a free slot for the body and export the variables bc-ccache reads; yield the slot number, or None when no slot is
     free (the body then runs with plain ccache). The variables are restored on exit."""
     base = work_root / ".cc-stable"
@@ -70,6 +72,13 @@ def stable_paths(work_root: Path, source_root: Path, build_dir: Path, *, slots: 
             os.environ["BC_CCACHE_REAL_BLD"] = str(build_dir.resolve())
             os.environ["BC_CCACHE_LINK_SRC"] = str(slot / "src")
             os.environ["BC_CCACHE_LINK_BLD"] = str(slot / "bld")
+            if repo_root is not None:
+                engines_dir = (repo_root / "engines").resolve()
+                _link(slot / "engines", engines_dir)
+                os.environ["BC_CCACHE_REAL_ENGINES"] = str(engines_dir)
+                os.environ["BC_CCACHE_LINK_ENGINES"] = str(slot / "engines")
+            else:
+                os.environ["BC_CCACHE_REAL_ENGINES"] = os.environ["BC_CCACHE_LINK_ENGINES"] = ""   # no checkout: nothing to map
             os.environ["CCACHE_BASEDIR"] = str(slot)
             os.environ["CCACHE_NOHASHDIR"] = "true"
             os.environ["CCACHE_COMPILERCHECK"] = "content"
