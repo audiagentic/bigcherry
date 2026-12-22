@@ -11,38 +11,59 @@ work: M
 priority: P1
 ---
 
-# Overlap three-card decode transfers and summation at four sessions
+# Calibrate three-card transfer overlap by message size and measured hardware performance
 
 ## Description
 
-Reduce Glimmer TP3 reply gaps at four sessions. Keep one and eight sessions, cold prefill, and resumed turns at least as fast. Keep the order of the arithmetic and all checkpoint boundaries.
+Choose the fastest correct transfer schedule for the actual machine and message. Prioritise four sessions and preserve one through eight, cold prefill and resumed turns. Session count is a test workload. It never selects the launch. Keep performance choices separate from correctness limits.
 
 ## Steps
 
-1. Measure the installed TP3 and TP2 profiles at 4, 1 and 8 sessions. Separate draft, target compute, reduction and synchronization. Check the actual message sizes and selected launch path. Screen the existing block count knob first.
-2. If exchange dominates, test smaller pipelined messages in a private three-card collective benchmark. Use the existing exact kernel. Test independent word prefetch separately only if instruction traces expose serialized reads.
-3. Advance only a winning arm to matched unprofiled engine runs. Ship no default without the end-to-end comparison.
+1. Trace the compiled path, message sizes and current overlap. Measure all ranks together and confirm the stock point with the shipped layout.
+2. Calibrate in a private benchmark using repeated comparisons and independent validation. Include the actual message sizes at 1 through 8 full-width sessions and representative partial drafts. Report unsupported or ambiguous sizes explicitly. Stop before engine integration for review.
+3. Only after approval, connect the measured choices to the selector and collective launch. Compare unprofiled runs against the shipping control. Measure the cost of calibration, lookup and invalidation.
+4. Check for performance drift from completed workload measurements. Recalibrate only affected shapes at an idle boundary. Test changed hardware paths and rollback before enabling.
 
 ## Detailed Solution & Technical Design
 
-Glimmer rad0128 overlaps the two prefill halves across lanes, but excludes speculative steps. Splitting the 32 verification rows would also fall below the 64-row minimum per half. Instead partition independent hidden-dimension words within each exact all-reduce. At seven drafts per session, 1/4/8 full widths carry 53,248/212,992/425,984 elements for 6,656 channels. The standard 262,144 piece threshold excludes four. Verify the resolved floor and shapes in each run.
+The existing rad0128 prefill overlap excludes speculative batches. Its two halves also require at least 64 rows each. The rad0032/rad0033 three-rank exact collective already has a send, reduce and assemble pipeline. Its usual 262144-element floor excludes four sessions at seven drafts and width 6656. This is a control measurement, not a proposed crossover.
 
-Exercise rad0032 and rad0033's existing pipeline at 2 and 4 pieces for the middle band only. Test 3 pieces too if supported by the private launcher. Keep the current single piece for small messages and configured 8 for larger ones. For the experiment pass the piece count to the existing exact launcher directly. For engine integration use a disabled-by-default tunable shared by both plugin declarations, resolved from identical rank-invariant dimensions and settings. Preserve current behavior for peer access, other world sizes and other dtypes. Reject inconsistent rank choices before launch. Never skip a flag, reuse scratch early or change ascending-rank FP32 addition. The last layer's result must be ready before its dependent consumer. More pieces mean more handshakes and less work per wave. Do not assume overlap wins.
+Reuse the all-rank measurement in tools/rad_tune.cpp and machine-keyed tuning records where possible. The selector in core/plugin/select.cpp applies cached choices at declaration and explicit pins take precedence. A declared upper bound cannot distinguish actual message sizes inside a band. Extend the resolved collective instance with an immutable choice table for actual element counts. Use the same collective plan on every rank, even when the participating plugin names differ. Preserve deliberate operator overrides. When testing automatic mode remove only the competing shipped tuning pin in the experiment.
 
-A second experiment, only if needed, preloads independent word k+stride into registers before summing word k inside reduce2_once. Both words must already be published. Compare generated ISA for existing compiler hoisting and spills before a card run.
+Key measurements by ordered devices, negotiated link widths and rates, peer or host path, NUMA placement, driver and participating kernel build identities, datatype, wire, in-place mode, lane and relevant compute load. Treat measured effective exchange time as authoritative. Link ratings cannot predict contention. Profile shapes from completed traces and reprice with the slowest participating rank. Begin with the exact kernel's supported piece counts and current block count. Screen block count separately and confirm the winning combination together. Keep peer access, scratch capacity, alignment, launch validity and synchronization rules unchanged.
+
+Use paired trials in both orders. Choose from training data, then challenge against stock on held-out trials. Keep the incumbent on noisy ties or unexplored shapes. Merge adjacent measured shapes with the same winner only if intermediate points have been validated. Never assume a single monotone crossover. Record the selected point, observations, spread and reason for fallback. Carry no speculative arithmetic or lossy format changes.
+
+Precalibrate on installation or during idle capacity and reuse on matching hardware. In live operation use existing completed-step telemetry grouped by the same shape and load. Distinguish inter-rank skew from transfer cost using sampled per-rank timings during a diagnostic run. Drift outside the control distribution requests revalidation, never an immediate switch based on one slow sample. Compare incumbent and challenger directly before changing. No polling, host waits, new per-step barriers or extra transfers on the serving path. Publish a common generation only at a drained collective boundary. Invalidate affected captured commands before reuse. If capture cannot be refreshed safely defer activation to the next start. On mismatch discard the table consistently before dispatch. Keep the previous known-good generation for rollback.
+
+Inside each piece preserve the existing handshake and ascending rank FP32 fold. The installed kernels load the three inputs together. Investigate register prefetch of the next published word group separately only if profiling warrants it and generated code keeps occupancy without spills.
 
 ## Code Samples & Guidance
 
 ```
-pieces = current_choice()
-if experiment and eligible_exact_host_tp3 and 131072 <= elements < 262144:
-    pieces = experiment_count
-publish first input piece using the existing handshake
-for j in pieces:
-    send j+1 and assemble j-1 where present, using fused path where valid
-    sum j in rank order and store once
-    publish completion and acquire peer flags
-assemble final piece
+calibrate(topology, observed_shapes):
+    for shape in observed_shapes:
+        anchor = current_valid_choice(shape)
+        measure legal candidates across all ranks in balanced order
+        winner = smallest median of slowest-rank elapsed times on training trials
+        if exact_output and paired_gain_above_noise(winner, anchor, held_out):
+            proposed[shape] = winner
+        else:
+            proposed[shape] = anchor
+    verify common schedule and scratch limits before activating on all ranks
+
+dispatch(collective, actual_elements):
+    choice = explicit_override or active.lookup(actual_elements) or current_valid_choice
+    publish first piece
+    for j in pieces:
+        send j+1 and assemble j-1 where present
+        sum j in rank order and store once
+        publish completion and acquire peer flags
+    assemble final piece
+
+on_completed_measurement(sample):
+    if comparable_history_shows_drift(sample):
+        coalesce idle calibration request for affected shapes
 ```
 
 ## Files
@@ -51,7 +72,9 @@ engines/radiance/patches/rad0032_ts3_duplex, rad0033_ts3_once, rad0128_glm10_pip
 
 ## Validation
 
-First disproof: 212,992 BF16 elements on XTX/XTX/R9700, same placement and buffers, one piece against 2 and 4, reversed repeat order. Check all output bytes on every rank, in-place aliasing, non-divisible tails, repeated parity slot reuse and no hangs. Stop on disagreement or no time saved beyond repeated-control spread. Check both edges of the band and unchanged launch choices outside it. On a winner run unprofiled ABBA with matching seeds at 4/1/8 and a long prompt joining four replies. Include p95 and worst gaps, step time, tokens per step, total tokens/s, first-token time, cold prefill and resumed turns.
+Private screen at 53248 times 1 through 8 BF16 elements. Include one, two, four and eight pieces and stock at each shape. For the initial offline experiment train on four balanced runs, validate on two held-out runs, and demand both validation pairs improve by more than the measured training control range. This filters candidates for further testing only. Check in-place and out-of-place bytes on every rank, non-divisible tails and repeated scratch parity reuse. Test tied data, unseen shapes, rank disagreement, changing link speed, device replacement, altered topology, stale graphs and delayed measurements. No deadlock or rank-local choice is permitted.
+
+Run unprofiled matched ABBA at one through eight sessions, especially four, with predictable and miss-heavy requests. Include long joins, cold prefill and resumed turns. Measure p95 and worst gaps, step time, tokens per step, total tokens/s, first-token latency and calibration overhead. Stop on output disagreement, no end-to-end gain beyond matched repeat spread, or any loss at one, four or eight sessions, cold or resumed.
 
 ## Effort & Risk
 
@@ -63,7 +86,7 @@ First disproof: 212,992 BF16 elements on XTX/XTX/R9700, same placement and buffe
 
 ## Acceptance Criteria
 
-Record a rejected experiment or show four-session improvement beyond control spread with identical output and no loss at one or eight sessions, in prefill or on resume. No throughput decline from four to eight.
+Show measured choices and repeat evidence by hardware and actual shape, or record why automatic selection did not win. Require identical results, an improvement beyond control spread at four sessions, no measured load regression, and total throughput rising from four to eight. A changed topology must not reuse an incompatible schedule. An unsupported configuration keeps its safe incumbent.
 
 ## Notes
 
@@ -73,3 +96,4 @@ Record a rejected experiment or show four-session improvement beyond control spr
 
 - 2026-12-22T20:49:46.222144+00:00 (created-by): Created by codex-rum64-212
 - 2026-12-22T20:50:36.287783+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
+- 2026-12-22T20:59:54.067907+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
