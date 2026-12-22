@@ -30,7 +30,12 @@ LABEL = re.compile(r"<\S+?(?:\+0x([0-9a-f]+))?>\s*$")
 
 def llvm_bin() -> Path:
     named = os.environ.get("BC_LLVM_BIN")
-    return Path(named) if named else Path(os.environ.get("ROCM_PATH", "/opt/rocm")) / "lib" / "llvm" / "bin"
+    if named:
+        return Path(named)
+    sdk = os.environ.get("ROCM_PATH")
+    if not sdk:
+        raise ValueError("Set BC_LLVM_BIN or ROCM_PATH for the LDS check")
+    return Path(sdk) / "lib" / "llvm" / "bin"
 
 
 def retired_count(args: str) -> int | None:
