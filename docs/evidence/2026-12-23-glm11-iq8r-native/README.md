@@ -22,3 +22,16 @@ The stop rule (no served shape slower) is not met, so the kernel is not merged a
 
 Open: the outlier. 256x5120 is 16 blocks, about one wave per SIMD, where the time follows one wave's latency; today's kernel issues its matrix
 instructions interleaved with the waits for its loads, the native one waits for more of them first. This is a reading of the disassembly, not a measurement.
+
+## Load-order variants (`timing-load-order.csv`)
+
+A second reader of the disassembly found the native 3-tile kernel waits for more loads before its first matrix steps than today's. Three variants, one
+process per shape, five rounds with the order of builds rotating, M = 33, 40, 48 at seven shapes; bytes identical to today's in all of them:
+
+- A: a scheduling barrier after each tile's matrix steps.
+- B: A, and the next tile's activation is requested only after this tile's matrix steps.
+- D: each activation load directly before its two matrix steps, with the barrier.
+
+B removes the narrow outlier (256x5120 and 512x5120 at M 48: from about +50 % to +3 and +5 %, inside today's spread) but is slower than today on large
+shapes (up to 7 %). A and D keep the outlier (D: +67 %). 8192x5120 at M 48 is +15 % in every variant, so it has another cause. No variant meets the stop
+rule; today's row stays.
