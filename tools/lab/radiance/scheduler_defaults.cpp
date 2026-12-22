@@ -31,9 +31,9 @@ TEST(bc_interleave_effective_default) {
     CHECK_EQ(r.probes, 1);
     REQUIRE_EQ(r.decisions.size(), size_t(1));
     CHECK_EQ(r.decisions[0].key, std::string("--prefill-interleave"));
-    CHECK_EQ(r.decisions[0].value, std::string("auto:1"));
+    CHECK_EQ(r.decisions[0].value, std::string("auto:0.25"));
     CHECK_EQ(c.prefill_interleave, -1);
-    CHECK_EQ(c.prefill_interleave_share, 1.0);
+    CHECK_EQ(c.prefill_interleave_share, 0.25);
 }
 
 TEST(bc_interleave_effective_exceptions_and_precedence) {

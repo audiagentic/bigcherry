@@ -77,7 +77,29 @@ A swap stops the engine, which would lose the conversations in its host KV tier:
 - **The managed start accepts it** as far as reading the code goes: it is an ordinary engine option, not one of the fleet-only settings the managed start refuses, and the engine reads it from the admitted YAML. It is part of the stored plan's key, so adding it means one new measuring start. Not run.
 - **`memory.disk-tier` does not help.** Its help text names a "prefix-cache disk tier", but at this base it only holds the copies of parked fleet models, and files of a process that has exited are deleted at the next start (`--prefix-cache-dir` was removed). The managed start refuses the key.
 
-So the first stage sets `prefix-cache-save` in each config. To check in the proof or before it: that the 60 s stop grace covers writing a tier of up to about 33 GiB (upstream's guide says to raise the stop timeout), the time it adds to a swap, and whether a relative file name resolves in a directory the front chooses, so that shipped configs carry no host path.
+So the first stage keeps conversations with `prefix-cache-save`. To check in the proof or before it: that the 60 s stop grace covers writing a tier of up to about 33 GiB (upstream's guide says to raise the stop timeout), the time it adds to a swap, and whether a relative file name resolves in a directory the front chooses, so that shipped configs carry no host path.
+
+**With the `overlap` cache method the save is incomplete as the code stands** (read, not run). `overlap` (set by the Qwen 27B configs) copies an entry to the host when it nears the end of VRAM, so entries can live only in VRAM. The save writes only entries that have a host copy. Before writing, it waits for outstanding copies through the tiers' own queue, which an exclusive method does not use, so it makes none, and an idle engine makes none either. The most recent conversation can therefore be missing from the file. `copy-all` queues a copy for every published entry and is covered. The fix belongs in our cache-method patch (rad0082): the shutdown drain asks the prefix cache, as the step loop does. The swap test checks it: cached prompt tokens after reload with each method.
+
+**Where the file is kept.** The file is written with ordinary buffered writes and `fsync`, then renamed into place; the next start reads it and deletes it.
+
+| | On SSD (ordinary file) | In RAM (file on a tmpfs) |
+|---|---|---|
+| SSD writes | the whole tier at every stop, up to about 33 GiB | none |
+| Reload | from the page cache while RAM is free, else from SSD | from RAM |
+| RAM | given up by the kernel when anything else needs it | held until loaded or cleared (swap is 2 GiB) |
+| Time at a swap | includes the SSD write, because `fsync` waits for it | a memory copy |
+| Reboot | kept | lost |
+
+So an ordinary file already gives "RAM if possible, else SSD" for reading, with no code of ours; only the write is always paid. A tmpfs needs room: the container's `/dev/shm` is 32 GiB and also carries the helpers' transport, so it would need its own mount. Files of models that are not loaded stay cached while RAM is free. There is no cache layer of ours.
+
+**One choice per config:** `x-bigcherry.service.keep-conversations: ssd | ram | off`, `ssd` by default. `ram` uses the tmpfs when its free space covers the config's host tier, and otherwise the SSD path, and says which. Nothing is refused for lack of room. The session owner passes the path to the engine at admission, as it already does for the host tier size, so no config states a host path.
+
+**Clearing:** one file per config, overwritten at each stop and deleted when loaded, so it does not accumulate. `bc-serve front cache list` shows each file with its size and place; `cache clear [CONFIG]` removes one or all, with any unfinished `.tmp`.
+
+**After a new release** the identity check (build, model file, KV layout) fails and that config starts cold once.
+
+**Weights are not kept in RAM.** The loader reads the container with `O_DIRECT` and reads it buffered only where the filesystem refuses that, dropping those pages again. A recently used model is therefore read from the SSD again, and no setting changes it (`core/engine_load.cpp`). Keeping weights in RAM would need the model file on a tmpfs, which holds its whole size, or a small change to the loader to read through the page cache; upstream notes that buffered reads are about a third slower from a cold disk. Decided 2026-12-22: not now. The estimate is about 30 lines of loader patch (an option, the two open sites, skipping both cache drops; `RAD_DIO_BUFFERED` exists and has no user), and it could save at most the container read, about 10 s for the 27B or Glimmer, unmeasured, while the first cold load gets slower.
 
 ### What a swap costs
 
@@ -85,19 +107,21 @@ Load times from recent Gate E logs: 27B 15 s, Glimmer 16 s, Qwen4 89 s, Flash-Ne
 
 What would shorten it: model files already in the page cache; the stored plan (already used). Later: parking the 27B and Glimmer in host RAM instead of stopping, only if power settings and helpers can follow a park.
 
+**The recorded loads of one Gate E run are not typical.** That run shared the machine with a 55 GB model copy and an engine build: Qwen4 took 89 s against a median of 22 s (199 loads; its container read ran at 0.7 GB/s instead of 3.2), and Flash-Next 134 s against a median of 84 s (124 loads of `flashnext-4gpu`, fastest 74 s). Flash-Next's engine log has no timestamps, so most of those 84 s are not broken down yet: the container read is 8 s and the n-gram table copy 35 s in the disturbed run. If a large part of the rest is avoidable, it is the best target for faster swaps.
+
 ### What it does not do
 
 Two models loaded at once; a swap faster than a load; configs on different cards side by side. `bc-model` keeps working and gains no second launch kind; the front can replace its start path later.
 
 ### Proof, one card window of at most 20 minutes (not run)
 
-It uses today's `bc-serve serve` and `stop` only, so it can run before any front code, and measures what a swap would cost, with `prefix-cache-save` set in copies of the configs: 27B, Flash-Next with helpers, Glimmer, 27B again, each config once before by `explain` so nothing is surprising. For each: time from stop to a first token, the session record's phase times, power settings read back against the config's profile (and stock after the stop), the plan's host pool and host KV sizes against that config's earlier start, the helper processes present and gone after the stop, and one short answer; for the 27B's second start, the cached prompt tokens of the same conversation and the time the save and load took. Go: all four start with their own settings, every stop leaves cards released and power restored, and the 27B answers from its saved conversation. No-go: any of those fails.
+It uses today's `bc-serve serve` and `stop` only, so it can run before any front code, and measures what a swap would cost, with `prefix-cache-save` set in copies of the configs (the 27B once with `copy-all` and once with `overlap`): 27B, Flash-Next with helpers, Glimmer, 27B again, each config once before by `explain` so nothing is surprising. The engine's output is piped through a timestamper, which breaks down Flash-Next's start at no extra card time. The run is also the card check of the `overlap` save fix (rad0082): a 27B conversation, swap away and back, and cached tokens above zero for its last turn. For each: time from stop to a first token, the session record's phase times, power settings read back against the config's profile (and stock after the stop), the plan's host pool and host KV sizes against that config's earlier start, the helper processes present and gone after the stop, and one short answer; for the 27B's second start, the cached prompt tokens of the same conversation and the time the save and load took. Go: all four start with their own settings, every stop leaves cards released and power restored, and the 27B answers from its saved conversation. No-go: any of those fails.
 
 The front itself is then tested card-free with a fake child (queue, limits, streaming, cancel, failed start, idle stop), followed by one short card check of the same four swaps through the port.
 
 ### Decision for the owner
 
-Build it in this form, keeping conversations with `prefix-cache-save` from the first stage if the proof confirms it? Recommendation: yes.
+The owner asked for load-by-name for every model and for conversations to be kept in RAM where RAM allows: if the proof passes, the front is built. It runs after the 2.12 work, when the cards are free.
 
 ## Code Samples & Guidance
 
