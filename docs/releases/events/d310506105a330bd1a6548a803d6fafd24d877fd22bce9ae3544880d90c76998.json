@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_211549_documented-the-kernel-writing_7223",
+  "files": [
+    "docs/reference/engines/radiance/KERNEL_PATTERNS.md",
+    "docs/reference/engines/radiance/README.md",
+    "docs/planning/active/tuning-kernel-specialisation/KSR07.md"
+  ],
+  "plan-item-ids": [
+    "KSR07"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a kernel patterns document (compile-time variants, output byte order, load order and latency, registers, measuring) and plan KSR07 for shared kernel templates.",
+  "timestamp-utc": "2026-12-22T21:15:49.613409Z",
+  "user-summary-candidate": "Documented the kernel-writing patterns learned so far and planned shared kernel templates."
+}
