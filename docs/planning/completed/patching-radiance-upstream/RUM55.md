@@ -2,7 +2,7 @@
 id: RUM55
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-19T10:15:51.359357+00:00'
 breadth: ''
 skill: advanced
@@ -489,6 +489,8 @@ tune = ["nblocks=4,nthreads=256", "nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,
 
 `unit_harness.py`: add `driver` handling in `build` (compile collective_case.cpp against the built tree's abi/ and core/plugin/ headers, link to the core registry object) and in `run`/`measure` (iterate cases x tune, collect JSON). The `--without rad0032_ts3_duplex` arm then shows what upstream v2.10.1's own pieces-at-any-WS form gives against ours.
 
+2026-12-22 (AEDT) superseded by KSR05 (one kernel-layout plan, lead's decision); open steps moved there.
+
 ## Change Log
 
 - 2026-12-19T10:15:51.359357+00:00 (created-by): Created by agent
@@ -503,3 +505,4 @@ tune = ["nblocks=4,nthreads=256", "nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,
 - 2026-12-19T14:46:55.914192+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T20:49:53.194899+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T22:18:28.539948+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T02:24:34.837427+00:00 (state-transition): State: pending → superseded

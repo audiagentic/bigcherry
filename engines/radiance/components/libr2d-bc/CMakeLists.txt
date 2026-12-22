@@ -90,8 +90,8 @@ if(BUILD_TESTING)
   get_filename_component(bc_repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
   add_custom_target(libr2d_bc_built_plugin_tests DEPENDS libr2d-bc)
   add_test(NAME libr2d_bc_built_plugin_tests
-    COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr2d_bc_built_plugin_tests test_libr2d_bc_built_schemas
+    COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr2d_bc_built_plugin_tests test_libr2d_bc_built_schemas test_kernel_shadows
     WORKING_DIRECTORY ${bc_repo_root})
   set_tests_properties(libr2d_bc_built_plugin_tests PROPERTIES ENVIRONMENT
-    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR2D_BC_SO=$<TARGET_FILE:libr2d-bc>")
+    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR2D_BC_SO=$<TARGET_FILE:libr2d-bc>;BC_SHADOW_LIBRARY=libr2d-bc;BC_SHADOW_OURS=$<TARGET_FILE:libr2d-bc>;BC_SHADOW_UPSTREAM=libr2d,libgeneric;BC_SHADOW_HOMES=${CMAKE_BINARY_DIR}/../../radiance_home,${RADIANCE_HOME}")
 endif()

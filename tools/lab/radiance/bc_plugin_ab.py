@@ -149,7 +149,7 @@ def run_correctness(side: dict, fixture: Path, op: str, device: str, report: Pat
     """One rad-kbench correctness replay (no --timing-only) of an op on a side; returns the report."""
     report.parent.mkdir(parents=True, exist_ok=True)
     cmd = [side["binary"], "--fixture", str(fixture), "--home", side["home"], "--kernels", side["kernels"], "--op", op,
-           "--report", str(report)]
+           "--report", str(report), "--cache-dir", str(report.parent.resolve() / "kbench-cache")]
     env = {k: os.environ[k] for k in ("PATH", "HOME", "LD_LIBRARY_PATH", "ROCM_PATH", "HIP_PATH") if k in os.environ}
     env.update(HIP_VISIBLE_DEVICES=device, RADIANCE_HOME=side["home"])
     done = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False, timeout=timeout_s)

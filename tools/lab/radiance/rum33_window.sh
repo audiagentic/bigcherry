@@ -24,7 +24,7 @@ tile() {
   for c in "$CONT_A" "$CONT_B"; do
     tag=$(basename "$(dirname "$c")")
     for lib in libr3 libr3d; do
-      "$KBENCH" -m "$c" --home "$HOME_DIR" --kernels "$lib:libref" --op gemm_nt_q --max-tok 2048 --bench \
+      "$KBENCH" -m "$c" --home "$HOME_DIR" --kernels "$lib:libref" --op gemm_nt_q --max-tok 2048 --bench --cache-dir "$OUT/kbench-cache" \
         --report "$OUT/tile-$tag-$lib.md" || return 1
     done
     python3 "$HERE/kbench_compare.py" "$OUT/tile-$tag-libr3.md" "$OUT/tile-$tag-libr3d.md" --op gemm_nt_q \

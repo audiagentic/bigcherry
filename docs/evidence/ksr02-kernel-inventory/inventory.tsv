@@ -1,0 +1,481 @@
+lib	row	op	same_name_upstream	selected_in	verdict
+libr3d-bc	gemm_nt_q_iq8r_halo_tiled_bc	gemm_nt_q	libr3d	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	use upstream if not slower: same row name in libr3d
+libr3d-bc	hc_read_e4m3_bc	hc_read	libr3d,libr4d	qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	logits_gemm_i8_bc	logits_gemm	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	gemm_i8a8_nt_m16_bc	gemm_nt_q	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gemm_i8a8_tiled_bc	gemm_nt_q	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gemm_i8a8_row_bc	gemm_nt_q	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	gemm_iq8r_nt_m16_bc	gemm_nt_q	libr4d	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gemm_iq8r_tiled_bc	gemm_nt_q	libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gemm_i8a8_multi_m16_bc	gemm_nt_q_multi	libr4d	qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gemm_iq8r_multi_m16_bc	gemm_nt_q_multi	-	not seen	keep: ours only; not seen selected, check before keeping
+libr3d-bc	moe_gemm_iqr_bc	moe_gemm_q	libr3d,libr4d	qwen4-tp2-xtx-iq4r	use upstream if not slower: same row name in libr3d
+libr3d-bc	moe_gemm_i8a8_bc	moe_gemm_q	libr3d,libr4d	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	moe_gemm_w4a8i8_bc	moe_gemm_q	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_prefill_h256_gqa6_bf16kv_bc	attn_paged	libr3d,libr4d	qwen27b-tp3-long-q8-bf16	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_prefill_h256_gqa8_bs4_i8_bc	attn_paged	libr3d,libr4d	qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_decode_h256_gqa8_bs4_i8_bc	attn_paged	libr3d,libr4d	qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_decode_ghq_h256_gqa8_bs4_i8_bc	attn_paged_gate_had_quant	libr3d,libr4d	qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_prefill_h256_gqa6_b16i8_bc	attn_paged	libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_decode_h256_gqa6_b16i8_bc	attn_paged	libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_decode_h128_gqa4_fp8kv_bc	attn_paged	libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_decode_h256_gqa6_bf16kv_bc	attn_paged	libr3d,libr4d	qwen27b-tp3-long-q8-bf16	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_decode_h128_gqa4_bf16kv_bc	attn_paged	libr3d,libr4d	qwen27b-tp3-long-q8-bf16	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_decode_h128_gqa8w_i8_bc	attn_paged	libr3d,libr4d	glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_prefill_h256_gqa12_fp8kv_bc	attn_paged	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_decode_h256_gqa12_fp8kv_bc	attn_paged	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: upstream libr4d unit compiled for this card
+libr3d-bc	quant_act_i8g_bc	quant_act_i8g	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: upstream libr4d unit compiled for this card
+libr3d-bc	had_quant_act_i8g_bc	had_quant_act_i8g	libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	kv_store_fp8_bc	kv_store	libr4d,libgeneric	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	kv_store_page16_b16i8_bc	kv_store	libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	kv_store_page16_h128_b16i8_bc	kv_store	-	not seen	keep: ours only; not seen selected, check before keeping
+libr3d-bc	qk_norm_rope_gate_kv_store_page16_b16i8_bc	qk_norm_rope_gate_kv_store	libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	keep: upstream libr4d unit compiled for this card
+libr3d-bc	router_gemm_topk_scatter_bf16_bc	router_gemm_topk_scatter	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	moe_gemm_bf16_bc	moe_gemm	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	use upstream if not slower: same row name in libr3d
+libr3d-bc	moe_gather_bf16_bc	moe_gather	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gate_had_quant_i8g_bc	gate_had_quant_i8g	libr4d	qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gate_had_quant_iq8r_bc	gate_had_quant_i8g	libr3d,libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	use upstream if not slower: same row name in libr3d
+libr3d-bc	gate_quant_fp8_bc	gate_quant_fp8	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gated_had_quant_i8g_bc	gated_had_quant_i8g	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gated_had_quant_iq8r_bc	gated_had_quant_i8g	libr3d,libr4d	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	use upstream if not slower: same row name in libr3d
+libr3d-bc	gated_quant_fp8_bc	gated_quant_fp8	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: upstream libr4d unit compiled for this card
+libr3d-bc	rmsnorm_had_quant_iq8r_bc	rmsnorm_had_quant_i8g	libr3d,libr4d	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	use upstream if not slower: same row name in libr3d
+libr3d-bc	gdn_recurrent_update_k128_v128_bf16_fp32state_bc	gdn_recurrent_update	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gdn_conv_recurrent_update_k128_v128_bf16_bc	gdn_conv_recurrent_update	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gdn_conv_recurrent_update_had_k128_v128_bf16_bc	gdn_conv_recurrent_update_had	libr3d,libr4d	qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	gemm_bf16_nt_m16_bc	gemm_nt	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	gemm_w2a8_nt_bc	gemm_nt_q	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream libr4d unit compiled for this card
+libr3d-bc	prefetch_bc	prefetch	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen27b-2xtx,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	hc_read_bf16_bc	hc_read	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700	use upstream if not slower: same row name in libr3d
+libr3d-bc	hc_read_e4m3_general_bc	hc_read	-	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: ours only
+libr3d-bc	hc_write_read_e4m3_bc	hc_write_read	libr3d,libr4d	qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_prefill_h128_gqa8_i8_bc	attn_paged	libr4d	glimmer15-tp3-iq8r	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_prefill_h128_gqa8_bf16kv_bc	attn_paged	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	attn_decode_h128_gqa8_i8_bc	attn_paged	libr4d	glimmer15-tp3-iq8r	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_decode_h128_gqa8_bf16kv_bc	attn_paged	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	attn_prefill_h128_gqa8w_i8_bc	attn_paged	libr4d	glimmer15-tp3-iq8r	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_prefill_h128_gqa8w_bf16kv_bc	attn_paged	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	attn_qrow_h128_gqa8_i8_bc	attn_paged	libr4d	glimmer15-tp3-iq8r	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_qrow_h128_gqa8_bf16kv_bc	attn_paged	libr3d,libr4d	not seen	use upstream if not slower: same row name in libr3d
+libr3d-bc	attn_prefill_h128_gqa16_i8_bc	attn_paged	libr4d	glimmer15-tp2-xtx-iq8r	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_prefill_h128_gqa16_bf16kv_bc	attn_paged	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	attn_decode_h128_gqa16_i8_bc	attn_paged	libr4d	glimmer15-tp2-xtx-iq8r	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_decode_h128_gqa16_bf16kv_bc	attn_paged	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	attn_window_h128_gqa16_i8kv_bc	attn_paged	libr4d	glimmer15-tp2-xtx-iq8r	keep: upstream libr4d unit compiled for this card
+libr3d-bc	attn_window_h128_gqa16_bf16kv_bc	attn_paged	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	attn_prefill_h128_gqa16_b16i8_bc	attn_paged	-	not seen	keep: ours only; not seen selected, check before keeping
+libr3d-bc	attn_decode_h128_gqa16_b16i8_bc	attn_paged	-	not seen	keep: ours only; not seen selected, check before keeping
+libr3d-bc	attn_window_h128_gqa16_b16i8kv_bc	attn_paged	-	not seen	keep: ours only; not seen selected, check before keeping
+libr3d-bc	ar_gather_2rank_host	all_gather	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,glimmer15-tp2-xtx-iq8r,qwen27b-2xtx,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_oneshot_2rank_exact_host	all_reduce	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,glimmer15-tp2-xtx-iq8r,qwen27b-2xtx,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_oneshot_2rank_wht6_host	all_reduce	libr3d,libr4d	qwen27b-2xtx	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_oneshot_2rank_wht6_lane_host	all_reduce	libr3d,libr4d	qwen27b-2xtx	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_rmsnorm_had_quant_iq8r_host	ar_rmsnorm_had_quant_i8g	libr3d,libr4d	qwen27b-2xtx	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_hc_write_host	ar_hc_write	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_gather_hc_write_host	ar_gather_hc_write	libr3d,libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_gather_3rank_host	all_gather	libr3d,libr4d	glimmer15-tp3-iq8r,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_oneshot_3rank_exact_host	all_reduce	libr3d,libr4d	glimmer15-tp3-iq8r,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_twoshot_3rank_exact_host	all_reduce	libr3d,libr4d	glimmer15-tp3-iq8r,qwen27b-tp3-long-q8,qwen27b-tp3-long-q8-bf16,qwen27b-tp3-q8,qwen27b-tp3-q8-capacity	use upstream if not slower: same row name in libr3d
+libr3d-bc	ar_twoshot_8rank_exact_host	all_reduce	libr3d,libr4d	not seen	use upstream if not slower: same row name in libr3d
+libr3d-bc	moe_gemm_w4a8_bc	moe_gemm_q	libr3d,libr4d	not seen	use upstream if not slower: same row name in libr3d
+libr3d-bc	gated_had_quant_fp8_bc	gated_had_quant_fp8	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	had_quant_act_fp8_bc	had_quant_act_fp8	-	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: ours only
+libr3d-bc	token_map_i32_bc	token_map	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	stream_gate_add_bf16_bc	stream_gate_add	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_rope_rows_bf16_bc	ds41_rope_rows	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	quant_roundtrip_fp8_bf16_bc	quant_roundtrip	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	quant_roundtrip_fp4_bf16_bc	quant_roundtrip	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	mhc_mix_bf16_bc	mhc_mix	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	mhc_collapse_bf16_bc	mhc_collapse	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	softmax_pool_bf16_bc	softmax_pool	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	entry_store_bf16_bc	entry_store	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	router_scored_topk_f32_bc	router_scored_topk	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	router_scored_topk_vl_f32_bc	router_scored_topk_vl	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_vit_rope2d_bf16_bc	ds41_vit_rope2d	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_pack3x3_bf16_bc	ds41_pack3x3	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_span_rows_bf16_bc	ds41_span_rows	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	embed_lookup_planes_bf16_bc	embed_lookup_planes	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	rmsnorm_rope_roundtrip_fp8_bf16_bc	rmsnorm_rope_roundtrip	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	rmsnorm_rope_roundtrip_fp4_bf16_bc	rmsnorm_rope_roundtrip	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	rope_rows_roundtrip_fp8_bf16_bc	rope_rows_roundtrip	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	rope_rows_roundtrip_fp4_bf16_bc	rope_rows_roundtrip	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	mhc_collapse_rmsnorm_bf16_bc	mhc_collapse_rmsnorm	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	mhc_post_collapse_rmsnorm_bf16_bc	mhc_post_collapse_rmsnorm	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_attn_sparse_sink_d512_bf16_bc	attn_sparse_sink	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_index_score_d128_bf16_bc	index_score	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_index_candidates_bc	index_candidates	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	ds41_index_topk_bc	index_topk	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	gemm_nt_ggml_qk256_gemv_bc	gemm_nt_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	gemm_nt_ggml_qk32_gemv_bc	gemm_nt_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	gemm_nt_ggml_qk256_tiled_bc	gemm_nt_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	gemm_nt_ggml_qk32_tiled_bc	gemm_nt_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	moe_gemm_ggml_qk256_gemv_bc	moe_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	moe_gemm_ggml_qk32_gemv_bc	moe_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	moe_gemm_ggml_qk256_tiled_bc	moe_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	moe_gemm_ggml_qk32_tiled_bc	moe_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	logits_gemm_ggml_qk256_gemv_bc	logits_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	logits_gemm_ggml_qk32_gemv_bc	logits_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	logits_gemm_ggml_qk256_tiled_bc	logits_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	logits_gemm_ggml_qk32_tiled_bc	logits_gemm_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	embed_lookup_ggml_qk256_bc	embed_lookup_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	embed_lookup_ggml_qk32_bc	embed_lookup_ggml	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr3d-bc	moe_gemm_w4a8_gemv_bc	moe_gemm_q	-	not seen	keep: ours only; not seen selected, check before keeping
+libr4d-bc	had_quant_act_fp8_bc	had_quant_act_fp8	-	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: owned row or upstream unit built for this card
+libr4d-bc	bc_embed_lookup_iqr	embed_lookup	-	not seen	use upstream if not slower: owned copy of an upstream unit
+libr4d-bc	bc_logits_gemm_vocab_iqr	logits_gemm_vocab	-	not seen	use upstream if not slower: owned copy of an upstream unit
+libr4d-bc	bc_gemm_iqr_nt_m64	gemm_nt_q	-	not seen	use upstream if not slower: owned copy of an upstream unit
+libr4d-bc	bc_gemm_iqr_gated	gemm_nt_q_gated	-	not seen	use upstream if not slower: owned copy of an upstream unit
+libr4d-bc	bc_gemm_iqr_tiled	gemm_nt_q	-	not seen	use upstream if not slower: owned copy of an upstream unit
+libr4d-bc	moe_gemm_w4a8_gemv_bc	moe_gemm_q	-	not seen	keep: owned row or upstream unit built for this card
+libr2d-bc	had_quant_act_fp8_bc	had_quant_act_fp8	-	flashnext-tp2xtx,flashnext-tp2xtx-r9700	keep: ours only
+libr2d-bc	moe_gemm_w4a8_bc	moe_gemm_q	libr3d,libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr2d-bc	moe_gemm_i8a8_bc	moe_gemm_q	libr3d,libr4d	qwen4-tp2-xtx-iq8r	keep: upstream libr4d unit compiled for this card
+libr2d-bc	moe_gather_bf16_bc	moe_gather	libr4d	flashnext-tp2xtx,flashnext-tp2xtx-r9700,qwen4-tp2-xtx-iq4r,qwen4-tp2-xtx-iq8r	keep: upstream libr4d unit compiled for this card
+libr2d-bc	gated_had_quant_fp8_bc	gated_had_quant_fp8	libr4d	not seen	keep: upstream libr4d unit compiled for this card; not seen selected, check before keeping
+libr2d-bc	moe_gemm_w4a8_rows_bc	moe_gemm_q	-	not seen	keep: ours only; not seen selected, check before keeping
+libgeneric_gfx11	sample_ngram_ban_f32	sample_ngram_ban	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_len_trim	kv_len_trim	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dflash_markov_greedy_bf16	dflash_markov_greedy	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dflash_markov_greedy_f32	dflash_markov_greedy_f32	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ssd_update_n128_bf16	ssd_update	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_chain_f32	sample_chain	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_penalties_f32	sample_penalties	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_dry_f32	sample_dry	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_temp_f32	sample_temp	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_mask_f32	sample_mask	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_logit_bias_f32	sample_logit_bias	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_topk_f32	sample_topk	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_argmax_f32	sample_argmax	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_logprobs_f32	sample_logprobs	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_topp_f32	sample_topp	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_minp_f32	sample_minp	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_typical_f32	sample_typical	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_xtc_f32	sample_xtc	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_pick_f32	sample_pick	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sample_merge_topk_f32	sample_merge_topk	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gdn_gated_rmsnorm_h128_bf16	gdn_gated_rmsnorm	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dequant_w4_bf16	dequant_w4	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	had_quant_act_i8	had_quant_act_i8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rmsnorm_had_quant_i8	rmsnorm_had_quant_i8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gated_had_quant_i8	gated_had_quant_i8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gdn_gated_norm_had_quant_i8	gdn_gated_norm_had_quant_i8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ple_gate_bf16	ple_gate	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ngram_ids_i32	ngram_ids	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ngram_hint_i32	ngram_hint	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qsa_work_bf16	qsa_work	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qsa_tail_store_bf16	qsa_tail_store	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qsa_work_f32	qsa_work	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qsa_tail_store_f32	qsa_tail_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qsa_block_key_bf16	qsa_block_key	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	quant_act_i8	quant_act_i8	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dflash_conv_t2_g16_bf16	dflash_conv	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dflash_conv_t4_g16_bf16	dflash_conv	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dflash_select_bf16	dflash_select	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dflash_tree_bf16	dflash_tree	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ple_conv_bf16	ple_conv	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ple_conv_bias_bf16	ple_conv_bias	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	causal_conv1d_bf16	causal_conv1d	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sconv_res_bf16	sconv_res	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sconv_res_add_bf16	sconv_res_add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	l2_clip_bf16	l2_clip	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cast_bf16_f32	cast	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cast_bf16_f16	cast	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cast_f32_bf16	cast	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	act_mul_bf16	act_mul	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	seg_mean_bf16	seg_mean	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	subframe_expand_bf16	subframe_expand	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	seg_groupnorm_bf16	seg_groupnorm	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	seg_softmax_pool_bf16	seg_softmax_pool	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_bf16	qk_norm_rope	libr3d,libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	relu_bf16	relu	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	silu_bf16	silu	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	silu_f32	silu	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_bf16	gelu	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	clamp_bf16	clamp	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv2d_bf16	conv2d	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv2d_unfold_bf16	conv2d_unfold	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv1d_dw_bf16	conv1d_dw	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv1d_dw_f32	conv1d_dw	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rel_sinusoid_bf16	rel_sinusoid	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	seg_sinusoid_bf16	seg_sinusoid	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_local_rel_bf16	attn_local_rel	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pool_rows_wide_bf16	pool_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pool_rows_bf16	pool_rows	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pool_cols_bf16	pool_cols	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	point_fourier_f32	point_fourier	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	grid_embed_pad_bf16	grid_embed_pad	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	window_order_i32	window_order	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kda_update_k128_v128_bf16	kda_update	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mhc_pre_bf16	mhc_pre	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mhc_pre_rmsnorm_had_quant_i8g	mhc_pre_rmsnorm_had_quant_i8g	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mhc_pre_partial_bf16	mhc_pre_partial	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mhc_pre_finish_bf16	mhc_pre_finish	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mhc_post_bf16	mhc_post	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mhc_contract_bf16	mhc_contract	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mhc_head_bf16	mhc_head	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_resolve_i32	kv_resolve	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_mul_quant_i8	gelu_mul_quant_i8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_mul_quant_i8g	gelu_mul_quant_i8g	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rmsnorm_quant_i8	rmsnorm_quant_i8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rmsnorm_quant_i8g	rmsnorm_quant_i8g	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pair_argmax_f32	pair_argmax	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_na3d_h64	attn_na3d	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_block_select_f32	attn_block_select	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_block_sparse_h128_bf16	attn_block_sparse	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rope_split	rope_split	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	head_gate	head_gate	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ltx_guide	ltx_guide	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pixel_norm	pixel_norm	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	d2s3d	d2s3d	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	s2d3d	s2d3d	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pix_patch	pix_patch	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vol_index	vol_index	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	tile_grid	tile_grid	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	tile_crop	tile_crop	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	tile_stitch	tile_stitch	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	stft_logmel	stft_logmel	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	bwe_up	bwe_up	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	situ_mul_bf16	situ_mul	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	raon_mhc_route_bf16	raon_mhc_route	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	raon_mhc_agg_bf16	raon_mhc_agg	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	raon_mhc_mix_bf16	raon_mhc_mix	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rda_v_scale_bf16	rda_v_scale	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	lili_cand_bf16	lili_cand	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_res_mix_bf16	attn_res_mix	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	lili_attn_bf16	lili_attn	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	lili_factor_bf16	lili_factor	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	lili_walk_bf16	lili_walk	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	expert_scale_bf16	expert_scale	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gemm_f32_nt_bias	gemm_nt_bias	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gemm_bf16_nt_bias	gemm_nt_bias	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gemm_f32_nt	gemm_nt	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gdn_conv_prep_w4_h128_bf16	gdn_conv_prep	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gdn_conv_update_w4_h128_bf16	gdn_conv_update	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	flow_unipc_step_f32	flow_unipc_step	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_rope_f32	wan_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_rope_bf16	wan_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_rope_table_f32	wan_rope_table	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_gated_add	wan_gated_add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_mod_norm	wan_mod_norm	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_unpatch	wan_unpatch	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_vae_expand_bf16	wan_vae_expand	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_vae_history_bf16	wan_vae_history	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wan_vae_frame_cu	wan_vae_frame_cu	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rms_mod_bf16	rms_mod	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rms_mod_quant_fp8_bf16	rms_mod_quant_fp8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rms_mod_quant_i8_bf16	rms_mod_quant_i8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rms_mod_had_quant_i8g_bf16	rms_mod_had_quant_i8g	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	flow_x0_step_f32	flow_x0_step	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	flow_res_multistep_f32	flow_res_multistep	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	patch_unfold_f32	patch_unfold	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vtile_gather	vtile_gather	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vtile_stitch	vtile_stitch	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vtile_plan	vtile_plan	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vtile_crop	vtile_crop	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vtile_join	vtile_join	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	grid_pos3	grid_pos3	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	snake_aa_f32	snake_aa	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	timestep_embed_f64	timestep_embed_f64	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_umt5_bf16	gelu_umt5	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ln_mod_quant_fp8_bf16	ln_mod_quant_fp8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ln_mod_had_quant_i8g_bf16	ln_mod_had_quant_i8g	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ln_mod_bf16	ln_mod	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	table_add_bf16	table_add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	chan_stats_bf16	chan_stats	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	chan_stats_f32	chan_stats	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mix_rows_bf16	mix_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gate_add_bf16	gate_add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	timestep_embed_bf16	timestep_embed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	timestep_embed_f32	timestep_embed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gather_rows2_bf16	gather_rows2	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	lane_gather_w32	lane_gather	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	lane_store_w32	lane_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	randn_lanes_bf16	randn_lanes	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	randn_lanes_f32	randn_lanes	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	flow_euler_bf16	flow_euler	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kd_input_bf16	kd_input	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kd_step_bf16	kd_step	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	chan_affine_bf16	chan_affine	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	chan_affine_f32	chan_affine	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	l2norm_chan_bf16	l2norm_chan	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	d2s_add_bf16	d2s_add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	s2d_avg_add_bf16	s2d_avg_add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	to_rgba8_bf16	to_rgba8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_tanh_bf16	gelu_tanh	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_quick_bf16	gelu_quick	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	scatter_add_rows_bf16	scatter_add_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	im2col_nhwc_bf16	im2col_nhwc	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	layernorm_f32	layernorm	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_f32	gelu	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_dense_h64_f32	attn_dense	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv1d_f32	conv1d	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv_t1d_f32	conv_t1d	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	snake_bf16	snake	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	snake_f32	snake	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	fsq_tanh_round_bf16	fsq_tanh_round	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	fsq_tanh_round_f32	fsq_tanh_round	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cfg_zero_euler_bf16	cfg_zero_euler	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cfg_zero_euler_f32	cfg_zero_euler	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cfg_topk_sample	cfg_topk_sample	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rvq_embed_bf16	rvq_embed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vq_encode	vq_encode	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	vq_euclidean_f32	vq_euclidean	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	elu_f32	elu	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	frame_mix_store_bf16	frame_mix_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	end_status	end_status	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	stop_status	stop_status	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	spec_polar	spec_polar	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	irfft	irfft	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	istft_ola	istft_ola	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kaldi_fbank	kaldi_fbank	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gauss_sample	gauss_sample	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	stats_pool	stats_pool	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ras_pick	ras_pick	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	frame_store	frame_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	resample_nearest_bf16	resample_nearest	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	fourier_embed_bf16	fourier_embed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	win_input_bf16	win_input	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	win_prep_bf16	win_prep	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	win_finish_bf16	win_finish	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	chan_split_bf16	chan_split	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	interleave2_bf16	interleave2	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	iota	iota	libr4d,libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sub_i32	sub_i32	libr4d,libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cu_repeat	cu_repeat	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	int_affine	int_affine	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_dense_small_h256_bf16	attn_dense	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_attn_cross_bf16	attn_cross	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_lora_expand_scalar	lora_expand	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_attn_dense_bf16	attn_dense	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_attn_dense_h72_bf16	attn_dense	libgeneric	qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_attn_dense_h80_bf16	attn_dense	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_hc_enter_bf16	hc_enter	libgeneric	qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_hc_write_bf16	hc_write	libgeneric	qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_hc_read_bf16	hc_read	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_hc_read_e4m3	hc_read	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_hc_write_read_bf16	hc_write_read	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_hc_write_read_e4m3	hc_write_read	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_moe_scatter_i32	moe_scatter	libgeneric	qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_moe_gather_bf16	moe_gather	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_qsa_score_bf16	qsa_score	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_moe_gemm_iqr	moe_gemm_q	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gen_moe_gemm_iqr_mod4	moe_gemm_q_mod4	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qsa_select_i32	qsa_select	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rowtopk_bf16	row_topk	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rowtopk_f32	row_topk	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rowtopk_merge	row_topk_merge	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dsa_query_fp8	dsa_query	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	dsa_pool_fp8	dsa_pool	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv3d_ndhwc_rgb	conv3d_ndhwc	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv3d_ndhwc_pointwise	conv3d_ndhwc	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gemm_bf16_pixtral_patch	gemm_nt	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gemm_bf16_muse_patch	gemm_nt	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	position_scale_bf16	position_scale	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pixtral_merge_bf16	pixtral_merge	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ministral_rope_h64_bf16	ministral_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	ministral_rope_h128_bf16	ministral_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pixtral_rope_h64_bf16	pixtral_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pixtral_rope_h128_bf16	pixtral_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	embed_lookup_bf16	embed_lookup	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	embed_lookup_iqr	embed_lookup	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	embed_lookup_q_bf16	embed_lookup_q	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gather_rows_bf16	gather_rows	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gather_rows_u8	gather_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gather_rows_f32	gather_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	scatter_rows_u8	scatter_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	scatter_rows_bf16	scatter_rows	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cast_bf16_bf16	cast	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cast_f32_f32	cast	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cast_i32_i32	cast	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	seg_mean_bf16_sum	seg_mean_bf16_sum	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rmsnorm_bf16	rmsnorm	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rmsnorm_rows_bf16	rmsnorm_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rmsnorm_p_bf16	rmsnorm_p	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	layernorm_bf16	layernorm	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	grid_embed_bf16	grid_embed	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	grid_embed_aa_bf16	grid_embed_aa	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	grid_embed_cpe_bf16	grid_embed_cpe	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	grid_embed_hw_bf16	grid_embed_hw	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	grid_embed_sf_bf16	grid_embed_sf	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	posemb_resample	posemb_resample	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	add_bf16	add	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	add_f32	add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	add_i32	add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mul_bf16	mul	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mul_weight_bf16	mul_weight	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	mul_weight_f32	mul_weight	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	fill_bf16	fill	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	fill_f32	fill	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	fill_i32	fill	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	softmax2_f32	softmax	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	sigmoid_bf16	sigmoid	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	logit_softcap_bf16	logit_softcap	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	logit_softcap_f32	logit_softcap	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	multimax_f32	multimax	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	multimax_bf16	multimax	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	scale_bf16	scale	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gemm_nt_f32_bf16	gemm_nt_f32	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	swiglu_step_bf16	swiglu_step	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	swiglu_oss_bf16	swiglu_oss	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	moe_bias_add_bf16	moe_bias_add	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	swiglu_clamped_bf16	swiglu_clamped	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	silu_mul_bf16	silu_mul	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gelu_mul_bf16	gelu_mul	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rope_bf16	rope	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rope_rows_bf16	rope_rows	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_store_bf16	kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_store_i8	kv_store	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_store_streamed_i8	kv_store_streamed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_store_streamed_bf16	kv_store_streamed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rmsnorm_kv_store_bf16	rmsnorm_kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	router_sigmoid_group_topk_f32	router_sigmoid_group_topk	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	router_sigmoid_topk_f32	router_sigmoid_topk	libr4d,libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	router_ernie_topk_f32	router_ernie_topk	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	router_ernie_topk_scatter_f32	router_ernie_topk_scatter	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	router_sigmoid_topk_scatter_f32	router_sigmoid_topk_scatter	libr4d,libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	router_topk_bf16	router_topk	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	router_topk_scatter_bf16	router_topk_scatter	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	logit_rerank_i8	logit_rerank	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	logit_rerank_iqr	logit_rerank	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	logit_rerank_bf16	logit_rerank	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gram_accum	gram_accum	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qkv_norm_rope_bf16	qkv_norm_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qkv_norm_rope_h128_bf16	qkv_norm_rope	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qkv_norm_rope_kv_store_i8	qkv_norm_rope_kv_store	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qkv_norm_rope_kv_store_bf16	qkv_norm_rope_kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qkv_norm_rope_kv_store_h128_bf16	qkv_norm_rope_kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	add_rmsnorm_bf16	add_rmsnorm	libgeneric	glimmer15-tp2-xtx-iq8r,glimmer15-tp3-iq8r,qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_gate	qk_norm_rope_gate	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_gate_kv_store_streamed_i8	qk_norm_rope_gate_kv_store_streamed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_gate_kv_store_streamed_bf16	qk_norm_rope_gate_kv_store_streamed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_gate_kv_store_i8	qk_norm_rope_gate_kv_store	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_gate_kv_store_bf16	qk_norm_rope_gate_kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	rope_table_f32	rope_table	libgeneric	qwen4-tp2-xtx-iq8r,qwen4exp(rum61)	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	group_norm	group_norm	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	tconv_dw_bf16	tconv_dw	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	resize_bilinear	resize_bilinear	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	patch_fold_f32	patch_fold	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	flow_renoise_f32	flow_renoise	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	cond_aug_f32	cond_aug	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	add_scaled	add_scaled	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	max_pool_nhwc	max_pool_nhwc	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pixel_unshuffle	pixel_unshuffle	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	pixel_shuffle	pixel_shuffle	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	wavelet_blur	wavelet_blur	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	conv2d_dw_bf16	conv2d_dw	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_swin_bf16	attn_swin	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_xca_map_bf16	attn_xca_map	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	attn_xca_apply_bf16	attn_xca_apply	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gate_mix_bf16	gate_mix	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	swiglu_clamped_quant_fp8	swiglu_clamped_quant_fp8	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	logit_rerank	logit_rerank	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	gram_accum_bf16	gram_accum	libr4d,libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qkv_norm_rope_kv_store_fp8	qkv_norm_rope_kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_gate_kv_store_fp8	qk_norm_rope_gate_kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	qk_norm_rope_gate_kv_store_streamed_fp8	qk_norm_rope_gate_kv_store_streamed	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_store_f16	kv_store	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	kv_store_fp8	kv_store	libr4d,libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	norm_add_norm_bf16	norm_add_norm	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	norm_add_norm_route_bf16	norm_add_norm_route	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	norm_add_norm_route_i8g_bf16	norm_add_norm_route_i8g	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
+libgeneric_gfx11	join_add_scale_bf16	join_add_scale	libgeneric	not seen	keep: upstream source built unchanged (delete the build if 2.12 ships gfx11 code)
