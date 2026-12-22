@@ -192,6 +192,30 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 
 2026-12-21 (AEDT) cache sizing on installed 2.110.3.0, each config started once at max-model-len 1048576, not load-tested (tokens of cache / longest session). The second size of each raises gpu-headroom-mib by 40% of the limiting rank's measured pool. Qwen 27B bf16_i8: 930,656 / 930,656 and 535,008 / 535,008. Flash-Next bf16_i8: 941,224 / 941,224 and 529,872. Flash-Next i8: 1,283,784 / 1,048,576 and 836,032. Qwen4 i8: 3,131,764 and 1,859,552 (session 1,048,576); Qwen4 bf16_i8 refused: the qwen4exp_fp8 plugin does not serve that packed cache. Glimmer i8: 2,363,200 and 1,383,488 (session 1,048,576). These configs are local, outside releases: the launcher regenerates its config from the release at each start, so they are served directly.
 
+2026-12-23 (AEDT), swap test on bc-radiance-2120.3.1 (today's serve and stop; prefix-cache-save on a tmpfs, so RAM only):
+- 27B (23,525-token conversation), stop, Glimmer, stop, 27B: cached 23,488 of 23,957 prompt tokens with overlap and with copy-all. Saved file 2.29 GiB (2.48 GiB at the next stop), written and loaded in about 1 s, gone after the load. Stops 0.7 to 4.0 s, cards released, power settings as before.
+- host-kv-mib 4096 with two such conversations: both kept by both methods (47,008 tokens, 4.40 GiB), so this did not fill the host tier. The overlap gap (entries held only in VRAM once the host tier is full) is still untested.
+
+2026-12-23 (AEDT), swap test with a full host tier (host-kv-mib 2048, two 23k-token conversations, B the more recent), cached prompt tokens after stop and start, A / B:
+- overlap: 23,296 / 0. The most recent conversation is lost whole: its entries were in VRAM only, and upstream writes the file from host copies.
+- copy-all: 16,384 / 16,384. Both lose their tails.
+The stop rule applies: the shutdown drain is fixed before any front code. Design for the lead's ok:
+
+```
+shutdown, step loop stopped, before upstream's PrefixCache::save (both methods):
+    room = host slots; keep = {}
+    for conversation, most recently used first:
+        for entry in its chain, from the start:          # a conversation keeps its start and loses its tail
+            if entry in keep: continue
+            if room == 0: break
+            keep += entry; room -= 1
+    drop the host copies of entries not in keep
+    copy the VRAM-only entries of keep into the freed slots (flush_copies)
+    log one line: conversations kept, shortened, dropped, bytes
+```
+
+It lives with the cache method patch (rad0082), upstream writes the file unchanged. Test: card-free selection test (order, start kept, shared prefixes counted once, snapshots only for kept lengths); the same card run, pass: B cached as far as before the stop (23,296 or more), A the rest of the room, stop inside the grace, same continuation text as without a swap. Stop rule: B still short, a changed continuation, or a save past the stop grace: drop the change and record that a full host tier loses the newest turns at a swap.
+
 ## Change Log
 
 - 2026-12-21T11:01:44.067970+00:00 (created-by): Created by bigcherry-1
@@ -201,3 +225,5 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 - 2026-12-22T06:27:17.764167+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-22T08:27:22.064536+00:00 (updated-by): Updated: section:title, section:steps
 - 2026-12-22T19:57:06.008830+00:00 (updated-by): Updated: section:code_samples, section:validation
+- 2026-12-22T20:22:27.078198+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T20:32:45.281829+00:00 (updated-by): Updated: section:notes
