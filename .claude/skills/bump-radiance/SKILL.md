@@ -90,7 +90,7 @@ See `docs/reference/patches/PATCH_SYSTEM.md`.
 Keep remaining changes in managed patches or owned components. Prefer a narrow
 typed hook over multiple source-body attachments, without duplicating upstream
 policy. For KV kernel registrations use the owned `libr4d/bc_kv_rows.h`
-(declared through `rad0049`, extended by `rad0051`–`rad0053`): a supported
+(declared by `rad0056`): a supported
 geometry is described in the shared row inventory, with *actual* query/KV
 dtype, head geometry, page size and kernel limits; do not pin per-rank heads
 or rotary dimensions that the kernel does not require. Run the KV-row

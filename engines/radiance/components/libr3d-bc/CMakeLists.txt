@@ -56,12 +56,12 @@ set(keyed_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/keyed.hip)
 file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#pragma GCC visibility push(default)\n#include \"../r4d-src/r4d_keyed.hip\"\n#pragma GCC visibility pop\n")
 # The routed-experts rows: libr4d's r4d_moe_iqr.hip unchanged, and r4d_moe.hip (which also defines the run-map helpers r4d_moe_iqr.hip calls) with the one
 # block of native/r4d_moe.hip.rw applied by the rewrite step above.
-# The paged attention unit with BC_LIBR3_NATIVE and O_R3NATIVE (shim/bc_attn_native.h, owner rad0051). Fail here, not at run time, if the composed
+# The paged attention unit with BC_LIBR3_NATIVE and O_R3NATIVE (shim/bc_attn_native.h, owner rad0056). Fail here, not at run time, if the composed
 # patch headers lack the native implementation: a unit that silently compiled the non-native form would serve the wrong instantiation.
 foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)
   file(STRINGS ${r4d}/${h} native_impl REGEX "BC_LIBR3_NATIVE")
   if(NOT native_impl)
-    message(FATAL_ERROR "-bc: libr4d/${h} has no BC_LIBR3_NATIVE form; apply managed patch rad0051_b16_kv_kernels to RADIANCE_SRC")
+    message(FATAL_ERROR "-bc: libr4d/${h} has no BC_LIBR3_NATIVE form; apply managed patch rad0056_b16i8_kv to RADIANCE_SRC")
   endif()
 endforeach()
 # The E4M3 conversion specialisation (shim/bc_attn_fp8_f16.h) replaces fp8x8_to_16x4w of r4d_dt16.h without editing it: fail here if the units stop including that
@@ -109,9 +109,6 @@ file(GENERATE OUTPUT ${attn_window_wrapper} CONTENT "#define BC_WIN_NATIVE_LAUNC
 set(qsa_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_qsa_pair_i8.hip)
 file(GENERATE OUTPUT ${qsa_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_qsa_pair_i8.hip\"\n")
 list(APPEND attn_geo_wrappers ${qsa_wrapper})
-# Flash-Next's gqa-12, 4-token-page attention unit (RCS29 S08e): libr4d's r4d_attn_paged_h256_gqa12.hip, no rewrite of it, through the same shim headers as the gqa-8 unit.
-set(attn12_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn12.hip)
-file(GENERATE OUTPUT ${attn12_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa12.hip\"\n")
 # libr4d's activation quantiser unit (RCS29 S08e part 2), no rewrite, with the owned rotated launcher (had_quant_act_fp8.hip).
 set(quant_vit_wrappers ${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip)
 # libr4d's KV-store units (RCS29 S08e part 3): r4d_model_bf16.hip (kv_store_fp8, kv_store_page16_b16i8 launchers) and r4d_qk_norm_rope_gate.hip, no rewrite of either, through the
@@ -218,13 +215,13 @@ endif()
 
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_quant_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa12_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/dense_gdn_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_quant_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/dense_gdn_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/ds41_rows.cpp" ${ds41_ggml_layout} "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
               "${logits_i8_wrapper}" ${nck_wrappers}
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${ds41_wrappers} ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${ds41_wrappers} ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
@@ -257,7 +254,7 @@ if(BUILD_TESTING)
   set(bc_reference_so "${RADIANCE_HOME}/kernels/libr4d.so")
   set(bc_built_tests
     test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
-    test_attn_decode_rows_in_libr3d_bc test_attn_gqa8_bs4_in_libr3d_bc test_attn_h128_gqa8_in_libr3d_bc test_attn_h128_gqa16_in_libr3d_bc test_attn_gqa12_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_collective_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
+    test_attn_decode_rows_in_libr3d_bc test_attn_gqa8_bs4_in_libr3d_bc test_attn_h128_gqa8_in_libr3d_bc test_attn_h128_gqa16_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_collective_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
     test_i8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3d_bc_own_rows test_kernel_shadows test_kernel_lds_waits test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
   add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc)
   add_test(NAME libr3d_bc_built_plugin_tests

@@ -39,7 +39,7 @@ See [prefill scheduling](../../../../engines/radiance/patches/rad0036_prefill_go
 
 Attention caches retain information from earlier tokens. Compact cache formats reduce their memory footprint, reusable prefixes avoid repeating some prompt work, and memory tiering lets supported data reside in host memory when appropriate.
 
-See [cache formats](../../../../engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/SUMMARY.md), [prefix reuse](../../../../engines/radiance/patches/rad0083_prefix_early_publish/SUMMARY.md) and [memory tiering](../../../../engines/radiance/patches/rad0076_tier_kernels_per_rank/SUMMARY.md).
+See [cache formats](../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md), [prefix reuse](../../../../engines/radiance/patches/rad0083_prefix_early_publish/SUMMARY.md) and [memory tiering](../../../../engines/radiance/patches/rad0076_tier_kernels_per_rank/SUMMARY.md).
 
 ## Speculative decoding
 

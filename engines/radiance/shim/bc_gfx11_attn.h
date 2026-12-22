@@ -1,4 +1,4 @@
-// RCS29 S08a: the r3_-named gfx11 helpers that patch rad0051's attention headers (bc_b16_prefill_impl.h, bc_b16_decode_impl.h; their native
+// RCS29 S08a: the r3_-named gfx11 helpers that patch rad0056's attention headers (bc_b16_prefill_impl.h, bc_b16_decode_impl.h; their native
 // forms, folded in from libr3's rewrite by #2370) call. The names are fixed by those headers; each is the shim's bcg_ primitive (bc_gfx11_compat.h)
 // or, where the shim has none, the same few lines libr3's r3_compat.h carries (r3_pair8_f16_native, r3_ld16_f16). Included only by the paged
 // attention unit's wrapper, after bc_gfx11_compat.h. A unit that includes libr3's r3_compat.h instead gets these names from there.

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.4.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.4.0...bc-radiance-2120.4.1) (2026-12-22)
+
+
+### Fixes
+
+* **radiance:** one packed bf16_i8 KV patch; retire fp8 and bf16_fp8 KV on Flash-Next ([#3477](https://github.com/audiagentic/bigcherry/issues/3477)) ([8bf7b90](https://github.com/audiagentic/bigcherry/commit/8bf7b90e80d001fe7c2b1fe685915a637fe1d3a1))
+
 ## [2120.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.3.2...bc-radiance-2120.4.0) (2026-12-22)
 
 

@@ -186,7 +186,6 @@ jobs:
           tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py
           tools/tests/release/test_attn_gqa8_bs4_in_libr3d_bc.py
           tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py
-          tools/tests/release/test_attn_gqa12_in_libr3d_bc.py
           tools/tests/release/test_quant_vit_rows_in_libr3d_bc.py
           tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py
           tools/tests/release/test_dense_gdn_built_hooks.py
@@ -212,7 +211,6 @@ jobs:
           tools/tests/release/fixtures/libr4d_attn_h128_gqa8_rows.json
           tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py
           tools/tests/release/fixtures/libr4d_attn_h128_gqa16_rows.json
-          tools/tests/release/fixtures/libr4d_attn_gqa12_rows.json
           tools/tests/release/fixtures/libr4d_quant_vit_rows.json
           tools/tests/release/fixtures/libr4d_dense_gdn_rows.json
           tools/tests/release/fixtures/libr4d_kv_store_rows.json
