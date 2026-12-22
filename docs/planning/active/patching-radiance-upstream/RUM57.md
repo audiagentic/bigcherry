@@ -45,13 +45,13 @@ What is counted: the engine's existing route histogram, one count per (layer, ex
 
 Decay: the store keeps at most as many routes as the largest single run folded into it. After adding a run, everything is scaled to that total. A run of the largest size seen replaces about half the history, a short run moves it little. The cap is measured, not chosen.
 
-Storage: <work-root>/learned-placement/<digest of the model identity>.counts (magic, entry count, largest run, one double per expert), written by rename. The ranking made from it is the .hot-first file beside it.
+Storage: <work-root>/learned-placement/<digest of model file name and expert shape>.counts (magic, entry count, largest run, one double per expert), written by rename. Nothing about an engine, library or container build is in the key, so a bump or a reconversion keeps the history. The ranking made from it is the .hot-first file beside it.
 
 How a plain start reads it: before the stored-plan lookup, set handoff.heat to the ranking file. The heat file is not part of the measurement key, so a changed ranking seals the stored plan again and measures nothing.
 
 Failure and fallback: nothing here may stop a start. No store, a store or seed of another shape, no --work-root, no helpers, histogram off, or any read or write error: place by the config's heat file and say so. Lab, scoring and calibration runs neither learn nor apply. An owner that is killed leaves the histogram in its run directory; the next start in that directory folds it. A folded histogram is renamed, so it counts once. Deleting the store forgets.
 
-Stays default: off. It goes on in a shipped config only after a card run shows the counting cost.
+Stays default: off. It goes on in a shipped config only after a card run shows the counting cost, with the standard gate load as its own arm.
 
 ## Code Samples & Guidance
 
@@ -130,6 +130,8 @@ Further options, not scheduled:
 3. Per-layer balance between the XTX cards as a second term of the score. In one mixed-traffic sample the slower card was 6 to 7 percent over ideal, summed over layers, so that is the most it can recover.
 4. An optional short calibration prompt set, run on request, that records which experts fire for a kind of work, for a new model or when there is no history.
 
+2026-12-23 (AEDT), learned placement: the store is keyed by the model file name and its expert shape (layers and experts), with nothing about an engine, library or container build, so a bump or a reconversion keeps the history. The card test has the standard gate load as its own arm: learned placement stays out of shipped configs unless the step time on that load is within the spread between repeats.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -140,3 +142,5 @@ Further options, not scheduled:
 - 2026-12-22T10:18:04.070860+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T14:11:17.383907+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
 - 2026-12-22T14:11:19.497578+00:00 (updated-by): Updated: section:validation
+- 2026-12-22T14:11:49.110602+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T14:11:56.888889+00:00 (updated-by): Updated: section:detailed_solution

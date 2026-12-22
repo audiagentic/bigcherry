@@ -10,8 +10,11 @@
 
 namespace bc::serving::learned {
 
-/* <work_root>/learned-placement/<digest of the model's identity>.counts */
-std::filesystem::path store_path(const std::filesystem::path& work_root, const std::string& model_digest);
+/* <work_root>/learned-placement/<digest of the model's key>.counts. The key is the model file's name and its expert
+ * shape, nothing about a build or a conversion, so a new engine or a reconversion of the same experts keeps the history.
+ * model_key throws when the file is not a readable container. */
+std::string model_key(const std::filesystem::path& container);
+std::filesystem::path store_path(const std::filesystem::path& work_root, const std::string& key);
 
 /* Adds the histogram <prefix>.rank* (the largest count over the ranks per expert: ranks hold the same experts or disjoint
  * ones) to the store and renames the files to *.learned, so no run counts twice. The store keeps at most as many routes

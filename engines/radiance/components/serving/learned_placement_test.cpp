@@ -80,6 +80,11 @@ int main() {
     bc::test::write_rad(model, kLayers, kExperts, 512, 512, {});
     bc::experts::Container c;
     assert(c.open(model.c_str()));
+    // the store's key: the file's name and expert shape, so the same experts written again keep their history
+    const std::string named = learned::model_key(model);
+    bc::test::write_rad(model, kLayers, kExperts, 512, 1024, {});
+    assert(learned::model_key(model) == named && named == "m\n4x16");
+    bc::test::write_rad(model, kLayers, kExperts, 512, 512, {});
     write_counts(heat.string() + ".rank0", run_of({{3 * 16 + 9, 900}, {2 * 16 + 4, 800}, {1 * 16 + 15, 700}}));
     assert(learned::fold(round, heat) == 2400);
     bc::experts::OwnerPolicy p;

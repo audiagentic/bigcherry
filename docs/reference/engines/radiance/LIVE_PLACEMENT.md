@@ -223,7 +223,8 @@ experts by what earlier sessions used, without moving anything while serving.
 
 - A session keeps the route histogram on. When its engine has left, the counts
   (per expert, nothing about prompts) are folded into
-  `<work-root>/learned-placement/`, one store per model. The store holds at most
+  `<work-root>/learned-placement/`, one store per model file name and expert
+  shape, so an engine bump or a reconversion keeps the history. The store holds at most
   as many routes as the largest single session, so older traffic decays and a
   short session moves it little. A session whose owner was killed is folded at
   the next start in the same run directory.

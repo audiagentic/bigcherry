@@ -9,6 +9,7 @@
 #include <system_error>
 #include <vector>
 
+#include "experts.h"
 #include "sha256.h"
 
 namespace bc::serving::learned {
@@ -59,8 +60,14 @@ void replace(const fs::path& path, const std::string& bytes) {
 
 }  // namespace
 
-fs::path store_path(const fs::path& work_root, const std::string& model_digest) {
-    return work_root / "learned-placement" / (sha256_hex(model_digest) + ".counts");
+std::string model_key(const fs::path& container) {
+    bc::experts::Container c;
+    if (!c.open(container.c_str())) throw std::runtime_error("learned placement: cannot read " + container.string());
+    return container.stem().string() + "\n" + std::to_string(c.layers) + "x" + std::to_string(c.experts);
+}
+
+fs::path store_path(const fs::path& work_root, const std::string& key) {
+    return work_root / "learned-placement" / (sha256_hex(key) + ".counts");
 }
 
 uint64_t fold(const fs::path& store, const fs::path& histogram_prefix) {

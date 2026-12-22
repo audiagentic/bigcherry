@@ -3900,7 +3900,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         } else {
             try {
                 const fs::path store = learned::store_path(
-                    in.work_root, container_identity(native_resolved.values.at("engine").at("model").get<std::string>()));
+                    in.work_root, learned::model_key(native_resolved.values.at("engine").at("model").get<std::string>()));
                 out.learned_store = store;
                 out.learned_histogram = fs::absolute(histogram);
                 learned::fold(store, out.learned_histogram);
