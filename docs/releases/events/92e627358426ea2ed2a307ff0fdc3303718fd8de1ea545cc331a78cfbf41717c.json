@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261221_232740_ensure-the-parallel-build-canc_8627",
+  "files": [
+    "tools/tests/campaign/test_components_build_in_parallel.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Run the cancellation fixture from a temporary script. Ninja generation flattened inline Python to invalid syntax, racing sleeper.pid creation and failing the card-free bump gate.",
+  "timestamp-utc": "2026-12-21T23:27:40.555936Z",
+  "user-summary-candidate": "Ensure the parallel build cancellation test waits for the sibling process before triggering failure."
+}

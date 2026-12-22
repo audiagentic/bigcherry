@@ -213,6 +213,10 @@ base-units = ["r4d_gemm_i8a8", "r4d_keyed"]
 hash-family = "iqr"
 rounds = 1
 replay-family = "iqr"
+# At 20 us per launch, 15 warm-up iterations left the R9700 under 0.3 ms
+# to ramp up. Sample longer and allow more ABBA windows at the same tolerance.
+replay-iters = 255
+replay-max-windows = 32
 replay-bits = [4, 7]
 replay-rows = [1, 16, 64, 65, 96, 128, 129, 256, 512, 2048]
 replay-shapes = [[13312, 5120], [6144, 5120], [5120, 2304]]
@@ -239,8 +243,9 @@ UH_IQR_OWNED = "1"
 UH_GATED_CASES = "1:17408:5120,2:17408:5120,5:17408:5120,16:17408:5120"
 
 [overlay.iqr_gemm_m64.hash]
-shapes = [[5376, 2560], [5120, 2304], [6144, 5120], [5120, 6656]]
-rows = [1, 2, 4, 8, 9, 16, 17, 32, 64]
+# At six rows, upstream IQ6 changes wave count at N=4096. K=3072 fits both paths and avoids the built-in M=16, N=4096, K=2560 case.
+shapes = [[3072, 3072], [4096, 3072], [5376, 2560], [5120, 2304], [6144, 5120], [5120, 6656]]
+rows = [1, 2, 4, 6, 8, 9, 16, 17, 32, 64]
 tail_rows = [1, 16, 64]
 tail_shape = [13312, 5120]
 

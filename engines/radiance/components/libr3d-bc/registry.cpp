@@ -122,6 +122,7 @@ int bc_attn_h128_gqa8_chain(const RadKernelInfo*);
 int bc_attn_h128_gqa16_row_count();
 const RadKernelInfo* bc_attn_h128_gqa16_row_at(int);
 int bc_attn_h128_gqa16_owns(const RadKernelInfo*);
+int bc_attn_h128_gqa16_chain(const RadKernelInfo*);
 // attn_gqa12_rows.cpp: the libr4d Flash-Next E4M3 attention rows of r4d_attn_paged_h256_gqa12 (RCS29 S08e).
 int bc_attn_gqa12_row_count();
 const RadKernelInfo* bc_attn_gqa12_row_at(int);
@@ -272,6 +273,6 @@ extern "C" int rad_kernel_collective(int i) {
 }
 extern "C" int rad_kernel_chain(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return k == &kHcReadRow || k == &kLogitsI8Row ? 2 : bc_moe_helper_chain(k) || bc_w4_gemv_chain(k) ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_h128_gqa8_chain(k) || bc_attn_decode_chain(k) || bc_attn_gqa12_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) || bc_hc_chain(k) || bc_collectives_chain(k) ? 2 : 0;
+    return k == &kHcReadRow || k == &kLogitsI8Row ? 2 : bc_moe_helper_chain(k) || bc_w4_gemv_chain(k) ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_h128_gqa8_chain(k) || bc_attn_h128_gqa16_chain(k) || bc_attn_decode_chain(k) || bc_attn_gqa12_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) || bc_hc_chain(k) || bc_collectives_chain(k) ? 2 : 0;
 }
 #pragma GCC visibility pop

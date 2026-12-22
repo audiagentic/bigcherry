@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_033315_restore-compatibility-of-the-t_4534",
+  "files": [
+    "engines/radiance/configs/flashnext-2xtx-rdna2-tail-combine.yaml",
+    "engines/radiance/configs/flashnext-4gpu-bf16i8.yaml",
+    "engines/radiance/configs/flashnext-4gpu.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove the retired mixed-step-target-ms key, previously zero, from three Flash-Next profiles and update variant metadata. The candidate native inspector now accepts all 20 deployed configs.",
+  "timestamp-utc": "2026-12-22T03:33:15.255613Z",
+  "user-summary-candidate": "Restore compatibility of the three Flash-Next profiles with the 2.12 scheduler parser."
+}

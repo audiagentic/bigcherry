@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261221_233705_avoid-double-counting-an-exist_8322",
+  "files": [
+    "engines/radiance/model_constant_guard.toml",
+    "tools/lab/radiance/unit_families.toml",
+    "tools/tests/lab/test_unit_harness.py"
+  ],
+  "plan-item-ids": [
+    "RUM65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Keep the M=6 IQ6 threshold checks at N=3072 and 4096 with matched K=3072, avoiding the upstream M=16 N=4096 K=2560 selftest case. Test that the built-in case remains unique.",
+  "timestamp-utc": "2026-12-21T23:37:05.449709Z",
+  "user-summary-candidate": "Avoid double-counting an existing IQR case when verifying the new six-row dispatch."
+}

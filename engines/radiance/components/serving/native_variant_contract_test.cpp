@@ -129,7 +129,6 @@ std::set<std::string> native_paths(const std::string& path) {
         {"max-num-seqs", {"max_sequences"}},
         {"max-num-batched-tokens", {"settings.max_batched_tokens"}},
         {"kv-cache-dtype", {"settings.kv_dtype"}},
-        {"mixed-step-target-ms", {"scheduler.mixed_step_target_ms", "scheduler.mixed_step_target_authored"}},
         {"prefill-governor", {"tuning.prefill_governor"}},
         {"prefill-interleave", {"scheduler.interleave_authored", "scheduler.interleave_steps",
                                  "scheduler.interleave_share", "settings.prefill_interleave"}},

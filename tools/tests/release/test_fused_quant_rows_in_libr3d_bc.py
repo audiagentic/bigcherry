@@ -88,13 +88,13 @@ class FusedQuantRows(unittest.TestCase):
         self.skipTest("libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
 
     def test_pinned_unit_has_only_the_gfx12_waits_the_rule_rewrites(self):
-        """Pin-bump guard for the textual rule of rewrites.txt: the unit holds FOUR s_wait_storecnt (any spacing or operands), all in the rule's exact spelling (the rule rewrites every occurrence), and no other gfx12-only s_wait_*cnt form
+        """Pin-bump guard for the textual rule of rewrites.txt: the unit holds FIVE s_wait_storecnt (any spacing or operands), all in the rule's exact spelling (the rule rewrites every occurrence), and no other gfx12-only s_wait_*cnt form
         (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt). A site in another spelling, or another counter, would not be covered by the rule and would fail the gfx11 assembly."""
         self._need_source()
         text = (lr.SRC / "libr4d" / "r4d_fused_quant.hip").read_text(encoding="utf-8")
-        self.assertEqual(len(re.findall(r"s_wait_storecnt\b", text)), 4)
+        self.assertEqual(len(re.findall(r"s_wait_storecnt\b", text)), 5)
         self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [])
-        self.assertEqual(text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), 4)
+        self.assertEqual(text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), 5)
 
     def test_fixture_matches_pinned_source(self):
         self._need_source()

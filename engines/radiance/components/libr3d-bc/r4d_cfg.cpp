@@ -35,7 +35,7 @@ extern "C" int r4d_cfg_prefetch_nb(const RadArgs* a) {
 
 // RCS29 collectives: the all-reduce units' launch configuration, libr4d's r4d_cfg_ar and the ts_* readers (r4d_rows.cpp), over the same tAr table (ar_tunables.h). Same resolution
 // as there (tune_i): a parameter the caller supplies (the core's tuned point, RADIANCE_TUNE, rad-kbench) wins; an absent one takes the table's default. Four-rank collectives
-// of at least kArFenceFromElems elements take drain 1 (a full system fence before the flag), as libr4d's. Pinned against r4d_rows.cpp by
+// of every size take drain 1 (a full system fence before the flag), as libr4d's. Pinned against r4d_rows.cpp by
 // tools/tests/release/test_collective_rows_in_libr3d_bc.py. Removal: RUM42 step 3.
 namespace {
 int64_t ar_tune_i(const RadArgs* a, const char* key) {
@@ -45,7 +45,6 @@ int64_t ar_tune_i(const RadArgs* a, const char* key) {
         if (!std::strcmp(t.key, key)) return t.deflt;
     return 0;
 }
-constexpr long long kArFenceFromElems = 131072;
 }  // namespace
 
 extern "C" void r4d_cfg_ar(const RadArgs* a, R4dArCfg* out) {
@@ -54,7 +53,7 @@ extern "C" void r4d_cfg_ar(const RadArgs* a, R4dArCfg* out) {
     out->drain    = (int)ar_tune_i(a, "drain");
     out->acq      = (int)ar_tune_i(a, "acq");
     out->pub      = 1;
-    if (a && a->t && a->n_t > 0 && rad_tensor_numel(&a->t[0]) >= kArFenceFromElems && r4d_geti_or(a, "world_size", a->world_size) == 4)
+    if (r4d_geti_or(a, "world_size", a ? a->world_size : 0) == 4)
         out->drain = 1;
 }
 extern "C" long r4d_cfg_ar_ts_min(const RadArgs* a) { return (long)ar_tune_i(a, "ts_min"); }

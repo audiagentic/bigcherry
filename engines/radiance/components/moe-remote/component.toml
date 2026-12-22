@@ -8,7 +8,7 @@ engine = "radiance"
 # the cards the ENGINE itself serves (the build configures the engine for the union of the components targets); the helper and the mailbox plugin are built for
 # every card type in engines/radiance/archs.yaml (CMakeLists.txt)
 targets = ["gfx1100", "gfx1201"]
-built-against = "127f164786e107d2c93c7021d9711db1c06a4a43"
+built-against = "45bdf760b6269c60f172a84ff5cad84107717569"
 outputs = ["kernels/libr3moe.so", "helpers/r3_moe_worker"]
 
 # Built in the engine graph by native_build.cmake; no standalone ABI-only build.

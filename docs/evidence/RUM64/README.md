@@ -1,0 +1,202 @@
+# Radiance 2.12.0 preflight
+
+At BigCherry `cc1f90bea`, the [coverage inventory](../../planning/active/patching-radiance-upstream/RUM64-coverage.md)
+matches all 73 live patch directories. No engine changes landed since
+`f0107d3d5`. The declared compositions cover 55 packages with 791 edits
+on 108 files. Retain the inventory's investigations for every package,
+including experimental arms. The [patch audit](patch-audit.md) tracks the remaining checks. No retirement has been qualified.
+
+## Source identity
+
+Current-pin triage was clean. Codeberg tag object `f9fd1a6055f90c04cbc45a3f25fcf0190c6fa7c2`
+peels to `45bdf760b6269c60f172a84ff5cad84107717569` (ABI 52).
+A bounded 32-commit deepen restored all five ancestry checks. The 461
+paths from Git match target triage exactly. It found 93 patch targets,
+seven rewrite inputs and 30 manual anchors. No automatic repair was verified.
+
+* Embed and vocabulary from `e96d7d3f` and the prefill header from
+  `127f1647` have identical upstream blobs.
+* In `r4d_gemm_i8a8.hip` since `127f1647`, six dispatch sites now use
+  row eligibility without the occupancy budget. Keep the extracted narrow
+  and split-K helpers unchanged. Check launch ordering separately with
+  rad0113 and rad0114 before accepting the chaining change.
+* In `r4d_gemm_iqr.hip` since `fb0b4a3c`, the new verify namespace and
+  m64_part dispatch specialize six rows of trellis IQ6 with row-f32 scales.
+  Compare aligned and fallback shapes, including the N=4096 wave change.
+  Keep the owned dispatch pending overlay measurement. Neither origin
+  record has advanced.
+
+## Installed comparison arm
+
+The bundled installer verified `bc-radiance-2110.11.0`. All 20 deployed
+YAMLs match byte for byte. Gate E uses flashnext-4gpu, qwen27b-tp3-q8,
+qwen4-tp2-xtx-iq8r and glimmer15-tp2-xtx-iq8r.
+
+| Artifact | SHA-256 |
+|---|---|
+| Archive 79ce8c48 | b05c62011e62a52e2f39cd91e628eef2a2fc436a1301b88508827d294a1e15de |
+| bc-release | a4d4df9dba92b9e2786b49625716c737fe732c87808f1ff8b11244b046ec19d8 |
+| Engine | f76d326fb2f63436cd4c860ff72c79371a6dd21709c7f7926db60d7d91523756 |
+
+Raw preflight reports use run `RUM64-cc1f90bea`. Runtime, quality and
+paired performance remain unverified.
+
+## Port checkpoint
+
+The orchestrator declared the pin on this branch, then stopped at
+`OWNED_ORIGIN_CHANGED`. Host C++20 layout probes returned
+`6ad4a0331bd6b6bf` for upstream 2.11, `c2f0ea07fa17b3f1` for upstream
+2.12 and `5ed9820a92d227a7` for the composed 2.12 source. An unchanged
+ABI version cannot certify a plugin from the prior release.
+
+| Historical package | Source comparison and remaining check |
+|---|---|
+| rad0113 | All eight I8A8 guards and eight of nine AQL guards match. The remaining comment names the two models in the hang example. Check ordered launches and soak. |
+| rad0114 | Keep 2.12 peer barriers and row eligibility for both output heads during comparison. The earlier unshared-card and unconditional-chain variants remain in the archive. Measure both effects before deciding. |
+| rad0117 | The upstream MTP group count matches the patch guard. All seven graph-test guards added by #3367 match at the expected counts. Compare draft acceptance by position. |
+| rad0122 | All six parser guards match. The upstream parallel-call test differs. The local newline case is a separate test-only experiment, rad0129. Replay GLM02 before acceptance. |
+| rad0123 | The host test compiles the upstream E8M0 expression and the three scale indices. Device projections and signed boundary rows still need comparison. |
+| rad0124 | The host test exercises the scheduler cap and SDSA allocation including partial pages. Verify both group pitches during long-context resume. |
+
+All five source selections passed individual rebase checks. The catalog
+probe found 68 clean packages. Production rewrite checks passed with
+compilation disabled. Focused tests for Glimmer, IQ8R, KV and Nano passed
+13 tests and two subtests. These checks do not establish device parity.
+
+## Control model hashes
+
+| Container | SHA-256 |
+|---|---|
+| `Muse-Glimmer-1.5-30B-IQ8R.rad` | `1dcb04ba0680497be7d375e76ef7cd98fe1340496ced504318a0522866307c48` |
+| `qwen4-35b-a3b-iq4r-v4-df2.rad` | `4c352ed3c09b60c9f5846059f29b21cf05da381ecc34822845ef3a1cf98924d1` |
+| `qwen4-35b-a3b-iq8r-df2.rad` | `0d1e5635e201971665c6e304e85fe039d8a2bbbe8d857a19f70318e9b0428494` |
+| `qwen3.8-27b-iq8r-dflash.rad` | `9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc` |
+| `qwen3.8-next-flash-fp8-iq4r-moe.rad` | `0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20` |
+| `qwen3.8-next-flash-hcbf16.rad` | `2e84b0fc9af2567ce7319ccaafaaabcfee6e92b496c26d3893156c4f4e1345be` |
+
+## Port checks at `1145ac906`
+
+The full card-free suite ran with the pristine 2.12 source for upstream
+checks and the serving composition with the Muse parser test for the
+provider comparisons. It passed 5,136 tests and 923 subtests with 86
+skips and eight warnings. The five individual source probes and the
+68-package catalog also passed after the mid-step cache reset fix.
+
+The gfx11 native GQA16 decode and window rows now advertise their chained
+launches. Native GQA16 decode covers 16 positions. GQA8 keeps the local
+split at eight positions so that the qrow path serves 9 through 16.
+Both native prefill tables declare their dynamic scratch requirements.
+The tables and registry passed host syntax checks with 201 generated
+schema operations. Check the built plugin separately before qualification.
+
+The installed control explained all 20 profiles offline. The four Gate E
+plans below are identified by the first ten hex digits of the explain
+hash. Card IDs are PCI bus numbers in rank order on this host.
+
+| Profile | Control | Engine | Helpers |
+|---|---|---|---|
+| flashnext-4gpu | b948c0a935 | 09 | 03, 06, 17 |
+| qwen27b-tp3-q8 | 0d925c7f0c | 03, 06, 09 | |
+| qwen4-tp2-xtx-iq8r | d38490d790 | 03, 06 | |
+| glimmer15-tp2-xtx-iq8r | 6f8bdb9ef4 | 03, 06 | |
+
+The production syntax gate passed 381 compiler passes. Separate CMake
+configurations of the local providers passed all 133 syntax invocations
+from their generated compilation databases (87 gfx11, 19 gfx10, 27
+dual-target overlay). These checks omit linking and device execution.
+
+The first overlay attempt built the minimal base and selftest but stopped
+at overlay configuration. The harness had left the base's reduced unit
+list in place. Commit `1085536b9` restores the complete list before
+overlay configuration so the MoE flags come from the pin. The harness
+suite passed 28 tests and eight subtests.
+
+## Main through `83e8a5570`
+
+The GLM10 pipeline experiment landed on main as rad0128 during qualification.
+Preserve that ID and use rad0129 for the parser test. GLM10 passed composition,
+all five source selections passed again and the catalog passed 69 of 69.
+The GLM12 efficient-power fault investigation is separate from stock-power
+parity. Keep the GLM10 arm experimental.
+
+The newer installed `bc-radiance-2110.12.0` reports archive SHA-256
+`91a95cdc3ba95a62562e89867788b39843920318af1c0ba37f00f47db6e88549`.
+Recursive content checks of bin, radiance_home and configs found no differences
+from the frozen 2110.11.0 control. Their installer records agree on engine and
+bc-serve hashes. Continue using the frozen control.
+
+## R9700 overlay qualification
+
+At `542376be0` on the gfx1201 card, compare each arm with the installed
+2110.11.0 overlay (SHA-256
+`a5fa5feefc5e125782238e33986b3b157d497c89e3ba864449b4bcfa145852cb`).
+The harness stages the same minimal base with unsupported stubs for the
+omitted IQR kernels. Successful launches must use the staged overlay.
+The selftest SHA-256 is
+`ad54c1f24731f549f422c66e6d32a5fd8e0a63e7a5640512eef09ae376d9632c`.
+
+* Initial testing found a duplicate built-in shape at M16 N4096 K2560.
+  After changing the boundary pair to K3072, both explicit rounds matched
+  all 718 distinct hashes. The explicit rounds counted as partial.
+* The default `iqr_gemm_m64` check passed all 718 cases. Both arms refused
+  plain BF16 with code −2. At six rows the IQ6 row-f32 hashes at N3072
+  and N4096 were `9d2cb2bf663b8fe5` and `1e74353e45d52b1c`.
+* The default `iqr_gemm` check matched 656 hashes with no selftest failures,
+  missing cases or device control changes. Timing failed. Of 120 points,
+  24 did not converge. Ten exceeded 4% loss, including seven that converged.
+
+| N | K | M | Bits | Cache | Reference µs | Candidate µs | Converged |
+|---:|---:|---:|---:|---|---:|---:|---|
+| 13312 | 5120 | 64 | 4 | warm | 101.0 | 105.7 | False |
+| 6144 | 5120 | 16 | 4 | warm | 33.1 | 35.5 | False |
+| 6144 | 5120 | 128 | 7 | warm | 111.4 | 119.9 | True |
+| 6144 | 5120 | 256 | 4 | cold | 148.8 | 155.4 | True |
+| 5120 | 2304 | 1 | 4 | cold | 20.2 | 31.9 | True |
+| 5120 | 2304 | 16 | 4 | cold | 21.2 | 37.2 | True |
+| 5120 | 2304 | 16 | 4 | warm | 17.5 | 20.1 | True |
+| 5120 | 2304 | 64 | 4 | warm | 25.6 | 48.8 | True |
+| 5120 | 2304 | 96 | 4 | warm | 50.6 | 64.0 | True |
+| 5120 | 2304 | 512 | 4 | warm | 99.2 | 105.9 | False |
+
+The harness disassembly comparison found matching instruction digests
+for all 2,002 shared unchained IQR symbols and differences in 1,122
+chained symbols. The upstream chain counter validation changed. One
+other shared prefill symbol also differs. Keep the safety checks intact.
+Recheck the complete matrix with 255 timed iterations instead of 15 and
+up to 32 paired windows. Keep the 1.5% convergence requirement and
+4% timing threshold. Model parity remains open.
+
+### Origin decisions
+
+The default m64 and gated proof above covers both reviewed changes.
+Keep the existing owned six-row dispatch. Defer the upstream IQ6
+specialization until its gain is demonstrated against that dispatch.
+No part of the int8 chaining-policy diff belongs to the extracted narrow
+or split-K helpers. Keep the upstream safety checks in the native unit.
+Only these two review cursors advance. The three identical inputs retain
+their previous cursors. The independent tiled timing failure remains open
+for shipped-shape investigation and model qualification.
+
+After integrating main through `b410af4b0`, the full card-free suite
+passed 5,158 tests and 923 subtests with 86 skips and eight warnings.
+
+### Shipped reach of the timing flags
+
+The follow-up full matrix was cancelled before launch when the model
+inventory resolved the reach question. The initial timing nonpass stands.
+The 2.11 `rad-info -v` directory for each of the six hashed containers
+above was checked against `iqr_perf` and `iqr_v4_planes` in
+`libr4d/r4d_selftest.cpp`. Replay constructs a computed V4 trellis.
+None of the ten flagged combinations of encoding, N and K occurs
+in a deployed model.
+
+* No Gate E container carries trellis weights. Flash-Next's four-bit
+  routed experts use affine codes and a lookup table. Its dense tensors
+  and the other Gate E models do not use the measured V4 forms.
+* The two Qwen4 IQ4R presets use the only trellis container. Its four-bit
+  expert shapes are 1024 × 2048 and 2048 × 512. Its five-bit dense
+  shapes are 12288 × 2048 and 8192 × 2048. The flagged K widths are
+  2304 and 5120, both beyond the unsharded K of these weights.
+
+These findings scope the timing risk to other workloads. Gate E still
+requires direct old and new measurements.

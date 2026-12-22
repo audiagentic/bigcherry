@@ -4,8 +4,8 @@
 version = 2
 engine = "radiance"
 # Radiance 2.4.1: upstream ABI46; composed plugin ABI47.
-pinned = "127f164786e107d2c93c7021d9711db1c06a4a43"
-pinned-version = "2.11.0"
+pinned = "45bdf760b6269c60f172a84ff5cad84107717569"
+pinned-version = "2.12.0"
 
 # Validated serving patches, including the production remote-MoE hand-off.
 [patch-set.serving-core]
@@ -51,13 +51,9 @@ patches = [
   "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
   "rad0112_int8_kpar_launch",
-  "rad0113_aql_chain_upstream",
-  "rad0114_chain_beyond_upstream",
   "rad0115_moe_down_tiles",
   "rad0116_kpar2_unchained_only",
-  "rad0117_mtp_grouped_norm",
   "rad0119_qsa_score_row_libr3d",
-  "rad0122_muse_channel_parser",
   "rad0120_glm03_kvfirst",
   "rad0121_glm04_museglimmer_owned",
   "rad0128_glm10_pipelined_prefill",
@@ -170,33 +166,26 @@ patches = [
 description = "RSC26: rad0076 plus a host shadow of each launch's kernel arguments, compared when a queue faults (rad0077)."
 patches = ["rad0077_aql_karg_shadow"]
 
-[experiment.decode-211-moe]
-description = "decode-211 plus rad0115."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles"]
+# Earlier chain and grouped-norm arms are historical at 2.11.0.
+[experiment.muse-newline-test]
+description = "GLM02 newline between Muse tool calls on the 2.12 parser."
+patches = ["rad0129_muse_newline_test"]
 
-[experiment.decode-211-kpar2]
-description = "decode-211 plus rad0116."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0116_kpar2_unchained_only"]
+[experiment.decode-212-moe]
+description = "2.12 int8 launch settings with MoE down tiles."
+patches = ["rad0112_int8_kpar_launch", "rad0115_moe_down_tiles"]
 
-[experiment.decode-211-mtp]
-description = "decode-211-both plus rad0117."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0117_mtp_grouped_norm"]
+[experiment.decode-212-kpar2]
+description = "2.12 int8 launch settings with the unchained K-parallel rule."
+patches = ["rad0112_int8_kpar_launch", "rad0116_kpar2_unchained_only"]
 
-[experiment.decode-211-qsa]
-description = "The 2.11.0 decode and prompt-speed set."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0117_mtp_grouped_norm", "rad0119_qsa_score_row_libr3d"]
+[experiment.decode-212-both]
+description = "2.12 int8 launch settings with both tile changes."
+patches = ["rad0112_int8_kpar_launch", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only"]
 
-[experiment.decode-211-both]
-description = "decode-211 plus rad0115 and rad0116."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only"]
-
-[experiment.decode-211-upstream]
-description = "2.11.0 decode: int8 launch settings (rad0112) and upstream chaining fix (rad0113) only."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream"]
-
-[experiment.decode-211]
-description = "2.11.0 decode: int8 launch settings (rad0112), upstream chaining fix (rad0113) and our additions (rad0114)."
-patches = ["rad0112_int8_kpar_launch", "rad0113_aql_chain_upstream", "rad0114_chain_beyond_upstream"]
+[experiment.decode-212-qsa]
+description = "2.12 tile changes and QSA score row."
+patches = ["rad0112_int8_kpar_launch", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0119_qsa_score_row_libr3d"]
 
 # Profiles list only what they switch; libr3d-bc's runtime defaults (attn_native on, every other switch off) are the
 # component's, never restated here.
@@ -283,21 +272,13 @@ patches = []
 description = "GLM04: museglimmer honours --tp-ownership (uneven TP3 with a copied KV head); untested on cards."
 patches = []
 
-[experiment.nck03-mxfp4]
-description = "NCK03 gfx1100 MXFP4 group-32 activation scales and E8M0 zero, pending device qualification."
-patches = ["rad0123_nck03_mxfp4_scales"]
-
-[experiment.nck02-pitch]
-description = "NCK02 sparse attention score storage for the padded scheduler block table."
-patches = ["rad0124_nck02_sparse_pitch"]
-
 [experiment.nck06-tp3]
 description = "Experimental Nano TP3 with one attention rank and two or three dense ranks."
-patches = ["rad0123_nck03_mxfp4_scales", "rad0124_nck02_sparse_pitch", "rad0125_nck05_ownership", "rad0126_nck06_nemochonk"]
+patches = ["rad0125_nck05_ownership", "rad0126_nck06_nemochonk"]
 
 [experiment.nck04-sparse-i8]
 description = "Nano TP1 and TP3 packed BF16-key INT8-value sparse MQA with BF16 draft and unchanged index."
-patches = ["rad0123_nck03_mxfp4_scales", "rad0124_nck02_sparse_pitch", "rad0125_nck05_ownership", "rad0126_nck06_nemochonk", "rad0127_nck04_sparse_i8"]
+patches = ["rad0125_nck05_ownership", "rad0126_nck06_nemochonk", "rad0127_nck04_sparse_i8"]
 
 [experiment.glm10-pipelined-prefill]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."

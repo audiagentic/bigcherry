@@ -249,10 +249,10 @@ TUNING_DIAGNOSTIC_OPTIONS = frozenset({
     "--expert-split", "--expert-pin-top", "--checkpoint-interval", "--prefix-resume",
     "--max-model-len", "--tp", "--tp-wire", "--tp-wire-min-kb", "--tp-ownership",
     "--pipelined-prefill", "--pipelined-prefill-min-rows", "--prefill-interleave",
-    "--mixed-step-target-ms", "--max-num-batched-tokens", "--max-num-seqs",
+    "--max-num-batched-tokens", "--max-num-seqs",
     "--kv-cache-dtype", "--state-cache-dtype",
-    "--busy-prefill-chunk", "--prefill-governor", "--prefill-room-gate",
-    "--long-prefill-token-threshold", "--preempt-wait-ms", "--no-prefix-cache",
+    "--busy-prefill-chunk", "--prefill-governor",
+    "--preempt-wait-ms", "--no-prefix-cache",
 })
 
 
@@ -322,14 +322,14 @@ def _context_tuning_expectations(context: dict) -> dict[str, str]:
             or not native.get("sha256") or receipt["snapshot_sha256"] != native["sha256"]):
         raise run_records.RecordError("parsed scheduler does not bind native YAML")
     parsed = receipt["parsed"]
-    if not isinstance(parsed, dict):
+    if not isinstance(parsed, dict) or set(parsed) != {
+        "interleave_authored", "interleave_steps", "interleave_share", "preempt_wait_ms", "preempt_wait_authored"
+    }:
         raise run_records.RecordError("malformed parsed scheduler")
-    for key in ("interleave_authored", "mixed_step_target_authored", "room_gate",
-                "room_gate_authored", "long_prefill_authored", "preempt_wait_authored"):
+    for key in ("interleave_authored", "preempt_wait_authored"):
         if type(parsed.get(key)) is not bool:
             raise run_records.RecordError(f"malformed parsed scheduler: {key}")
-    for key, lo, hi in (("interleave_steps", -1, 64), ("mixed_step_target_ms", 0, 60000),
-                        ("long_prefill_token_threshold", 0, 2**63-1), ("preempt_wait_ms", 0, 2**63-1)):
+    for key, lo, hi in (("interleave_steps", -1, 64), ("preempt_wait_ms", 0, 2**63-1)):
         if type(parsed.get(key)) is not int or not lo <= parsed[key] <= hi:
             raise run_records.RecordError(f"malformed parsed scheduler: {key}")
     # Interleave omission is resolved by engine bring-up, not assumed off.
@@ -344,9 +344,6 @@ def _context_tuning_expectations(context: dict) -> dict[str, str]:
     elif share is not None:
         raise run_records.RecordError("unexpected parsed interleave share")
     scheduler = {
-        "--mixed-step-target-ms": str(parsed["mixed_step_target_ms"] or "off"),
-        "--prefill-room-gate": "on" if parsed["room_gate"] else "off",
-        "--long-prefill-token-threshold": str(parsed["long_prefill_token_threshold"] or "0 (off)"),
         "--preempt-wait-ms": str(parsed["preempt_wait_ms"]),
     }
     if parsed["interleave_authored"]:

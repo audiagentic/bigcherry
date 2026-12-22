@@ -85,11 +85,8 @@ class Iq8rTpTests(unittest.TestCase):
         method = "    int span(" + span_patch.split("    int span(", 1)[1].split(
             "    /* Rows [lo, hi) of the stored block-fp8 weight", 1)[0]
         self.assertIn("w8h ? (rows ? 1 : g8)", method)
-        self.assertIn("w8h_s_full", method)
+        self.assertIn("w8h_two", method)
         self.assertIn("mx || w8h", method)
-        # two-level (IQ8R included) is upstream's own probe; the patch takes it from decl_w8h_views' two_out
-        self.assertIn("&two, &w_rb", edit(PKG19, "n2f-dense-scale-view-probe"))
-        self.assertIn("w8h_s_full = two;", edit(PKG19, "n2f-dense-scale-view-probe"))
         source = (
             "#include <cstdint>\n#include <cstdio>\n#include <cassert>\n"
             "using RadBuilder=int; using rad_weight=int;\n"
@@ -99,16 +96,16 @@ class Iq8rTpTests(unittest.TestCase):
             "int rad_weight_shard_span(RadBuilder*,rad_weight w,int64_t lo,int64_t hi) {\n"
             "  if(w==2){swlo=lo;swhi=hi;}return 0;\n}\n"
             "#define RAD_ARCH_TRY(expr) do {int rc=(expr);if(rc)return rc;}while(0)\n"
-            "struct Dense {bool mx=false,w8h=false,w8h_s_full=false;"
+            "struct Dense {bool mx=false,w8h=false,w8h_two=false;"
             "int64_t g8=128;rad_weight w=1,s=2,ref=0;\n"
             + method + "};\n"
             "int main() {\n"
-            "  RadBuilder b=0;Dense d;d.w8h=true;d.g8=256;d.w8h_s_full=true;\n"
+            "  RadBuilder b=0;Dense d;d.w8h=true;d.g8=256;d.w8h_two=true;\n"
             "  assert(d.span(&b,RAD_SHARD_COL,256,768)==0 && swlo==256 && swhi==768);\n"
             "  assert(d.span(&b,RAD_SHARD_COL,128,512)==RAD_E_INVAL);\n"
             "  assert(d.span(&b,RAD_SHARD_ROW,16,32)==0 && swlo==16 && swhi==32);\n"
             "  assert(d.span(&b,RAD_SHARD_ROW,1,15)==RAD_E_INVAL);\n"
-            "  d.w8h_s_full=false;d.g8=128;\n"
+            "  d.w8h_two=false;d.g8=128;\n"
             "  assert(d.span(&b,RAD_SHARD_COL,256,512)==0 && swlo==2 && swhi==4);\n"
             "  d.w8h=false;\n"
             "  assert(d.span(&b,RAD_SHARD_COL,128,384)==0 && swlo==1 && swhi==3);\n"
@@ -126,7 +123,7 @@ class Iq8rTpTests(unittest.TestCase):
             qwen = (root / "arch/qwen35_fp8/qwen35_fp8.cpp").read_text()
             self.assertIn("n / (hi8 ? a.g8 : (int64_t)RAD_SCALE_GROUP)", norm)
             self.assertIn("BC_RUM06_TP_SCALE", qwen)
-            self.assertIn("BC_RUM06_DENSE_SCALE_PROBE", norm)
+            self.assertIn("&w, &s, &w8h_two, &w_rb", norm)
             self.assertIn("const bool two  = linear_w8h_scale2(enc) || linear_w8h_rowf(enc) || iq8r;", norm)
 
 
