@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261223_023900_internal-reorganisation-of-the_3391",
+  "files": [
+    "engines/radiance/components/kernel-shared",
+    "engines/radiance/components/moe-remote",
+    "engines/radiance/components/serving",
+    "engines/radiance/components/libr2d-bc",
+    "engines/radiance/engine.toml",
+    "tools/bigcherry/core/component_coupling.py"
+  ],
+  "plan-item-ids": [
+    "KSR08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved the W4 row headers to kernel-shared/w4 and the mailbox headers to kernel-shared/mailbox, splitting moe_remote_hook.h into mailbox_device.h and the host-side header. No kernel changed.",
+  "timestamp-utc": "2026-12-23T02:39:00.894700Z",
+  "user-summary-candidate": "Internal reorganisation of the helper hand-off headers; no behaviour change."
+}
