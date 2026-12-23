@@ -35,6 +35,8 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 
 - [ ] Owner 2026-12-23, rules in docs/reference/engines/radiance/KERNEL_LIBRARIES.md apply to every slice. Order: card split (libr4d-bc gfx1201 only, libr3d-bc gfx1100) -> GLM11 (no shims or facades) -> libr3moe one library per card -> KSR06 boundaries -> the shadow, deletion and patch slices above -> specialisation last.
 
+- [ ] From RCS27 (superseded 2026-12-23): kernel rows of ours that a shipped config selects and that no family in tools/lab/radiance/unit_families.toml checks by name. Owner codex-nck13. Go through them only after the shadow and deletion slices, because a deleted row needs no check. For each: name the existing check that compares it with an independent reference (a selftest case, a built-plugin test, rad-kbench against libref, or a byte comparison in docs/evidence); where there is none, add the smallest one or record that none is possible. Starting groups on the RX 7900 XTX: head-128 and page-4 int8 attention, head-256 and head-128 bf16-KV attention, the window rows, the fused quantisers for group 128 and fp8, GDN conv update, hc read and write, the gfx1100 IQR rows, MoE gather and GEMM, the router, the NemoChonk rows, and the host all-reduce rows (two or three cards). The list comes from names only, so a row may already be covered under its upstream name.
+
 ## Detailed Solution & Technical Design
 
 Layout: a config's --kernels order is the fallback; no new dispatch. Model library (none until one saves something) -> common library per card family (libr4d-bc, libr3d-bc, libr2d-bc: only what upstream lacks or where we hold a measured win) -> upstream -> libgeneric -> libref. A specialised row is the upstream unit included with template arguments or a define, plus constraints and priority; no copied kernel text.
@@ -119,6 +121,8 @@ Every shadowing row is either deleted or listed with its measurement; the owned 
 
 Every built library carries one card generation; no unit compiles through a shim or wrapper (GLM11); boundaries as KSR06.
 
+Every row of ours that a shipped config selects has a named check against an independent reference, or a recorded reason why it cannot have one (from RCS27).
+
 ## Notes
 
 ### Slice 1 quality check, 2026-12-22: owned IQR set against upstream (copies stay)
@@ -147,9 +151,13 @@ Lead's decision: the copies stay; only the R9700 NLL interval excludes zero in e
 
 Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.cpp) launches 4 of libr4d's 10 packed bf16_i8 rows on gfx1201. The other 6 return rc=-12 for every case, on main as well: attn_prefill/decode_h256_gqa12_b16i8, attn_decode_gq/ghq_h256_gqa12_b16i8 and attn_decode_gq/ghq_h256_gqa6_bs4_b16i8. Three of the gqa12 rows are the ones flashnext-4gpu-bf16i8 selects. Find what those launches need, make the harness pass it, and count a non-zero rc as a failure instead of hashing the empty output. For the fp8 KV retirement (#3477) the compiled kernels were compared instead: no surviving libr4d kernel changed and the 51 remaining h256 gqa12 attention kernels are byte-identical to main; the serving start, KV capacity and a short greedy reply match.
 
+2026-12-23 (AEDT) RCS27 folded in, lead's decision: one step and one acceptance line. What was not taken over, and why, is in RCS27's last note.
+
 ## Change Log
 
 - 2026-12-22T02:23:36.209259+00:00 (created-by): Created by agent
 - 2026-12-22T14:11:18.093969+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-22T14:27:11.978149+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-22T21:18:16.312387+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:46:59.652064+00:00 (updated-by): Updated: section:steps
+- 2026-12-22T23:47:00.639180+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes

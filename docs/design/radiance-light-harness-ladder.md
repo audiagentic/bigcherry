@@ -130,4 +130,4 @@ and integration signoff, not an L3 shortlist.
 [qualification design](radiance-kernel-group-qualification.md),
 [enhancement parity](radiance-enhancement-parity.md),
 [KAB01](../planning/completed/run-kernel-ab/KAB01.md) and
-[RCS27](../planning/active/build-radiance-components/RCS27.md).
+[RCS27](../planning/completed/build-radiance-components/RCS27.md), superseded by KSR05.

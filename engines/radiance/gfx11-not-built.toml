@@ -68,3 +68,9 @@ reason = "unused gfx11 variants introduced in 2.11.0. Nano sparse attention runs
 units = [
     "r4d_ar_wres_i8g", "r4d_attn_mqa_sparse_h256", "r4d_quant_pow2_e4m3",
 ]
+
+[[group]]
+reason = "Flash-Next gqa-12: the gfx11 rows over the E4M3 cache were removed with the fp8 KV retirement (#3477); the XTX-rank layout serves int8 KV from other plugins"
+units = [
+    "r4d_attn_paged_h256_gqa12",
+]

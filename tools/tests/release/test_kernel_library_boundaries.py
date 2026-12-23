@@ -15,15 +15,17 @@ SHARED = COMPONENTS / "kernel-shared"
 # The mailbox compiles for every helper card, beyond the engine ranks in component.toml.
 KNOWN_MULTI = {"libr3moe.so": {"gfx1030", "gfx1100", "gfx1201"}}
 
+# The upstream directory each -bc library may include from: its own card's (library rule 3). The include must name
+# the directory ("libr3d/x.hip"), so the guard decides from the text; a bare name stays a listed crossing.
+OWN_UPSTREAM = {"libr2d-bc": "libr2d", "libr3d-bc": "libr3d", "libr4d-bc": "libr4d"}
+
 # Remove entries as the shared W4 code, helper settings and compatibility wrappers move.
 # Count occurrences too: another generated wrapper can add the same edge in the same file.
 KNOWN = Counter(
     {
         "kernel-shared/iqr/bc_iqr_gemm.hip -> shim/bc_gfx11_i8.h": 1,
-        "libr2d-bc/CMakeLists.txt -> -include r3_compat.h": 2,
+        "libr2d-bc/CMakeLists.txt -> -include r3_compat.h": 1,
         "libr2d-bc/CMakeLists.txt -> libr3d-bc/r4d_cfg.cpp": 1,
-        "libr2d-bc/CMakeLists.txt -> libr4d-bc/registry.cpp": 1,
-        "libr2d-bc/CMakeLists.txt -> libr4d-bc/shapes.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> shim/r3_groups.cmake": 1,
         "libr2d-bc/CMakeLists.txt -> wrapper/r4d_moe.hip": 1,
@@ -35,7 +37,6 @@ KNOWN = Counter(
         "libr2d-bc/r2_w4_rows.hip -> moe-remote/moe_w4_decode.h": 1,
         "libr2d-bc/r2_w4_rows.hip -> moe-remote/moe_w4_gemv_rows.h": 1,
         "libr2d-bc/r2_w4_rows_contract.h -> moe-remote/w4_gemv_bands.h": 1,
-        "libr2d/CMakeLists.txt -> libgeneric-gfx11/bc_generic.cmake": 1,
         "libr3d-bc/CMakeLists.txt -> ../r4d-src/${src}.hip": 2,
         "libr3d-bc/CMakeLists.txt -> ../r4d-src/${u}.hip": 3,
         "libr3d-bc/CMakeLists.txt -> ../r4d-src/r4d_attn_paged_${geo}.hip": 1,
@@ -72,7 +73,6 @@ KNOWN = Counter(
         "libr3d-bc/hc_layout.cpp -> wrapper/r4d_fp8_layout.cpp": 1,
         "libr3d-bc/hc_read.hip -> shim/bc_gfx11_compat.h": 1,
         "libr3d-bc/hc_shapes.cpp -> wrapper/r4d_shapes.cpp": 1,
-        "libr3d-bc/launcher.hip -> wrapper/r3dh_gemm_i8a8.hip": 1,
         "libr3d-bc/layout.cpp -> wrapper/halo_fp8_layout.cpp": 1,
         "libr3d-bc/native/r4d_attn_paged_gqa8.hip.rw -> serving/bc_engine_settings.h": 1,
         "libr3d-bc/native/r4d_attn_paged_h256_gqa6.hip.rw -> serving/bc_engine_settings.h": 1,
@@ -80,7 +80,6 @@ KNOWN = Counter(
         "libr3d-bc/nck_rows.h -> shim/bc_nck_mx.h": 1,
         "libr3d-bc/r3_moe_settings.h -> serving/bc_engine_settings.h": 1,
         "libr3d-bc/r3_moe_settings.h -> shim/bc_helper_config.h": 1,
-        "libr3d-bc/shapes.cpp -> wrapper/r3d_shapes.cpp": 1,
         "libr3d-bc/w4_gemv_row.hip -> libr2d-bc/r2_w4_gemv_launch.h": 1,
         "libr4d-bc/CMakeLists.txt -> libr2d-bc/r2_w4_rows_contract.cpp": 1,
         "libr4d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,
@@ -91,7 +90,6 @@ KNOWN = Counter(
         "libr4d-bc/had_quant_act_fp8.hip -> shim/bc_gfx11_fp8.h": 1,
         "libr4d-bc/had_quant_act_fp8.hip -> shim/bc_gfx11_i8.h": 1,
         "libr4d-bc/had_quant_act_fp8.hip -> wrapper/r4d_quant_act_fp8.hip": 1,
-        "libr4d-bc/shapes.cpp -> wrapper/r4d_shapes.cpp": 1,
         "libr4d-bc/w4_gemv_row.hip -> libr2d-bc/r2_w4_gemv_launch.h": 1,
         "moe-remote/CMakeLists.txt -> serving/bc_experts.cmake": 1,
         "moe-remote/CMakeLists.txt -> serving/bc_serving_v2.cmake": 1,
@@ -175,6 +173,11 @@ def dependencies(directory):
         }:
             continue
         for ref in references(path):
+            upstream = re.match(r"(libr[234]d)/", ref)
+            if upstream:
+                if upstream.group(1) != OWN_UPSTREAM.get(directory.name):
+                    yield f"{path.relative_to(COMPONENTS)} -> upstream/{ref}"
+                continue
             target = (path.parent / ref).resolve()
             if not target.exists() and ref in headers:
                 candidates = headers[ref]
@@ -222,3 +225,16 @@ def test_kernel_library_boundaries():
         edges.update(dependencies(directory))
     assert multi == KNOWN_MULTI
     assert edges == KNOWN, {"new": edges - KNOWN, "retired": KNOWN - edges}
+
+
+def test_only_a_named_own_card_directory_is_allowed(tmp_path, monkeypatch):
+    monkeypatch.setitem(globals(), "COMPONENTS", tmp_path)
+    directory = tmp_path / "libr3d-bc"
+    directory.mkdir()
+    (directory / "a.hip").write_text(
+        '#include "libr3d/own.hip"\n#include "libr4d/other.hip"\n#include "bare.hip"\n'
+    )
+    assert sorted(dependencies(directory)) == [
+        "libr3d-bc/a.hip -> upstream/libr4d/other.hip",
+        "libr3d-bc/a.hip -> wrapper/bare.hip",
+    ]

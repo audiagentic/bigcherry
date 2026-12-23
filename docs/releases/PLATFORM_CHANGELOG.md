@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.107.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.1...bc-platform-2.107.2) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** faster, more accurate int8 attention at head 128 on 7900 XTX ([#3523](https://github.com/audiagentic/bigcherry/issues/3523)) ([ffd719b](https://github.com/audiagentic/bigcherry/commit/ffd719bf6212664b5ec47251e56c09b9c4571044))
+
+## [2.107.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.0...bc-platform-2.107.1) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** record the gqa12 unit as not built on gfx11 and check composition in CI ([#3513](https://github.com/audiagentic/bigcherry/issues/3513)) ([1bbff98](https://github.com/audiagentic/bigcherry/commit/1bbff988df5f40cab7c1e572642aeebb42b2e29c))
+
+## [2.107.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.106.0...bc-platform-2.107.0) (2026-12-22)
+
+
+### New and changed
+
+* **patch:** promote rad0130_context_defaults ([#3509](https://github.com/audiagentic/bigcherry/issues/3509)) ([d1fb677](https://github.com/audiagentic/bigcherry/commit/d1fb677de97067c38fd80ac37ea4b892dc6b42ab))
+
+
+### Fixes
+
+* **radiance:** a conversation that does not fit the host KV tier keeps its start ([#3508](https://github.com/audiagentic/bigcherry/issues/3508)) ([670a7bb](https://github.com/audiagentic/bigcherry/commit/670a7bb3ca15a66d2eb55af380769970b89f9a15))
+* **radiance:** lower the RX 6900 XT helper limits in the efficient power profile example ([#3511](https://github.com/audiagentic/bigcherry/issues/3511)) ([f0e5a9c](https://github.com/audiagentic/bigcherry/commit/f0e5a9cf06592295d58ab4c0787de5d9228f6f1d))
+* **radiance:** more accurate 16/8 prefill attention at head 128 ([#3510](https://github.com/audiagentic/bigcherry/issues/3510)) ([c64f7e1](https://github.com/audiagentic/bigcherry/commit/c64f7e188b3aaae1da5a42b16c90041485db09f2))
+
 ## [2.106.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.105.4...bc-platform-2.106.0) (2026-12-22)
 
 

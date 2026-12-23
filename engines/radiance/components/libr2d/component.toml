@@ -10,8 +10,8 @@ outputs = ["kernels/libr2d.so", "kernels/libgeneric_gfx1030.so"]
 configure = { RADIANCE_SRC = "{engine_source}" }
 
 [coupling]
-upstream-headers = []
-upstream-files = ["libr2d/CMakeLists.txt", "libgeneric/gen_rows.cpp"]
+upstream-headers = ["rad_abi.h"]
+upstream-files = ["abi/rad_abi.h", "libr2d/CMakeLists.txt", "libgeneric/gen_rows.cpp"]
 upstream-source-globs = ["libr2d/*", "libgeneric/*"]
 patch-provided-files = []
 protocol-flags = []

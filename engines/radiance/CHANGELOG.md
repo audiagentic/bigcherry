@@ -1,5 +1,26 @@
 # Changelog
 
+## [2120.6.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.6.2...bc-radiance-2120.6.3) (2026-12-23)
+
+
+### Performance
+
+* **radiance:** run gated E4M3 quantisation natively on RX 6900 XT ([#3531](https://github.com/audiagentic/bigcherry/issues/3531)) ([6a34789](https://github.com/audiagentic/bigcherry/commit/6a347891873ae29cd4c6b77a12662a17bb2ad016))
+
+## [2120.6.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.6.1...bc-radiance-2120.6.2) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** faster, more accurate int8 attention at head 128 on 7900 XTX ([#3523](https://github.com/audiagentic/bigcherry/issues/3523)) ([ffd719b](https://github.com/audiagentic/bigcherry/commit/ffd719bf6212664b5ec47251e56c09b9c4571044))
+
+## [2120.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.6.0...bc-radiance-2120.6.1) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** record the gqa12 unit as not built on gfx11 and check composition in CI ([#3513](https://github.com/audiagentic/bigcherry/issues/3513)) ([1bbff98](https://github.com/audiagentic/bigcherry/commit/1bbff988df5f40cab7c1e572642aeebb42b2e29c))
+
 ## [2120.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.5.0...bc-radiance-2120.6.0) (2026-12-22)
 
 
