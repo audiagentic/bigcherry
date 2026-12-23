@@ -37,7 +37,7 @@ bool plane(Plane &p, const RadTensor *x, int count, int n, int k, int packing) {
     return true;
 }
 bool eligible(const RadArgs *args, Gate &m, const RadTensor **x) {
-    if (!args || args->n_t < 10)
+    if (!args || args->n_t < 10 || !args->t || args->t[8].shape[0] < 512)
         return false;
     auto param = [&](const char *key, long d = 0) { return r3d_geti_or(args, key, d); };
     const auto experts = param("n_expert"), top = param("top_k"), n = param("N"), k = param("K");
@@ -62,7 +62,7 @@ bool eligible(const RadArgs *args, Gate &m, const RadTensor **x) {
             return false;
     }
     long rows = x[8]->shape[0], tokens = x[0]->shape[0];
-    if (rows < 512 || rows < 4 * experts || rows % top || tokens < rows / top || tokens > INT_MAX ||
+    if (rows < 4 * experts || rows % top || tokens < rows / top || tokens > INT_MAX ||
         rows > 16 * (65535 - experts))
         return false;
     auto matrix = [](const RadTensor *t, unsigned type, long h, long w, int align) {
@@ -103,16 +103,19 @@ __global__ __launch_bounds__(256) void moe_mxfp4_gate_wmma(const uint8_t *a, con
                                                            const int *off, uint8_t *q, float *qs, Gate m) {
     // Each expert gets one extra job for its partial tile. Invert the prefix counts without a host read.
     int job = blockIdx.y, lo = 0, hi = m.experts;
-    if (job >= (off[hi] >> 4) + hi)
+    // Offsets index the whole output. Jobs start at zero even for a later cohort.
+    const int origin = off[0];
+    auto first_job = [&](int i) { return ((off[i] - origin) >> 4) + i; };
+    if (job >= first_job(hi))
         return;
     while (hi - lo > 1) {
         int mid = (lo + hi) >> 1;
-        if ((off[mid] >> 4) + mid <= job)
+        if (first_job(mid) <= job)
             lo = mid;
         else
             hi = mid;
     }
-    int base = off[lo] + (job - (off[lo] >> 4) - lo) * 16;
+    int base = off[lo] + (job - first_job(lo)) * 16;
     int live = min(16, off[lo + 1] - base);
     if (live <= 0)
         return;
