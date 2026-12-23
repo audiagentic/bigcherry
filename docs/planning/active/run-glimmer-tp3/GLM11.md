@@ -314,6 +314,13 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 
 RX 6900 XT gated output passed 216 paired byte checks and 54 timing heights at 272 W / 2000 MHz on GPU3. Median launch time fell 3.9–29.1%. Four group-32 kernels retain identical instructions after isolating the shared rotation. See docs/evidence/2026-12-23-glm11-gfx1030-gated. The generated MoE unit remains.
 
+2026-12-23 ~19:00 (AEDT) RESUME POINT (bigcherry-2, paused for the riser swap).
+- Glimmer TP3 Gate E slowdown (lead): 2120.6.4 and 2120.8.3 have identical GPU code in every kernel library (kernel_code_compare). Gate E history: TP3 1k prefill has ranged 2246-2572 tok/s over 20 releases, so 8.0's 2264 is inside it and 6.4's 2572 is the high end. Controlled A/B cut off after its first arm only: 6.4 build 1k 2566, 33k 2580, real8 330.6 (Gate E had 350.1 for 6.4, 324.5 for 8.0). Rerun <tmp>/bigcherry/h128-card/tp3/run.sh under gpu0,gpu1,gpu2 (four starts).
+- iq8r own-rows mismatch: stale record (#3432 changed M=64 bytes); 2.12.0 and 2.12.1 identical. codex-rum64-212 re-records.
+- M1 deletion (eight rows) and the int8 re-measure: branch node/libr3d-bc-m1, held until the 2.12.1 bump merges; then card declaration check, then PR.
+- IQ8R native kernel (not passing its stop rule): branch node/glm11-iq8r-native.
+- Next after the above: fork-kernel review (branches fetched in <tmp>/bigcherry/forks/repo.git), statuses into the #3584 table.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -326,3 +333,4 @@ RX 6900 XT gated output passed 216 paired byte checks and 54 timing heights at 2
 - 2026-12-23T00:00:55.163898+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T00:17:36.739257+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T00:37:58.471338+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T07:54:11.358162+00:00 (updated-by): Updated: section:notes
