@@ -150,7 +150,7 @@ class NemoRanks(unittest.TestCase):
                     "-",
                 ],
                 cwd=root,
-                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(grouped_quant_and_gdp::count == 17);\n',
+                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(grouped_quant_and_gdp::count == 16);\n',
                 text=True,
                 check=True,
             )

@@ -25,8 +25,7 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_h128_gqa16_rows.json"
 KINDS = "bf16kv i8 i4r i6r".split()
-ROWS = ['attn_prefill_h128_gqa16_i8', 'attn_prefill_h128_gqa16_bf16kv', 'attn_decode_h128_gqa16_i8', 'attn_decode_h128_gqa16_bf16kv', 'attn_window_h128_gqa16_i8kv',
-        'attn_window_h128_gqa16_bf16kv']
+ROWS = ['attn_prefill_h128_gqa16_i8', 'attn_decode_h128_gqa16_i8', 'attn_window_h128_gqa16_i8kv']
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -90,7 +89,7 @@ class Gqa16Rows(unittest.TestCase):
             "constraint value": ('RAD_CEQ("gqa", 16)', 'RAD_CEQ("gqa", 15)'),
             "constraint dtype": ('RAD_CIN("kv_dtype", "i8")', 'RAD_CIN("kv_dtype", "i4")'),
             "declared count": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "6"),
-            "declared count form": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "(int)(sizeof(kDecBf16) / sizeof(kDecBf16[0]))"),
+            "declared count form": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "(int)(sizeof(kPrefI8) / sizeof(kPrefI8[0]))"),
             "string inner whitespace": ("paged attention, causal or not, split-KV", "paged attention, causal or not,  split-KV"),
             "launch callback": ("bc_rad_attn_decode_h128_gqa16_i8,", "r4d_rad_attn_decode_h128_gqa16_bf16,"),
             "scratch callback": ("bc_rad_attn_decode_h128_gqa16_i8_scratch,", "r4d_rad_attn_decode_h128_gqa16_scratch,"),
@@ -135,7 +134,7 @@ class Gqa16Rows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",', text.split("kChainedRows[] = {")[1].split("};")[0])
         self.assertEqual(owned, self.fx["chained"])
-        self.assertEqual(len(owned), 4)
+        self.assertEqual(len(owned), 2)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_h128_gqa16_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_h128_gqa16_chain(k)", reg.split("rad_kernel_chain")[1])

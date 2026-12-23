@@ -28,7 +28,6 @@ Our kernel libraries compile far more kernels than any configured layout can lau
 
 ## Detailed Solution & Technical Design
 
-
 ### What the counts are made of
 
 Counted from one main build of 2026-12-23 (libr3d-bc 8,280, libr4d-bc 3,958, libr2d-bc 1,154; the release counts differ slightly).
@@ -39,11 +38,13 @@ Counted from one main build of 2026-12-23 (libr3d-bc 8,280, libr4d-bc 3,958, lib
 | libr3d-bc | the same shared source, plus IQR experts | 3,417 | 211 (2 formats, and 1 for experts) | 3,206 (39%) |
 | libr2d-bc | kernels of the generated quantiser unit, mostly all-reduce | about 694 | 0: a helper card runs no collective | removed in #3531: 1,388 entries, a function and a descriptor for each kernel; 4 native kernels added |
 
-The formats are read from the containers the layouts name (21 shipped layouts, 7 candidates, 8 local). Only three IQR formats occur: the 4-bit table with bf16 scales (27B drafter), and the computed trellis with one f32 scale a row at 5 bits (Qwen4 IQ4R, dense weights) and at 4 bits (its experts). So the form list is per unit: dense GEMM needs the first two, the expert unit only the last. libr4d-bc has no expert unit. Each format costs 45 to 122 kernels: up to 8 step sizes x 2 wave counts x gated or not x chained or not, and the tiles.
+The formats are read from the containers the layouts name (21 shipped layouts, 7 candidates, 8 local). Only three IQR formats occur: the 4-bit table with bf16 scales (27B drafter), and the computed trellis with one f32 scale a row at 5 bits (Qwen4 IQ4R, dense weights) and at 4 bits (its experts). So the form list is per unit: dense GEMM needs the first two, the expert unit only the last. libr4d-bc has no IQR expert unit; its W4 expert unit (`r4d_moe.hip`) is not in this table and stays. Each format costs 45 to 122 kernels: up to 8 step sizes x 2 wave counts x gated or not x chained or not, and the tiles.
 
 The rest of libr3d-bc is not this item's work: the GGML and sparse units move out (KSR10), and most other units leave with GLM11 classes B to D.
 
 **Launch trace (2026-12-23, every shipped and local layout, one rank per card type, nothing launched).** libr4d-bc is asked for 37 of its 3,958 kernels, libr3d-bc for 450 of 8,280. None was missing from the build, and the dense IQR formats asked for are the two above. The trace does not see all-reduce kernels, helper workers, or rows the tool could not describe: `gdn` updates, `prefetch_bc`, `gemm_i8a8_multi_m16_bc`, the fused gate attention, the two gate quantisers, and the IQR experts, whose launcher refused. So 450 is a lower bound, and a kernel absent from the trace is not proof that it is unused. The candidates were listed but not traced.
+
+**Helper rows are not in these counts, and they stay.** An R9700 is the helper in flashnext-tp2xtx and flashnext-tp2xtx-r9700 (found by codex-rum64-212); an XTX is one in seven layouts. A helper declares no graph. It asks for `moe_gemm_q`, `moe_gemm_ggml`, `had_quant_act_fp8`, `had_quant_act_i8g` and `gated_had_quant_fp8`, and uses some functions by name. So 37 and 450 are not what the libraries need, and no row serving one of these operations is removed on a listing or trace. The 3,089 above does not change: all 3,280 kernels of that group take a dense IQR weight format, which none of these operations uses in libr4d-bc.
 
 ### Decision: cut by weight format, not by step size
 
@@ -101,13 +102,14 @@ rad0134 keeps upstream's check and its option, and adds a check for each band:
 only when a device backend serves (a CPU-only start is unchanged):
     for op in graph, skipping declined LoRA and optional operations as upstream does:
         for band in op.bands:
+            skip empty probes with neither host nor device row
             row = band.dom[domain the operation is placed in].row
-            if row is a reference row:                          bad += (op, geometry, band)
+            if device site and row is absent or reference:                          bad += (op, geometry, band)
             if op is placed on the host only because its device band has no real kernel:  bad += (same)
     if bad: print each line with the libraries that were asked; return RAD_E_NOKERNEL
 ```
 
-Operations that a layout places on the host on purpose stay allowed when their host row is a real one. The patch must tell the two host cases apart from the placement decision, not from a list of operation names. If placement does not record the reason, recording it is part of the patch. Operations with no row at all are optional probes and stay allowed.
+Deliberate host work stays allowed even when the host row is a reference implementation. Flash-Next uses this for embed_lookup_q on disk. The upstream whole-operation check still applies. The patch must tell the two host cases apart from the placement decision, not from a list of operation names. If placement does not record the reason, recording it is part of the patch. Operations with no row at all are optional probes and stay allowed.
 
 Listed on 2026-12-23: every shipped layout on its R9700 and XTX ranks (both XTX ranks), the local layouts and six of seven candidates, 42 listings. No device band is on the reference library, and no operation without a device kernel has a real host row, so the check can be strict. Control: with libr3d-bc left out on an int8 cache the same reading finds 32 to 104 such operations. Not listed: candidate nemochonk-r9700-1m-bf16i8, whose architecture refused the cache type in the bench; check whether that candidate starts at all.
 
@@ -135,6 +137,11 @@ The quantiser unit was compiled from a source that also holds the fused all-redu
 - A list written by hand: it goes stale without a sign, and the owner ruled it out.
 - Building kernels on demand at start: a compiler on every host, and a slow first start.
 
+### Step 2 implementation on Radiance 2.12
+
+A kernel plugin only sees its own candidates. The serving wrapper cannot inspect layout refusals or the placement plan. Keep upstream's gate, including its behaviour on the host backend and during conversion. Check every device-serving rank after planning and before loading weights. Mark a unit when a missing device band forced it onto the host. A disk table already requested on the host is a policy decision. Follow the plan's per-weight sites, including aliases. Zero-copy memory remains a device read.
+
+First disproof is a two-band program with a real kernel for only the first band. A host row, including a reference row, should pass when policy chose it and fail when a missing device kernel forced the placement. Stop before promotion on any unexpected refusal in shipped, candidate or local layouts.
 
 ## Code Samples & Guidance
 
@@ -151,7 +158,7 @@ tools/bigcherry/engine_adapters/radiance_kernel_reach.py (new), tools/bigcherry/
 ## Validation
 
 Smallest disproving tests, in order:
-1. Engine check, card-free on built graphs: (a) one band on the reference library, the others real: upstream's check passes, rad0134 refuses; (b) no device kernel but a real host row: the same; (c) an operation placed on the host on purpose: both pass; (d) a CPU-only start: unchanged. Then on a card: a layout with our library left out of the list on a bf16_i8 cache must stop and name the operations, and the unchanged layout must start.
+1. Engine check, card-free on built graphs: (a) one band on the reference library, the others real: upstream's check passes, rad0134 refuses; (b) no device kernel but a real host row: the same; (c) an operation placed on the host on purpose, even with only a reference host row and a working device row: both pass; (d) a CPU-only start: unchanged. Then on a card: a layout with our library left out of the list on a bf16_i8 cache must stop and name the operations, and the unchanged layout must start.
 2. One format removed from libr4d-bc, a container that uses it: the listing must show libr4d's row, the same stored form, and equal output bytes on one replayed case.
 3. The same on the XTX with a format libr3d lacks: the start must stop before weights load.
 4. Trace of every configured layout against the reduced library: no kernel missing.
@@ -172,15 +179,19 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 
 - Nothing in the three libraries is built for a weight format outside kernel_needs.json.
 - About 3,090 fewer kernels in libr4d-bc and about 3,200 fewer in libr3d-bc (libr2d-bc: done, about 690 fewer); the PRs state the exact numbers, library size and compile time.
-- When serving on a device, no band can be served by the reference library, and no operation can move to the host for lack of a device kernel, without stopping the start.
+- When serving on a device, no device band can be served by the reference library, and no operation can move to the host for lack of a device kernel, without stopping the start.
 - A changed shipped or candidate layout without a refreshed needs file fails a test.
 - No list written by hand, and no model or layout name in the file or the code.
 
 ## Notes
 
-
+Step 2 implemented in rad0134_device_band_gate. The 83 declaration and 133 placement cases passed, including partial reference coverage and a forced move to CPU versus a requested disk gather. The leased 27B BF16/I8 XTX pair passed its startup canary. Without libr3d-bc the engine refused 48 missing bands at declaration. The 42 rank audit in #3543 excludes nemochonk-r9700-1m-bf16i8 because the declaration tool rejected its cache type. See releases/evidence/rad0134_device_band_gate-promotion.md.
 
 ## Change Log
 
 - 2026-12-23T01:19:50.099033+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T01:21:27.021563+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
+- 2026-12-23T01:26:26.885691+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T01:32:35.094825+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T02:07:04.573541+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T02:31:34.372873+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria

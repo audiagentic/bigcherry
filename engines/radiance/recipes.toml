@@ -59,6 +59,7 @@ patches = [
   "rad0128_glm10_pipelined_prefill",
   "rad0132_tier_empty_leader",
   "rad0130_context_defaults",
+  "rad0134_device_band_gate",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
