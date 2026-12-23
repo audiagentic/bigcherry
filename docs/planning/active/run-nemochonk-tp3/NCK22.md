@@ -15,29 +15,39 @@ priority: P1
 
 ## Description
 
-Owner request, 2026-12-23: a four-card NemoChonk that beats the three-card layout, built from what Flash-Next already has (expert placement by heat, calibration, RAM cache, helper, drafting), and an answer to whether better RX 6900 XT kernels would change the result.
-
-Short answer from the recorded runs:
-
-- The earlier trial was judged against the wrong reference, so its quality verdict is open. Its decode loss is real.
-- The 6900 XT cannot speed up decode by computing experts. One expert call on it takes longer than a whole layer of the engine. Native kernels can remove most of that loss but not turn it into a gain.
-- It can plausibly help in two ways: more context with drafting on, without moving experts onto the XTX cards, and faster prompts by about 7 to 12 percent. Both are estimates to be tested in the order below.
-- Ordering experts by heat across the three engine cards may gain more than the fourth card, and needs no helper. It has not been tried. It belongs in the three-card control, or the fourth card gets credit for it.
-
-The item stops at the first gate that fails and records the three-card result.
+Find the fastest NemoChonk layout against shipped TP3. Compare calibrated TP3 and TP2 with eight sessions on a shared cache. Add the 6900 XT only if it wins.
 
 ## Steps
 
 1. [x] Port measured helper placement, reservation checks, cold and layered comparison, named layers and zero-route selection to the trial tool.
 2. [x] Quality with the right reference (test Q). Stop if it fails.
-3. [ ] Cost of an idle helper (test F), then lane timing on the 6900 XT (test K). Stop decode work if F alone costs more than 3 percent.
-4. [x] Three-card control ordered by heat (test H). Its best result becomes the baseline for everything after it.
-5. [ ] Record representative routes (calibration) and compute the maps offline.
-6. [ ] Four-card context arm (test C) and prompt arm (test P) with today's kernels.
-7. [ ] Only if K and C or P show the lane is what is lost: native gfx1030 MXFP4 rows, in the order of the kernel table, one PR each, then repeat C and P.
-8. [ ] Keep or drop. Keep: a candidate config, then a shipped one after Gate E. Drop: remove the unused MXFP4 helper path, see Decision.
+3. [x] F measured helper costs. Defer K unless the 6900 XT passes the offline screen.
+4. [x] H tested heat alone. Keep stock as S.
+5. [ ] Check declarations and memory offline. Record S and benchmark route sets.
+6. [ ] Compare A then B using joint routing. Send S and A to the lead.
+7. [ ] Test D, then C and E only if feasible.
+8. [ ] Confirm finalists, score against BF16 and ship only a qualifying winner.
 
 ## Detailed Solution & Technical Design
+
+### Speed comparison agreed 2026-12-23
+
+Run offline checks, S, A, B, D, then conditional C and E. These arm names supersede the older C and P capacity trials below. Gains are hypotheses relative to S. Times estimate GPU minutes for a first screen, excluding queue, builds and confirmation.
+
+| Arm | Placement and calibration | Decode hypothesis | Minutes |
+|---|---|---|---:|
+| S | Shipped TP3 164/164/184, original order. Capture joint routes separately at 1/4/8. | Control | 4 plus 5–8 for capture |
+| A | Same split. Put hot work in the R9700’s idle time and balance simultaneously selected experts across the XTX pair. | 0–3% | 4 |
+| B | Change the TP3 split as well. Fit counts to measured rank time, no-spill memory bounds and shared KV. Recompute the map. | 2–6% | 4 |
+| D | TP2 XTX with R9700 helper. Offload enough experts for residency and group frequent co-routes to limit remote calls. | 0–5% if saved collectives cover handoff | 5 |
+| C | TP2 XTX alone, 256/256 balanced by joint load. Skip unless offline checks show all weights and scratch fit with KV. | Likely memory bound | 4 if feasible |
+| E | Add a cold 6900 XT tail to the winner only if modeled savings exceed F’s measured penalty for the affected layers. | Likely slower | 5 if justified |
+
+Check TP2 declarations, MXFP4 worker support and byte budgets before card time. Split Gate E benchmark conversations and benchmark code, prose and long documents by conversation before calibration. Exclude production and user content. Retain only expert IDs grouped by layer and token. Marginal counts cannot identify co-activation. Keep held-out traffic separate. Fit on training routes and freeze the map before timing.
+
+For each layer, replay top-10 sets at the observed widths. Score the slowest rank per step plus measured helper overhead. Start from a heat-balanced assignment, swap pairs while training cost falls and memory fits, then apply the same permutation to router and expert tensors. Preserve the draft layer. Check ownership against the sealed plan.
+
+### Earlier four-card investigations
 
 ### What went wrong in the first trial
 
@@ -138,7 +148,7 @@ All on one build, stock power, BF16, 164/164/184 unless stated. The 6900 XT is c
 | F | Three starts, decode at 1 and 4: helper off; map of experts with no route in the recording on 24 layers; the same bytes on 4 layers | Gives cost per touched layer. Stop decode work above 3% at 24 layers after moving the map to few layers |
 | K | 6900 XT alone under a gpu3 lease: replay recorded lane requests at 1, 4, 16, 128, 512 rows with per-kernel times, power save on and off, output compared with the CPU reference | Names the part that takes the time |
 | H | Three cards: number order against heat order, map made from one traffic set and timed on another, 3 ABBA blocks | Decode or 32K prompt better beyond the interval, paired quality passes |
-| C | 8 slots of 262,144 with drafting: three cards at about 210/210/92 against four cards at 164/164/92 plus 92 cold | See acceptance |
+| Earlier C | Eight sessions sharing the largest pool that fits with adaptive drafting and all experts resident. Compare three cards at about 210/210/92 against four cards at 164/164/92 plus 92 cold | See acceptance |
 | P | 32K, 128K and 250K prompts: best three-card layout against a four-card prompt map | See acceptance |
 
 Q and F share one start series. Check in every run: helper requests and routes above zero (except F), no expert moves, no staged experts, three draft tokens.
@@ -146,8 +156,7 @@ Q and F share one start series. Check in every run: helper requests and routes a
 ### Decision
 
 - Q fails: find the layer first (publish with no helper routes separates the lost fusion from the helper's arithmetic). If restoring the fused quantiser beside the BF16 publication does not fix it, stop.
-- F and K leave decode slower and C shows no more context than three cards: stop, keep three cards.
-- On stop: delete the four MXFP4 rows, mxfp4.cmake and the worker's MXFP4 format, and the publication branch in rad0126, in one PR. The 6900 XT stays free for other work.
+- If decode slows, report the cost. Keep S unless a candidate clears the speed and quality checks.
 
 ## Code Samples & Guidance
 
@@ -184,6 +193,8 @@ Reduce the fixed cost by filling whole layers' cold tails in as few layers as po
 - Recall: planted facts in a cold 250K prompt on any layout proposed for service, and eight live sessions filling the pool for the context claim.
 - Heat maps scored on traffic not used to make them.
 
+For both three and four cards set `max-num-seqs: 8` and omit `max-model-len`. Verify the engine reports the smaller of the model maximum (currently 1,048,576 including extensions) and the shared pool for any single session. Clients choose how to divide the shared pool. Maximize total cache alongside resident experts. Report each rank’s resident and staged experts, promotions, demotions and transfer volume even on failed trials. A smaller session limit invalidates a result.
+
 ## Effort & Risk
 
 Steps 1 to 4 are small and decide most of it. Step 7 is the large part and is reached only with evidence.
@@ -198,13 +209,11 @@ Test H needs scratch space for a second container (about 48 GB); delete it after
 
 ## Acceptance Criteria
 
-Compared with the best three-card layout of this item (test H included), same build, same drafting, same RAM cache setting:
+Use the same build, stock power, adaptive block MTP3, host cache setting and held-out requests for S and all candidates.
 
-- Quality: the paired interval against the BF16 trunk passes the NCK07 limits and is no worse than the three-card arm's within that interval.
-- Decode at 1, 4 and 8 sessions and prompt time at 32K, 128K and 250K are reported separately, each with its interval.
-- Kept as a faster layout: better beyond the interval in decode or prompt time and not worse in the other at any of the session counts.
-- Or kept for context: more allocatable KV tokens with drafting on than any three-card split, proven by full sessions with correct recall; the added tokens and the decode cost at 1, 4 and 8 are stated as the trade, and the config description says so.
-- Otherwise three cards stay, the unused path is deleted, and this item records which test ended it.
+- Report decode at 1/4/8, cold 32K and 128K prompt time, experts resident per card, spill and total shared KV. Confirm finalists with three ABBA blocks and intervals.
+- Require NCK07 paired native BF16 quality on 16 documents for every candidate (budget 2–4 GPU minutes each). Check 250K recall before deployment.
+- Require a measured speed win beyond noise and no decode regression against S at any concurrency. Extra cache alone cannot qualify. Keep S if none pass.
 
 ## Notes
 
@@ -216,6 +225,8 @@ Compared with the best three-card layout of this item (test H included), same bu
 
 Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at temperature zero. The real-prompt repeats were 3/4 adaptive, 4/4 fixed and 4/4 undrafted in all three repeats. Gate E keeps the shipped adaptive timing load and adds a separate untimed fixed repeat. Continue C and P for a distinct four-card context option. Keep the three-card config unchanged and report all losses.
 
+2026-12-23. Earlier fixed-length C trials are diagnostic only. With 8,222 MiB assigned to the helper, C3 staged about 123 GiB on the R9700. Recheck all layouts with eight sessions at the full model limit and report actual shared capacity separately.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -226,3 +237,5 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T09:18:44.031045+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T10:01:25.127540+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-23T10:07:23.421207+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T11:27:10.850124+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
+- 2026-12-23T11:32:08.885015+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
