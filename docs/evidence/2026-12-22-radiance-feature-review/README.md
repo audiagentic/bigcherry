@@ -40,7 +40,7 @@ The first seven rows are candidates. Context × slots is a pair of ceilings. Bat
 
 | Preset | TP | Context × slots | Batch | KV | Host | Draft depth | Pipe |
 |---|---:|---:|---:|---|---:|---|---|
-| [nemochonk-r9700-1m-bf16i8](../../../engines/radiance/configs/candidates/nemochonk-r9700-1m-bf16i8.yaml) | 1 | 1048576 × 1 | 2048 | bf16_i8 | 0 | 3 | — |
+| [nemochonk-r9700-1m-bf16i8](../2026-12-21-nck04-sparse-i8/nemochonk-r9700-1m-bf16i8.yaml.txt) | 1 | 1048576 × 1 | 2048 | bf16_i8 | 0 | 3 | — |
 | [nemochonk-r9700-1m](../../../engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml) | 1 | 1048576 × 1 | 2048 | bf16 | 0 | 3 | — |
 | [nemochonk-r9700-bf16head](../../../engines/radiance/configs/candidates/nemochonk-r9700-bf16head.yaml) | 1 | 262144 × 4 | 2048 | bf16 | 0 | 0 | — |
 | [nemochonk-r9700](../../../engines/radiance/configs/candidates/nemochonk-r9700.yaml) | 1 | 262144 × 4 | 2048 | bf16 | 0 | 3 | — |

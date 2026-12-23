@@ -5,6 +5,16 @@ This experiment includes the TP3 patches and the sparse score pitch fix. The
 [managed patch](../../../engines/radiance/patches/rad0127_nck04_sparse_i8/) adds one
 R9700 sparse MQA row. Deployment defaults remain unchanged.
 
+## Archived single-slot trial
+
+The [original 1M trial configuration](nemochonk-r9700-1m-bf16i8.yaml.txt)
+requires the opt-in rad0127 patch. The stock 2.12 architecture rejected the
+packed cache during graph declaration on the R9700. In the separate TP3 quality
+comparison, mixed cache missed all three targets against BF16 and showed no
+speed gain. See [NCK04 results](../2026-12-22-nemochonk/README.md).
+Keep the [BF16 1M candidate](../../../engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml)
+for stock builds. Revisit the archived experiment if the numerical path changes.
+
 ## Byte accounting
 
 A selected slot holds 512 bytes of BF16 K, 256 signed value codes and eight FP16 scales.
