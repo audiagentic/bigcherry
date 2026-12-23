@@ -162,8 +162,21 @@ def passes(paired):
     return paired["mean_kl_ci95"][0] <= 0 and paired["top1_ci95"][1] >= 0
 
 
+def same_model(left, right, root):
+    if left == right:
+        return True
+    if root is None:
+        return False
+    return (root / left).samefile(root / right)
+
+
 def compare(
-    reference: Path, candidate: Path, baseline: Path | None = None, *, gate=False
+    reference: Path,
+    candidate: Path,
+    baseline: Path | None = None,
+    *,
+    gate=False,
+    model_root: Path | None = None,
 ):
     p, q = Recording(reference), Recording(candidate)
     if gate:
@@ -189,7 +202,8 @@ def compare(
     if baseline is not None:
         b = Recording(baseline)
         if gate and (
-            b.meta["model"] != q.meta["model"] or baseline.samefile(candidate)
+            not same_model(b.meta["model"], q.meta["model"], model_root)
+            or baseline.samefile(candidate)
         ):
             raise ValueError("expected a separate TP1 recording on the candidate model")
         result["baseline"] = b.meta["model"]
@@ -208,8 +222,19 @@ if __name__ == "__main__":
         action="store_true",
         help="enforce the approved NCK07 paired intervals",
     )
+    parser.add_argument(
+        "--model-root",
+        type=Path,
+        help="resolve a relative serving model path against the TP1 recording by file identity",
+    )
     args = parser.parse_args()
-    report = compare(args.reference, args.candidate, args.baseline, gate=args.gate)
+    report = compare(
+        args.reference,
+        args.candidate,
+        args.baseline,
+        gate=args.gate,
+        model_root=args.model_root,
+    )
     print(json.dumps(report, allow_nan=False))
     if args.gate and not report["within_intervals"]:
         raise SystemExit(1)

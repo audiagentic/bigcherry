@@ -42,7 +42,7 @@ DENSE = ("pair", "three")
 def schedule(mode):
     if mode == "quality":
         return [(a, "quality") for a in ("reference", "pair", "three")]
-    if mode in ("repeat", "depth", "load"):
+    if mode in ("repeat", "depth", "load", "stats"):
         return [(a, mode) for a in DENSE]
     if mode == "abba":
         return [(a, "wall") for a in ("pair", "three", "three", "pair")]
@@ -166,7 +166,10 @@ def quality(args, run, arm, owner, common, model):
     ref = args.out / "ref"
     if (
         arm == "reference"
-        or (args.mode == "helper" and not args.helper_gib)
+        or (
+            args.mode == "helper"
+            and (not args.helper_gib or getattr(args, "helper_record", False))
+        )
         or (args.mode == "cache" and args.cache == "bf16")
     ):
         ref.mkdir()
@@ -257,7 +260,7 @@ def load(run, kind, port=PORT):
     if kind == "repeat":
         repeat(run, port)
         return
-    if kind == "wall":
+    if kind in ("wall", "stats"):
         with (run / "control.jsonl").open("w") as f:
             subprocess.run(
                 [sys.executable, HERE / "nck02_control.py", str(port)],
@@ -304,27 +307,186 @@ def wait_for_port(port=PORT):
             time.sleep(1)
 
 
-def helper_config(text, run, budget):
+def routes(data, phase):
+    if (
+        data["format"] != "radiance-expert-stats/1"
+        or data["tp"] != 3
+        or data["final"] is not True
+    ):
+        raise ValueError("need final TP3 expert statistics")
+    for key in ("unmapped", "dropped", "unclassified"):
+        if data["ranks"][key] != [0, 0, 0]:
+            raise ValueError(f"incomplete rank coverage {key}")
+    tokens = data["tokens"][phase]
+    if type(tokens) is not int or tokens <= 0:
+        raise ValueError(f"missing {phase} tokens")
+    layers = {}
+    for layer in range(data["n_trunk_layers"]):
+        if data["layer_experts"][layer] == 0:
+            continue
+        counts = data["counts"][phase][layer]
+        if (
+            len(counts) != 512
+            or data["layer_experts"][layer] != 512
+            or data["top_k"][layer] != 10
+            or any(type(v) is not int or not 0 <= v <= tokens for v in counts)
+            or data["observed_tokens"][phase][layer] != tokens
+            or sum(counts) != tokens * 10
+            or data["selections"][phase][layer] != tokens * 10
+        ):
+            raise ValueError(f"incomplete {phase} routes on layer {layer}")
+        layers[layer] = counts
+    if len(layers) != 28:
+        raise ValueError(f"expected 28 routed trunk layers, found {len(layers)}")
+    return layers
+
+
+def reserved_order(
+    stats, reserve, split, *, cold=False, layered=False, layers=None, unrouted=False
+):
+    """Leave the measured engine prefix on XTX, then select global R9700 IDs."""
+    if (
+        stats["format"] != "radiance-expert-stats/1"
+        or stats["final"] is not True
+        or stats["tp"] != 3
+        or stats["n_trunk_layers"] != 72
+        or len(stats["layer_experts"]) < 72
+    ):
+        raise ValueError("expected final Nano TP3 layer map")
+    active = [i for i, n in enumerate(stats["layer_experts"][:72]) if n]
+    if len(active) != 28 or any(
+        stats["layer_experts"][i] != 512 or stats["top_k"][i] != 10 for i in active
+    ):
+        raise ValueError("expected 28 top-10 routed layers")
+    a, b, c = map(int, split.split(","))
+    if (
+        min(a, b, c) <= 0
+        or a + b + c != 512
+        or not 0 < reserve <= (a + b) * len(active)
+    ):
+        raise ValueError("reservation exceeds the two XTX spans")
+    order = [(layer, e) for e in range(a + b) for layer in active]
+    candidates = [(layer, e) for e in range(511, a + b - 1, -1) for layer in active]
+    if (layered or layers is not None or unrouted) and not cold:
+        raise ValueError("helper filters require measured heat")
+    if layers is not None and (
+        not layers or not set(layers) <= set(active) or len(set(layers)) != len(layers)
+    ):
+        raise ValueError("expected distinct routed trunk layers")
+    if cold:
+        if stats["arch"] != "mistrallarge5":
+            raise ValueError("expected Nano heat")
+        phases = [
+            routes(stats, p)
+            for p in ("decode", "prefill", "mixed")
+            if stats["tokens"][p]
+        ]
+        if (
+            not phases
+            or not stats["tokens"]["decode"]
+            or not stats["tokens"]["prefill"]
+        ):
+            raise ValueError("need both decode and prefill heat")
+        # Give each populated phase equal weight despite the longer prefill prompts.
+        totals = [sum(next(iter(phase.values()))) for phase in phases]
+
+        heat = {
+            cell: sum(
+                phase[cell[0]][cell[1]] / n
+                for phase, n in zip(phases, totals, strict=True)
+            )
+            for cell in candidates
+        }
+        # Use equal phase weights in both arms. Concentrating on the
+        # least-used R9700 spans trades route count for fewer handoffs.
+        candidates.sort(key=lambda cell: (heat[cell], cell))
+        if layered:
+            total = {l: sum(heat[l, e] for e in range(a + b, 512)) for l in active}
+            candidates.sort(key=lambda cell: (total[cell[0]], cell[0]))
+        candidates = [
+            (layer, e)
+            for layer, e in candidates
+            if (layers is None or layer in layers)
+            and (not unrouted or heat[layer, e] == 0)
+        ]
+        if not candidates:
+            raise ValueError("no matching experts")
+    # Never give the remainder of the XTX span a valid handoff key.
+    # A larger actual handoff than the eligible set fails verify_cold_map.
+    if unrouted and not layered:
+        # Spread the idle-cost probe across every eligible layer before
+        # taking a second expert from any one layer.
+        from itertools import zip_longest
+
+        groups = [[cell for cell in candidates if cell[0] == layer] for layer in active]
+        candidates = [
+            cell for row in zip_longest(*groups) for cell in row if cell is not None
+        ]
+    order[reserve:] = candidates
+    keys = [[1 << 20] * 512 for _ in range(128)]
+    for index, (layer, e) in enumerate(order):
+        keys[layer][e] = index
+    return keys
+
+
+def helper_config(
+    text,
+    run,
+    budget,
+    *,
+    reserve=None,
+    stats=None,
+    cold=False,
+    layered=False,
+    layers=None,
+    unrouted=False,
+):
     doc = yaml.safe_load(text)
     model = doc["models"]["nemochonk"]
-    if budget not in (2, 4, 6, 8) or model["tp"] != 3:
+    if (
+        budget not in (2, 4, 6, 8)
+        and not (unrouted and 0 < budget <= 8 and int(budget * 1024) == budget * 1024)
+    ) or model["tp"] != 3:
         raise ValueError("expected TP3 and a 2/4/6/8 GiB helper")
     # The native heat ABI stores uint32 keys for kMaxLayers x experts.
     # Select high expert IDs across trunk layers before touching the draft.
     experts = sum(map(int, model["expert-split"].split(",")))
-    seed = run / "id-order.hot-first"
+    seed = run / ("cold-tail.hot-first" if cold else "id-order.hot-first")
+    if layered and not cold:
+        raise ValueError("layered placement needs measured heat")
+    if cold and stats is None:
+        raise ValueError("cold placement requires measured expert statistics")
     row = struct.Struct(f"<{experts}I")
+    if (stats is None) != (reserve is None):
+        raise ValueError("need both the measured reservation and the layer map")
+    if stats is not None:
+        data = json.loads(stats.read_text())
+        if cold and data["container"] != model["model"]:
+            raise ValueError("heat was recorded on another model")
+        keys = reserved_order(
+            data,
+            reserve,
+            model["expert-split"],
+            cold=cold,
+            layered=layered,
+            layers=layers,
+            unrouted=unrouted,
+        )
+    else:
+        keys = [
+            [i + (experts if layer >= 72 else 0) for i in reversed(range(experts))]
+            for layer in range(128)
+        ]
     with seed.open("xb") as out:
-        for layer in range(128):
-            offset = experts if layer >= 72 else 0
-            out.write(row.pack(*(offset + i for i in reversed(range(experts)))))
+        for values in keys:
+            out.write(row.pack(*values))
     bc = doc["x-bigcherry"]
     bc["helpers"] = [
         {
             "arch": "gfx1030",
             "count": 1,
             "placement": "head",
-            "budget-mib": budget * 1024,
+            "budget-mib": int(budget * 1024),
         }
     ]
     bc["handoff"] = {
@@ -387,17 +549,80 @@ def resident(log):
     )
 
 
+def measured_reservation(run):
+    """Prefer the sealed reservation, including carried and refined plans."""
+    manifests = list(
+        (run / "session").glob(
+            "manifest-native-????????-????-????-????-????????????.json"
+        )
+    )
+    if len(manifests) > 1:
+        raise ValueError("ambiguous native manifest")
+    if manifests:
+        handoff = json.loads(manifests[0].read_text())["spec"].get("handoff")
+        if handoff:
+            value = handoff["placement"]["engine_resident_units"]
+            if type(value) is not int or value <= 0:
+                raise ValueError("invalid engine reservation")
+            return value
+    log = run / "quality.log"
+    if not log.exists():
+        log = run / "owner.log"
+    matches = re.findall(
+        r"engine-first derived engine_units=(\d+)", log.read_text(errors="replace")
+    )
+    if len(matches) != 1:
+        raise ValueError("missing or ambiguous engine reservation")
+    return int(matches[0])
+
+
+def verify_cold_map(run, reserve):
+    """Check the final native plan against the requested slice of the ranking."""
+    (manifest,) = (run / "session").glob(
+        "manifest-native-????????-????-????-????-????????????.json"
+    )
+    (helper,) = json.loads(manifest.read_text())["spec"]["plan"]["owner_map"]["helpers"]
+    keys = struct.unpack("<65536I", (run / "cold-tail.hot-first").read_bytes())
+    derived = measured_reservation(run)
+    count = helper["count"]
+    expected = {
+        divmod(i, 512) for i, key in enumerate(keys) if reserve <= key < reserve + count
+    }
+    if (
+        derived != reserve
+        or count <= 0
+        or len(expected) != count
+        or len(helper["experts"]) != count
+        or {tuple(x) for x in helper["experts"]} != expected
+    ):
+        raise ValueError(
+            f"cold helper ownership mismatch in {run}, measured reservation {derived}"
+        )
+
+
 def trial(args, run, arm, kind):
     run.mkdir()
     name, text, model = variant(args, arm, kind)
     port = free_port() if getattr(args, "auto_port", False) else PORT
-    if port != PORT:
+    if port != PORT or kind == "stats":
         doc = yaml.safe_load(text)
         doc["server"]["port"] = port
+        if kind == "stats":
+            doc["models"]["nemochonk"]["expert-stats"] = str(run / "experts.json")
         text = yaml.safe_dump(doc, sort_keys=False)
     budget = getattr(args, "helper_gib", 0)
     if budget and arm != "reference":
-        text = helper_config(text, run, budget)
+        text = helper_config(
+            text,
+            run,
+            budget,
+            reserve=getattr(args, "helper_reserve", None),
+            stats=getattr(args, "helper_layout", None),
+            cold=getattr(args, "helper_cold", False),
+            layered=getattr(args, "helper_layered", False),
+            layers=getattr(args, "helper_layers", None),
+            unrouted=getattr(args, "helper_unrouted", False),
+        )
     cfg = run / (name + ".yaml")
     cfg.write_text(text)
     owner = args.build / "radiance_home/bin/bc-serve"
@@ -443,6 +668,8 @@ def trial(args, run, arm, kind):
     wait_for_port(port)
     if kind == "quality":
         quality(args, run, arm, owner, common, model)
+        if budget and arm != "reference" and getattr(args, "helper_cold", False):
+            verify_cold_map(run, args.helper_reserve)
         return
     with (run / "owner.log").open("w") as f:
         proc = subprocess.Popen(
@@ -515,7 +742,13 @@ def trial(args, run, arm, kind):
                         except subprocess.TimeoutExpired:
                             proc.terminate()
                             proc.wait(timeout=60)
-    if kind in ("load", "depth"):
+    if budget and arm != "reference" and getattr(args, "helper_cold", False):
+        verify_cold_map(run, args.helper_reserve)
+    if kind == "stats" and not json.loads((run / "experts.json").read_text()).get(
+        "final"
+    ):
+        raise RuntimeError(f"missing final expert counts in {run}")
+    if kind in ("load", "depth", "stats"):
         if not resident(log.read_text(errors="replace")):
             raise RuntimeError(f"expert residency unconfirmed in {log}")
         for metric in (
@@ -593,6 +826,43 @@ def abba_summary(root):
     return report
 
 
+def helper_receipt(control, run, reserve=None):
+    """Check actual worker service and identify whose slots were released."""
+
+    def slots(directory):
+        (engine,) = (directory / "session").glob("engine-*.log")
+        matches = re.findall(
+            r"I\[(\d+)\] mover: (\d+) slab slots", engine.read_text(errors="replace")
+        )
+        if sorted(i for i, _ in matches) != ["0", "1", "2"]:
+            raise ValueError(f"missing or ambiguous movers in {directory}")
+        return [int(n) for _, n in sorted(matches)]
+
+    receipt = worker_service(run)
+    owned = receipt["owned"]
+    released = [a - b for a, b in zip(slots(control), slots(run), strict=True)]
+    if min(released) < 0 or sum(released) != owned:
+        raise ValueError(f"unconfirmed helper residency in {run}")
+    if reserve is not None:
+        reservations = measured_reservation(run)
+        if reservations != reserve or released != [0, 0, int(owned)]:
+            raise ValueError(
+                f"R9700 helper placement mismatch in {run}: {reservations} {released}"
+            )
+    return {"slabs_released": released, **receipt}
+
+
+def worker_service(run):
+    (worker,) = (run / "session").glob("helper0-[0-9]*.log")
+    text = worker.read_text(errors="replace")
+    (owned,) = re.findall(r"runtime map owns (\d+) experts", text)
+    (service,) = re.findall(r"served (\d+) requests, (\d+) rows, (\d+) routes", text)
+    requests, rows, routes = map(int, service)
+    if min(int(owned), requests, rows, routes) <= 0:
+        raise ValueError(f"no confirmed helper service in {run}")
+    return {"owned": int(owned), "requests": requests, "rows": rows, "routes": routes}
+
+
 def incremental_kl(args):
     """Measure one change against the identical TP3 geometry."""
     option, values = (
@@ -600,8 +870,16 @@ def incremental_kl(args):
         if args.mode == "helper"
         else ("cache", ("bf16", "bf16_i8"))
     )
+    compare = getattr(args, "helper_compare", False)
+    if compare:
+        values = (0, "cold", "layered")
     for value in values:
-        entry = argparse.Namespace(**{**vars(args), option: value})
+        params = {**vars(args), option: value}
+        if compare:
+            params.update(
+                helper_gib=2 if value else 0, helper_layered=value == "layered"
+            )
+        entry = argparse.Namespace(**params)
         run = args.out / f"{value}-{args.arm}-{args.mode}"
         print(run, flush=True)
         trial(entry, run, args.arm, "quality")
@@ -609,6 +887,13 @@ def incremental_kl(args):
         return
     outcomes = {}
     for path in sorted(args.out.glob(f"*-{args.mode}/kld.json")):
+        if args.mode == "helper":
+            receipt = helper_receipt(
+                args.out / f"0-{args.arm}-helper",
+                path.parent,
+                getattr(args, "helper_reserve", None),
+            )
+            (path.parent / "helper-receipt.json").write_text(json.dumps(receipt) + "\n")
         result = json.loads(path.read_text())
         outcomes[path.parent.name] = check_quality(
             result, args.mode == "cache" or args.cache == "bf16_i8"
@@ -630,6 +915,7 @@ def main():
             "profile",
             "quality",
             "repeat",
+            "stats",
             "depth",
             "load",
             "helper",
@@ -691,7 +977,39 @@ def main():
     p.add_argument(
         "--arm", choices=DENSE, help="limit depth or load testing to a validated arm"
     )
-    p.add_argument("--helper-gib", type=int, choices=(0, 2, 4, 6, 8), default=0)
+    p.add_argument(
+        "--helper-reserve",
+        type=int,
+        help="observed engine-first unit count before R9700 handoff",
+    )
+    p.add_argument(
+        "--helper-layout",
+        type=Path,
+        help="matching final TP3 expert-stats file for the layer map",
+    )
+    p.add_argument(
+        "--helper-cold",
+        action="store_true",
+        help="select cold R9700 experts from measured phase counts",
+    )
+    placement = p.add_mutually_exclusive_group()
+    placement.add_argument(
+        "--helper-layered",
+        action="store_true",
+        help="concentrate cold R9700 assignments by layer",
+    )
+    placement.add_argument(
+        "--helper-compare",
+        action="store_true",
+        help="helper mode: off, 2 GiB globally cold, 2 GiB concentrated by layer",
+    )
+    size = p.add_mutually_exclusive_group()
+    size.add_argument(
+        "--helper-mib",
+        type=int,
+        help="fine-grained idle probe budget, requires --helper-unrouted",
+    )
+    size.add_argument("--helper-gib", type=int, choices=(0, 2, 4, 6, 8), default=0)
     p.add_argument(
         "--auto-port",
         action="store_true",
@@ -699,7 +1017,40 @@ def main():
     )
     p.add_argument("--explain-only", action="store_true")
     p.add_argument("--corpus", type=Path, help="KLD corpus, required for quality mode")
+    p.add_argument(
+        "--helper-layers",
+        nargs="+",
+        type=int,
+        help="restrict helper ownership to listed trunk layer IDs",
+    )
+    p.add_argument(
+        "--helper-unrouted",
+        action="store_true",
+        help="require zero observed prefill, mixed and decode routes",
+    )
+    p.add_argument(
+        "--helper-record",
+        action="store_true",
+        help="record one helper arm for paired BF16 scoring in nck13_paired.py",
+    )
     args = p.parse_args()
+    if args.helper_mib is not None:
+        if not args.helper_unrouted or not 0 < args.helper_mib <= 8192:
+            p.error("--helper-mib requires --helper-unrouted and 1 to 8192 MiB")
+        args.helper_gib = args.helper_mib / 1024
+    if args.helper_record and (
+        args.mode != "helper"
+        or not args.arm
+        or not args.helper_gib
+        or args.helper_compare
+    ):
+        p.error("--helper-record needs helper mode, --arm and a fixed --helper-gib")
+    if args.helper_unrouted or args.helper_layers or args.helper_record:
+        args.helper_cold = True
+    if args.helper_compare and args.mode != "helper":
+        p.error("--helper-compare requires helper mode")
+    if args.helper_compare or args.helper_layered:
+        args.helper_cold = True
     if (
         args.mode in ("quality", "helper", "cache")
         and not args.explain_only
@@ -712,8 +1063,24 @@ def main():
         args.gdp_pair or args.shared_pair or args.arm == "pair" or args.mode == "abba"
     ):
         p.error("--even is a separate three-way experiment")
-    if args.mode == "helper" and (
-        not args.arm or args.helper_gib or args.experts > 204
+    if (
+        args.helper_cold
+        or args.helper_reserve is not None
+        or args.helper_layout is not None
+    ) and not (
+        args.helper_reserve
+        and args.helper_reserve > 0
+        and args.helper_layout
+        and args.helper_layout.is_file()
+        and (args.mode == "helper" or args.helper_gib)
+    ):
+        p.error(
+            "targeted handoff needs a helper, positive --helper-reserve and existing --helper-layout"
+        )
+    if (
+        args.mode == "helper"
+        and not args.helper_record
+        and (not args.arm or args.helper_gib or args.experts > 204)
     ):
         p.error(
             "helper mode needs an --arm, at most 204 experts per XTX and no fixed budget"
@@ -722,8 +1089,15 @@ def main():
         not args.arm or args.helper_gib or args.cache != "bf16"
     ):
         p.error("cache mode needs --arm and sets both cache types with helpers off")
-    if args.arm and args.mode not in ("depth", "load", "helper", "cache"):
-        p.error("--arm is only valid for depth, load, cache or helper runs")
+    if args.arm and args.mode not in (
+        "ab",
+        "depth",
+        "load",
+        "helper",
+        "cache",
+        "stats",
+    ):
+        p.error("--arm requires ab, depth, load, stats, cache or helper mode")
     if (args.interleave or args.busy_chunk) and args.mode != "load":
         p.error("scheduler options require load mode")
     if (args.mode == "load") != bool(args.sizes):
@@ -746,6 +1120,14 @@ def main():
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     if soft < 65536 and hard >= 65536:
         resource.setrlimit(resource.RLIMIT_NOFILE, (65536, hard))
+    if args.helper_record:
+        run = args.out / "helper"
+        trial(args, run, args.arm, "quality")
+        if not args.explain_only:
+            (run / "helper-receipt.json").write_text(
+                json.dumps(worker_service(run)) + "\n"
+            )
+        return
     if args.mode in ("helper", "cache"):
         return incremental_kl(args)
     for i, (arm, kind) in enumerate(schedule(args.mode) * args.blocks):

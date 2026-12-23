@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261223_100726_gate-e-reports-exact-repeatabi_3305",
+  "files": [
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/gate_e_load.py",
+    "tools/tests/lab/test_gate_e_load.py",
+    "docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md"
+  ],
+  "plan-item-ids": [
+    "NCK22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Run a separate fixed-window Nano repeat after measuring the adaptive layout in Gate E.",
+  "timestamp-utc": "2026-12-23T10:07:26.248423Z",
+  "user-summary-candidate": "Gate E reports exact repeatability separately from adaptive Nano throughput."
+}
