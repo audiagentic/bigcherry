@@ -1,0 +1,23 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_025921_let-the-engine-measure-a-tiere_3584",
+  "files": [
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/v2/admission.cpp",
+    "engines/radiance/components/serving/v2/admission.h",
+    "engines/radiance/components/serving/v2/s5_refusal_test.cpp",
+    "engines/radiance/patches/rad0011_plan_memory/SUMMARY.md",
+    "engines/radiance/patches/rad0011_plan_memory/patch.py",
+    "engines/radiance/patches/rad0011_plan_memory/patch.toml"
+  ],
+  "plan-item-ids": [
+    "RSC45"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Let the engine measure a tiered model when its initial host pool is too small. Require a matching final expert floor and show the measuring engine refusal in bc-serve.",
+  "timestamp-utc": "2026-12-23T02:59:21.395417Z",
+  "user-summary-candidate": "Let the engine measure a tiered model when its initial host pool is too small. Require a matching final expert floor and show the measuring engine refusal in bc-serve."
+}

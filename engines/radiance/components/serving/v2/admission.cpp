@@ -51,6 +51,26 @@ ConfigError gpu_room(const std::string& at, const std::string& what,
 
 }  // namespace
 
+MeasurementPool measurement_pool(int64_t pool_mib, int64_t claimable, int64_t statics,
+                                 int64_t stage, int64_t one_session, int64_t floor, int64_t unit) {
+    constexpr int64_t mib = int64_t{1} << 20;
+    const MeasurementPool unchanged{pool_mib, floor};
+    // Bound inputs before arithmetic. Even the sum of three maximum byte counts fits int64.
+    for (int64_t n : {claimable, statics, stage, one_session, floor, unit})
+        if (n < 0 || n > kMaxBytes) return unchanged;
+    if (pool_mib < 0 || pool_mib > kMaxBytes / mib || !one_session) return unchanged;
+    const auto ceil_mib = [](int64_t n) { return (n + mib - 1) / mib; };
+    const int64_t available = claimable - stage - statics - ceil_mib(one_session) * mib;
+    if (available < mib) return unchanged;
+    // Weights and KV round independently. Leave one MiB for rounding weights.
+    const int64_t room = (available / mib - 1) * mib;
+    if (floor <= room) return unchanged;
+    // The planner caps its floor at the entire plane for pools smaller than two units.
+    const int64_t extra = ceil_mib(floor - room + 2 * unit);
+    if (extra > kMaxBytes / mib - pool_mib) return unchanged;
+    return {pool_mib + extra, std::max<int64_t>(0, floor + 2 * unit - extra * mib)};
+}
+
 Result<ServingPools> refit_serving_pools(int64_t claimable, int64_t statics,
                                                 int64_t experts, int64_t stage,
                                                 int64_t expert_floor, int64_t kv,

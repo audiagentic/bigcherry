@@ -3421,13 +3421,23 @@ void release_measuring_helpers(MeasuringHelpers& group, const vram::Baseline& ba
 // refusal the user reads. Empty when the log names none.
 std::string engine_reason(const fs::path& log) {
     std::ifstream in(log);
+    std::string config;
+    bool detail = false;
     for (std::string line; std::getline(in, line);) {
+        if (detail) {
+            config += " " + line.substr(0, 500);
+            detail = false;
+        }
+        if (config.empty() && line.rfind("radiance: config:", 0) == 0) {
+            config = ": " + line.substr(0, 500);
+            detail = true;
+        }
         if (line.size() < 3 || line[0] != 'E' || (line[1] != ' ' && line[1] != '[')) continue;
         const size_t at = line[1] == ' ' ? 2 : line.find(' ');
         const size_t text = at == std::string::npos ? std::string::npos : line.find_first_not_of(' ', at);
         if (text != std::string::npos) return ": " + line.substr(text, 500);
     }
-    return {};
+    return config;
 }
 
 int wait_measuring_engine(pid_t pid, const MeasuringHelpers& helpers, const Hooks& hooks) {
