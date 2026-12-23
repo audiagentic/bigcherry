@@ -83,8 +83,9 @@ Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t rank
   }
   // Counts are bounded by 2^53-1. For a negative delta C++ already rounds toward zero.
   const int64_t delta = plan.vram.expert_floor - plan.vram.experts + 2 * unit;
-  const int64_t need = std::max<int64_t>(0, plan.host_pool_mib +
-      (delta > 0 ? ceil_mib(delta) : delta / kMiB));
+  // The preferred pool already covers the entire unowned plane.
+  const int64_t need = std::clamp<int64_t>(plan.host_pool_mib +
+      (delta > 0 ? ceil_mib(delta) : delta / kMiB), 0, want);
   if (room >= need) return room;
   std::ostringstream msg;
   msg << "host pool per rank (MiB) preferred=" << want << " required=" << need

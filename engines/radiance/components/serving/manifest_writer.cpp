@@ -924,7 +924,8 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             // The host ledger also accounts for the engine's pinned embedding and
             // drift margin. With the pool removed, its remaining room covers both
             // the pool and KV. Keep the original measured facts for replay.
-            auto ledger = ledger_inputs_of(r, *plan, calibration_entries(r, opts.calibration_cache));
+            const auto requested = ledger_inputs_of(r, *plan, calibration_entries(r, opts.calibration_cache));
+            auto ledger = requested;
             for (auto& c : ledger.consumers)
                 if (c.name == "host_pool") c.bytes = 0;
             ledger.tier_target_bytes = host_bytes_mul(r.typed.memory.host_kv_mib, 1ULL << 20, "host KV");
@@ -934,7 +935,16 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
                 sizing.pin_available_bytes = static_cast<int64_t>(available);
             const auto room = v2::host_pool_room_mib(sizing, ranks, plan->plan,
                 r.typed.memory.host_reserve_mib, r.typed.memory.host_kv_mib, plan->resident.helpers_mib, *want);
-            if (!room) throw std::runtime_error(room.error().message);
+            if (!room) {
+                // Retain the limiting resource and checkpoint breakdown when
+                // the configured pool also fails the standard host ledger.
+                try {
+                    (void)host_ledger(requested);
+                } catch (const std::runtime_error& reason) {
+                    throw std::runtime_error(room.error().message + ". " + reason.what());
+                }
+                throw std::runtime_error(room.error().message);
+            }
             if (room.value() < *want) limit = room.value();
         }
         if (limit && *limit < *want) {
