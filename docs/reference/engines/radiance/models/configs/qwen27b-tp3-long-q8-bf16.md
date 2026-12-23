@@ -1,6 +1,6 @@
 # qwen27b-tp3-long-q8-bf16
 
-qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: about 624,000 tokens, no cache rounding. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml).
+qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache rounding. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml).
 
 ![qwen27b-tp3-long-q8-bf16: which GPU does what, and what lives in host memory](../images/qwen27b-tp3-long-q8-bf16.svg)
 

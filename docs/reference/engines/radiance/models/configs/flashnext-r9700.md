@@ -4,13 +4,13 @@ Flash-Next on the R9700 alone: no helpers, the experts tiered to host memory. Mo
 
 ![flashnext-r9700: which GPU does what, and what lives in host memory](../images/flashnext-r9700.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1), no helpers; All 48 layers; VRAM keeps the experts that fit, the rest are in the host pool; KV cache in VRAM: i8; 1 session x 8,192 tokens; MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier off (host-kv-mib 0); Checkpoints every 4,096 tokens. Disk: n-gram table on disk (ngram-placement disk). Single card: no cross-card traffic. The host link carries the experts served from the host pool.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1), no helpers; All 48 layers; VRAM keeps the experts that fit, the rest are in the host pool; KV cache in VRAM: i8; 8 sessions, max 1,048,576 tokens; MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier off (host-kv-mib 0); Checkpoints every 4,096 tokens. Disk: n-gram table on disk (ngram-placement disk). Single card: no cross-card traffic. The host link carries the experts served from the host pool.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
 ## Layout
 
-The R9700 runs Flash-Next alone with no helpers: one session of up to 8,192 tokens, the experts that fit its VRAM kept there and the rest served from a pinned host pool, and the n-gram table on disk. The other three cards are not used.
+The R9700 runs Flash-Next alone with no helpers: one session of up to 1,048,576 tokens, the experts that fit its VRAM kept there and the rest served from a pinned host pool, and the n-gram table on disk. The other three cards are not used.
 
 Single card: no cross-card traffic. The host link carries the experts served from the host pool.
 

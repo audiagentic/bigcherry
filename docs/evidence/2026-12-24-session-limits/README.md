@@ -1,0 +1,40 @@
+# Session limits, resident experts and host pool by layout
+
+Owner rule (2026-12-23): allow 8 sessions, state no session length, and let one session use the model's maximum or the
+whole cache. A session limit never comes down to keep experts on a card.
+
+One start a layout on 2026-12-23 (UTC), 8 sessions, no `max-model-len`, releases bc-radiance 2120.10.0 to 2121.1.1. Each
+start answered one short request and stopped cleanly. Model maximum is 1,048,576 tokens for every model here (27B and
+Flash-Next with `yarn:4` over 262,144 trained positions). "Before" is the previous config: its stated session count and
+length, and experts resident a card where a start at that length was recorded
+([record](../2026-12-23-max-context-card-checks/README.md)). Host pool is what this start was given.
+
+| Config | Before | Cache, tokens | Session limit | Experts a card, before | Experts a card, now | Host pool, MiB |
+|---|---|---:|---:|---:|---:|---:|
+| qwen27b-2xtx | 6 | 292,448 | 292,448 (cache) | dense | dense | 6,898 |
+| qwen27b-tp3-long-q8 | 8 | 930,752 | 930,752 (cache) | dense | dense | 10,347 |
+| qwen27b-tp3-long-q8-bf16 | 8 | 711,328 | 711,328 (cache) | dense | dense | 10,347 |
+| qwen27b-tp3-q8-capacity | 8 | 931,568 | 931,568 (cache) | dense | dense | 10,347 |
+| glimmer15-tp2-xtx-iq8r | 8 | 1,567,472 | 1,048,576 (model) | dense | dense | 7,180 |
+| glimmer15-tp3-iq8r | 8 | 3,695,424 | 1,048,576 (model) | dense | dense | 10,770 |
+| nemochonk-tp3-xtx | 4, stated 1,048,576 | 1,048,640 | 1,048,576 (model) | all | 10.29 GiB (50 %) | 55,008 |
+| qwen4-tp2-xtx-iq4r | 4, stated 1,048,576 | 1,048,688 | 1,048,576 (model) | 7.62 GiB, all | 7.62 GiB | 0 |
+| qwen4-tp2-xtx-iq8r | 4 x 262,144 | 1,048,688 | 1,048,576 (model) | 15.34 GiB, all | 11.56 GiB (64 %) | 35,222 |
+| qwen4-r9700-iq4r | 4 x 393,216 | 1,048,644 | 1,048,576 (model) | 15.21 GiB, all | 13.26 GiB (53 %) | 18,764 |
+| qwen4-tp2-xtx-iq8r-r9700-helper | new | 1,048,688 | 1,048,576 (model) | | on the helper | 4,702 |
+| qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers | new | 1,048,688 | 1,048,576 (model) | | on the helpers | 4,022 |
+| flashnext-4gpu | 8 | 1,048,576 | 1,048,576 (YaRN) | 1.74 GiB at 262,144 | 6.04 GiB (26 %) | 12,034 |
+| flashnext-4gpu-bf16i8 | 4 | 862,444 | 862,444 (cache) | not recorded | 2.48 GiB (11 %) | 4,773 |
+| flashnext-2xtx | 8 | 1,048,576 | 1,048,576 (YaRN) | not recorded | 5.78 GiB (25 %) | 15,861 |
+| flashnext-2xtx-combine | 8 | 1,048,576 | 1,048,576 (YaRN) | not recorded | 5.78 GiB (25 %) | 15,861 |
+| flashnext-2xtx-rdna2-head | 8 | 1,048,576 | 1,048,576 (YaRN) | not recorded | 6.14 GiB (27 %) | 10,922 |
+| flashnext-2xtx-rdna2-tail | 8 | 1,048,576 | 1,048,576 (YaRN) | not recorded | 6.39 GiB (28 %) | 8,665 |
+| flashnext-2xtx-rdna2-tail-combine | 8 | 1,048,576 | 1,048,576 (YaRN) | not recorded | 6.39 GiB (28 %) | 8,667 |
+| flashnext-tp2xtx | 8 x 131,072 | 1,048,696 | 1,048,576 (YaRN) | not recorded | 8.04 GiB (49 %) | 19,356 |
+| flashnext-tp2xtx-r9700 | 6 x 65,536 | 1,048,696 | 1,048,576 (YaRN) | 15.03 GiB | 8.04 GiB (49 %) | 34,620 |
+| flashnext-r9700 | 1 x 8,192 | 1,048,576 | 1,048,576 (YaRN) | not recorded | 9.77 GiB (38 %) | 62,854 |
+
+"Before" is a session count, with the stated length where one was stated.
+
+`flashnext-4gpu-bf16i8` with its cache held at 1,048,576 tokens is refused at start: the experts would get 388,612,096
+bytes, under the floor of 2,902,323,200. The config states no cache size, so the cache takes what fits and is the limit.

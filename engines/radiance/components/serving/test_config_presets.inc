@@ -303,7 +303,7 @@
     if (name == "qwen27b-tp3-long-q8-bf16") {
         Preset p;
         p.name = "qwen27b-tp3-long-q8-bf16";
-        p.description = "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: about 624,000 tokens, no cache rounding";
+        p.description = "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache rounding";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
