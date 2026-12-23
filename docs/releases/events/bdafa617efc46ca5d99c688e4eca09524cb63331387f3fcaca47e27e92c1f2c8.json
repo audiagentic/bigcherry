@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261223_012125_the-host-cache-trace-test-is-c_6161",
+  "files": [
+    "engines/radiance/components/kv-cache/tests/golden",
+    "engines/radiance/components/kv-cache/tests/trace_test.cpp",
+    "tools/lab/radiance/scheduler_burst.py",
+    "tools/tests/lab/test_scheduler_burst.py"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Re-recorded six copy-all traces after attributing every difference to three upstream 2.8.0 behaviours, and gated bc_kv_cache_trace_test in the radiance-build host step.",
+  "timestamp-utc": "2026-12-23T01:21:25.035467Z",
+  "user-summary-candidate": "The host cache trace test is current again and runs in CI."
+}

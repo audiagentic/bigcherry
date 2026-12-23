@@ -1,0 +1,13 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261223_014501_measured-which-7900-xtx-kernel_5903",
+  "files": [
+    "docs/evidence/2026-12-23-glm11-m0/README.md",
+    "docs/evidence/2026-12-23-glm11-m0/points.tsv",
+    "engines/radiance/reference/shadows.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "M0 measurement of libr3d-bc rows against their upstream takeovers; eleven shadow entries recorded kept-faster with their ratios and steps.",
+  "timestamp-utc": "2026-12-23T01:45:01.905706Z",
+  "user-summary-candidate": "Measured which 7900 XTX kernels of ours are faster than upstream's."
+}

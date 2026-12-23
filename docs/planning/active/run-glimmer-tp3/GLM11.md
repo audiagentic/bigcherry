@@ -73,9 +73,9 @@ A = drop, B = measure against upstream then delete, C = native code (C5: kept, u
 | Unit (wrapper) | Rows | Class | Becomes |
 |---|---|---|---|
 | ds41_elem, ds41_sparse: rows libr3d also has | 22 | A1 | rows gone; the two units stay for the rows below |
-| ds41_elem (rmsnorm-rope round trip fp8 and fp4), ds41_sparse (sparse sink), ds41_ggml, ds41_ggml_mr, ggml_wmma | 17 | C5 | kept: no other XTX library has them (owner 2026-12-22: DeepSeek is deferred, keep the code only we have). Native home later, below |
+| ds41_elem (rmsnorm-rope round trip fp8 and fp4), ds41_sparse (sparse sink), ds41_ggml, ds41_ggml_mr, ggml_wmma | 17 | C5 | kept: no other XTX library has them (owner 2026-12-22: DeepSeek is deferred, keep the code only we have). They move to the optional library of KSR10 |
 | h128 gqa 8 and 16 with plain bf16 cache | 7 | A2 | gone; no layout runs Glimmer with a bf16 cache |
-| `ar_twoshot_8rank_exact_host`, `gemm_i8a8_row_bc`, `gemm_iq8r_tiled_bc`, `relu2_clamped_nck_bc` | 4 | A2 | gone |
+| `gemm_i8a8_row_bc`, `gemm_iq8r_tiled_bc`, `relu2_clamped_nck_bc` | 3 | A2 | gone |
 | `gemm_iq8r_multi_m16_bc`, bc_i8a8_multi_wide.h | 1 | C5 | kept with rad0109, its only caller: untested, but a likely reuse. No layout selects it today |
 | logits_i8 | 1 | B1 | libr3d `logits_gemm_i8` (0.41 to 0.98); all nine layouts |
 | s09_gemm_w2a8, s09_prefetch | 2 | B1 | libr3d |
@@ -98,7 +98,59 @@ A = drop, B = measure against upstream then delete, C = native code (C5: kept, u
 | moe: W4 and int8 experts, helper rows, moe_iqr | 5 | C4 | after KSR08 and KSR06, which move the shared W4 text; IQR text is codex-rum64-212's |
 | kernel-shared/iqr: narrow, tiled, gated IQR | 3 | - | codex-rum64-212: the gfx1100 path loses its bc_gfx11_i8.h include there |
 | had_quant_act_fp8.hip, gated_had_quant_fp8 | 2 | B8 | libr3d `had_quant_act_fp8_bf16` and `gated_had_quant_fp8_bf16`, on the helper's own replay |
-| eight all-reduce units | 10 | D | one shared source, below |
+| eight all-reduce units | 11 | D | one shared source, below. `ar_twoshot_8rank_exact_host` is never launched but stays: its band cut at 8193 elements keeps the XTX ranks' all-reduce instances equal to the R9700 rank's, and without it the mixed start times out |
+
+#### M0 result (2026-12-23, run by bigcherry-2)
+
+1,978 points, 52 of our rows (four have no other row), two passes on one 7900 XTX, build before #3523. No upstream row failed its output check. "Slower" below means by more than 3%, more than the spread of the two passes, and at least 0.1 microseconds. **This table replaces the classes above for the rows it names.** It is kernel time on drawn inputs, not served speed.
+
+| Verdict | Rows | Numbers |
+|---|---|---|
+| M1 delete: upstream is slower at no point | decode h128 gqa4 bf16, h128 gqa8 windowed int8, h256 gqa6 bf16, h256 gqa8 block 4 int8; `logits_gemm_i8_bc`; `embed_attn_nck_bc`; `gdp_chunk_nck_bc`; `gemm_nt_q_iq8r_halo_tiled_bc` (identical code: all 48 kernels are in both libraries, none changed) | upstream takes 0.28 to 1.06 of our time |
+| M2 keep for now, narrow where it pays: upstream is faster at most points and slower at a few launched steps | prefill h128 gqa8 windowed int8, h256 gqa8 block 4 int8; `gemm_bf16_nt_m16_bc`; `gemm_i8a8_tiled_bc`; `bc_gemm_iqr_nt_m64`; `bc_gemm_iqr_tiled`; `gated_had_quant_i8g_bc` | see "Rule and result for M2" |
+| M3 keep one range, upstream takes the rest | prefill h256 gqa6 bf16: keep 34 to 1088. `had_quant_act_i8g_bc`: keep 129 and up, and every step at the widths where upstream is slower below that (1024 and 5120, to 1.07). `quant_act_fp8_nck_bc`: keep 256 and up (upstream is faster at 1024 alone; measure around it). `gated_had_quant_iq8r_bc`: keep 32 and up. `moe_gemm_mxfp4a8_nck_bc`: keep 2 to 32. `moe_gather_inv_nck_bc`: keep 1 to 256. `relu2_clamped_quant_fp8_nck_bc`: keep 33 and up. `relu2_clamped_had_quant_i8g_nck_bc`: keep whole, simpler | upstream up to 1.89, 1.47, 2.50, 1.96, 4.02, 1.41, 1.67, 2.64 of our time in the kept range |
+| M4 keep: ours is faster nearly everywhere | narrow int8 and narrow IQ8R GEMM (`gemm_i8a8_nt_m16_bc`, `gemm_iq8r_nt_m16_bc`); h128 gqa4 E4M3 decode; h128 gqa8 int8 prefill and query rows; hyper-connection read (three rows); bf16, int8 experts and the expert gather; `gdp_update_nck_bc`, `gdp_gate_norm_had_quant_i8g_nck_bc`; `gated_quant_fp8_bc`; `quant_act_i8g_bc`; `rmsnorm_had_quant_iq8r_bc`; the wres read, read-and-quantise and write rows | upstream up to 4.3 and 4.5; 132; 9.9 and 4.7; 5.1; 18.8, 9.2 and 2.2; 2.4 and 1.8; 2.1; 2.3; 1.2; 1.3 |
+| Measure again | h128 gqa16 int8 prefill and decode and gqa8 int8 decode (kernels replaced by #3523); `hc_write_read_e4m3_bc` (5 points, moves with the read rows, so keep); `moe_scatter_inv_nck_bc` (slower only at 2048 and 4096, to 1.20) | |
+| Not measured | `gate_had_quant_i8g_bc`, `gate_had_quant_iq8r_bc` | see below |
+
+What changes in the plan:
+
+1. **B4 and most of B7 become class C.** Those units stay, so their shim use ends by writing them for this card, not by deleting them. The two narrow GEMM rows of B5 as well.
+2. A boundary of a kept range is checked at the neighbouring steps before the constraint is narrowed. M0 has only doublings between band edges.
+3. Upstream's hyper-connection read is more accurate (6.3e-3 against our 3.6e-2) but takes 3 times as long at the median. C1 therefore starts from libr3d's r3dh_hc_read, and its error bound is upstream's, not today's.
+4. The gqa8 int8 rows also have the larger error (up to 3.1e-3 against 1.3e-3). A native version should reach upstream's figure.
+5. The rule below decides every deletion and every narrowing in this table.
+
+**Rule (lead, 2026-12-23).** No regression is the owner's rule. Delete a row when upstream is not slower beyond the noise at any step a configured layout launches, in decode and prefill alike, and a served run of the layouts that use the row is not slower. A slower point at a step no layout launches does not count. Where the trace cannot say what is launched, keep the row.
+
+*How a step counts as launched.* The trace gives each row's shapes and step range for every layout at its real step size and cache type. It calls the launchers at every step of a range and does not record what serving used. The last piece of a prompt can have any length, so every step in the range counts. Noise is the larger of 1% and the spread of the two passes.
+
+**Rule and result for M2: none of the eight goes.** Each is slower at a step that a configured layout can launch. (h128 gqa16 int8 prefill, one of the eight, moved to "measure again".)
+
+| Row | Slower at launched steps (worst) | Layouts | Narrow to |
+|---|---|---|---|
+| `gemm_bf16_nt_m16_bc` | 16 only, 7 of 28 shapes (1.19) | all but NemoChonk | 9 to 16. Worth doing: upstream is faster at every shape at 1 to 8, the decode steps |
+| `bc_gemm_iqr_tiled` | 4096 only, 2 of 4 shapes (1.07) | the 27B layouts with step 4096 | above 2080; upstream takes 65 to 2080 |
+| `attn_prefill_h256_gqa8_bs4_i8_bc` | 34, 272, 544 (1.34) | Qwen4 | 17 to 1088 |
+| `attn_prefill_h128_gqa8w_i8_bc` | 17, 34, 2176 (1.10) | Glimmer on three cards | no: the slower steps lie on both sides |
+| `bc_gemm_iqr_nt_m64` | 2 to 4, and 16 at one shape (1.29) | the 27B layouts | 1 to 16; decode, so it matters |
+| `gemm_i8a8_tiled_bc` | 130 to 2048, 18 points (1.31) | Qwen4, NemoChonk, Flash-Next | no: spread over the shapes |
+| `gated_had_quant_i8g_bc` | 1 to 128 (1.02), 2048 and 4096 (1.14) | Qwen4, Flash-Next | no |
+
+A narrowed row keeps its unit, so narrowing gains speed and removes no shim. It needs the same checks as a deletion for the steps it gives up, with steps between the measured ones filled in first.
+
+**What can go now: the M1 rows, after a served run.** None is slower at a launched step. Three points of the identical-code pair differ by 1.4% to 2.3%; that is what the timer does between two copies of one kernel, so it is not a regression. It also shows that a difference below about 2.5% (its 95th percentile) should be measured again before it decides anything. Served runs needed, before and after, on the layouts that use each row:
+
+| Row | Layouts |
+|---|---|
+| decode h128 gqa4 bf16, decode h256 gqa6 bf16 | qwen27b-tp3-long-q8-bf16 only |
+| decode h128 gqa8 windowed int8 | glimmer15-tp3-iq8r and both Qwen4 XTX layouts |
+| decode h256 gqa8 block 4 int8 | both Qwen4 XTX layouts |
+| `embed_attn_nck_bc`, `gdp_chunk_nck_bc` | nemochonk-tp3-xtx |
+| `gemm_nt_q_iq8r_halo_tiled_bc` | the Glimmer and 27B layouts; the code is identical, so a listing is enough |
+| `logits_gemm_i8_bc` | every XTX layout; the runs above plus one Flash-Next layout |
+
+**The two gate rows.** The bench refuses them ("dtype this kernel does not serve") although the case is right. Both rows name `r4d_shape_gate_quant_fp8` as their operand description, which says E4M3 codes; the operation writes int8. libr4d's rows have the same fault. libr3d's own rows use `r3d_shape_gate_had_quant_i8g`, which is right. Serving works because the engine supplies its own tensors. Point our two rows at a correct description, then measure them with the same bench.
 
 Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1; fuse.cpp with the last fused row; layout.cpp with B5; r4d_cfg.cpp when nothing links its getters.
 
@@ -111,7 +163,7 @@ Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1;
 5. **C1, C2.**
 6. **D,** agreed with codex-rum64-212 because the R9700 side changes too.
 7. **C4,** after KSR06 and KSR08.
-8. **C5,** last: kept rows that no layout reaches. They stay listed as crossings until then.
+8. **C5:** the 17 rows move out with KSR10, any time after A1.
 
 A unit that fails M0 at some bands keeps only those bands: narrow its constraint, then treat it as class C.
 
@@ -157,7 +209,9 @@ Build from upstream's own parts for this card: `r3d_moe_gemm_mxfp4a8` with the s
 
 #### C5: kept rows no layout reaches
 
-They may not hold the shim headers alive once every served unit is off them. The fused IQ8R projection moves with B5: its body is ours over the narrow int8 kernel, so if that kernel becomes libr3d's, rebuild the row on `libr3d/r3dh_gemm_i8a8.hip` or on our own narrow kernel if M0 keeps it. The 17 DeepSeek rows get their own native units: `ggml_gemm.hip` (three units become one), `attn_sparse_sink.hip`, and the round trip built on libr3d's rmsnorm and rope parts. Proof is the recorded ds41-all fixture against the reference; it has one known mismatch, `stream_gate_add`, whose row leaves in A1. If this work is not wanted when its turn comes, the owner decides, not the implementer.
+The fused IQ8R projection moves with B5: its body is ours over the narrow int8 kernel, so if that kernel becomes libr3d's, rebuild the row on `libr3d/r3dh_gemm_i8a8.hip`, or on our own narrow kernel if M0 keeps it.
+
+The 17 DeepSeek rows leave libr3d-bc for an optional gfx1100 library (KSR10), which keeps the shim headers for them until that work resumes. Native units then: `ggml_gemm.hip` (three units become one), `attn_sparse_sink.hip`, and the round trip built on libr3d's rmsnorm and rope parts. Proof is the recorded ds41-all fixture against the reference.
 
 #### D: all-reduce
 
@@ -169,6 +223,14 @@ protocol = {version, sizeof(Rendezvous), slot layout, shard table rule}   # chec
 ```
 
 Both libraries change in one PR; a half-moved pair must refuse to start. Then rad0021, rad0024, rad0032 and rad0033 retire from libr4d. The rows upstream serves unchanged (two-rank gather, wht6, fused rmsnorm) are considered only for layouts where every rank is an XTX.
+Conditions agreed with codex-rum64-212 (2026-12-23), one PR for both libraries:
+
+1. The R9700's all-reduce rows come from libr4d today. Before an upstream edit retires, a listing of the three-card layouts must show the R9700 rank selecting them from libr4d-bc, with the same bands as the XTX ranks.
+2. The ranks compare resolved shard weights, piece counts and slot layout before the first exchange, not only the protocol version.
+3. A test with one old and one new library must end in the refusal, not in a wait.
+4. Real run on two 7900 XTX and the R9700 with 1, 4 and 8 requests, besides the 17-word probe.
+5. No experimental all-reduce setting from GLM14 enters the shared source.
+
 *Smallest disproof:* two processes' ranks, one from each library build, one message of 17 words with NaN and signed zero patterns. *Stop:* any differing output bit, any hang, or any all-reduce slower than today's at a served size.
 
 #### Every PR
@@ -180,7 +242,7 @@ Both libraries change in one PR; a half-moved pair must refuse to start. Then ra
 5. B, C and D: greedy text of one served layout per changed row before auto-merge. If the bytes differ from today's (allowed for B), a KLD run on that layout as well.
 6. Restore point in the PR text.
 
-Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08 and any C5 row the owner chose to leave listed, and no line of its CMakeLists.txt names r4d-src or shim.
+Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08, and no line of its CMakeLists.txt names r4d-src or shim.
 
 ### RX 6900 XT gated output
 
