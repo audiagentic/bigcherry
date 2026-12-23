@@ -1,5 +1,12 @@
 # Changelog
 
+## [2121.1.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.1.0...bc-radiance-2121.1.1) (2026-12-23)
+
+
+### Performance
+
+* **radiance:** accelerate wide MXFP4 expert prefill on gfx1100 ([#3620](https://github.com/audiagentic/bigcherry/issues/3620)) ([9dca527](https://github.com/audiagentic/bigcherry/commit/9dca527ff1dac856f93659af84ddbba36d104b1d))
+
 ## [2121.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.0.2...bc-radiance-2121.1.0) (2026-12-23)
 
 
