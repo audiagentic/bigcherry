@@ -185,6 +185,7 @@ static int compare(RadLaunchFn *launch, bool use_ptr, int K, int N, int E, int o
         RadParam params[] = {{"N", RAD_P_INT, N},
                              {"K", RAD_P_INT, K},
                              {"n_expert", RAD_P_INT, E},
+                             {"experts_total", RAD_P_INT, 512},
                              {"top_k", RAD_P_INT, 10},
                              {"a_order", RAD_P_STR, 0, 0, "token"},
                              {"limit", RAD_P_INT, limit},

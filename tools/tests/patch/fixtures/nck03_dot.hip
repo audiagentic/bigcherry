@@ -2,6 +2,11 @@
 // This exercises real positive and negative rows even if a graph benchmark
 // happens to select only experts outside the local share.
 #include "bc_nck_dot.h"
+static_assert(!nck_dot::use_wide(200, 5, 0));
+static_assert(!nck_dot::use_wide(200, 5, 4));
+static_assert(!nck_dot::use_wide(159, 5, 20));
+static_assert(nck_dot::use_wide(160, 5, 20));
+static_assert(nck_dot::use_wide(159, 6, 20));
 }
 #include <cstdio>
 #include <cstdlib>

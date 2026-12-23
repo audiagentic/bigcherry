@@ -1,7 +1,7 @@
 # Eight outputs per lane for short expert batches
 
 The Radeon RX 7900 XTX uses packed MXFP4 weights and half-precision
-dot products on the short path. Each lane now loads the input once per
+dot products on the short path. At 24–64 tokens each lane loads the input once per
 group for eight independent outputs. Each column retains its scalar
 reduction order. One workgroup emits eight groups of 32 quantized values.
 The down projection still handles one output per lane.
@@ -18,7 +18,7 @@ The down projection still handles one output per lane.
   outputs numbered 0, 1 and 2. The 104-row up medians were 323, 201 and
   112 µs. Down timings are exploratory. Only up changes in this comparison.
 
-## Reproduction
+## First build, superseded
 
 Run the [public row comparison](../../../tools/lab/radiance/README.md)
 with hipcc and [expert IDs](routes.txt). The one-token sample takes the
@@ -103,3 +103,46 @@ At 24 it took 265.04 µs, down from 271.20 µs. Keep the original scalar
 kernel below 24 tokens and select the grouped kernel at 24–64. This
 selection uses the total batch size already known to the launcher. Reading
 a local expert count back from the device would synchronize the stream.
+
+
+## Superseded 24-token dispatch
+
+Build f1aef4e3539a20cd243f5bc36e00d992 uses grouped loads for 24–64
+tokens. Relink its plugin with just the original grouped MXFP4 object
+from 4255b2b92384ee82ba29d0d526e50244 for the scalar control.
+The composed MXFP4 source differs only by the wide launch. The control
+and candidate share 16,747 unchanged gfx1100 symbols. The only additions
+are dot_decode_wide and its descriptor. All ten 128-bit loads (two input,
+eight weight) occur before the first vector wait in the loop. Both scalar
+kernels and the wide kernel have zero spills and zero private bytes.
+The LDS check found no outstanding stores across 8,743 barrier functions.
+
+All 636 [comparisons](final.txt) and the product and projection oracles
+passed. Run the cold comparator on [replay.txt](replay.txt) with each table
+form. Each form includes 300 sampled batches, six earlier lists, eleven
+generated batches and a 32-token stress check. Only the 32-token sample
+rows in these tables use the wide kernel. The others measure repeated
+execution of the same scalar code.
+
+
+### pointer tables
+
+|Tokens|Scalar µs|Final µs|Median Δ µs|Worst Δ µs|Median Δ %|Worst Δ %|
+|---:|---:|---:|---:|---:|---:|---:|
+|1|29.56|29.74|-0.04|0.80|-0.20|4.51|
+|2|47.10|47.20|-0.06|0.60|-0.13|2.46|
+|4|69.36|69.22|-0.08|0.60|-0.11|1.03|
+|8|118.02|117.90|0.08|0.60|0.07|0.46|
+|16|190.88|191.26|0.16|1.20|0.08|0.63|
+|32|329.56|202.46|-130.28|-67.08|-38.26|-23.32|
+
+### strided tables
+
+|Tokens|Scalar µs|Final µs|Median Δ µs|Worst Δ µs|Median Δ %|Worst Δ %|
+|---:|---:|---:|---:|---:|---:|---:|
+|1|28.76|28.70|-0.04|0.64|-0.15|2.78|
+|2|46.68|46.20|-0.08|0.76|-0.17|1.19|
+|4|69.08|69.12|-0.10|0.56|-0.13|1.13|
+|8|117.86|117.66|-0.08|0.36|-0.06|0.28|
+|16|190.92|190.32|-0.22|1.12|-0.11|0.60|
+|32|331.23|201.64|-129.94|-66.12|-38.81|-23.64|

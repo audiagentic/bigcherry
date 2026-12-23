@@ -109,9 +109,13 @@ __global__ __launch_bounds__(256) void dot_decode(
 // Each lane reuses one activation group across independent output columns.
 // Keep the reductions inside each column in exactly the original order.
 constexpr int up_outputs = 8;
-// The 16-token generated batch still regressed. The next tested batch
-// wins with grouped loads. Select by total tokens before device routing.
-constexpr int wide_min_tokens = 24;
+// NCK26 cold replay crossed over near 40 local rows. Estimate the share
+// from the graph, without a device read of the live sorted offsets.
+constexpr int wide_min_rows = 40;
+constexpr bool use_wide(int routes, int local, int64_t total) {
+  return local > 0 && total >= local &&
+         int64_t(routes) * local / total >= wide_min_rows;
+}
 template <int K, int L>
 __global__ __launch_bounds__(256) void dot_decode_wide(
     const uint8_t *aq, const float *as, const void *w0, const void *s0,
