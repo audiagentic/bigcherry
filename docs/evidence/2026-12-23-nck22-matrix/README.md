@@ -73,3 +73,14 @@ The [arm 1](arm1-map.json) and [arm 2](arm2-map.json) maps are the sealed helper
 [Arm 3](arm3.json) used a single R9700 with two XTX helpers on private build `e817a730dec1b2f2e8026db9046b07ff`. This build also limits the TP1 engine reservation to leave room for mover spares. The first sizing run without that extra correction timed out loading weights. Its slab had 7,316 slots including 32 shadows for 7,316 experts. Exclude it from timing.
 
 With the correction the [two XTX helpers](arm3-map.json) held 3,783 experts each (about 11.78 GiB apiece) and served 14,731,989 and 12,909,013 routes. The R9700 held 6,770 trunk and 512 draft experts in 7,314 slots including 32 shadows. Its weight pool grew from 27,625 to 27,734 MiB with 4.31 GiB static, 2.96 GiB KV and 360 MiB free. The mover reported zero promotions, demotions and staged transfers in 1,482 dispatches. The cold prompts took 11.080 and 45.336 seconds. Aggregate throughput at 1/4/8 clients was 79.08 / 233.79 / 371.63 tokens/s at T0 and 88.42 / 235.08 / 379.04 at T1. This proves native helper execution. Keep the TP3 default for decode.
+
+### Combined TP3 settings
+
+[S with the requested options](all-on.json) ran on build `3403324d68d65af08967747185a86a52` with heat order H, 3,903 MiB of automatic host KV, nearest prefix resume, an interval of 4,096 and adaptive block verification up to depth three. The engine reported 393,360 tokens in host KV and zero expert movement in 1,535 dispatches on each card. This measures tier activation. It does not prove a displaced conversation resumes. The engine accepted `pipelined-prefill: on` but the plugin ignored the setting. Treat this as a serial prefill trial. Helper combination has no role here.
+
+| Condition | T0 tokens/s 1 / 4 / 8 | T1 tokens/s 1 / 4 / 8 | 32K seconds | 128K seconds |
+|---|---|---|---:|---:|
+| S | 187.70 / 370.95 / 489.25 | 195.57 / 379.74 / 465.42 | 12.190 | 49.555 |
+| Combined | 182.76 / 377.75 / 490.30 | 204.37 / 361.33 / 478.43 | 11.993 | 49.033 |
+
+The H container had the original experiment's SHA-256 `d9d11f2f958ed919d6311734924d16b44b507d8d0f0099ea007b845ad38cf760`. The [paired quality run](all-on-paired.json) used H for the TP1 control too. Mean KL was .006484 and top-1 was 96.60%. Both paired intervals include zero. Keep S pending isolation of the slower greedy solo and sampled four-stream cells. The cold gains cannot be attributed to the pipeline.

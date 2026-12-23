@@ -112,7 +112,7 @@ With the kernel fix, computing (153 ms) and exchange (118 ms) are close, so the 
 
 ## Code Samples & Guidance
 
-    def step_pipelined(T, R):
+def step_pipelined(T, R):
         pieces = A, B = (0, R), (R, T - R)
         embed and enter the streams, both pieces; read ports of block 0
         for b in blocks:
@@ -185,7 +185,22 @@ Stop rules: step 3 below 5% on 32K; step 4 below 10% on top of step 3.
 
 2026-12-24, bigcherry-3: written from codex-nck13's cold 32K per-operation timing and the 2.12.1 sources. No card was used. Supersedes the schedules of NCK14.
 
+### XTX prefill projection design
+
+The original 16×128 tile is byte-identical on the one-card screen. At 512 tokens its median falls from 12.61 to 2.52 ms but at 2,048 it moves from 7.40 to 7.43 ms. Reject a blanket switch. Prototype a native gfx1100 row using BF16 WMMA. Read packed E2M1 directly and widen each pair once into a workgroup lookup table. Each wave computes a 16×16 tile. Keep the 128-wide scale grouping and round the limited activation and its square as in the current operation. Unchanged input order, row pitches, pointer tables and no-zero-tail policy are required. Keep existing dispatch outside measured prefill geometry.
+
+    for each expert-aligned row tile and 128-column stripe
+        map sorted rows to token IDs and skip padded jobs
+        for each 128-channel group
+            test whether the four scales fold exactly for this column group
+            for each 32-channel pair of WMMA fragments
+                accumulate with matching activation and weight scale order
+        write positive BF16 through LDS and quantize groups of 32 to E4M3
+
+Screen the ABI inputs at the dispatch boundary, 128, 256, 512, 1,024 and 2,048 tokens. Compare live output bytes and scale bits including tails, pointer and strided storage, narrow and broad exponent ranges. Stop on mismatch, scratch or a slower served shape. Then run a stock-power engine comparison at 1/4/8 streams, 32K/128K cold and paired BF16. The initial native loop differed by two bytes at 128 tokens. A 128-wide accumulation improved agreement but still diverged for larger batches. These attempts are excluded.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T14:54:55.901667+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-23T15:12:54.547910+00:00 (updated-by): Updated: section:notes
