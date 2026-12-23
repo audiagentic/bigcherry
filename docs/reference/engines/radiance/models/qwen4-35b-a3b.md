@@ -1,8 +1,9 @@
 # Qwen4-35B-A3B
 
 A mixture-of-experts model (256 routed experts a layer) with a DFlash2 drafter and a built-in n-gram embedding table
-in its containers. Three configs ship: the IQ8R and IQ4R-V4 containers tensor-parallel on two RX 7900 XTX cards, and
-IQ4R-V4 on one Radeon AI PRO R9700. None uses a helper card. See [GPU layouts](../LAYOUTS.md), and [context length](README.md) for the window.
+in its containers. Five configs ship: the IQ8R and IQ4R-V4 containers tensor-parallel on two RX 7900 XTX cards,
+IQ4R-V4 on one Radeon AI PRO R9700, and two IQ8R layouts with helper cards. The helper layouts are **not
+recommended**: they are slower than the two XTX alone ([record](../../../../evidence/2026-12-23-qwen4-helper-layouts/README.md)). See [GPU layouts](../LAYOUTS.md), and [context length](README.md) for the window.
 
 ## Performance
 
