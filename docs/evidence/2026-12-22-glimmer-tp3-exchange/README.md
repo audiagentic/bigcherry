@@ -41,11 +41,13 @@ The joining prompt finished no sooner with larger chunks (22 to 33 s in every ar
 in Radiance 2.12. `prefill-span: 4` gave 2344 / 2003 and was rejected: the pipeline runs serially when a checkpoint
 lies inside the step.
 
-## What the config takes (PR #3392, held until the Radiance 2.12 bump)
+## Three-card settings for Radiance 2.12
 
-`ts_pieces=8` (from 4). Chunks stay at 2048, KV at int8 and the feed-forward split at 7424/7424/5120. The config also
-takes `draft-verify: block` on the strength of the
-[two-card measurement](../2026-12-22-glimmer-draft-verify-block/README.md); its gain was not measured on three cards.
+The three-card profile uses eight exchange pieces. The larger batch experiment below
+measured lone prompts and a long prompt joining active replies. See the [burst comparison](../RUM66/README.md)
+for simultaneous arrivals. KV stays at int8 and the feed-forward
+split at 7424/7424/5120. The [two-card measurement](../2026-12-22-glimmer-draft-verify-block/README.md)
+motivated block verification. The combined three-card test does not isolate that setting's effect.
 
 ## On Radiance 2.12
 
@@ -57,6 +59,6 @@ sets `max-num-batched-tokens` and `checkpoint-interval` to 8192 (2048 in the oth
 | 2048 chunks | 2445, 2013, 2428 | 2086 | 1.25 s | 24.0 / 34.9 |
 | 8192 chunks | 2883, 2960, 2934 | 2571 | 1.27 s | 24.3 / 35.0 |
 
-Prefill is from build 319c31c1c ([212-prefill.log](212-prefill.log)); pause and decode are from build f0e814935
-([212-decode-and-pause.log](212-decode-and-pause.log)). Pipelined prefill crashed on f0e814935 (unfused operations);
+Prefill is from build 319c31c1c (`212-prefill.log`); pause and decode are from build f0e814935
+(`212-decode-and-pause.log`). Pipelined prefill crashed on f0e814935 (unfused operations);
 fixed by da6e8fe00 and verified on the final build.
