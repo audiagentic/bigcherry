@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.109.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.1...bc-platform-2.109.2) (2026-12-23)
+
+
+### Fixes
+
+* **serving:** let tiered starts measure beyond the initial host pool ([#3559](https://github.com/audiagentic/bigcherry/issues/3559)) ([f4e8449](https://github.com/audiagentic/bigcherry/commit/f4e8449e790f7e382f9b94ad4443ac350738ac7c))
+
 ## [2.109.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.0...bc-platform-2.109.1) (2026-12-23)
 
 
