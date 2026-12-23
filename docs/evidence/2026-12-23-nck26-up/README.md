@@ -1,7 +1,7 @@
 # Eight outputs per lane for short expert batches
 
 The Radeon RX 7900 XTX uses packed MXFP4 weights and half-precision
-dot products on the short path. At 24–64 tokens each lane loads the input once per
+dot products on the short path. With at least 40 expected local rows each lane loads the input once per
 group for eight independent outputs. Each column retains its scalar
 reduction order. One workgroup emits eight groups of 32 quantized values.
 The down projection still handles one output per lane.
@@ -146,3 +146,44 @@ execution of the same scalar code.
 |8|117.86|117.66|-0.08|0.36|-0.06|0.28|
 |16|190.92|190.32|-0.22|1.12|-0.11|0.60|
 |32|331.23|201.64|-129.94|-66.12|-38.81|-23.64|
+
+## Select by expected local work
+
+The 24-token rule ignored the partition. The first 300 batches put the
+crossover near 40 local rows. At declaration, the fused projection now
+carries the full expert count as `experts_total`. The XTX launcher uses
+`floor(routed_rows × cohort_experts / experts_total)`. Unknown or
+inconsistent totals keep the scalar path. For 164 of 512 experts and ten
+routes per token this first selects wide at 13 tokens. Actual counts vary
+with the routing distribution.
+
+For validation, select 50 distinct [held-out batches](holdout.txt) per
+size in ascending token count order. Use the same source files in order,
+deduplicate by the complete ordered list of IDs, exclude every earlier
+sample, then use NumPy default_rng(40) without replacement. Force both
+kernels at each size with the pointer table. All 350 pairs matched. The
+totals sum each batch's median of 101 cold launches. Relative changes
+compare the totals or individual paired lists as indicated.
+
+|Tokens|Lists|Scalar total µs|Wide total µs|Total Δ %|Median Δ %|Worst Δ %|
+|---:|---:|---:|---:|---:|---:|---:|
+|9|50|6437.96|6364.68|-1.14|-0.64|16.07|
+|12|50|7504.64|6765.92|-9.84|-8.04|11.54|
+|13|50|8294.12|7889.12|-4.88|-3.60|11.38|
+|14|50|8658.28|8150.72|-5.86|-6.70|9.90|
+|16|50|9600.84|8280.12|-13.76|-13.66|4.18|
+|18|50|10898.68|9348.52|-14.22|-13.49|-0.86|
+|20|50|11393.84|9423.04|-17.30|-15.20|-2.82|
+
+|Actual local rows|Lists|Scalar total µs|Wide total µs|Total Δ %|Median Δ %|Worst Δ %|
+|---:|---:|---:|---:|---:|---:|---:|
+|8–15|1|83.80|69.84|-16.66|-16.66|-16.66|
+|16–23|6|640.48|606.68|-5.28|-7.73|12.75|
+|24–31|39|5016.60|5002.24|-0.29|0.76|16.07|
+|32–39|76|11441.68|10767.56|-5.89|-5.66|13.61|
+|40–47|76|13008.96|12221.28|-6.05|-6.95|10.93|
+|48–55|49|9425.48|8379.88|-11.09|-10.19|7.20|
+|56–63|49|10464.28|9061.88|-13.40|-12.84|-1.39|
+|64–71|40|9209.04|7395.36|-19.69|-18.16|-2.82|
+|72–79|10|2464.60|1968.24|-20.14|-15.43|-11.63|
+|80–87|4|1033.44|749.16|-27.51|-26.31|-20.67|

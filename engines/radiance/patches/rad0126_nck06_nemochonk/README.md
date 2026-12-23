@@ -53,7 +53,11 @@ with one part, equal expert widths and 32-value activation groups. Chained
 dispatches keep their existing kernels. The up path requires UE8M0 and
 aligned output. The R9700 and helper wrappers keep their own dispatch.
 
-For up projections of 24–64 tokens each lane computes eight columns with the same
+The fused graph supplies `experts_total` from the global configuration.
+Estimate local rows by multiplying total routed rows by the cohort fraction.
+Without a valid total the launcher keeps the scalar kernel.
+
+For short up projections with at least 40 expected local rows, each lane computes eight columns with the same
 input group. Launch one workgroup per eight quantization groups per routed
 row. The launch width and kernel both read `nck_dot::up_outputs`. Down
 projections and smaller up batches keep the scalar reduction and the original grid. See the
