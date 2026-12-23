@@ -44,7 +44,7 @@ class Libr4dBcIqrHostHooks(unittest.TestCase):
         cmake = (COMP / "CMakeLists.txt").read_text(encoding="utf-8")
         for unit in ("r4d_iqr_layout.cpp", "r4d_fuse.cpp"):
             self.assertIn("/" + unit, cmake)
-        self.assertIn("#include <r4d_shapes.cpp>", (COMP / "shapes.cpp").read_text(encoding="utf-8"))   # compiled in through shapes.cpp
+        self.assertIn("${r4d}/r4d_shapes.cpp", cmake)
 
     def test_export_boundary_is_pinned(self):
         self.assertIn("local:", (COMP / "exports.map").read_text(encoding="utf-8"))

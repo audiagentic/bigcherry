@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.6.0...bc-radiance-2120.6.1) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** record the gqa12 unit as not built on gfx11 and check composition in CI ([#3513](https://github.com/audiagentic/bigcherry/issues/3513)) ([1bbff98](https://github.com/audiagentic/bigcherry/commit/1bbff988df5f40cab7c1e572642aeebb42b2e29c))
+
 ## [2120.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.5.0...bc-radiance-2120.6.0) (2026-12-22)
 
 

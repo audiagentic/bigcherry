@@ -49,17 +49,16 @@ class DeclarationTests(unittest.TestCase):
         self.assertFalse((COMP / "r4d_quant_act_fp8.hip").exists(),
                          "never fork or copy the upstream HIP unit into BigCherry")
         cmake = (COMP / "CMakeLists.txt").read_text()
-        self.assertIn("shapes.cpp", cmake)
-        self.assertIn("#include <r4d_shapes.cpp>", (COMP / "shapes.cpp").read_text())
+        self.assertIn("${r4d}/r4d_shapes.cpp", cmake)
         self.assertNotRegex(cmake, r"v\d+\.\d+\.\d+", "a version literal would pin the component to one release")
         self.assertIn("--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map", cmake)   # the export boundary: the plugin ABI and the IQR overlay's names only
 
     def test_the_row_s_own_op_is_declared_here(self):
         # libr4d declares no schema for had_quant_act_fp8, and the loader refuses a row whose op nothing declares.
-        self.assertIn("std::vector<RadKernelInfo> named{kRow};", (COMP / "registry.cpp").read_text())
+        self.assertIn("std::vector<RadKernelInfo> named{kRow};", (COMP.parent / "kernel-shared/host/registry.cpp").read_text())
 
     def test_exact_single_row_contract(self):
-        registry = (COMP / "registry.cpp").read_text()
+        registry = (COMP.parent / "kernel-shared/host/registry.cpp").read_text()
         self.assertIn('"had_quant_act_fp8_bc", "had_quant_act_fp8", "quant"', registry)
         for phrase in ("128-wide Hadamard followed by symmetric E4M3 quantisation",
                        "n a multiple of 128, group 128",
@@ -102,8 +101,8 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
         self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "had_quant_act_fp8.hip", "nck_mx.cmake", "nck_mx_rows.h", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
         cmake = (comp / "CMakeLists.txt").read_text()
-        for shared in ("registry.cpp", "shapes.cpp"):
-            self.assertIn("${shared}/" + shared, cmake)
+        self.assertIn("../kernel-shared/host/registry.cpp", cmake)
+        self.assertIn("${r4d}/r4d_shapes.cpp", cmake)
         self.assertNotIn("${shared}/had_quant_act_fp8.hip", cmake)
         self.assertIn(" had_quant_act_fp8.hip ", cmake)
         self.assertIn("-include;r3_compat.h", cmake)
