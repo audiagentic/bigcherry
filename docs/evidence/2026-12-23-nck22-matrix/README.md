@@ -45,7 +45,10 @@ The following rows use build plan `3403324d68d65af08967747185a86a52` on the 2.12
 |---|---|---|---:|---:|
 | [S](control-spares.json) | 187.70 / 370.95 / 489.25 | 195.57 / 379.74 / 465.42 | 12.190 | 49.555 |
 | [1](arm1.json) | 123.54 / 291.97 / 438.97 | 125.77 / 317.56 / 447.27 | 11.342 | 65.046 |
+| [2](arm2.json) | 111.89 / 261.18 / 383.07 | 119.33 / 276.06 / 372.95 | 11.984 | 67.996 |
 
 Arm 1 assigned 4,818 trunk experts to the R9700. The sealed map matched the calibrated set. Each XTX held 4,759 trunk and 256 draft experts in 5,047 slots including 32 spares. The allocator raised each weight budget from 18,288 to 18,396 MiB. Each rank reported 2.25 GiB static, 2.75 GiB KV, 1.15 GiB activation arena and 1.84 GiB free. The R9700 held 15 GiB of experts and served 40,570 requests with 18,619,705 routes. The helper received 39.35% of weighted training selections and 37.62% on held-out conversations. All 1,449 dispatches per XTX were free of expert movement.
 
 The solo greedy step grew from 11.23 to 18.49 ms even though acceptance increased from 46.6% to 49.1%. The 32K gain does not justify a deployment change given slower decode and 128K prefill. These screens do not isolate the cause of the extra step time.
+
+Arm 2 kept the same R9700 assignment and put the 321 coldest remaining trunk experts from each half on the 6900 XT. Each XTX had 4,438 trunk experts, 256 draft experts and 32 spare slots. Its weight budget grew from 17,265 to 17,373 MiB with 2.25 GiB static, 2.75 GiB KV, 1.15 GiB activation arena and 2.84 GiB free. Neither rank moved experts in 1,448 dispatches. The R9700 served 18,722,824 routes and the 6900 XT served 2,065,382 from its 642 experts (about 2 GiB). Greedy solo decode took 20.23 ms/step with 48.5% acceptance. Adding this helper slowed every decode cell and both cold prompts compared with arm 1.
