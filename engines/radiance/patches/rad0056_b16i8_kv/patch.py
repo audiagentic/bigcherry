@@ -1,7 +1,7 @@
 """Packed bf16_i8 KV: BF16 keys, int8 values with an FP16 scale a group.
 
 One patch over the ABI44 KV contract (rad0048): the runtime option and planning, the typed stores and
-readers, the H256 GQA6/GQA12 geometries, the Qwen3.8 and Qwen4-Exp declarations and their tests. It
+readers, the H256 GQA6/GQA8/GQA12 geometries, the Qwen3.8 and Qwen4-Exp declarations and their tests. It
 replaces rad0049 to rad0052; the BF16-key/E4M3-value and native E4M3 Flash-Next paths they also
 carried are retired (patches/archive). The Qwen35 DFlash2 drafter's native E4M3 cache over a packed
 trunk stays.
@@ -82,7 +82,8 @@ PATCHES = (
              mode="replace",
              text=r"""    // A packed Qwen35 trunk has its own H128 E4M3 draft kernels.
     d.dtype     = native_e4m3 ? (uint32_t)RAD_F8E4M3 :
-                  (ctx && (ctx->kv_dtype == RAD_I4R || ctx->kv_dtype == RAD_I6R ||""",
+                  (ctx && (ctx->kv_layout != RAD_KVQ_NONE ||
+                           ctx->kv_dtype == RAD_I4R || ctx->kv_dtype == RAD_I6R ||""",
              guard=re.escape(r"""native_e4m3 ? (uint32_t)RAD_F8E4M3"""),
              max_span_lines=1,
              rationale='Attach the remaining historical B16 and independent DFlash2 geometry'),
@@ -138,11 +139,6 @@ PATCHES = (
         fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 with 16 queries a KV head on each rank\n");
         return RAD_E_UNSUPPORTED;
     }
-    RadBuildCtx draft_ctx = *ctx;
-    if (packed) {
-        draft_ctx.kv_layout = RAD_KVQ_NONE;
-        draft_ctx.kv_dtype = RAD_I8;
-    }
 """,
              guard=re.escape(r"""BC_GLM09"""),
              max_span_lines=2,
@@ -168,12 +164,6 @@ PATCHES = (
         _replace("b16-muse-op-dtype",
                  r"""    g.kv_dtype = rad_dtype_name(kvdt);""",
                  r"""    g.kv_dtype = packed ? rad_kvq_desc(ctx->kv_layout)->name : rad_dtype_name(kvdt);"""),
-        _replace("b16-muse-dflash2-ctx",
-                 r"""declare_dflash2_from_meta(b, nm, meta, ctx, g, o,""",
-                 r"""declare_dflash2_from_meta(b, nm, meta, &draft_ctx, g, o,"""),
-        _replace("b16-muse-dflash-ctx",
-                 r"""declare_muse_dflash(&m.df, &m.dfw, &m.kv_draft, b, nm, meta, ctx, g,""",
-                 r"""declare_muse_dflash(&m.df, &m.dfw, &m.kv_draft, b, nm, meta, &draft_ctx, g,"""),
         Edit(id="b16-muse-probe",
              anchor=re.escape(r"""    /* The drafter denoises `block_size` positions, the anchor row proposes nothing. */"""),
              mode="insert_before",
@@ -235,7 +225,7 @@ PATCHES = (
                  r"""static bool b16_geometry(int64_t head_dim, int64_t n_head, int64_t n_head_kv) {
     if (head_dim != 256 || n_head_kv <= 0 || n_head % n_head_kv != 0) return false;
     const int64_t gqa = n_head / n_head_kv;
-    return gqa == 6 || gqa == 12;
+    return gqa == 6 || gqa == 8 || gqa == 12;
 }
 
 static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* ctx) {
@@ -245,9 +235,9 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
     /* Qwen4-Exp's norms are all `x_hat * (1 + w)` (`Qwen3NextRMSNorm.forward` is
 """,
                  r"""    if (ctx->kv_layout != RAD_KVQ_NONE &&
-        (ctx->kv_dtype != RAD_U8 || g.head_dim != 256 || (g.gqa() != 12 && g.gqa() != 6) ||
+        (ctx->kv_dtype != RAD_U8 || !b16_geometry(g.head_dim, g.n_head, g.n_head_kv) ||
          ctx->kv_layout != RAD_KVQ_B16I8)) {
-        fprintf(stderr, "radiance: qwen4exp: the packed B16 cache requires H256, GQA6 or GQA12, and page4\n");
+        fprintf(stderr, "radiance: qwen4exp: the packed B16 cache requires H256, GQA6, GQA8 or GQA12, and page4\n");
         return RAD_E_UNSUPPORTED;
     }
     /* Qwen4-Exp's norms are all `x_hat * (1 + w)` (`Qwen3NextRMSNorm.forward` is
@@ -603,7 +593,7 @@ G8_BYTE_ENTRIES(i6r, 388, O_KVI6R, RAD_KVQ_NONE)
                  r"""#undef G8_I8_ENTRIES
 #endif
 """,
-                 r"""#if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 12 || R4D_ATTN_GQA == 6)
+                 r"""#if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 6 || R4D_ATTN_GQA == 8 || R4D_ATTN_GQA == 12)
 G8_BYTE_ENTRIES(b16i8, (16 * R4dKvBytes<RAD_KVQ_B16I8>::row16), 0, RAD_KVQ_B16I8)
 #endif
 #undef G8_BYTE_ENTRIES
@@ -808,6 +798,12 @@ int64_t r4d_rad_attn_decode_h256_gqa6_page16_b16i8_scratch(const RadArgs*);
 int     r4d_rad_attn_decode_gq_h256_gqa6_b16i8(const RadArgs*, RadStream);
 int     r4d_rad_attn_decode_ghq_h256_gqa6_b16i8(const RadArgs*, RadStream);
 int     r4d_rad_attn_decode_h128_gqa4_fp8(const RadArgs*, RadStream);
+int     r4d_rad_attn_prefill_h256_gqa8_bs4_b16i8(const RadArgs*, RadStream);
+int64_t r4d_rad_attn_prefill_h256_gqa8_bs4_b16i8_scratch(const RadArgs*);
+int     r4d_rad_attn_decode_h256_gqa8_bs4_b16i8(const RadArgs*, RadStream);
+int     r4d_rad_attn_decode_ghq_h256_gqa8_bs4_b16i8(const RadArgs*, RadStream);
+int64_t r4d_rad_attn_decode_h256_gqa8_bs4_b16i8_scratch(const RadArgs*);
+
 int     r4d_rad_attn_prefill_h256_gqa12_b16i8(const RadArgs*, RadStream);
 int64_t r4d_rad_attn_prefill_h256_gqa12_b16i8_scratch(const RadArgs*);
 int     r4d_rad_attn_decode_h256_gqa12_b16i8(const RadArgs*, RadStream);
@@ -1016,6 +1012,33 @@ static const RadKernelInfo kKernels[] = {
 """),
     )),
     FilePatch(path="tests/arch_test.cpp", language="none", edits=(
+        Edit(id="b16-gqa8-draft-test",
+             anchor=re.escape("TEST(qwen4exp_finds_its_dflash2_drafter_and_leaves_a_malformed_one_out) {"),
+             mode="insert_before",
+             text=r"""TEST(qwen4exp_gqa8_packed_trunk_keeps_int8_draft_cache) {
+    RadModelMeta meta = qwen4exp_meta();
+    meta.n_head = 8 * meta.n_head_kv;
+    MetaKV mk = with_dflash2(MetaKV(meta));
+    RadArchProbe p{};
+    REQUIRE_EQ(qwen4exp_fp8::probe(mk.meta(), &p), RAD_OK);
+    CHECK_EQ(p.kv_layout_ok, 1u << RAD_KVQ_B16I8);
+    RadBuildCtx ctx = qwen4exp_ctx(0, 1, 64, 4, p.draft_depth, 4096);
+    ctx.kv_dtype = RAD_U8;
+    ctx.kv_layout = RAD_KVQ_B16I8;
+    RadBuilder b;
+    b.kv_block = 4;
+    REQUIRE_EQ(qwen4exp_fp8::declare(&b, mk.meta(), &ctx), RAD_OK);
+    const auto& m = qwen4exp_fp8::g_model[0];
+    REQUIRE(m.have_df && m.kv_full && m.kv_draft);
+    CHECK_EQ(b.kv_groups[m.kv_full - 1].d.kv_layout, RAD_KVQ_B16I8);
+    CHECK_EQ(b.kv_groups[m.kv_draft - 1].d.kv_layout, RAD_KVQ_NONE);
+    CHECK_EQ(b.kv_groups[m.kv_draft - 1].d.dtype, (uint32_t)RAD_I8);
+}
+
+""",
+             guard=re.escape("TEST(qwen4exp_gqa8_packed_trunk_keeps_int8_draft_cache)"),
+             max_span_lines=1,
+             rationale="Exercise packed page-four attention with an independent draft cache"),
         _replace("arch-test-cpp-1",
                  r"""TEST(a_streamed_qwen4exp_group_stores_then_resolves_then_attends) {
 """,
