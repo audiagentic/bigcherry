@@ -46,3 +46,26 @@ def test_empty_and_finished_streams_do_not_claim_overlap():
         assert load.mixed_load(pool, one, 1) == "mixed_active=0/0"
     assert "mixed_active=0/3" in result
     assert "mixed_p95_ms=na mixed_worst_ms=na" in result
+
+
+def test_repeat_only_skips_timed_load(monkeypatch, capsys):
+    import io
+    import json
+
+    prompts = []
+
+    def reply(request, timeout):
+        if isinstance(request, str):
+            assert request.endswith("/v1/models")
+            return io.BytesIO(b'{"data":[{"id":"test"}]}')
+        body = json.loads(request.data)
+        assert body["temperature"] == 0
+        prompts.append(body["messages"][0]["content"])
+        event = {"choices": [{"delta": {"content": "answer"}}],
+                 "usage": {"completion_tokens": body["max_tokens"]}}
+        return io.BytesIO(b"data: " + json.dumps(event).encode() + b"\n")
+
+    monkeypatch.setattr(load.urllib.request, "urlopen", reply)
+    assert load.main(12345, repeat_only=True) == 0
+    assert prompts == [load.REAL[7], *load.REAL[:4], *load.REAL[:4]]
+    assert capsys.readouterr().out.strip() == "repeat=4/4 window=fixed failed=0"

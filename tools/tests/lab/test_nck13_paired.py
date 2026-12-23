@@ -107,3 +107,16 @@ def test_confidence_and_actual_tokens(tmp_path):
     tail = compare(p, tmp_path / "outside")["disagreements"]
     assert tail["max_probability_gap"] == pytest.approx(0.5, abs=0.001)
     assert compare(p, p)["disagreements"]["changed"] == 0
+
+
+def test_same_model_requires_file_identity(tmp_path):
+    from lab.radiance.nck13_paired import same_model
+
+    model = tmp_path / "example.rad"
+    model.touch()
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / model.name).touch()
+    assert same_model(str(model), model.name, tmp_path)
+    assert not same_model(str(model), model.name, None)
+    assert not same_model(str(model), model.name, other)

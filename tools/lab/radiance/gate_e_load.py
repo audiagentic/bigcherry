@@ -100,7 +100,7 @@ def mixed_load(pool, one, slots):
             f"mixed_p95_ms={p95} mixed_worst_ms={worst} mixed_done_s={done:.2f}")
 
 
-def main(port):
+def main(port, repeat_only=False):
     base = f"http://127.0.0.1:{port}"
 
     def get(path):
@@ -174,6 +174,15 @@ def main(port):
                 total / stepped if stepped else 0.0)
 
     one(REAL[7], 32)  # warm: the first request after a start pays one-off setup
+    if repeat_only:
+        first = [one(text) for text in REAL[:4]]
+        again = [one(text) for text in REAL[:4]]
+        same = sum(a["text"] == b["text"] for a, b in zip(first, again))
+        print(f"repeat={same}/4 window=fixed failed={len(failed)}")
+        for reason in failed[:5]:
+            print(reason, file=sys.stderr)
+        return 1 if failed else 0
+
     out = []
     with ThreadPoolExecutor(8) as pool:
         for name, prompts, chat in (("easy", EASY, False), ("real", REAL, True)):
@@ -194,4 +203,4 @@ def main(port):
 
 
 if __name__ == "__main__":
-    sys.exit(main(int(sys.argv[1])))
+    sys.exit(main(int(sys.argv[1]), repeat_only=sys.argv[2:] == ["--repeat-only"]))
