@@ -179,7 +179,7 @@ body(expert e, int base, int live) {
 ```
 
 - Split `two<>` into its two halves, input decode and weight unpack, and use them in the old and the new kernel. Then the exhaustive test of all input codes covers both.
-- Outputs of neighbouring lanes groups are M apart. For the up form, 32 outputs with one scale must still be neighbours: outputs `n0 .. n0+7` of four lane groups.
+- Neighbouring lane groups start M outputs apart. For the up form, 32 outputs with one scale must still be neighbours: outputs `n0 .. n0+7` of four lane groups.
 - Keep today's kernel in the lab build as the reference.
 
 ## Files
