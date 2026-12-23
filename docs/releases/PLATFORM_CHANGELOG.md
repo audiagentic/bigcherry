@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.109.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.0...bc-platform-2.109.1) (2026-12-23)
+
+
+### Performance
+
+* **libr3d-bc:** leave bf16 GEMM with up to 8 rows to libr3d's faster kernel ([#3554](https://github.com/audiagentic/bigcherry/issues/3554)) ([5116f82](https://github.com/audiagentic/bigcherry/commit/5116f823ad9d46993ca53eb09ae06de3808e3207))
+
 ## [2.109.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.108.1...bc-platform-2.109.0) (2026-12-23)
 
 
