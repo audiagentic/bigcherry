@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.110.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.110.0...bc-platform-2.110.1) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** limit the derived expert pool to available host memory ([#3581](https://github.com/audiagentic/bigcherry/issues/3581)) ([c2df8da](https://github.com/audiagentic/bigcherry/commit/c2df8da61c3809a462cf278183e3dc92f766206b))
+
 ## [2.110.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.3...bc-platform-2.110.0) (2026-12-23)
 
 
