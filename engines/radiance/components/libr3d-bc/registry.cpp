@@ -12,8 +12,8 @@
 #include <string_view>
 #include <vector>
 
-#ifdef BC_NCK_TP3
-#include "nck_rows.h"
+#ifdef BC_GROUPED_QUANT_AND_GDP
+#include "grouped_quant_and_gdp_rows.h"
 #endif
 #include "bc_schema_ops.inc"  // generated: the ops of libr4d's row table
 
@@ -183,8 +183,8 @@ const RadKernelInfo* bc_iqr_row_at(int);
 int bc_ds41_row_count();
 const RadKernelInfo* bc_ds41_row_at(int);
 int bc_ds41_owns(const RadKernelInfo*);
-#ifdef BC_NCK_TP3
-constexpr int kOwnRows = 3 + nck::count;
+#ifdef BC_GROUPED_QUANT_AND_GDP
+constexpr int kOwnRows = 3 + grouped_quant_and_gdp::count;
 #else
 constexpr int kOwnRows = 3;
 #endif
@@ -250,8 +250,8 @@ extern "C" int rad_plugin_uses_generic(void) { return 1; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < bc_schemas().count ? bc_schemas().items[i] : nullptr; }
 extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_h128_gqa8_row_count() + bc_attn_h128_gqa16_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count() + bc_w4_gemv_row_count() + bc_iqr_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) {
-#ifdef BC_NCK_TP3
-    if (i >= 3 && i < kOwnRows) return &nck::rows[i-3];
+#ifdef BC_GROUPED_QUANT_AND_GDP
+    if (i >= 3 && i < kOwnRows) return &grouped_quant_and_gdp::rows[i-3];
 #endif
     return i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its

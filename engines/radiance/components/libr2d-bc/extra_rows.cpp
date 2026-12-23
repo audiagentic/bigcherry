@@ -9,10 +9,10 @@
 #include "r2_w4_rows.h"
 #include "r4d_plugin.h"
 
-#ifdef BC_NCK_MX
-#include "nck_mx_rows.h"
+#ifdef BC_MXFP4
+#include "mxfp4_rows.h"
 #else
-namespace nano { constexpr int count = 0; }
+namespace mx_rows { constexpr int count = 0; }
 #endif
 
 namespace {
@@ -66,12 +66,12 @@ constexpr int kOwnCount = (int)(sizeof(kRows) / sizeof(kRows[0]));
 }  // namespace
 
 // kRows, then the owned many-row W4 row over the w4a8 row (kRows[0]).
-int bc_extra_row_count() { return kOwnCount + 1 + nano::count; }
+int bc_extra_row_count() { return kOwnCount + 1 + mx_rows::count; }
 const RadKernelInfo* bc_extra_row_at(int i) {
     if (i < 0) return nullptr;
     if (i < kOwnCount) return &kRows[i];
-#ifdef BC_NCK_MX
-    if (i > kOwnCount && i < bc_extra_row_count()) return &nano::rows[i - kOwnCount - 1];
+#ifdef BC_MXFP4
+    if (i > kOwnCount && i < bc_extra_row_count()) return &mx_rows::rows[i - kOwnCount - 1];
 #endif
     return i == kOwnCount ? r2_w4::row(&kRows[0]) : nullptr;
 }
@@ -81,9 +81,9 @@ int bc_extra_row_chain(int i) { return i >= 0 && i < kOwnCount - 1 ? 2 : 0; }
 // The schemas this library declares: the ops of its extra rows, and had_quant_act_fp8 for row 0 (the shared registry's quantiser). No library listed after this one on
 // gfx1030 (libr2d) declares that op, and the loader refuses a row whose op no loaded plugin declares a schema for. A schema libr4d also declares is the same one
 // (both come from Radiance's builder), which the loader accepts as a re-declaration.
-int bc_extra_op_count() { return nano::count ? 7 : 4; }
+int bc_extra_op_count() { return mx_rows::count ? 7 : 4; }
 const char* bc_extra_op_at(int i) {
-    if (nano::count && i >= 4 && i < bc_extra_op_count()) {
+    if (mx_rows::count && i >= 4 && i < bc_extra_op_count()) {
         constexpr const char* ops[] = {"quant_act_fp8", "relu2_clamped_quant_fp8", "moe_gemm_q_relu2_fp8"};
         return ops[i-4];
     }

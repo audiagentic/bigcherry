@@ -86,9 +86,9 @@ class BuiltPlugin(unittest.TestCase):
         self.assertEqual(len(index), lib.rad_kernel_count(), "row names are unique")
         want = {"had_quant_act_fp8_bc": (0, 0), "moe_gemm_w4a8_bc": (1, 2), "moe_gemm_i8a8_bc": (1, 2), "moe_gather_bf16_bc": (1, 2),
                 "gated_had_quant_fp8_bc": (1, 0), "moe_gemm_w4a8_rows_bc": (0, 0)}
-        if "moe_gemm_mxfp4a8_nck_bc" in index:
+        if "moe_gemm_mxfp4a8_bc" in index:
             for row in ("quant_act_fp8_g32", "relu2_clamped_quant_fp8_g32", "moe_gemm_mxfp4a8", "moe_mxfp4_relu2_fp8"):
-                want[row + "_nck_bc"] = (0, 0)
+                want[row + "_bc"] = (0, 0)
         self.assertEqual(set(index), set(want))
         for name, (concurrent, chain) in want.items():
             i = index[name]

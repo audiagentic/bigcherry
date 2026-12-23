@@ -200,20 +200,20 @@ Device selection and parity are pending for every entry.
 
 | Registered name | Family | Disposition |
 |---|---|---|
-| `gdp_update_nck_bc` | gdn | nck06-tp3 only |
-| `gdp_chunk_nck_bc` | gdn | nck06-tp3 only |
-| `gdp_gate_norm_had_quant_i8g_nck_bc` | quant | nck06-tp3 only |
-| `relu2_clamped_nck_bc` | elem | nck06-tp3 only |
-| `relu2_clamped_quant_fp8_nck_bc` | quant | nck06-tp3 only |
-| `relu2_clamped_had_quant_i8g_nck_bc` | quant | nck06-tp3 only |
-| `quant_act_fp8_nck_bc` | quant | nck06-tp3 only |
-| `wres_read_nck_bc` | norm | nck06-tp3 only |
-| `wres_read_had_quant_i8g_nck_bc` | quant | nck06-tp3 only |
-| `wres_read_had_quant_i8g_dual_nck_bc` | quant | nck06-tp3 only |
-| `wres_write_nck_bc` | norm | nck06-tp3 only |
-| `embed_attn_nck_bc` | attn | nck06-tp3 only |
-| `router_sigmoid_gemm_topk_scatter_nck_bc` | moe | nck06-tp3 only |
-| `moe_scatter_inv_nck_bc` | moe | nck06-tp3 only |
-| `moe_gather_inv_nck_bc` | moe | nck06-tp3 only |
-| `moe_gemm_mxfp4a8_nck_bc` | moe | Nano top-10 group-32 up and down |
-| `moe_mxfp4_relu2_fp8_nck_bc` | moe | Nano fused up, squared ReLU and E4M3 quantization |
+| `gdp_update_bc` | gdn | nck06-tp3 only |
+| `gdp_chunk_bc` | gdn | nck06-tp3 only |
+| `gdp_gate_norm_had_quant_i8g_bc` | quant | nck06-tp3 only |
+| `relu2_clamped_bc` | elem | nck06-tp3 only |
+| `relu2_clamped_quant_fp8_g32_bc` | quant | nck06-tp3 only |
+| `relu2_clamped_had_quant_i8g_bc` | quant | nck06-tp3 only |
+| `quant_act_fp8_g32_bc` | quant | nck06-tp3 only |
+| `wres_read_bc` | norm | nck06-tp3 only |
+| `wres_read_had_quant_i8g_bc` | quant | nck06-tp3 only |
+| `wres_read_had_quant_i8g_dual_bc` | quant | nck06-tp3 only |
+| `wres_write_bc` | norm | nck06-tp3 only |
+| `embed_attn_bc` | attn | nck06-tp3 only |
+| `router_sigmoid_gemm_topk_scatter_top10_bc` | moe | nck06-tp3 only |
+| `moe_scatter_inv_bc` | moe | nck06-tp3 only |
+| `moe_gather_inv_bc` | moe | nck06-tp3 only |
+| `moe_gemm_mxfp4a8_bc` | moe | Nano top-10 group-32 up and down |
+| `moe_mxfp4_relu2_fp8_bc` | moe | Nano fused up, squared ReLU and E4M3 quantization |
