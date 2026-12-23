@@ -7,7 +7,7 @@
 // is fail-closed and never reported as successful runtime policy.
 #include "serving_types.h"
 #include "v2/error.h"
-#include "../../moe-remote/moe_remote_shm.h"
+#include "../../kernel-shared/mailbox/moe_remote_shm.h"
 
 #include <cstdint>
 #include <cstddef>

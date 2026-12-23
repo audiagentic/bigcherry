@@ -2,7 +2,7 @@
 // The inactive v2 tool must bind to this run, manifest and segment inode.
 #include "v2/runtime_receipt.h"
 #include "jcs.h"
-#include "../../moe-remote/moe_remote_shm.h"
+#include "../../kernel-shared/mailbox/moe_remote_shm.h"
 
 #include <cassert>
 #include <cstdlib>

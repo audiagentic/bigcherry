@@ -8,7 +8,7 @@
  * slot to the host-mapped ring once, ahead of its terminal event. See
  * ADMISSION.md for why the counts are exact under run-ahead and MTP passes. */
 #pragma once
-#include "moe_remote_hook.h"
+#include "mailbox_device.h"
 
 #if defined(__HIP__) || defined(__HIPCC__)
 #define R3_CONSUMPTION_HD __host__ __device__

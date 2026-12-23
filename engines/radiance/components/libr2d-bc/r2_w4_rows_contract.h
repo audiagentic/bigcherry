@@ -4,14 +4,14 @@
 // by M. What validate() admits runs on the rows kernels; the row sends everything else to libr4d's moe_gemm_w4a8 row.
 //   - envelope: dtype w4nl64a8h, group 128, 1 <= M <= 4096, 1 <= n_expert <= 512, 1 <= top_k <= 16, a_order token|sorted,
 //     explicit parts / N_odd / K_odd, N and N_odd multiples of 256, K and K_odd of 128;
-//   - forms: Gemv inside the card's measured band of M (moe-remote/w4_gemv_bands.h, per class; none for a card without an entry), else GU
+//   - forms: Gemv inside the card's measured band of M (kernel-shared/w4/w4_gemv_bands.h, per class; none for a card without an entry), else GU
 //     (token, parts 2) OutputLane up to 309, Quad16 above; DN (sorted, parts 1) OutputLane up to 922, Quad16 above.
 // The OutputLane/Quad16 crossovers are the RAD46 measured kernel latencies on gfx1030, interpolated between 64 and 2048 rows. The
 // The Gemv bands are derived from the harness tables by tools/lab/radiance/w4_gemv_bands.py, not typed here.
 #pragma once
 
 #include "rad_abi.h"  // RadParam, RadArgs, RadTensor, the RAD_* status codes
-#include "../moe-remote/w4_gemv_bands.h"
+#include "../kernel-shared/w4/w4_gemv_bands.h"
 
 namespace r2_w4 {
 

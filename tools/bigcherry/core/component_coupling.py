@@ -80,7 +80,10 @@ def problems(component, *, upstream_paths: set[str] | None = None,
     # upstream plugin ABI; a compatible plugin can still misinterpret a ring.
     for entry in declared.get("wire-constants", ()):
         file, literal = entry.split("::", 1)
+        # Under the component, or beside it: a shared header's entry names its sibling directory.
         path = component.root / file
+        if not path.is_file():
+            path = component.root.parent / file
         try:
             body = path.read_text(encoding="utf-8")
         except OSError as exc:
