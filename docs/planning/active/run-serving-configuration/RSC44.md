@@ -53,6 +53,16 @@ Smallest disproving test (card-free, core/mem tests with the replay harness): 40
 
 Open questions for review: (1) can the chunked arena sit under tierexec's transfer jobs without changing them (they address entries by offset); (2) is conversation identity available (the store keys sessions by request id, so a conversation is a chain of prefix hashes); (3) disk save/restore reads slots and entries by index; (4) paged checkpoint state per rank: same budget on each rank or rank 0 only. Stop rule: if (1) needs a change to the transfer kernels or the wire, stop and take the smaller step of thinning plus whole-conversation eviction with a store sized from the same budget, and measure what it loses.
 
+REVISION AFTER REVIEW (bigcherry-3, 2026-12-24). This supersedes the design above where they differ.
+
+1. Order first, arena later. The measured losses are by eviction order, not count: a full store takes the least recently used snapshot even when it is a conversation's last one, and the pages all fit in RAM. Step 1 changes the order in reserve_checkpoint and marks the dead-page sweep on a store_full eviction. Step 2 splits one host budget between snapshots and pages once at start, the split chosen by replay with short conversations included. The chunk arena only if no fixed split is good enough.
+2. No whole-conversation eviction: owner decisions D1 and D2 (docs/design/radiance-kv-cache.md, sections 5 and 11) shorten a conversation from its end to a position it can resume from.
+3. Invariant: the kept chain ends exactly at a live snapshot, judged over VRAM and RAM together.
+4. A snapshot slot is 30.19 MiB over all ranks; the 12.58 MiB is rank 0's part of it, not an addition.
+5. Shared prefixes belong to many conversations, so storage is not grouped per conversation. Taking a slot may refuse, as today, when everything is pinned or in transfer.
+
+Open on step 1: protecting every conversation's deepest and last-resumed snapshot fails the engine's own agent workload in mem_test (rewriting client with subagents recomputes 14.2 % past an unbounded store, 2.6 % today). Protecting at most half the store, most recently used conversations first, matches today on both default cases (2.1 % and 2.6 %) and improves the 8-slot case (45.7 % to 21.1 %), but cannot keep 41 idle conversations in 48 slots.
+
 ## Code Samples & Guidance
 
 ### Engine wiring of the conversation order, as built (experiment `kv-conversation`, rad0133)
@@ -160,3 +170,4 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 - 2026-12-22T22:27:41.247233+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T01:21:24.990298+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T13:35:51.275804+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T13:46:58.600019+00:00 (updated-by): Updated: section:detailed_solution
