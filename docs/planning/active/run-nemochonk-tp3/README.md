@@ -40,6 +40,7 @@ Record each missing shared capability once and link affected models to it.
 | [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 | [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
+| [NCK22](NCK22.md) | Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |
 
 ## Fast lab screens for NCK14–20
 
