@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.8.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.8.2...bc-radiance-2120.8.3) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** the host side of the remote-MoE hand-off is its own library (KSR08) ([#3555](https://github.com/audiagentic/bigcherry/issues/3555)) ([2592cf8](https://github.com/audiagentic/bigcherry/commit/2592cf81d059c087517a3bf6ae510341695be024))
+
 ## [2120.8.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.8.1...bc-radiance-2120.8.2) (2026-12-23)
 
 
