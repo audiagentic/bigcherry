@@ -88,13 +88,14 @@ The derived pool stays the preferred size. It is reduced only when the host cann
 ```
 want = derived_host_pool_mib(r, ranks)                       # as today
 need = plan.host_pool_mib + ceil_mib(vram.expert_floor - vram.experts + 2 * unit), at least 0      # a rank
-room = (min(mem_available, cgroup_headroom) - reserve - host_kv - ngram - checkpoints - resident_other - helpers) / ranks
-room = min(room, (pin_available - host_kv) / ranks), rounded down to a MiB
+room = (min(mem_available, cgroup_headroom) - reserve - margin - ngram - checkpoint_floor - resident_other - helpers) / ranks
+room = min(room, (pin_available - checkpoint_floor) / ranks), rounded down to a MiB
 if want <= room:  pool = want                                # every manifest of today: same bytes
 elif need <= room: pool = room; record host_pool_limit_mib = room; print the line below
 else: refuse with want, need, room and each consumer
 ```
 
+- **The pool comes before the conversation cache.** `room` does not subtract the host KV tier or checkpoints above their floor. The next measurement sizes both from what the pool leaves, as today. The first text subtracted the tier, whose size in that round was set while the pool was still its first value: a large cache would have cut the pool or refused the start (corrected 2026-12-23, review of #3581).
 - **Fixed for the start.** Available memory moves between measurements, so a limit taken afresh each time would never settle. The session keeps the first limit and hands it to later rounds.
 - **Recorded.** `host_pool_limit_mib` is a new optional field of `resource_inputs`. `derived_host_pool_mib` returns min(want, limit) when it is present, so the writer, `resolve_s8` and the replay of a stored manifest agree from the record alone.
 - The live checks (`preflight_host_pool`, `require_measured_host_room`) do not change. A stored plan that no longer fits is measured again, as today.
@@ -131,6 +132,7 @@ PR 1
 PR 2
 - `derived_host_pool_mib` and the refusal, for room above want, between need and want, and below need, with one and two ranks.
 - Session test in which available memory falls between rounds: the pool settles and the manifest replays.
+- Host KV auto and fixed, with room for the pool but not for both: the full pool, no limit field, a smaller tier. One case in which only the tier would push the room below need: it starts.
 - Manifests of the shipped layouts on the present host: no new field, same bytes.
 - Card: flashnext-r9700 with the available memory reported to bc-serve lowered through a test facts root, so that the pool lands between need and want: reaches running and answers. Record decode ms per step beside the full pool; no pass limit, the number goes in the PR.
 

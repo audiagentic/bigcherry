@@ -1,29 +1,34 @@
 # Engine fork: publishing and synchronising `bigcherry-radiance`
 
-BigCherry is moving from reconstructing a modified Radiance engine (managed patches, native rewrites) to a thin
-native Git fork of Radiance. This page describes the fork's repositories and how to publish and synchronise
-them. It does not describe how BigCherry consumes the engine.
+BigCherry's patches and components are the source of BC Radiance. The fork is a **generated publication** of the result:
+upstream Radiance plus everything we add, as ordinary Git history that anyone can read, compare and build. Nobody edits
+it by hand. This page describes the fork's repositories, access, and how to publish and synchronise them.
 
-**Status.** The BigCherry pin and the pin bump ([PIN_BUMP.md](PIN_BUMP.md)) still fetch upstream Radiance exactly as
-before. Switching them to the fork is a separate decision, not yet taken, and nothing in this page changes it. The
-shared upstream mirror and its remotes are not touched by the fork setup.
+**Status.** The tool that publishes is planned
+([RUM70](../../planning/active/patching-radiance-upstream/RUM70.md)); until it exists only `main` and the upstream tags
+are kept up to date, by the steps below. BigCherry does not read the fork: the pin and the pin bump
+([PIN_BUMP.md](PIN_BUMP.md)) fetch upstream Radiance as before.
 
 ## Repositories
 
 | Name | Role | Remote in the fork's working copy |
 |---|---|---|
 | upstream Radiance (Codeberg, `StillDeadcode/radiance`) | origin of the code, Apache 2.0 | `upstream` (fetch only) |
-| `bigcherry-radiance` on GitHub | primary development repository | `origin` |
+| `bigcherry-radiance` on GitHub | first place we publish to | `origin` |
 | `bigcherry-radiance` on Codeberg | published downstream fork (so BigCherry appears in Radiance's fork list) | `codeberg` |
 
-One engine codebase is published to both hosts. They are not two independently developed forks. The fork holds
-upstream Radiance plus the essential BigCherry core modifications and nothing else; BigCherry stays the separate
-product repository. Use upstream's own extension interfaces, architecture plugins and kernel libraries wherever
-they suffice; change core only where function or best performance needs it. Keep upstream's `LICENSE`, `NOTICE`
-and copyright headers intact.
+Both hosts hold the same commits. They are not two independently developed forks.
 
-The working copy is a full (not shallow) clone with all upstream tags. `main` starts as the unmodified upstream
-commit, so `git diff upstream/main` shows only BigCherry's core changes.
+| Branch or tag | Content |
+|---|---|
+| `main` | the unmodified upstream release, moved forward only, no commit of ours |
+| `v*` | upstream's own tags |
+| `bc/<tag>`, for example `bc/v2.12.1` | generated: the upstream tag, one commit per patch, then our libraries, components, data and build script. Created once and never changed |
+
+`git diff v2.12.1 bc/v2.12.1` shows all our changes. Upstream's `LICENSE`, `NOTICE` and copyright headers stay as they
+are.
+
+The working copy is a full (not shallow) clone with all upstream tags.
 
 ## Remotes
 
@@ -39,25 +44,25 @@ commit, so `git diff upstream/main` shows only BigCherry's core changes.
 
 ## Publishing
 
-All with plain Git, never force-pushing and never deleting remote branches or tags in bulk.
+Never force-push, never delete remote branches or tags in bulk, and never commit to the fork by hand.
 
-1. Check the working copy is clean and on the intended commit.
+**`main` and the upstream tags:**
+
+1. Check that the working copy is clean.
 2. `git fetch upstream --tags`.
-3. Push to the primary: `git push origin main --tags`.
-4. Push to the published fork: `git push codeberg main --tags`.
-5. Compare: `git ls-remote origin refs/heads/main` and `git ls-remote codeberg refs/heads/main` must show the same
-   commit, and the tag lists must match.
+3. `git merge --ff-only <tag>` on `main`. If that fails, `main` holds a commit upstream does not have: stop and find out why.
+4. Push to GitHub: `git push origin main <tag>`.
+5. Push to Codeberg: `git push codeberg main <tag>`.
+6. Compare `git ls-remote origin` and `git ls-remote codeberg`: `main` and the tag must show the same ids.
 
 GitHub goes first so that a failure leaves Codeberg behind rather than ahead.
 
-## Taking upstream changes
+**`bc/<tag>`:** only the tool creates it, from a BigCherry release, after its checks pass (RUM70).
 
-1. `git fetch upstream --tags`; read `git log main..upstream/main`.
-2. Merge or rebase upstream onto the fork's branch on a task branch, never straight onto `main`, and run the engine's
-   checks.
-3. Publish as above once reviewed.
+## Changes
 
-Upstream changes are never merged into BigCherry production automatically. A BigCherry pin bump is its own task.
+A change to BC Radiance is a patch or component change in BigCherry. It reaches the fork with the next publication. A new
+upstream release reaches BC Radiance through a BigCherry pin bump, never by a merge in the fork.
 
 ## Checking access
 
