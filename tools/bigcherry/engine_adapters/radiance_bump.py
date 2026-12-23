@@ -432,7 +432,18 @@ def source_drift_checks(context: ProjectContext, source_dir: Path, runner: Rewri
             continue
 
         def run(component: components.Component = component) -> dict[str, list[str]]:
-            return rewrite_drift(component, source_dir, runner)
+            failures = rewrite_drift(component, source_dir, runner)
+            if not failures:
+                return failures
+            # The native file can anchor on text introduced by a production patch.
+            import tempfile
+            from ..release import pin_triage
+
+            with tempfile.TemporaryDirectory(prefix="native-inputs-") as work:
+                staged = pin_triage.rewrite_inputs(context, source_dir, Path(work))
+                if staged == source_dir:
+                    return failures
+                return rewrite_drift(component, staged, runner)
 
         checks.append(DriftCheck(
             f"{name}-native-rewrite", NATIVE_REWRITE_DRIFT,
