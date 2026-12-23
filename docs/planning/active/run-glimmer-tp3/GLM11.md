@@ -182,6 +182,16 @@ Both libraries change in one PR; a half-moved pair must refuse to start. Then ra
 
 Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08 and any C5 row the owner chose to leave listed, and no line of its CMakeLists.txt names r4d-src or shim.
 
+### RX 6900 XT gated output
+
+The only registered row using the generated fused unit is gated_had_quant_fp8_bc. Flash-Next helper down projections take BF16 gate and up halves at width 640. Extend the native quantiser with compile-time input selection and remove the generated fused unit, its forced include and its guard entry. Preserve chain, pitches, optional Y and both SiLU and sigmoid. Keep the input-only instantiation unchanged.
+
+    for each row and 128 columns in a wave32
+        load gate and up at the same offsets in each half
+        round activation(gate) times up to BF16 and optionally store Y
+        transform these rounded values with FWHT128 and pack E4M3 with FP32 scale
+
+First disprove on one row with optional Y against the installed library. Stop on any byte or scale difference, spill, PCIe error or repeatable served-shape slowdown. Compare both arms on leased GPU3 under identical limits, covering short decode through the largest helper prefill. Check retained device functions offline.
 
 ## Code Samples & Guidance
 
@@ -240,6 +250,8 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 
 2026-12-22 (AEDT) gqa-8 global int8 prefill (the eight-head rows of a three-rank split) takes the exact native form: byte-identical to the shim on the unit harness, q2048/ctx131072 38.95 to 19.17 ms, q2048/ctx32768 10.69 to 4.92 ms, no spill. Evidence: docs/evidence/2026-12-22-glm11-exact-gqa8. Three-card engine check queued. Beside it, GLM10's pipelined prefill on the same three-card layout (same build, pipeline off to on): 32K 1761 to 2198 tok/s, 128K 1387 to 1487 tok/s. Not covered: bf16 KV, gqa-8 decode rows, attn_prefill_h128_gqa8w.
 
+RX 6900 XT gated output passed 216 paired byte checks and 54 timing heights at 272 W / 2000 MHz on GPU3. Median launch time fell 3.9–29.1%. Four group-32 kernels retain identical instructions after isolating the shared rotation. See docs/evidence/2026-12-23-glm11-gfx1030-gated. The generated MoE unit remains.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -250,3 +262,5 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 - 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
 - 2026-12-22T20:42:44.228333+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T00:00:55.163898+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T00:17:36.739257+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T00:37:58.471338+00:00 (updated-by): Updated: section:notes
