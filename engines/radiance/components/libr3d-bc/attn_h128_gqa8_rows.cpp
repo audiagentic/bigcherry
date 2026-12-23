@@ -20,33 +20,17 @@ const RadConstraint kPrefI8[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
 };
-const RadConstraint kPrefBf16[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16"),
-};
 const RadConstraint kDecI8[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CGE("causal", 0), RAD_CLE("q_len", 8),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
-};
-const RadConstraint kDecBf16[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CGE("causal", 0), RAD_CLE("q_len", 8),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16"),
 };
 const RadConstraint kPrefWI8[] = {
     RAD_CGE("window", 1), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
 };
-const RadConstraint kPrefWBf16[] = {
-    RAD_CGE("window", 1), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16"),
-};
 const RadConstraint kQrowI8[] = {
     RAD_CGE("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CGE("causal", 0), RAD_CGE("q_len", 9), RAD_CLE("q_len", 16),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
-};
-const RadConstraint kQrowBf16[] = {
-    RAD_CGE("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CGE("causal", 0), RAD_CGE("q_len", 9), RAD_CLE("q_len", 16),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16"),
 };
 const RadKernelInfo kRows[] = {
     {"attn_prefill_h128_gqa8_i8_bc", "attn_paged", "attn", "paged causal attention, query-tiled (prefill / chunked prefill)",
@@ -54,46 +38,25 @@ const RadKernelInfo kRows[] = {
      "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kPrefI8, (int)(sizeof(kPrefI8) / sizeof(kPrefI8[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_attn_prefill_h128_gqa8_i8, r4d_rad_attn_prefill_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
-    {"attn_prefill_h128_gqa8_bf16kv_bc", "attn_paged", "attn", "paged causal attention, query-tiled (prefill / chunked prefill)",
-     "head_dim 128, 8 queries per kv head, paged block 16, varlen",
-     "bf16 query, bf16 kv cache, bf16 out",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kPrefBf16, (int)(sizeof(kPrefBf16) / sizeof(kPrefBf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h128_gqa8_bf16, r4d_rad_attn_prefill_h128_gqa8_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
     {"attn_decode_h128_gqa8_i8_bc", "attn_paged", "attn", "paged attention, causal or not, split-KV (decode / speculative verify / draft block)",
      "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, no window",
      "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kDecI8, (int)(sizeof(kDecI8) / sizeof(kDecI8[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
      bc_rad_attn_decode_h128_gqa8_i8, bc_rad_attn_decode_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr},
-    {"attn_decode_h128_gqa8_bf16kv_bc", "attn_paged", "attn", "paged attention, causal or not, split-KV (decode / speculative verify / draft block)",
-     "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, no window",
-     "bf16 query, bf16 kv cache, bf16 out, f16 partials",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kDecBf16, (int)(sizeof(kDecBf16) / sizeof(kDecBf16[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_attn_decode_h128_gqa8_bf16, r4d_rad_attn_decode_h128_gqa8_scratch, nullptr, nullptr, r4d_shape_attn_paged},
     {"attn_prefill_h128_gqa8w_i8_bc", "attn_paged", "attn", "paged causal attention with a sliding window, query-tiled (prefill / chunked prefill)",
      "head_dim 128, 8 queries per kv head, paged block 16, varlen, window >= 1 from the launch argument",
      "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kPrefWI8, (int)(sizeof(kPrefWI8) / sizeof(kPrefWI8[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_attn_prefill_h128_gqa8w_i8, nullptr, nullptr, nullptr, nullptr},
-    {"attn_prefill_h128_gqa8w_bf16kv_bc", "attn_paged", "attn", "paged causal attention with a sliding window, query-tiled (prefill / chunked prefill)",
-     "head_dim 128, 8 queries per kv head, paged block 16, varlen, window >= 1 from the launch argument",
-     "bf16 query, bf16 kv cache, bf16 out",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kPrefWBf16, (int)(sizeof(kPrefWBf16) / sizeof(kPrefWBf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h128_gqa8w_bf16, nullptr, nullptr, nullptr, r4d_shape_attn_paged},
     {"attn_qrow_h128_gqa8_i8_bc", "attn_paged", "attn", "paged attention, any window, causal or not, split-KV (draft block); q at any row pitch",
      "head_dim 128, 8 queries per kv head as two groups of 4 a kv head, paged block 16, q_len <= 16",
      "bf16 query (any row pitch, a multiple of 4), i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kQrowI8, (int)(sizeof(kQrowI8) / sizeof(kQrowI8[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
      r4d_rad_attn_qrow_h128_gqa8_i8, r4d_rad_attn_qrow_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr},
-    {"attn_qrow_h128_gqa8_bf16kv_bc", "attn_paged", "attn", "paged attention, any window, causal or not, split-KV (draft block); q at any row pitch",
-     "head_dim 128, 8 queries per kv head as two groups of 4 a kv head, paged block 16, q_len <= 16",
-     "bf16 query (any row pitch, a multiple of 4), bf16 kv cache, bf16 out, f16 partials",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kQrowBf16, (int)(sizeof(kQrowBf16) / sizeof(kQrowBf16[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_attn_qrow_h128_gqa8_bf16, r4d_rad_attn_qrow_h128_gqa8_scratch, nullptr, nullptr, nullptr},
 };
 
 const char* const kChainedRows[] = {
     "attn_decode_h128_gqa8_i8_bc",
-    "attn_decode_h128_gqa8_bf16kv_bc",
 };
 
 }  // namespace

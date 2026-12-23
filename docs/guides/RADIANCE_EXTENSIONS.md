@@ -208,7 +208,7 @@ requires a full 16-head query group on one R9700, with one KV head, a head width
 and 16-token pages. TP1 and the two owned TP3 layouts are supported by the experimental
 declaration. Check the selected rows for both decode and prefill.
 
-At depth three use the [single-slot candidate](../../engines/radiance/configs/candidates/nemochonk-r9700-1m-bf16i8.yaml)
+For historical reproduction at depth three, copy the [archived single-slot YAML](../evidence/2026-12-21-nck04-sparse-i8/nemochonk-r9700-1m-bf16i8.yaml.txt)
 against [its BF16 control](../../engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml).
 Keep the same executable, checkpoint, batch size and prompt lengths. Use a new session
 directory for every arm. Discard any comparison that silently reuses a different cache.

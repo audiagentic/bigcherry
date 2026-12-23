@@ -69,75 +69,6 @@
    "capabilities": "1ull << 0",
    "count_matches_array": true
   },
-  "attn_prefill_h128_gqa16_bf16kv": {
-   "name": "attn_prefill_h128_gqa16_bf16kv",
-   "op": "attn_paged",
-   "family": "attn",
-   "computes": "paged causal attention, query-tiled (prefill / chunked prefill)",
-   "shape": "head_dim 128, 16 queries per kv head, paged block 16, varlen",
-   "dtypes": "bf16 query, bf16 kv cache, bf16 out",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ATTN_PREFILL",
-   "constraints": [
-    [
-     "window",
-     "RAD_C_EQ",
-     "0",
-     "0"
-    ],
-    [
-     "head_dim",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "gqa",
-     "RAD_C_EQ",
-     "16",
-     "0"
-    ],
-    [
-     "block_size",
-     "RAD_C_EQ",
-     "16",
-     "0"
-    ],
-    [
-     "causal",
-     "RAD_C_EQ",
-     "1",
-     "0"
-    ],
-    [
-     "q_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ],
-    [
-     "kv_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "7",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_attn_prefill_h128_gqa16_bf16",
-   "scratch": "r4d_rad_attn_prefill_h128_gqa16_scratch",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_attn_paged",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "1ull << 0",
-   "count_matches_array": true
-  },
   "attn_decode_h128_gqa16_i8": {
    "name": "attn_decode_h128_gqa16_i8",
    "op": "attn_paged",
@@ -213,81 +144,6 @@
    "capabilities": "0",
    "count_matches_array": true
   },
-  "attn_decode_h128_gqa16_bf16kv": {
-   "name": "attn_decode_h128_gqa16_bf16kv",
-   "op": "attn_paged",
-   "family": "attn",
-   "computes": "paged attention, causal or not, split-KV (decode / speculative verify)",
-   "shape": "head_dim 128, 16 queries per kv head, paged block 16, q_len*gqa <= 256, no window",
-   "dtypes": "bf16 query, bf16 kv cache, bf16 out, f16 partials",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ATTN_DECODE",
-   "constraints": [
-    [
-     "window",
-     "RAD_C_EQ",
-     "0",
-     "0"
-    ],
-    [
-     "head_dim",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "gqa",
-     "RAD_C_EQ",
-     "16",
-     "0"
-    ],
-    [
-     "block_size",
-     "RAD_C_EQ",
-     "16",
-     "0"
-    ],
-    [
-     "causal",
-     "RAD_C_GE",
-     "0",
-     "0"
-    ],
-    [
-     "q_len",
-     "RAD_C_LE",
-     "16",
-     "0"
-    ],
-    [
-     "q_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ],
-    [
-     "kv_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "8",
-   "tunables": "tAttnSplit",
-   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_attn_decode_h128_gqa16_bf16",
-   "scratch": "r4d_rad_attn_decode_h128_gqa16_scratch",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_attn_paged",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "attn_window_h128_gqa16_i8kv": {
    "name": "attn_window_h128_gqa16_i8kv",
    "op": "attn_paged",
@@ -356,75 +212,6 @@
    "replaces": "0",
    "capabilities": "0",
    "count_matches_array": true
-  },
-  "attn_window_h128_gqa16_bf16kv": {
-   "name": "attn_window_h128_gqa16_bf16kv",
-   "op": "attn_paged",
-   "family": "attn",
-   "computes": "paged attention, any window, causal or not; split-KV with a merge where tiles are few",
-   "shape": "head_dim 128, 16 queries per kv head, paged block 16, any q_len, varlen",
-   "dtypes": "bf16 query, bf16 kv cache, bf16 out, f32 partials",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ATTN_WINDOW",
-   "constraints": [
-    [
-     "head_dim",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "gqa",
-     "RAD_C_EQ",
-     "16",
-     "0"
-    ],
-    [
-     "block_size",
-     "RAD_C_EQ",
-     "16",
-     "0"
-    ],
-    [
-     "causal",
-     "RAD_C_GE",
-     "0",
-     "0"
-    ],
-    [
-     "window",
-     "RAD_C_GE",
-     "0",
-     "0"
-    ],
-    [
-     "q_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ],
-    [
-     "kv_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "7",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_attn_window_h128_gqa16_bf16",
-   "scratch": "r4d_rad_attn_window_h128_scratch",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_attn_paged",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
   }
  },
  "priority_values": {
@@ -466,8 +253,6 @@
  ],
  "chained": [
   "attn_decode_h128_gqa16_i8",
-  "attn_decode_h128_gqa16_bf16kv",
-  "attn_window_h128_gqa16_i8kv",
-  "attn_window_h128_gqa16_bf16kv"
+  "attn_window_h128_gqa16_i8kv"
  ]
 }
