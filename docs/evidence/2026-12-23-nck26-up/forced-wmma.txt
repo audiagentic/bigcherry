@@ -1,0 +1,20 @@
+K 768 N 4096 experts 164 origin 0 limit 16
+tokens 1 rows 3 arm 0 median_ms 0.04112 unequal 0 nonzero 6736
+tokens 1 rows 3 arm 1 median_ms 0.06640 unequal 1 nonzero 6736
+tokens 4 rows 13 arm 0 median_ms 0.05800 unequal 0 nonzero 28902
+tokens 4 rows 13 arm 1 median_ms 0.07320 unequal 0 nonzero 28902
+tokens 8 rows 26 arm 0 median_ms 0.07868 unequal 0 nonzero 58096
+tokens 8 rows 26 arm 1 median_ms 0.10188 unequal 0 nonzero 58096
+tokens 16 rows 51 arm 0 median_ms 0.16144 unequal 0 nonzero 114320
+tokens 16 rows 51 arm 1 median_ms 0.14148 unequal 0 nonzero 114320
+tokens 32 rows 104 arm 0 median_ms 0.31588 unequal 0 nonzero 231687
+tokens 32 rows 104 arm 1 median_ms 0.20764 unequal 0 nonzero 231687
+tokens 64 rows 208 arm 0 median_ms 0.60757 unequal 0 nonzero 463875
+tokens 64 rows 208 arm 1 median_ms 0.20928 unequal 0 nonzero 463875
+K 4096 N 768 experts 164 origin 0 limit 16
+tokens 1 rows 3 arm 0 median_ms 0.03624 unequal 0 nonzero 4597
+tokens 4 rows 13 arm 0 median_ms 0.06044 unequal 0 nonzero 19913
+tokens 8 rows 26 arm 0 median_ms 0.08160 unequal 0 nonzero 39846
+tokens 16 rows 51 arm 0 median_ms 0.12900 unequal 0 nonzero 78158
+tokens 32 rows 104 arm 0 median_ms 0.26268 unequal 0 nonzero 159440
+tokens 64 rows 208 arm 0 median_ms 0.50917 unequal 0 nonzero 318817

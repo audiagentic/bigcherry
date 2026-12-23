@@ -58,11 +58,12 @@ __global__ __launch_bounds__(256) void dot_decode(
     auto sc = as + (long)ar * m.asr;
 #pragma unroll 1
     for (int i = lane; i < K / 32; i += L) {
-
+      auto first = mx_ldg16(w + i * 16);
       auto a0 = mx_ldg16(a + i * 32), a1 = mx_ldg16(a + i * 32 + 16);
 #pragma unroll
       for (int u = 0; u < M; ++u) {
-        auto bits = mx_ldg16(w + (long)u * C * m.wrow[cls] + i * 16);
+        auto bits =
+            u == 0 ? first : mx_ldg16(w + (long)u * C * m.wrow[cls] + i * 16);
         unsigned exp = e[(long)u * C * m.srow[cls] + i];
         float scale = __uint_as_float(exp == 255 ? 0x7fc00000u
                                       : exp      ? (exp << 23)
