@@ -741,12 +741,47 @@ void host_ledger_plan() {
     l = bc::serving::host_ledger(in);
     assert(l.host_kv_mib == 0 && l.checkpoint_slots == 72);
     in.retention_keep = true;
+    // resumable: the running want, plus half the bytes of the pages in VRAM and in the tier. Room ample: both as asked.
+    {
+        LedgerInputs r{host, 4705, measured, store, true, 4 * MiB};
+        r.checkpoints.share = "resumable";
+        r.checkpoints.cache_vram_bytes = 1120 * MiB;
+        r.tier_target_bytes = 2240 * MiB;
+        auto got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 2240 && got.checkpoint_slots == 72 + 15);
+        assert(got.explain.at("checkpoints").at("why").get<std::string>().find("want 72 + 15 for 3360 MiB of cached pages") !=
+               std::string::npos);
+        // Short of room (11055 MiB after the want): equal shares, and what the slots leave goes back to the tier.
+        r.tier_target_bytes = 20000 * MiB;
+        r.split_tier = true;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 7731 && got.checkpoint_slots == 72 + 29);
+        // A tier of 0 MiB: conversations in VRAM still get slots.
+        r.tier_target_bytes = 0;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 0 && got.checkpoint_slots == 72 + 5);
+        r.tier_target_bytes = 2240 * MiB;
+        r.retention_keep = false;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 0 && got.checkpoint_slots == 72);
+        // No linear state: no store, the tier as asked.
+        r.retention_keep = true;
+        r.checkpoints.slot_bytes = 0;
+        r.checkpoints.floor_slots = r.checkpoints.want_slots = 0;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 2240 && got.checkpoint_slots == 0);
+        // NemoChonk's figures: 430 slots beyond the running sessions'.
+        const uint64_t slot = 30916 * uint64_t{1024};
+        assert(bc::serving::idle_store(83076 * MiB, 10405 * MiB, 15608 * MiB) / slot == 430);
+        const auto split = bc::serving::split_store(83076 * MiB, 10405 * MiB, 15608 * MiB, MiB);
+        assert(split.tier == 15608 * MiB && split.idle / slot == 430);
+    }
     in.checkpoints.share = "most";
     refused = false;
     try {
         (void)bc::serving::host_ledger(in);
     } catch (const std::exception& e) {
-        refused = std::string(e.what()).find("want, floor or tier_first") != std::string::npos;
+        refused = std::string(e.what()).find("want, floor, tier_first or resumable") != std::string::npos;
     }
     assert(refused);
     // tier_first: the tier takes its target out of what the floor leaves, the store the remainder, up to its

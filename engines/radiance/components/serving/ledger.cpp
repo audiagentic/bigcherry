@@ -67,8 +67,8 @@ Ledger host_ledger(const LedgerInputs& in) {
 
     const uint64_t reserve = host_bytes_mul(in.reserve_mib, kMiB, "memory.host_reserve_mib MiB to bytes");
     const CheckpointStore& ck = in.checkpoints;
-    if (ck.share != "want" && ck.share != "floor" && ck.share != "tier_first")
-        throw std::runtime_error("calibration.checkpoint_share must be want, floor or tier_first, not " + ck.share);
+    if (ck.share != "want" && ck.share != "floor" && ck.share != "tier_first" && ck.share != "resumable")
+        throw std::runtime_error("calibration.checkpoint_share must be want, floor, tier_first or resumable, not " + ck.share);
     if (ck.floor_slots > ck.want_slots)
         throw std::runtime_error("checkpoint store: floor_slots exceeds want_slots");
     Json consumers = Json::array();
@@ -114,7 +114,8 @@ Ledger host_ledger(const LedgerInputs& in) {
     };
 
     const bool tier_first = ck.share == "tier_first";
-    const uint64_t planned = ck.share == "want" ? ck.want_slots : ck.floor_slots;
+    const bool resumable = ck.share == "resumable";
+    const uint64_t planned = ck.share == "want" || resumable ? ck.want_slots : ck.floor_slots;
     uint64_t slots = planned;
     std::string ck_why = "the calibrated share (" + ck.share + "): " + ck.share_from;
     // The floor must fit whatever happens: checking it first makes a refusal name the floor, not the want.
@@ -146,13 +147,33 @@ Ledger host_ledger(const LedgerInputs& in) {
                  (slots == ck.floor_slots ? ", reaching the floor" : "");
     }
 
+    if (resumable) {
+        // The running sessions' want is planned above; what it leaves holds the tier and the idle conversations' snapshots.
+        TierSplit s;
+        if (keep && in.split_tier)
+            s = split_store(room.bytes, ck.cache_vram_bytes, in.tier_target_bytes, in.min_tier_bytes);
+        else if (keep) {
+            s.tier = std::min<uint64_t>(in.tier_target_bytes, room.bytes);
+            s.idle = idle_store(room.bytes, ck.cache_vram_bytes, s.tier);
+        }
+        tier_bytes = s.tier < in.min_tier_bytes ? 0 : s.tier;
+        const uint64_t extra = ck.slot_bytes ? s.idle / ck.slot_bytes : 0;
+        const std::string before = slots == ck.want_slots ? "want " + std::to_string(slots)
+                                                          : std::to_string(slots) + " of a want of " + std::to_string(ck.want_slots);
+        const uint64_t pages = host_bytes_add(ck.cache_vram_bytes, tier_bytes, "cached pages in VRAM and host");
+        slots = host_bytes_add(slots, extra, "checkpoint slot accumulation");
+        room = room_with(slots);
+        ck_why = "the calibrated share (resumable: " + ck.share_from + "): " + before + " + " + std::to_string(extra) +
+                 " for " + std::to_string(pages / kMiB) + " MiB of cached pages";
+    }
+
     Ledger out;
     out.checkpoint_slots = slots;
     out.pinned_room_bytes = room.bytes;
     std::string tier_why;
     if (!keep) {
         tier_why = "service.retention = discard: finished sessions are not kept";
-    } else if (tier_first ? tier_bytes == 0 : room.bytes < in.min_tier_bytes) {
+    } else if (tier_first || resumable ? tier_bytes == 0 : room.bytes < in.min_tier_bytes) {
         tier_why = "the room left (" + std::to_string(room.bytes / kMiB) + " MiB under " + room.limit +
                    ", with the checkpoint store at its floor of " + std::to_string(slots) +
                    " slot(s)) is less than the minimum host KV allocation (" + std::to_string(mib_up(in.min_tier_bytes)) +
@@ -162,6 +183,9 @@ Ledger host_ledger(const LedgerInputs& in) {
         tier_why = tier_bytes == in.tier_target_bytes
                        ? "its calibrated target (calibration.host_kv_tier.target_mib), taken before the checkpoint store"
                        : "the room left under " + room.limit + " with the store at its floor, below its calibrated target";
+    } else if (resumable) {
+        out.host_kv_mib = tier_bytes / kMiB;
+        tier_why = "sized with the checkpoint store, under " + room.limit;
     } else {
         out.host_kv_mib = room.bytes / kMiB;
         tier_why = "the room left under " + room.limit + " after every consumer, the checkpoint store and the reserve";
@@ -173,6 +197,19 @@ Ledger host_ledger(const LedgerInputs& in) {
                    {"host_kv_mib", out.host_kv_mib}, {"host_kv_why", tier_why},
                    {"min_tier_mib", mib_up(in.min_tier_bytes)}};
     return out;
+}
+
+uint64_t idle_store(uint64_t room, uint64_t vram, uint64_t tier) {
+    const uint64_t half = host_bytes_add(vram, tier, "cached pages in VRAM and host") / 2;
+    return std::min(room - std::min(tier, room), half);
+}
+
+TierSplit split_store(uint64_t room, uint64_t vram, uint64_t target, uint64_t minimum) {
+    const uint64_t half = host_bytes_add(vram, target, "cached pages in VRAM and host") / 2;
+    if (target <= room && half <= room - target) return {target, half};
+    const uint64_t share = std::min(target, std::max(room / 2, std::min(minimum, room)));
+    const uint64_t idle = idle_store(room, vram, share);
+    return {std::min(target, room - idle), idle};
 }
 
 HostKvSize size_host_kv(const HostKvDemand& d, uint64_t room_mib,

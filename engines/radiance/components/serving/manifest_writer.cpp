@@ -21,6 +21,7 @@
 #include "v2/p1_producer.h"
 #include "v2/s8_rules.h"
 
+#include <regex>
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <sys/stat.h>
@@ -218,6 +219,10 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
         li.checkpoints.share_from = "calibration.checkpoint_share";
     }
     li.retention_keep = r.values.at("service").at("retention") == "keep";
+    const v2::PlanHostKvTier& paged = measured.plan.host_kv_tier;
+    if (paged.block_tokens > 0 && paged.slot_bytes > 0 && paged.pool_tokens > 0)
+        li.checkpoints.cache_vram_bytes = host_bytes_mul(static_cast<uint64_t>((paged.pool_tokens + paged.block_tokens - 1) / paged.block_tokens),
+                                                         static_cast<uint64_t>(paged.slot_bytes), "VRAM KV blocks x host bytes");
     return li;
 }
 
@@ -242,8 +247,11 @@ HostKvSize measured_host_kv(const Resolved& r, const CachedPlan& measured, const
                         const std::filesystem::path& sys_root) {
     LedgerInputs li = ledger_inputs_of(r, measured, calibration);
     if (!li.retention_keep) return {0, "off: service.retention = discard keeps no finished session"};
-    li.checkpoints.share = "want";
-    li.checkpoints.share_from = "memory.host_kv_mib expression";
+    const bool resumable = li.checkpoints.share == "resumable";
+    if (!resumable) {
+        li.checkpoints.share = "want";
+        li.checkpoints.share_from = "memory.host_kv_mib expression";
+    }
     const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
     Json& pin = li.host_facts.at("amdgpu_pin");
     if (pin.at("loaded").get<bool>() && !pin.at("lifted").get<bool>()) {
@@ -254,12 +262,21 @@ HostKvSize measured_host_kv(const Resolved& r, const CachedPlan& measured, const
                                             static_cast<uint64_t>(live.value().pin_available_bytes) / 1048576);
     }
     li.min_tier_bytes = static_cast<uint64_t>(tier.slot_bytes);
+    const auto demand = [&](uint64_t slots) {
+        return HostKvDemand{static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
+                            measured.plan.checkpoints.slot_bytes ? slots : 0,
+                            r.values.at("service").at("max_context").get<uint64_t>(), static_cast<uint64_t>(tier.pool_tokens)};
+    };
+    if (resumable) {
+        // What the setting asks for before any room: the ledger sizes it together with the store.
+        const HostKvSize wish = size_host_kv(demand(li.checkpoints.want_slots), static_cast<uint64_t>(kWireUintMax) / 1048576,
+                                             r.host_kv_request, std::string(v2::kOwnerDefault_host_kv_auto));
+        li.tier_target_bytes = host_bytes_mul(wish.mib, uint64_t{1} << 20, "host KV target MiB to bytes");
+        li.split_tier = parse_host_kv_setting(r.host_kv_request).mode != HostKvSetting::Mode::fixed;
+    }
     const Ledger ledger = host_ledger(li);
-    HostKvSize size = size_host_kv({static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
-                                  measured.plan.checkpoints.slot_bytes ? ledger.checkpoint_slots : 0,
-                                  r.values.at("service").at("max_context").get<uint64_t>(),
-                                  static_cast<uint64_t>(tier.pool_tokens)},
-                                 ledger.host_kv_mib, r.host_kv_request, std::string(v2::kOwnerDefault_host_kv_auto));
+    HostKvSize size = size_host_kv(demand(ledger.checkpoint_slots), ledger.host_kv_mib, r.host_kv_request,
+                                   std::string(v2::kOwnerDefault_host_kv_auto));
     // The limiting term, by name: it goes to the start-up line and the manifest's provenance.
     size.why += "; host room: " + ledger.explain.at("host_kv_why").get<std::string>() +
                 "; system reserve " + std::to_string(li.reserve_mib) + " MiB (memory.host_system_reserve and calibrated/site floors)";
@@ -289,6 +306,10 @@ Json resources_of(const ManifestInputs& in, const Json& calibration) {
     // plans for exactly that. The authored setting, capped by room, owns the target.
     const uint64_t kv_mib = mem.at("host_kv_mib").get<uint64_t>();
     li.tier_target_bytes = host_bytes_mul(kv_mib, uint64_t{1} << 20, "host KV target MiB to bytes");
+    // A save on stop writes the whole store: with the store sized for the cache it can outlast the stop grace (RSC38).
+    if (li.checkpoints.share == "resumable" && in.native_config &&
+        std::regex_search(in.native_config->yaml_utf8(), std::regex("(^|\\n)[ \\t]*prefix-cache-save[ \\t]*:")))
+        fail("prefix-cache-save is not available with calibration.checkpoint_share = resumable: the save can outlast the stop grace");
     const Ledger ledger = host_ledger(li);
     host["checkpoint_slots"] = ledger.checkpoint_slots;
     return host;

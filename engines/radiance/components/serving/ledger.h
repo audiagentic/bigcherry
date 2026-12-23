@@ -46,10 +46,22 @@ struct CheckpointStore {
     uint64_t slot_bytes = 0, floor_slots = 0, want_slots = 0;
     std::string from;
     // calibration.checkpoint_share: "want" plans want_slots; "floor" plans floor_slots; "tier_first" gives the host KV
-    // tier its calibrated target first and the store the remainder, between floor and want.
+    // tier its calibrated target first and the store the remainder, between floor and want; "resumable" plans want_slots
+    // for the running sessions and half the bytes of the cached pages (VRAM and tier) for the conversations they hold.
     std::string share = "want";
     std::string share_from;
+    uint64_t cache_vram_bytes = 0;   // the paged KV held in VRAM, counted in host bytes
 };
+
+/* The bytes of snapshots a store holds beyond the running sessions' for `vram` bytes of pages and a tier of `tier`, when
+ * tier and these snapshots share `room`: half the pages' bytes. */
+uint64_t idle_store(uint64_t room, uint64_t vram, uint64_t tier);
+struct TierSplit {
+    uint64_t tier = 0, idle = 0;
+};
+/* The tier (up to `target`) and the extra snapshots sized together: both as wanted when they fit, else equal shares of
+ * the room, and what the snapshots leave goes back to the tier. */
+TierSplit split_store(uint64_t room, uint64_t vram, uint64_t target, uint64_t minimum);
 
 struct LedgerInputs {
     nlohmann::json host_facts;               // detect()'s "host" object
@@ -58,7 +70,8 @@ struct LedgerInputs {
     CheckpointStore checkpoints;
     bool retention_keep = true;              // service.retention: keep finished sessions in the host KV tier
     uint64_t min_tier_bytes = 0;             // below this the tier holds no complete block: it is 0
-    uint64_t tier_target_bytes = 0;          // calibration.host_kv_tier.target_mib, used by share tier_first
+    uint64_t tier_target_bytes = 0;          // calibration.host_kv_tier.target_mib (tier_first), or the tier's size (resumable)
+    bool split_tier = false;                 // resumable: tier_target_bytes is a wish, to be sized with the store (split_store)
 };
 
 struct Ledger {
