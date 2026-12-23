@@ -1,5 +1,5 @@
 // libr4d-bc's owned W4NL64 Gemv row for gfx1201 (RUM26 S3c): moe_gemm_q's w4nl64a8h row over libr4d's moe_gemm_w4a8 (the base, compiled here from the pinned
-// source, never listed as a row of its own). Inside the card's measured band of M (moe-remote/w4_gemv_bands.h, per class) it runs the streaming Gemv kernel
+// source, never listed as a row of its own). Inside the card's measured band of M (kernel-shared/w4/w4_gemv_bands.h, per class) it runs the streaming Gemv kernel
 // the remote-MoE helper used to carry privately; for every other M, class or operand form it launches the base, so the stored weights, layout hooks and scratch are
 // libr4d's and the output outside the band is libr4d's own.
 #include <atomic>

@@ -17,7 +17,7 @@ BIN=$OUT/w4_small_rows_ab-$ARCH
 # every card of the machine gets a code object: a binary without one for a visible card crashes at the first launch, even when
 # that card is not the one used
 hipcc -O2 -std=c++17 --offload-arch=gfx1030 --offload-arch=gfx1100 --offload-arch=gfx1201 -D__HIP_PLATFORM_AMD__ \
-  -I"$HERE" -I"$C/moe-remote" -I"$C/libr2d-bc" -I"$SRC/abi" -I"$SRC/kernelcommon" -I"$SRC" \
+  -I"$HERE" -I"$C/moe-remote" -I"$C/kernel-shared/mailbox" -I"$C/kernel-shared/w4" -I"$C/libr2d-bc" -I"$SRC/abi" -I"$SRC/kernelcommon" -I"$SRC" \
   "$HERE/w4_small_rows_ab.hip" "$C/libr2d-bc/r2_w4_rows_contract.cpp" -ldl -o "$BIN"
 # The stock arm is the row the engine selects for the W4NL64 expert planes on this card, from the bundle's libraries: the library that
 # carries ARCH's code object and exports a W4 row over libr4d's stored form, libr3d-bc's moe_gemm_w4a8_bc on gfx1100 and libr4d's

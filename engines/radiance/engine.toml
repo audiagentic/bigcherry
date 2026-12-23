@@ -40,6 +40,18 @@ repo-paths = { BC_SCHEDULING_CMAKE = "engines/radiance/components/scheduling/CMa
 # when it places the cache itself; a cache directory named by the environment (CI) is left alone.
 ccache-max-size = "20G"
 repo-inputs = ["engines/radiance/components/scheduling/CMakeLists.txt",
+    "engines/radiance/components/kernel-shared/mailbox/consumption_ring.h",
+    "engines/radiance/components/kernel-shared/mailbox/mailbox_completion.h",
+    "engines/radiance/components/kernel-shared/mailbox/mailbox_device.h",
+    "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h",
+    "engines/radiance/components/kernel-shared/mailbox/step_ticket_kernel.h",
+    "engines/radiance/components/kernel-shared/w4/moe_w4_decode.h",
+    "engines/radiance/components/kernel-shared/w4/moe_w4_gemv_rows.h",
+    "engines/radiance/components/kernel-shared/w4/w4_gemv_bands.h",
+    "engines/radiance/components/kernel-shared/w4/w4_gemv_bands/bands.toml",
+    "engines/radiance/components/kernel-shared/w4/w4_gemv_bands/gfx1030.table",
+    "engines/radiance/components/kernel-shared/w4/w4_gemv_bands/gfx1100.table",
+    "engines/radiance/components/kernel-shared/w4/w4_gemv_bands/gfx1201.table",
     "engines/radiance/components/kernel-shared/generic/bc_generic.cmake",
     "engines/radiance/components/kernel-shared/generic/bc_generic_info.cpp",
     "engines/radiance/components/kernel-shared/host/registry.cpp",

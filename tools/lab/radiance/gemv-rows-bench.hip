@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-#include "../../../engines/radiance/components/moe-remote/moe_w4_gemv_rows.h"
+#include "../../../engines/radiance/components/kernel-shared/w4/moe_w4_gemv_rows.h"
 
 #define CK(expr) do {                                                        \
     const hipError_t err_ = (expr);                                          \

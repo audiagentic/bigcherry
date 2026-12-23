@@ -20,7 +20,7 @@ def fields(text: str, start: str, end: str) -> list[tuple[str, str]]:
 class ExpertFormAbiTests(unittest.TestCase):
     def test_engine_and_helper_declare_the_same_fields(self):
         patch = (RADIANCE / "patches/rad0002_moe_remote_handoff/patch.py").read_text(encoding="utf-8")
-        shm = (RADIANCE / "components/moe-remote/moe_remote_shm.h").read_text(encoding="utf-8")
+        shm = (RADIANCE / "components/kernel-shared/mailbox/moe_remote_shm.h").read_text(encoding="utf-8")
         engine = fields(patch, "typedef struct BcMoeRemoteExpert {", "}")
         helper = fields(shm, "struct ExpertForm {", "};")
         self.assertIn(("double", "swiglu_alpha"), engine)

@@ -90,8 +90,8 @@ RUM32 D3-2b retires the rows no shipped graph or helper reaches; see `docs/desig
 ## Owned W4 Gemv row (RUM26 S3c)
 
 `moe_gemm_w4a8_gemv_bc` (`w4_gemv_row.hip`) is the owned W4NL64 Gemv row for gfx1100, selected ahead of `moe_gemm_w4a8_bc` (priority one above). Inside the card's measured
-band of M (`moe-remote/w4_gemv_bands.h`, derived from the recorded harness table `gfx1100.table` by `tools/lab/radiance/w4_gemv_bands.py`: GU and DN M 1-32, where the Gemv
-beat the stock row, which is 3.7-6.5x slower at M <= 24) it runs the streaming Gemv kernel of `moe-remote/moe_w4_gemv_rows.h`; every other M, class or operand form launches
+band of M (`kernel-shared/w4/w4_gemv_bands.h`, derived from the recorded harness table `gfx1100.table` by `tools/lab/radiance/w4_gemv_bands.py`: GU and DN M 1-32, where the Gemv
+beat the stock row, which is 3.7-6.5x slower at M <= 24) it runs the streaming Gemv kernel of `kernel-shared/w4/moe_w4_gemv_rows.h`; every other M, class or operand form launches
 `moe_gemm_w4a8_bc`. The launch is shared with libr2d-bc and libr4d-bc (`libr2d-bc/r2_w4_gemv_launch.h`).
 The row declares no ceiling on M, on purpose: the remote-MoE helper selects its `moe_gemm_q` row once, at its row capacity, and launches it at
 every row count, so the band is chosen inside `launch` (the same in libr4d-bc).

@@ -23,7 +23,7 @@ using r2_w4::Geometry;
 using r2_w4::W4Class;
 using r2_w4::W4Form;
 
-// A synthetic card: GU Gemv over M 3..24, DN over 2..9 (the real bands are derived data, moe-remote/w4_gemv_bands.h).
+// A synthetic card: GU Gemv over M 3..24, DN over 2..9 (the real bands are derived data, kernel-shared/w4/w4_gemv_bands.h).
 static const w4_gemv::ArchBands kBands{"test", {3, 24}, {2, 9}};
 
 static int g_failed = 0;

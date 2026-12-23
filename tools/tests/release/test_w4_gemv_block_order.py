@@ -5,7 +5,7 @@ import unittest
 
 from bigcherry.core import paths
 
-HEADER = paths.REPO_ROOT / "engines" / "radiance" / "components" / "moe-remote" / "moe_w4_gemv_rows.h"
+HEADER = paths.REPO_ROOT / "engines" / "radiance" / "components" / "kernel-shared" / "w4" / "moe_w4_gemv_rows.h"
 
 
 def block(bx, by, gx, gy):

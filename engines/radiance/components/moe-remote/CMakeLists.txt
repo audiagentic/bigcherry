@@ -8,6 +8,7 @@ cmake_minimum_required(VERSION 3.21)
 find_package(Threads REQUIRED)
 
 # GPU targets: the card types of archs.yaml, unless -DR3MOE_TARGETS narrows them (a quick build for one card).
+include_directories(${CMAKE_CURRENT_LIST_DIR}/../kernel-shared/mailbox ${CMAKE_CURRENT_LIST_DIR}/../kernel-shared/w4)
 file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/../../archs.yaml arch_lines REGEX "^  gfx[0-9a-f]+:$")
 set(arch_targets "")
 foreach(line ${arch_lines})

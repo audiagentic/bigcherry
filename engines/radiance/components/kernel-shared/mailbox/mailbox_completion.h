@@ -5,7 +5,7 @@
  * last epoch/slot identity is corroborated at drain ACK. The predicate is
  * shared with card-free tests to detect removal of the route-mark guard. */
 #pragma once
-#include "moe_remote_hook.h"
+#include "mailbox_device.h"
 #include "moe_remote_shm.h"
 #include <cstdint>
 #if defined(__HIPCC__)
