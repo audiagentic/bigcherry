@@ -332,7 +332,7 @@
     if (name == "qwen27b-tp3-long-q8") {
         Preset p;
         p.name = "qwen27b-tp3-long-q8";
-        p.description = "qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 910,000 tokens";
+        p.description = "qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});

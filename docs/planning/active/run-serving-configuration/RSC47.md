@@ -23,7 +23,7 @@ The engine can already do this. Since rad0130 (RSC42) a config without `max-mode
 
 1. [x] Remove `max-model-len` from 20 of the 21 shipped configs; state `kv-cache-tokens` on the six where experts and cache share a card and the cache would otherwise grow (bigcherry-3, this item's PR).
 2. [ ] Card starts and depth checks from the table below, before the PR merges (bigcherry-4).
-3. [ ] Model pages and layout diagrams: put the measured lengths in (same PR, after step 2).
+3. [x] Model pages and layout diagrams: put the measured lengths in (same PR, after step 2).
 4. [ ] flashnext-r9700, after RSC45 (codex-nck13).
 5. [ ] Code: `kv-cache-tokens: model` and the explain output (bigcherry-4), see below.
 6. [ ] Extended length: test what static YaRN does to short prompts on the 27B and Flash-Next.
@@ -137,9 +137,9 @@ Stop rules: a config that is refused, or slower beyond the spread of repeats, is
 
 ## Notes
 
-2026-12-23 (AEDT): nine of the twelve card starts passed on provisional 2.12.1, each with five of five keys at 96 to 98 % of the served length (docs/evidence/2026-12-23-max-context-card-checks). The README and model tables have their figures. Measured cache differs little from the table above: qwen27b-2xtx holds 314,848 tokens, not about 360,000.
+2026-12-23 (AEDT): all twelve card starts passed on provisional 2.12.1, each with five of five keys at 96 to 98 % of the served length (docs/evidence/2026-12-23-max-context-card-checks). The README, model tables and diagrams have the figures. Measured cache against the table above: qwen27b-2xtx 314,848 tokens, not about 360,000; qwen27b-tp3-long-q8 930,752, not about 910,000; flashnext-4gpu 1,429,204.
 
-Left before the merge: flashnext-tp2xtx-r9700, qwen27b-tp3-long-q8 and one start of flashnext-4gpu; short-prompt speed against main on the three layouts whose cache grows; then their figures and the layout diagrams.
+Left before the merge: short-prompt speed against main on the three layouts whose cache grows (bigcherry-4).
 
 ## Change Log
 

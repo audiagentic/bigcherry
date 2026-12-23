@@ -65,7 +65,7 @@ x-bigcherry:
     # 6144 tokens, 4/6/8 streams +7.6 / +10.9 / +13.9%, bit-identical output (VTP31, VTP36).
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  description: "qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 910,000 tokens"
+  description: "qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens"
   recommended: true
   variant-of: "qwen27b-tp3-q8"
   differs: ["models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]

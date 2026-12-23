@@ -1,6 +1,6 @@
 # qwen27b-tp3-long-q8
 
-qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 910,000 tokens. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml).
+qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml).
 
 ![qwen27b-tp3-long-q8: which GPU does what, and what lives in host memory](../images/qwen27b-tp3-long-q8.svg)
 
