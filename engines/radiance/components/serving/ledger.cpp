@@ -79,8 +79,9 @@ Ledger host_ledger(const LedgerInputs& in) {
     // The room each limit leaves for the tier with the store at `slots`; refuses when even that does not fit.
     // The store and the tier are pinned host memory; they count where pinned memory counts.
     struct Room { uint64_t bytes = 0; std::string limit; Json rows; };
-    // Without linear state there are no slots to leave room for, and the tier takes the pin room as before.
-    const uint64_t pin_margin = ck.slot_bytes ? in.pin_margin_bytes : 0;
+    // Only the resumable share leaves a margin under the pin cap: the other shares size tier and store as they always
+    // have. Without linear state there are no slots to leave room for either.
+    const uint64_t pin_margin = ck.share == "resumable" && ck.slot_bytes ? in.pin_margin_bytes : 0;
     auto room_with = [&](uint64_t slots) {
         Room r{std::numeric_limits<uint64_t>::max(), "", Json::array()};
         const uint64_t store = host_bytes_mul(slots, ck.slot_bytes, "checkpoint slots x slot_bytes");

@@ -794,22 +794,31 @@ void host_ledger_plan() {
             assert(short_of.checkpoint_slots >= 16 && short_of.checkpoint_slots < 72);
             // The pin room then loses less than the margin: the same store and tier still fit.
             const uint64_t pinned_mib = 56124 + short_of.checkpoint_slots * 112 + 1024;
-            assert(pinned_mib + 128 <= 56124 + 16 * 112 + 2000);
+            const bool margin = std::string(share) == "resumable";
+            assert(pinned_mib + (margin ? 128 : 0) <= 56124 + 16 * 112 + 2000);
         }
-        // RAM-limited, pin cap roomy: the pin margin is MemAvailable's business already and takes no slot.
+        // The production ledger carries the drift margin as a consumer. The default share does not move with the pin margin,
+        // RAM-limited or pin-limited; resumable leaves it under the pin cap only, so a roomy cap changes nothing.
         {
-            LedgerInputs r{host, 4705, measured, store, true, MiB};
-            r.checkpoints.share = "tier_first";
+            auto consumers = measured;
+            consumers.push_back({"drift_margin", 1024 * MiB, Residence::pageable, "calibration", ""});
+            LedgerInputs r{host, 4705, consumers, store, true, MiB};
             r.tier_target_bytes = 12288 * MiB;
-            const auto plain = bc::serving::host_ledger(r);
-            r.pin_margin_bytes = 1024 * MiB;
-            const auto with_margin = bc::serving::host_ledger(r);
-            assert(plain.checkpoint_slots == 51 && with_margin.checkpoint_slots == 51);
-            assert(with_margin.host_kv_mib == plain.host_kv_mib);
-            // Pin-limited: the margin stays free under the cap, out of the slots above the floor, the tier as asked.
-            r.host_facts["amdgpu_pin"]["cap_mib"] = 72000;
-            const auto pinned = bc::serving::host_ledger(r);
-            assert(pinned.checkpoint_slots == 22 && pinned.host_kv_mib == 12288);
+            for (const char* share : {"tier_first", "resumable"}) {
+                r.checkpoints.share = share;
+                r.split_tier = std::string(share) == "resumable";
+                r.host_facts["amdgpu_pin"]["cap_mib"] = 91076;
+                r.pin_margin_bytes = 0;
+                const auto plain = bc::serving::host_ledger(r);
+                r.pin_margin_bytes = 1024 * MiB;
+                const auto with_margin = bc::serving::host_ledger(r);
+                assert(with_margin.checkpoint_slots == plain.checkpoint_slots && with_margin.host_kv_mib == plain.host_kv_mib);
+                if (std::string(share) != "tier_first") continue;
+                assert(plain.checkpoint_slots == 51);
+                r.host_facts["amdgpu_pin"]["cap_mib"] = 72000;
+                const auto pinned = bc::serving::host_ledger(r);
+                assert(pinned.checkpoint_slots == 32 && pinned.host_kv_mib == 12288);
+            }
         }
         const auto split = bc::serving::split_store(83076 * MiB, 10405 * MiB, 15608 * MiB, MiB);
         assert(split.tier == 15608 * MiB && split.idle / slot == 430);
