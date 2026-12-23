@@ -1927,9 +1927,8 @@ void limited_pool_is_fixed_across_measurements() {
         assert(spec.plan.resource_inputs->host_pool_limit_mib == (drift ? 670 : 680));
         assert(spec.resources.host.pool_mib == (drift ? 670 : 680));
         // The store gave way to the live pin room: between the engine's floor and its want, and it fits with the pools.
-        std::cerr << "limited pool slots " << *spec.resources.host.checkpoint_slots << std::endl;
-        assert(*spec.resources.host.checkpoint_slots >= 1 &&
-               3 * spec.resources.host.pool_mib + *spec.resources.host.checkpoint_slots <= 2050);
+        // 1 MiB per slot: three pools of 680 MiB leave 9 of the 2049 MiB, of 670 MiB 40 (the want).
+        assert(spec.resources.host.checkpoint_slots == (drift ? 40 : 9));
     }
 }
 
@@ -2258,10 +2257,9 @@ void resumable_checkpoint_store_reaches_the_engine() {
             const auto start = ss::plan_engine_only(native.inputs, dir / "plan", bc::test::standalone_plan_hooks());
             assert(!save && "prefix-cache-save with resumable must refuse");
             const auto slots = start.admitted->spec.resources.host.checkpoint_slots;
-            assert(slots && *slots > 8);
+            assert(slots == 88);   // the plan's want of 8 + half of 64 MiB of VRAM pages and the 96 MiB tier, 1 MiB each
             const auto admission = bc::serving::engine_admission_from_manifest(*start.admitted, false, std::nullopt);
             assert(admission && admission.value().checkpoint_slots == slots);
-            std::cerr << "resumable slots " << *slots << " kv_mib " << start.admitted->spec.resources.host.kv_mib << std::endl;
         } catch (const std::exception& e) {
             if (!save) throw;
             assert(std::string(e.what()).find("prefix-cache-save is not available") != std::string::npos);
