@@ -1,5 +1,13 @@
 # Changelog
 
+## [2121.0.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.0.1...bc-radiance-2121.0.2) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** fail a composition on a skipped patch edit, and apply the rad0082 copy counter (RCS31) ([#3615](https://github.com/audiagentic/bigcherry/issues/3615)) ([5199022](https://github.com/audiagentic/bigcherry/commit/5199022db891ebe04db91af046bb8158efa27d82))
+* **radiance:** reserve usable payload for single-rank Nano helper placement ([#3613](https://github.com/audiagentic/bigcherry/issues/3613)) ([b40ee34](https://github.com/audiagentic/bigcherry/commit/b40ee344c9e4819f760362f2fc9adf38a8d7bccc))
+
 ## [2121.0.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.0.0...bc-radiance-2121.0.1) (2026-12-23)
 
 
