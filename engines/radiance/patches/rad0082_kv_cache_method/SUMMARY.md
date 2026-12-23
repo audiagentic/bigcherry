@@ -46,3 +46,7 @@ Tested without cards; not qualified on them. One start check on cards passed for
 - The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
 - Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are
   promoted together.
+
+At a graceful stop with `--prefix-cache-save`, an exclusive method ranks every cached entry
+(`CacheMethod::saved_before`), keeps as many as the host has places, releases the other host copies and copies the
+missing ones. Card-free: `save_drain` in `components/kv-cache/tests/contract_test.cpp`.

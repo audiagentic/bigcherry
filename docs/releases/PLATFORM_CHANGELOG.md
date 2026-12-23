@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.107.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.2...bc-platform-2.107.3) (2026-12-23)
+
+
+### Performance
+
+* **radiance:** run gated E4M3 quantisation natively on RX 6900 XT ([#3531](https://github.com/audiagentic/bigcherry/issues/3531)) ([6a34789](https://github.com/audiagentic/bigcherry/commit/6a347891873ae29cd4c6b77a12662a17bb2ad016))
+
 ## [2.107.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.1...bc-platform-2.107.2) (2026-12-23)
 
 

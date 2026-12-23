@@ -175,6 +175,14 @@ an older entry behind it expires a little late.
 
 **The expert loan** drops every clean entry when it borrows, which empties the overlap while the loan lasts.
 
+## Saving at a graceful stop
+
+`--prefix-cache-save` writes host copies only. An exclusive method copies an entry as it nears the end of VRAM, so at a
+stop the most recent conversation may have none, while older ones fill the host. The stop therefore ranks every cached
+entry with `CacheMethod::saved_before` (newest first, a conversation from its start), keeps as many as the host has
+places, releases the other host copies and copies what is missing. With room for everything nothing changes. A method
+that is not exclusive copies on publication and is not touched.
+
 ## Metrics
 
 `/sessions` has `cache_method` and, under `moved`, `copy_batches`, `copy_ms`, `copy_ms_max`, `copy_bytes` (time from

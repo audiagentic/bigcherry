@@ -1,0 +1,12 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261223_005404_deepseek-rows-that-upstream-al_6009",
+  "files": [
+    "engines/radiance/components/libr3d-bc/ds41_rows.cpp",
+    "engines/radiance/reference/shadows.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc serves only the 17 DeepSeek rows libr3d lacks, listed by name with a static_assert; 22 rows libr3d also has are gone. Kernel code identical. Restore point 0c3c71c01.",
+  "timestamp-utc": "2026-12-23T00:54:04.040132Z",
+  "user-summary-candidate": "DeepSeek rows that upstream already provides on 7900 XTX now come from upstream."
+}
