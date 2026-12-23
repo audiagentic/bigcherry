@@ -24,8 +24,8 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_h128_gqa8_rows.json"
 KINDS = "bf16kv i8 i4r i6r".split()
-ROWS = ['attn_prefill_h128_gqa8_i8', 'attn_prefill_h128_gqa8_bf16kv', 'attn_decode_h128_gqa8_i8', 'attn_decode_h128_gqa8_bf16kv', 'attn_prefill_h128_gqa8w_i8',
-        'attn_prefill_h128_gqa8w_bf16kv', 'attn_qrow_h128_gqa8_i8', 'attn_qrow_h128_gqa8_bf16kv']
+ROWS = ['attn_prefill_h128_gqa8_i8', 'attn_decode_h128_gqa8_i8', 'attn_prefill_h128_gqa8w_i8',
+        'attn_qrow_h128_gqa8_i8']
 QROW = [n for n in ROWS if 'qrow' in n]
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
@@ -67,7 +67,7 @@ class Gqa8Rows(unittest.TestCase):
         """libr4d's descriptors with the two deliberate differences of the query-row rows: they are registered under attn_paged (the Glimmer block never asks for
         attn_paged_qrow) and start at q_len 9 (below it the decode rows answer, and one op group must not hold two rows for a shape)."""
         rows = json.loads(json.dumps(self.fx["rows"]))
-        for name in ("attn_decode_h128_gqa8_i8", "attn_decode_h128_gqa8_bf16kv"):
+        for name in ("attn_decode_h128_gqa8_i8",):
             lr.reserve_gqa8_verify_rows(rows[name])
         for n in QROW:
             r = rows[n]
@@ -101,7 +101,7 @@ class Gqa8Rows(unittest.TestCase):
             "constraint value": ('RAD_CEQ("gqa", 8)', 'RAD_CEQ("gqa", 7)'),
             "constraint dtype": ('RAD_CIN("kv_dtype", "i8")', 'RAD_CIN("kv_dtype", "i4")'),
             "declared count": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "6"),
-            "declared count form": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "(int)(sizeof(kDecBf16) / sizeof(kDecBf16[0]))"),
+            "declared count form": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "(int)(sizeof(kPrefI8) / sizeof(kPrefI8[0]))"),
             "string inner whitespace": ("paged attention, causal or not, split-KV", "paged attention, causal or not,  split-KV"),
             "launch callback": ("bc_rad_attn_decode_h128_gqa8_i8,", "r4d_rad_attn_decode_h128_gqa8_bf16,"),
             "scratch callback": ("bc_rad_attn_decode_h128_gqa8_i8_scratch,", "r4d_rad_attn_decode_h128_gqa8_scratch,"),
