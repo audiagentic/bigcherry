@@ -122,7 +122,7 @@ The two store rows also serve Flash-Next on two XTX if its gqa 12 rows are ever 
 3. *Store on one XTX.* As on the R9700 (docs/evidence/2026-12-23-rsc46-r9700): 40 head rows through a reversed slot table, both store forms. Every key equal bit for bit, every value within half a code.
 4. *Attention on one XTX.* The same 24 cases against a double-precision reference, int8 and packed in the same run: two sequences, partial last pages, reversed page order, repeated launches. Pass: relative L2 below 0.002 or no worse than the int8 row's. The R9700 numbers do not carry over, because the shim replaces the matrix instructions. Add q_len 4, which is what three proposed tokens need, and 8.
 5. *Kernel time.* Same harness, int8 against packed: decode at q_len 1 and 4 with 8K, 64K and 256K tokens; gated decode over 2,048 rows, which is what prefill uses. Record it; it is the input for the follow-ups below, not a gate.
-6. *Start.* Two XTX without the helper, 1,048,576 x 8, build with the rows. The engine's list of issued rows names all five and nothing from a CPU library; a short greedy reply is correct; five of five keys at 97 % of the length.
+6. *Start.* Two XTX without the helper, build with the rows: up to 1,048,576 tokens a session, 8 sessions, and a shared cache of one full session. The engine's list of issued rows names all five and nothing from a CPU library; a short greedy reply is correct; five of five keys at 97 % of the length.
 7. Then the helper layout with the cache format as the only change against its 8/8 run, and the acceptance in this item.
 
 One PR for steps 1 to 6, title `feat(radiance): ...`. No auto-merge before the card run.
