@@ -69,6 +69,9 @@ class Gqa8Rows(unittest.TestCase):
         rows = json.loads(json.dumps(self.fx["rows"]))
         for name in ("attn_decode_h128_gqa8_i8",):
             lr.reserve_gqa8_verify_rows(rows[name])
+        w = rows["attn_prefill_h128_gqa8w_i8"]   # starts above the decode sizes, which libr3d's decode row serves
+        w["constraints"].insert(0, ["q_len", "RAD_C_GE", "9", "0"])
+        w["n_constraints"] = str(int(w["n_constraints"]) + 1)
         for n in QROW:
             r = rows[n]
             self.assertEqual(r["op"], "attn_paged_qrow")

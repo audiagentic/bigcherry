@@ -155,7 +155,8 @@ Status require_measured_host_room(const HostResources &host, int64_t engine_rank
       !add(committed, checkpoint_bytes, &committed) ||
       !add(committed, r.resident_other_bytes, &committed) ||
       !add(committed, static_cast<int64_t>(helper_resident_mib) * kMiB, &committed) ||
-      !add(committed, reserve, &committed))
+      !add(committed, reserve, &committed) ||
+      !add(pinned, checkpoint_bytes, &pinned))   // the store is pinned memory too
     return bad(ConfigErrorCode::invalid_value, "spec.plan.resource_inputs",
                "invalid measured host admission inputs or byte overflow");
   const int64_t host_room = std::min(r.mem_available_bytes, r.cgroup_headroom_bytes);

@@ -44,6 +44,7 @@ int main() {
   in.engine_plan.host.push_back({"host_arenas", 256, bc::serving::v2::Residence::kPageable, "engine plan (rad0011:h)", ""});
   in.engine_plan.host.push_back({"ngram_table", 64, bc::serving::v2::Residence::kPinned, "engine plan (rad0011:h)", ""});
   in.engine_plan.checkpoints = {32, 1, 3, "engine plan (rad0011:ckpt)"};
+  in.checkpoint_slots = 3;
   in.engine_plan.vram.cards.push_back({});
 
   in.scope.model_digest = sha;
@@ -107,6 +108,7 @@ int main() {
   h.footprint_evidence = "footprint";
   in.helpers.push_back(h);
   in.dispatch_row_capacity = 8;
+  in.checkpoint_slots = in.engine_plan.checkpoints.want_slots;
   in.transport_shm = "shm";
   in.engine_plan.vram.cards.push_back({}); // second rank? keep one gpu? need gpu count match cards
   // gpu count must match cards count; currently one gpu but two cards -> fail. revert cards to one
