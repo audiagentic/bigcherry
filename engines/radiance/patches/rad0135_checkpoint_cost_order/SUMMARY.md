@@ -9,5 +9,4 @@ A full checkpoint store evicts what costs least to recompute, and keeps idle con
 
 ## Outcome
 
-NemoChonk on three cards, RAM tier on, 48 checkpoint slots: a 36544-token prompt displaced by 40 others returns with 32768 tokens cached,
-identical text, in 1.8 s (cold 14.2 s). Without the patch it returns with 0 cached. Card memory unchanged. One run; not a served-traffic test.
+Card check pending on the corrected patch (the first run's engine lacked one edit).
