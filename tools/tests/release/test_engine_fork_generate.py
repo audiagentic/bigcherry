@@ -53,6 +53,7 @@ class Generator(unittest.TestCase):
             tree,
             "https://example.org",
             notes,
+            "BC Radiance 2.12.1-r4",
         )
 
     def test_deterministic_and_parent_order(self):
@@ -110,9 +111,16 @@ class Generator(unittest.TestCase):
             fork.settings(declaration)
 
     def test_source_must_match_build_and_receipt(self):
-        for actual, receipt in (("bad", None), ("good", "bad")):
+        receipt = {
+            "source_slice_id": fork.source_slice_id(
+                upstream_revision="pin", tree_oid="good"
+            ),
+            "release_tag": "earlier",
+        }
+        fork.check_tree("good", {"source_tree_oid": "good"}, "pin", receipt)
+        for actual, receipt in (("bad", None), ("good", {"source_slice_id": "bad"})):
             with self.assertRaises(ValueError):
-                fork.check_tree(actual, {"source_tree_oid": "good"}, receipt)
+                fork.check_tree(actual, {"source_tree_oid": "good"}, "pin", receipt)
 
     def test_own_byte_change_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "own file mismatch"):
@@ -128,3 +136,20 @@ class Generator(unittest.TestCase):
     def test_unconfigured_release_is_ineligible(self):
         with self.assertRaises(ValueError):
             fork.settings({})
+
+    def test_color_cannot_hide_added_text(self):
+        fork.git(self.repo, "config", "color.ui", "always")
+        self.release = self.snapshot(self.root, "tool", "forbiddenword")
+        with self.assertRaisesRegex(ValueError, "private text"):
+            self.generate()
+
+    def test_carriage_return_cannot_hide_added_text(self):
+        self.release = self.snapshot(self.root, "tool", "visible\rforbiddenword")
+        with self.assertRaisesRegex(ValueError, "private text"):
+            self.generate()
+
+    def test_shallow_refused(self):
+        fork.require_full(self.repo)
+        (self.repo / ".git/shallow").write_text(self.base + "\n")
+        with self.assertRaisesRegex(ValueError, "shallow"):
+            fork.require_full(self.repo)

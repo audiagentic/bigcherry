@@ -772,8 +772,9 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("tag")
     generate.add_argument("--output", required=True)
     generate.add_argument("--github", required=True, help="public owner/repository for bundle links")
-    generate.add_argument("--sha256")
-    generate.add_argument("--receipt-tree")
+    generate.add_argument("--title", required=True)
+    generate.add_argument("--upstream", help="full local Radiance clone")
+    generate.add_argument("--receipt", help="runtime asset receipt JSON")
     generate.set_defaults(func=engine_fork.run)
 
     pin_triage_cmd = sub.add_parser(
