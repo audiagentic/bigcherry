@@ -105,9 +105,12 @@ Step 5 fails. Read all 15 installed kernels/*.so with llvm-readelf and the code-
 
 Step 5 follow-up. Only rad0004 declares the mask and shadow operations, under BC_MOE_REMOTE_DIAG. Pass the diagnostic recipe definition to the HIP compiler as well. For each of gfx1030, gfx1100 and gfx1201 the stock mailbox translation unit contained 13 device kernel descriptors against 15 for diagnostics. The exact set difference was mailbox_mask_ref_kernel and mailbox_shadow_rows_kernel. Stock host objects omitted both row names. The separate route observer remains for calibration.
 
+Step 4 verification. No old row key occurred in the plan cache or installed calibration, helper profiles, heat or shipped YAML. The 17 renamed gfx1100 rows declare no tunable axes, so the selector skips name-based tuning cache lookup. Migrated both repository fixtures directly and checked the gfx1030 helper table and gfx1100 table against them. Device comparison with 2120.6.0 matched all 2253 gfx1030 and 16577 gfx1100 functions and descriptors. The group-32 constraints and fused shape reader now live in kernel-shared/mxfp4.
+
 ## Change Log
 
 - 2026-12-22T14:26:42.942087+00:00 (created-by): Created by bigcherry-1
 - 2026-12-22T14:27:06.619761+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria
 - 2026-12-22T20:48:00.561095+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:17:35.100039+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T00:12:56.522230+00:00 (updated-by): Updated: section:notes

@@ -16,6 +16,11 @@
  * protects its ancestor from eviction wherever it is held. Record from a later tree only where a change of behaviour
  * is intended.
  *
+ * Six of them were recorded again for upstream 2.8.0, which changed what copy-all does in three ways: a trim that
+ * demoted too few goes on to evict the entries a full host refused; a stalled write-back queue resumes for an entry
+ * worth more than the coldest host entry and stalls only when nothing can make room; and room wanted behind entries a
+ * save pins is kept for the next plan. With those three switched off the tree of 2026-12-23 matched every earlier line.
+ *
  * After every op the invariants (invariants.h) are checked; any violation fails the test.
  *
  * One line per op: what was done, what it returned (jobs, counts, entries the tier dropped), the tier's counters and a

@@ -100,6 +100,29 @@ A = drop, B = measure against upstream then delete, C = native code (C5: kept, u
 | had_quant_act_fp8.hip, gated_had_quant_fp8 | 2 | B8 | libr3d `had_quant_act_fp8_bf16` and `gated_had_quant_fp8_bf16`, on the helper's own replay |
 | eight all-reduce units | 11 | D | one shared source, below. `ar_twoshot_8rank_exact_host` is never launched but stays: its band cut at 8193 elements keeps the XTX ranks' all-reduce instances equal to the R9700 rank's, and without it the mixed start times out |
 
+#### M0 result (2026-12-23, run by bigcherry-2)
+
+1,978 points, 52 of our rows (four have no other row), two passes on one 7900 XTX, build before #3523. No upstream row failed its output check. "Slower" below means by more than 3%, more than the spread of the two passes, and at least 0.1 microseconds. **This table replaces the classes above for the rows it names.** It is kernel time on drawn inputs, not served speed.
+
+| Verdict | Rows | Numbers |
+|---|---|---|
+| M1 delete: upstream is slower at no point | decode h128 gqa4 bf16, h128 gqa8 windowed int8, h256 gqa6 bf16, h256 gqa8 block 4 int8; `logits_gemm_i8_bc`; `embed_attn_nck_bc`; `gdp_chunk_nck_bc`; `gemm_nt_q_iq8r_halo_tiled_bc` (same source, same speed) | upstream takes 0.28 to 1.06 of our time |
+| M2 delete is likely right, a served check decides: upstream is faster at most points and slower at a few | prefill h128 gqa8 windowed int8, h256 gqa8 block 4 int8, h128 gqa16 int8; `gemm_bf16_nt_m16_bc`; `gemm_i8a8_tiled_bc`; `bc_gemm_iqr_nt_m64`; `bc_gemm_iqr_tiled`; `gated_had_quant_i8g_bc` | slower only at: step 17 and 2176 (to 1.10); 34, 272 and 544 (to 1.34); 17 (1.20); 16 (to 1.19); one or a few steps a shape (to 1.31); 2 to 4 (to 1.29); 4096 at K 25600 (to 1.07); 2048 and 4096 (to 1.14) |
+| M3 keep one range, upstream takes the rest | prefill h256 gqa6 bf16: keep 34 to 1088. `had_quant_act_i8g_bc`: keep 256 and up. `quant_act_fp8_nck_bc`: keep 256 and up (upstream is faster at 1024 alone; measure around it). `gated_had_quant_iq8r_bc`: keep 32 and up. `moe_gemm_mxfp4a8_nck_bc`: keep 2 to 32. `moe_gather_inv_nck_bc`: keep 1 to 128. `relu2_clamped_quant_fp8_nck_bc`: keep 128 and up. `relu2_clamped_had_quant_i8g_nck_bc`: keep whole, simpler | upstream up to 1.89, 1.47, 2.50, 1.96, 4.02, 1.41, 1.67, 2.64 of our time in the kept range |
+| M4 keep: ours is faster nearly everywhere | narrow int8 and narrow IQ8R GEMM (`gemm_i8a8_nt_m16_bc`, `gemm_iq8r_nt_m16_bc`); h128 gqa4 E4M3 decode; h128 gqa8 int8 prefill and query rows; hyper-connection read (three rows); bf16, int8 experts and the expert gather; `gdp_update_nck_bc`, `gdp_gate_norm_had_quant_i8g_nck_bc`; `gated_quant_fp8_bc`; `quant_act_i8g_bc`; `rmsnorm_had_quant_iq8r_bc`; the wres read, read-and-quantise and write rows | upstream up to 4.3 and 4.5; 132; 9.9 and 4.7; 5.1; 18.8, 9.2 and 2.2; 2.4 and 1.8; 2.1; 2.3; 1.2; 1.3 |
+| Measure again | h128 gqa16 and gqa8 int8 decode (kernels replaced by #3523); `hc_write_read_e4m3_bc` (5 points, moves with the read rows, so keep); `moe_scatter_inv_nck_bc` (slower only at 2048 and 4096, to 1.20) | |
+| Not measured | `gate_had_quant_i8g_bc`, `gate_had_quant_iq8r_bc` | see below |
+
+What changes in the plan:
+
+1. **B4 and most of B7 become class C.** Those units stay, so their shim use ends by writing them for this card, not by deleting them. The two narrow GEMM rows of B5 as well.
+2. A boundary of a kept range is checked at the neighbouring steps before the constraint is narrowed. M0 has only doublings between band edges.
+3. Upstream's hyper-connection read is more accurate (6.3e-3 against our 3.6e-2) but takes 3 times as long at the median. C1 therefore starts from libr3d's r3dh_hc_read, and its error bound is upstream's, not today's.
+4. The gqa8 int8 rows also have the larger error (up to 3.1e-3 against 1.3e-3). A native version should reach upstream's figure.
+5. M2 needs a rule from the lead: this plan allows no slower point, which would keep all eight rows for a few steps each. Proposal: delete when no decode step (1 to 8 rows) is slower beyond the spread and a served run of the layouts that use the row is not slower.
+
+**The two gate rows.** The bench refuses them ("dtype this kernel does not serve") although the case is right. Both rows name `r4d_shape_gate_quant_fp8` as their operand description, which says E4M3 codes; the operation writes int8. libr4d's rows have the same fault. libr3d's own rows use `r3d_shape_gate_had_quant_i8g`, which is right. Serving works because the engine supplies its own tensors. Point our two rows at a correct description, then measure them with the same bench.
+
 Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1; fuse.cpp with the last fused row; layout.cpp with B5; r4d_cfg.cpp when nothing links its getters.
 
 #### Order

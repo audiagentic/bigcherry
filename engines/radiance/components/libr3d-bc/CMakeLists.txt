@@ -186,30 +186,30 @@ set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
 file(GENERATE OUTPUT ${moe_iqr_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_moe_iqr.hip\"\n")
 file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/bc_i8a8_multi_wide.h\"\n")
 
-# Build Nano rows only when the architecture declares uneven ownership.
-set(nck_arch "${RADIANCE_SRC}/arch/mistrallarge5/mistrallarge5.cpp")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${nck_arch}")
-set(nck_wrappers)
-if(EXISTS "${nck_arch}")
-  file(STRINGS "${nck_arch}" nck_owned REGEX "NCK06_WORLD")
-  if(nck_owned)
-    include("${CMAKE_CURRENT_SOURCE_DIR}/../../shim/nck_mx_shape.cmake")
-    nck_mx_shape("${r4d}")
-    list(APPEND nck_wrappers "${r3d}/r3d_moe_gemm_mxfp4a8.hip")
+# Build grouped rows only when the architecture declares uneven ownership.
+set(grouped_arch "${RADIANCE_SRC}/arch/mistrallarge5/mistrallarge5.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${grouped_arch}")
+set(grouped_wrappers)
+if(EXISTS "${grouped_arch}")
+  file(STRINGS "${grouped_arch}" grouped_owned REGEX "NCK06_WORLD")
+  if(grouped_owned)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/mxfp4/mxfp4_shape.cmake")
+    mxfp4_shape("${r4d}")
+    list(APPEND grouped_wrappers "${r3d}/r3d_moe_gemm_mxfp4a8.hip")
     foreach(unit r4d_moe_mxfp4 r4d_gdp r4d_nemochonk_elem_bf16 r4d_router_sigmoid r4d_nemotron_bf16 r4d_attn_embed_h64_bf16)
-      set(wrapper "${CMAKE_CURRENT_BINARY_DIR}/units/nck_${unit}.hip")
-      set(nck_include "<${unit}.hip>")
+      set(wrapper "${CMAKE_CURRENT_BINARY_DIR}/units/grouped_${unit}.hip")
+      set(grouped_include "<${unit}.hip>")
       if(unit STREQUAL "r4d_gdp")
-        set(nck_include [["../r4d-src/r4d_gdp.hip"]])
+        set(grouped_include [["../r4d-src/r4d_gdp.hip"]])
       endif()
-      file(GENERATE OUTPUT "${wrapper}" CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include ${nck_include}\n")
+      file(GENERATE OUTPUT "${wrapper}" CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include ${grouped_include}\n")
       set_source_files_properties("${wrapper}" PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
       if(unit STREQUAL "r4d_moe_mxfp4")
         set_source_files_properties("${wrapper}" PROPERTIES COMPILE_DEFINITIONS BC_NCK_DOT=1)
       endif()
-      list(APPEND nck_wrappers "${wrapper}")
+      list(APPEND grouped_wrappers "${wrapper}")
     endforeach()
-    set_property(SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS BC_NCK_TP3=1)
+    set_property(SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS BC_GROUPED_QUANT_AND_GDP=1)
   endif()
 endif()
 
@@ -220,7 +220,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/ds41_rows.cpp" ${ds41_ggml_layout} "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
-              "${logits_i8_wrapper}" ${nck_wrappers}
+              "${logits_i8_wrapper}" ${grouped_wrappers}
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${ds41_wrappers} ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
               "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_prefill.hip" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_decode.hip"
   GPU_TARGETS gfx1100

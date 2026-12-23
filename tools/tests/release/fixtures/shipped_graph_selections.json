@@ -3152,7 +3152,7 @@
   {
    "geometry": "head_dim=128 gqa=1 causal=0 max_seqlen=16384 scale=0.0883883 dtype=bf16",
    "hi": 16384,
-   "kernel": "embed_attn_nck_bc",
+   "kernel": "embed_attn_bc",
    "lo": 1,
    "op": "embed_attn",
    "span": "M <= 16384",
@@ -3161,7 +3161,7 @@
   {
    "geometry": "heads=10 head_k=128 head_v=64 householder=3 chunk=64 scale=0.0883883 l2_eps=1e-06 dtype=bf16",
    "hi": 2048,
-   "kernel": "gdp_chunk_nck_bc",
+   "kernel": "gdp_chunk_bc",
    "lo": 1,
    "op": "gdp_chunk",
    "span": "M <= 2048",
@@ -3170,7 +3170,7 @@
   {
    "geometry": "n=640 head_dim=64 eps=1e-05 group=128 dtype=bf16",
    "hi": 2048,
-   "kernel": "gdp_gate_norm_had_quant_i8g_nck_bc",
+   "kernel": "gdp_gate_norm_had_quant_i8g_bc",
    "lo": 1,
    "op": "gdp_gate_norm_had_quant_i8g",
    "span": "M <= 2048",
@@ -3179,7 +3179,7 @@
   {
    "geometry": "heads=10 head_k=128 head_v=64 householder=3 scale=0.0883883 l2_eps=1e-06 mode=verify dtype=bf16 state_form=anchor norm_eps=1e-05",
    "hi": 2048,
-   "kernel": "gdp_update_nck_bc",
+   "kernel": "gdp_update_bc",
    "lo": 1,
    "op": "gdp_update",
    "span": "M <= 2048",
@@ -3440,7 +3440,7 @@
   {
    "geometry": "n=768 top_k=10 dtype=bf16 act=none",
    "hi": 2048,
-   "kernel": "moe_gather_inv_nck_bc",
+   "kernel": "moe_gather_inv_bc",
    "lo": 1,
    "op": "moe_gather_inv",
    "span": "M <= 2048",
@@ -3449,7 +3449,7 @@
   {
    "geometry": "N=4096 K=768 n_expert=164 top_k=10 group=128 a_order=token dtype=mxfp4a8 N_odd=4096 K_odd=768 parts=1 a_group=32 no_zero_tail=1",
    "hi": 2048,
-   "kernel": "moe_gemm_mxfp4a8_nck_bc",
+   "kernel": "moe_gemm_mxfp4a8_bc",
    "lo": 1,
    "op": "moe_gemm_q",
    "span": "M <= 2048",
@@ -3458,7 +3458,7 @@
   {
    "geometry": "N=768 K=4096 n_expert=164 top_k=10 group=128 a_order=sorted dtype=mxfp4a8 N_odd=768 K_odd=4096 parts=1 a_group=32 no_zero_tail=1",
    "hi": 2048,
-   "kernel": "moe_gemm_mxfp4a8_nck_bc",
+   "kernel": "moe_gemm_mxfp4a8_bc",
    "lo": 1,
    "op": "moe_gemm_q",
    "span": "M <= 2048",
@@ -3467,7 +3467,7 @@
   {
    "geometry": "N=4096 K=768 n_expert=164 top_k=10 group=128 a_order=token dtype=mxfp4a8 N_odd=4096 K_odd=768 parts=1 a_group=32 limit=16 round=1 out_group=32 ue8m0=1 no_zero_tail=1",
    "hi": 2048,
-   "kernel": "moe_mxfp4_relu2_fp8_nck_bc",
+   "kernel": "moe_mxfp4_relu2_fp8_bc",
    "lo": 1,
    "op": "moe_gemm_q_relu2_fp8",
    "span": "M <= 2048",
@@ -3476,7 +3476,7 @@
   {
    "geometry": "n_expert=164 top_k=10 expert_base=0",
    "hi": 2048,
-   "kernel": "moe_scatter_inv_nck_bc",
+   "kernel": "moe_scatter_inv_bc",
    "lo": 1,
    "op": "moe_scatter_inv",
    "span": "M <= 2048",
@@ -3485,7 +3485,7 @@
   {
    "geometry": "n=768 group=32 dtype=bf16 ue8m0=1",
    "hi": 2048,
-   "kernel": "quant_act_fp8_nck_bc",
+   "kernel": "quant_act_fp8_g32_bc",
    "lo": 1,
    "op": "quant_act_fp8",
    "span": "M <= 2048",
@@ -3494,7 +3494,7 @@
   {
    "geometry": "n=1536 limit=16 round=0 group=128 dtype=bf16",
    "hi": 2048,
-   "kernel": "relu2_clamped_had_quant_i8g_nck_bc",
+   "kernel": "relu2_clamped_had_quant_i8g_bc",
    "lo": 1,
    "op": "relu2_clamped_had_quant_i8g",
    "span": "M <= 2048",
@@ -3503,7 +3503,7 @@
   {
    "geometry": "n=6144 limit=16 round=0 group=128 dtype=bf16",
    "hi": 2048,
-   "kernel": "relu2_clamped_had_quant_i8g_nck_bc",
+   "kernel": "relu2_clamped_had_quant_i8g_bc",
    "lo": 1,
    "op": "relu2_clamped_had_quant_i8g",
    "span": "M <= 2048",
@@ -3512,7 +3512,7 @@
   {
    "geometry": "n=4096 limit=16 round=1 group=32 ue8m0=1 dtype=bf16",
    "hi": 20480,
-   "kernel": "relu2_clamped_quant_fp8_nck_bc",
+   "kernel": "relu2_clamped_quant_fp8_g32_bc",
    "lo": 1,
    "op": "relu2_clamped_quant_fp8",
    "span": "M <= 20480",
@@ -3521,7 +3521,7 @@
   {
    "geometry": "K=3072 n_expert=512 n_local=164 top_k=10 norm=1 route_scale=3.16 dtype=bf16 expert_base=0",
    "hi": 64,
-   "kernel": "router_sigmoid_gemm_topk_scatter_nck_bc",
+   "kernel": "router_sigmoid_gemm_topk_scatter_top10_bc",
    "lo": 1,
    "op": "router_sigmoid_gemm_topk_scatter",
    "span": "M <= 64",
@@ -3530,7 +3530,7 @@
   {
    "geometry": "n=3072 streams=3 dtype=bf16",
    "hi": 2048,
-   "kernel": "wres_read_nck_bc",
+   "kernel": "wres_read_bc",
    "lo": 1,
    "op": "wres_read",
    "span": "M <= 2048",
@@ -3539,7 +3539,7 @@
   {
    "geometry": "n=3072 streams=3 eps=1e-05 wadd=0 group=128 dtype=bf16",
    "hi": 2048,
-   "kernel": "wres_read_had_quant_i8g_nck_bc",
+   "kernel": "wres_read_had_quant_i8g_bc",
    "lo": 1,
    "op": "wres_read_had_quant_i8g",
    "span": "M <= 2048",
@@ -3548,7 +3548,7 @@
   {
    "geometry": "n=3072 streams=3 eps=1e-05 wadd=0 group=128 dtype=bf16",
    "hi": 2048,
-   "kernel": "wres_read_had_quant_i8g_dual_nck_bc",
+   "kernel": "wres_read_had_quant_i8g_dual_bc",
    "lo": 1,
    "op": "wres_read_had_quant_i8g_dual",
    "span": "M <= 2048",
@@ -3557,7 +3557,7 @@
   {
    "geometry": "n=3072 streams=3 max_forget=0.1 dtype=bf16",
    "hi": 2048,
-   "kernel": "wres_write_nck_bc",
+   "kernel": "wres_write_bc",
    "lo": 1,
    "op": "wres_write",
    "span": "M <= 2048",

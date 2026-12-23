@@ -34,15 +34,15 @@ Counted from one main build of 2026-12-23 (libr3d-bc 8,280, libr4d-bc 3,958, lib
 
 | Library | Largest group | Kernels | Reachable by format | Not reachable |
 |---|---|---|---|---|
-| libr4d-bc | IQR GEMM and embedded forms, 45 formats | 3,280 | 293 | 2,987 (75% of the library) |
-| libr3d-bc | the same shared source, plus IQR experts | 3,417 | 333 | 3,084 (37%) |
+| libr4d-bc | IQR GEMM and embedded forms, 45 formats | 3,280 | 191 (2 formats) | 3,089 (78% of the library) |
+| libr3d-bc | the same shared source, plus IQR experts | 3,417 | 211 (2 formats, and 1 for experts) | 3,206 (39%) |
 | libr2d-bc | kernels of the generated quantiser unit, mostly all-reduce | about 694 | 0: a helper card runs no collective | removed in #3531: 1,388 entries, a function and a descriptor for each kernel; 4 native kernels added |
 
-The formats are read from the containers the layouts name (21 shipped layouts, 7 candidates, 8 local). Only three IQR formats occur: the 4-bit table with bf16 scales (27B drafter), and the computed trellis at 4 and at 5 bits with one f32 scale a row (Qwen4 IQ4R). Each format costs 45 to 122 kernels: up to 8 step sizes x 2 wave counts x gated or not x chained or not, and the tiles.
+The formats are read from the containers the layouts name (21 shipped layouts, 7 candidates, 8 local). Only three IQR formats occur: the 4-bit table with bf16 scales (27B drafter), and the computed trellis with one f32 scale a row at 5 bits (Qwen4 IQ4R, dense weights) and at 4 bits (its experts). So the form list is per unit: dense GEMM needs the first two, the expert unit only the last. libr4d-bc has no expert unit. Each format costs 45 to 122 kernels: up to 8 step sizes x 2 wave counts x gated or not x chained or not, and the tiles.
 
 The rest of libr3d-bc is not this item's work: the GGML and sparse units move out (KSR10), and most other units leave with GLM11 classes B to D.
 
-These numbers come from the container encodings and the built kernel lists. The launch trace below has not been run on a card yet, so they are not confirmed by it.
+**Launch trace (2026-12-23, every shipped and local layout, one rank per card type, nothing launched).** libr4d-bc is asked for 37 of its 3,958 kernels, libr3d-bc for 450 of 8,280. None was missing from the build, and the dense IQR formats asked for are the two above. The trace does not see all-reduce kernels, helper workers, or rows the tool could not describe: `gdn` updates, `prefetch_bc`, `gemm_i8a8_multi_m16_bc`, the fused gate attention, the two gate quantisers, and the IQR experts, whose launcher refused. So 450 is a lower bound, and a kernel absent from the trace is not proof that it is unused. The candidates were listed but not traced.
 
 ### Decision: cut by weight format, not by step size
 
@@ -78,7 +78,7 @@ int bc_layout_iqr(params, operand, encoding, planes, RadLayout* out):
 bc_iqr_built(w):  true for the words of BC_IQR_FORMS; the same macro instantiates the kernels, so the two cannot differ
 ```
 
-The GEMM parts file (`bc_iqr_gemm.hip`, compiled in four parts) switches from `R4D_IQR_FORMS` to `BC_IQR_FORMS`. With three formats one part is enough; delete the other three files.
+The GEMM parts file (`bc_iqr_gemm.hip`, compiled in four parts) switches from `R4D_IQR_FORMS` to `BC_IQR_FORMS`. With so few formats one part is enough; delete the other three files.
 
 What then serves an unbuilt format:
 
@@ -108,7 +108,7 @@ only when a device backend serves (a CPU-only start is unchanged):
 
 Operations that a layout places on the host on purpose stay allowed when their host row is a real one. The patch must tell the two host cases apart from the placement decision, not from a list of operation names. If placement does not record the reason, recording it is part of the patch. Operations with no row at all are optional probes and stay allowed.
 
-None of the nine XTX declarations listed so far has a reference band on the device, nor do the three repeated with the bf16_i8 or int8 cache. The R9700 ranks and the remaining layouts are not listed yet; rad0134 merges after that listing.
+Listed on 2026-12-23: every shipped layout on its R9700 and XTX ranks (both XTX ranks), the local layouts and six of seven candidates, 42 listings. No device band is on the reference library, and no operation without a device kernel has a real host row, so the check can be strict. Control: with libr3d-bc left out on an int8 cache the same reading finds 32 to 104 such operations. Not listed: candidate nemochonk-r9700-1m-bf16i8, whose architecture refused the cache type in the bench; check whether that candidate starts at all.
 
 ### kernel-reach
 
@@ -175,7 +175,7 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 ## Acceptance Criteria
 
 - Nothing in the three libraries is built for a weight format outside kernel_needs.json.
-- About 2,990 fewer kernels in libr4d-bc and about 3,080 fewer in libr3d-bc (libr2d-bc: done, about 690 fewer); the PRs state the exact numbers, library size and compile time.
+- About 3,090 fewer kernels in libr4d-bc and about 3,200 fewer in libr3d-bc (libr2d-bc: done, about 690 fewer); the PRs state the exact numbers, library size and compile time.
 - When serving on a device, no band can be served by the reference library, and no operation can move to the host for lack of a device kernel, without stopping the start.
 - A changed shipped or candidate layout without a refreshed needs file fails a test.
 - No list written by hand, and no model or layout name in the file or the code.
