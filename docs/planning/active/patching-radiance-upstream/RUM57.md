@@ -55,11 +55,11 @@ Stays default: off. It goes on in a shipped config only after a card run shows t
 
 ### Remaining steps b, c, d and the effect stage (design, 2026-12-23)
 
-**Decide first whether to build them.** Live moves can at best reach the placement that learned placement starts with. That placement was measured on flashnext-4gpu: the replay raised the share of routes served by the fast cards from 85 to 98 percent on prose, and the step time stayed at 19.3 to 19.9 ms. So on this layout the most a live move can win is inside the repeat spread, before any cost of the move. Recommendation: do not build b, c and the effect stage for flashnext-4gpu. Keep the code off as it is. Whether to keep or remove the code is the owner's decision.
+**Measure the headroom first.** Live moves can at best reach the placement that learned placement starts with. That placement was measured on flashnext-4gpu: the replay raised the share of routes served by the fast cards from 85 to 98 percent on prose, and the step time stayed at 19.3 to 19.9 ms. So on this layout the most a live move can win is inside the repeat spread, before any cost of the move. That is a small expected gain, not proof of none. The owner has decided (2026-12-22) that live moves stay in the code, off by default, and are optimised here. So step 0 comes before b, c, d and the effect stage, and the item closes only if step 0 proves that no gain is possible.
 
-Reopen when step 0 shows headroom on some layout: a helper several times slower than the others that still gets hot routes after the best static placement, on traffic whose hot experts change within one server run.
+Where headroom is most likely: a helper several times slower than the others that still gets hot routes after the best static placement, on traffic whose hot experts change within one server run.
 
-**Step 0, no cards: the headroom bound.** From one recorded run with per-lane times and routes, compute the step time with the live owner map and with the best map for each window of requests, using the measured time per row of each helper. If the best map is not faster than the static one by more than twice the repeat spread, stop here.
+**Step 0, no cards: the headroom bound.** From one recorded run with per-lane times and routes, compute the step time with the live owner map and with the best map for each window of requests, using the measured time per row of each helper. If the best map gains nothing on any recorded traffic, including traffic that changes from one kind to another, that is the proof. If it gains something, continue with d and b, however small the gain.
 
 **b. Prequeue with the policy on.** Read in the code:
 - A commit is already safe. Every lane has drained and waits in `acknowledge_drain` while the epoch thread runs `Participant::commit`, which calls `activate_bank` and then `retarget_prequeue`. The latter syncs each lane, rebuilds `src` and `live` and moves the claim. The front kernel rewrites every table entry on each request, so no old address survives.
@@ -113,7 +113,8 @@ for window in windows(recorded requests):
         step[map] = sum over layers of max over helpers h of
                         fixed_us[h] + routed_rows(layer, h, map) * us_per_row[h]
     gain[window] = step[static] - step[best]
-pass = median(gain) / measured_step > 2 * repeat_spread
+report gain / measured_step for every window, beside the repeat spread
+proof of no gain = the best map gains nothing in every window, within the error of the fitted costs
 # the best map is an upper limit: it knows the window in advance and moves for free
 
 # b: qualification, in a function the tests call
@@ -149,7 +150,7 @@ Card test: two starts of one build on flashnext-4gpu, learned on against off, wi
 Stop rule: keep it off and out of every shipped config if counting costs a measurable part of a decode step (more than the spread between repeats of the same start), or if the learned placement is slower on code or agent traffic than the fixed list. Drop the feature if neither prose nor other languages gets faster.
 
 Remaining steps, smallest disproving test first:
-0. Headroom replay on a recorded flashnext-4gpu run (prose followed by code). Stop if the best map per window gains no more than twice the repeat spread of the step time.
+0. Headroom replay on a recorded flashnext-4gpu run (prose followed by code). Stop only if the best map gains nothing in every window, within the error of the fitted costs; a small gain is reported and the work goes on.
 d. One forced-swap card run with the present build; the stop line names the cause.
 b. r3_native_prequeue_contract_test: drain, commit, retarget, arm again; the same with an abort, after which the claim must match the old bank and epoch. r3_forced_move_test: `retarget_fails` must block the COMMITTED acknowledgement. Then a card start with the policy on and no move proposed: step time equal to the plain start within the spread, and the log line `native prequeue on`.
 Stop rule: if the policy with prequeue on and no moves is slower than the plain start beyond the spread, leave the exclusion in place.
