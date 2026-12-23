@@ -242,10 +242,12 @@ __global__ __launch_bounds__(256) void moe_mxfp4_gate_wmma(const uint8_t *a, con
     if (!(t & 3))
         qs[(base + r) * m.qsr + n / 32] = __uint_as_float(power);
     float inv = __uint_as_float(power == 0x7f000000 ? 0x400000 : 0x7f000000 - power);
+    // Match the grouped quantizer before E4M3 conversion. In particular an E8M0
+    // NaN passes through fmaxf as the lower saturation bound.
     unsigned long long packed = 0;
 #pragma unroll
     for (int j = 0; j < 8; j++)
-        packed |= (unsigned long long)f32_to_e4m3(v[j] * inv) << (8 * j);
+        packed |= (unsigned long long)f32_to_e4m3(fminf(fmaxf(v[j] * inv, -448.f), 448.f)) << (8 * j);
     *reinterpret_cast<unsigned long long *>(q + (base + r) * m.yr + n) = packed;
 }
 } // namespace
