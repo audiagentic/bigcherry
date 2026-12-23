@@ -40,6 +40,7 @@ __global__ __launch_bounds__(256) void dot_decode(
       n = blockIdx.x * C * M + tid / L;
   bool valid = r < off[m.experts] && sorted[r] >= 0 &&
                (m.sorted_a || sorted[r] / 10 < m.Arows);
+  float sum = 0;
   float sums[M] = {};
   if (valid) {
     int lo = 0, hi = m.experts;
@@ -56,15 +57,12 @@ __global__ __launch_bounds__(256) void dot_decode(
     int ar = m.sorted_a ? r : sorted[r] / 10;
     auto a = aq + (long)ar * m.ar;
     auto sc = as + (long)ar * m.asr;
+    if constexpr (!F) {
 #pragma unroll 1
-    for (int i = lane; i < K / 32; i += L) {
-      auto first = mx_ldg16(w + i * 16);
-      auto a0 = mx_ldg16(a + i * 32), a1 = mx_ldg16(a + i * 32 + 16);
-#pragma unroll
-      for (int u = 0; u < M; ++u) {
-        auto bits =
-            u == 0 ? first : mx_ldg16(w + (long)u * C * m.wrow[cls] + i * 16);
-        unsigned exp = e[(long)u * C * m.srow[cls] + i];
+      for (int i = lane; i < K / 32; i += L) {
+        auto bits = mx_ldg16(w + i * 16);
+        auto a0 = mx_ldg16(a + i * 32), a1 = mx_ldg16(a + i * 32 + 16);
+        unsigned exp = e[i];
         float scale = __uint_as_float(exp == 255 ? 0x7fc00000u
                                       : exp      ? (exp << 23)
                                                  : 0x00400000u);
@@ -80,21 +78,48 @@ __global__ __launch_bounds__(256) void dot_decode(
           group = two<0>(h, z, group);
           group = two<1>(h, z, group);
         }
-        sums[u] += group * sc[i] * scale;
+        sum += group * sc[i] * scale;
       }
-    }
-#pragma unroll
-
-    for (int u = 0; u < M; u++)
 #pragma unroll
       for (int i = L / 2; i; i >>= 1)
-        sums[u] += __shfl_xor(sums[u], i, L);
+        sum += __shfl_xor(sum, i, L);
+    } else {
+#pragma unroll 1
+      for (int i = lane; i < K / 32; i += L) {
+        auto a0 = mx_ldg16(a + i * 32), a1 = mx_ldg16(a + i * 32 + 16);
+#pragma unroll
+        for (int u = 0; u < M; ++u) {
+          auto bits = mx_ldg16(w + (long)u * C * m.wrow[cls] + i * 16);
+          unsigned exp = e[(long)u * C * m.srow[cls] + i];
+          float scale = __uint_as_float(exp == 255 ? 0x7fc00000u
+                                        : exp      ? (exp << 23)
+                                                   : 0x00400000u);
+          float group = 0;
+#pragma unroll
+          for (int j = 0; j < 4; ++j) {
+            unsigned x, z;
+            r4d_mxfp4_unpack8_t(bits[j], 0x3e3c3800u, 0x46444240u, &x, &z);
+            unsigned l = j < 2 ? a0[(j & 1) * 2] : a1[(j & 1) * 2];
+            unsigned h = j < 2 ? a0[(j & 1) * 2 + 1] : a1[(j & 1) * 2 + 1];
+            group = two<0>(l, x, group);
+            group = two<1>(l, x, group);
+            group = two<0>(h, z, group);
+            group = two<1>(h, z, group);
+          }
+          sums[u] += group * sc[i] * scale;
+        }
+      }
+#pragma unroll
+
+      for (int u = 0; u < M; u++)
+#pragma unroll
+        for (int i = L / 2; i; i >>= 1)
+          sums[u] += __shfl_xor(sums[u], i, L);
+    }
   }
   if constexpr (!F) {
     if (!lane)
-#pragma unroll
-      for (int u = 0; u < M; u++)
-        ((uint16_t *)y)[r * m.yr + n + u * C] = bf16_hi_rne(sums[u]) >> 16;
+      ((uint16_t *)y)[r * m.yr + n] = bf16_hi_rne(sum) >> 16;
   } else {
     // Each eight-lane subgroup packs one group of 32 columns.
     // Tail rows still write zero codes and a unit scale.
