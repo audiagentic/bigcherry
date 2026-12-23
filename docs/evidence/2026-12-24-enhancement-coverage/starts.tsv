@@ -1,0 +1,22 @@
+layout	starts read	newest start (AEDT)	kv dtype	pipelined prefill ran	ram tier MiB	snapshot slots	resume	interleave	draft depth	draft window	draft verify	drafter window kept with snapshot	stale drafter snapshot warnings	expert promotions	expert demotions	helper requests served
+flashnext-2xtx-combine	1	12-23_23:34	i8	0 of 1	12288	72	nearest	auto:0.25	3	fixed	token	n/a	0 of 1	4747	3	16638
+flashnext-2xtx-rdna2-head	1	12-24_00:07	i8	0 of 1	12288	72	nearest	auto:0.25	3	fixed	token	n/a	0 of 1	2708	2	24492
+flashnext-2xtx-rdna2-tail-combine	1	12-24_00:33	i8	0 of 1	12288	72	nearest	off	3	fixed	token	n/a	0 of 1	1810	1	22520
+flashnext-2xtx-rdna2-tail	1	12-24_01:17	i8	0 of 1	12288	72	nearest	auto:0.25	3	fixed	token	n/a	0 of 1	1812	1	22874
+flashnext-2xtx	1	12-24_01:29	i8	0 of 1	12288	72	nearest	auto:0.25	3	fixed	token	n/a	0 of 1	4747	3	16074
+flashnext-4gpu-bf16i8	1	12-24_07:02	bf16_i8	0 of 1	12288	72	nearest	off	3	fixed	token	n/a	0 of 1	1971	1	24927
+flashnext-4gpu	3	12-24_08:00	i8	0 of 3	12288	72	nearest	off	3	fixed	token	n/a	0 of 3	7320	5830	81818
+flashnext-r9700	7	12-24_09:01	i8	0 of 7	0	72	nearest	auto:0.25	3	fixed	token	n/a	0 of 7	27342	21678	n/a
+flashnext-tp2xtx-r9700	3	12-24_09:21	i8	0 of 3	12288	42	nearest	auto:0.25	3	fixed	token	n/a	0 of 3	7119	11	35250
+flashnext-tp2xtx	2	12-24_02:42	i8	0 of 2	12288	72	nearest	auto:0.25	3	fixed	token	n/a	0 of 2	1103	0	31373
+glimmer15-tp2-xtx-iq8r	5	12-24_03:00	bf16_i8	3 of 5	22854	96	exact	auto:1.000000	7	fixed	block	yes	3 of 5	n/a	n/a	n/a
+glimmer15-tp3-iq8r	9	12-24_06:53	i8	7 of 9	53396	96	exact	auto:1.000000	7	fixed	block	yes	7 of 9	n/a	n/a	n/a
+nemochonk-tp3-xtx	10	12-24_06:19	bf16	0 of 10	0	48	exact	auto:1.000000	3	adaptive	block	n/a	0 of 10	0	0	n/a
+qwen27b-2xtx	2	12-24_03:59	bf16_i8	2 of 2	20993	72	nearest	auto:0.25	3	fixed	token	yes	0 of 2	n/a	n/a	n/a
+qwen27b-tp3-long-q8-bf16	5	12-24_06:11	bf16	5 of 5	0	72	nearest	2	3	fixed	token	yes	0 of 5	n/a	n/a	n/a
+qwen27b-tp3-long-q8	2	12-24_04:38	bf16_i8	2 of 2	34450	72	nearest	2	7	fixed	token	yes	0 of 2	n/a	n/a	n/a
+qwen27b-tp3-q8-capacity	1	12-24_04:46	bf16_i8	1 of 1	34509	72	nearest	auto:0.25	3	fixed	token	yes	0 of 1	n/a	n/a	n/a
+qwen27b-tp3-q8	9	12-23_20:55	bf16_i8	8 of 9	4708	24	nearest	auto:0.25	7	fixed	token	yes	0 of 9	n/a	n/a	n/a
+qwen4-r9700-iq4r	8	12-24_09:16	i8	0 of 8	0	44	nearest	auto:0.25	7	adaptive	token	recomputed	0 of 8	2627	1727	n/a
+qwen4-tp2-xtx-iq4r	6	12-24_05:13	i8	0 of 6	0	96	nearest	auto:0.25	3	fixed	token	recomputed	0 of 6	0	0	n/a
+qwen4-tp2-xtx-iq8r	24	12-24_09:07	i8	0 of 24	0	40	nearest	auto:0.25	3	fixed	token	recomputed	0 of 24	7401	2281	n/a
