@@ -20,7 +20,7 @@ class CheckpointOrderPatch(unittest.TestCase):
         if not source:
             self.skipTest("set RADIANCE_SRC")
         production = engines.load(ROOT, "radiance").promotion_source
-        base = list(compose_check.production_ids("radiance", production))
+        base = [i for i in compose_check.production_ids("radiance", production) if i != "rad0135_checkpoint_cost_order"]   # also once promoted
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "tree"
             compose_check.materialize_tree("radiance", base, root, vendor_root=source)
