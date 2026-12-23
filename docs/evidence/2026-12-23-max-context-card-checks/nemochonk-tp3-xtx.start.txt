@@ -1,0 +1,12 @@
+== nemochonk-tp3-xtx out=<dev-root>/tmp/bigcherry/max-context/run/nemochonk-tp3-xtx-170454 release=479447bec47e9af20472c1c4a6625deb
+nemochonk-tp3-xtx: start_s=55
+I context limit: 1048576 tokens (model)
+I kv capacity: 1048656 tokens in all, 1.00 sessions of --max-model-len 1048576; one session is limited to --max-model-len
+I kv capacity: rank 0 (card 0): 1048656 tokens in 90.31 MiB of KV cache
+I kv capacity: rank 1 (card 1): 1048656 tokens in 90.31 MiB of KV cache
+I kv capacity: rank 2 (card 2): 1048656 tokens in 10.20 GiB of KV cache
+GPU[0] 18.07GiB; GPU[1] 18.07GiB; GPU[2] 29.54GiB; GPU[3] 0.02GiB; 
+served=1048576 model=nemochonk canary='Paris'
+prompt=1011127 (0.964) cached=2048 completion=544 seconds=499 finish=stop found=5/5 [True, True, True, True, True]
+nemochonk-tp3-xtx: stop_rc=0
+done

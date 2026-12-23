@@ -17,6 +17,12 @@ starts (no key lies in them). The work root started empty.
 | glimmer15-tp2-xtx-iq8r | 479447 | 1,048,576 | 1,567,472 | 25 | 1,011,804 (96.5%) | 5/5 | 1339 |
 | glimmer15-tp3-iq8r | 479447 | 1,048,576 | 3,695,424 | 30 | 1,011,804 (96.5%) | 5/5 | 1264 |
 | flashnext-tp2xtx | 479447 | 262,144 | 1,048,696 | 526 | 251,748 (96.0%) | 5/5 | 117 |
+| flashnext-tp2xtx-r9700 | 479447 | 262,144 | 393,236 | 371 | 251,748 (96.0%) | 5/5 | 103 |
+| qwen27b-tp3-long-q8 | 479447 | 930,752 | 930,752 | 30 | 910,842 (97.9%) | 5/5 | 1055 |
+| flashnext-4gpu | 479447 | 262,144 | 1,429,204 | 370 | 251,748 (96.0%) | 5/5 | 79 |
 
-Not run yet (host paused): flashnext-tp2xtx-r9700, qwen27b-tp3-long-q8, one start of flashnext-4gpu; and the speed
-comparison against main for qwen4-tp2-xtx-iq8r, qwen4-tp2-xtx-iq4r and qwen27b-tp3-q8.
+Start times of about 370 s and more (flashnext-tp2xtx, -r9700, flashnext-4gpu) are first starts on the empty work root,
+which include the measuring rounds; they are not the start time of a measured config. The last three rows ran after the
+host was restarted (riser change), from the same scripts.
+
+Not run yet: the speed comparison against main for qwen4-tp2-xtx-iq8r, qwen4-tp2-xtx-iq4r and qwen27b-tp3-q8.

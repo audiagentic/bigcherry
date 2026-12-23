@@ -1,0 +1,13 @@
+== flashnext-tp2xtx out=<dev-root>/tmp/bigcherry/max-context/run/flashnext-tp2xtx-182856 release=479447bec47e9af20472c1c4a6625deb
+flashnext-tp2xtx: start_s=526
+I kv capacity: 1048696 tokens in all, 4.00 sessions of --max-model-len 262144; one session is limited to --max-model-len
+I kv capacity: rank 0 (card 0): 1048696 tokens in 8.23 GiB of KV cache
+I kv capacity: rank 1 (card 1): 1048696 tokens in 8.23 GiB of KV cache
+kv capacity: 1048696 tokens in all, 4.00 sessions of --max-model-len 262144; one session is limited to --max-model-len
+kv capacity: rank 0 (card 0): 1048696 tokens in 8.23 GiB of KV cache
+kv capacity: rank 1 (card 1): 1048696 tokens in 8.23 GiB of KV cache
+GPU[0] 23.79GiB; GPU[1] 23.79GiB; GPU[2] 30.90GiB; GPU[3] 15.97GiB; 
+served=262144 model=flashnext canary='Paris'
+prompt=251748 (0.960) cached=0 completion=651 seconds=117 finish=stop found=5/5 [True, True, True, True, True]
+flashnext-tp2xtx: stop_rc=0
+done

@@ -1,5 +1,5 @@
 #!/bin/bash
-# layout.sh CONFIG...: one start of each shipped config from the RSC47 branch on the 2120.6.4 release; limits, VRAM, depth check
+# layout.sh CONFIG...: one start of each shipped config from the RSC47 branch on the 2.12.1 build; limits, VRAM, depth check
 H=$(cd "$(dirname "$0")" && pwd)
 R=<work-root>/builds/a7315aedfb16f6037e926d907c6f284c/479447bec47e9af20472c1c4a6625deb; BS=$R/radiance_home/bin/bc-serve
 export ROCM_PATH=/opt/rocm-7.2.4 LD_LIBRARY_PATH=/opt/ffmpeg6/lib:/opt/rocm-7.2.4/lib PYTHONDONTWRITEBYTECODE=1 BIGCHERRY_CONFIGS=$H/configs
