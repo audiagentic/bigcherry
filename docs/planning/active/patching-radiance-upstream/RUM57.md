@@ -53,6 +53,31 @@ Failure and fallback: nothing here may stop a start. No store, a store or seed o
 
 Stays default: off. It goes on in a shipped config only after a card run shows the counting cost, with the standard gate load as its own arm.
 
+### Remaining steps b, c, d and the effect stage (design, 2026-12-23)
+
+**Headroom, measured without cards (step 0, done 2026-12-23; [evidence](../../../evidence/2026-12-23-live-moves-headroom/README.md)).** A gain is possible, so the item stays open. The owner has decided (2026-12-22) that live moves stay in the code, off by default, and are optimised here.
+- Decode, one stream: the best map known in advance gains 0.05 ms of a 19.4 ms step on average and 0.18 ms at most.
+- Reading prompts: with the shipped list, prose and other languages may lose up to about 110 ms of a 610 ms chunk to the tail helper. This rests on older times per route and needs a card run.
+- A start from learned placement that has seen mixed traffic gets nearly all of both. Live moves add something only when a kind of traffic arrives that the server has not learned.
+
+**Next, before b, c, d and the effect stage:** one card run on flashnext-4gpu, cold prompts of about 27K tokens of prose and of code, learned placement off and on, two starts each. The earlier card test used short prompts.
+- Prose reads faster by more than the repeat spread, code no slower: propose learned placement for the shipped config, then go on with d and b for traffic the server has not learned.
+- No difference: the estimate is wrong. Record it and ask the owner before more work on live moves.
+
+**b. Prequeue with the policy on.** Read in the code:
+- A commit is already safe. Every lane has drained and waits in `acknowledge_drain` while the epoch thread runs `Participant::commit`, which calls `activate_bank` and then `retarget_prequeue`. The latter syncs each lane, rebuilds `src` and `live` and moves the claim. The front kernel rewrites every table entry on each request, so no old address survives.
+- An abort needs no work. `active_epoch` changes only at the commit, so the claim still names the serving generation when the lanes arm again.
+- A refused retarget returns false from the epoch tick and stops the helper. That is the existing fail-closed path.
+- The policy's inputs do not come from the prequeued lanes: heat is the engine's histogram, and the service signal uses large lanes, which are never prequeued.
+
+So the change is the `qualifies` test alone, for the policy and for forced moves, after the tests below. `power_save` stays required.
+
+**c. Why nothing was proposed.** Known: 11 of 13 evaluations ended at the effect gate, which has no data. The other 2 found no improvement at the margin. Step 0 answers whether that verdict is right; no separate work.
+
+**d. Helper stop at the fifth forced swap.** The card-free harness named in Steps cannot find it: `full_budget_swaps` in r3_forced_move_test already completes 1000 alternating swaps with the production budgets. The fault is therefore in what that test fakes: the upload, the device tables or the lane threads. The helper now prints who asked for the stop (`worker_stop_cause.h`), which the failing runs predate or did not record. One card run gives the source line. Only then design a fix.
+
+**Effect stage: remove it rather than feed it (RUM54's design), if step 0 passes.** The unmerged lane signal (PR #3228) needs `RADIANCE_AQL_PROFILE` on every stream while the policy is on, and it times only large lanes, so it judges prompt reading and never sees the decode steps that a move is meant to help. The replacement check is the step time the engine already reports, compared before and after a move.
+
 ## Code Samples & Guidance
 
 ```
@@ -84,6 +109,35 @@ rank_file(store, seed, form):
     write by rename(store.hot-first, key)
 ```
 
+```
+# step 0: headroom (extends r3_policy_replay; no GPU)
+for window in windows(recorded requests):
+    for map in (static map, best map for this window within the budgets):
+        step[map] = sum over layers of max over helpers h of
+                        fixed_us[h] + routed_rows(layer, h, map) * us_per_row[h]
+    gain[window] = step[static] - step[best]
+report gain / measured_step for every window, beside the repeat spread
+proof of no gain = the best map gains nothing in every window, within the error of the fitted costs
+# the best map is an upper limit: it knows the window in advance and moves for free
+
+# b: qualification, in a function the tests call
+bool prequeue_qualifies(format, cfg):
+    return (format is IQ8R or W4NL64) and cfg.prequeue_auto and cfg.power_save
+    # policy and forced moves no longer exclude it: the commit retargets, an abort leaves the claim
+
+# d: one card run
+bc-serve quality flashnext-4gpu --lab-experiment auto_swap, a_layer 0, a_expert 1, repeat 6, pace_requests 16
+read the helper's stop line: phase, transaction, placement_fault, journal_fault, cause
+    cause names a source line      -> fix that path, add it to the fake operations, then 24 swaps
+    cause is a signal              -> the engine stopped it: read the engine's fault first
+    six swaps commit               -> repeat 24 once; if clean, record it as no longer reproducible
+
+# after a move, without the effect stage
+before = median step ms over N decode steps of width w      # engine histogram, same width
+after  = median step ms over N decode steps of width w
+if after > before + spread(before): propose the inverse move once and ban the pair for the revert time
+```
+
 ## Files
 
 
@@ -97,6 +151,12 @@ Learned placement, smallest disproving test (card-free): the real fold and rank 
 Card test: two starts of one build on flashnext-4gpu, learned on against off, with the store filled by a first session: ms per step at one and eight streams, prefill, on code and prose.
 
 Stop rule: keep it off and out of every shipped config if counting costs a measurable part of a decode step (more than the spread between repeats of the same start), or if the learned placement is slower on code or agent traffic than the fixed list. Drop the feature if neither prose nor other languages gets faster.
+
+Remaining steps, smallest disproving test first:
+0. Done 2026-12-23, see the design. Headroom replay on a recorded flashnext-4gpu run (prose followed by code). Stop only if the best map gains nothing in every window, within the error of the fitted costs; a small gain is reported and the work goes on.
+d. One forced-swap card run with the present build; the stop line names the cause.
+b. r3_native_prequeue_contract_test: drain, commit, retarget, arm again; the same with an abort, after which the claim must match the old bank and epoch. r3_forced_move_test: `retarget_fails` must block the COMMITTED acknowledgement. Then a card start with the policy on and no move proposed: step time equal to the plain start within the spread, and the log line `native prequeue on`.
+Stop rule: if the policy with prequeue on and no moves is slower than the plain start beyond the spread, leave the exclusion in place.
 
 ## Effort & Risk
 
@@ -223,3 +283,4 @@ Correction to the floor-on-the-live-split result above: with the engine-kept lay
 - 2026-12-22T18:53:18.318953+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T18:54:24.515431+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T19:43:35.748161+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T03:50:22.437364+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation

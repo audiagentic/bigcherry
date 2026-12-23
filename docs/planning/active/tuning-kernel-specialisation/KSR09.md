@@ -187,6 +187,8 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 
 Step 2 implemented in rad0134_device_band_gate. The 83 declaration and 133 placement cases passed, including partial reference coverage and a forced move to CPU versus a requested disk gather. The leased 27B BF16/I8 XTX pair passed its startup canary. Without libr3d-bc the engine refused 48 missing bands at declaration. The 42 rank audit in #3543 excludes nemochonk-r9700-1m-bf16i8 because the declaration tool rejected its cache type. See releases/evidence/rad0134_device_band_gate-promotion.md.
 
+The offline kernel-reach collector read 35 layouts and eight containers. It derives dense and expert formats separately. The two Flash-Next TP2 XTX layouts assign a gfx1201 helper. Its five worker operations do not include gemm_nt_q or gemm_nt_q_gated. Keep helper rows and runtime variants until the worker itself proves them unused. On the measured R9700 library all 37 recorded symbols were present. Of 3,280 dense IQR variants, 89 cover the required table format and 102 the required trellis format. The other 3,089 are candidates for step 3. This is format coverage only. Trace mode consumes saved declarations and recorder output. A safe live recorder, fresh all-rank band coverage and fixture refresh remain open. No production kernel has been removed by this tool.
+
 ## Change Log
 
 - 2026-12-23T01:19:50.099033+00:00 (created-by): Created by bigcherry-3
@@ -195,3 +197,4 @@ Step 2 implemented in rad0134_device_band_gate. The 83 declaration and 133 place
 - 2026-12-23T01:32:35.094825+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T02:07:04.573541+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T02:31:34.372873+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-23T03:39:48.259738+00:00 (updated-by): Updated: section:notes
