@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_110007_qwen4-on-two-radeon-rx-7900-xt_6785",
+  "files": [
+    "engines/radiance/components/libr3d-bc/attn_gqa8_bs4_rows.cpp",
+    "engines/radiance/components/libr3d-bc/kv_store_rows.cpp",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/fixtures/libr4d_attn_gqa8_bs4_rows.json",
+    "tools/tests/release/fixtures/libr4d_kv_store_rows.json",
+    "tools/tests/release/test_attn_gqa8_bs4_in_libr3d_bc.py",
+    "tools/tests/release/test_kv_store_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py",
+    "docs/evidence/2026-12-23-rsc46-xtx/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Register the five head-256 GQA-8 page-4 packed attention and store descriptors in libr3d-bc using existing device kernels. Check both cache type and page size and retain int8 drafting.",
+  "timestamp-utc": "2026-12-23T11:00:07.233976Z",
+  "user-summary-candidate": "Qwen4 on two Radeon RX 7900 XTX cards can select the 16/8 cache kernels. The default cache setting stays unchanged."
+}

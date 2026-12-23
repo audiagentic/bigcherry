@@ -1,9 +1,10 @@
-"""RCS29 S08e part 3: libr4d's KV-store rows kv_store_fp8, kv_store_page16_b16i8 and qk_norm_rope_gate_kv_store_page16_b16i8 are served by libr3d-bc from libr4d's
+"""RCS29 S08e part 3: The FP8 store and packed page-4 and page-16 stores (plain and fused) are served by libr3d-bc from libr4d's
 units r4d_model_bf16 and r4d_qk_norm_rope_gate.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_kv_store_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_kv_store_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
 libr4d's concurrent and chain answers; and that both units are built unchanged (no rewrite block, one wrapper each)."""
+import copy
 import json
 import os
 import re
@@ -24,13 +25,25 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_kv_store_rows.json"
 ROWS = ["kv_store_fp8", "kv_store_page16_b16i8", "qk_norm_rope_gate_kv_store_page16_b16i8"]
+PACKED = ['kv_store_b16i8', 'qk_norm_rope_gate_kv_store_b16i8']
+ROWS += PACKED
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
 
 def extract():
     src = lr.R4D.read_text(encoding="utf-8")
-    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
+    rows = lr.pp_extract_r4d(lr.SRC, [n for n in ROWS if n not in PACKED])
+    # The packed launchers take page size from their arguments. Only page 16
+    # has a descriptor in libr4d, so derive the page-4 contract from it.
+    for name in PACKED:
+        base = name.replace("_b16i8", "_page16_b16i8")
+        row = rows[name] = copy.deepcopy(rows[base])
+        row["name"] = name
+        row["shape"] = "H256/page4"
+        block = next(c for c in row["constraints"] if c[0] == "block_size")
+        assert block[2] == "16"
+        block[2] = "4"
     enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
     return {"rows": rows, "priority_values": prio, **lr.lists(src, ROWS)}
@@ -44,9 +57,21 @@ class KvStoreRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 4)
+        self.assertEqual(len(owned), 6)
         owned.pop("kv_store_page16_h128_b16i8_bc")   # GLM09: our own head-128 row, libr4d has none
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+
+    def test_packed_page_and_dtype(self):
+        for name in PACKED:
+            for field, index, expected, wrong in (("block_size", 2, "4", "16"), ("kv_dtype", 3, "bf16_i8", "i8")):
+                with self.subTest(row=name, field=field):
+                    owned = lr.owned_rows(self.path)
+                    owned.pop("kv_store_page16_h128_b16i8_bc")
+                    constraint = next(c for c in owned[name + "_bc"]["constraints"] if c[0] == field)
+                    self.assertEqual(constraint[index], expected)
+                    constraint[index] = wrong
+                    with self.assertRaises(AssertionError):
+                        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")

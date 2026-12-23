@@ -2,7 +2,7 @@
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_gqa8_bs4_rows.json, extracted from
 the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_gqa8_bs4_in_libr3d_bc.py --refresh <radiance
-source tree>`); the one tunable table and its values; libr4d's concurrent and chain answers (chain only for the four plain decode rows; the gated forms
+source tree>`); the one tunable table and its values; libr4d's concurrent and chain answers (chain only for the two plain decode rows; the gated forms
 are outside the chain list and outside its opt-in list); and that the unit is built unchanged (no rewrite block, one wrapper, libr4d's fusion hooks)."""
 import json
 import os
@@ -25,6 +25,8 @@ BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_gqa8_bs4_rows.json"
 KINDS = "bf16kv i8 i4r i6r".split()
 ROWS = ['attn_prefill_h256_gqa8_bs4_i8', 'attn_decode_h256_gqa8_bs4_i8', 'attn_decode_ghq_h256_gqa8_bs4_i8']
+PACKED = ['attn_prefill_h256_gqa8_bs4_b16i8', 'attn_decode_h256_gqa8_bs4_b16i8', 'attn_decode_ghq_h256_gqa8_bs4_b16i8']
+ROWS += PACKED
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -51,7 +53,7 @@ class Gqa8Rows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 3)
+        self.assertEqual(len(owned), 6)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_tunable_table_matches_libr4d(self):
@@ -61,6 +63,17 @@ class Gqa8Rows(unittest.TestCase):
             self.assertEqual((BC / table).read_text(encoding="utf-8").count('#include "attn_tunables.h"'), 1, table)
             self.assertNotIn("kSplits", (BC / table).read_text(encoding="utf-8").replace("attn_tunables.h", ""), table)
         self.assertTrue(all(t["count_matches"] for t in got))
+
+    def test_packed_page_and_dtype(self):
+        for name in PACKED:
+            for field, index, expected, wrong in (("block_size", 2, "4", "16"), ("kv_dtype", 3, "bf16_i8", "i8")):
+                with self.subTest(row=name, field=field):
+                    owned = lr.owned_rows(self.path)
+                    constraint = next(c for c in owned[name + "_bc"]["constraints"] if c[0] == field)
+                    self.assertEqual(constraint[index], expected)
+                    constraint[index] = wrong
+                    with self.assertRaises(AssertionError):
+                        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
