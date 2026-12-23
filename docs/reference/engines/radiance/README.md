@@ -22,7 +22,7 @@ also covers an unfamiliar container and verified diagnostics from a run.
 - **[Simplify model setup.](FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
 - **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
-Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists 74 current patch packages (52 validated, 15 untested, 5 diagnostic and 2 evaluated) and eight components. Archived patches are excluded; validated packages are not necessarily selected in every build. Each component's settings carry their own status.
+Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists the current packages and lifecycle states, excluding archived patches. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
 [Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
 
 ## Primary model performance
@@ -32,9 +32,9 @@ for GPU layouts, weight formats, and configured context and session limits.
 Those limits are not a measurement of how many sessions can reach full context
 at once.
 
-The [current-release measurements](../../../../README.md#current-release-measurements) are from bundle 2110.13.0, upstream 2.11.0, at stock power. They cover the 27B short TP3 preset, Qwen4 IQ8R TP2 and Muse Glimmer IQ8R TP2; a concurrent build and model copy limit the interpretation of the results. Flash-Next and Qwen4 short-prefill speed measurements are excluded because the release gate explicitly marked them functional-only.
+The [current-release measurements](../../../../README.md#current-release-measurements) section identifies bundle 2120.9.0, upstream 2.12.0. The release test log records Gate E through 2120.8.3. Earlier throughput readings do not qualify the new bundle.
 
-For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md) and [Muse Glimmer](models/muse-glimmer-1.5-30b.md). Current-release KLD, top-1 agreement and long-context capacity remain unqualified.
+For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md) and [Muse Glimmer](models/muse-glimmer-1.5-30b.md). Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity remain unqualified.
 
 
 ## Choose a layout
@@ -48,7 +48,7 @@ How to write one, with the evidence: [kernel patterns](KERNEL_PATTERNS.md).
 
 For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
 [Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/qwen4-35b-a3b.md),
-[Muse Glimmer 1.5 30B](models/muse-glimmer-1.5-30b.md) and [Qwen3.6-35B-A3B](models/qwen3.6-35b-a3b.md).
+[Muse Glimmer 1.5 30B](models/muse-glimmer-1.5-30b.md), [NemoChonk Nano 95B-A7B](models/nemochonk-nano-95b-a7b.md) and [Qwen3.6-35B-A3B](models/qwen3.6-35b-a3b.md).
 [Context lengths](models/README.md) lists each model's window, how it is extended and what was tested.
 
 ## Release validation
