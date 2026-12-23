@@ -121,7 +121,7 @@ def test_failed_memory_checks_are_named():
 def test_every_kv_cache_test_must_have_run_and_passed(tmp_path):
     log = tmp_path / "kv-cache-test.log"
     lines = [f"{i}/2 Test #{i}: {name} .....   Passed    1.00 sec" for i, name in enumerate(burst.KV_CACHE_TESTS, 1)]
-    log.write_text("\n".join([*lines, "100% tests passed out of 2"]))
+    log.write_text("\n".join([*lines, "100% tests passed out of 3"]))
     burst.validate_kv_cache_tests(log)
     for bad in (lines[:1], [lines[0], lines[1].replace("   Passed", "***Skipped")]):
         log.write_text("\n".join([*bad, "100% tests passed out of 1"]))

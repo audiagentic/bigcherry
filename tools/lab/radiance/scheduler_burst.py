@@ -40,7 +40,7 @@ CONFIG_CASES = ("bc_interleave_effective_default", "bc_interleave_effective_exce
                 "prefill_interleave_takes_a_step_count_up_to_64",
                 "a_retired_flag_is_refused")
 TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES)
-KV_CACHE_TESTS = ("bc_kv_cache_contract_test", "bc_kv_conversation_order_test")
+KV_CACHE_TESTS = ("bc_kv_cache_contract_test", "bc_kv_cache_trace_test", "bc_kv_conversation_order_test")
 
 
 def digest(p: Path) -> str:
@@ -267,8 +267,7 @@ def main() -> None:
             print("\n".join(failed_checks((root / "memory-test.log").read_text(errors="replace"))), flush=True)
             raise
         validate_memory_suite(root / "memory-test.log")
-        # The host KV tier's cache methods (components/kv-cache). bc_kv_cache_trace_test is not here: its recorded traces
-        # predate several engine bumps and part of the difference is not explained yet (RSC44).
+        # The host KV tier's cache methods (components/kv-cache).
         receipt["kv_cache_build_s"] = run_logged(["cmake", "--build", str(build), "--target", *KV_CACHE_TESTS,
                                                   "--parallel", str(args.jobs)], root / "kv-cache-build.log", env)
         try:

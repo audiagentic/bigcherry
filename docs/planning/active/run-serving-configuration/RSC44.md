@@ -125,6 +125,8 @@ Review of 2026-12-23 (card-free, on the tier code):
 
 Correction: no gate ran the kv-cache component's tests before this change. #3482 and the text above said the component tests covered its disproving test and the recorded traces; they did not. The contract and order tests now run in the host step of radiance-build. bc_kv_cache_trace_test does not: 6 of its 10 copy-all scenarios differ from the traces recorded on 2026-12-01. Upstream's second trim pass (since 2.8.0) moves where three of them start to differ but does not explain them; find the rest before recording again. The overlap fix leaves all ten copy-all traces byte-identical.
 
+bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Composed sources still on disk: 2.4.1 and 2.7.0 match the December traces, 2.8.0 differs in the six scenarios. With three upstream 2.8.0 behaviours switched off (the second eviction pass for refused entries; the new write-back stall rules; room kept across plans behind pinned entries) the source of 2026-12-23 matches all ten, and dropping any one of the three leaves failures. All three are absent from upstream v2.7.0 and present in v2.8.0, so none is ours. The test is now in KV_CACHE_TESTS.
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
@@ -135,3 +137,4 @@ Correction: no gate ran the kv-cache component's tests before this change. #3482
 - 2026-12-22T19:11:58.448103+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T20:33:38.791204+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-22T22:27:41.247233+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T01:21:24.990298+00:00 (updated-by): Updated: section:notes
