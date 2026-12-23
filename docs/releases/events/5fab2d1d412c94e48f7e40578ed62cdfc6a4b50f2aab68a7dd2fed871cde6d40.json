@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261223_041601_configuration-changes-can-pass_3800",
+  "files": [
+    "tools/tests/release/test_kernel_needs.py"
+  ],
+  "plan-item-ids": [
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove the offline test comparing shipped configs to a generated inventory snapshot. Preserve kernel-reach check's explicit input and the behaviour tests.",
+  "timestamp-utc": "2026-12-23T04:16:01.883750Z",
+  "user-summary-candidate": "Configuration changes can pass offline tests without regenerating the kernel inventory."
+}
