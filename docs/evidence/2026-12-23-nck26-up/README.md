@@ -188,11 +188,12 @@ compare the totals or individual paired lists as indicated.
 |72–79|10|2464.60|1968.24|-20.14|-15.43|-11.63|
 |80–87|4|1033.44|749.16|-27.51|-26.31|-20.67|
 
+
 ## Final build with the split-aware selector
 
-Build b17fade5e1e5d9f2a548c7d5179543f0 includes the graph argument.
+Build 59b64fc34894f29a48409d2be5098cce includes the graph argument.
 Both arms use that engine. Only the XTX library changes. The scalar
-control is the one described above. The plugin comparison retained all
+control was relinked as above against the new shared schema. The plugin comparison retained all
 16,747 symbols byte for byte and added the wide kernel and descriptor.
 No dot kernel spilled. All 8,743 functions with a barrier passed the LDS
 check. The arithmetic oracle passed both dimensions and all products.
@@ -203,21 +204,29 @@ original replay, 307–656 the holdout, 657–667 generated, and 668 the
 stress case, which has no cache displacement. All 1,336 cases matched.
 The table uses the held-out sample where available, otherwise the
 original 50 lists. The original 16-token sample separately measured
-−17.80% and −18.39% median time change. The generated 16-token case
-still lost 12.92 µs and 9.92 µs. The rule optimizes total recorded time
+−18.06% and −18.36% median time change. The generated 16-token case
+still lost 12.73 µs and 9.97 µs. The rule optimizes total recorded time
 at each selected size. It cannot predict the exact local distribution.
 
 |Tokens|Pointer total Δ %|Median Δ %|Worst Δ %|Strided total Δ %|Median Δ %|Worst Δ %|
 |---:|---:|---:|---:|---:|---:|---:|
-|1|-0.09|-0.13|4.17|-0.21|-0.05|3.32|
-|2|-0.01|-0.08|2.62|-0.07|-0.03|1.15|
-|4|-0.02|-0.10|0.99|-0.12|-0.09|1.08|
-|8|-0.00|0.00|0.56|-0.04|0.00|0.60|
-|9|-0.02|-0.03|0.71|-0.04|-0.04|0.67|
-|12|0.07|0.07|0.69|-0.07|-0.00|0.64|
-|13|-5.03|-3.80|11.12|-5.27|-4.49|11.12|
-|14|-6.02|-6.88|10.05|-6.56|-7.17|8.91|
-|16|-13.96|-13.88|3.81|-14.48|-14.48|4.55|
-|18|-14.39|-13.71|-0.86|-14.64|-13.93|-1.19|
-|20|-17.52|-15.38|-2.96|-17.67|-15.53|-3.06|
-|32|-40.28|-38.56|-23.70|-40.51|-38.92|-23.87|
+|1|-0.11|-0.29|3.72|-0.20|-0.13|2.55|
+|2|-0.10|-0.21|2.13|-0.28|-0.32|1.19|
+|4|-0.03|-0.09|1.11|-0.16|-0.12|1.26|
+|8|0.04|0.04|0.44|-0.04|-0.03|0.65|
+|9|-0.03|-0.01|0.50|-0.01|-0.03|0.55|
+|12|0.06|0.03|2.15|-0.02|-0.04|0.85|
+|13|-5.19|-4.10|11.41|-5.91|-4.50|10.62|
+|14|-6.09|-6.68|9.78|-6.80|-7.39|8.39|
+|16|-14.06|-13.05|3.54|-14.63|-14.54|3.90|
+|18|-14.53|-13.87|-1.09|-14.86|-14.12|-1.40|
+|20|-17.69|-15.49|-2.87|-17.85|-15.69|-3.49|
+|32|-40.26|-38.31|-23.32|-40.50|-38.55|-23.97|
+
+The previous build b17fade5 passed direct kernel tests but the engine
+refused the new graph argument on every rank. The final build declares
+the count as optional in the shared operation schema. The composition
+test checks both declaration and use. Library SHA-256 values follow.
+
+- Scalar `8556557046f22a8356f0ad01fd188f49b3a0d73dbd351e5b79922de2d7b40bf3`
+- Candidate `812e0f05d04d29150ff479cd90e573b0f9b35c49f80e556d657e428e083d3175`
