@@ -165,7 +165,7 @@ qwen4-tp2-xtx-iq4r and nemochonk-tp3-xtx may then drop `kv-cache-tokens`, as the
 ## Dependencies
 
 - RSC47 (PR 3563) merges first; it can merge without this.
-- The other Flash-Next layouts are being retired, so they are not covered.
+- The other Flash-Next layouts keep their files and stated lengths; only flashnext-4gpu gets further context work (owner, 2026-12-23).
 
 ## Validation
 
