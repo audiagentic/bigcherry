@@ -1,71 +1,95 @@
-# Engine fork: publishing and synchronising `bigcherry-radiance`
+# Engine fork: `bigcherry-radiance` on GitHub and Codeberg
 
-BigCherry's patches and components are the source of BC Radiance. The fork is a **generated publication** of the result:
-upstream Radiance plus everything we add, as ordinary Git history that anyone can read, compare and build. Nobody edits
-it by hand. This page describes the fork's repositories, access, and how to publish and synchronise them.
+BigCherry's patches and components are the source of BC Radiance. The fork is a **generated publication** of each
+release: upstream Radiance plus everything we add, as ordinary Git history that anyone can read, compare and build.
+Nobody edits it, and once the publisher runs, nobody publishes it by hand.
 
-**Status.** The tool that publishes is planned
-([RUM70](../../planning/active/patching-radiance-upstream/RUM70.md)); until it exists only `main` and the upstream tags
-are kept up to date, by the steps below. BigCherry does not read the fork: the pin and the pin bump
-([PIN_BUMP.md](PIN_BUMP.md)) fetch upstream Radiance as before.
+**Status.** The publisher is planned in [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) and not built
+yet. Until then the fork holds only `main` and the upstream tags, moved [by hand](#until-the-publisher-runs). BigCherry
+does not read the fork: the pin and the pin bump ([PIN_BUMP.md](PIN_BUMP.md)) fetch upstream Radiance.
 
 ## Repositories
 
-| Name | Role | Remote in the fork's working copy |
+| Name | Role | Remote in a working copy |
 |---|---|---|
 | upstream Radiance (Codeberg, `StillDeadcode/radiance`) | origin of the code, Apache 2.0 | `upstream` (fetch only) |
-| `bigcherry-radiance` on GitHub | first place we publish to | `origin` |
-| `bigcherry-radiance` on Codeberg | published downstream fork (so BigCherry appears in Radiance's fork list) | `codeberg` |
+| `bigcherry-radiance` on GitHub | published copy, with the binaries of every release | `origin` |
+| `bigcherry-radiance` on Codeberg | published copy, so BigCherry appears in Radiance's fork list; links to the binaries | `codeberg` |
 
-Both hosts hold the same commits. They are not two independently developed forks.
+Both hosts hold the same commits.
 
-| Branch or tag | Content |
+| Branch, tag or page | Content |
 |---|---|
-| `main` | the unmodified upstream release, moved forward only, no commit of ours |
+| `main` | the unmodified upstream release we are pinned to; moves forward only, no commit of ours |
 | `v*` | upstream's own tags |
-| `bc/<tag>`, for example `bc/v2.12.1` | generated: the upstream tag, one commit per patch, then our libraries, components, data and build script. Created once and never changed |
+| `bc/<tag>`, for example `bc/v2.12.1` | generated: our newest release on that upstream version. One new commit for each BC release, never forced |
+| `bc-radiance-<version>` | generated tag for each BC release, same name as in BigCherry |
+| GitHub release of each such tag | notes, runtime bundle, checksum and receipt |
 
-`git diff v2.12.1 bc/v2.12.1` shows all our changes. Upstream's `LICENSE`, `NOTICE` and copyright headers stay as they
-are.
+`git diff v2.12.1 bc/v2.12.1` shows all our changes, and `git log --first-parent bc/v2.12.1` our releases. Upstream's
+`LICENSE`, `NOTICE` and copyright headers stay as they are.
 
-The working copy is a full (not shallow) clone with all upstream tags.
+## How it is published
 
-## Remotes
+A service in the development container, `radiance-fork`, runs a pass every 10 minutes. Each pass compares both hosts with
+BigCherry's releases and publishes what is missing, oldest first: code and tags to both, files to GitHub. A release is
+taken up when its runtime bundle is attached, or after 24 hours without one. A failed or missed pass needs no repeat by
+hand; the next one completes it.
 
-- `origin` pushes to GitHub over https, using the host's existing GitHub CLI login. No token goes into a remote
-  URL, a Git config or a log.
-- `codeberg` pushes over SSH with a deploy key that has write access to that one repository only. SSH must verify
-  the host key; never turn host-key checking off. The Codeberg ED25519 fingerprint is published at
-  `docs.codeberg.org/security/ssh-fingerprint/`; compare against it before trusting a new `known_hosts` entry.
-- `upstream` has a dummy push URL, so an accidental push to it fails.
-- In an environment where `ssh` does not read the user's own config (for example a read-only or different home
-  directory), set a repo-local `core.sshCommand` that points at your SSH config file. Keep it in that repository
-  only, so it cannot affect other repositories.
+The publisher never forces a push and never overwrites a commit or tag it did not expect. When something needs a
+decision, the issue "Radiance fork is behind" in BigCherry says what and why, and the team gets one message. A CI
+workflow without keys watches both public hosts as well, so a stopped service is noticed.
 
-## Publishing
+The service can be stopped and started in the dashboard. `bigcherry --engine radiance engine-fork status` prints what each
+host holds.
 
-Never force-push, never delete remote branches or tags in bulk, and never commit to the fork by hand.
+## Binaries
 
-**`main` and the upstream tags:**
+They are files of the GitHub release, never in Git. The README of the `bc/` branch and the text of each release tag give the
+address and the SHA-256, so they can be found from Codeberg too.
 
-1. Check that the working copy is clean.
-2. `git fetch upstream --tags`.
-3. `git merge --ff-only <tag>` on `main`. If that fails, `main` holds a commit upstream does not have: stop and find out why.
-4. Push to GitHub: `git push origin main <tag>`.
-5. Push to Codeberg: `git push codeberg main <tag>`.
-6. Compare `git ls-remote origin` and `git ls-remote codeberg`: `main` and the tag must show the same ids.
+Codeberg reports a limit of 512 MB for one file and grants 1.5 GiB for release files, packages and attachments together
+(checked 2026-12-24). A bundle is 271 MiB, so it could hold the newest few. That needs an access token, which does not
+exist today.
 
-GitHub goes first so that a failure leaves Codeberg behind rather than ahead.
+- [Codeberg's storage limits](https://blog.codeberg.org/new-storage-limits-on-codeberg-what-you-need-to-know.html)
+- Live file limit: `https://codeberg.org/api/v1/settings/attachment`
 
-**`bc/<tag>`:** only the tool creates it, from a BigCherry release, after its checks pass (RUM70).
+## Setup by the owner
+
+Needed once:
+
+| # | What | Why |
+|---|---|---|
+| 1 | Put a Codeberg deploy key with write access into the host's secrets folder, beside the GitHub token, and mount it read-only as `/run/secrets/codeberg_deploy_key` (owner: the service's user, mode 0600). Prefer a new key; then remove the old one from Codeberg and from the container's home folder | today's key lies in the home folder. It survives a rebuild there, but every agent process can read it |
+| 2 | Recreate the development container with that mount and the service switched on | the container cannot do this itself |
+| 3 | On both hosts: Actions off, and force-push and deletion blocked for `main`, `bc/*`, `v*` and `bc-radiance-*` | the fork only receives; mistakes cannot rewrite it |
+
+Optional:
+
+| What | Gain |
+|---|---|
+| A Codeberg access token limited to this repository, with write access | release pages on Codeberg, with the files of the newest three releases |
+| A GitHub token limited to the fork, for this service only | the present token can write to more than the fork |
+
+Agents do not move, copy or create keys. Keys are never printed, or written to a remote address, a Git config or a log.
+SSH must verify Codeberg's host key; the fingerprint is published at `docs.codeberg.org/security/ssh-fingerprint/`. Never
+turn that check off. If a key is revoked, that host stops moving, the issue names it, and the other host is not affected.
 
 ## Changes
 
-A change to BC Radiance is a patch or component change in BigCherry. It reaches the fork with the next publication. A new
+A change to BC Radiance is a patch or component change in BigCherry. It reaches the fork with the next release. A new
 upstream release reaches BC Radiance through a BigCherry pin bump, never by a merge in the fork.
 
-## Checking access
+## Until the publisher runs
 
-A dry run (`git push --dry-run origin main`) shows GitHub access. A deploy key's write access is only proven by a
-real push: push a throwaway branch (for example `access-check`) and delete it again. Do not use `main` or a tag for
-this.
+Only `main` and upstream tags, from a full clone with the remotes above:
+
+1. Check that the clone is clean, then `git fetch upstream --tags`.
+2. `git merge --ff-only <tag>` on `main`. If that fails, `main` holds a commit upstream does not have: stop and find out why.
+3. `git push origin main <tag>`, then `git push codeberg main <tag>`.
+4. Compare `git ls-remote origin` and `git ls-remote codeberg`: `main` and the tag must show the same ids.
+
+GitHub uses the existing GitHub CLI login. Codeberg uses SSH with the deploy key; where `ssh` does not read the user's own
+config, a `core.sshCommand` set in that clone only points to it. Never force-push, delete remote branches or tags, or commit
+to the fork.
