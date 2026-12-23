@@ -68,14 +68,15 @@ Basis: nine shipped XTX layouts, one per model, card count and wire, declared on
 
 #### Units
 
-A = drop, B = measure against upstream then delete, C = native code, D = shared all-reduce. The ratio is upstream time over ours from docs/evidence/2026-12-13-rum32-d3-2-own-vs-stock (engine 2.9, other fallback rows): it orders the work and proves nothing for 2.12.
+A = drop, B = measure against upstream then delete, C = native code (C5: kept, unreached), D = shared all-reduce. The ratio is upstream time over ours from docs/evidence/2026-12-13-rum32-d3-2-own-vs-stock (engine 2.9, other fallback rows): it orders the work and proves nothing for 2.12.
 
 | Unit (wrapper) | Rows | Class | Becomes |
 |---|---|---|---|
-| ds41_elem, ds41_sparse, ds41_ggml, ds41_ggml_mr, ggml_wmma, ggml layout and libquant sources | 39 | A1 | gone. libr3d has 22 of them; the 14 ggml rows, the sparse sink and the two rmsnorm-rope round trips have no other XTX row |
+| ds41_elem, ds41_sparse: rows libr3d also has | 22 | A1 | rows gone; the two units stay for the rows below |
+| ds41_elem (rmsnorm-rope round trip fp8 and fp4), ds41_sparse (sparse sink), ds41_ggml, ds41_ggml_mr, ggml_wmma | 17 | C5 | kept: no other XTX library has them (owner 2026-12-22: DeepSeek is deferred, keep the code only we have). Native home later, below |
 | h128 gqa 8 and 16 with plain bf16 cache | 7 | A2 | gone; no layout runs Glimmer with a bf16 cache |
 | `ar_twoshot_8rank_exact_host`, `gemm_i8a8_row_bc`, `gemm_iq8r_tiled_bc`, `relu2_clamped_nck_bc` | 4 | A2 | gone |
-| `gemm_iq8r_multi_m16_bc`, bc_i8a8_multi_wide.h | 1 | A2 | gone with rad0109, its only caller (state untested, not composed). Keep both only if the owner wants the fused IQ8R projection tried |
+| `gemm_iq8r_multi_m16_bc`, bc_i8a8_multi_wide.h | 1 | C5 | kept with rad0109, its only caller: untested, but a likely reuse. No layout selects it today |
 | logits_i8 | 1 | B1 | libr3d `logits_gemm_i8` (0.41 to 0.98); all nine layouts |
 | s09_gemm_w2a8, s09_prefetch | 2 | B1 | libr3d |
 | fused_quant (gate, gated and rmsnorm quantisers, not the helper's) | 7 | B2 | libr3d; `gated_quant_fp8` was 1.05 to 1.48 |
@@ -104,12 +105,13 @@ Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1;
 #### Order
 
 1. **M0, no code.** One listing of every layout at its real cache type, wire and step, plus one timing window: each selected shape and band, shipped list against shipped list minus libr3d-bc. About 370 distinct points on one 7900 XTX. It settles classes B and C1 together, so there is one card window and not eight. Results go to `reference/shadows.toml` (status, ratio, error).
-2. **A1, then A2.** No card time. Restore point: 0c3c71c01. DeepSeek support is deferred, not cancelled; the restore point is how it comes back.
+2. **A1, then A2.** No card time. Restore point: 0c3c71c01. A1 removes 22 rows and no unit: ds41_rows.cpp takes libr4d's table whole, so it lists the 17 kept rows by name and fails the build if one is missing from the table. A DeepSeek graph then takes libr3d's row for the 22; that is untested until DeepSeek is served again, and the PR says so.
 3. **B1 to B8,** each only for units M0 passed. B1 first: every layout uses it.
 4. **C3:** no other XTX library has a row for this cache, and every 27B `bf16_i8` layout runs it on each token.
 5. **C1, C2.**
 6. **D,** agreed with codex-rum64-212 because the R9700 side changes too.
 7. **C4,** after KSR06 and KSR08.
+8. **C5,** last: kept rows that no layout reaches. They stay listed as crossings until then.
 
 A unit that fails M0 at some bands keeps only those bands: narrow its constraint, then treat it as class C.
 
@@ -149,6 +151,10 @@ Try libgeneric_gfx11 first (it is what the layouts would select). If it is slowe
 
 Build from upstream's own parts for this card: `r3d_moe_gemm_mxfp4a8` with the squared-ReLU and E4M3 quantiser as its epilogue; `r3dh_router_gemm_scatter` with sigmoid scores and the correction bias; `r3d_nemochonk_elem_bf16`'s rotated read writing both outputs. First measure the graph without them, which uses separate launches: if a decode step is not slower beyond the repeat spread, delete them instead. The small-M dot form (bc_nck_dot.h) is our own and stays.
 
+#### C5: kept rows no layout reaches
+
+They may not hold the shim headers alive once every served unit is off them. The fused IQ8R projection moves with B5: its body is ours over the narrow int8 kernel, so if that kernel becomes libr3d's, rebuild the row on `libr3d/r3dh_gemm_i8a8.hip` or on our own narrow kernel if M0 keeps it. The 17 DeepSeek rows get their own native units: `ggml_gemm.hip` (three units become one), `attn_sparse_sink.hip`, and the round trip built on libr3d's rmsnorm and rope parts. Proof is the recorded ds41-all fixture against the reference; it has one known mismatch, `stream_gate_add`, whose row leaves in A1. If this work is not wanted when its turn comes, the owner decides, not the implementer.
+
 #### D: all-reduce
 
 The algorithm text is plain loads, stores and fences; only the store-count wait differs by card. Target: `kernel-shared/ar/` holds the exact two- and three-rank host-mailbox kernels and our rendezvous and weights, compiled by libr3d-bc and libr4d-bc, with one native wait helper:
@@ -163,14 +169,14 @@ Both libraries change in one PR; a half-moved pair must refuse to start. Then ra
 
 #### Every PR
 
-1. `kernel_code_compare.py OLD NEW`: A shows only removals, and only the named rows' kernels. B the same. C and D add only the named unit's kernels, with no spill and no larger private or group segment than the kernel they replace.
+1. `kernel_code_compare.py OLD NEW`: A2 shows only removals, and only the named rows' kernels; A1 shows no change, since its units are still built. B the same. C and D add only the named unit's kernels, with no spill and no larger private or group segment than the kernel they replace.
 2. The listing for every shipped XTX layout at its real cache type, wire and step: identical outside the named rows, and in each listing the stored form of every weight has one tag. A has no difference at all.
 3. Remove the unit's wrapper, its rows, its `KNOWN` entries and its fixture rows. A header goes with its last user. Never raise a count.
 4. B, C and D: output against the exact reference no worse than today's row, and time not above today's beyond the repeat spread, on every point of M0 that names the row.
 5. B, C and D: greedy text of one served layout per changed row before auto-merge. If the bytes differ from today's (allowed for B), a KLD run on that layout as well.
 6. Restore point in the PR text.
 
-Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08, and no line of its CMakeLists.txt names r4d-src or shim.
+Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08 and any C5 row the owner chose to leave listed, and no line of its CMakeLists.txt names r4d-src or shim.
 
 
 ## Code Samples & Guidance
