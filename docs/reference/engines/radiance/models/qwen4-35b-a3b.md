@@ -6,11 +6,11 @@ IQ4R-V4 on one Radeon AI PRO R9700. None uses a helper card. See [GPU layouts](.
 
 ## Performance
 
-Published bundle [2120.9.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.0), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) records the previous bundle 2120.8.3; it does not establish results for 2120.9.0.
+Published bundle [2120.9.1](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.1), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) records the previous bundle 2120.8.3; it does not establish results for 2120.9.1.
 
 Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence and are not current-release comparisons.
 
-The 2120.9.0 release adds packed GQA8 cache support on the R9700; INT8 remains the serving default. The [patch detail](../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md) and [kernel and startup evidence](../../../../evidence/2026-12-23-rsc46-r9700/README.md) describe the provisional 2.12.1 qualification, not model quality or throughput on this release.
+Bundle 2120.9.0 added packed GQA8 cache support on the R9700; INT8 remains the serving default. The [patch detail](../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md) and [kernel and startup evidence](../../../../evidence/2026-12-23-rsc46-r9700/README.md) describe the provisional 2.12.1 qualification, not model quality or throughput on this release.
 
 ## Configurations
 

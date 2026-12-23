@@ -32,7 +32,7 @@ for GPU layouts, weight formats, and configured context and session limits.
 Those limits are not a measurement of how many sessions can reach full context
 at once.
 
-The [current-release measurements](../../../../README.md#current-release-measurements) section identifies bundle 2120.9.0, upstream 2.12.0. The release test log records Gate E through 2120.8.3. Earlier throughput readings do not qualify the new bundle.
+The [current-release measurements](../../../../README.md#current-release-measurements) section identifies bundle 2120.9.1, upstream 2.12.0. The release test log records Gate E through 2120.8.3. Earlier throughput readings do not qualify the new bundle.
 
 For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md) and [Muse Glimmer](models/muse-glimmer-1.5-30b.md). Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity remain unqualified.
 

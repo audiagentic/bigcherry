@@ -37,7 +37,7 @@ These are shipped configuration limits, not measured simultaneous full-context c
 
 ### Current-release measurements
 
-Published bundle [2120.9.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.0), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). The [release test log](docs/evidence/2026-11-24-gate-e-runs/README.md) records Gate E through 2120.8.3; results from that bundle and earlier releases are retained as evidence, not carried forward. Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence and are not current-release comparisons.
+Published bundle [2120.9.1](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.1), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). The [release test log](docs/evidence/2026-11-24-gate-e-runs/README.md) records Gate E through 2120.8.3; results from that bundle and earlier releases are retained as evidence, not carried forward. Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence and are not current-release comparisons.
 
 ## Get started
 
