@@ -83,6 +83,8 @@ TP2 and TP3 Glimmer configs serve 16/8 (bf16_i8) KV with fast rows, and the KLD 
 
 2026-12-22 (AEDT) one thing left: h128 gqa 8 rows for bf16_i8 (prefill, decode, window) so the three-card config can use 16/8. Main has packed rows for gqa 16 only, and the plugin refuses the packed cache at other local gqa.
 
+2026-12-23 (AEDT) correction to "one thing left": the three-card layout needs packed rows on both card families. The XTX ranks need gqa 8 (prefill, decode, window). The R9700 rank holds gqa 16, and it has no packed row either: ours are in libr3d-bc, which is built for the XTX only, and libr4d has none at head size 128. It needs prefill, decode, window and store in libr4d-bc. Then the model's gqa 16 check must allow gqa 8. RSC46 tracks 16/8 across all models.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
@@ -93,3 +95,4 @@ TP2 and TP3 Glimmer configs serve 16/8 (bf16_i8) KV with fast rows, and the KLD 
 - 2026-12-21T13:32:50.764277+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T01:30:09.588412+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:35:23.778202+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
+- 2026-12-23T03:22:46.108985+00:00 (updated-by): Updated: section:notes
