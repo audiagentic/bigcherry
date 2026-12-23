@@ -36,13 +36,60 @@ Linear-state checkpoints and the pages they resume (2026-12-24, reviewed by bigc
 
 Measured (NemoChonk tp3-xtx, RAM tier on): a 34816-token prefix returns in 1.0 s at once, and cold (14.3 s) after 40 other 36K prompts although its pages reached host RAM. The checkpoint store, a fixed 48 slots, had evicted its snapshots; with 384 slots it returns in 1.0 s with the same text. The store evicts by age alone, so idle conversations lose their last snapshot first. A larger fixed count is not the answer.
 
-Step 1 rule: a full store evicts the snapshot that costs the fewest tokens per idle time (gap to the next live snapshot below it on its chain, over the time since its last use). Idle conversations keep their deepest snapshot, when losing it would cost more than half of it, only in slots the running sessions do not need. Each snapshot lists the snapshot keys below it, because conversations with one system prompt share the early ones. mem_test at 40 slots, scratch build: 2.5 % plain and 2.7 % with a rewriting client (limit 3 %, today 2.1 and 2.6 %). The card pass condition at 48 slots: the returning prefix reports at least 32768 cached and gives the same text.
+Step 1 rule (rad0135, an experiment, off by default, not promoted): a full store evicts the snapshot that costs the fewest tokens per idle time (gap to the next live snapshot below it on its chain, over the time since its last use). Idle conversations keep their deepest snapshot, when losing it would cost more than half of it, only in slots the running sessions do not need. Each snapshot lists the snapshot keys below it, because conversations with one system prompt share the early ones. mem_test at 40 slots, scratch build: 2.5 % plain and 2.7 % with a rewriting client (limit 3 %, today 2.1 and 2.6 %). The card pass condition at 48 slots: the returning prefix reports at least 32768 cached and gives the same text.
 
-Step 2, size: snapshots and pages from one host budget split once at start, the split chosen by replay with short conversations included (a snapshot costs about as much RAM as 3000 tokens of KV). Invariant: the kept chain ends exactly at a live snapshot, over VRAM and RAM together. No whole-conversation eviction (owner decisions D1, D2). A chunked arena is not planned unless no fixed split is good enough.
+### Step 2: size the checkpoint store with the cache it serves (2026-12-24, bigcherry-3 with bigcherry-2)
+
+Decision: size only. The shipped eviction order stays, and rad0135 is not promoted. With 48 slots a served run returned 0 of 12 displaced conversations with rad0135 off and on, and rad0135 made live returns shallower. In the replay, a store of half the cached pages' bytes makes the shipped order as good as a store without a limit, so a new order has nothing left to gain. Evidence: docs/evidence/2026-12-24-rsc44-store-size.
+
+Rule, in bytes, one for every model with linear state:
+
+- V is the paged KV held in VRAM, counted in host bytes. T is the RAM tier. s is one snapshot over all ranks. R is the room left for the tier and the extra slots after every other consumer, the reserve and the slots running sessions need.
+- Slots = what running sessions need today + (V + T) / 2 / s.
+- When both do not fit in R, the tier and the extra slots take equal shares. What the slots do not use goes back to the tier.
+- With the tier off, T is 0 and VRAM conversations still get their slots. With retention "discard" nothing changes.
+
+NemoChonk: V 10,405 MiB, T 15,608 MiB, s 30.19 MiB. That is 48 + 430 = 478 slots and 14.1 GiB pinned, against 1.4 GiB today. The room is about 83 GiB.
+
+This replaces "one host budget split once, the split chosen by replay": the replay chose half. It keeps D1 and D2, the kept chain still ends at a live snapshot, and no chunked arena is needed.
+
+Selection: a new value "resumable" of the existing calibration key checkpoint_share, set for the NemoChonk layout first. No new setting. After the card run it becomes the default for every layout with linear state, one start per model.
+
+Three faults to fix with it:
+
+1. `require_measured_host_room` (v2/s8_rules.cpp) counts the store in the total but not in the pinned bytes it compares with the pin cap. 1.4 GiB went unnoticed, 14 GiB must not.
+2. `native_measurement.cpp` fills S8Measured.checkpoint_slots from the plan's want, while the manifest takes the ledger's number. Pass the ledger's number to both, or the check admits a smaller store than the engine pins.
+3. Saving on stop: 12.4 GiB took 32.6 s. A full save here could reach 39 GiB and about 105 s, past the 60 s stop grace. No shipped NemoChonk layout saves. A layout that sets prefix-cache-save together with "resumable" is refused at start unless stop-grace-s covers the bytes at the measured rate. RSC38 may lift this.
+
+After the card run passes, remove rad0135 in its own change. If the run fails, keep it and return to this section.
 
 `--checkpoint-slots` with a count of its own works only outside bc-serve today: a managed start refuses any count but its own.
 
 ## Code Samples & Guidance
+
+### Step 2 sizing (serving ledger)
+
+```
+# ledger.h: CheckpointStore gains cache_vram_bytes = ceil(pool_tokens / block_tokens) * tier.slot_bytes
+
+idle_store(R, V, T):            return min(R - T, (V + T) / 2)          # bytes, T <= R
+
+split(R, V, target, minimum):                                          # sizes tier and store together
+    if target + (V + target) / 2 <= R:   return target, idle_store(R, V, target)
+    T    = min(target, max(R / 2, min(minimum, R)))
+    idle = idle_store(R, V, T)
+    T    = min(target, R - idle)                                       # what the slots leave goes back
+    return T, idle
+
+host_ledger, share == "resumable":
+    R = room_with(want_slots).bytes                                    # refuses as today if the floor does not fit
+    if the running want itself does not fit: behave as "want" (shrink towards the floor), idle = 0
+    if not retention_keep: idle = 0
+    slots = want_slots + idle / slot_bytes                             # rounded down
+    explain: "want 48 + 430 for 26013 MiB of cached pages"
+```
+
+`measured_host_kv` forces share "want" today and gives the tier all the room. With "resumable" it calls split() with the owner's expression as target and the tier minimum of step 5 (today: one block). `resources_of` then receives the chosen tier and only calls idle_store(), so both places give one answer. A fixed host-kv-mib skips split(). `pool_room` keeps sizing the expert pool with the floor.
 
 ### Engine wiring of the conversation order, as built (experiment `kv-conversation`, rad0133)
 
@@ -84,6 +131,14 @@ Not measured yet (stop rule): decision time at 226,000 entries against overlap, 
 ## Validation
 
 Card-free: the replay proves F2 to F7, F5b included, of the design's table; engine contract and trace tests pass; the other methods' traces are unchanged; decision time at 226,000 entries is measured. Card, one short lease per model: F1, F3, F7, F8, F9, and F10 where a save is configured. Gate E gains a return to a conversation with cached tokens above zero.
+
+Step 2, card-free: ledger cases for room ample (478 slots from the NemoChonk figures), room short (equal shares, remainder returned), tier off, retention discard, no linear state (unchanged), and every other share value unchanged. The manifest, the S8 check and the engine's argument carry the same count. The pinned check refuses a store that does not fit the pin cap. A sum of tier and store never exceeds the room.
+
+Step 2, card: NemoChonk, shipped order, one build, 48 slots against "resumable", in both orders of the arms.
+- Conversations return after 4, 8, 16, 24 and 32 others, and the 12 + 30 run is repeated. Every return whose pages are held is warm, and no return is shallower than at 48 slots. Collect /metrics, so that lost pages and lost snapshots can be told apart.
+- Some returns rewrite the end of the last message.
+- Decode at 1/4/8 clients and cold 32K prefill stay within the spread of the 48-slot arm.
+- Start time, pinned bytes and free RAM are recorded. Repeated prompts give the text of the 48-slot arm where that arm is itself repeatable (temperature 0 varied between runs on 2026-12-24).
 
 ## Effort & Risk
 
@@ -137,6 +192,8 @@ Correction: no gate ran the kv-cache component's tests before this change. #3482
 
 bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Composed sources still on disk: 2.4.1 and 2.7.0 match the December traces, 2.8.0 differs in the six scenarios. With three upstream 2.8.0 behaviours switched off (the second eviction pass for refused entries; the new write-back stall rules; room kept across plans behind pinned entries) the source of 2026-12-23 matches all ten, and dropping any one of the three leaves failures. All three are absent from upstream v2.7.0 and present in v2.8.0, so none is ours. The test is now in KV_CACHE_TESTS.
 
+2026-12-24, bigcherry-3: step 2 design written (sections Detailed Solution, Code Samples, Validation). It uses the byte sizing and the equal shares of bigcherry-2's draft (#3622), at half the size. Implementation: bigcherry-2. Review and card pass decision: bigcherry-3.
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
@@ -150,3 +207,4 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 - 2026-12-23T01:21:24.990298+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T13:35:51.275804+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T13:46:58.600019+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T17:37:31.040153+00:00 (updated-by): Updated: section:notes
