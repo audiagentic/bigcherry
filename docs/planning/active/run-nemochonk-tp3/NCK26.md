@@ -2,7 +2,7 @@
 id: NCK26
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-23T19:56:30.165584+00:00'
 breadth: ''
 skill: advanced
@@ -29,8 +29,8 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
 
 1. [x] Trace with kernel names: decode at 1 and 8 clients, cold 32K prompt. Joined with the scan.
 2. [ ] Candidate 1: `dot_decode` that shares the work between rows and outputs.
-   1. [ ] Lab cell with recorded route lists (points 2 and 3 measured with made-up lists on 2026-12-24, recorded lists open). Measure today's kernel, and the grouped prompt kernel at decode sizes.
-   2. [ ] New up projection. Byte equality, then timing.
+   1. [x] Replay recorded route lists on the scalar and grouped prompt kernels. The prompt kernel failed byte equality.
+   2. [x] Reuse one input group across eight outputs in the up projection. Byte equality and ABBA recorded in #3645.
    3. [ ] New down projection. Byte equality, then timing.
    4. [ ] Engine run, order A B B A.
 3. [ ] Candidate 2: `gemm_8a8_prefill_kernel<0,128>` for prompts.
@@ -244,6 +244,10 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 2026-12-24 (AEDT). Scan and list by bigcherry-1 (register counts read from the built libraries). Operation times: the same profile as NCK23, 128 one-client steps, 95 eight-client steps, 27 prompt passes. Precedents: docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201 (spill fix), docs/evidence/2026-12-22-iq8r-kpar-64-gfx11 (wrong tile, 2.5 to 3.3 times faster without touching a kernel), docs/evidence/2026-12-23-nck24-gate.
 
+2026-12-24. [Up projection measurements](../../../evidence/2026-12-23-nck26-up/README.md) cover the two rejected dispatches and the selected 40 expected local rows. All 1,336 comparisons were exact. Fixed-depth greedy batches matched 1,920 tokens. Eight-client adaptive MTP improved from 544 to 599 tok/s at temperature zero and from 533 to 599 at temperature one. Two clients at temperature zero lost 0.9% within repeat variation. Next measure down separately, then test sharing weights across rows.
+
 ## Change Log
 
 - 2026-12-23T19:56:30.165584+00:00 (created-by): Created by bigcherry-3
+- 2026-12-23T23:17:02.904194+00:00 (state-transition): State: pending → in_progress
+- 2026-12-23T23:17:05.314671+00:00 (updated-by): Updated: section:steps, section:notes

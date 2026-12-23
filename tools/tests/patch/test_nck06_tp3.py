@@ -109,6 +109,13 @@ class NemoRanks(unittest.TestCase):
                     )
             hip = (root / "libr4d/r4d_moe_mxfp4.hip").read_text()
             self.assertEqual(hip.count("#ifdef BC_NCK_DOT"), 3)
+            schemas = (root / "abi/rad_op_schemas.h").read_text()
+            fused = schemas.split("kRadSp_moe_relu2_fp8[]", 1)[1].split("};", 1)[0]
+            self.assertIn('RAD_SP_IO("experts_total")', fused)
+            graph = (root / "arch/common/rad_block_moe_q.h").read_text()
+            self.assertIn('RAD_INT("experts_total", c.n_expert_all)', graph)
+            self.assertIn('r4d_geti_or(a, "experts_total", 0)', hip)
+            self.assertEqual(hip.count("nck_dot::dot_decode_wide<"), 1)
             self.assertEqual(hip.count("nck_dot::dot_decode<"), 2)
             self.assertEqual(hip.count("m.T <= nck_limits::small_routes"), 2)
             self.assertEqual(hip.count("m.topk == nck_limits::top_k"), 2)

@@ -502,6 +502,32 @@ RESIDENT = FilePatch(
 
 # Only libr3d-bc builds this header. Preserve the R9700 source path and
 # the ordinary large-step, chained and non-Nano dispatches.
+EXPERT_SCHEMA = FilePatch(
+    path="abi/rad_op_schemas.h",
+    language="none",
+    description="Optional global expert count for the fused routed up projection",
+    edits=(
+        edit(
+            "dot-schema",
+            'static const RadParamSpec kRadSp_moe_relu2_fp8[] = { RAD_SP_I("M"),',
+            'static const RadParamSpec kRadSp_moe_relu2_fp8[] = { RAD_SP_I("M"), RAD_SP_IO("experts_total"),',
+        ),
+    ),
+)
+
+EXPERT_COUNT = FilePatch(
+    path="arch/common/rad_block_moe_q.h",
+    language="none",
+    description="Give the fused routed projection its global expert count",
+    edits=(
+        edit(
+            "dot-total",
+            'RAD_INT("out_group", 32), RAD_INT("ue8m0", 1) };\n            rad_op hr = decl_q("moe_gemm_q_relu2_fp8",',
+            'RAD_INT("experts_total", c.n_expert_all), RAD_INT("out_group", 32), RAD_INT("ue8m0", 1) };\n            rad_op hr = decl_q("moe_gemm_q_relu2_fp8",',
+        ),
+    ),
+)
+
 DOT = FilePatch(
     path="libr4d/r4d_moe_mxfp4.hip",
     language="none",
@@ -543,6 +569,13 @@ int body(const RadArgs* a, RadStream stream) {""",
     if (!chain && m.ag32 && m.T <= nck_limits::small_routes && m.topk == nck_limits::top_k && m.parts == 1 &&
         !m.sorted_a && m.ue8m0 && m.out16 &&
         m.k[0] == 768 && m.k[1] == 768 && m.n[0] == 4096 && m.n[1] == 4096) {
+        if (nck_dot::use_wide(m.T, m.experts, r4d_geti_or(a, "experts_total", 0))) {
+            return R4D_EMIT(stream, (nck_dot::dot_decode_wide<768, 8>),
+                            dim3(m.N / (32 * nck_dot::up_outputs), m.T), dim3(256), 0,
+                            (const uint8_t*)aq->data, (const float*)as->data,
+                            w[0]->data, s[0]->data, w[1]->data, s[1]->data,
+                            (const int*)sorted->data, (const int*)off->data, q->data, (float*)qs->data, m);
+        }
         return R4D_EMIT(stream, (nck_dot::dot_decode<768, 8, true>),
                         dim3(128, m.T), dim3(256), 0,
                         (const uint8_t*)aq->data, (const float*)as->data,
@@ -555,4 +588,4 @@ int body(const RadArgs* a, RadStream stream) {""",
     ),
 )
 
-PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, DOT)
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, EXPERT_SCHEMA, EXPERT_COUNT, DOT)
