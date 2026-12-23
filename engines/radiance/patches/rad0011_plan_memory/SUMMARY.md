@@ -80,3 +80,19 @@ rounding of weights and cache. The record keeps the requested pool and its
 original expert floor. The owner measures again with the derived pool and
 refuses to seal a plan that still falls below its floor. Live admission and
 plan checks use the configured pool throughout.
+
+### RSC45 validation
+
+On the R9700, installed 2120.6.4 refused the shipped Flash-Next layout during
+measurement. The new build `d6d61084dc46ab951ecefbda4aad0cfa` started the
+unchanged layout and returned 4 for 2 + 2 at temperature zero. The first plan
+kept the configured 9216 MiB pool and 54,010,966,016 byte floor while sizing
+with 34,953 MiB. The second used 62,854 MiB and served with the 47.68 GiB
+n-gram table on disk.
+
+The five focused serving tests passed. The fake engine covers a short first
+round, refusal when the second is still short and a two-line config diagnostic.
+CPU replay of six installed measurement records left all pool and floor pairs
+unchanged, including the zero pool on Qwen4 and four rounds with Flash-Next
+helpers. The installed helper run exceeded the test harness timeout after
+its fourth measurement.

@@ -154,8 +154,11 @@ Evidence: #3545 (rad0134 promotion record) has the refused and the overridden st
 
 Not in this item: whether the pool should also hold a copy of the experts that stay on the card (about 25 GiB for this layout). It may be what lets the engine move experts without a read from disk. Ask before changing it.
 
+PR 1 stock start on build d6d61084dc46ab951ecefbda4aad0cfa reached running and answered 4 on the R9700. The first measurement kept 9216 MiB and 54010966016 bytes in the plan, used 34953 MiB temporarily, and the second used 62854 MiB. CPU replay of both installed Qwen4 rounds and four installed helper rounds kept all six pool and floor pairs unchanged. The four-card control timed out during startup after its fourth measurement. GPU follow-up paused pending PCIe clearance.
+
 ## Change Log
 
 - 2026-12-23T02:51:18.597486+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T02:52:00.900420+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-23T02:59:10.239630+00:00 (state-transition): State: pending → in_progress
+- 2026-12-23T03:28:33.572035+00:00 (updated-by): Updated: section:notes
