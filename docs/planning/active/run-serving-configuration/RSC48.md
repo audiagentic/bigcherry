@@ -11,18 +11,21 @@ work: L
 priority: P0
 ---
 
-# The longest session that keeps every expert on the cards
+# A smaller score table, for more room at the maximum session length
 
 ## Description
 
-Owner, 2026-12-23: sessions as long as possible, with the experts still in VRAM. Two layouts keep a stated length today because a longer one would move experts to host memory: qwen4-tp2-xtx-iq8r (262,144) and qwen4-r9700-iq4r (393,216). This item makes room for longer sessions and lets the engine find the longest one. RSC47 holds the rule and the measurements.
+Owner, 2026-12-23 (second decision): every layout serves 8 sessions, each up to the model's maximum, extended length included. A session is never shortened to keep experts on the cards. This replaces the earlier rule of the same day, "experts before context".
+
+At the maximum length the sparse-attention score table alone takes 2 GiB a card on Qwen4. This item shrinks it, so that fewer experts have to leave the cards. RSC47 holds the rule and the configs.
 
 ## Steps
 
 1. [x] Measure what a smaller score table saves (A0): passed, 906 MiB against 2.63 GiB at 256 rows (bigcherry-4).
 2. [ ] Smaller score table: one radiance patch on qwen4exp (A).
-3. [ ] Experts-first length: radiance patch and bc-serve (B). Separate PR.
-4. [ ] Remove `max-model-len` from the two configs, card checks, tables (C).
+3. [ ] Card checks and tables at the maximum length (C).
+
+Dropped: deriving a shorter session that keeps every expert on the cards (the former part B). It is against the owner's second decision and was never built.
 
 Implementer: bigcherry-4. Design and review: bigcherry-3.
 
@@ -41,15 +44,14 @@ Recorded starts, per card:
 
 The work buffer grows with the maximum length because of the sparse-attention score table, `qsa_score`: `max_tok x max_ctx / 4` floats, 2 GiB at 2,048 rows and 1,048,576 tokens. With W rows it costs W bytes per token of length.
 
-Estimate, not tested:
+What the smaller table gives with one full 1,048,576-token session reserved, i8 cache. The "today" figures are recorded; the 256-row ones are the recorded room plus the saving, not a serving start:
 
-| Rows W | iq8r longest | r9700 longest |
-|---:|---:|---:|
-| 2,048, today | about 440,000 | about 925,000 |
-| 512 | about 715,000 | 1,048,576, with about 0.2 GiB spare |
-| 256 | about 760,000 | 1,048,576, with about 0.4 GiB spare |
+| Experts on the cards | Today | 256 rows |
+|---|---:|---:|
+| qwen4-tp2-xtx-iq8r, a card, of 15.34 GiB | 11.86 GiB | about 13.7 GiB |
+| qwen4-r9700-iq4r, of 15.21 GiB | 13.83 GiB | all, with about 0.4 GiB spare |
 
-These assume the serving start keeps the work buffer sized for 1,048,576 (see B, "Left out").
+On qwen4-tp2-xtx-iq8r about 1.6 GiB of experts a card still do not fit. They go to host memory, or to the R9700 in the helper layouts.
 
 ### A. Smaller score table
 
@@ -98,7 +100,7 @@ Results must be byte-identical. Every value a query row reads is its own (query,
 
 **A0, the smallest test that can disprove this.** Before the step code: a lab build with only the declaration changed to W = 256. Run one measuring start (`--plan-memory`, no weights loaded) for qwen4-tp2-xtx-iq8r at 1,048,576 and read "activation arena". Expected 1.0 to 1.2 GiB against 2.63. **Stop** if it is above 1.6 GiB: another buffer then sets the peak, and we look at the buffer plan first. This start is not usable for serving.
 
-Result, 2026-12-23: 906.06 MiB at 256 rows on build 479447, one measuring start. It agrees with the 256-row estimate in the table above, which assumed 0.88 GiB. 512 rows was not measured.
+Result, 2026-12-23: 906.06 MiB at 256 rows on build 479447, one measuring start. The saving is about 1.7 GiB a card. 512 rows was not measured.
 
 **A1, correctness.**
 - CPU test on the reference rows: a 600-row step of 2 decode sequences and 3 prefill sequences, lengths not multiples of 4 or W, one ending exactly on a window. Windowed and whole runs give the same `sel`, `nsel` and `sequ`, byte for byte. Also one sequence of 2,048 rows, and T = W and W + 1.
@@ -108,76 +110,24 @@ Result, 2026-12-23: 906.06 MiB at 256 rows on build 479447, one measuring start.
 
 **A2, speed.** main, W = 512, W = 256, W = 256, W = 512, main on qwen4-tp2-xtx-iq8r: one 32K prompt and four 8K prompts, first-token time. Ship 256 if it is within 1 % of main, otherwise 512. **Stop and report** if 512 is more than 1 % slower. Then repeat main against the chosen W on flashnext-4gpu, which uses the same code.
 
-### B. The longest session that keeps the experts
+### C. Card checks
 
-Why experts move today: the engine reserves cache for one session of the maximum length (`VramFacts::kv_one`) and the experts get what is left, both in `vram_budget_resolve` and in `refit_serving_pools`. The host pool that bc-serve derives afterwards then makes that split permanent. So the only thing to change is that reservation.
+After A is merged, on qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r with their shipped files (8 sessions, no stated length): one start each, the split from the log, and one prompt at 97 % of the length with five planted keys. Start flashnext-4gpu once as well, as it uses the same code. Record experts on the cards before and after.
 
-It applies when no length is stated, no `kv-cache-tokens` is stated, the model has routed experts, the cache lends on every rank, and there is no fleet claim. Everything else behaves as now.
-
-In `Engine::plan`, after table placement is settled and before `vram_budget_resolve`:
-
-    # context_limit.h, pure arithmetic with its own test
-    experts_first(cfg, facts, probes, wanted, sealed):
-        try_facts = facts with, on each rank, expert_floor = experts and kv_one = kv(QUANTUM)
-        if vram_budget_trial(cfg, try_facts, &tb) fails or tb.experts < tb.expert_ceiling:
-            return none                          # they cannot all fit at any length
-        room = tb.elastic - tb.expert_ceiling - 2 MiB
-        L = min over ranks of probe.paged_tokens(room), down to a multiple of QUANTUM (4,096)
-        L = min(L, wanted)
-        if sealed:                               # serving start
-            refuse if sealed > L, naming both    # less room than when it was measured
-            L = sealed
-        return L
-
-    L = experts_first(...)
-    if L:
-        for each rank: facts.expert_floor = facts.experts;  facts.kv_one = kv(L)
-        kv_floor = max of the ranks' kv_one      # what bc_plan_memory_note receives
-        log "context limit: experts first, L of WANTED tokens"
-    else:
-        log that the experts do not all fit, and keep today's split
-    ...
-    at the RSC42 block: served = L, why "experts", when L is set
-
-    kv(n) = probe.pool_mib_for_tokens(n) in bytes, at least the fixed state rounded up, as kv_one is computed now
-
-The cache still takes everything the experts leave, so its total is L or a little more, shared by all sessions.
-
-Points to get right:
-
-- **The 2 MiB.** `measurement_pool` reserves one MiB for rounding and raises the host pool when the floor does not fit. Without the margin it would lower the floor and move experts again.
-- **The serving start must use the measured length.** `check_engine_plan` compares one session's cache bytes exactly. Free VRAM can differ by a few MiB between the two starts, so deriving twice can give two lengths and a refused start. bc-serve therefore passes the sealed length: a new optional `EngineAdmission::derived_context_tokens`, written when the length's origin is "derived" and absent in a measuring start. It is not `--max-model-len`, which would change the plan.
-- `kv_one_session.bytes` in the plan is now for L, and `host_kv_bytes_per_token` divides it by the served length. Check that both use L.
-- bc-serve then finds every expert resident and derives a host pool of 0. No rule changes there.
-- Plans stored by older builds must be measured again: the plan key has to change with this patch.
-- With an expert helper the experts need not all fit on the engine's cards, so this rule returns nothing and today's split stands: the full session is reserved and the helper takes the experts that are left. That is right as long as the helper has room. If it has not, experts go to host memory, so such a layout states a length that avoids it.
-- The kv ceiling stays sessions x the wanted length, so the plan's ceiling is the same in both starts.
-
-Tests: everything fits at the maximum; the length is cut; the experts cannot fit (today's split, byte for byte); uneven ranks take the least; `sealed` equal, below and above the room; stated length and stated `kv-cache-tokens` unchanged; `measurement_pool` leaves the result alone; the admission field round-trips and an older document without it still reads.
-
-**B0, the smallest test that can disprove this.** The arithmetic test fed with the recorded iq8r and r9700 numbers in the table above must give the estimates. Then one measuring start on qwen4-tp2-xtx-iq8r must report 15.34 GiB of experts and a host pool of 0. **Stop** if bc-serve's second measurement changes the length or the pool.
-
-**Left out.** The serving start could declare its buffers at L instead of the maximum, which would give iq8r perhaps 10,000 to 40,000 tokens more. It changes the plan comparison, so it is not worth it unless the owner asks.
-
-### C. Configs and card checks
-
-After A and B are merged: remove `max-model-len` from the two Qwen4 configs, then for each one start, one prompt at 97 % of the length with five planted keys, and the split from the log. Also start flashnext-4gpu, qwen4-tp2-xtx-iq4r and nemochonk-tp3-xtx once: length and resident experts must be as before.
-
-qwen4-tp2-xtx-iq4r and nemochonk-tp3-xtx may then drop `kv-cache-tokens`, as the experts keep their place without it. That is a separate change with its own measurement.
+With 8 sessions and three proposed tokens a decode step has 32 rows, well inside a 256-row window.
 
 ## Dependencies
 
-- RSC47 (PR 3563) merges first; it can merge without this.
-- The other Flash-Next layouts keep their files and stated lengths; only flashnext-4gpu gets further context work (owner, 2026-12-23).
+- None for A. The configs with 8 sessions and full length are bigcherry-4's change under RSC47.
 
 ## Validation
 
-- A0, A1, A2, B0 and the card checks in C, each recorded with its numbers in docs/evidence.
+- A0, A1, A2 and the card checks in C, each recorded with its numbers in docs/evidence.
 - Radiance patches apply on the pinned release, and the component and tools tests pass.
 
 ## Acceptance Criteria
 
-- qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r state no length, keep every expert on the cards (15.34 and 15.21 GiB), and serve the longest session the engine derives.
+- Both Qwen4 layouts serve 1,048,576 tokens a session and hold more experts on the cards than before the patch: about 13.7 GiB a card and all 15.21 GiB.
 - Each finds five of five keys at 97 % of that length.
 - Replies one at a time are identical to main's, and prefill is at most 1 % slower.
-- No other config changes its length or its resident experts.
+- No config serves a shorter session or holds fewer experts than before the patch.

@@ -122,7 +122,7 @@ The two store rows also serve Flash-Next on two XTX if its gqa 12 rows are ever 
 3. *Store on one XTX.* As on the R9700 (docs/evidence/2026-12-23-rsc46-r9700): 40 head rows through a reversed slot table, both store forms. Every key equal bit for bit, every value within half a code.
 4. *Attention on one XTX.* The same 24 cases against a double-precision reference, int8 and packed in the same run: two sequences, partial last pages, reversed page order, repeated launches. Pass: relative L2 below 0.002 or no worse than the int8 row's. The R9700 numbers do not carry over, because the shim replaces the matrix instructions. Add q_len 4, which is what three proposed tokens need, and 8.
 5. *Kernel time.* Same harness, int8 against packed: decode at q_len 1 and 4 with 8K, 64K and 256K tokens; gated decode over 2,048 rows, which is what prefill uses. Record it; it is the input for the follow-ups below, not a gate.
-6. *Start.* Two XTX without the helper, 262,144 x 4, build with the rows. The engine's list of issued rows names all five and nothing from a CPU library; a short greedy reply is correct; five of five keys at 250,000 tokens.
+6. *Start.* Two XTX without the helper, 1,048,576 x 8, build with the rows. The engine's list of issued rows names all five and nothing from a CPU library; a short greedy reply is correct; five of five keys at 97 % of the length.
 7. Then the helper layout with the cache format as the only change against its 8/8 run, and the acceptance in this item.
 
 One PR for steps 1 to 6, title `feat(radiance): ...`. No auto-merge before the card run.
@@ -138,14 +138,13 @@ One PR for steps 1 to 6, title `feat(radiance): ...`. No auto-merge before the c
 |---|---:|---:|
 | Cache per token | about 5,800 bytes | about 8,600 bytes |
 | Two XTX alone, every expert resident, today at 262,144 a session: shared cache | 751,316 tokens | about 505,000 |
-| Two XTX alone after RSC48: longest session | about 715,000 to 760,000 | about 480,000 to 515,000 |
 | Cache for one 1,048,576-token session | 5.9 GiB | about 8.7 GiB |
-| Experts the R9700 must hold for that session, both ranks together, today | about 7 GiB | about 12 GiB |
+| Experts that then do not fit on the two XTX, both together, today | about 7 GiB | about 12 GiB |
 | The same after RSC48 | about 3 GiB | about 9 GiB |
 
-So 16/8 costs about a third of the context on the two XTX alone. With the helper, the model's full length looks possible and no expert has to go to host memory: the R9700 has room for 12 GiB. The figures leave out what the helper link itself takes on the XTX cards, which bigcherry-4's 8/8 start will show.
+So the same cache memory holds about a third fewer tokens with 16/8. A session still gets the full 1,048,576 tokens; the difference is how many experts have to leave the cards. Without the helper they go to host memory. With it, none should have to: the R9700 has room for 12 GiB. The figures leave out what the helper link itself takes on the XTX cards, which bigcherry-4's 8/8 start will show.
 
-For the helper layout this means: state 1,048,576, then check in the log that the derived host pool is 0 and that every expert is on a card. If experts do go to host memory, lower the length, not the experts (owner's rule, RSC47). Experts on the R9700 are slower to reach than local ones, so the decode comparison must use the same helper share for both formats, or say that it differs.
+For the helper layout this means: state 1,048,576, then check in the log that the derived host pool is 0 and that every expert is on a card. If experts do go to host memory, report the amount; do not lower the length (owner's rule, RSC47). Experts on the R9700 are slower to reach than local ones, so the decode comparison must use the same helper share for both formats, or say that it differs.
 
 ### Two places where 16/8 can be slower than 8/8
 
