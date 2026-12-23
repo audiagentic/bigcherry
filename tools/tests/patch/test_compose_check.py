@@ -60,6 +60,13 @@ class UnitSelectionTests(unittest.TestCase):
             with patch.dict(os.environ, {"ROCM_PATH": str(sdk / "missing")}), patch("shutil.which", return_value="/usr/bin/clang++"):
                 self.assertIsNone(cc.compiler(ENGINE))
 
+    def test_require_compile_fails_a_run_that_compiled_nothing(self):
+        args = dict(engine=ENGINE, tree="unused", touched=[], arch="gfx1100", compile="syntax", json=False, keep=False)
+        skipped = cc.Report(skipped="no ROCm clang++ found")
+        with patch.object(cc, "run", return_value=skipped), patch("builtins.print"):
+            self.assertEqual(cc.main(SimpleNamespace(**args, require_compile=False)), 0)
+            self.assertEqual(cc.main(SimpleNamespace(**args, require_compile=True)), 1)
+
     def test_render_names_each_gate(self):
         report = cc.Report(gate1={"libr3d-bc/r4d_x.h.rw": ["block 3 expected 1 time(s) occurs 0 time(s)"]})
         self.assertIn("NATIVE_REWRITE_DRIFT: libr3d-bc/r4d_x.h.rw", cc.render(report))

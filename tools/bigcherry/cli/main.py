@@ -512,6 +512,7 @@ def build_parser() -> argparse.ArgumentParser:
     compose_cmd.add_argument("--tree", help="check an already materialised source tree instead of building one")
     compose_cmd.add_argument("--touched", action="append", help="with --tree: a file the patches edit (relative to the source root)")
     compose_cmd.add_argument("--keep", action="store_true", help="keep the materialised tree")
+    compose_cmd.add_argument("--require-compile", action="store_true", help="fail when gate 2 compiled nothing (no compiler or cmake), for CI")
     compose_cmd.add_argument("--json", action="store_true")
     compose_cmd.set_defaults(func=lambda args: __import__("bigcherry.patch.compose_check", fromlist=["main"]).main(args))
 
