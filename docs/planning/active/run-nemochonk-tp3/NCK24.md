@@ -41,8 +41,8 @@ The last row assumes 0 to 15% loss from running two things at once. The kernel f
 
 ## Steps
 
-1. [ ] Kernel fix for the gfx1100 MXFP4 up projection (codex-nck13, in progress). Repeat the per-operation timing.
-2. [ ] NCK23 measurement 4: streams and routes byte-identical on all ranks. Stop here if they are not.
+1. [x] Native gfx1100 MXFP4 up projection. Repeat the per-operation timing and qualify the corrected kernel.
+2. [x] NCK23 measurement 4. All ranks agreed at every measured residual and route site over 64 decode passes.
 3. [ ] Shared expert whole on every card for prefill. One PR.
 4. [ ] Two-piece pipeline on top. One PR, off by default.
 5. [ ] Compare 2,048 and 4,096 rows a step, then set the shipped value.
@@ -207,6 +207,10 @@ The first wide tile retained 17 differing bytes at 2,048 tokens after matching t
 
 Complete three ABBA blocks at stock power, with 250K retrieval and 1/4/8-client decode. No prefill schedule changes before the rank digest. The common collective component still costs 4.44 s under synchronized profiling.
 
+### Corrected build qualification
+
+Review required cohort-relative indexing and the same clamp before E4M3 packing as the original quantizer. Build 4255b2b92384ee82ba29d0d526e50244 passed 42 plugin comparisons, including odd expert counts, nonzero first offsets and E8M0 codes 0 and 255. The BF16 paired result repeated exactly. Three ABBA blocks reduced cold time by 22.3%, 21.3% and 21.8% at 32K, 128K and 250K. All twelve 250K requests retrieved all three codes. Greedy throughput rose from 188/372/483 to 192/422/571 tokens/s at 1/4/8 clients. The intervals for step time include zero. The [measurements](../../../evidence/2026-12-23-nck24-gate/README.md) distinguish the original screen, the 64-pass digest and the corrected build. No change to cache size or the service default.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
@@ -214,3 +218,4 @@ Complete three ABBA blocks at stock power, with 250K retrieval and 1/4/8-client 
 - 2026-12-23T15:12:54.547910+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T16:12:36.892807+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T16:18:45.529345+00:00 (updated-by): Updated: section:code_samples
+- 2026-12-23T18:52:13.809541+00:00 (updated-by): Updated: section:steps, section:notes

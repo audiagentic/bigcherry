@@ -35,3 +35,28 @@ The engine in `4255b2b92384ee82ba29d0d526e50244` includes the cohort offset corr
 All 40 wide cells were faster. At 2,048 tokens the serving shape dropped from 7.385 to 2.966 ms strided, and 7.462 to 2.940 ms with pointer tables. At 65 tokens the old dispatch remains active on both builds. The strided control moved from 2.019 to 2.001 ms and the pointer control from 1.987 to 2.005 ms. The built device code retained all 17,175 common symbols unchanged and added the kernel and descriptor only. The new function used 162 vector registers, zero private bytes and zero spills.
 
 The corrected engine repeated the 16-document BF16 test. The full numerical summary matched [paired.json](paired.json) exactly, including the paired counts and confidence intervals.
+
+## Three ABBA blocks on the corrected build
+
+[All twelve starts](abba.json) used the same S layout. A is stock `3403324d68d65af08967747185a86a52`. B is `4255b2b92384ee82ba29d0d526e50244`. Each of the six adjacent pairs held one GPU lease. The order alternated AB and BA. Every start used a fresh server and all three ranks recorded zero expert promotions, demotions or staged transfers. All 12 uncached 250,000-token requests recovered the three codes in order with a stop finish. The input hash and generated lengths are in the linked measurements.
+
+Each interval is the 2.5th to 97.5th percentile of mean B minus A over all 46,656 ordered resamples of six paired differences with replacement. The intervals describe these six pairs on this host. They do not include variation across new workloads.
+
+| Cold prompt | Stock s | Native s | Time saved | Difference in seconds, 95% interval |
+|---|---:|---:|---:|---:|
+| 32,768 | 11.937 | 9.269 | 22.3% | -2.869 to -2.457 |
+| 131,072 | 48.220 | 37.928 | 21.3% | -10.960 to -9.617 |
+| 250,000 | 96.533 | 75.513 | 21.8% | -21.632 to -20.405 |
+
+The two shorter prompts measure client elapsed time for one generated token. At 250K the server reports time to the first token. For decode, use the six prompts and 128-token replies in `nck18_mtp.run`. Throughput includes prompt processing. Step time is the engine decode metric. Adaptive verification depth was enabled in both arms.
+
+| Temperature | Clients | Stock → native tokens/s | Difference, 95% interval | ms/step | Tokens/step | Acceptance |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 1 | 188.01 → 192.04 | +3.02 to +4.99 | 11.24 → 11.26 | 2.38 → 2.39 | 46.64 → 46.66% |
+| 0 | 4 | 372.34 → 421.51 | +44.40 to +53.95 | 16.77 → 16.81 | 8.05 → 8.07 | 58.56 → 58.35% |
+| 0 | 8 | 483.39 → 570.60 | +76.78 to +97.55 | 22.40 → 20.84 | 14.54 → 13.66 | 64.63 → 66.65% |
+| 1 | 1 | 200.97 → 204.68 | +0.05 to +7.18 | 11.26 → 11.28 | 2.57 → 2.57 | 54.72 → 54.54% |
+| 1 | 4 | 381.42 → 427.37 | +30.14 to +61.11 | 17.15 → 17.16 | 8.36 → 8.36 | 59.51 → 60.31% |
+| 1 | 8 | 472.83 → 562.08 | +79.81 to +100.33 | 22.14 → 21.64 | 14.08 → 13.92 | 65.52 → 67.62% |
+
+The throughput intervals favour the candidate in all six cells. All six decode step time intervals include zero. For example, greedy solo step time increased by 0.0164 ms with a paired interval of −0.0003 to +0.0326 ms. Treat the gain as faster completion of the tested workload, including prefill. No larger cache or pipeline was tested here.
