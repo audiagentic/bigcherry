@@ -28,6 +28,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | [Qwen4-35B-A3B (dual XTX, IQ8R)](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ8R | 262,144 | 4 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
 | [Qwen4-35B-A3B (single GPU)](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md) | IQ4R-V4 | 393,216 | 4 | 1 engine GPU (TP1): Radeon AI PRO R9700; no remote helpers |
 | [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | IQ8R | 262,144 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
+| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | IQ8R trunk / INT8 head / MXFP4 experts | 262,144 | 4 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700; no remote helpers |
 
 For all models, native and extended lengths and what was tested, see
 [Radiance models](docs/reference/engines/radiance/models/README.md).
@@ -36,16 +37,7 @@ These are shipped configuration limits, not measured simultaneous full-context c
 
 ### Current-release measurements
 
-Bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2110.13.0), upstream Radiance 2.11.0, 22 December 2026. [Release gate](docs/evidence/2026-11-24-gate-e-runs/README.md), stock power, 128-token temperature-0 completion; eight-request aggregate on real text is a separate workload. Host load overlapped the gate, so these are observations rather than controlled peak-speed benchmarks.
-
-| Tested preset (see model page for topology and context) | Single-stream client decode (tok/s) | Eight-request real-text aggregate (tok/s) |
-| --- | ---: | ---: |
-| [Qwen3.8-27B IQ8R, TP3 short preset](docs/reference/engines/radiance/models/qwen3.8-27b.md) | 219.4 | 511.4 |
-| [Qwen4-35B-A3B IQ8R, TP2](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | 250.3 | 525.1 |
-| [Muse Glimmer 1.5 30B IQ8R, TP2](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | 263.5 | 275.6 |
-
-Short-prompt prefill (~1,000 tokens): 27B TP3 2,696 tok/s; Glimmer TP2 2,730 tok/s. Flash-Next speed and Qwen4 short-prefill results were explicitly marked functional-only by the gate; no qualified speeds are published for those workloads. Current-release quality and long-context capacity measurements are missing. See the linked model pages for workload and engine-step details.
-
+Published bundle [2120.9.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.0), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). The [release test log](docs/evidence/2026-11-24-gate-e-runs/README.md) records Gate E through 2120.8.3; results from that bundle and earlier releases are retained as evidence, not carried forward. Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence and are not current-release comparisons.
 
 ## Get started
 
