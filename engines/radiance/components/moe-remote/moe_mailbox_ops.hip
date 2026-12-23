@@ -1,7 +1,6 @@
 #include <atomic>
 #include <cstdio>
 #include "moe_remote_hook.h"
-#include "../serving/bc_engine_settings.h"
 #include "step_ticket_kernel.h"
 #include "mailbox_completion.h"
 #include "mailbox_inverse_kernel.h"
@@ -1045,6 +1044,34 @@ long long geti(const RadArgs* a, const char* key, long long bad = -1) {
     return rad_args_geti(a, key, &v) ? v : bad;
 }
 
+/* The host side starts these two itself, so each rank's init hands them over (R3MoeMailboxLaunch). Before every
+ * run_pass an ordinary (non-chained, barrier-bit) dispatch sets the ticket, so queued tape plays cannot overtake it. After
+ * the parent's last GPU effect on this rank, before its terminal event, one single-thread kernel copies the parent's
+ * device stamp and the rank's consumed lane/combine records to host-mapped memory (posted stores, one system-scope
+ * release), which the terminal event's system-scope release makes visible to the host before the event reads complete. */
+static int r3_moe_ticket_launch(const R3MoeMailboxDevice* d, StepTicket value, void* stream) {
+    if (!d || !d->ticket || !d->stamps || !d->consumed_capacity || !stream || !value.ticket_id ||
+        !value.placement_epoch || value.generation_slot > 1)
+        return RAD_E_STATE;
+    /* This kernel is deliberately not r4dchain*: AQL emits its barrier bit. */
+    hipLaunchKernelGGL(mailbox_set_ticket_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
+                       d->ticket, d->stamps, d->consumed_capacity, value);
+    return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+}
+
+static int r3_moe_seal_launch(const R3MoeMailboxDevice* d, StepTicket value, void* stream) {
+    if (!d || !d->mailbox || !d->stamps || !d->consumed || !d->consumed_rec || !d->consumed_capacity || !stream ||
+        !value.ticket_id || !value.placement_epoch || value.generation_slot > 1 ||
+        value.reserved[0] || value.reserved[1] || value.reserved[2])
+        return RAD_E_STATE;
+    hipLaunchKernelGGL(mailbox_seal_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
+                       static_cast<uint8_t*>(d->mailbox), d->rank, d->stamps, d->consumed, d->consumed_capacity,
+                       d->consumed_rec, value);
+    return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+}
+
+static const R3MoeMailboxLaunch kLaunch{sizeof(R3MoeMailboxLaunch), r3_moe_ticket_launch, r3_moe_seal_launch};
+
 int mailbox_init(const RadParam* params, int n_params, int rank, int world_size, void** out) {
     if (!out) return RAD_E_INVAL;
     /* The engine passes its claimed tp_group (the span base its remote-MoE generation opened) to every init, and puts the
@@ -1058,7 +1085,7 @@ int mailbox_init(const RadParam* params, int n_params, int rank, int world_size,
     const uint64_t hook = r3_moe_hook_for_owner((uint64_t)owner, group, rank, world_size);
     if (!hook) return RAD_E_STATE;
     R3MoeMailboxDevice* d = nullptr;
-    const int rc = r3_moe_mailbox_device(hook, rank, world_size, &d);
+    const int rc = r3_moe_mailbox_device(hook, rank, world_size, &kLaunch, &d);
     if (rc != RAD_OK) return rc;
     *out = d;
     return RAD_OK;
@@ -1117,7 +1144,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     /* kHidden is a multiple of 16, so the 16-byte copies cover every row exactly. */
     const uint32_t blocks16 = ((uint32_t)rows * (uint32_t)hidden / 16u + 255u) / 256u;
     /* R3_MOE_WORKER_FUSESTAGE (default on): a step of at most 16 rows is staged by the publish kernel itself. */
-    const bool fuse_stage = rows <= 16 && bc_engine_settings_snapshot().fuse_stage != 0;
+    const bool fuse_stage = rows <= 16 && d->fuse_stage != 0;
     if (fuse_stage) {   /* the activation marker component.toml names, printed once */
         static const bool announced = [] {
             std::fprintf(stderr, "r3_moe: R3_MOE_WORKER_FUSESTAGE on - decode-sized staging in the publish kernel\n");
@@ -1501,27 +1528,6 @@ const RadKernelInfo kShadow = [] {
 #endif
 
 }  // namespace
-
-int r3_moe_ticket_launch(const R3MoeMailboxDevice* d, StepTicket value, void* stream) {
-    if (!d || !d->ticket || !d->stamps || !d->consumed_capacity || !stream || !value.ticket_id ||
-        !value.placement_epoch || value.generation_slot > 1)
-        return RAD_E_STATE;
-    /* This kernel is deliberately not r4dchain*: AQL emits its barrier bit. */
-    hipLaunchKernelGGL(mailbox_set_ticket_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
-                       d->ticket, d->stamps, d->consumed_capacity, value);
-    return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
-}
-
-int r3_moe_seal_launch(const R3MoeMailboxDevice* d, StepTicket value, void* stream) {
-    if (!d || !d->mailbox || !d->stamps || !d->consumed || !d->consumed_rec || !d->consumed_capacity || !stream ||
-        !value.ticket_id || !value.placement_epoch || value.generation_slot > 1 ||
-        value.reserved[0] || value.reserved[1] || value.reserved[2])
-        return RAD_E_STATE;
-    hipLaunchKernelGGL(mailbox_seal_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
-                       static_cast<uint8_t*>(d->mailbox), d->rank, d->stamps, d->consumed, d->consumed_capacity,
-                       d->consumed_rec, value);
-    return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
-}
 
 extern "C" int r3_moe_mailbox_schema_count(void) { return NELEM(kSchemas); }
 extern "C" const RadOpSchema* r3_moe_mailbox_schema_at(int i) {

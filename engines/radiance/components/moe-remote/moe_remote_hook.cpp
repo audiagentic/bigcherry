@@ -14,6 +14,7 @@
 #include "moe_v26_gpu_contract.h"
 #include "owner_generation.h"
 #include "rad_abi.h"
+#include "rank_launch.h"
 #include "rad_device.h" /* engine streams take only radiance events (rad_event_*), never raw HIP events */
 #include "worker_epoch.h"
 
@@ -46,6 +47,7 @@ using namespace r3::moe_shm;
 
 struct RankState {
     R3MoeMailboxDevice dev{};
+    RankLaunch launch;   /* released with the rank's other resources */
     int device = -1;
     uint8_t* owner[2]{};
     R3MoeOwnerBinding* owner_binding = nullptr;
@@ -273,14 +275,16 @@ int before_pass(HookState& g, int rank, StepTicket value, void* stream) {
     if (rank < 0 || rank >= (int)g.rank.size() || !stream ||
         !g.ledger.valid(value, (uint32_t)rank)) return RAD_E_STATE;
     const R3MoeMailboxDevice* dev = nullptr;
+    const RankLaunch* launch = nullptr;
     {
         std::lock_guard<std::mutex> lock(g.mu);
         if (!g.hdr || !g.pinned || !g.rank[rank].ready || !g.rank[rank].ticket ||
             load(&g.hdr->helper_fault)) return RAD_E_STATE;
         dev = &g.rank[rank].dev;
+        launch = &g.rank[rank].launch;
         if (!g.completion[rank].arm(value)) return RAD_E_STATE;
     }
-    return r3_moe_ticket_launch(dev, value, stream);   /* also arms the device counting slot */
+    return launch->ticket(dev, value, stream);   /* also arms the device counting slot */
 }
 
 /* Distinct events per admitted parent AND per rank, recorded by the
@@ -293,7 +297,7 @@ int rank_done_ticket(HookState& g, int rank, StepTicket ticket, void* stream) {
     std::lock_guard<std::mutex> lock(g.mu);
     /* The seal copies the parent's device counts to the host-mapped stamp; the event recorded behind it is the proof
      * that they (and every earlier effect of the parent) reached host-visible memory. */
-    if (!g.rank[rank].ready || r3_moe_seal_launch(&g.rank[rank].dev, ticket, stream) != RAD_OK) {
+    if (!g.rank[rank].ready || g.rank[rank].launch.seal(&g.rank[rank].dev, ticket, stream) != RAD_OK) {
         std::fprintf(stderr, "libr3moe: parent rank seal kernel launch failed\n");
         g.ledger.fault();
         return RAD_E_DEVICE;
@@ -1205,7 +1209,8 @@ extern "C" int r3_moe_reopen_admission(uint64_t h, uint32_t epoch, uint32_t slot
     return RAD_OK;
 }
 
-extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3MoeMailboxDevice** out) {
+extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, const R3MoeMailboxLaunch* launch,
+                                     R3MoeMailboxDevice** out) {
     auto borrow = g_live.borrow(h);   /* held to the end of the call: the generation's close waits for it */
     if (!borrow) return RAD_E_STATE;
     HookState& g = *borrow;
@@ -1228,6 +1233,7 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
     RankState& s = g.rank[rank];
     int device = -1;
     if (!hip_ok(hipGetDevice(&device), "hipGetDevice")) return RAD_E_DEVICE;
+    if (const int rc = s.launch.install(launch); rc != RAD_OK) return rc;
     if (s.ready) {
         if (s.device != device) return RAD_E_STATE;
         *out = &s.dev;
@@ -1400,6 +1406,7 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
         if (s.dev.combine)
             std::fprintf(stderr, "libr3moe: R3_MOE_WORKER_COMBINE on - helper 0 combines the helpers' rows on the large lane\n");
     }
+    s.dev.fuse_stage = bc_engine_settings_snapshot().fuse_stage;
     s.ready = true;
     if (!g.map_wait_logged) {   /* g.mu is held: the declare-time waits are all recorded, the bootstrap is sealed */
         g.map_wait_logged = true;
