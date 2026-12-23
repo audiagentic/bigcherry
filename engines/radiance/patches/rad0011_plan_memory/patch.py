@@ -129,7 +129,24 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     // RUM09: raise the KV share toward the selected backing calibration in both
     // measuring and serving starts. Independently MiB-rounded weights and KV must fit the
     // same measured claimable budget used for live engine admission.
-    // Refit only the elastic split, never static weights or the expert floor.
+    // RSC45: a first measurement may need more pinned memory to finish planning.
+    // The launcher must see the configured pair and remeasure before it can serve.
+    const int64_t configured_pool = cfg.host_pool_mib;
+    const int64_t configured_floor = vb.expert_floor;
+    if (bc_plan::mode() == bc_plan::Mode::measure && cfg.placement == "expert_tiered") {
+        int64_t unit = 0;
+        for (const auto& wf : wfs) unit = std::max<int64_t>(unit, wf.expert_unit_max);
+        const auto trial = bc::serving::v2::measurement_pool(configured_pool, vb.claimable, vb.statics,
+                                                vb.stage, kv_one, configured_floor, unit);
+        if (trial.pool_mib != configured_pool) {
+            RAD_INFO("plan memory: host pool %lld MiB leaves %lld expert bytes per card, "
+                     "measuring with %lld MiB for a floor of %lld bytes",
+                     (long long)configured_pool, (long long)configured_floor,
+                     (long long)trial.pool_mib, (long long)trial.floor_bytes);
+            cfg.host_pool_mib = trial.pool_mib;
+            vb.expert_floor = trial.floor_bytes;
+        }
+    }
     auto fitted = bc::serving::v2::refit_serving_pools(
         vb.claimable, vb.statics, vb.experts, vb.stage,
         vb.expert_floor, vb.kv, kv_one, vb.kv_ceiling,
@@ -195,7 +212,7 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     p.vram.kv = vb.kv;
     p.vram.stage = vb.stage;
     p.vram.kv_resolved = cfg.vram_kv_mib * int64_t(1024 * 1024);
-    p.vram.expert_floor = vb.expert_floor;
+    p.vram.expert_floor = configured_floor;
     p.vram.kv_ceiling = vb.kv_ceiling;
     p.vram.expert_ceiling = vb.expert_ceiling;
     p.vram.from = "engine plan (rad0011: vram_budget_resolve)";
@@ -203,7 +220,7 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
         const rad::WeightFootprint& wf = wfs.at(i);
         p.vram.cards.push_back({facts[i].capacity, facts[i].free, wf.experts, wf.expert_unit_max});
     }
-    p.host_pool_mib = cfg.host_pool_mib;
+    p.host_pool_mib = configured_pool;
     if (!bc_plan::rank_measure_out().empty()) {
         g_rank_facts = facts;
         g_rank_expert_unit_bytes.clear();
