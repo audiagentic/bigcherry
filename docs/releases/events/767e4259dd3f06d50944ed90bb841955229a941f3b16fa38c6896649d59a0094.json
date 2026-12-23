@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_200753_one-session-can-now-use-the-mo_8207",
+  "files": [
+    "engines/radiance/configs",
+    "docs/reference/engines/radiance/models",
+    "engines/radiance/configs/README.md",
+    "docs/evidence/2026-12-24-session-limits/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Shipped Radiance configs state no max-model-len and allow 8 sessions; the session limit is the model maximum or the KV cache capacity, derived at start. flashnext-4gpu-bf16i8 no longer states kv-cache-tokens (a full-length bf16_i8 cache is refused). Expert layouts hold the cache at one full-length session and keep fewer experts on the cards at the longer limit.",
+  "timestamp-utc": "2026-12-23T20:07:53.912768Z",
+  "user-summary-candidate": "One session can now use the model's maximum context, or the whole cache where that is smaller, on every shipped layout, with 8 sessions allowed."
+}
