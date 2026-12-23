@@ -20,10 +20,13 @@ current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boun
    serving, the helper or another library's directory. Code two libraries need lives in one shared kernel directory.
 7. **No model in selection or naming.** Rows are chosen by operation, geometry, data type and card. Files and rows are named for what
    they compute, not for the model that first needed it.
-8. **Nothing unreachable.** A row no shipped or candidate config can reach is deleted, with its restore point recorded.
+8. **Nothing unreachable.** A row that no production, test or local serving layout and no helper uses leaves the shipped libraries: to the
+   experimental library of its card (rule 11) if it is likely to be used, otherwise it is deleted with its restore point recorded.
 9. **No regression.** Output byte-identical, or error against an exact reference no larger than before; no added spill, private or
    group-segment use; no slower on any serving row (unit harness); the kernel chosen per operation and rank unchanged except as the
    change states, for every shipped and served config.
 10. **Design before code.** The plan item holds design, pseudocode, the smallest disproving test and the stop rule first.
+11. **Experiments have their own library.** A kernel that is not proven lives in the experimental library of its card, never in a shipped
+    library or a release. It is moved, not copied, and leaves on promotion or rejection. Each row names its plan item (KSR11).
 
 Also in force: no legacy paths, aliases or fallback shims; retired patches are archived unchanged; no hand-picked constants.
