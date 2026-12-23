@@ -8,8 +8,8 @@ models:
     model: muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad
     tp: 2
     tp-wire: exact
-    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 8
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
     placement: expert_tiered
     # 16/8 KV (bf16 keys, int8 values), the owner's default. KLD against bf16 KV (GLM09): mean 0.00263 against 0.00290 for int8. The cache
     # holds about 1.57M tokens across sessions (about 2.1M with int8).

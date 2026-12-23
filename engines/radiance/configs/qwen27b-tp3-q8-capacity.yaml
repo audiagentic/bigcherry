@@ -8,8 +8,8 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 3
     tp-wire: exact
-    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 8
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
     placement: expert_tiered
@@ -36,7 +36,7 @@ models:
     # request with the same head adopts them before the first one ends. Enabled at the owner's direction without an on-card A/B.
     prefix-cache-early-publish: true
     prefix-resume: nearest
-    rope-scaling: none
+    rope-scaling: yarn:4
     p2p: "off"
     # The pipelined prefill on an int8 trunk is opt-in (rad0030): "on", not "auto", which keeps such a trunk serial.
     pipelined-prefill: "on"
