@@ -5,3 +5,4 @@ Source that more than one kernel library compiles, each for its own card. It bui
 
 - `iqr/`: the owned IQR GEMM rows (`iqr.cmake`: `bc_add_iqr_rows(target)`), built by libr4d-bc (gfx1201) and libr3d-bc (gfx1100). Its units are tracked
   in `../libr4d-bc/origins.toml`. The gfx1100 path still includes `shim/bc_gfx11_i8.h` (GLM11).
+- `mxfp4/` holds the group-32 activation constraints and the fused operand shape extractor for `libr2d-bc` and `libr3d-bc`. Both build against the same pinned upstream row table.

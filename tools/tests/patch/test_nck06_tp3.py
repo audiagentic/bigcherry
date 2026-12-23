@@ -130,10 +130,10 @@ class NemoRanks(unittest.TestCase):
             shim = ROOT / "engines/radiance/shim"
             script = root / "nano_shape.cmake"
             script.write_text(
-                f'include("{shim}/nck_mx_shape.cmake")\nnck_mx_shape("{root}/libr4d")\n'
+                f'include("{shim.parent}/components/kernel-shared/mxfp4/mxfp4_shape.cmake")\nmxfp4_shape("{root}/libr4d")\n'
             )
             subprocess.run(["cmake", "-P", script], cwd=root, check=True)
-            rows = ROOT / "engines/radiance/components/libr3d-bc/nck_rows.h"
+            rows = ROOT / "engines/radiance/components/libr3d-bc/grouped_quant_and_gdp_rows.h"
             subprocess.run(
                 [
                     "g++",
@@ -150,7 +150,7 @@ class NemoRanks(unittest.TestCase):
                     "-",
                 ],
                 cwd=root,
-                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(nck::count == 17);\n',
+                input=f'#include "rad_abi.h"\n#include "{rows}"\nstatic_assert(grouped_quant_and_gdp::count == 17);\n',
                 text=True,
                 check=True,
             )

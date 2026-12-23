@@ -56,7 +56,7 @@ const RadKernelInfo kRows[] = {
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h256_gqa6_b16i8, (int)(sizeof(k_attn_decode_h256_gqa6_b16i8) / sizeof(k_attn_decode_h256_gqa6_b16i8[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
      r4d_rad_attn_decode_h256_gqa6_page16_b16i8, r4d_rad_attn_decode_h256_gqa6_page16_b16i8_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
     {"attn_decode_h128_gqa4_fp8kv_bc", "attn_paged", "attn",
-     "Native E4M3 windowed split-KV for the Qwen35 DFlash2 drafter",
+     "Native E4M3 windowed split-KV attention",
      "H128/GQA4/page16, query length <= 16, window optional",
      "bf16 query, E4M3 K and V",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h128_gqa4_fp8kv, (int)(sizeof(k_attn_decode_h128_gqa4_fp8kv) / sizeof(k_attn_decode_h128_gqa4_fp8kv[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,

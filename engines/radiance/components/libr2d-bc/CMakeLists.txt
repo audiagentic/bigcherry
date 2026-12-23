@@ -60,11 +60,11 @@ set_source_files_properties(${fused_unit} PROPERTIES COMPILE_OPTIONS "-include;r
 # The host side of the unit's rows: libr4d's own layout hooks and operand shapes, compiled from RADIANCE_SRC (its CPU SIMD dispatch objects with them).
 include(${RADIANCE_SRC}/cmake/RadSimdLevels.cmake)
 rad_simd_level_objects(r4d_hsimd ${r4d}/r4d_hsimd_kernels.cpp r4d_simd_objects DEFINE R4D_HSIMD_LEVEL INCLUDES ${r4d})
-include(${CMAKE_CURRENT_SOURCE_DIR}/nck_mx.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/mxfp4.cmake)
 rad_add_plugin(libr2d-bc kernels
   SOURCES     ${shared}/registry.cpp ${shared}/shapes.cpp ${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
               ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
-  HIP_SOURCES ${nck_units} had_quant_act_fp8.hip ${moe_unit} ${fused_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
+  HIP_SOURCES ${mxfp4_units} had_quant_act_fp8.hip ${moe_unit} ${fused_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS gfx1030
   INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/libquant ${shared} ${tile} ${compat})
 target_compile_definitions(libr2d-bc PRIVATE R2_EXPERIMENTAL_I8=1)
