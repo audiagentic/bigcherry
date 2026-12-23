@@ -211,6 +211,20 @@ Complete three ABBA blocks at stock power, with 250K retrieval and 1/4/8-client 
 
 Review required cohort-relative indexing and the same clamp before E4M3 packing as the original quantizer. Build 4255b2b92384ee82ba29d0d526e50244 passed 42 plugin comparisons, including odd expert counts, nonzero first offsets and E8M0 codes 0 and 255. The BF16 paired result repeated exactly. Three ABBA blocks reduced cold time by 22.3%, 21.3% and 21.8% at 32K, 128K and 250K. All twelve 250K requests retrieved all three codes. Greedy throughput rose from 188/372/483 to 192/422/571 tokens/s at 1/4/8 clients. The intervals for step time include zero. The [measurements](../../../evidence/2026-12-23-nck24-gate/README.md) distinguish the original screen, the 64-pass digest and the corrected build. No change to cache size or the service default.
 
+### Step 3 stopped at the rank comparison
+
+Build 4255b2b92384ee82ba29d0d526e50244, private architecture plugins, exact TP3 wire, 164/164/184 experts, eight sessions, 262,144 BF16 tokens shared, adaptive depth three. The probe hashed each rank's live BF16 residual after the next junction flushed the pending write, including the tail. It also hashed the quantized latent codes immediately before the routed output projection, the routed projection result, and the shared expert result. Each request used an uncached synthetic prompt of length T with token 629 followed by 1000 + 17j + T for j starting at zero, and one greedy output token.
+
+| T | Split residual mismatches / 40 | Whole residual mismatches / 40 | First differing latent codes, layer | First differing whole shared output, layer | First differing residual, block |
+|---:|---:|---:|---:|---:|---:|
+| 128 | 0 | 37 | 5 | 7 | 3 |
+| 512 | 0 | 36 | 7 | 9 | 4 |
+| 2,048 | 0 | 37 | 5 | 7 | 3 |
+
+Both XTXs agreed on every whole-mode probe. In that mode the R9700 first differed at the latent codes and routed output in the same layer, while the shared result there still matched. The shared result diverged later in 80 of 84 comparisons. The split control also had latent code differences (56/84), but its partial projections combine by an exact reduction and all 120 residuals agreed. Partial outputs before that reduction are expected to differ.
+
+Making the shared expert whole also disabled the column split of the routed output projection. This trial therefore cannot attribute drift to shared arithmetic alone. Keep the split and its reduction. Before revisiting replication, isolate the latent normalization and quantization on identical inputs, then require identical residuals with the proposed reduction removed. The 64-pass decode check does not certify prefill. A contiguous row alias could cover the shared up projection, but a column slice of the down projection cannot use the same alias.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
@@ -219,3 +233,4 @@ Review required cohort-relative indexing and the same clamp before E4M3 packing 
 - 2026-12-23T16:12:36.892807+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T16:18:45.529345+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-23T18:52:13.809541+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-23T20:26:12.726768+00:00 (updated-by): Updated: section:notes
