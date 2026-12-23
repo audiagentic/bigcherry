@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261223_032244_releases-carry-a-new-file-hel_3363",
+  "files": [
+    "engines/radiance/components/moe-remote",
+    "engines/radiance/components/kernel-shared/mailbox/mailbox_device.h",
+    "tools/bigcherry/release/runtime_assets.py"
+  ],
+  "plan-item-ids": [
+    "KSR08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The host side of the remote-MoE hand-off (moe_remote_hook.cpp) is now helpers/libbc_moe_host.so, linked by libr3moe; each rank's row init hands it the ticket and seal launch table. No kernel changed.",
+  "timestamp-utc": "2026-12-23T03:22:44.325461Z",
+  "user-summary-candidate": "Releases carry a new file, helpers/libbc_moe_host.so; no behaviour change."
+}
