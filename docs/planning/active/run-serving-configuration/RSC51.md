@@ -1,12 +1,12 @@
 ---
-id: RSC50
+id: RSC51
 order: 0
 plan: run-serving-configuration
 state: pending
-created-at: '2026-12-23T12:21:16.275930+00:00'
+created-at: '2026-12-23T22:50:03.083505+00:00'
 breadth: ''
 skill: ''
-created-by: agent
+created-by: bigcherry-4
 priority: P3
 work: S
 ---
@@ -51,9 +51,11 @@ A fresh flashnext-4gpu start measures four times: the plan is first measured wit
 
 ## Notes
 
-No work now (team lead, 2026-12-23).
+No work at first (team lead, 2026-12-23). Later the same day the lead asked for the plan: predict the host pool from measured inputs before round 1, and accept a small engine_units refinement without another full round, derived from the held count with no literal tolerance. Each round takes about 55 s even when the files are already cached.
+
+Recorded first as RSC50; renumbered because another open change takes that ID.
 
 ## Change Log
 
-- 2026-12-23T12:21:16.275930+00:00 (created-by): Created by agent
-- 2026-12-23T12:21:16.342899+00:00 (updated-by): Updated: section:description, section:notes
+- 2026-12-23T22:50:03.083505+00:00 (created-by): Created by bigcherry-4
+- 2026-12-23T22:50:08.659232+00:00 (updated-by): Updated: section:description, section:notes
