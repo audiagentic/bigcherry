@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0135_checkpoint_cost_order"
+order = 135
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC44"]
+requires = []
+conflicts = []
+tags = ["kv-cache"]
