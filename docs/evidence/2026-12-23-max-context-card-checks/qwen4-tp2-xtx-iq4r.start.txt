@@ -1,0 +1,13 @@
+== qwen4-tp2-xtx-iq4r out=<dev-root>/tmp/bigcherry/max-context/run/qwen4-tp2-xtx-iq4r-162733 release=2700f7ba78c1f9959ab617e8d77a56f2
+qwen4-tp2-xtx-iq4r: start_s=25
+I kv capacity: 1048712 tokens in all, 1.00 sessions of --max-model-len 1048576; one session is limited to --max-model-len
+I kv capacity: rank 0 (card 0): 1048712 tokens in 5.93 GiB of KV cache
+I kv capacity: rank 1 (card 1): 1048712 tokens in 5.93 GiB of KV cache
+kv capacity: 1048712 tokens in all, 1.00 sessions of --max-model-len 1048576; one session is limited to --max-model-len
+kv capacity: rank 0 (card 0): 1048712 tokens in 5.93 GiB of KV cache
+kv capacity: rank 1 (card 1): 1048712 tokens in 5.93 GiB of KV cache
+GPU[0] 19.32GiB; GPU[1] 19.32GiB; GPU[2] 0.06GiB; GPU[3] 0.02GiB; 
+served=1048576 model=qwen4 canary='Paris'
+prompt=1027285 (0.980) cached=2048 completion=325 seconds=245 finish=stop found=5/5 [True, True, True, True, True]
+qwen4-tp2-xtx-iq4r: stop_rc=0
+done

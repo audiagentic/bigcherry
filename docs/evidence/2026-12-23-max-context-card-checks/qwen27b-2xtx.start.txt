@@ -1,0 +1,13 @@
+== qwen27b-2xtx out=<dev-root>/tmp/bigcherry/max-context/run/qwen27b-2xtx-165001 release=2700f7ba78c1f9959ab617e8d77a56f2
+qwen27b-2xtx: start_s=25
+I kv capacity: 314848 tokens in all, 1.20 sessions of --max-model-len 262144; one session is limited to --max-model-len
+I kv capacity: rank 0 (card 0): 314848 tokens in 8.30 GiB of KV cache
+I kv capacity: rank 1 (card 1): 314848 tokens in 8.30 GiB of KV cache
+kv capacity: 314848 tokens in all, 1.20 sessions of --max-model-len 262144; one session is limited to --max-model-len
+kv capacity: rank 0 (card 0): 314848 tokens in 8.30 GiB of KV cache
+kv capacity: rank 1 (card 1): 314848 tokens in 8.30 GiB of KV cache
+GPU[0] 23.76GiB; GPU[1] 23.76GiB; GPU[2] 0.06GiB; GPU[3] 0.02GiB; 
+served=262144 model=qwen27b canary='Paris'
+prompt=251748 (0.960) cached=0 completion=1142 seconds=226 finish=stop found=5/5 [True, True, True, True, True]
+qwen27b-2xtx: stop_rc=0
+done

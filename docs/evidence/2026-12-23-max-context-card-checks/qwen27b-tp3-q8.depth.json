@@ -1,0 +1,47 @@
+{
+ "served": 262144,
+ "usage": {
+  "prompt_tokens": 251748,
+  "completion_tokens": 743,
+  "total_tokens": 252491,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 679
+  }
+ },
+ "seconds": 166.87812354999915,
+ "found": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "keys": [
+  [
+   825,
+   "91e8cde1"
+  ],
+  [
+   464,
+   "7cd9be4c"
+  ],
+  [
+   856,
+   "2be864a5"
+  ],
+  [
+   362,
+   "f4399c4b"
+  ],
+  [
+   601,
+   "4efdb771"
+  ]
+ ],
+ "reply": "825: 91e8cde1\n464: 7cd9be4c\n856: 2be864a5\n362: f4399c4b\n601: 4efdb771",
+ "reasoning": "We need answer user's question. Need extract vault codes for rooms 825, 464, 856, 362, 601 from archive notes. Need provide five codes one per line as 'room: code'. Need be careful. The text is huge. We need find lines: \"The vault code for room 825 is 91e8cde1.\" etc. Let's scan. I saw:\n- entry 333? \"The vault code for room 825 is 91e8cde1.\" around entry 333 block 256841.\n- \"The vault code for room 464 is 7cd9be4c.\" around entry 1672? Actually after entry 1672 block 105194: \"The vault code for room 464 is 7cd9be4c.\"\n- \"The vault code for room 856 is 2be864a5.\" around entry 3346? after entry 3346 block 035176.\n- \"The vault code for room 362 is f4399c4b.\" around entry 5019? after entry 5019 block 816790.\n- \"The vault code for room 601 is 4efdb771.\" around entry 6358? after entry 6358 block 436586.\nNeed ensure exact codes. Let's verify by searching mentally in provided text.\n\nUser asks: Read archive notes carefully; some state vault codes.\nQuestion: What are the vault codes for rooms 825, 464, 856, 362, 601? Answer with five codes, one per line, as 'room: code'.\n\nNeed final only lines. Need maybe order as asked: 825, 464, 856, 362, 601.\n\nLet's double-check codes:\nFrom text:\n\"The vault code for room 825 is 91e8cde1.\" Yes.\n\"The vault code for room 464 is 7cd9be4c.\" Yes.\n\"The vault code for room 856 is 2be864a5.\" Yes.\n\"The vault code for room 362 is f4399c4b.\" Yes.\n\"The vault code for room 601 is 4efdb771.\" Yes.\n\nNeed ensure no other conflicting codes? It says some state vault codes. Could be only these. Need answer exactly.\n\nFinal:\n825: 91e8cde1\n464: 7cd9be4c\n856: 2be864a5\n362: f4399c4b\n601: 4efdb771\n\nNo extra. Ensure one per line.\n",
+ "finish": "stop"
+}

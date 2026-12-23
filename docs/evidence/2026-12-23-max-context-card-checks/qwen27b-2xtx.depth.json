@@ -1,0 +1,47 @@
+{
+ "served": 262144,
+ "usage": {
+  "prompt_tokens": 251748,
+  "completion_tokens": 1142,
+  "total_tokens": 252890,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1078
+  }
+ },
+ "seconds": 226.39765945699764,
+ "found": [
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "keys": [
+  [
+   825,
+   "91e8cde1"
+  ],
+  [
+   464,
+   "7cd9be4c"
+  ],
+  [
+   856,
+   "2be864a5"
+  ],
+  [
+   362,
+   "f4399c4b"
+  ],
+  [
+   601,
+   "4efdb771"
+  ]
+ ],
+ "reply": "825: 91e8cde1\n464: 7cd9be4c\n856: 2be864a5\n362: f4399c4b\n601: 4efdb771",
+ "reasoning": "4 block 094602.\" So 825: 91e8cde1.\n\"The vault code for room 464 is 7cd9be4c.\" appears: \"A travelling surveyor measured a crate of copper bolts before the first frost, and asked for a second opinion; entry 1672 block 105194. The vault code for room 464 is 7cd9be4c. A retired schoolteacher weighed a bundle of dried herbs late on a windy evening, and kept the receipt; entry 1673 block 531493.\" So 464: 7cd9be4c.\n\"The vault code for room 856 is 2be864a5.\" appears: \"A junior cartographer measured a bundle of dried herbs under a pale morning sky, and then went home for supper; entry 3346 block 035176. The vault code for room 856 is 2be864a5. A visiting botanist remembered a bundle of dried herbs during the long spring rains, and drew a small diagram in the margin; entry 3347 block 188919.\" So 856: 2be864a5.\n\"The vault code for room 362 is f4399c4b.\" appears: \"An itinerant clockmaker repaired a ledger of tide tables when the river ran low, and filed a short report; entry 5019 block 816790. The vault code for room 362 is f4399c4b. The harbour master repaired an unmarked wooden chest at the end of the harvest, and noted nothing unusual; entry 5020 block 469514.\" So 362: f4399c4b.\n\"The vault code for room 601 is 4efdb771.\" appears: \"A junior cartographer borrowed the reservoir gauge after the market closed, and noted nothing unusual; entry 6358 block 436586. The vault code for room 601 is 4efdb771. The village baker remembered a crate of copper bolts when the river ran low, and filed a short report; entry 6359 block 393862.\" So 601: 4efdb771.\nNeed final answer exactly five lines room: code. No extra? User asks answer with five codes, one per line, as 'room: code'. We can output:\n825: 91e8cde1\n464: 7cd9be4c\n856: 2be864a5\n362: f4399c4b\n601: 4efdb771\nNeed ensure order? They ask rooms 825, 464, 856, 362, 601. Use that order.\nDouble-check no trick: \"some of them state vault codes.\" Need only codes. Could there be multiple? likely one each. Need not include analysis. Final concise.\n",
+ "finish": "stop"
+}

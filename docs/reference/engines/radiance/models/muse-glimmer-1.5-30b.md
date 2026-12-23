@@ -12,10 +12,10 @@ Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and lo
 
 ## Configurations
 
-| Config | Cards | Context per session x sessions | KV cache | Notes |
+| Config | Cards | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
 | --- | --- | --- | --- | --- |
-| [glimmer15-tp2-xtx-iq8r](../../../../../engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml) | two XTX (TP2) | 262,144 x 8 | 16/8 (bf16 K, int8 V) | DFlash2 draft width 7, vision tower in host RAM; about 1.57M tokens of cache in all, so six sessions can be full at once |
-| [glimmer15-tp3-iq8r](../../../../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | int8 | Uneven ownership: query heads 8/8/16, one KV head copied to all ranks |
+| [glimmer15-tp2-xtx-iq8r](../../../../../engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml) | two XTX (TP2) | 1,048,576 x 8 (1,567,472) | 16/8 (bf16 K, int8 V) | DFlash2 draft width 7, vision tower in host RAM |
+| [glimmer15-tp3-iq8r](../../../../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml) | XTX, XTX, R9700 (TP3) | 1,048,576 x 8 (3,695,424) | int8 | Uneven ownership: query heads 8/8/16, one KV head copied to all ranks |
 
 Both configs run at stock power
 ([GLM12](../../../../planning/completed/run-glimmer-tp3/GLM12.md)). The earlier-release TP2 KV cache quality evidence is in

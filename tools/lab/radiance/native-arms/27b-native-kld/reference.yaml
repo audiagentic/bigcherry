@@ -11,7 +11,7 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 3
     tp-wire: exact
-    max-model-len: 8192
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 1
     # VTP59 (2026-11-28, 2030.0.0, docs/evidence/2026-11-28-vtp59-post-bump-concurrency): eight 512-token prompts fit one
     # step: 8x512/192 378.2 against 345.5 t/s, TTFT max 1.61 against 2.25 s, p95 gap level (40 ms); 8x4K/512 154.5 against
@@ -63,6 +63,7 @@ models:
     # 71.7 against 65.4 tok/s; 8 streams 91.2 against 88.1 tok/s; first token for a 4.2k prompt 1.93 s against 1.86 s; 2.8
     # against 2.3 full-length 262k sessions resident in the capacity config. 4,4,8 has KLD mean 0.00123, top-1 97.51%.
     tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
+    max-model-len: 8192
 x-bigcherry:
   tuning:
     # The all-reduce grid and two-shot form (rad0022, rad0032, rad0033): time to first token -13 / -24 / -22% at 512 / 2048 /

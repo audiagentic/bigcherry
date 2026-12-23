@@ -1,0 +1,13 @@
+== glimmer15-tp2-xtx-iq8r out=<dev-root>/tmp/bigcherry/max-context/run/glimmer15-tp2-xtx-iq8r-172632 release=479447bec47e9af20472c1c4a6625deb
+glimmer15-tp2-xtx-iq8r: start_s=25
+I kv capacity: 1567472 tokens in all, 1.49 sessions of --max-model-len 1048576; one session is limited to --max-model-len
+I kv capacity: rank 0 (card 0): 1567472 tokens in 7.80 GiB of KV cache
+I kv capacity: rank 1 (card 1): 1567472 tokens in 7.80 GiB of KV cache
+kv capacity: 1567472 tokens in all, 1.49 sessions of --max-model-len 1048576; one session is limited to --max-model-len
+kv capacity: rank 0 (card 0): 1567472 tokens in 7.80 GiB of KV cache
+kv capacity: rank 1 (card 1): 1567472 tokens in 7.80 GiB of KV cache
+GPU[0] 23.73GiB; GPU[1] 23.73GiB; GPU[2] 0.06GiB; GPU[3] 0.02GiB; 
+served=1048576 model=glimmer canary='Paris'
+prompt=1011804 (0.965) cached=0 completion=628 seconds=1339 finish=stop found=5/5 [True, True, True, True, True]
+glimmer15-tp2-xtx-iq8r: stop_rc=0
+done
