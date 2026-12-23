@@ -105,7 +105,7 @@ Neither the packer nor the C++ installer accepts a path outside `radiance_home`,
 Three further guards:
 - the build fails if an experimental component's output reaches `radiance_home`;
 - packing fails on any library whose own plugin name is an experimental component's, whatever its file name;
-- a shipped or candidate layout that lists one fails a test.
+- a layout outside `configs/candidates/` that lists one fails a test (RSC50). That folder is never in a release.
 
 The release record lists the components in the release. Experimental ones are left out, because their files are not there.
 
