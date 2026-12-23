@@ -209,17 +209,22 @@ int main() {
     plan.vram.experts = 3 * MiB;
     plan.vram.cards.resize(ranks);
     plan.vram.cards.back().expert_unit_max = MiB;
+    plan.checkpoints.slot_bytes = MiB;
+    plan.checkpoints.floor_slots = 1;
+    plan.checkpoints.want_slots = 2;
     const auto room = [&] {
-      return s8::host_pool_room_mib(inputs, ranks, plan, 4, 1, 2, want);
+      return s8::host_pool_room_mib(inputs, ranks, plan, 4, 2, want, 60 * MiB);
     };
     assert(room().value() == want);
     inputs.pin_available_bytes = (1 + 8 * ranks) * MiB;
     assert(room().value() == 8);
     --inputs.pin_available_bytes;
     assert(!room());
+    inputs.pin_available_bytes = 0;
+    assert(!room() && room().error().message.find("required=8 available=0") != std::string::npos);
     inputs.pin_available_bytes = 60 * MiB;
-    // reserve 4, KV 1, helpers 2, ngram 3, checkpoints 2, other 1
-    inputs.cgroup_headroom_bytes = (13 + 8 * ranks) * MiB;
+    // reserve 4, helpers 2, ngram 3, checkpoint floor 1, other 1
+    inputs.cgroup_headroom_bytes = (11 + 8 * ranks) * MiB;
     assert(room().value() == 8);
     --inputs.cgroup_headroom_bytes;
     const auto refused = room();

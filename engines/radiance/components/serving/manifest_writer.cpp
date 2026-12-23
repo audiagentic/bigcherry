@@ -921,20 +921,22 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         if (!want) throw std::runtime_error("the preferred host pool overflows");
         auto limit = request.host_pool_limit_mib;
         if (!limit && *want > 0) {
-            // The host ledger also accounts for the engine's pinned embedding and
-            // drift margin. With the pool removed, its remaining room covers both
-            // the pool and KV. Keep the original measured facts for replay.
+            // Reserve fixed consumers and the checkpoint floor before the pool.
+            // The current KV tier was fitted to a provisional pool. Remeasurement
+            // sizes KV and optional checkpoint slots after the pool settles.
             const auto requested = ledger_inputs_of(r, *plan, calibration_entries(r, opts.calibration_cache));
             auto ledger = requested;
             for (auto& c : ledger.consumers)
                 if (c.name == "host_pool") c.bytes = 0;
-            ledger.tier_target_bytes = host_bytes_mul(r.typed.memory.host_kv_mib, 1ULL << 20, "host KV");
+            ledger.checkpoints.share = "floor";
+            ledger.retention_keep = false;
+            auto& pin = ledger.host_facts.at("amdgpu_pin");
+            if (pin.at("loaded").get<bool>() && !pin.at("lifted").get<bool>())
+                pin["cap_mib"] = std::min<uint64_t>(pin.at("cap_mib").get<uint64_t>(),
+                    static_cast<uint64_t>(measured_inputs.pin_available_bytes) / 1048576);
             const auto available = host_ledger(ledger).pinned_room_bytes;
-            auto sizing = measured_inputs;
-            if (available < static_cast<uint64_t>(sizing.pin_available_bytes))
-                sizing.pin_available_bytes = static_cast<int64_t>(available);
-            const auto room = v2::host_pool_room_mib(sizing, ranks, plan->plan,
-                r.typed.memory.host_reserve_mib, r.typed.memory.host_kv_mib, plan->resident.helpers_mib, *want);
+            const auto room = v2::host_pool_room_mib(measured_inputs, ranks, plan->plan,
+                r.typed.memory.host_reserve_mib, plan->resident.helpers_mib, *want, available);
             if (!room) {
                 // Retain the limiting resource and checkpoint breakdown when
                 // the configured pool also fails the standard host ledger.

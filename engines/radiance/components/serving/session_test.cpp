@@ -1893,22 +1893,22 @@ void limited_pool_is_fixed_across_measurements() {
     const fs::path gtt = g_host / "sys/bus/pci/devices" /
                          native.resolved_values.at("layout").at("engine_cards").at(0).get<std::string>() /
                          "mem_info_gtt_used";
-    // Three ranks share the pin allowance. The second round has slightly less free,
+    // Three ranks share the pin allowance after the 8 MiB checkpoint floor. The second round has slightly less free,
     // still enough for the first limit after per-rank MiB rounding.
     const auto available = [&](int64_t mib) { std::ofstream(gtt) << (127488 - mib) * 1048576 << '\n'; };
-    available(2048);
+    available(2050);
     int measures = 0;
     auto hooks = bc::test::standalone_plan_hooks();
     hooks.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
-        if (kind == ss::ChildKind::measuring_engine && ++measures == 2) available(2047);
+        if (kind == ss::ChildKind::measuring_engine && ++measures == 2) available(2049);
     };
     fs::create_directories(dir / "run");
     const auto start = ss::plan_engine_only(native.inputs, dir / "run", hooks);
     std::ofstream(gtt) << "0\n";
     assert(measures == 2 && start.admitted);
     const auto& spec = start.admitted->spec;
-    assert(spec.plan.resource_inputs->host_pool_limit_mib == 682);
-    assert(spec.resources.host.pool_mib == 682);
+    assert(spec.plan.resource_inputs->host_pool_limit_mib == 680);
+    assert(spec.resources.host.pool_mib == 680);
 }
 
 // An automatic host KV tier (host-kv-mib auto) is derived by the owner and never stated: planning the same config again
@@ -2157,7 +2157,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
                            Arm{"fixed-capped", {"memory.host_kv_mib=200000"}, nullptr},
                            Arm{"large-pool", {}, "1000000000"},
                            Arm{"capped", {}, nullptr, "27799"},
-                           Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200}}) {
+                           Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200},
+                           Arm{"fixed-pin-capped", {"memory.host_kv_mib=4096"}, nullptr, nullptr, 127488 - 3200}}) {
         auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("host-kv-") + arm.name),
                                                       bc::test::free_port());
         auto& env = native.inputs.native_admission->runtime_overrides;
@@ -2165,6 +2166,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
         described["memory"]["host-kv-mib"] = "auto";   // as a config states it (xbigcherry.memory)
         env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
         auto& options = native.inputs.options;
+        if (arm.gtt_used_mib) options.sets.back() = "memory.host_pool_mib=128";
         options.sets.insert(options.sets.end(), arm.sets.begin(), arm.sets.end());
         if (std::string(arm.name) == "site-cap")
             std::ofstream(options.site, std::ios::app) << "\n[hard_caps.memory]\nhost_kv_mib = 128\n";
@@ -2174,7 +2176,17 @@ void host_kv_auto_sizes_the_admitted_tier() {
         const fs::path gtt = g_host / "sys/bus/pci/devices" /
                              native.resolved_values.at("layout").at("engine_cards").at(0).get<std::string>() /
                              "mem_info_gtt_used";
-        if (arm.gtt_used_mib) std::ofstream(gtt) << arm.gtt_used_mib * 1048576 << '\n';
+        if (std::string(arm.name) == "fixed-pin-capped") {
+            // The first KV request would leave only 152 MiB per rank. The
+            // short measurement needs 161 MiB and must be allowed to grow.
+            env["TEST_FAKE_CARD_BYTES"] = "1073741824";
+            env["TEST_FAKE_SHORT_ROUNDS"] = "1";
+            env["TEST_FAKE_FLOOR_BYTES"] = "33554432";
+            env["TEST_FAKE_MEASURE_LOG"] = (g_root / "fixed-pin-rounds").string();
+        }
+        if (arm.gtt_used_mib) {
+            std::ofstream(gtt) << arm.gtt_used_mib * 1048576 << '\n';
+        }
         const fs::path plan_dir = g_root / (std::string("host-kv-plan-") + arm.name);
         fs::create_directories(plan_dir);
         const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
@@ -2192,7 +2204,9 @@ void host_kv_auto_sizes_the_admitted_tier() {
         else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);
         else if (std::string(arm.name) == "fixed-capped") assert(host.kv_mib > 0 && host.kv_mib < 200000);
         else if (std::string(arm.name) == "capped") assert(host.kv_mib > 0 && host.kv_mib < 96);
-        else if (std::string(arm.name) == "pin-capped") {
+        else if (arm.gtt_used_mib) {
+            assert(!manifest->spec.plan.resource_inputs->host_pool_limit_mib);
+            assert(host.pool_mib == 1024);
             // 3200 MiB of the pin cap are free: the pools (3 x 1024 MiB) and the checkpoint store come out first
             assert(host.kv_mib > 0 && host.kv_mib < 96);
             std::ofstream(gtt) << "0\n";

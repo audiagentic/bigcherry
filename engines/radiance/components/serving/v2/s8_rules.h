@@ -117,7 +117,7 @@ Result<S8Resolution> resolve_s8(const S8Measured &measured,
 // Before remeasurement, cap the preferred per-rank pool to live headroom.
 Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t ranks,
                                    const EnginePlan &plan, int64_t reserve_mib,
-                                   int64_t kv_mib, uint64_t helper_mib, int64_t want);
+                                   uint64_t helper_mib, int64_t want, uint64_t ledger_room_bytes);
 
 // The pinned host pool S8 derives from the measured inputs: host embeddings, unowned experts, staging and the margin,
 // rounded up to whole MiB. A plan measured with another pool is re-measured with this one (bc-serve exit 11).

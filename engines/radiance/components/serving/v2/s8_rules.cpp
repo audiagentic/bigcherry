@@ -57,8 +57,8 @@ ValueClass class_of(const std::string &path) {
 // The pool is pinned once per engine rank, and a rank holds only its own TP shard of an expert.
 Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t ranks,
                                    const EnginePlan &plan, int64_t reserve_mib,
-                                   int64_t kv_mib, uint64_t helper_mib, int64_t want) {
-  int64_t pinned, reserve, committed, helpers;
+                                   uint64_t helper_mib, int64_t want, uint64_t ledger_room_bytes) {
+  int64_t floor_bytes, reserve, committed, helpers;
   const auto invalid = [] {
     return bad(ConfigErrorCode::invalid_value, "spec.plan.resource_inputs",
                "host pool sizing requires valid measured byte counts");
@@ -66,14 +66,16 @@ Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t rank
   if (!positive(ranks) || !count(want) || !count(plan.host_pool_mib) ||
       !count(plan.vram.expert_floor) || !count(plan.vram.experts) ||
       !positive(r.mem_available_bytes) || !positive(r.cgroup_headroom_bytes) ||
-      !positive(r.pin_available_bytes) || helper_mib > uint64_t(kMaxWireInteger / kMiB) ||
-      !mul(kv_mib, kMiB, &pinned) || !mul(reserve_mib, kMiB, &reserve) ||
+      !count(r.pin_available_bytes) || helper_mib > uint64_t(kMaxWireInteger / kMiB) ||
+      !mul(plan.checkpoints.slot_bytes, plan.checkpoints.floor_slots, &floor_bytes) ||
+      !mul(reserve_mib, kMiB, &reserve) ||
       !mul(static_cast<int64_t>(helper_mib), kMiB, &helpers) ||
-      !add(pinned, reserve, &committed) || !add(committed, helpers, &committed) ||
-      !add(committed, r.ngram_bytes, &committed) || !add(committed, r.checkpoint_bytes, &committed) ||
+      !add(floor_bytes, reserve, &committed) || !add(committed, helpers, &committed) ||
+      !add(committed, r.ngram_bytes, &committed) ||
       !add(committed, r.resident_other_bytes, &committed)) return invalid();
   const auto available = std::min(r.mem_available_bytes, r.cgroup_headroom_bytes);
-  const int64_t bytes = std::min(available - committed, r.pin_available_bytes - pinned);
+  const int64_t bytes = std::min({available - committed, r.pin_available_bytes - floor_bytes,
+      static_cast<int64_t>(std::min<uint64_t>(ledger_room_bytes, kMaxWireInteger))});
   const int64_t room = bytes < 0 ? -1 : bytes / kMiB / ranks;
   if (want <= room) return want;
   int64_t unit = 0;
@@ -91,8 +93,8 @@ Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t rank
   msg << "host pool per rank (MiB) preferred=" << want << " required=" << need
       << " available=" << std::max<int64_t>(room, 0) << " ranks=" << ranks
       << ", bytes available=" << available << " pin=" << r.pin_available_bytes
-      << " reserve=" << reserve << " host KV=" << pinned << " n-gram=" << r.ngram_bytes
-      << " checkpoints=" << r.checkpoint_bytes << " other=" << r.resident_other_bytes
+      << " ledger room=" << ledger_room_bytes << " reserve=" << reserve << " n-gram=" << r.ngram_bytes
+      << " checkpoint floor=" << floor_bytes << " other=" << r.resident_other_bytes
       << " helpers=" << helpers;
   return bad(ConfigErrorCode::admission_refused, "spec.resources.host", msg.str());
 }

@@ -542,7 +542,7 @@ int main(int argc, char** argv) {
             {"host_kv_tier", {{"slot_bytes", 262144}, {"block_tokens", 16}, {"pool_tokens", fake_env("TEST_FAKE_TIER_POOL_TOKENS", 4096)},
                                 {"from", "engine plan (fake measurement)"}}},
             {"vram", {{"claimable", card}, {"statics", 1}, {"elastic", card - 1}, {"experts", 0}, {"kv", card - 1},
-                       {"stage", 0}, {"kv_resolved", card - 1}, {"expert_floor", measure_no <= fake_env("TEST_FAKE_SHORT_ROUNDS", 0) ? 1 : 0}, {"kv_ceiling", card - 1},
+                       {"stage", 0}, {"kv_resolved", card - 1}, {"expert_floor", measure_no <= fake_env("TEST_FAKE_SHORT_ROUNDS", 0) ? fake_env("TEST_FAKE_FLOOR_BYTES", 1) : 0}, {"kv_ceiling", card - 1},
                        {"expert_ceiling", 0}, {"from", "engine plan (fake measurement)"},
                        {"cards", json::array()}}},
             {"host_pool_mib", m.value("host_pool_mib", 9216)}};
