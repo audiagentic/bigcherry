@@ -103,3 +103,9 @@ Flash-Next on four cards took four measurements, from 9216 to 12034 MiB with
 746 then 737 engine units reserved. Qwen4 on the R9700 took two, from 9216
 to 0 MiB. All six pool, expert byte and floor triples matched installed
 2120.6.4. The separate 2120.7.0 release check served with a reused 12034 MiB plan.
+
+### NCK22 single-rank helper capacity
+
+A helper measurement can initially leave few experts on the engine. The reservation must describe what the engine can keep after reassigning experts. Nano rounds the total pool down to whole MiB, preserves the resolved KV pool, then subtracts static weights and the difference between the full expert floor and payload. The resulting byte count can only lower the rank ledger's expert capacity. Apply it only to a single engine rank with helper-owned weights skipped. Shadow, mask-only and ordinary local runs retain their previous calculation.
+
+The composed fixture checks an exact fit, a one-byte rounding boundary, a fully assigned pool and the handoff conditions. For a live check compare the sealed engine reservation with usable slab slots after shadows, and check the mover counters through cold prefill and decode.

@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_124625_nemochonk-can-keep-the-final-e_5435",
+  "files": [
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/SUMMARY.md",
+    "tools/tests/patch/fixtures/nck08_resident.cpp"
+  ],
+  "plan-item-ids": [
+    "NCK22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use unused whole MiB for the full expert floor on one or two Nano ranks only when all resulting allocations fit beside existing KV.",
+  "timestamp-utc": "2026-12-23T12:46:25.424008Z",
+  "user-summary-candidate": "NemoChonk can keep the final expert slots in GPU memory when the shared cache leaves enough space."
+}
