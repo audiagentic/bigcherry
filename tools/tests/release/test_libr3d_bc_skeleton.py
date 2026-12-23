@@ -63,7 +63,7 @@ class DeclarationTests(unittest.TestCase):
                           "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
                           *I8A8_UPSTREAM])
         self.assertIn("libr3d/r3d_i8_gemm_rows.h", spec["coupling"]["upstream-files"])
-        self.assertIn("#include <r3dh_gemm_i8a8.hip>", (COMP / "launcher.hip").read_text())
+        self.assertIn("#include <libr3d/r3dh_gemm_i8a8.hip>", (COMP / "launcher.hip").read_text())
         self.assertIn("#include <halo_fp8_layout.cpp>", (COMP / "layout.cpp").read_text())
         self.assertFalse((COMP / "r3dh_gemm_i8a8.hip").exists())
         self.assertFalse((COMP / "r3dh_i8_layout.cpp").exists())

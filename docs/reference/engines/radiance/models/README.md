@@ -33,6 +33,6 @@ The [candidate configs](../../../../../engines/radiance/configs/candidates/) are
 7. [Needle retrieval, KV formats](../../../../evidence/2026-11-19-eng06-bf16i8/README.md#needle-retrieval).
 8. `text_config.max_position_embeddings` in the served `.rad` header, with `rope_type` `default`.
 9. [Qwen4 context shapes](../../../../evidence/2026-12-14-qwen4-tp2-xtx-contexts/README.md).
-10. [GLM10](../../../../planning/active/run-glimmer-tp3/GLM10.md), 2026-12-21 reading.
+10. [GLM10](../../../../planning/completed/run-glimmer-tp3/GLM10.md), 2026-12-21 reading.
 11. [Exact native window check](../../../../evidence/2026-12-21-glm11-exact-native-window/README.md).
 12. [Flash-Next long-context retrieval with YaRN](../../../../evidence/2026-12-22-flashnext-yarn4-retrieval/README.md).

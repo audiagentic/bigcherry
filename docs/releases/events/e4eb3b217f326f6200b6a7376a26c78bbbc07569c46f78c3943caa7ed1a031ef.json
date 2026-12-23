@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261222_231738_keep-mailbox-shadow-comparison_3762",
+  "files": [
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/moe_mailbox_plugin.cpp"
+  ],
+  "plan-item-ids": [
+    "KSR06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Keep mailbox shadow comparison and mask-only kernels in diagnostic builds and omit them from stock plugins.",
+  "timestamp-utc": "2026-12-22T23:17:38.201425Z",
+  "user-summary-candidate": "Keep mailbox shadow comparison and mask-only kernels in diagnostic builds and omit them from stock plugins."
+}

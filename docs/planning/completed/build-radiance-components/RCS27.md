@@ -2,7 +2,7 @@
 id: RCS27
 order: 0
 plan: build-radiance-components
-state: pending
+state: superseded
 created-at: '2026-11-26T01:36:30.551307+00:00'
 breadth: ''
 skill: advanced
@@ -153,6 +153,13 @@ RSC35 handoff: the current Qwen4 composed-source planner on gfx1100/gfx1201 refu
 
 2026-12-19 plan pass: the MEN05 numerical comparison is paused with llama.cpp work and is not a gate (docs/planning/LLAMACPP_PAUSE.md); numerical quality is RAD08. Stale MEN17/MEN24 pointers in this plan mean Gate E and RUM52.
 
+2026-12-23 (AEDT) superseded by KSR05, lead's decision. Carried over: finding the shipped rows of ours without a check against an independent reference, and closing or explaining each. The unit harness and its families stay in use. Not carried over, with the reason:
+- Automatic planning of affected kernels through pin-triage, compose check and pin bump (from RCS26): tools/lab/radiance/kernel_code_compare.py now shows which compiled kernels changed between two builds, so unchanged kernels need no new run.
+- Joining issue traces, artifacts and references into campaign receipts with reuse and invalidation rules (from RCS28): the release gate and docs/evidence hold the record; a second receipt system has no user.
+- Card and provider inventory (from MEN01): KSR05 and the boundary test list each library's cards and rows.
+- Generated geometry and refusal cases (from VTP45), helper-first qualification (RUM19, RUM17), Qwen4 cells (RSC35), block-FP8 and MXFP4 families: their parent items are closed or the formats retired.
+- The ladder's proposed route-fixture exporter and energy receipts: proposals only; docs/design/radiance-light-harness-ladder.md keeps them.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -202,3 +209,5 @@ RSC35 handoff: the current Qwen4 composed-source planner on gfx1100/gfx1201 refu
 - 2026-12-04T12:15:28.818788+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:55:24.438701+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T00:50:55.081500+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:47:02.172928+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T23:47:02.253020+00:00 (state-transition): State: pending → superseded
