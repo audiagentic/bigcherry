@@ -136,14 +136,9 @@ The quantiser unit was compiled from a source that also holds the fused all-redu
 
 ### Step 2 implementation on Radiance 2.12
 
-The upstream gate checks the whole operation. A real implementation in one band clears a reference fallback in another. A kernel plugin only sees its own candidates. It cannot inspect final choices across libraries, ranks and bands or stop bringup after declaration. A serving wrapper cannot see in-process layout refusals. Keep the upstream gate for conversion and host backend behaviour. Add the device check at the pre-placement engine boundary, after graph-only inspection, before any weights load.
+A kernel plugin only sees its own candidates. The serving wrapper cannot inspect layout refusals or the placement plan. Keep upstream's gate, including its behaviour on the host backend and during conversion. Check every device-serving rank after planning and before loading weights. Mark a unit when a missing device band forced it onto the host. A disk table already requested on the host is a policy decision. Follow the plan's per-weight sites, including aliases. Zero-copy memory remains a device read.
 
-    for every serving rank and each non-declined operation and band
-        if device is reference or (device is absent and host is reference)
-            report rank, operation, geometry, band, reference plugin and device miss
-    refuse with RAD_E_NOKERNEL unless the explicit reference debug flag was set
-
-A real device row plus host oracle, a real host-only row, and a declined optional or LoRA probe remain valid. First disproof is a two-band program with only the second band on a host reference. Stop before promotion if any shipped, candidate or local rank would be refused. Report that selection and repair coverage before enabling the check.
+First disproof is a two-band program with a real kernel for only the first band. A real host row should pass when policy chose it and fail when a missing device kernel forced the placement. Stop before promotion on any unexpected refusal in shipped, candidate or local layouts.
 
 ## Code Samples & Guidance
 
@@ -194,3 +189,4 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 - 2026-12-23T01:19:50.099033+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T01:21:27.021563+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-23T01:26:26.885691+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T01:32:35.094825+00:00 (updated-by): Updated: section:detailed_solution

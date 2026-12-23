@@ -289,3 +289,7 @@ patches = []
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
 patches = ["rad0133_kv_ranked_cuts"]
+
+[experiment.device-band-gate]
+description = "KSR09 checks every placed band before loading weights."
+patches = ["rad0134_device_band_gate"]

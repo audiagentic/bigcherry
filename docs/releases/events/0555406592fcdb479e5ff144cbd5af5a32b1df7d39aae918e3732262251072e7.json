@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_014022_check-each-planned-execution-b_6016",
+  "files": [
+    "engines/radiance/patches/rad0134_device_band_gate/README.md",
+    "engines/radiance/patches/rad0134_device_band_gate/SUMMARY.md",
+    "engines/radiance/patches/rad0134_device_band_gate/patch.py",
+    "engines/radiance/patches/rad0134_device_band_gate/patch.toml",
+    "docs/planning/active/tuning-kernel-specialisation/KSR09.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Check each planned execution band before serving on GPU and report reference rows or forced host fallbacks with rank and shape.",
+  "timestamp-utc": "2026-12-23T01:40:22.510688Z",
+  "user-summary-candidate": "Check each planned execution band before serving on GPU and report reference rows or forced host fallbacks with rank and shape."
+}
