@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_024200_include-repeated-gpu-ranks-and_3351",
+  "files": [
+    "tools/bigcherry/engine_adapters/radiance_kernel_reach.py",
+    "tools/tests/release/test_kernel_needs.py"
+  ],
+  "plan-item-ids": [
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Enumerate every Radiance layout rank for kernel reach analysis and separate helper declarations from engine ranks.",
+  "timestamp-utc": "2026-12-23T02:42:00.013116Z",
+  "user-summary-candidate": "Include repeated GPU ranks and candidate layouts in kernel coverage analysis."
+}

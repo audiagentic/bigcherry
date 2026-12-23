@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_025026_keep-the-bf16-1m-nano-candidat_2508",
+  "files": [
+    "engines/radiance/configs/candidates/nemochonk-r9700-1m-bf16i8.yaml",
+    "docs/evidence/2026-12-21-nck04-sparse-i8/nemochonk-r9700-1m-bf16i8.yaml.txt",
+    "docs/evidence/2026-12-21-nck04-sparse-i8/README.md",
+    "docs/evidence/2026-12-22-radiance-feature-review/README.md",
+    "docs/guides/RADIANCE_EXTENSIONS.md"
+  ],
+  "plan-item-ids": [
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move the opt-in rad0127 single-slot mixed cache trial from active candidates into NCK04 evidence. Stock Radiance rejects this cache at graph declaration.",
+  "timestamp-utc": "2026-12-23T02:50:26.972408Z",
+  "user-summary-candidate": "Keep the BF16 1M Nano candidate and archive the unsuccessful mixed-cache experiment."
+}
