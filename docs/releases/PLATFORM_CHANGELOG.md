@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.112.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.112.0...bc-platform-2.112.1) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** admit MXFP4 helpers and fit Nano expert spares across ranks ([#3608](https://github.com/audiagentic/bigcherry/issues/3608)) ([ca1385b](https://github.com/audiagentic/bigcherry/commit/ca1385bf438fcdcdf2baa684d4c06ba0bfa12c1e))
+
 ## [2.112.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.111.0...bc-platform-2.112.0) (2026-12-23)
 
 
