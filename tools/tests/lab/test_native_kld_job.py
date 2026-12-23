@@ -29,7 +29,8 @@ class NativeKldJobTests(unittest.TestCase):
             native = "true" if arm["name"] == "attn-native" else "false"
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp) / "arm.yaml"
-                module.write_arm(BASE, out, ["models.qwen27b.tp-wire=exact", "models.qwen27b.max-num-seqs=1",
+                module.write_arm(BASE, out, ["models.qwen27b.tp-wire=exact", "models.qwen27b.max-model-len=8192",
+                                             "models.qwen27b.max-num-seqs=1",
                                              f"x-bigcherry.kernels.attn-native={native}",
                                              "x-bigcherry.kernels.moe-native=false"])
                 self.assertEqual(committed.read_text(), out.read_text())
