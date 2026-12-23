@@ -16,13 +16,13 @@ Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and lo
 
 Each config page has a layout diagram, the exact settings and what is stock or added.
 
-| Config | Cards | Context per session x sessions | KV cache | Notes |
+| Config | Cards | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
 | --- | --- | --- | --- | --- |
 | [qwen27b-tp3-long-q8](configs/qwen27b-tp3-long-q8.md) | XTX, XTX, R9700 (TP3) | 819,200 x 8 | bf16 keys / int8 values | Recommended; YaRN ×4, prefill governor, host KV tier |
-| [qwen27b-tp3-q8](configs/qwen27b-tp3-q8.md) | XTX, XTX, R9700 (TP3) | 8,192 x 8 | bf16 keys / int8 values | Short sessions; the layout the release gate runs |
+| [qwen27b-tp3-q8](configs/qwen27b-tp3-q8.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 (925,440) | bf16 keys / int8 values | The layout the release gate runs |
 | [qwen27b-tp3-q8-capacity](configs/qwen27b-tp3-q8-capacity.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | bf16 keys / int8 values | Resident context; draft depth 3 |
 | [qwen27b-tp3-long-q8-bf16](configs/qwen27b-tp3-long-q8-bf16.md) | XTX, XTX, R9700 (TP3) | 262,144 x 8 | bf16 | No cache rounding; no host KV tier |
-| [qwen27b-2xtx](configs/qwen27b-2xtx.md) | two XTX (TP2) | 8,192 x 6 | bf16 keys / int8 values | Two RDNA3 cards only |
+| [qwen27b-2xtx](configs/qwen27b-2xtx.md) | two XTX (TP2) | 262,144 x 6 (314,848) | bf16 keys / int8 values | Two RDNA3 cards only |
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.

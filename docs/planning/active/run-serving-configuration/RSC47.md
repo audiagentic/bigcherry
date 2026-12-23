@@ -137,7 +137,9 @@ Stop rules: a config that is refused, or slower beyond the spread of repeats, is
 
 ## Notes
 
-Resume point, 2026-12-23 18:50 AEDT (paused, host powered off for a riser change). Code for #3563 is complete at 4d6eb65f7 with CI green; it must not merge before the card runs pass. On 2.12.1 the first layout passed (qwen4-tp2-xtx-iq8r: context 1,048,576, prompt of 1,027,285 tokens, 5 of 5 keys, 281 s, start 40 s, cache 5.93 GiB a card). Left: the start and depth check of the other layouts, next flashnext-tp2xtx-r9700 (it was queued, not run), and speed against main. bigcherry-4 runs them and bigcherry-3 reviews the table. Then update the figures in the docs and do code step 5.
+2026-12-23 (AEDT): nine of the twelve card starts passed on provisional 2.12.1, each with five of five keys at 96 to 98 % of the served length (docs/evidence/2026-12-23-max-context-card-checks). The README and model tables have their figures. Measured cache differs little from the table above: qwen27b-2xtx holds 314,848 tokens, not about 360,000.
+
+Left before the merge: flashnext-tp2xtx-r9700, qwen27b-tp3-long-q8 and one start of flashnext-4gpu; short-prompt speed against main on the three layouts whose cache grows; then their figures and the layout diagrams.
 
 ## Change Log
 

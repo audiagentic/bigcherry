@@ -16,11 +16,11 @@ Bundle 2120.9.0 added packed GQA8 cache support on the R9700; INT8 remains the s
 
 Each config page has a layout diagram, the exact settings and what is stock or added.
 
-| Config | Cards | Container | Context per session x sessions | KV cache | Notes |
+| Config | Cards | Container | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
 | --- | --- | --- | --- | --- | --- |
-| [qwen4-r9700-iq4r](configs/qwen4-r9700-iq4r.md) | R9700 (TP1) | IQ4R-V4 + DFlash2 | 393,216 x 4 | int8 | Adaptive draft window over a block of 7; stock kernels only |
-| [qwen4-tp2-xtx-iq4r](configs/qwen4-tp2-xtx-iq4r.md) | two XTX (TP2) | IQ4R-V4 + DFlash2 | 65,536 x 4 | int8 | Experts width-sharded |
-| [qwen4-tp2-xtx-iq8r](configs/qwen4-tp2-xtx-iq8r.md) | two XTX (TP2) | IQ8R + DFlash2 | 262,144 x 4 | int8 | 128 whole experts a layer on each card, tiled expert weights |
+| [qwen4-r9700-iq4r](configs/qwen4-r9700-iq4r.md) | R9700 (TP1) | IQ4R-V4 + DFlash2 | 1,048,576 x 4 (1,048,604) | int8 | Adaptive draft window over a block of 7; stock kernels only |
+| [qwen4-tp2-xtx-iq4r](configs/qwen4-tp2-xtx-iq4r.md) | two XTX (TP2) | IQ4R-V4 + DFlash2 | 1,048,576 x 4 (1,048,712) | int8 | Experts width-sharded |
+| [qwen4-tp2-xtx-iq8r](configs/qwen4-tp2-xtx-iq8r.md) | two XTX (TP2) | IQ8R + DFlash2 | 1,048,576 x 4 (1,048,712) | int8 | 128 whole experts a layer on each card, tiled expert weights |
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.
