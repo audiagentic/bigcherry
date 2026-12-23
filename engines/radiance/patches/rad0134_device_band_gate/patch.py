@@ -138,7 +138,7 @@ PLACEMENT_TEST = r'''TEST(device_band_gate_uses_the_actual_host_decision) {
     CHECK(disk.weight[t].site == Site::Host);
     CHECK_OK(disk.check_device_bands(f.prog, 0, false, "cpu"));
 
-    // Flash-Next can serve embed_lookup_q on the device, but the only
+    // The device can serve embed_lookup_q, but the only
     // host implementation for its disk table is the reference row.
     auto& band = f.prog.ops.back().bands.front();
     KernelRow ref = g_host_row;

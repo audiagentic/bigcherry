@@ -9,7 +9,7 @@ Before loading weights, device serving refuses a reference kernel in any selecte
 
 ## Outcome
 
-The declaration and placement suites passed 216 cases. The 27B BF16/I8 configuration started on two XTX cards. Omitting libr3d-bc exposed 48 missing device bands at declaration. The mixed-band and forced-host cases exercise the new check in the unit suites. The 42 rank listings in KSR09 exclude the candidate whose cache type the declaration tool refused.
+The declaration and placement suites passed 216 cases. Flash-Next on disk and Qwen4 in RAM each answered a request. Flash-Next required a 49152 MiB host pool override to pass memory admission on the R9700. The shipped pool also failed on 2120.6.4. The 27B BF16/I8 configuration started on two XTX cards. Omitting libr3d-bc exposed 48 missing device bands at declaration. The mixed-band and forced-host cases exercise the new check in the unit suites. The 42 rank listings in KSR09 exclude the candidate whose cache type the declaration tool refused.
 
 ## Detail
 
