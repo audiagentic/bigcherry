@@ -210,9 +210,7 @@ Compared with the best three-card layout of this item (test H included), same bu
 
 2026-12-23: written from recorded evidence, no card was used. Heat shares were computed from the expert statistics of the stats8 trial (41,078 prompt and 1,298 decode tokens), in which 2,864 of 14,336 trunk experts had no prompt route.
 
-Paused 2026-12-23 for the riser swap after test H block 1. On provisional 2.12.1 build 6ad72360c2dbe9b2f65e3cd33d258ce4 the 20 calibration prompts gave 2387280 decode selections, none dropped. Measured projection costs including prefill were 7.121, 6.982, 5.835 microseconds per route. Reordered the 28 trunk layers only. Held-out replay predicted a 1.98% reduction in maximum rank cost for four rows and 2.42% for sixteen. First ABBA block, shipped versus heat, both at 1048656 tokens and adaptive MTP 3 with no moves or staging. Cold 32768 tokens took 12.330 versus 12.101 seconds. At temperature zero solo and four clients delivered 186.97/374.41 versus 182.89/373.51 tok/s. At temperature one the rates were 198.09/369.42 versus 201.11/369.68. No decision yet.
-
-Resume with the rsc45-nck scratch directory under the work root. Verify the heat-root trial copy and new boot and card identities first. Native and stock hashes matched, trial checksum interrupted. ABBA blocks 2 and 3 were cancelled before starting. Run abba22.sh through lease8.sh with the same build and results22.py, then quality22.py under lease and nck13_paired.py on 16 documents. Recheck the stock control after reboot and repeat block 1 if conditions changed. Keep the installed model unchanged.
+2026-12-23. Test H complete. Keep stock 164/164/184 number order as the three-card control. [Three ABBA blocks and paired quality](../../../evidence/2026-12-23-nck22-heat/README.md) on provisional 2.12.1 kept 1,048,656 BF16 tokens, adaptive MTP up to three and no expert moves. Heat cut 32K from 12.327 to 12.104 s. Stock versus heat tok/s at one and four clients were 187.10/374.02 versus 182.70/372.19 at temperature zero and 199.62/366.64 versus 201.78/377.69 at temperature one. Neither four-client interval excludes zero. On six greedy prompts, steps were no slower (11.269 versus 11.256 ms), but draft acceptance fell from 46.6% to 44.4%. Both orders passed NCK07 against the native trunk over 16 documents. No serving change or load-time order file warranted. Revisit only with new expert kernels or different traffic. Q and F remain separate helper tests.
 
 ## Change Log
 
@@ -220,3 +218,5 @@ Resume with the rsc45-nck scratch directory under the work root. Verify the heat
 - 2026-12-23T03:29:20.897686+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-23T06:39:06.373383+00:00 (state-transition): State: pending → in_progress
 - 2026-12-23T07:52:52.506748+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T09:18:15.820152+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T09:18:44.031045+00:00 (updated-by): Updated: section:notes
