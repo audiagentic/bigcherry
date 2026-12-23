@@ -226,7 +226,7 @@ Stop rules: a layout's selection changes; a moved row turns out to be used, in w
 - **Build time.** The DeepSeek units compile in every build, as they do today. KSR10 would have skipped them. If the CI stage is slow, building them only when their inputs change can return as a separate decision.
 - **#3632 and #3645 are open** and touch the same libraries. Step 1 does not conflict. Step 2 starts after #3645 is merged or withdrawn.
 - **Taking rows out of rad0056** changes a shipped patch. The compose check must report every edit as applied.
-- **Rule change.** Rule 8 said that an unused row is deleted, and counted candidate layouts as use. It now moves the row or deletes it, and only shipped layouts, local serving layouts and helpers count.
+- **Rule change.** Rule 8 said that an unused row is deleted, and counted candidate layouts as use. It now moves the row or deletes it, and layouts in `configs/`, test layouts in `configs/candidates/`, local serving layouts and helpers all count (RSC50). Moving a layout out of production therefore moves no kernel.
 
 ## Standards
 
@@ -234,7 +234,7 @@ Stop rules: a layout's selection changes; a moved row turns out to be used, in w
 
 ## Acceptance Criteria
 
-- No row in a shipped library that no shipped layout, local serving layout or helper uses, apart from `ar_twoshot_8rank_exact_host`. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 9, plus rows promoted meanwhile.
+- No row in a shipped library that no production, test or local serving layout and no helper uses, apart from `ar_twoshot_8rank_exact_host`. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 9, plus rows promoted meanwhile.
 - No release archive, installed tree or release record names an experimental library; tests hold this.
 - One command prepares a test run, and a run in which anything but the named row changed is refused.
 - Every experimental row names an open plan item or an owner hold.

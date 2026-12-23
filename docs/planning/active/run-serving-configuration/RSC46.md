@@ -56,7 +56,7 @@ Proposed owners; the lead assigns. Steps 1, 2 and 4 do not depend on each other;
    d. Card run on the R9700 before merge.
 3. **XTX rows at page 4, for Qwen4 and Flash-Next.** Owner bigcherry-2 (libr3d-bc). Two store rows (plain and fused) shared by both models; for Qwen4 gqa 8: prefill, decode, decode with rotated gated output; for Flash-Next gqa 12: prefill, decode, decode with gated output. Qwen4 first: its gqa 8 unit is already built in libr3d-bc. Flash-Next needs the gqa 12 unit added. Card run on both XTX before merge. The Qwen4 part is designed under "Step 3, Qwen4 on two XTX".
 4. **Glimmer on three cards.** GLM09 owns it; do not duplicate. Its remaining work is larger than its last note says: see Detailed Solution.
-5. **Configs.** For each layout that starts, run the acceptance. Where it passes, change `kv-cache-dtype` in the shipped config in its own PR. Do not add a second config per format: flashnext-4gpu-bf16i8 is removed or kept by the decision in step 1.
+5. **Configs.** For each layout that starts, run the acceptance. A layout that passes is ready to change; `kv-cache-dtype` in a production config changes only on the owner's order, in its own PR (RSC50). Do not add a second config per format: flashnext-4gpu-bf16i8 is removed or kept by the decision in step 1.
 6. **NemoChonk.** Reopened on the owner's direction as NCK25. NCK04's KL of 0.0059 compared 16/8 with a BF16 cache on one build. Two BF16 layouts of this model differ by as much, so the figure showed no loss. NCK25 first proves the kernels exact, then scores 16/8 against the native weights.
 
 ## Detailed Solution & Technical Design
