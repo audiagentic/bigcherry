@@ -125,7 +125,42 @@ The owner asked for load-by-name for every model and for conversations to be kep
 
 ## Code Samples & Guidance
 
+`bc-serve front` (design 2 above). One mutex guards the state; `pump` runs after every event.
 
+```
+state: idle | loading(cfg, child) | loaded(cfg, child) | stopping(child)
+waiting: queue of (cfg, client, deadline)
+
+on request(r):
+    cfg = config named by r.model (or its one/default config for a model key)
+    unknown or ambiguous: 404 listing the configs
+    if loaded(cfg) and no waiter wants another config: relay(r)
+    else waiting.add(cfg, r, now + swap_wait); pump()
+
+pump():
+    drop waiters whose client left; 503 + Retry-After those past their deadline
+    if loaded(cur) and waiting.head.cfg != cur and in_flight == 0:
+        control(child).stop(); state = stopping          # normal session stop: power restored, cache saved
+    if stopping and child exited: state = idle
+    if idle and waiting: child = spawn(hold_prefix + [bc-serve serve head.cfg]); state = loading
+    if loading and control(child).state == running: state = loaded; relay every waiter of cfg
+    if loading or loaded and child exited: 503 (the session's reason) to every waiter of cfg; state = idle
+
+relay(r):  in_flight += 1; rewrite r.model to the engine's key; copy bytes both ways to the config's port;
+           client closes -> close upstream (the engine cancels); finally in_flight -= 1; pump()
+waiting stream: an SSE comment at intervals; a later failure is an error event
+--idle-stop D: loaded, nothing in flight or waiting for D: stop
+SIGTERM: 503 the waiters, stop the child, exit
+```
+
+Conversations across a swap use upstream's `prefix-cache-save` (writes the host tier and checkpoint snapshots on a graceful stop, loads them at the next start and deletes the file). Ours is only the shutdown drain for our cache method (rad0082), so that entries that live in VRAM alone are copied to the host first, most recently used first, before upstream writes the file:
+
+```
+Engine::prefix_file_save (upstream), before PrefixCache::save:
+    while the method still has a VRAM-only entry to write back, or copies are queued:
+        plan_writeback (the same call the step loop makes); flush_copies
+    a host tier that fills up keeps the most recently used and drops the rest (one line: kept, dropped, bytes)
+```
 
 ## Files
 
@@ -134,6 +169,10 @@ The owner asked for load-by-name for every model and for conversations to be kep
 ## Validation
 
 Each inventory row cites code. Step 3 records measured switch time and speed per model against the single-model start. Implementation slices pass Gate E.
+
+Smallest disproving test, before the front is written (one card window of at most 20 minutes, today's `serve` and `stop`, `prefix-cache-save` set in copies of the configs): a Qwen 27B conversation (the `overlap` method), stop, start and stop Glimmer, start the 27B again and continue the conversation. Pass: the last turn's cached prompt tokens cover the conversation so far, the saved file is gone after the load, each stop leaves the cards released and power stock, and the save finishes inside the stop grace.
+
+Stop rules: cached tokens zero or short of the conversation: fix the shutdown drain and rerun before any front code; a stop that leaves cards held or power applied, or a save that does not finish inside the grace: no front until that is fixed. Front: card-free tests with a fake child (queue order, limits, streaming, cancel, failed start, idle stop), then the same swaps through the port, Flash-Next with its helpers included; a swap that needs a hand-written value per model stops the slice.
 
 ## Effort & Risk
 
@@ -153,6 +192,32 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 
 2026-12-21 (AEDT) cache sizing on installed 2.110.3.0, each config started once at max-model-len 1048576, not load-tested (tokens of cache / longest session). The second size of each raises gpu-headroom-mib by 40% of the limiting rank's measured pool. Qwen 27B bf16_i8: 930,656 / 930,656 and 535,008 / 535,008. Flash-Next bf16_i8: 941,224 / 941,224 and 529,872. Flash-Next i8: 1,283,784 / 1,048,576 and 836,032. Qwen4 i8: 3,131,764 and 1,859,552 (session 1,048,576); Qwen4 bf16_i8 refused: the qwen4exp_fp8 plugin does not serve that packed cache. Glimmer i8: 2,363,200 and 1,383,488 (session 1,048,576). These configs are local, outside releases: the launcher regenerates its config from the release at each start, so they are served directly.
 
+2026-12-23 (AEDT), swap test on bc-radiance-2120.3.1 (today's serve and stop; prefix-cache-save on a tmpfs, so RAM only):
+- 27B (23,525-token conversation), stop, Glimmer, stop, 27B: cached 23,488 of 23,957 prompt tokens with overlap and with copy-all. Saved file 2.29 GiB (2.48 GiB at the next stop), written and loaded in about 1 s, gone after the load. Stops 0.7 to 4.0 s, cards released, power settings as before.
+- host-kv-mib 4096 with two such conversations: both kept by both methods (47,008 tokens, 4.40 GiB), so this did not fill the host tier. The overlap gap (entries held only in VRAM once the host tier is full) is still untested.
+
+2026-12-23 (AEDT), swap test with a full host tier (host-kv-mib 2048, two 23k-token conversations, B the more recent), cached prompt tokens after stop and start, A / B:
+- overlap: 23,296 / 0. The most recent conversation is lost whole: its entries were in VRAM only, and upstream writes the file from host copies.
+- copy-all: 16,384 / 16,384. Both lose their tails.
+The stop rule applies: the shutdown drain is fixed before any front code. Design for the lead's ok:
+
+```
+shutdown, step loop stopped, before upstream's PrefixCache::save (both methods):
+    room = host slots; keep = {}
+    for conversation, most recently used first:
+        for entry in its chain, from the start:          # a conversation keeps its start and loses its tail
+            if entry in keep: continue
+            if room == 0: break
+            keep += entry; room -= 1
+    drop the host copies of entries not in keep
+    copy the VRAM-only entries of keep into the freed slots (flush_copies)
+    log one line: conversations kept, shortened, dropped, bytes
+```
+
+It lives with the cache method patch (rad0082), upstream writes the file unchanged. Test: card-free selection test (order, start kept, shared prefixes counted once, snapshots only for kept lengths); the same card run, pass: B cached as far as before the stop (23,296 or more), A the rest of the room, stop inside the grace, same continuation text as without a swap. Stop rule: B still short, a changed continuation, or a save past the stop grace: drop the change and record that a full host tier loses the newest turns at a swap.
+
+Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, overlap, host tier 2048 MiB, two conversations of 23.6k tokens). Before: the most recently used conversation came back with 0 tokens cached. After: 23,552 of 23,827 (pass line 23,296); the older one 16,384 (was 23,296: it now gives up its tail instead). Conversation text identical with and without the swap (136,625 bytes). With room for everything: 23,680 cached, as before. copy-all unchanged (16,384 / 16,384). Stop 2.0-5.2 s, save about 1.6 s for 4.2 GiB; the file is in /dev/shm and is gone after each load. Ordering is CacheMethod::saved_before (newest first, a conversation from its start). Not done: a log line naming what was kept and dropped. The draft's first selection (drop only host-only entries) did nothing on this case, because both conversations were still in VRAM.
+
 ## Change Log
 
 - 2026-12-21T11:01:44.067970+00:00 (created-by): Created by bigcherry-1
@@ -161,3 +226,7 @@ Proposed, not decided: the approach is chosen after the study in step 1 and 2. E
 - 2026-12-21T12:39:23.982201+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T06:27:17.764167+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-22T08:27:22.064536+00:00 (updated-by): Updated: section:title, section:steps
+- 2026-12-22T19:57:06.008830+00:00 (updated-by): Updated: section:code_samples, section:validation
+- 2026-12-22T20:22:27.078198+00:00 (updated-by): Updated: section:notes
+- 2026-12-22T20:32:45.281829+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T00:37:43.637317+00:00 (updated-by): Updated: section:notes
