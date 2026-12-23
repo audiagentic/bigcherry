@@ -65,7 +65,7 @@ From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
   with both numbers; below a derived length the length drops to it.
 - Shipped configs leave `max-model-len` out and allow 8 sessions. The number of sessions never limits one session:
   sessions share the cache. Where experts and cache share a card, `kv-cache-tokens` holds the cache at one session of the
-  model's maximum and the experts get the rest. Dense layouts state none, and neither does `flashnext-4gpu-bf16i8`,
+  model's maximum and the experts get the rest. Dense layouts state none, nor does `nemochonk-tp3-xtx` (its experts stay resident beside the larger cache) or `flashnext-4gpu-bf16i8`,
   where a full-length cache does not fit: there the cache's size is the session limit.
 - `gpu-headroom-mib` is the VRAM to leave free, not a way to size the cache.
 - The engine logs `context limit: N tokens (model|YaRN|cache|explicit)` and `/v1/models` reports that number. The measured

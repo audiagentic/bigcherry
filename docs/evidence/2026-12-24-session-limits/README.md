@@ -17,7 +17,7 @@ length, and experts resident a card where a start at that length was recorded
 | qwen27b-tp3-q8-capacity | 8 | 931,568 | 931,568 (cache) | dense | dense | dense | 10,347 |
 | glimmer15-tp2-xtx-iq8r | 8 | 1,567,472 | 1,048,576 (model) | dense | dense | dense | 7,180 |
 | glimmer15-tp3-iq8r | 8 | 3,695,424 | 1,048,576 (model) | dense | dense | dense | 10,770 |
-| nemochonk-tp3-xtx | 4, stated 1,048,576 | 1,048,640 | 1,048,576 (model) | all | all | 0 | 55,008 |
+| nemochonk-tp3-xtx | 4, stated 1,048,576 | 1,243,872 | 1,048,576 (model) | all | all | 0 | 55,008 |
 | qwen4-tp2-xtx-iq4r | 4, stated 1,048,576 | 1,048,688 | 1,048,576 (model) | 7.62 GiB, all | 7.62 GiB, all | 0 | 0 |
 | qwen4-tp2-xtx-iq8r | 4 x 262,144 | 1,048,688 | 1,048,576 (model) | 15.34 GiB, all | 11.56 of 15.34 GiB | 3.77 GiB | 35,222 |
 | qwen4-r9700-iq4r | 4 x 393,216 | 1,048,644 | 1,048,576 (model) | 15.21 GiB, all | 13.26 of 15.20 GiB | 1.94 GiB | 18,764 |
@@ -42,7 +42,9 @@ bytes, under the floor of 2,902,323,200. The config states no cache size, so the
 "Experts on an engine card" is what one engine card holds; on the helper layouts the helpers hold the rest. "From host"
 is the weights a rank reads across PCIe from the pinned host pool. The engine's own "N% of it" line is not used here: it
 is the experts' share of the card memory left for experts plus cache, not the share of the experts that are resident.
-NemoChonk's split is uneven, so its line comes from the resident ranks (16,998, 16,998 and 18,385 MiB of weights, no
+NemoChonk states no cache size (owner direction through the lead, 2026-12-24): its cache takes 1,243,872 tokens with 8 slots
+and the 164/164/184 split, with no expert moves and the speed of the capped cache. That figure and comparison are a team
+measurement of the same day, not one of the starts above; one session stays limited to 1,048,576. Its split is uneven, so its line comes from the resident ranks (16,998, 16,998 and 18,385 MiB of weights, no
 prefill staging).
 
 ## Short-text quality with and without YaRN: pass limit, written before the run

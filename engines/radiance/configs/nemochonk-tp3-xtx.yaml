@@ -19,7 +19,6 @@ models:
     rope-scaling: none
     max-num-seqs: 8
     # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
-    kv-cache-tokens: 1048576   # one full-length session over all sessions; the rest of the VRAM goes to the experts
     max-num-batched-tokens: 2048
     num-speculative-tokens: 3
     draft-window: adaptive
