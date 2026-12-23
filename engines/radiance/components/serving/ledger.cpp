@@ -124,7 +124,8 @@ Ledger host_ledger(const LedgerInputs& in) {
     std::string gave_way;
     if (planned > ck.floor_slots && ck.slot_bytes) {
         const uint64_t tier_held = !in.split_tier && keep ? std::min<uint64_t>(in.tier_target_bytes, floor_room.bytes) : 0;
-        const uint64_t held = host_bytes_add(tier_held, in.pin_margin_bytes, "tier + pin margin");
+        // The margin matters once the tier's size is fixed; before that the tier takes what the store leaves, as ever.
+        const uint64_t held = host_bytes_add(tier_held, tier_held ? in.pin_margin_bytes : 0, "tier + pin margin");
         const uint64_t fit = host_bytes_add(ck.floor_slots, floor_room.bytes > held ? (floor_room.bytes - held) / ck.slot_bytes : 0,
                                             "checkpoint slots that fit");
         if (fit < planned) {
@@ -142,7 +143,8 @@ Ledger host_ledger(const LedgerInputs& in) {
         const Room at_floor = room_with(ck.floor_slots);
         tier_bytes = keep ? std::min<uint64_t>(in.tier_target_bytes, at_floor.bytes) : 0;
         if (tier_bytes < in.min_tier_bytes) tier_bytes = 0;
-        const uint64_t left = at_floor.bytes - tier_bytes;
+        const uint64_t unheld = at_floor.bytes - tier_bytes;
+        const uint64_t left = unheld > in.pin_margin_bytes ? unheld - in.pin_margin_bytes : 0;
         slots = std::min<uint64_t>(ck.want_slots, host_bytes_add(ck.floor_slots, std::min(ck.want_slots - ck.floor_slots, ck.slot_bytes ? left / ck.slot_bytes : 0), "checkpoint slot accumulation"));
         room = room_with(slots);
         ck_why = "the calibrated share (tier_first: " + ck.share_from + "): the host KV tier takes " +

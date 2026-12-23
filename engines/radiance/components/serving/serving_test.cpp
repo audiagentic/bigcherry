@@ -794,7 +794,7 @@ void host_ledger_plan() {
             assert(short_of.checkpoint_slots >= 16 && short_of.checkpoint_slots < 72);
             // The pin room then loses less than the margin: the same store and tier still fit.
             const uint64_t pinned_mib = 56124 + short_of.checkpoint_slots * 112 + 1024;
-            assert(pinned_mib + 128 <= 56124 + 16 * 112 + 2000 || std::string(share) == "floor");
+            assert(pinned_mib + 128 <= 56124 + 16 * 112 + 2000);
         }
         const auto split = bc::serving::split_store(83076 * MiB, 10405 * MiB, 15608 * MiB, MiB);
         assert(split.tier == 15608 * MiB && split.idle / slot == 430);

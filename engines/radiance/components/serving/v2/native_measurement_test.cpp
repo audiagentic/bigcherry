@@ -44,6 +44,7 @@ int main() {
   in.engine_plan.host.push_back({"host_arenas", 256, bc::serving::v2::Residence::kPageable, "engine plan (rad0011:h)", ""});
   in.engine_plan.host.push_back({"ngram_table", 64, bc::serving::v2::Residence::kPinned, "engine plan (rad0011:h)", ""});
   in.engine_plan.checkpoints = {32, 1, 3, "engine plan (rad0011:ckpt)"};
+  in.checkpoint_slots = 3;
   in.engine_plan.vram.cards.push_back({});
 
   in.scope.model_digest = sha;
