@@ -112,7 +112,9 @@ With the kernel fix, computing (153 ms) and exchange (118 ms) are close, so the 
 
 ## Code Samples & Guidance
 
-def step_pipelined(T, R):
+The two pieces alternate between the compute and exchange lanes.
+
+    def step_pipelined(T, R):
         pieces = A, B = (0, R), (R, T - R)
         embed and enter the streams, both pieces; read ports of block 0
         for b in blocks:
@@ -211,3 +213,4 @@ Complete three ABBA blocks at stock power, with 250K retrieval and 1/4/8-client 
 - 2026-12-23T14:54:55.901667+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-23T15:12:54.547910+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T16:12:36.892807+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T16:18:45.529345+00:00 (updated-by): Updated: section:code_samples
