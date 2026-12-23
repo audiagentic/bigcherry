@@ -106,11 +106,11 @@ A = drop, B = measure against upstream then delete, C = native code (C5: kept, u
 
 | Verdict | Rows | Numbers |
 |---|---|---|
-| M1 delete: upstream is slower at no point | decode h128 gqa4 bf16, h128 gqa8 windowed int8, h256 gqa6 bf16, h256 gqa8 block 4 int8; `logits_gemm_i8_bc`; `embed_attn_nck_bc`; `gdp_chunk_nck_bc`; `gemm_nt_q_iq8r_halo_tiled_bc` (same source, same speed) | upstream takes 0.28 to 1.06 of our time |
-| M2 delete is likely right, a served check decides: upstream is faster at most points and slower at a few | prefill h128 gqa8 windowed int8, h256 gqa8 block 4 int8, h128 gqa16 int8; `gemm_bf16_nt_m16_bc`; `gemm_i8a8_tiled_bc`; `bc_gemm_iqr_nt_m64`; `bc_gemm_iqr_tiled`; `gated_had_quant_i8g_bc` | slower only at: step 17 and 2176 (to 1.10); 34, 272 and 544 (to 1.34); 17 (1.20); 16 (to 1.19); one or a few steps a shape (to 1.31); 2 to 4 (to 1.29); 4096 at K 25600 (to 1.07); 2048 and 4096 (to 1.14) |
-| M3 keep one range, upstream takes the rest | prefill h256 gqa6 bf16: keep 34 to 1088. `had_quant_act_i8g_bc`: keep 256 and up. `quant_act_fp8_nck_bc`: keep 256 and up (upstream is faster at 1024 alone; measure around it). `gated_had_quant_iq8r_bc`: keep 32 and up. `moe_gemm_mxfp4a8_nck_bc`: keep 2 to 32. `moe_gather_inv_nck_bc`: keep 1 to 128. `relu2_clamped_quant_fp8_nck_bc`: keep 128 and up. `relu2_clamped_had_quant_i8g_nck_bc`: keep whole, simpler | upstream up to 1.89, 1.47, 2.50, 1.96, 4.02, 1.41, 1.67, 2.64 of our time in the kept range |
+| M1 delete: upstream is slower at no point | decode h128 gqa4 bf16, h128 gqa8 windowed int8, h256 gqa6 bf16, h256 gqa8 block 4 int8; `logits_gemm_i8_bc`; `embed_attn_nck_bc`; `gdp_chunk_nck_bc`; `gemm_nt_q_iq8r_halo_tiled_bc` (identical code: all 48 kernels are in both libraries, none changed) | upstream takes 0.28 to 1.06 of our time |
+| M2 keep for now, narrow where it pays: upstream is faster at most points and slower at a few launched steps | prefill h128 gqa8 windowed int8, h256 gqa8 block 4 int8; `gemm_bf16_nt_m16_bc`; `gemm_i8a8_tiled_bc`; `bc_gemm_iqr_nt_m64`; `bc_gemm_iqr_tiled`; `gated_had_quant_i8g_bc` | see "Rule and result for M2" |
+| M3 keep one range, upstream takes the rest | prefill h256 gqa6 bf16: keep 34 to 1088. `had_quant_act_i8g_bc`: keep 129 and up, and every step at the widths where upstream is slower below that (1024 and 5120, to 1.07). `quant_act_fp8_nck_bc`: keep 256 and up (upstream is faster at 1024 alone; measure around it). `gated_had_quant_iq8r_bc`: keep 32 and up. `moe_gemm_mxfp4a8_nck_bc`: keep 2 to 32. `moe_gather_inv_nck_bc`: keep 1 to 256. `relu2_clamped_quant_fp8_nck_bc`: keep 33 and up. `relu2_clamped_had_quant_i8g_nck_bc`: keep whole, simpler | upstream up to 1.89, 1.47, 2.50, 1.96, 4.02, 1.41, 1.67, 2.64 of our time in the kept range |
 | M4 keep: ours is faster nearly everywhere | narrow int8 and narrow IQ8R GEMM (`gemm_i8a8_nt_m16_bc`, `gemm_iq8r_nt_m16_bc`); h128 gqa4 E4M3 decode; h128 gqa8 int8 prefill and query rows; hyper-connection read (three rows); bf16, int8 experts and the expert gather; `gdp_update_nck_bc`, `gdp_gate_norm_had_quant_i8g_nck_bc`; `gated_quant_fp8_bc`; `quant_act_i8g_bc`; `rmsnorm_had_quant_iq8r_bc`; the wres read, read-and-quantise and write rows | upstream up to 4.3 and 4.5; 132; 9.9 and 4.7; 5.1; 18.8, 9.2 and 2.2; 2.4 and 1.8; 2.1; 2.3; 1.2; 1.3 |
-| Measure again | h128 gqa16 and gqa8 int8 decode (kernels replaced by #3523); `hc_write_read_e4m3_bc` (5 points, moves with the read rows, so keep); `moe_scatter_inv_nck_bc` (slower only at 2048 and 4096, to 1.20) | |
+| Measure again | h128 gqa16 int8 prefill and decode and gqa8 int8 decode (kernels replaced by #3523); `hc_write_read_e4m3_bc` (5 points, moves with the read rows, so keep); `moe_scatter_inv_nck_bc` (slower only at 2048 and 4096, to 1.20) | |
 | Not measured | `gate_had_quant_i8g_bc`, `gate_had_quant_iq8r_bc` | see below |
 
 What changes in the plan:
@@ -119,7 +119,36 @@ What changes in the plan:
 2. A boundary of a kept range is checked at the neighbouring steps before the constraint is narrowed. M0 has only doublings between band edges.
 3. Upstream's hyper-connection read is more accurate (6.3e-3 against our 3.6e-2) but takes 3 times as long at the median. C1 therefore starts from libr3d's r3dh_hc_read, and its error bound is upstream's, not today's.
 4. The gqa8 int8 rows also have the larger error (up to 3.1e-3 against 1.3e-3). A native version should reach upstream's figure.
-5. M2 needs a rule from the lead: this plan allows no slower point, which would keep all eight rows for a few steps each. Proposal: delete when no decode step (1 to 8 rows) is slower beyond the spread and a served run of the layouts that use the row is not slower.
+5. The rule below decides every deletion and every narrowing in this table.
+
+**Rule (lead, 2026-12-23).** No regression is the owner's rule. Delete a row when upstream is not slower beyond the noise at any step a configured layout launches, in decode and prefill alike, and a served run of the layouts that use the row is not slower. A slower point at a step no layout launches does not count. Where the trace cannot say what is launched, keep the row.
+
+*How a step counts as launched.* The trace gives each row's shapes and step range for every layout at its real step size and cache type. It calls the launchers at every step of a range and does not record what serving used. The last piece of a prompt can have any length, so every step in the range counts. Noise is the larger of 1% and the spread of the two passes.
+
+**Rule and result for M2: none of the eight goes.** Each is slower at a step that a configured layout can launch. (h128 gqa16 int8 prefill, one of the eight, moved to "measure again".)
+
+| Row | Slower at launched steps (worst) | Layouts | Narrow to |
+|---|---|---|---|
+| `gemm_bf16_nt_m16_bc` | 16 only, 7 of 28 shapes (1.19) | all but NemoChonk | 9 to 16. Worth doing: upstream is faster at every shape at 1 to 8, the decode steps |
+| `bc_gemm_iqr_tiled` | 4096 only, 2 of 4 shapes (1.07) | the 27B layouts with step 4096 | above 2080; upstream takes 65 to 2080 |
+| `attn_prefill_h256_gqa8_bs4_i8_bc` | 34, 272, 544 (1.34) | Qwen4 | 17 to 1088 |
+| `attn_prefill_h128_gqa8w_i8_bc` | 17, 34, 2176 (1.10) | Glimmer on three cards | no: the slower steps lie on both sides |
+| `bc_gemm_iqr_nt_m64` | 2 to 4, and 16 at one shape (1.29) | the 27B layouts | 1 to 16; decode, so it matters |
+| `gemm_i8a8_tiled_bc` | 130 to 2048, 18 points (1.31) | Qwen4, NemoChonk, Flash-Next | no: spread over the shapes |
+| `gated_had_quant_i8g_bc` | 1 to 128 (1.02), 2048 and 4096 (1.14) | Qwen4, Flash-Next | no |
+
+A narrowed row keeps its unit, so narrowing gains speed and removes no shim. It needs the same checks as a deletion for the steps it gives up, with steps between the measured ones filled in first.
+
+**What can go now: the M1 rows, after a served run.** None is slower at a launched step. Three points of the identical-code pair differ by 1.4% to 2.3%; that is what the timer does between two copies of one kernel, so it is not a regression. It also shows that a difference below about 2.5% (its 95th percentile) should be measured again before it decides anything. Served runs needed, before and after, on the layouts that use each row:
+
+| Row | Layouts |
+|---|---|
+| decode h128 gqa4 bf16, decode h256 gqa6 bf16 | qwen27b-tp3-long-q8-bf16 only |
+| decode h128 gqa8 windowed int8 | glimmer15-tp3-iq8r and both Qwen4 XTX layouts |
+| decode h256 gqa8 block 4 int8 | both Qwen4 XTX layouts |
+| `embed_attn_nck_bc`, `gdp_chunk_nck_bc` | nemochonk-tp3-xtx |
+| `gemm_nt_q_iq8r_halo_tiled_bc` | the Glimmer and 27B layouts; the code is identical, so a listing is enough |
+| `logits_gemm_i8_bc` | every XTX layout; the runs above plus one Flash-Next layout |
 
 **The two gate rows.** The bench refuses them ("dtype this kernel does not serve") although the case is right. Both rows name `r4d_shape_gate_quant_fp8` as their operand description, which says E4M3 codes; the operation writes int8. libr4d's rows have the same fault. libr3d's own rows use `r3d_shape_gate_had_quant_i8g`, which is right. Serving works because the engine supplies its own tensors. Point our two rows at a correct description, then measure them with the same bench.
 
