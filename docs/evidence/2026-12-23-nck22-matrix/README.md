@@ -73,3 +73,23 @@ The [arm 1](arm1-map.json) and [arm 2](arm2-map.json) maps are the sealed helper
 [Arm 3](arm3.json) used a single R9700 with two XTX helpers on private build `e817a730dec1b2f2e8026db9046b07ff`. This build also limits the TP1 engine reservation to leave room for mover spares. The first sizing run without that extra correction timed out loading weights. Its slab had 7,316 slots including 32 shadows for 7,316 experts. Exclude it from timing.
 
 With the correction the [two XTX helpers](arm3-map.json) held 3,783 experts each (about 11.78 GiB apiece) and served 14,731,989 and 12,909,013 routes. The R9700 held 6,770 trunk and 512 draft experts in 7,314 slots including 32 shadows. Its weight pool grew from 27,625 to 27,734 MiB with 4.31 GiB static, 2.96 GiB KV and 360 MiB free. The mover reported zero promotions, demotions and staged transfers in 1,482 dispatches. The cold prompts took 11.080 and 45.336 seconds. Aggregate throughput at 1/4/8 clients was 79.08 / 233.79 / 371.63 tokens/s at T0 and 88.42 / 235.08 / 379.04 at T1. This proves native helper execution. Keep the TP3 default for decode.
+
+### Single engine and three helpers
+
+The TP1 helper planner formerly divided the available expert plane by the expert size. That assigned all 7,316 slots to payload with 32 shadows still needed. Build `e817a730dec1b2f2e8026db9046b07ff` instead accounts for rounding, shadows, staging and alignment using the measured full expert floor. It reserved 7,282 units on the R9700 in both trials above and below. No KV allocation was reduced.
+
+[Arm 4](arm4.json) kept the same 6,770 trunk and 512 draft experts by count on the R9700. Its [map](arm4-map.json) assigns 3,462 units to each XTX and the coldest 642 to the 6900 XT, in that order. The engine again held 7,314 slots including 32 shadows. The measured weight pool, KV and free VRAM matched arm 3. No experts moved in 1,437 dispatches. The helpers served 12,789,983 / 13,007,615 / 1,619,566 routes.
+
+| Layout | T0 tokens/s 1 / 4 / 8 | T1 tokens/s 1 / 4 / 8 | 32K seconds | 128K seconds |
+|---|---|---|---:|---:|
+| 3 | 79.08 / 233.79 / 371.63 | 88.42 / 235.08 / 379.04 | 11.080 | 45.336 |
+| 4 | 79.42 / 233.24 / 362.53 | 87.08 / 225.60 / 359.66 | 10.707 | 44.011 |
+
+The paired gate used the same 16 documents as arms 1 and 2. Recording without drafting and the vision placement setting reduced the reservation to 6,494 for arm 3 and 6,452 for arm 4. Exclude recordings with mismatched ownership. Adjust the ranking prefix and require the same complete expert sets as the timed runs. The no-transfer measurements above apply to the serving runs.
+
+| Map | Mean KL | p99.9 KL | BF16 top-1 | Paired KL 95% CI | Paired top-1 95% CI (percentage points) |
+|---|---:|---:|---:|---|---|
+| [3](arm3-paired.json) | .006196 | .10281 | 96.64% | −.000346 to +.000572 | −.793 to +.415 |
+| [4](arm4-paired.json) | .006273 | .12647 | 96.67% | −.000297 to +.000669 | −.757 to +.459 |
+
+Both intervals include zero for both layouts. Both cold prompts improved compared with S, but neither configuration meets the decode requirement. Keep S as the default.

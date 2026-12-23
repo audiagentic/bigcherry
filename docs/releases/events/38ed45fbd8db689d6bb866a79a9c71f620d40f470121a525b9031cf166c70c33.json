@@ -1,0 +1,22 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_141812_nemochonk-helper-placement-acc_7474",
+  "files": [
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/SUMMARY.md",
+    "tools/tests/patch/fixtures/nck08_resident.cpp",
+    "tools/tests/patch/test_nck06_tp3.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.toml",
+    "engines/radiance/patches/rad0011_plan_memory/README.md",
+    "engines/radiance/patches/rad0011_plan_memory/SUMMARY.md",
+    "engines/radiance/patches/rad0011_plan_memory/patch.py"
+  ],
+  "plan-item-ids": [
+    "NCK22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Limit Nano single-rank helper reservations by the rounded weight pool after subtracting measured static weights and mover spare bytes. Apply only to measured skip-owned handoffs.",
+  "timestamp-utc": "2026-12-23T14:18:12.418623Z",
+  "user-summary-candidate": "NemoChonk helper placement accounts for spare slots before assigning experts to a single engine card."
+}
