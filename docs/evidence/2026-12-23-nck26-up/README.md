@@ -1,0 +1,53 @@
+# Eight outputs per lane for short expert batches
+
+The Radeon RX 7900 XTX uses packed MXFP4 weights and half-precision
+dot products on the short path. Each lane now loads the input once per
+group for eight independent outputs. Each column retains its scalar
+reduction order. One workgroup emits eight groups of 32 quantized values.
+The down projection still handles one output per lane.
+
+## Why this variant
+
+- [Concentration screen](concentration.txt) fixes 104 local rows and varies
+  the number of active experts. The scalar up cost barely moved. Sharing
+  weight loads across rows was a lower priority than reusing the input.
+- [Forced prompt kernel](forced-wmma.txt) compares scalar (0) with WMMA (1).
+  One differing byte on the first replay ruled out substituting the prompt
+  kernel even where it ran faster.
+- [Width screen](widths.txt) uses warm weights, with scalar, four and eight
+  outputs numbered 0, 1 and 2. The 104-row up medians were 323, 201 and
+  112 µs. Down timings are exploratory. Only up changes in this comparison.
+
+## Reproduction
+
+Run the [public row comparison](../../../tools/lab/radiance/README.md)
+with hipcc and [expert IDs](routes.txt). The one-token sample takes the
+first token of the four-token batch. The 64-token sample repeats the
+32-token routes. Weights and activations are synthetic. For each layout
+compare both output planes including the unused tail. The timed interval
+excludes the preceding 192 MiB cache displacement. The stress case checks
+correctness only.
+
+Use control 4255b2b92384ee82ba29d0d526e50244 and candidate
+64a5ff791a39df2621841c2037a09733. Of 17,177 common gfx1100 symbols,
+only the up function and its descriptor changed. The library added and
+removed no symbols. The three composition and fixture tests passed.
+
+The two dot functions have zero spills and zero private bytes. The LDS
+check found no outstanding stores at barriers in 8,943 functions.
+The arithmetic oracle passed products and both projection sizes. All
+36 [public row comparisons](cold.txt) matched, including codes and scales.
+
+|Tokens|Local rows|Pointer scalar µs|Pointer eight µs|Strided scalar µs|Strided eight µs|
+|---:|---:|---:|---:|---:|---:|
+|1|3|28.76|29.68|27.48|28.96|
+|4|13|70.88|71.32|69.64|70.20|
+|8|26|123.44|117.68|120.88|115.72|
+|16|51|185.84|154.52|180.32|152.68|
+|32|104|321.96|203.56|322.12|203.40|
+|64|208|619.57|239.60|616.09|240.32|
+
+The two smallest batches cost up to 1.48 µs more. At 104 rows the
+reduction is about 37%. A wider spread across experts limits reuse.
+The generated 100-row pointer case is slower than the recorded 104-row
+case. Route count alone is a poor predictor of this gain.

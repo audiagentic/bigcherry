@@ -53,6 +53,12 @@ with one part, equal expert widths and 32-value activation groups. Chained
 dispatches keep their existing kernels. The up path requires UE8M0 and
 aligned output. The R9700 and helper wrappers keep their own dispatch.
 
+For short up projections each lane computes eight columns with the same
+input group. Launch one workgroup per eight quantization groups per routed
+row. The launch width and kernel both read `nck_dot::up_outputs`. Down
+projections keep the scalar reduction and the original grid. See the
+[NCK26 replay](../../../../docs/evidence/2026-12-23-nck26-up/README.md).
+
 ### Promotion record
 
 Tier: profile-evidence
