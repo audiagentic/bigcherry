@@ -49,10 +49,18 @@ class Gqa8Rows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.path = BC / "attn_gqa8_bs4_rows.cpp"
 
+    def rows_as_registered(self):
+        """libr4d's descriptors with one difference: the prefill row starts above the decode sizes, which libr3d's decode row serves."""
+        rows = json.loads(json.dumps(self.fx["rows"]))
+        r = rows["attn_prefill_h256_gqa8_bs4_i8"]
+        r["constraints"].insert(0, ["q_len", "RAD_C_GE", "9", "0"])
+        r["n_constraints"] = str(int(r["n_constraints"]) + 1)
+        return rows
+
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
         self.assertEqual(len(owned), 2)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
 
     def test_tunable_table_matches_libr4d(self):
         got = owned_tunables(BC / "attn_tunables.h")
@@ -87,7 +95,7 @@ class Gqa8Rows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     def test_tunable_mutations_are_caught(self):
         text = (BC / "attn_tunables.h").read_text(encoding="utf-8")

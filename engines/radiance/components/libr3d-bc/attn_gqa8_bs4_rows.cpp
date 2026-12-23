@@ -12,6 +12,8 @@ namespace {
 
 
 const RadConstraint k_prefill_i8[] = {
+    /* Decode sizes are libr3d's decode row (GLM11 M1): this library is listed first, so this row would take them. */
+    RAD_CGE("q_len", 9),
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 4), RAD_CEQ("causal", 1),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
 };

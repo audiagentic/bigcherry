@@ -69,8 +69,16 @@ class AttnPrefillRows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.rows_path = BC / "attn_prefill_rows.cpp"
 
+    def rows_as_registered(self):
+        """libr4d's descriptors with one difference: the prefill row starts above the decode sizes, which libr3d's decode row serves."""
+        rows = json.loads(json.dumps(self.fx["rows"]))
+        r = rows["attn_prefill_h256_gqa6_bf16kv"]
+        r["constraints"].insert(0, ["q_len", "RAD_C_GE", "11", "0"])
+        r["n_constraints"] = str(int(r["n_constraints"]) + 1)
+        return rows
+
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
-        lr.pp_compare(self, lr.owned_rows(self.rows_path), self.fx["rows"], ROW_MAP)
+        lr.pp_compare(self, lr.owned_rows(self.rows_path), self.rows_as_registered(), ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         """The rows name their priority by identifier; the fixture holds each identifier's value in the pinned r4d_plugin.h, so a re-valued enumerator
@@ -102,7 +110,7 @@ class AttnPrefillRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
