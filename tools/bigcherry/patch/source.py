@@ -779,6 +779,8 @@ def _apply_composition(
                     f"isolated worktree {source_dir}: "
                     f"{[r.detail for r in result.failed]}"
                 )
+        if skipped := patcher.skipped_edit_error(engine, results):
+            raise PatchSourceIsolationError(f"patch {patch_id}: {skipped}")
 
 
 def _materialize_v2(

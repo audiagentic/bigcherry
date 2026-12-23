@@ -257,6 +257,8 @@ def materialize(
     results = patcher.apply_all(loaded, destination)
     if not all(result.ok for result in results):
         raise WorkspaceError("source patch application failed")
+    if skipped := patcher.skipped_edit_error(context.engine, results):
+        raise WorkspaceError(skipped)
     # apply_all preserves input order 1:1 (tools/bigcherry/patch/apply.py's
     # own docstring: a list comprehension over `patches`), so zipping with
     # `loaded` recovers which FilePatch produced each PatchResult. A patch
