@@ -1,5 +1,12 @@
 # Changelog
 
+## [2121.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.0.2...bc-radiance-2121.1.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** experiment checkpoint-cost-order, evict the snapshot that is cheapest to recompute ([#3610](https://github.com/audiagentic/bigcherry/issues/3610)) ([48be615](https://github.com/audiagentic/bigcherry/commit/48be615c7337bb3a2cc2ab48bb13e2ddb5209bb0))
+
 ## [2121.0.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.0.1...bc-radiance-2121.0.2) (2026-12-23)
 
 
