@@ -925,6 +925,9 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
                             " MiB host pool; the measured inputs need " + std::to_string(*derived) + " MiB\n";
             return outcome;
         }
+        if (plan->plan.vram.experts < plan->plan.vram.expert_floor)
+            throw std::runtime_error("cannot seal measurement: " + std::to_string(plan->plan.vram.experts) +
+                                     " expert bytes below configured floor " + std::to_string(plan->plan.vram.expert_floor));
     }
     in.measured = MeasuredPlan{*plan, key_inputs};
     in.s10 = s10;
