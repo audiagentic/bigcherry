@@ -2823,7 +2823,7 @@ path = "/spec/plan/resource_inputs/host_pool_limit_mib"
 optional = true
 kind = "ref"
 ref = "uint"
-doc = "Host room per rank in MiB when the measured host cannot pin the entire preferred expert pool. Fixed across measurements of this start."
+doc = "Host room per rank in MiB when the measured host cannot pin the entire preferred expert pool. Later measurements can lower this ceiling by the measured shortfall. Replay uses the final ceiling."
 
 [[field]]
 path = "/spec/plan/resource_inputs/staging_bytes"

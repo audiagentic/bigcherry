@@ -1957,7 +1957,7 @@
                   "$ref": "#/$defs/uint"
                 },
                 "host_pool_limit_mib": {
-                  "description": "Host room per rank in MiB when the measured host cannot pin the entire preferred expert pool. Fixed across measurements of this start.",
+                  "description": "Host room per rank in MiB when the measured host cannot pin the entire preferred expert pool. Later measurements can lower this ceiling by the measured shortfall. Replay uses the final ceiling.",
                   "$ref": "#/$defs/uint"
                 },
                 "staging_bytes": {

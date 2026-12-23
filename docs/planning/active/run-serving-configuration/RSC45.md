@@ -163,6 +163,8 @@ Build 0d90b7be56f131cc0f2fd43c8ffb3fcf served both control layouts from main at 
 
 RSC45 part 2 on provisional Radiance 2.12.1 (1be0ecc87 plus serving changes, build b2bea9351b198501c75bbe83abb3c31a). Flash-Next on the R9700 reached running twice, with the 47.68 GiB table on disk. Each start took two measurements and answered 4 for 2 + 2. With real host facts the pool was 62854 MiB and host_pool_limit_mib was absent. With only MemAvailable lowered to 90000 MiB in a test facts root, the pool and recorded limit were both 48143 MiB. Greedy replies matched over 192 tokens and 54 decode steps, taking 196.31 ms per step with the full pool and 195.98 ms with the limited pool. One sample each. Nine host tests passed, including a falling memory budget, refusal details and replay. Offline replay of measured resource inputs from 20 saved starts kept the original pools.
 
+Build 6ad72360c2dbe9b2f65e3cd33d258ce4 (bc536a528 on provisional Radiance 2.12.1) served Flash-Next on the R9700 with MemAvailable set to 90000 MiB in isolated test facts. Two measurements selected and recorded a 48181 MiB limit and pool, below the preferred 62854 MiB, with host KV 0. Engine resident memory fell from 630 to 609 MiB, so this start did not need the downward retry. A 192-token sample took 54 decode steps at 196.06 ms per step. Qwen27B TP3 with automatic host KV took two measurements, retained 3449 MiB per rank without a limit field and assigned 4708 MiB to host KV. Both answered 4 for 2 + 2. Nine host tests passed, including the controlled retry from 680 to 670 MiB per rank, a recovery that kept the reduced ceiling, and a further shortage at the round limit.
+
 ## Change Log
 
 - 2026-12-23T02:51:18.597486+00:00 (created-by): Created by bigcherry-3
@@ -172,3 +174,4 @@ RSC45 part 2 on provisional Radiance 2.12.1 (1be0ecc87 plus serving changes, bui
 - 2026-12-23T04:31:15.991686+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T05:34:20.412129+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T06:32:27.365593+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T06:54:14.722456+00:00 (updated-by): Updated: section:notes

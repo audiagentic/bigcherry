@@ -61,8 +61,9 @@ The host pool holds weights. The host KV tier holds conversation cache entries.
 When the preferred weight pool would exceed available host memory, the launcher
 checks whether a smaller pool plus the experts on the card can hold the model.
 A limited start reports the preferred and selected MiB per rank. Its manifest
-records `spec.plan.resource_inputs.host_pool_limit_mib` so later rounds of
-the same start and replay use the same ceiling. The field is absent when the
+records the final ceiling in `spec.plan.resource_inputs.host_pool_limit_mib` for replay.
+Later measurements during startup can lower the ceiling by the measured shortfall
+but cannot raise it. The field is absent when the
 preferred pool fits. A refusal reports the required pool and available memory.
 
 ## Kernels and model support
