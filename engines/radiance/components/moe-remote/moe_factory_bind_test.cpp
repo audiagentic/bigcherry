@@ -5,12 +5,24 @@
 // open and the plugin's own BUSY (second engine while one holds the helper hook) need a live helper and a card; the
 // engine-side BUSY (a bound slot refused before the factory runs) is proven in moe_remote_generation_test.
 #include "bc_moe_remote.h"
+#include "mailbox_device.h"
 #include <cassert>
 #include <cstdint>
+#include <cstdlib>
+#include "rad_device.h"
 #include <cstdio>
 #include "rad_types.h"
 #include <dlfcn.h>
 #include <initializer_list>
+
+// Eager binding resolves the engine event API when the plugin loads. A
+// refused host-only open must never reach a device operation.
+extern "C" {
+int rad_event_create(RadEvent*) { std::abort(); }
+void rad_event_destroy(RadEvent) { std::abort(); }
+int rad_event_record(RadEvent, RadStream) { std::abort(); }
+int rad_event_query(RadEvent) { std::abort(); }
+}
 
 extern "C" int bc_serving_remote_settings(int64_t* rows, uint32_t* skip, uint32_t* shadow, uint32_t* mask) {
     *rows = 4; *skip = *shadow = *mask = 0;
@@ -19,7 +31,7 @@ extern "C" int bc_serving_remote_settings(int64_t* rows, uint32_t* skip, uint32_
 
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
-    void* plugin = dlopen(argv[1], RTLD_LAZY | RTLD_LOCAL);
+    void* plugin = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!plugin) { std::fprintf(stderr, "dlopen: %s\n", dlerror()); return 3; }
     // The library is a plugin the loader accepts, and exports the factory the engine looks for.
     assert(dlsym(plugin, "rad_plugin_info") && dlsym(plugin, "rad_plugin_abi_version"));
@@ -52,16 +64,20 @@ int main(int argc, char** argv) {
         auto close_adm = reinterpret_cast<int (*)(uint64_t, void*)>(dlsym(plugin, "r3_moe_close_admission"));
         auto consumed = reinterpret_cast<int (*)(uint64_t, const void*)>(dlsym(plugin, "r3_moe_all_ranks_consumed"));
         auto reopen = reinterpret_cast<int (*)(uint64_t, uint32_t, uint32_t)>(dlsym(plugin, "r3_moe_reopen_admission"));
-        auto device = reinterpret_cast<int (*)(uint64_t, int, int, void**)>(dlsym(plugin, "r3_moe_mailbox_device"));
+        auto device = reinterpret_cast<int (*)(uint64_t, int, int, const R3MoeMailboxLaunch*, R3MoeMailboxDevice**)>(dlsym(plugin, "r3_moe_mailbox_device"));
         auto upload = reinterpret_cast<int (*)(uint64_t, int, uint32_t, uint64_t, uint64_t)>(dlsym(plugin, "r3_moe_owner_generation_upload"));
         auto ready = reinterpret_cast<int (*)(uint64_t, int, uint32_t, uint64_t, uint64_t)>(dlsym(plugin, "r3_moe_owner_generation_ready"));
         assert(close_adm && consumed && reopen && device && upload && ready);
         alignas(8) char snap[64] = {};
-        void* dev = nullptr;
+        R3MoeMailboxDevice* dev = nullptr;
+        const R3MoeMailboxLaunch table{sizeof(R3MoeMailboxLaunch),
+            [](const R3MoeMailboxDevice*, StepTicket, void*) { return 0; },
+            [](const R3MoeMailboxDevice*, StepTicket, void*) { return 0; }};
         assert(close_adm(h, snap) == RAD_E_STATE);
         assert(consumed(h, snap) == RAD_E_STATE);
         assert(reopen(h, 1, 0) == RAD_E_STATE);
-        assert(device(h, 0, 1, &dev) == RAD_E_STATE && !dev);
+        assert(device(h, 0, 1, &table, &dev) == RAD_E_STATE && !dev);
+        assert(device(h, 0, 1, nullptr, &dev) == RAD_E_STATE && !dev);
         assert(upload(h, 0, 0, 1, 1) == RAD_E_STATE);
         assert(ready(h, 0, 0, 1, 1) == RAD_E_STATE);
     }

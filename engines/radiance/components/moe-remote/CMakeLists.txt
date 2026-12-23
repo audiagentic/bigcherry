@@ -70,12 +70,25 @@ set_property(TARGET r3_moe_worker PROPERTY BC_WHOLE_RAD_CORE ON)
 set_target_properties(r3_moe_worker PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/radiance_home/helpers ENABLE_EXPORTS ON)
 
+# The host side of the hand-off (shared segment, admission ledger, placement, one live generation for the engine): a
+# library of its own that the mailbox library links to, so a process holds one instance of it. It sits beside the worker
+# because every released installer accepts helpers/*.so, and the engine would open a file under kernels/ as a plugin.
+# BUILD_WITH_INSTALL_RPATH keeps the build directory out of both libraries. rad_event_* come from the engine at load.
+add_library(bc_moe_host SHARED ${CMAKE_CURRENT_LIST_DIR}/moe_remote_hook.cpp)
+set_target_properties(bc_moe_host PROPERTIES OUTPUT_NAME bc_moe_host CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
+  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/radiance_home/helpers
+  BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "${r3moe_sdk_lib}")
+target_compile_definitions(bc_moe_host PRIVATE __HIP_PLATFORM_AMD__=1 RAD_HAVE_HIP=1)
+target_include_directories(bc_moe_host PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${RADIANCE_SRC}/abi ${CMAKE_BINARY_DIR}/rad_include)
+target_include_directories(bc_moe_host SYSTEM PRIVATE ${r3moe_sdk}/include)
+target_link_libraries(bc_moe_host PRIVATE radiance::abi ${RAD_HIP_RUNTIME} Threads::Threads ${CMAKE_DL_LIBS})
+
 # Remote-MoE mailbox: its own plugin, for both card families, so the hand-off runs beside libr3 on the XTX ranks
 # and beside libr4d on an R9700 engine. Engine patch rad0002 declares the device ops and opens one generation per engine
 # through the factory this plugin exports (bc_moe_remote_plugin_open, found with dlsym on the plugin's own handle), so
 # schema/selftest loaders keep no dependency on the engine core and loading the library starts nothing.
 rad_add_plugin(libr3moe kernels
-  SOURCES     ${CMAKE_CURRENT_LIST_DIR}/moe_mailbox_plugin.cpp ${CMAKE_CURRENT_LIST_DIR}/moe_remote_hook.cpp
+  SOURCES     ${CMAKE_CURRENT_LIST_DIR}/moe_mailbox_plugin.cpp
   # BU01: inverse-map device kernel is isolated so edits do not rebuild the
   # substantially larger mailbox publish/merge/route-mark device-code unit.
   HIP_SOURCES ${CMAKE_CURRENT_LIST_DIR}/moe_mailbox_ops.hip
@@ -92,7 +105,8 @@ if("-DBC_MOE_REMOTE_DIAG" IN_LIST mailbox_cxx_flags)
 endif()
 target_include_directories(libr3moe PRIVATE ${RADIANCE_SRC}/abi)
 set_target_properties(libr3moe PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
-target_link_libraries(libr3moe PRIVATE ${CMAKE_DL_LIBS})
+target_link_libraries(libr3moe PRIVATE bc_moe_host ${CMAKE_DL_LIBS})
+set_target_properties(libr3moe PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "$ORIGIN/../helpers;${r3moe_sdk_lib}")
 add_dependencies(libr3moe r3_moe_worker)
 
 include(CTest)
@@ -158,13 +172,18 @@ if(BUILD_TESTING)
   target_link_libraries(r3_hook_identity_test PRIVATE Threads::Threads)
   set_target_properties(r3_hook_identity_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
   add_test(NAME r3_hook_identity_test COMMAND r3_hook_identity_test)
+  # Which kernels a rank's ticket and seal start: the launch table its row init handed over. Host only.
+  add_executable(r3_rank_launch_test EXCLUDE_FROM_ALL ${CMAKE_CURRENT_LIST_DIR}/rank_launch_test.cpp)
+  target_include_directories(r3_rank_launch_test PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${RADIANCE_SRC}/abi)
+  set_target_properties(r3_rank_launch_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+  add_test(NAME r3_rank_launch_test COMMAND r3_rank_launch_test)
   # The explicit factory bind against the real libr3moe, through the engine's own generation code (rad0002). Host-only.
   if(EXISTS "${RADIANCE_SRC}/core/place/bc_moe_remote.cpp")
     add_executable(r3_moe_factory_bind_test EXCLUDE_FROM_ALL
       ${CMAKE_CURRENT_LIST_DIR}/moe_factory_bind_test.cpp ${RADIANCE_SRC}/core/place/bc_moe_remote.cpp)
     target_include_directories(r3_moe_factory_bind_test PRIVATE ${RADIANCE_SRC}/abi)
     target_link_libraries(r3_moe_factory_bind_test PRIVATE ${CMAKE_DL_LIBS} Threads::Threads)
-    set_target_properties(r3_moe_factory_bind_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+    set_target_properties(r3_moe_factory_bind_test PROPERTIES ENABLE_EXPORTS ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
     add_dependencies(r3_moe_factory_bind_test libr3moe)
     add_test(NAME r3_moe_factory_bind_test COMMAND r3_moe_factory_bind_test $<TARGET_FILE:libr3moe>)
   endif()

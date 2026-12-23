@@ -8,7 +8,7 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 3
     tp-wire: exact
-    max-model-len: 819200
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 8
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
@@ -42,7 +42,7 @@ models:
     # request with the same head adopts them before the first one ends. Enabled at the owner's direction without an on-card A/B.
     prefix-cache-early-publish: true
     prefix-resume: nearest
-    # The model is trained to 262,144 positions; yarn:4 covers the 819,200-token sessions.
+    # The model is trained to 262,144 positions; yarn:4 reaches 1,048,576, so the cache sets the limit.
     rope-scaling: yarn:4
     # The ranks exchange through host memory: this host has no peer-to-peer path.
     p2p: "off"
@@ -65,10 +65,10 @@ x-bigcherry:
     # 6144 tokens, 4/6/8 streams +7.6 / +10.9 / +13.9%, bit-identical output (VTP31, VTP36).
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  description: "qwen27b-tp3-q8 at 819,200 tokens a session (yarn:4) with the prefill governor: about 942 K tokens of cache"
+  description: "qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens"
   recommended: true
   variant-of: "qwen27b-tp3-q8"
-  differs: ["models.qwen27b.max-model-len", "models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
+  differs: ["models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

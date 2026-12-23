@@ -1,5 +1,61 @@
 # Changelog
 
+## [2.112.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.111.0...bc-platform-2.112.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** bump Radiance to 2.12.1 ([#3601](https://github.com/audiagentic/bigcherry/issues/3601)) ([0a468e2](https://github.com/audiagentic/bigcherry/commit/0a468e2644b84a8e9670f58f3d39776ad1bf6f79))
+
+## [2.111.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.110.1...bc-platform-2.111.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** let one session use the model's maximum context on the shipped configs ([#3563](https://github.com/audiagentic/bigcherry/issues/3563)) ([ef6992e](https://github.com/audiagentic/bigcherry/commit/ef6992e81bcf3ac19d42dc793f78f32d7df2fd43))
+
+## [2.110.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.110.0...bc-platform-2.110.1) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** limit the derived expert pool to available host memory ([#3581](https://github.com/audiagentic/bigcherry/issues/3581)) ([c2df8da](https://github.com/audiagentic/bigcherry/commit/c2df8da61c3809a462cf278183e3dc92f766206b))
+
+## [2.110.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.3...bc-platform-2.110.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** add packed GQA8 cache support for Qwen4 on the R9700 ([#3583](https://github.com/audiagentic/bigcherry/issues/3583)) ([dce0f20](https://github.com/audiagentic/bigcherry/commit/dce0f2024e05b49c1bfabdb12688c84c21e24202))
+
+## [2.109.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.2...bc-platform-2.109.3) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** the host side of the remote-MoE hand-off is its own library (KSR08) ([#3555](https://github.com/audiagentic/bigcherry/issues/3555)) ([2592cf8](https://github.com/audiagentic/bigcherry/commit/2592cf81d059c087517a3bf6ae510341695be024))
+
+## [2.109.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.1...bc-platform-2.109.2) (2026-12-23)
+
+
+### Fixes
+
+* **serving:** let tiered starts measure beyond the initial host pool ([#3559](https://github.com/audiagentic/bigcherry/issues/3559)) ([f4e8449](https://github.com/audiagentic/bigcherry/commit/f4e8449e790f7e382f9b94ad4443ac350738ac7c))
+
+## [2.109.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.0...bc-platform-2.109.1) (2026-12-23)
+
+
+### Performance
+
+* **libr3d-bc:** leave bf16 GEMM with up to 8 rows to libr3d's faster kernel ([#3554](https://github.com/audiagentic/bigcherry/issues/3554)) ([5116f82](https://github.com/audiagentic/bigcherry/commit/5116f823ad9d46993ca53eb09ae06de3808e3207))
+
+## [2.109.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.108.1...bc-platform-2.109.0) (2026-12-23)
+
+
+### New and changed
+
+* **tooling:** collect Radiance kernel needs and audit saved traces ([#3561](https://github.com/audiagentic/bigcherry/issues/3561)) ([97e501f](https://github.com/audiagentic/bigcherry/commit/97e501fe163bb889b97ccab74071bdcf7cd220a2))
+
 ## [2.108.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.108.0...bc-platform-2.108.1) (2026-12-23)
 
 

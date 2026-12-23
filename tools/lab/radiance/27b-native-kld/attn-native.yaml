@@ -8,7 +8,7 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 2
     tp-wire: "exact"
-    max-model-len: 8192
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 1
     # VTP59 (2026-11-28, 2030.0.0, docs/evidence/2026-11-28-vtp59-post-bump-concurrency): a 4096-token step with the pipelined
     # prefill below ends the four-stream inversion: 4x4K/128 58.2 against 43.4 t/s, TTFT max 7.6 against 10.7 s, p95 event
@@ -45,6 +45,7 @@ models:
     # VTP59: on, as in the three-card layout; the narrowest pipelined step.
     pipelined-prefill: "on"
     pipelined-prefill-min-rows: 256
+    max-model-len: 8192
 x-bigcherry:
   schema: 1
   description: "Qwen3.8-27B IQ8R, two RDNA3 engine ranks with host-memory wht6 all-reduce"

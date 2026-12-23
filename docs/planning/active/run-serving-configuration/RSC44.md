@@ -32,6 +32,16 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 
 See docs/design/radiance-kv-cache.md. One method (overlap) on every model, a victim order by conversation (one-off before returned, then least recently used, ends before starts) applied at every place an entry can be lost, snapshots kept with the conversations they resume, and a RAM minimum of the window plus the largest request. No new setting and no model name in the engine.
 
+Linear-state checkpoints and the pages they resume (2026-12-24, reviewed by bigcherry-3).
+
+Measured (NemoChonk tp3-xtx, RAM tier on): a 34816-token prefix returns in 1.0 s at once, and cold (14.3 s) after 40 other 36K prompts although its pages reached host RAM. The checkpoint store, a fixed 48 slots, had evicted its snapshots; with 384 slots it returns in 1.0 s with the same text. The store evicts by age alone, so idle conversations lose their last snapshot first. A larger fixed count is not the answer.
+
+Step 1 rule: a full store evicts the snapshot that costs the fewest tokens per idle time (gap to the next live snapshot below it on its chain, over the time since its last use). Idle conversations keep their deepest snapshot, when losing it would cost more than half of it, only in slots the running sessions do not need. Each snapshot lists the snapshot keys below it, because conversations with one system prompt share the early ones. mem_test at 40 slots, scratch build: 2.5 % plain and 2.7 % with a rewriting client (limit 3 %, today 2.1 and 2.6 %). The card pass condition at 48 slots: the returning prefix reports at least 32768 cached and gives the same text.
+
+Step 2, size: snapshots and pages from one host budget split once at start, the split chosen by replay with short conversations included (a snapshot costs about as much RAM as 3000 tokens of KV). Invariant: the kept chain ends exactly at a live snapshot, over VRAM and RAM together. No whole-conversation eviction (owner decisions D1, D2). A chunked arena is not planned unless no fixed split is good enough.
+
+`--checkpoint-slots` with a count of its own works only outside bc-serve today: a managed start refuses any count but its own.
+
 ## Code Samples & Guidance
 
 ### Engine wiring of the conversation order, as built (experiment `kv-conversation`, rad0133)
@@ -138,3 +148,5 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 - 2026-12-22T20:33:38.791204+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-22T22:27:41.247233+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T01:21:24.990298+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T13:35:51.275804+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T13:46:58.600019+00:00 (updated-by): Updated: section:detailed_solution

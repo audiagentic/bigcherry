@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261223_051151_the-remote-expert-factory-test_6906",
+  "files": [
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/moe_factory_bind_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Export abort-on-use event functions in the host-only factory refusal test and resolve plugin imports eagerly under Radiance 2.12.1.",
+  "timestamp-utc": "2026-12-23T05:11:51.099646Z",
+  "user-summary-candidate": "The remote expert factory test now supports eager plugin loading and fails if a refused open reaches the GPU."
+}

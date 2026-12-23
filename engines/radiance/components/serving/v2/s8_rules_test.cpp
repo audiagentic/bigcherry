@@ -200,6 +200,45 @@ int main() {
     assert(s8::derived_host_pool_mib(none, 1).value() == 18);
   }
 
+  for (int64_t ranks : {1, 2}) {
+    auto inputs = sharded;
+    const auto want = s8::derived_host_pool_mib(inputs, ranks).value();
+    s8::EnginePlan plan{};
+    plan.host_pool_mib = 5;
+    plan.vram.expert_floor = 4 * MiB;
+    plan.vram.experts = 3 * MiB;
+    plan.vram.cards.resize(ranks);
+    plan.vram.cards.back().expert_unit_max = MiB;
+    plan.checkpoints.slot_bytes = MiB;
+    plan.checkpoints.floor_slots = 1;
+    plan.checkpoints.want_slots = 2;
+    const auto room = [&] {
+      return s8::host_pool_room_mib(inputs, ranks, plan, 4, 2, want, 60 * MiB);
+    };
+    assert(room().value() == want);
+    inputs.pin_available_bytes = (1 + 8 * ranks) * MiB;
+    assert(room().value() == 8);
+    --inputs.pin_available_bytes;
+    assert(!room());
+    inputs.pin_available_bytes = 0;
+    assert(!room() && room().error().message.find("required=8 available=0") != std::string::npos);
+    inputs.pin_available_bytes = 60 * MiB;
+    // reserve 4, helpers 2, ngram 3, checkpoint floor 1, other 1
+    inputs.cgroup_headroom_bytes = (11 + 8 * ranks) * MiB;
+    assert(room().value() == 8);
+    --inputs.cgroup_headroom_bytes;
+    const auto refused = room();
+    assert(!refused && refused.error().message.find("required=8 available=7") != std::string::npos);
+    inputs.host_pool_limit_mib = 8;
+    assert(s8::derived_host_pool_mib(inputs, ranks).value() == 8);
+  }
+
+  auto capped = fixture_input;
+  capped.resource_inputs.host_pool_limit_mib = 8;
+  const auto replayed = s8::resolve_s8(capped, calibrated, now);
+  assert(replayed && replayed.value().host.pool_mib == 8);
+  assert(replayed.value().resource_inputs.host_pool_limit_mib == 8);
+
   auto multirank = fixture_input;
   multirank.engine_ranks = 3;
   multirank.resource_inputs.mem_available_bytes = 30 * MiB;

@@ -52,6 +52,22 @@ void check_wire(const v2::ConfigError& error, const char* reason, const char* re
 }
 
 int main() {
+    {
+        constexpr int64_t floor = 54010966016LL, claimable = 27029782528LL + 332 * MiB;
+        const auto fit = [&](int64_t bytes) {
+            return v2::refit_serving_pools(claimable, 0, 0, 0, bytes, 332 * MiB, 332 * MiB, 332 * MiB, 0);
+        };
+        assert(!fit(floor));  // serving check uses the original floor
+        for (int64_t seed : {0, 1, 9216}) {
+            const int64_t configured = floor + (9216 - seed) * MiB;
+            const auto trial = v2::measurement_pool(seed, claimable, 0, 0, 332 * MiB, configured, 2 * MiB);
+            assert(trial.pool_mib > seed && fit(trial.floor_bytes));
+            assert(trial.floor_bytes + (trial.pool_mib - seed) * MiB == configured + 4 * MiB);
+        }
+        assert(v2::measurement_pool(0, claimable, 0, 0, 332 * MiB, 0, 1).pool_mib == 0);
+        assert(v2::measurement_pool(1, claimable, claimable, 0, MiB, floor, 1).pool_mib == 1);
+        assert(v2::measurement_pool(1, claimable, 0, 0, MiB, floor, INT64_MAX).pool_mib == 1);
+    }
     v2::EnginePlan expected{};
     expected.vram.statics = 4 * MiB;
     expected.vram.experts = 7 * MiB;

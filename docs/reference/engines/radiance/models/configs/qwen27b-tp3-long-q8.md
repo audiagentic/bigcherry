@@ -1,6 +1,6 @@
 # qwen27b-tp3-long-q8
 
-The long-context variant configures up to 819,200 tokens per session with `yarn:4` and eight session slots. This is not a measured capacity of eight full-length sessions. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml).
+qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml).
 
 ![qwen27b-tp3-long-q8: which GPU does what, and what lives in host memory](../images/qwen27b-tp3-long-q8.svg)
 
@@ -27,7 +27,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen3.8-27b-iq8r-dflash.rad` |
 | `tp` | `3` |
 | `tp-wire` | `exact` |
-| `max-model-len` | `819200` |
+| `max-model-len` | not stated: the model's maximum, or what the cache holds |
 | `max-num-seqs` | `8` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |

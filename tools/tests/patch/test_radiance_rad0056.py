@@ -137,6 +137,14 @@ class B16I8KvTests(unittest.TestCase):
                     self.assertIn(f'("block_size"), RAD_C_EQ, (long long)({page})', match)
                     self.assertIn('("gqa"), RAD_C_EQ, (long long)(6)', match)
                     self.assertGreaterEqual(len(re.findall(rf"\br4d_rad_attn_{stage}_{sym}_b16i8\b", expanded)), 2, row)
+            for stage in ("prefill", "decode", "decode_ghq"):
+                row = f"attn_{stage}_h256_gqa8_bs4_b16i8"
+                match = constraints(f"c_{row}")
+                for key, value in (("gqa", 8), ("head_dim", 256), ("block_size", 4), ("window", 0)):
+                    self.assertIn(f'("{key}"), RAD_C_EQ, (long long)({value})', match)
+                if stage != "prefill":
+                    self.assertIn('("q_len"), RAD_C_LE, (long long)(8)', match)
+                self.assertGreaterEqual(len(re.findall(rf"\br4d_rad_{row}\b", expanded)), 2, row)
             drafter = constraints("cDflashH128Gqa4Fp8")
             self.assertIn('("head_dim"), RAD_C_EQ, (long long)(128)', drafter)
             self.assertIn('("kv_dtype"), RAD_C_IN, 0, ("fp8_e4m3")', drafter)

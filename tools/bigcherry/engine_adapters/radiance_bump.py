@@ -14,9 +14,11 @@ subprocess boundaries (``Runner``, ``AbiReader``) are injectable so the offline 
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
@@ -60,32 +62,49 @@ def expected_abi_version(source_dir: Path) -> int:
     return int(match.group(1))
 
 
-# Lazy binding: a plugin may call functions the radiance executable exports (libr3moe uses rad_event_*), which are
-# absent outside the engine. ctypes.CDLL always binds now and refuses such a plugin; dlopen with RTLD_LAZY resolves a
-# function only when it is first called, and rad_plugin_abi_version calls none.
-_READ_ABI = (
-    "import ctypes, os, sys\n"
-    "libc = ctypes.CDLL(None)\n"
-    "libc.dlopen.restype = ctypes.c_void_p; libc.dlopen.argtypes = [ctypes.c_char_p, ctypes.c_int]\n"
-    "libc.dlsym.restype = ctypes.c_void_p; libc.dlsym.argtypes = [ctypes.c_void_p, ctypes.c_char_p]\n"
-    "libc.dlerror.restype = ctypes.c_char_p\n"
-    "h = libc.dlopen(sys.argv[1].encode(), os.RTLD_LAZY | os.RTLD_LOCAL)\n"
-    "if not h: sys.exit((libc.dlerror() or b'dlopen failed').decode())\n"
-    "p = libc.dlsym(h, b'rad_plugin_abi_version')\n"
-    "if not p: sys.exit('no rad_plugin_abi_version export')\n"
-    "q = libc.dlsym(h, b'rad_plugin_abi_layout')\n"
-    "print(ctypes.CFUNCTYPE(ctypes.c_uint32)(p)(), ctypes.CFUNCTYPE(ctypes.c_uint64)(q)() if q else '-')\n"
-)
+# Since 2.12.1, -z now resolves engine imports even with RTLD_LAZY. Run the
+# handshake before main in a private child of the actual engine. No server
+# starts, and no fake exports or changes to the built plugins are needed.
+_ABI_PROBE = r"""
+#include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <inttypes.h>
+
+// Query one plugin in the actual engine's symbol namespace before main.
+__attribute__((constructor)) static void read_plugin(void) {
+    const char *path = getenv("BC_ABI_PLUGIN");
+    if (!path) _Exit(2);
+    void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    if (!h) { fprintf(stderr, "%s\n", dlerror()); _Exit(1); }
+    uint32_t (*version)(void) = dlsym(h, "rad_plugin_abi_version");
+    uint64_t (*layout)(void) = dlsym(h, "rad_plugin_abi_layout");
+    if (!version) { fprintf(stderr, "no rad_plugin_abi_version export\n"); _Exit(1); }
+    printf("%" PRIu32 " ", version());
+    if (layout) printf("%" PRIu64 "\n", layout()); else puts("-");
+    fflush(stdout);
+    _Exit(0);
+}
+"""
 
 
-def read_plugin_abi(so: Path) -> tuple[int, int | None]:
-    """dlopen the plugin and call its exported ``rad_plugin_abi_version`` -- the engine's own handshake (the helper's
-    ``load_plugin`` does the same). ``nm`` could only show the symbol exists, not its value, and the value is what must
-    match. Done in a child process so a plugin that crashes on load cannot take pin-bump down with it. Loaded lazily
-    (see _READ_ABI) so a plugin that uses functions only the engine executable exports can still be read. Returns the
-    ABI version and the ``rad_plugin_abi_layout`` fingerprint (None when the plugin does not export one)."""
+def build_abi_reader(engine: Path, scratch: Path) -> AbiReader:
+    """Compile once in the check's executable scratch directory."""
+    probe = scratch.resolve() / "read-abi.so"
     try:
-        result = subprocess.run([sys.executable, "-c", _READ_ABI, str(so)], capture_output=True, text=True, timeout=120)
+        subprocess.run(["cc", "-shared", "-fPIC", "-x", "c", "-", "-o", str(probe), "-ldl"],
+                       input=_ABI_PROBE, text=True, check=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise BumpCheckError(f"cannot build plugin ABI reader: {exc}") from exc
+    return lambda so: read_plugin_abi(so, engine, probe)
+
+
+def read_plugin_abi(so: Path, engine: Path, probe: Path) -> tuple[int, int | None]:
+    """Read the plugin's version and layout against the exact exports of the candidate."""
+    env = dict(os.environ, LD_PRELOAD=str(probe), BC_ABI_PLUGIN=str(so.resolve()))
+    try:
+        result = subprocess.run([str(engine), "--help"], env=env, capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise BumpCheckError(f"cannot load {so} to read its ABI version: {exc}") from exc
     if result.returncode != 0:
@@ -123,10 +142,11 @@ class ComponentGate:
     """The shared state of the three checks: one build of the bumped engine and its components."""
 
     def __init__(
-        self, context: ProjectContext, source_dir: Path, workdir: Path, runner: Runner, abi_reader: AbiReader,
+        self, context: ProjectContext, source_dir: Path, workdir: Path, runner: Runner, abi_reader: AbiReader | None,
         platform_name: str | None, lister: runtime_bundle.TestLister,
         canonical_build: Callable[[], Path] | None = None,
     ):
+        self.workdir = workdir
         self.engine = context.engine
         self.layout = context.layout
         self.source_dir = source_dir
@@ -205,13 +225,22 @@ class ComponentGate:
         reference = self.home / "kernels" / REFERENCE_PLUGIN
         if not reference.is_file():
             raise BumpCheckError(f"the engine's own plugin {REFERENCE_PLUGIN} is missing from {self.home / 'kernels'}")
-        _, expected_layout = self.abi_reader(reference)
+        if self.abi_reader is not None:
+            return self._compare_plugins(plugins, reference, expected, self.abi_reader)
+        # A cached canonical build can bypass creation of the local compile tree.
+        self.workdir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=self.workdir) as tmp:
+            reader = build_abi_reader(self.build_dir / "bin" / "radiance", Path(tmp))
+            return self._compare_plugins(plugins, reference, expected, reader)
+
+    def _compare_plugins(self, plugins: list[Path], reference: Path, expected: int, reader: AbiReader) -> list[str]:
+        _, expected_layout = reader(reference)
         if expected_layout is None:
             raise BumpCheckError(f"{REFERENCE_PLUGIN} exports no rad_plugin_abi_layout; the ABI check needs updating for this revision")
         failures = []
         for so in plugins:
             label = so.relative_to(self.home).as_posix()
-            version, layout = self.abi_reader(so)
+            version, layout = reader(so)
             if version != expected:
                 failures.append(f"{label}: rad_plugin_abi_version() is {version}, the engine source declares {ABI_MACRO} {expected}")
             if layout is None:
@@ -266,7 +295,7 @@ class CompositionGates:
 
 def compile_checks(
     context: ProjectContext, source_dir: Path, workdir: Path, *, platform_name: str | None, runner: Runner = run_checked,
-    abi_reader: AbiReader = read_plugin_abi, lister: runtime_bundle.TestLister = runtime_bundle.ctest_tests,
+    abi_reader: AbiReader | None = None, lister: runtime_bundle.TestLister = runtime_bundle.ctest_tests,
     canonical_build: Callable[[], Path] | None = None,
 ) -> tuple[BumpCheck, ...]:
     gate = ComponentGate(context, source_dir, workdir, runner, abi_reader, platform_name, lister, canonical_build)
@@ -432,7 +461,18 @@ def source_drift_checks(context: ProjectContext, source_dir: Path, runner: Rewri
             continue
 
         def run(component: components.Component = component) -> dict[str, list[str]]:
-            return rewrite_drift(component, source_dir, runner)
+            failures = rewrite_drift(component, source_dir, runner)
+            if not failures:
+                return failures
+            # The native file can anchor on text introduced by a production patch.
+            import tempfile
+            from ..release import pin_triage
+
+            with tempfile.TemporaryDirectory(prefix="native-inputs-") as work:
+                staged = pin_triage.rewrite_inputs(context, source_dir, Path(work))
+                if staged == source_dir:
+                    return failures
+                return rewrite_drift(component, staged, runner)
 
         checks.append(DriftCheck(
             f"{name}-native-rewrite", NATIVE_REWRITE_DRIFT,

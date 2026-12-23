@@ -89,7 +89,6 @@ KNOWN = Counter(
         "moe-remote/helper_plugin_fixture.cpp -> shim/bc_helper_config.h": 1,
         "moe-remote/helper_plugin_mock.cpp -> shim/bc_helper_config.h": 1,
         "moe-remote/helper_settings_test.cpp -> serving/v2/helper_settings.h": 1,
-        "moe-remote/moe_mailbox_ops.hip -> serving/bc_engine_settings.h": 1,
         "moe-remote/moe_remote_hook.cpp -> serving/bc_engine_settings.h": 1,
         "moe-remote/worker_container.h -> serving/experts.h": 1,
         "moe-remote/worker_plugin_config.h -> serving/v2/helper_settings.h": 1,
