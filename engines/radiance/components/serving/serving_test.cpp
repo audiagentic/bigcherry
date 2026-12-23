@@ -773,6 +773,29 @@ void host_ledger_plan() {
         // NemoChonk's figures: 430 slots beyond the running sessions'.
         const uint64_t slot = 30916 * uint64_t{1024};
         assert(bc::serving::idle_store(83076 * MiB, 10405 * MiB, 15608 * MiB) / slot == 430);
+        // Short of room with no linear state: the whole room to the tier, nothing held back for slots.
+        {
+            LedgerInputs n{host, 4705, measured, CheckpointStore{0, 0, 0, "engine plan", "resumable", "seed"}, true, MiB};
+            n.tier_target_bytes = 40000 * MiB;
+            n.split_tier = true;
+            const auto want_room = bc::serving::host_ledger(n);
+            n.checkpoints.share = "want";
+            n.split_tier = false;
+            assert(want_room.host_kv_mib == bc::serving::host_ledger(n).host_kv_mib && want_room.checkpoint_slots == 0);
+        }
+        // Pin-limited, each share: nothing is refused that the floor fits; a margin stays free under the cap.
+        for (const char* share : {"want", "floor", "tier_first", "resumable"}) {
+            LedgerInputs p{host, 4705, measured, store, true, MiB};
+            p.checkpoints.share = share;
+            p.tier_target_bytes = 1024 * MiB;
+            p.pin_margin_bytes = 256 * MiB;
+            p.host_facts["amdgpu_pin"]["cap_mib"] = 56124 + 16 * 112 + 2000;   // pinned consumers + floor + 2000 MiB
+            const auto short_of = bc::serving::host_ledger(p);
+            assert(short_of.checkpoint_slots >= 16 && short_of.checkpoint_slots < 72);
+            // The pin room then loses less than the margin: the same store and tier still fit.
+            const uint64_t pinned_mib = 56124 + short_of.checkpoint_slots * 112 + 1024;
+            assert(pinned_mib + 128 <= 56124 + 16 * 112 + 2000 || std::string(share) == "floor");
+        }
         const auto split = bc::serving::split_store(83076 * MiB, 10405 * MiB, 15608 * MiB, MiB);
         assert(split.tier == 15608 * MiB && split.idle / slot == 430);
     }

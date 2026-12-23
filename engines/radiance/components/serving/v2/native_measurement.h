@@ -47,7 +47,7 @@ struct NativeMeasurement {
   std::vector<NativeEngineGpu> gpu;
   int64_t host_reserve_bytes = -1;
   std::string host_reserve_evidence;
-  std::optional<int64_t> checkpoint_slots; // the host ledger's count; absent: the plan's want
+  int64_t checkpoint_slots = -1;       // the host ledger's count (the manifest and the engine get the same one)
   int64_t dispatch_row_capacity = 0;
   std::string transport_shm;
   std::optional<std::string> histogram_file;

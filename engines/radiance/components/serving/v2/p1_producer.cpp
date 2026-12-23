@@ -202,7 +202,8 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
   if (!room) refuse("live host", room.error().path + ": " + room.error().message);
   native.mem_available_bytes = room.value().mem_available_bytes;
   native.cgroup_headroom_bytes = room.value().cgroup_headroom_bytes;
-  native.pin_available_bytes = room.value().pin_available_bytes;
+  native.pin_available_bytes = sources.at("pin_available_bytes").get<int64_t>();   // the writer's reading, which sized the store
+  native.checkpoint_slots = sources.at("checkpoint_slots").get<int64_t>();
   if (resolved.typed.memory.host_reserve_mib > uint64_t(kMax / kMiB))
     refuse("host_reserve", "resolved host reserve overflows bytes");
   native.host_reserve_bytes = static_cast<int64_t>(resolved.typed.memory.host_reserve_mib) * kMiB;

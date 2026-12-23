@@ -98,7 +98,8 @@ Result<NativeMeasurementOutput> produce_native_measurement(const NativeMeasureme
       plan.checkpoints.from.find("engine plan (rad0011:") != 0)
     return fail("engine_plan.checkpoints", "missing native checkpoint geometry");
   int64_t checkpoint_bytes = 0;
-  const int64_t checkpoint_slots = in.checkpoint_slots.value_or(plan.checkpoints.want_slots);
+  const int64_t checkpoint_slots = in.checkpoint_slots;
+  if (checkpoint_slots < 0) return fail("checkpoint_slots", "the host ledger's slot count is required");
   if (!multiply(plan.checkpoints.slot_bytes, checkpoint_slots, &checkpoint_bytes))
     return fail("engine_plan.checkpoints", "checkpoint allocation overflow");
   int64_t embedding = 0, ngram = 0, staging = 0;

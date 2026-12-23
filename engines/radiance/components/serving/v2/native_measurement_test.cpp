@@ -107,6 +107,7 @@ int main() {
   h.footprint_evidence = "footprint";
   in.helpers.push_back(h);
   in.dispatch_row_capacity = 8;
+  in.checkpoint_slots = in.engine_plan.checkpoints.want_slots;
   in.transport_shm = "shm";
   in.engine_plan.vram.cards.push_back({}); // second rank? keep one gpu? need gpu count match cards
   // gpu count must match cards count; currently one gpu but two cards -> fail. revert cards to one

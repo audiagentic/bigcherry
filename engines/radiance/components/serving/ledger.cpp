@@ -115,13 +115,26 @@ Ledger host_ledger(const LedgerInputs& in) {
 
     const bool tier_first = ck.share == "tier_first";
     const bool resumable = ck.share == "resumable";
-    const uint64_t planned = ck.share == "want" || resumable ? ck.want_slots : ck.floor_slots;
-    uint64_t slots = planned;
+    uint64_t planned = ck.share == "want" || resumable ? ck.want_slots : ck.floor_slots;
     std::string ck_why = "the calibrated share (" + ck.share + "): " + ck.share_from;
     // The floor must fit whatever happens: checking it first makes a refusal name the floor, not the want.
-    (void)room_with(ck.floor_slots);
-    Room room = room_with(slots);
+    const Room floor_room = room_with(ck.floor_slots);
     const bool keep = in.retention_keep;
+    // A want that does not fit beside a tier whose size is already chosen gives way, down to the floor.
+    std::string gave_way;
+    if (planned > ck.floor_slots && ck.slot_bytes) {
+        const uint64_t tier_held = !in.split_tier && keep ? std::min<uint64_t>(in.tier_target_bytes, floor_room.bytes) : 0;
+        const uint64_t held = host_bytes_add(tier_held, in.pin_margin_bytes, "tier + pin margin");
+        const uint64_t fit = host_bytes_add(ck.floor_slots, floor_room.bytes > held ? (floor_room.bytes - held) / ck.slot_bytes : 0,
+                                            "checkpoint slots that fit");
+        if (fit < planned) {
+            planned = fit;
+            gave_way = std::to_string(fit) + " of a want of " + std::to_string(ck.want_slots) + ": " + floor_room.limit + " room";
+            ck_why += "; " + gave_way;
+        }
+    }
+    uint64_t slots = planned;
+    Room room = room_with(slots);
     // tier_first: the tier takes its calibrated target out of the room the floor leaves, and the store the remainder,
     // between its floor and its want, as the engine's own auto-size gives it.
     uint64_t tier_bytes = 0;
@@ -149,17 +162,21 @@ Ledger host_ledger(const LedgerInputs& in) {
 
     if (resumable) {
         // The running sessions' want is planned above; what it leaves holds the tier and the idle conversations' snapshots.
+        // (tier_held above is the tier's part of that room, so the extra slots give way before the want does.)
+        // With no linear state there is no snapshot to hold: the tier as asked, and nothing kept back for slots.
+        const uint64_t free = !ck.slot_bytes ? room.bytes : room.bytes > in.pin_margin_bytes ? room.bytes - in.pin_margin_bytes : 0;
         TierSplit s;
-        if (keep && in.split_tier)
-            s = split_store(room.bytes, ck.cache_vram_bytes, in.tier_target_bytes, in.min_tier_bytes);
+        if (keep && in.split_tier && ck.slot_bytes)
+            s = split_store(free, ck.cache_vram_bytes, in.tier_target_bytes, in.min_tier_bytes);
         else if (keep) {
             s.tier = std::min<uint64_t>(in.tier_target_bytes, room.bytes);
-            s.idle = idle_store(room.bytes, ck.cache_vram_bytes, s.tier);
+            if (ck.slot_bytes) s.idle = idle_store(free, ck.cache_vram_bytes, s.tier);
         }
         tier_bytes = s.tier < in.min_tier_bytes ? 0 : s.tier;
         const uint64_t extra = ck.slot_bytes ? s.idle / ck.slot_bytes : 0;
-        const std::string before = slots == ck.want_slots ? "want " + std::to_string(slots)
-                                                          : std::to_string(slots) + " of a want of " + std::to_string(ck.want_slots);
+        const std::string before = !gave_way.empty() ? gave_way
+                                   : slots == ck.want_slots ? "want " + std::to_string(slots)
+                                                            : std::to_string(slots) + " of a want of " + std::to_string(ck.want_slots);
         const uint64_t pages = host_bytes_add(ck.cache_vram_bytes, tier_bytes, "cached pages in VRAM and host");
         slots = host_bytes_add(slots, extra, "checkpoint slot accumulation");
         room = room_with(slots);
@@ -175,8 +192,8 @@ Ledger host_ledger(const LedgerInputs& in) {
         tier_why = "service.retention = discard: finished sessions are not kept";
     } else if (tier_first || resumable ? tier_bytes == 0 : room.bytes < in.min_tier_bytes) {
         tier_why = "the room left (" + std::to_string(room.bytes / kMiB) + " MiB under " + room.limit +
-                   ", with the checkpoint store at its floor of " + std::to_string(slots) +
-                   " slot(s)) is less than the minimum host KV allocation (" + std::to_string(mib_up(in.min_tier_bytes)) +
+                   ", with the checkpoint store at " + std::to_string(slots) + " slot(s)" +
+                   (slots == ck.floor_slots ? ", its floor" : "") + ") is less than the minimum host KV allocation (" + std::to_string(mib_up(in.min_tier_bytes)) +
                    " MiB), so the tier would hold less than its minimum allocation";
     } else if (tier_first) {
         out.host_kv_mib = tier_bytes / kMiB;

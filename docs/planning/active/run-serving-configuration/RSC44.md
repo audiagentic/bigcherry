@@ -48,6 +48,10 @@ Rule, in bytes, one for every model with linear state:
 - Slots = what running sessions need today + (V + T) / 2 / s.
 - When both do not fit in R, the tier and the extra slots take equal shares. What the slots do not use goes back to the tier.
 - With the tier off, T is 0 and VRAM conversations still get their slots. With retention "discard" nothing changes.
+- The pinned room is the live one, read once per manifest write and used for the tier, the store and the start check. The store gives
+  way to it: the extra slots first, then the running want down to its floor; the tier keeps its chosen size; the floor not fitting refuses
+  as today. Slots above the floor leave the calibrated drift margin free under the pin cap, because the engine re-reads the room before exec.
+- With no linear state there are no slots and the tier takes what it took before.
 
 NemoChonk: V 10,405 MiB, T 15,608 MiB, s 30.19 MiB. That is 48 + 430 = 478 slots and 14.1 GiB pinned, against 1.4 GiB today. The room is about 83 GiB.
 

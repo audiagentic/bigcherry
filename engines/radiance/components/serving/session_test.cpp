@@ -1925,6 +1925,10 @@ void limited_pool_is_fixed_across_measurements() {
         const auto& spec = start.admitted->spec;
         assert(spec.plan.resource_inputs->host_pool_limit_mib == (drift ? 670 : 680));
         assert(spec.resources.host.pool_mib == (drift ? 670 : 680));
+        // The store gave way to the live pin room: between the engine's floor and its want, and it fits with the pools.
+        std::cerr << "limited pool slots " << *spec.resources.host.checkpoint_slots << std::endl;
+        assert(*spec.resources.host.checkpoint_slots >= 1 &&
+               3 * spec.resources.host.pool_mib + *spec.resources.host.checkpoint_slots <= 2050);
     }
 }
 
