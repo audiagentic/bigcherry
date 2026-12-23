@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from ..core import csource
+from ..core import csource, engines
 
 Mode = Literal["insert_after", "insert_before", "replace", "replace_all"]
 
@@ -463,6 +463,26 @@ def apply_all(patches: list[FilePatch], root: Path, *,
     if any(not r.ok for r in results):
         _restore()
     return results
+
+
+def skipped_edits(results: list[PatchResult]) -> list[tuple[str, str]]:
+    """(file path, edit id) of every edit whose guard already matched, so it changed nothing.
+
+    A second application of a patch reports these and is harmless. On a clean source it means a guard matches text
+    that another edit or upstream added, and the edit's own change is missing."""
+    return [(result.path, edit.edit_id) for result in results for edit in result.results
+            if edit.status == "already-applied"]
+
+
+def skipped_edit_error(engine: str, results: list[PatchResult]) -> str | None:
+    """The error for a composition of clean source that skipped an edit, or None. For composers only: the caller
+    knows its source was clean, and raises its own error type."""
+    # llama.cpp is not covered: it has known skips that are not being fixed (RCS31).
+    if engine != engines.RADIANCE:
+        return None
+    return "\n".join(f"edit {edit_id} of {path} was skipped: its guard already matches. Use text that only this edit "
+                     f"adds, or remove the edit if upstream now contains it."
+                     for path, edit_id in skipped_edits(results)) or None
 
 
 def format_results(results: list[PatchResult]) -> str:

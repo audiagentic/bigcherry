@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261223_152719_3744",
+  "files": [
+    "tools/bigcherry/patch/apply.py",
+    "tools/bigcherry/source/workspace.py",
+    "tools/bigcherry/patch/source.py",
+    "tools/bigcherry/patch/compose_check.py",
+    "tools/tests/patch/test_skipped_edits.py"
+  ],
+  "plan-item-ids": [
+    "RCS31"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Composing clean radiance source fails on a patch edit skipped because its guard already matches.",
+  "timestamp-utc": "2026-12-23T15:27:19.450978Z",
+  "user-summary-candidate": ""
+}

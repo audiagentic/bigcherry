@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.113.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.112.2...bc-platform-2.113.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** experiment checkpoint-cost-order, evict the snapshot that is cheapest to recompute ([#3610](https://github.com/audiagentic/bigcherry/issues/3610)) ([48be615](https://github.com/audiagentic/bigcherry/commit/48be615c7337bb3a2cc2ab48bb13e2ddb5209bb0))
+
+
+### Fixes
+
+* **radiance:** fail a composition on a skipped patch edit, and apply the rad0082 copy counter (RCS31) ([#3615](https://github.com/audiagentic/bigcherry/issues/3615)) ([5199022](https://github.com/audiagentic/bigcherry/commit/5199022db891ebe04db91af046bb8158efa27d82))
+
+## [2.112.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.112.1...bc-platform-2.112.2) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** reserve usable payload for single-rank Nano helper placement ([#3613](https://github.com/audiagentic/bigcherry/issues/3613)) ([b40ee34](https://github.com/audiagentic/bigcherry/commit/b40ee344c9e4819f760362f2fc9adf38a8d7bccc))
+
 ## [2.112.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.112.0...bc-platform-2.112.1) (2026-12-23)
 
 
