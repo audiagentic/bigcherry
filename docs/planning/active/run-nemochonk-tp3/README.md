@@ -104,6 +104,16 @@ Retain BF16 as the reference. Native FP8 missed the short quality gates. Mixed c
 is 6.29 GiB for FP8, 8.29 GiB for mixed precision and 10.16 GiB for BF16. Verify actual allocation,
 retrieval quality and completed sessions. A configured maximum length alone does not prove capacity.
 
+**Quality of a changed kernel or cache on NemoChonk.** Do not judge it by the mean KL between two builds. The model amplifies
+rounding: one build scored against itself with a prefill step of 1,024 instead of 2,048 tokens gives a mean KL of 0.0043 to
+0.0048 and 97.1 % top-1, which misses the usual limit of 0.003 (2026-12-24, 7,104 positions, #3624). Do this instead:
+
+1. If the new code should be exact, require equal bytes. No KL run is needed.
+2. If only the order of sums or the rounding changes, score each kernel against libref: its error must not grow. Then record two
+   references, one with each build, at another prefill step size, and score both builds against both. Pass if the results mirror
+   each other and perplexity stays level. #3624 passed with 0.0064 to 0.0067 between the builds in both directions.
+3. If a number format or weights change, use the paired test against the native weights (NCK07, NCK25 test Q).
+
 Use the existing harness, placement tools, managed patch chain and exclusive GPU lease. Keep existing
 profiles unchanged. Record provisional three-card results if helper qualification is blocked. NCK11
 compares matched workloads and saturation separately and retains three cards on ties.

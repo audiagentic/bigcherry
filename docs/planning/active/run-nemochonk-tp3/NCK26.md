@@ -119,7 +119,7 @@ A short tile must not pay for four rows. Compile the body for 1, 2 and 4 live ro
 
 1. Today's kernel.
 2. Today's kernel with 104 local rows spread over 104, 40, 13 and 1 experts. If the time falls with fewer experts, re-reading weights is a real cost. If it stays flat, the arithmetic is.
-3. `moe_mxfp4_gate_wmma` at the same sizes, by lifting its lower limit in a lab build. It already shares weights between up to 16 rows. If it is faster from some row count on, that is a cheap comparison. Its sums differ in the last bits, so it would need the paired quality test before it could ship.
+3. `moe_mxfp4_gate_wmma` at the same sizes, by lifting its lower limit in a lab build. It already shares weights between up to 16 rows. If it is faster from some row count on, that is a cheap comparison. Its sums differ in the last bits, so it would need the run with a step size control before it could ship ([rule](README.md#decision-and-evidence)).
 
 **First result (2026-12-24, one XTX, 104 local of 320 rows, made-up inputs, median us).**
 
@@ -208,7 +208,7 @@ body(expert e, int base, int live) {
 
 Per candidate:
 
-1. Bytes: every live output row and scale equal to the present kernel. Cover both weight table forms, recorded and random route lists, 1 to 9 rows for one expert, absent experts, negative routes, offsets inside a longer list, all 256 input codes, scale codes 0 and 255, and both edges of the launch range. Bytes of rows not written stay untouched. For candidate 1 equality is required. Elsewhere, if the order of sums has to change, the error against a double-precision reference must not grow and the paired quality test against the native weights must pass.
+1. Bytes: every live output row and scale equal to the present kernel. Cover both weight table forms, recorded and random route lists, 1 to 9 rows for one expert, absent experts, negative routes, offsets inside a longer list, all 256 input codes, scale codes 0 and 255, and both edges of the launch range. Bytes of rows not written stay untouched. For candidate 1 equality is required. Elsewhere, if the order of sums has to change, the error against a double-precision reference must not grow and the run with a step size control must pass, not a fixed KL limit ([rule](README.md#decision-and-evidence)).
 2. Built code: `kernel_code_compare` shows only the intended change. No spill, no private memory, no missing wait before a barrier in the new kernel.
 3. Kernel time on one XTX with cold weights, at every size listed for the lab cell.
 4. Engine: order A B B A, decode at 1, 4 and 8 clients, cold 32K, 128K and 250K, one build with only the library changed. For candidate 1, equal greedy output.

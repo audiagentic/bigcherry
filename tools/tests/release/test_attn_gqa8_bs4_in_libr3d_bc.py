@@ -24,7 +24,7 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_gqa8_bs4_rows.json"
 KINDS = "bf16kv i8 i4r i6r".split()
-ROWS = ['attn_prefill_h256_gqa8_bs4_i8', 'attn_decode_h256_gqa8_bs4_i8', 'attn_decode_ghq_h256_gqa8_bs4_i8']
+ROWS = ['attn_prefill_h256_gqa8_bs4_i8', 'attn_decode_ghq_h256_gqa8_bs4_i8']
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -49,10 +49,18 @@ class Gqa8Rows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.path = BC / "attn_gqa8_bs4_rows.cpp"
 
+    def rows_as_registered(self):
+        """libr4d's descriptors with one difference: the prefill row starts above the decode sizes, which libr3d's decode row serves."""
+        rows = json.loads(json.dumps(self.fx["rows"]))
+        r = rows["attn_prefill_h256_gqa8_bs4_i8"]
+        r["constraints"].insert(0, ["q_len", "RAD_C_GE", "9", "0"])
+        r["n_constraints"] = str(int(r["n_constraints"]) + 1)
+        return rows
+
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 3)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        self.assertEqual(len(owned), 2)
+        lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
 
     def test_tunable_table_matches_libr4d(self):
         got = owned_tunables(BC / "attn_tunables.h")
@@ -71,10 +79,10 @@ class Gqa8Rows(unittest.TestCase):
             "constraint count": ('RAD_CEQ("window", 0), ', ""),
             "constraint value": ('RAD_CEQ("gqa", 8)', 'RAD_CEQ("gqa", 7)'),
             "constraint dtype": ('RAD_CIN("kv_dtype", "i8")', 'RAD_CIN("kv_dtype", "i4")'),
-            "declared count": ("(int)(sizeof(k_decode_i8) / sizeof(k_decode_i8[0]))", "6"),
-            "declared count form": ("(int)(sizeof(k_decode_i8) / sizeof(k_decode_i8[0]))", "(int)(sizeof(k_decode_ghq_i8) / sizeof(k_decode_ghq_i8[0]))"),
+            "declared count": ("(int)(sizeof(k_decode_ghq_i8) / sizeof(k_decode_ghq_i8[0]))", "6"),
+            "declared count form": ("(int)(sizeof(k_decode_ghq_i8) / sizeof(k_decode_ghq_i8[0]))", "(int)(sizeof(k_prefill_i8) / sizeof(k_prefill_i8[0]))"),
             "string inner whitespace": ("paged split-KV decode", "paged split-KV  decode"),
-            "launch callback": ("r4d_rad_attn_decode_h256_gqa8_bs4_i8,", "r4d_rad_attn_decode_h256_gqa8_bs4_i4r,"),
+            "launch callback": ("r4d_rad_attn_decode_ghq_h256_gqa8_bs4_i8,", "r4d_rad_attn_decode_h256_gqa8_bs4_i8,"),
             "scratch callback": ("r4d_rad_attn_prefill_h256_gqa8_bs4_i8_scratch", "r4d_rad_attn_prefill_h256_gqa8_bs4_scratch"),
             "operand shape": ("nullptr, nullptr, nullptr, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT", "nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT"),
             "fusion hook": ("r4d_fuse_attn_paged_gate_had_quant", "r4d_fuse_attn_paged_gate_quant"),
@@ -87,7 +95,7 @@ class Gqa8Rows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     def test_tunable_mutations_are_caught(self):
         text = (BC / "attn_tunables.h").read_text(encoding="utf-8")
@@ -114,13 +122,10 @@ class Gqa8Rows(unittest.TestCase):
         for n in ROWS:
             self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 0 for {n}")
         self.assertEqual(self.fx["gated"], [], "the opt-in chain list of libr4d names none of these rows")
-        text = self.path.read_text(encoding="utf-8")
-        owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
-        self.assertEqual(owned, self.fx["chained"])
-        self.assertEqual(sorted(owned), sorted(n for n in ROWS if re.fullmatch(r"attn_decode_h256_gqa8_bs4_\w+", n)))
+        self.assertEqual(self.fx["chained"], [], "libr4d chains none of these rows, and this table has no chain function")
+        self.assertNotIn("kChainedRows", self.path.read_text(encoding="utf-8"))
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_gqa8_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
-        self.assertIn("bc_attn_gqa8_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_unit_is_built_unchanged_with_libr4ds_fusion_hooks(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
