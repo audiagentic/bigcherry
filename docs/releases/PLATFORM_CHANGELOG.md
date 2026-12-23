@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.107.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.1...bc-platform-2.107.2) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** faster, more accurate int8 attention at head 128 on 7900 XTX ([#3523](https://github.com/audiagentic/bigcherry/issues/3523)) ([ffd719b](https://github.com/audiagentic/bigcherry/commit/ffd719bf6212664b5ec47251e56c09b9c4571044))
+
 ## [2.107.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.0...bc-platform-2.107.1) (2026-12-23)
 
 
