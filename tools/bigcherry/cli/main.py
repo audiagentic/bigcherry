@@ -766,6 +766,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pin_status_cmd.set_defaults(func=cmd_pin_status)
 
+    from ..release import engine_fork
+    fork = sub.add_parser("engine-fork", help="generate a local Radiance release repository")
+    generate = fork.add_subparsers(dest="action", required=True).add_parser("generate")
+    generate.add_argument("tag")
+    generate.add_argument("--output", required=True)
+    generate.add_argument("--github", required=True, help="public owner/repository for bundle links")
+    generate.add_argument("--title", required=True)
+    generate.add_argument("--upstream", help="full local Radiance clone")
+    generate.add_argument("--receipt", help="runtime asset receipt JSON")
+    generate.set_defaults(func=engine_fork.run)
+
     pin_triage_cmd = sub.add_parser(
         "pin-triage",
         help="read-only pin diff, managed-patch exposure, rewrite drift and verified anchor repairs",

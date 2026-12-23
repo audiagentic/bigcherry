@@ -187,3 +187,14 @@ name = "helper-kld"
 config = "tools/lab/radiance/helper-kld.json"
 baselines = ["docs/reference/engines/radiance/baselines/helper-kld.json"]
 env = { KLD_REF_DIR = "{entry-dir}/kld-reference" }
+
+[fork]
+branch = "bc/{tag}"
+source = "radiance"
+prefix = "bigcherry"
+own = [
+    "engines/radiance/components", "engines/radiance/shim", "engines/radiance/rewrite",
+    "engines/radiance/configs", "engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",
+    "engines/radiance/helper_profile.yaml", "tools/lab/radiance/heat",
+    "docs/design/serving-manifest-v2", "tools/tests/fixtures/calibration",
+]

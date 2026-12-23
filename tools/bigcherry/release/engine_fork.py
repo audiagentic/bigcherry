@@ -1,0 +1,415 @@
+"""Generate a BC Radiance release in a local repository. No remote writes."""
+
+import json
+import os
+import re
+import subprocess
+import tempfile
+import tomllib
+from dataclasses import replace
+from pathlib import Path
+
+from bigcherry import forbidden_terms
+from bigcherry.campaign import build, source
+from bigcherry.core import config
+from bigcherry.core.context import ProjectContext
+from bigcherry.patch import apply, patchset, registry
+from bigcherry.release.runtime_assets import CI_ARCHIVE
+from bigcherry.source.identity import source_slice_id
+
+NAME = "BigCherry"
+EMAIL = "radiance@bigcherry.invalid"
+ENGINE = "engines/radiance"
+
+
+def git(root, *args, data=None, env=None):
+    return subprocess.run(
+        ["git", "-C", root, *args],
+        input=data,
+        check=True,
+        stdout=subprocess.PIPE,
+        env=env,
+    ).stdout
+
+
+def oid(root, *args):
+    return git(root, *args).decode().strip()
+
+
+def commit(repo, tree, parents, date, message):
+    env = os.environ.copy()
+    for role in ("AUTHOR", "COMMITTER"):
+        env.update(
+            {
+                f"GIT_{role}_NAME": NAME,
+                f"GIT_{role}_EMAIL": EMAIL,
+                f"GIT_{role}_DATE": f"@{date} +0000",
+            }
+        )
+    flags = [arg for parent in parents for arg in ("-p", parent)]
+    return (
+        git(repo, "commit-tree", tree, *flags, data=message.encode(), env=env)
+        .decode()
+        .strip()
+    )
+
+
+def check_public(root, text):
+    if not forbidden_terms.configured_terms(root):
+        raise ValueError("missing forbidden terms")
+    if forbidden_terms.text_findings(root, "publication", text):
+        raise ValueError("private text in publication")
+
+
+def check_diff(root, repo, old, new):
+    # Scan every intermediate commit too. A later deletion cannot hide a leak.
+    names = git(repo, "diff", "--no-renames", "--name-only", "-z", old, new)
+    diff = git(
+        repo,
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--text",
+        "--unified=0",
+        old,
+        new,
+    )
+    added = b"\n".join(line[1:] for line in diff.split(b"\n") if line.startswith(b"+"))
+    check_public(root, (names.replace(b"\0", b"\n") + added).decode("utf8", "replace"))
+
+
+def series(root, repo, plan, patches_root, upstream):
+    catalog = registry.load_registry("radiance", patches_root)
+    date = oid(repo, "show", "-s", "--format=%ct", upstream)
+    head = upstream
+    for item in plan.resolved_patch_inputs:
+        key = item.patch_id
+        patches = registry.load_implementation(
+            "radiance",
+            catalog.get(key),
+            root=patches_root,
+            expected_digest=item.implementation_digest,
+        )
+        results = apply.apply_all(patches, repo)
+        if not all(r.ok for r in results) or apply.skipped_edit_error(
+            "radiance", results
+        ):
+            raise ValueError(f"patch failed: {key}")
+        git(repo, "add", "-f", "--", *sorted({p.path for p in patches}))
+        tree = oid(repo, "write-tree")
+        if tree == oid(repo, "rev-parse", head + "^{tree}"):
+            raise ValueError(f"empty patch: {key}")
+        summary = (patches_root / key / "SUMMARY.md").read_text().strip()
+        message = f"{key}\n\n{summary}\n\nPatch-Id: {key}\nPatch-Digest: {item.implementation_digest}\n"
+        check_public(root, message)
+        check_diff(root, repo, head, tree)
+        head = commit(repo, tree, [head], date, message)
+    return head
+
+
+def settings(declaration):
+    if "fork" not in declaration:
+        raise ValueError("release has no fork settings")
+    fork = declaration["fork"]
+    own = fork["own"]
+    if fork["prefix"] != "bigcherry" or fork["branch"] != "bc/{tag}":
+        raise ValueError("invalid fork namespace")
+    for path in own:
+        if Path(path).is_absolute() or set(path.split("/")) & {"", ".", "..", ".git"}:
+            raise ValueError("unsafe publication path")
+    for path in [
+        *declaration["components"].values(),
+        *declaration["build"]["repo-inputs"],
+    ]:
+        if not any(Path(path).is_relative_to(base) for base in own):
+            raise ValueError(f"missing build input: {path}")
+    return fork
+
+
+def product_tree(repo, root, release, patched, fork, generated):
+    prefix = fork["prefix"]
+    git(repo, "read-tree", patched)
+    if git(repo, "ls-tree", patched, "--", prefix):
+        raise ValueError("upstream already contains the publication prefix")
+    # Transfer only the selected trees and blobs. No BigCherry commit or parent
+    # is imported into the public history, even in the local dry run.
+    entries = git(root, "ls-tree", "-rz", release, "--", *fork["own"]).split(b"\0")[:-1]
+    objects = set()
+    rows = []
+    for entry in entries:
+        meta, name = entry.split(b"\t", 1)
+        mode, kind, blob = meta.split()
+        if kind != b"blob":
+            raise ValueError("unexpected submodule")
+        objects.add(blob)
+        rows.append(mode + b" " + blob + b"\t" + prefix.encode() + b"/" + name + b"\0")
+    pack = git(
+        root, "pack-objects", "--stdout", data=b"\n".join(sorted(objects)) + b"\n"
+    )
+    git(repo, "unpack-objects", "-q", data=pack)
+    git(repo, "update-index", "-z", "--index-info", data=b"".join(rows))
+    for name, text in generated.items():
+        blob = (
+            git(repo, "hash-object", "-w", "--stdin", data=text.encode())
+            .decode()
+            .strip()
+        )
+        git(
+            repo,
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            "100644",
+            blob,
+            f"{prefix}/{name}",
+        )
+    tree = oid(repo, "write-tree")
+    for path in fork["own"]:
+        if oid(root, "rev-parse", f"{release}:{path}") != oid(
+            repo, "rev-parse", f"{tree}:{prefix}/{path}"
+        ):
+            raise ValueError(f"own file mismatch: {path}")
+    git(repo, "diff", "--exit-code", patched, tree, "--", ".", f":(exclude){prefix}/")
+    check_diff(root, repo, patched, tree)
+    return tree
+
+
+def release_objects(
+    root, repo, release, tag, branch, previous, patched, tree, url, checksum, title
+):
+    date = oid(root, "show", "-s", "--format=%ct", release)
+    parents = [previous] if previous else []
+    if previous:
+        result = subprocess.run(
+            ["git", "-C", repo, "merge-base", "--is-ancestor", patched, previous],
+            check=False,
+        )
+        if result.returncode not in (0, 1):
+            result.check_returncode()
+    if not previous or result.returncode == 1:
+        parents.append(patched)
+    message = f"{title}\n\nBigCherry-Release: {tag}\nBigCherry-Commit: {release}\n"
+    notes = f"{title}\n\n{url}\n{checksum}\n"
+    check_public(root, f"{branch}\n{tag}\n{message}\n{notes}")
+    head = commit(repo, tree, parents, date, message)
+    body = f"object {head}\ntype commit\ntag {tag}\ntagger {NAME} <{EMAIL}> {date} +0000\n\n{notes}"
+    annotated = git(repo, "mktag", data=body.encode()).decode().strip()
+    return head, annotated
+
+
+def check_tree(actual, record, upstream, receipt):
+    if actual != record["source_tree_oid"]:
+        raise ValueError("patched tree differs from build")
+    if receipt is not None:
+        expected = source_slice_id(upstream_revision=upstream, tree_oid=actual)
+        if receipt.get("source_slice_id") != expected:
+            raise ValueError("patched source differs from bundle receipt")
+
+
+def require_full(repo):
+    if oid(repo, "rev-parse", "--is-shallow-repository") != "false":
+        raise ValueError("shallow repository: use --upstream with a full local clone")
+
+
+def generate(context, output, tag, github, title, receipt=None):
+    require_full(context.upstream_repo)
+    if not title.strip() or len(title.splitlines()) != 1:
+        raise ValueError("expected one release title")
+    bundle = sha256 = None
+    if receipt is not None:
+        bundle, sha256 = receipt["name"], receipt["sha256"]
+        if not CI_ARCHIVE.fullmatch(bundle) or not re.fullmatch("[0-9a-f]{64}", sha256):
+            raise ValueError("invalid archive name or checksum")
+    root = context.project_root
+    if not re.fullmatch(r"bc-radiance-[0-9]+(?:\.[0-9]+){2}", tag):
+        raise ValueError("expected bc-radiance-X.Y.Z")
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", github):
+        raise ValueError("expected public GitHub owner/repository")
+    check_public(root, tag)
+    release = oid(root, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
+
+    def read(name):
+        return tomllib.loads(
+            git(root, "show", f"{release}:{ENGINE}/{name}.toml").decode()
+        )
+
+    fork = settings(read("engine"))
+    upstream_tag = "v" + read("recipes")["pinned-version"]
+    branch = fork["branch"].format(tag=upstream_tag)
+    git(root, "check-ref-format", f"refs/heads/{branch}")
+    # Only the trusted tool checkout may supply executable patch modules.
+    git(
+        root,
+        "diff",
+        "--exit-code",
+        release,
+        "--",
+        ENGINE + "/patches",
+        ENGINE + "/recipes.toml",
+    )
+    cfg = config.load(context.config_path)
+    plan = source.source_plan_for(
+        "radiance",
+        cfg,
+        fork["source"],
+        catalog=patchset.catalog("radiance", directory=context.patches_root),
+        catalog_directory=context.patches_root,
+    )
+    if plan.overlay_enabled:
+        raise ValueError("unexpected overlay")
+    plan = source.resolve_materialization_inputs("radiance", context, plan)
+    upstream = oid(
+        context.upstream_repo, "rev-parse", f"refs/tags/{upstream_tag}^{{commit}}"
+    )
+    if upstream != plan.upstream_revision:
+        raise ValueError("upstream tag differs from recipe")
+    output.mkdir(parents=True, exist_ok=True)
+    if not any(output.iterdir()):
+        git(output, "init", "--bare", "-q")
+    if oid(output, "rev-parse", "--is-bare-repository") != "true":
+        raise ValueError("output must be a local bare repository")
+    require_full(output)
+    ref = "refs/heads/" + branch
+    tagref = "refs/tags/" + tag
+    if git(output, "for-each-ref", tagref):
+        raise ValueError("release already generated")
+    previous = oid(output, "for-each-ref", "--format=%(objectname)", ref)
+    checksum = f"{bundle} SHA-256: {sha256}" if sha256 else "Bundle not yet attached."
+    url = f"https://github.com/{github}/releases/tag/{tag}"
+    with tempfile.TemporaryDirectory(dir=context.work_root) as tmp:
+        temp = Path(tmp)
+        repo = temp / "series"
+        git(
+            temp,
+            "clone",
+            "--quiet",
+            "--no-checkout",
+            "--shared",
+            context.upstream_repo,
+            repo,
+        )
+        git(repo, "checkout", "--quiet", "--detach", upstream)
+        if previous:
+            git(repo, "fetch", "--quiet", "--no-tags", output, ref)
+        patched = series(root, repo, plan, context.patches_root, upstream)
+        fresh = replace(context, work_root=temp / "check", upstream_repo=repo)
+        record = build.materialize_source(fresh, plan)
+        actual = oid(repo, "rev-parse", patched + "^{tree}")
+        check_tree(actual, record, upstream, receipt)
+        for name in ("LICENSE", "NOTICE"):
+            if oid(repo, "rev-parse", f"{upstream}:{name}") != oid(
+                repo, "rev-parse", f"{patched}:{name}"
+            ):
+                raise ValueError("upstream license or notice changed")
+        info = {
+            "release": tag,
+            "commit": release,
+            "upstream": upstream_tag,
+            "source_tree_oid": actual,
+            "upstream_commit": upstream,
+            "patches": [
+                {"id": item.patch_id, "digest": item.implementation_digest}
+                for item in plan.resolved_patch_inputs
+            ],
+            "bundle_name": bundle,
+            "bundle_sha256": sha256,
+        }
+        paths = git(
+            repo, "diff", "--no-renames", "--name-only", "-z", upstream, patched
+        )
+        changed = "\n".join(
+            f"- `{path.decode()}`" for path in paths.split(b"\0") if path
+        )
+        generated = {
+            "README.md": f"""# {title}
+
+BigCherry generates this branch from Radiance {upstream_tag} and the
+[BigCherry release source](https://github.com/audiagentic/bigcherry/tree/{release}).
+Submit changes to BigCherry. A later release replaces this generated tree.
+
+BigCherry modified the upstream files listed below. The patch commits
+describe each change. The bigcherry directory contains additional sources.
+This branch does not yet include a standalone build script.
+
+[Runtime binaries and checksums]({url})
+
+{checksum}
+
+## Modified upstream files
+
+{changed}
+""",
+            "publication.json": json.dumps(info, indent=2, sort_keys=True) + "\n",
+        }
+        tree = product_tree(repo, root, release, patched, fork, generated)
+        head, annotated = release_objects(
+            root,
+            repo,
+            release,
+            tag,
+            branch,
+            previous,
+            patched,
+            tree,
+            url,
+            checksum,
+            title,
+        )
+        git(repo, "update-ref", tagref, annotated)
+        upref = "refs/tags/" + upstream_tag
+        upstream_object = oid(repo, "rev-parse", upref)
+        git(
+            output,
+            "fetch",
+            "--quiet",
+            "--no-tags",
+            repo,
+            tagref,
+            upref,
+        )
+        git(output, "cat-file", "-e", annotated)
+        existing = oid(output, "for-each-ref", "--format=%(objectname)", upref)
+        if existing and existing != upstream_object:
+            raise ValueError("upstream tag changed")
+        upstream_change = (
+            f"verify {upref} {existing}"
+            if existing
+            else f"create {upref} {upstream_object}"
+        )
+        git(
+            output,
+            "update-ref",
+            "--stdin",
+            data=(
+                f"{upstream_change}\nupdate {ref} {head} {previous or '0' * 40}\ncreate {tagref} {annotated}\n"
+            ).encode(),
+        )
+        return {
+            "branch": branch,
+            "commit": head,
+            "tag": tag,
+            "annotated": annotated,
+            "patched": patched,
+        }
+
+
+def run(args):
+    context = ProjectContext.resolve(engine=args.engine)
+    if args.upstream:
+        context = replace(context, upstream_repo=Path(args.upstream).resolve())
+    print(
+        json.dumps(
+            generate(
+                context,
+                Path(args.output).resolve(),
+                args.tag,
+                args.github,
+                args.title,
+                json.loads(Path(args.receipt).read_text()) if args.receipt else None,
+            ),
+            sort_keys=True,
+        )
+    )
+    return 0
