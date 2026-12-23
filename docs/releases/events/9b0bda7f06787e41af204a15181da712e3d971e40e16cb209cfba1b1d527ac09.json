@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_031324_check-dense-kernel-coverage-in_2632",
+  "files": [
+    "tools/bigcherry/engine_adapters/radiance_kernel_reach.py",
+    "tools/tests/release/test_kernel_needs.py"
+  ],
+  "plan-item-ids": [
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare the dense IQR FormT inventory to container encodings and saved trace symbols. Track the helper operation lookup set separately.",
+  "timestamp-utc": "2026-12-23T03:13:24.731609Z",
+  "user-summary-candidate": "Check dense kernel coverage independently of helper operations before reducing library builds."
+}

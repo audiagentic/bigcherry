@@ -68,7 +68,7 @@ _ONLY_LLAMACPP = engines.LLAMACPP
 
 
 def scope(command: str) -> str:
-    if command == "feature-report":
+    if command in {"feature-report", "kernel-reach"}:
         return engines.RADIANCE
     if command in _ENGINE_COMMANDS:
         return ENGINE
