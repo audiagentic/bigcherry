@@ -10,13 +10,9 @@ what was tested at length are in [context length](README.md).
 
 ## Performance
 
-Published bundle [2110.13.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2110.13.0), 22 December 2026; upstream Radiance 2.11.0 (`127f164786e107d2c93c7021d9711db1c06a4a43`), runtime archive `4e849707`. [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) passed on the published archive at stock power. A concurrent engine build and 55 GB model copy shared the host; these observations are not controlled peak-speed benchmarks.
+Published bundle [2120.9.1](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.1), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) records the previous bundle 2120.8.3; it does not establish results for 2120.9.1.
 
-Tested preset: `flashnext-4gpu` — FP8 trunk / IQ4R experts; R9700 (TP1), two RX 7900 XTX and RX 6900 XT remote expert helpers; int8 KV; 262,144 tokens × 8 configured sessions; draft width 3. The configured window and session limits are not actual workload lengths.
-
-The gate explicitly treats this layout's speed readings as functional results because of the concurrent host load. No qualified current-release throughput or latency result is published here. A quiet-host repeat is required.
-
-Current-release KLD, top-1 agreement, measured draft acceptance and long-context capacity/quality are not established by this gate. Earlier results remain in the linked evidence rather than the current-release comparison.
+Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence and are not current-release comparisons.
 
 ## Configurations
 
