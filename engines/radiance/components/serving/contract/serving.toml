@@ -2819,6 +2819,13 @@ ref = "uint"
 doc = "Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none)."
 
 [[field]]
+path = "/spec/plan/resource_inputs/host_pool_limit_mib"
+optional = true
+kind = "ref"
+ref = "uint"
+doc = "Host room per rank in MiB when the measured host cannot pin the entire preferred expert pool. Fixed across measurements of this start."
+
+[[field]]
 path = "/spec/plan/resource_inputs/staging_bytes"
 kind = "ref"
 ref = "uint"

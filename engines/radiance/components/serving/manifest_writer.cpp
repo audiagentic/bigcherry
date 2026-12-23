@@ -916,12 +916,40 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         v2::MeasuredResourceInputs measured_inputs;
         if (const auto e = v2::decode(s10.p1_record.at("resource_inputs"), "p1.resource_inputs", &measured_inputs))
             throw std::runtime_error(e->message);
-        const auto derived = v2::derived_host_pool_mib(measured_inputs, static_cast<int64_t>(plan->plan.vram.cards.size()));
+        const int64_t ranks = static_cast<int64_t>(plan->plan.vram.cards.size());
+        const auto want = v2::derived_host_pool_mib(measured_inputs, ranks);
+        if (!want) throw std::runtime_error("the preferred host pool overflows");
+        auto limit = request.host_pool_limit_mib;
+        if (!limit && *want > 0) {
+            // The host ledger also accounts for the engine's pinned embedding and
+            // drift margin. With the pool removed, its remaining room covers both
+            // the pool and KV. Keep the original measured facts for replay.
+            auto ledger = ledger_inputs_of(r, *plan, calibration_entries(r, opts.calibration_cache));
+            for (auto& c : ledger.consumers)
+                if (c.name == "host_pool") c.bytes = 0;
+            ledger.tier_target_bytes = host_bytes_mul(r.typed.memory.host_kv_mib, 1ULL << 20, "host KV");
+            const auto available = host_ledger(ledger).pinned_room_bytes;
+            auto sizing = measured_inputs;
+            if (available < static_cast<uint64_t>(sizing.pin_available_bytes))
+                sizing.pin_available_bytes = static_cast<int64_t>(available);
+            const auto room = v2::host_pool_room_mib(sizing, ranks, plan->plan,
+                r.typed.memory.host_reserve_mib, r.typed.memory.host_kv_mib, plan->resident.helpers_mib, *want);
+            if (!room) throw std::runtime_error(room.error().message);
+            if (room.value() < *want) limit = room.value();
+        }
+        if (limit && *limit < *want) {
+            outcome.host_pool_limit_mib = limit;
+            measured_inputs.host_pool_limit_mib = limit;
+            s10.p1_record["resource_inputs"]["host_pool_limit_mib"] = *limit;
+            outcome.notes += "host pool: " + std::to_string(*limit) + " MiB per rank of " +
+                             std::to_string(*want) + " MiB preferred, limited by available host memory\n";
+        }
+        const auto derived = v2::derived_host_pool_mib(measured_inputs, ranks);
         if (!derived) throw std::runtime_error("the derived host pool overflows");
         if (*derived != plan->plan.host_pool_mib) {
             outcome.kind = NativeWriterOutcome::Kind::host_pool_change;
             outcome.derived_pool_mib = *derived;
-            outcome.notes = "bc-serve: the plan was measured with a " + std::to_string(plan->plan.host_pool_mib) +
+            outcome.notes += "bc-serve: the plan was measured with a " + std::to_string(plan->plan.host_pool_mib) +
                             " MiB host pool; the measured inputs need " + std::to_string(*derived) + " MiB\n";
             return outcome;
         }

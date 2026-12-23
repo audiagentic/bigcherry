@@ -55,6 +55,47 @@ ValueClass class_of(const std::string &path) {
 } // namespace
 
 // The pool is pinned once per engine rank, and a rank holds only its own TP shard of an expert.
+Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t ranks,
+                                   const EnginePlan &plan, int64_t reserve_mib,
+                                   int64_t kv_mib, uint64_t helper_mib, int64_t want) {
+  int64_t pinned, reserve, committed, helpers;
+  const auto invalid = [] {
+    return bad(ConfigErrorCode::invalid_value, "spec.plan.resource_inputs",
+               "host pool sizing requires valid measured byte counts");
+  };
+  if (!positive(ranks) || !count(want) || !count(plan.host_pool_mib) ||
+      !count(plan.vram.expert_floor) || !count(plan.vram.experts) ||
+      !positive(r.mem_available_bytes) || !positive(r.cgroup_headroom_bytes) ||
+      !positive(r.pin_available_bytes) || helper_mib > uint64_t(kMaxWireInteger / kMiB) ||
+      !mul(kv_mib, kMiB, &pinned) || !mul(reserve_mib, kMiB, &reserve) ||
+      !mul(static_cast<int64_t>(helper_mib), kMiB, &helpers) ||
+      !add(pinned, reserve, &committed) || !add(committed, helpers, &committed) ||
+      !add(committed, r.ngram_bytes, &committed) || !add(committed, r.checkpoint_bytes, &committed) ||
+      !add(committed, r.resident_other_bytes, &committed)) return invalid();
+  const auto available = std::min(r.mem_available_bytes, r.cgroup_headroom_bytes);
+  const int64_t bytes = std::min(available - committed, r.pin_available_bytes - pinned);
+  const int64_t room = bytes < 0 ? -1 : bytes / kMiB / ranks;
+  if (want <= room) return want;
+  int64_t unit = 0;
+  for (const auto &card : plan.vram.cards) {
+    if (!count(card.expert_unit_max)) return invalid();
+    unit = std::max(unit, card.expert_unit_max);
+  }
+  // Counts are bounded by 2^53-1. For a negative delta C++ already rounds toward zero.
+  const int64_t delta = plan.vram.expert_floor - plan.vram.experts + 2 * unit;
+  const int64_t need = std::max<int64_t>(0, plan.host_pool_mib +
+      (delta > 0 ? ceil_mib(delta) : delta / kMiB));
+  if (room >= need) return room;
+  std::ostringstream msg;
+  msg << "host pool per rank (MiB) preferred=" << want << " required=" << need
+      << " available=" << std::max<int64_t>(room, 0) << " ranks=" << ranks
+      << ", bytes available=" << available << " pin=" << r.pin_available_bytes
+      << " reserve=" << reserve << " host KV=" << pinned << " n-gram=" << r.ngram_bytes
+      << " checkpoints=" << r.checkpoint_bytes << " other=" << r.resident_other_bytes
+      << " helpers=" << helpers;
+  return bad(ConfigErrorCode::admission_refused, "spec.resources.host", msg.str());
+}
+
 std::optional<int64_t> derived_host_pool_mib(const MeasuredResourceInputs &r, int64_t engine_ranks) {
   int64_t margin_bytes, pool_bytes;
   if (engine_ranks <= 0 || r.unowned_expert_bytes < 0) return std::nullopt;
@@ -67,7 +108,9 @@ std::optional<int64_t> derived_host_pool_mib(const MeasuredResourceInputs &r, in
       !add(pool_bytes, r.staging_bytes, &pool_bytes) ||
       !add(pool_bytes, margin_bytes, &pool_bytes))
     return std::nullopt;
-  return ceil_mib(pool_bytes);
+  const int64_t want = ceil_mib(pool_bytes);
+  if (r.host_pool_limit_mib && !count(*r.host_pool_limit_mib)) return std::nullopt;
+  return std::min(want, r.host_pool_limit_mib.value_or(want));
 }
 
 Status require_measured_host_tiers(const HostResources &admitted,
