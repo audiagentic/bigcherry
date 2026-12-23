@@ -6,7 +6,9 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from bigcherry.core.paths import REPO_ROOT
-from bigcherry.engine_adapters.radiance_kernel_reach import declaration_digest, layouts
+from bigcherry.engine_adapters.radiance_kernel_reach import (
+    Band, declaration_digest, device_bands, encoding_counts, layouts,
+)
 
 CONFIGS = REPO_ROOT / "engines/radiance/configs"
 
@@ -50,3 +52,41 @@ class KernelNeedsTests(unittest.TestCase):
             path.write_text(yaml.safe_dump(data), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "rank count"):
                 layouts(root)
+
+
+class DeclarationTests(unittest.TestCase):
+    def test_mixed_experts_use_complete_counts(self):
+        report = """weight directory (3 entries, grouped by layer and movement unit)
+  model  1 tensor(s)  4 KiB   unit: one tensor
+      w  table  128x128
+          plane codes u4
+  layer 0  2 expert(s) x 1 slot(s)  2 KiB   unit: one expert
+      slot 0  +0  weight  table  128x128
+  by encoding
+      table 2 2 KiB
+      trellis 1 1 KiB
+  by what made it
+"""
+        self.assertEqual(encoding_counts(report), {
+            "dense": {"table": 1}, "experts": {"table": 1, "trellis": 1}})
+        for broken in ("table 2", "2 expert(s)", "by what made it", "1 tensor(s)"):
+            with self.subTest(broken=broken), self.assertRaises(ValueError):
+                encoding_counts(report.replace(broken, ""))
+
+    def test_device_cuts_and_missing_bands(self):
+        lines = """==== declared graph: example [op]  rank 1/2  max_tok 64
+gemm  N=512
+    M <=  8  ->  (nothing)
+    M <= 32  ->  small(lib, prio 1)
+    M <= 64  ->  large  (lib, prio 2)
+    host domain:
+    M <= 64  ->  ref  (libref, prio 0)
+---- weights:
+""".splitlines()
+        self.assertEqual(device_bands(lines, 1, 2), [
+            Band("gemm", "N=512", "M", 9, 32, "lib", "small"),
+            Band("gemm", "N=512", "M", 33, 64, "lib", "large")])
+        with self.assertRaisesRegex(ValueError, "rank"):
+            device_bands(lines, 0, 2)
+        with self.assertRaisesRegex(ValueError, "truncated"):
+            device_bands(lines[:-1], 1, 2)
