@@ -1,0 +1,39 @@
+trace check, 5102 layer steps: slowest helper measured 141.0 us, by the curves 140.3; engine wait 111.4
+local work before the wait, median us 47.52
+
+window 10 s; expected ms a decode step in which the slowest helper is computing (45 helper layers, 4 rows)
+phase       today  best map, helper moves  best map, any card  policy, last window  even split floor   tail% today/best  outside% today/any
+code_A       5.40          5.36 (-0.05)       4.75 (-0.65)        5.36 (-0.04)          5.46        18/0          12.0/30.6
+prose_A      5.34          5.22 (-0.12)       4.94 (-0.40)        5.23 (-0.12)          5.46        76/0          15.6/23.9
+other_A      5.35          5.22 (-0.13)       4.85 (-0.50)        5.24 (-0.11)          5.46        80/0          15.5/26.7
+agent_A      5.33          5.31 (-0.02)       5.01 (-0.33)        5.31 (-0.02)          5.46        15/1          13.4/21.7
+code_B       5.43          5.39 (-0.04)       4.75 (-0.67)        5.40 (-0.03)          5.46        22/0          11.1/30.2
+prose_B      5.35          5.24 (-0.11)       4.90 (-0.45)        5.25 (-0.10)          5.46        75/0          15.2/25.4
+other_B      5.28          5.24 (-0.04)       4.92 (-0.36)        5.26 (-0.02)          5.46        77/0          15.1/24.5
+agent_B      5.33          5.32 (-0.02)       5.01 (-0.32)        5.32 (-0.02)          5.46        15/1          13.3/21.6
+windows 42  helper moves gain, ms: mean 0.05 min 0.01 max 0.18 | any card: mean 0.45 max 0.78 | policy: mean 0.05 min -0.05 max 0.18
+
+3 s windows:
+windows 137  helper moves gain, ms: mean 0.07 min -0.03 max 0.81 | any card: mean 0.55 max 1.47 | policy: mean 0.05 min -0.65 max 0.79
+30 s windows:
+windows 10  helper moves gain, ms: mean 0.05 min 0.01 max 0.12 | any card: mean 0.39 max 0.65 | policy: mean 0.04 min 0.00 max 0.14
+
+helper 0 64-row requests: 43 routes median 288, time median 1186 us
+helper 1 64-row requests: 43 routes median 280, time median 1242 us
+helper 2 64-row requests: 43 routes median 45, time median 717 us
+learned map differs from today's owner for 10400 helper experts
+
+phase     | 4 rows: today learned best | 32 rows: today learned best | 2048-row chunk: today learned best  (ms the slowest helper computes; best = helper moves, 10 s window known in advance)
+code_B    |     5.43     5.40     5.39 |    29.67    29.22    28.85 |   136.01   128.32   123.41
+prose_B   |     5.35     5.25     5.23 |    45.19    28.05    27.54 |   233.59   124.34   118.91
+other_B   |     5.28     5.26     5.24 |    38.43    28.09    27.60 |   213.60   130.00   119.14
+agent_B   |     5.34     5.32     5.32 |    28.57    28.18    28.16 |   128.21   122.52   120.88
+
+start                              code_B                   agent_B                   prose_B                   other_B
+   ms: 4-row decode step / 2048-row chunk; last line: map from the previous 10 s of the same phase
+today's list               5.43 /  136.2            5.34 /  128.3            5.35 /  238.6            5.28 /  214.8
+learned code               5.40 /  126.1            5.32 /  124.9            5.30 /  228.5            5.22 /  194.0
+learned agent              5.42 /  129.7            5.32 /  122.3            5.25 /  195.7            5.21 /  175.4
+learned prose              5.37 /  142.3            5.26 /  139.2            5.24 /  121.0            5.24 /  134.2
+learned mix                5.41 /  128.3            5.32 /  122.6            5.25 /  124.0            5.26 /  129.6
+live, 10 s late            5.39 /  126.0            5.32 /  122.6            5.25 /  121.9            5.26 /  139.9
