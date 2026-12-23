@@ -35,6 +35,8 @@ The engine can already do this. Since rad0130 (RSC42) a config without `max-mode
 
 Owner, 2026-12-23 (second decision): "Stop shortening the sessions - just set sessions to 8 and max out context - let sessions be the max for the model including extended kv". It replaces "experts before context" of the same day. No config lowers a session to keep experts on the cards. Where the maximum moves experts, or a start is refused, the numbers are reported.
 
+The 8 sessions share one cache, and it does not have to hold 8 full ones (owner). With experts, one full session of total cache is enough: `kv-cache-tokens` stays where it covers that, is raised where it does not, and the experts get the rest of the VRAM. The dense layouts (27B, Glimmer) state no cache size, so the cache takes all the room.
+
 Recorded at the maximum, before the smaller score table of RSC48:
 
 | Config | Experts on the cards, before and at the maximum |
