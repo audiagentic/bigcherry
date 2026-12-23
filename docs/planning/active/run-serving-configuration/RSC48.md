@@ -15,7 +15,7 @@ priority: P0
 
 ## Description
 
-Owner, 2026-12-23 (second decision): every layout serves 8 sessions, each up to the model's maximum, extended length included. A session is never shortened to keep experts on the cards. This replaces the earlier rule of the same day, "experts before context".
+Owner, 2026-12-23 (second decision): every layout serves 8 sessions, each up to the model's maximum, extended length included, over one shared cache. The cache need not hold more than one full session. A session is never shortened to keep experts on the cards. This replaces the earlier rule of the same day, "experts before context".
 
 At the maximum length the sparse-attention score table alone takes 2 GiB a card on Qwen4. This item shrinks it, so that fewer experts have to leave the cards. RSC47 holds the rule and the configs.
 
