@@ -50,12 +50,21 @@ Configs: **27B-3** the four three-card Qwen3.8-27B files; **27B-2** `qwen27b-2xt
 | --- | --- | --- | --- | --- | --- |
 | `bf16_i8` KV cache on the cards we use | better quality than `fp8`, fewer tokens per GiB | `kv-cache-dtype: bf16_i8` | 27B-3 (three of four), 27B-2, GL (TP2), FN-H (one) | no | [27B standard](../../../../evidence/2026-11-29-kv-bf16i8-standard/), [Flash-Next retrieval](../../../../evidence/2026-11-19-eng06-bf16i8/README.md) |
 | Host RAM cache sized for you | no MiB number to work out | `x-bigcherry.memory.host-kv-mib: auto` | 27B-3, 27B-2, GL | no | [full-size run](../../../../evidence/2026-12-02-rsc30-ram-cache-fullsize/) (the cache; not the sizing rule) |
-| Host pool sized for you | the same for the weight pool | `x-bigcherry.memory.host-pool-mib: 0` | 27B-3, 27B-2, GL | no | not measured |
+| Host weight pool | Sizes the pinned expert pool per rank and caps it to available host memory | Automatic during measurement | Native measured layouts | no | [RSC45](../../../../planning/active/run-serving-configuration/RSC45.md) |
 | Overlap cache method | host copies of entries still in VRAM stay reusable | `kv-cache-method: overlap` | 27B-3, 27B-2 | no | [overlap](../../../../evidence/2026-12-01-rsc30-overlap/) |
 | Early prefix publication | a second request reuses a prefix still being read | `prefix-cache-early-publish` | 27B-3, 27B-2 | no | not measured |
 | Host cache integrity check | a corrupted restore is recomputed, never served | `x-bigcherry.memory.kv-tier-verify` | — | no | [GPU run](../../../../evidence/2026-11-30-rsc26-tier-verify-gpu/) |
 | Host cache fixes and counters | correct restores; shows tokens reused from RAM | automatic | all with a RAM cache | no | [restore run](../../../../evidence/2026-11-30-rsc21-tier-restore/); the counters and lost-restore fix: not measured |
 | Sessions larger than the pool; growth errors | long sessions start; a clear error when they cannot | automatic | all | no | [large sessions](../../../../evidence/2026-11-29-rsc17-large-sessions/), [growth error](../../../../evidence/2026-11-29-rsc18-growth-error/) |
+
+The host pool holds weights. The host KV tier holds conversation cache entries.
+When the preferred weight pool would exceed available host memory, the launcher
+checks whether a smaller pool plus the experts on the card can hold the model.
+A limited start reports the preferred and selected MiB per rank. Its manifest
+records the final ceiling in `spec.plan.resource_inputs.host_pool_limit_mib` for replay.
+Later measurements during startup can lower the ceiling by the measured shortfall
+but cannot raise it. The field is absent when the
+preferred pool fits. A refusal reports the required pool and available memory.
 
 ## Kernels and model support
 

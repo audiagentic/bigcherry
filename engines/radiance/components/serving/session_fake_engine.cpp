@@ -501,6 +501,10 @@ int main(int argc, char** argv) {
     const std::string plan = arg_after(argc, argv, "--plan-memory");
     if (!plan.empty()) {
         // As the engine refuses a configuration while it plans: its reason is an error line, then it stops.
+        if (const char* refusal = std::getenv("TEST_FAKE_CONFIG_REFUSAL")) {
+            std::printf("radiance: config: BC_CFG_ADMISSION_REFUSED\n  %s\n", refusal);
+            return 42;
+        }
         if (const char* refusal = std::getenv("TEST_FAKE_MEASURE_REFUSAL")) {
             std::printf("I startup\n%s\nE startup stopped\n", refusal);
             std::fflush(stdout);
@@ -538,13 +542,19 @@ int main(int argc, char** argv) {
             {"host_kv_tier", {{"slot_bytes", 262144}, {"block_tokens", 16}, {"pool_tokens", fake_env("TEST_FAKE_TIER_POOL_TOKENS", 4096)},
                                 {"from", "engine plan (fake measurement)"}}},
             {"vram", {{"claimable", card}, {"statics", 1}, {"elastic", card - 1}, {"experts", 0}, {"kv", card - 1},
-                       {"stage", 0}, {"kv_resolved", card - 1}, {"expert_floor", 0}, {"kv_ceiling", card - 1},
+                       {"stage", 0}, {"kv_resolved", card - 1}, {"expert_floor", measure_no <= fake_env("TEST_FAKE_SHORT_ROUNDS", 0) ? fake_env("TEST_FAKE_FLOOR_BYTES", 1) : 0}, {"kv_ceiling", card - 1},
                        {"expert_ceiling", 0}, {"from", "engine plan (fake measurement)"},
                        {"cards", json::array()}}},
             {"host_pool_mib", m.value("host_pool_mib", 9216)}};
+        const int64_t experts = fake_env("TEST_FAKE_EXPERT_BYTES", 0);
+        if (experts) {
+            auto& vram = plan_doc["vram"];
+            vram["experts"] = vram["expert_ceiling"] = experts;
+            vram["kv"] = vram["kv_resolved"] = card - 1 - experts;
+        }
         for (size_t i = 0; i < cards.size(); ++i)
             plan_doc["vram"]["cards"].push_back(
-                {{"capacity", card}, {"free", card}, {"engine_expert_plane", 0}, {"expert_unit_max", 1}});
+                {{"capacity", card}, {"free", card}, {"engine_expert_plane", experts}, {"expert_unit_max", 1}});
         // As the engine does for an "auto" tier: it resolves one (RAM here) and its rank receipt names the choice.
         // The host arenas the engine plans can change from one measure to the next (TEST_FAKE_ARENA_BYTES_AFTER from measure
         // TEST_FAKE_ARENA_BYTES_AFTER_FROM on, TEST_FAKE_ARENA_BYTES_LATER from TEST_FAKE_ARENA_BYTES_LATER_FROM on); the host

@@ -1886,6 +1886,48 @@ void stored_plan_follows_the_stated_options() {
     assert(edited.first == 0 && reused(edited.second)); // sampling defaults are plan-neutral
 }
 
+void limited_pool_is_fixed_across_measurements() {
+    for (int drift : {0, 1, 2}) {
+        const fs::path dir = g_root / ("pool-limit-" + std::to_string(drift));
+        auto native = bc::test::native_session_inputs(g_host, dir / "native", bc::test::free_port());
+        native.inputs.options.sets.back() = "memory.host_pool_mib=128";
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        env["TEST_FAKE_CARD_BYTES"] = "1073741824";
+        env["TEST_FAKE_EXPERT_BYTES"] = "33554432";
+        const fs::path gtt = g_host / "sys/bus/pci/devices" /
+                             native.resolved_values.at("layout").at("engine_cards").at(0).get<std::string>() /
+                             "mem_info_gtt_used";
+        // Three ranks share the pin allowance after the 8 MiB checkpoint floor. The second round has slightly less free,
+        // still enough for the first limit after per-rank MiB rounding.
+        const auto available = [&](int64_t mib) { std::ofstream(gtt) << (127488 - mib) * 1048576 << '\n'; };
+        available(2050);
+        int measures = 0;
+        auto hooks = bc::test::standalone_plan_hooks();
+        hooks.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
+            if (kind != ss::ChildKind::measuring_engine) return;
+            // The second round either still fits or needs 10 MiB less per rank.
+            // Recovery must not grow the ceiling. A further loss must refuse.
+            if (++measures == 2) available(drift ? 2018 : 2049);
+            if (measures == 3) available(drift == 2 ? 1988 : 2050);
+        };
+        fs::create_directories(dir / "run");
+        ss::EngineStart start;
+        try {
+            start = ss::plan_engine_only(native.inputs, dir / "run", hooks);
+        } catch (const std::exception& e) {
+            std::ofstream(gtt) << "0\n";
+            if (drift != 2) throw;
+            assert(measures == 3 && std::string(e.what()).find("shortfall=10") != std::string::npos);
+            continue;
+        }
+        std::ofstream(gtt) << "0\n";
+        assert(drift != 2 && measures == (drift ? 3 : 2) && start.admitted);
+        const auto& spec = start.admitted->spec;
+        assert(spec.plan.resource_inputs->host_pool_limit_mib == (drift ? 670 : 680));
+        assert(spec.resources.host.pool_mib == (drift ? 670 : 680));
+    }
+}
+
 // An automatic host KV tier (host-kv-mib auto) is derived by the owner and never stated: planning the same config again
 // finds its stored plan and measures nothing, and the derived tier does not enter the options the plan is keyed on.
 void automatic_host_kv_never_causes_a_second_measurement() {
@@ -1975,6 +2017,23 @@ void an_omitted_context_length_is_measured_once_and_sealed() {
         "E kv-cache-tokens 900000000 does not fit: the KV cache holds 925444 tokens";
     const std::string why = plan_refusal_after_measure(native, g_root / "plan-context-refused" / "run");
     assert(why.find("900000000 does not fit: the KV cache holds 925444 tokens") != std::string::npos);
+    auto cfg = bc::test::native_session_inputs(g_host, scratch / "config-refusal", port);
+    cfg.inputs.native_admission->runtime_overrides["TEST_FAKE_CONFIG_REFUSAL"] = "expert floor too large";
+    const auto message = plan_refusal_after_measure(cfg, scratch / "config-run");
+    assert(message.find("BC_CFG_ADMISSION_REFUSED") != std::string::npos);
+    assert(message.find("expert floor too large") != std::string::npos);
+    for (int rounds : {1, 2}) {
+        const auto dir = scratch / ("short-" + std::to_string(rounds));
+        auto trial = bc::test::native_session_inputs(g_host, dir / "native", port);
+        auto& env = trial.inputs.native_admission->runtime_overrides;
+        trial.inputs.options.sets.back() = "memory.host_pool_mib=128";
+        env["TEST_FAKE_MEASURE_LOG"] = (dir / "rounds").string();
+        env["TEST_FAKE_SHORT_ROUNDS"] = std::to_string(rounds);
+        const auto result = plan_refusal_after_measure(trial, dir / "run");
+        if (rounds == 1 && !result.empty()) std::cerr << result << std::endl;
+        if (rounds == 1) assert(result.empty());
+        else assert(result.find("below configured floor") != std::string::npos);
+    }
 }
 
 void native_only_planning_refusals() {
@@ -2115,7 +2174,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
                            Arm{"fixed-capped", {"memory.host_kv_mib=200000"}, nullptr},
                            Arm{"large-pool", {}, "1000000000"},
                            Arm{"capped", {}, nullptr, "27799"},
-                           Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200}}) {
+                           Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200},
+                           Arm{"fixed-pin-capped", {"memory.host_kv_mib=4096"}, nullptr, nullptr, 127488 - 3200}}) {
         auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("host-kv-") + arm.name),
                                                       bc::test::free_port());
         auto& env = native.inputs.native_admission->runtime_overrides;
@@ -2123,6 +2183,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
         described["memory"]["host-kv-mib"] = "auto";   // as a config states it (xbigcherry.memory)
         env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
         auto& options = native.inputs.options;
+        if (arm.gtt_used_mib) options.sets.back() = "memory.host_pool_mib=128";
         options.sets.insert(options.sets.end(), arm.sets.begin(), arm.sets.end());
         if (std::string(arm.name) == "site-cap")
             std::ofstream(options.site, std::ios::app) << "\n[hard_caps.memory]\nhost_kv_mib = 128\n";
@@ -2132,7 +2193,17 @@ void host_kv_auto_sizes_the_admitted_tier() {
         const fs::path gtt = g_host / "sys/bus/pci/devices" /
                              native.resolved_values.at("layout").at("engine_cards").at(0).get<std::string>() /
                              "mem_info_gtt_used";
-        if (arm.gtt_used_mib) std::ofstream(gtt) << arm.gtt_used_mib * 1048576 << '\n';
+        if (std::string(arm.name) == "fixed-pin-capped") {
+            // The first KV request would leave only 152 MiB per rank. The
+            // short measurement needs 161 MiB and must be allowed to grow.
+            env["TEST_FAKE_CARD_BYTES"] = "1073741824";
+            env["TEST_FAKE_SHORT_ROUNDS"] = "1";
+            env["TEST_FAKE_FLOOR_BYTES"] = "33554432";
+            env["TEST_FAKE_MEASURE_LOG"] = (g_root / "fixed-pin-rounds").string();
+        }
+        if (arm.gtt_used_mib) {
+            std::ofstream(gtt) << arm.gtt_used_mib * 1048576 << '\n';
+        }
         const fs::path plan_dir = g_root / (std::string("host-kv-plan-") + arm.name);
         fs::create_directories(plan_dir);
         const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
@@ -2150,7 +2221,9 @@ void host_kv_auto_sizes_the_admitted_tier() {
         else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);
         else if (std::string(arm.name) == "fixed-capped") assert(host.kv_mib > 0 && host.kv_mib < 200000);
         else if (std::string(arm.name) == "capped") assert(host.kv_mib > 0 && host.kv_mib < 96);
-        else if (std::string(arm.name) == "pin-capped") {
+        else if (arm.gtt_used_mib) {
+            assert(!manifest->spec.plan.resource_inputs->host_pool_limit_mib);
+            assert(host.pool_mib == 1024);
             // 3200 MiB of the pin cap are free: the pools (3 x 1024 MiB) and the checkpoint store come out first
             assert(host.kv_mib > 0 && host.kv_mib < 96);
             std::ofstream(gtt) << "0\n";
@@ -2701,7 +2774,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

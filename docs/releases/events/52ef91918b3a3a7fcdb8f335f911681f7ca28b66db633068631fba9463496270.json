@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_031041_faster-decode-on-7900-xtx-for_7503",
+  "files": [
+    "engines/radiance/components/libr3d-bc/dense_gdn_rows.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "gemm_bf16_nt_m16_bc constrained to M 9..16; libr3d's gemm_nt_bf16_m16_halo now serves M 1..8 on gfx1100 (GLM11 M0: faster on every measured shape).",
+  "timestamp-utc": "2026-12-23T03:10:41.314337Z",
+  "user-summary-candidate": "Faster decode on 7900 XTX for models using small bf16 matrix multiplies (about 11-16 % on Qwen4 with two cards)."
+}

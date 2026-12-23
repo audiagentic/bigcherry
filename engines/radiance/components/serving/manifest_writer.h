@@ -114,6 +114,8 @@ struct NativeWriterRequest {
     std::string experiment_from;
     bool auto_calibrate = false;
     uint64_t engine_resident_units = 0;   // spec.handoff.placement.engine_resident_units (RUM36); 0 = left out
+    std::optional<int64_t> host_pool_limit_mib;
+    bool allow_pool_retry = false;
     bool want_s8_replay_evidence = false; // measured only: also return the exact P1/P2 record S8 consumed
 };
 
@@ -121,6 +123,7 @@ struct NativeWriterOutcome {
     enum class Kind { built, cache_miss, host_pool_change, host_kv_off };  // host_kv_off: auto sized the tier to nothing
     Kind kind = Kind::built;
     BuiltManifest built;                  // Kind::built
+    std::optional<int64_t> host_pool_limit_mib;
     int64_t derived_pool_mib = 0;         // Kind::host_pool_change: the pool S8 derives from what was measured
     std::string plan_key;                 // Kind::cache_miss: the key that missed
     nlohmann::json s8_replay_source;      // Kind::built with want_s8_replay_evidence, else null
