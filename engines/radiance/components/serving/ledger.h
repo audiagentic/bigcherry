@@ -65,6 +65,7 @@ struct Ledger {
     uint64_t host_kv_mib = 0;
     uint64_t checkpoint_slots = 0;
     nlohmann::json explain;                  // limits, consumers, checkpoints, reserve, tier and why
+    uint64_t pinned_room_bytes = 0;           // shared by any remaining pool and the KV tier
 };
 
 /* The host RAM plan: every consumer, the checkpoint store and the reserve against each limit it counts under; the
