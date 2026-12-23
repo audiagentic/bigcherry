@@ -15,3 +15,15 @@ The [first timing](first.json) cut uncached time to the first generated token fr
 The separate [synchronized profile](profile.json) records milliseconds per pass, with 128 solo, 95 eight-client and 27 cold passes. All three ranks matched in collective counts at 107 sites for decode and 163 for prefill. On 32K the trunk gate projection summed to 3.422, 3.107 and 0.340 seconds before and 1.015, 0.889 and 0.341 after. Estimated R9700 excess time in collectives dropped from 5.69 to 3.05 seconds. The common component of collectives still accounts for 4.44 seconds. These are per-rank intervals and overlap. Do not add them to wall time.
 
 The [paired test](paired.json) scored 4,202 positions across 16 documents with drafting disabled. Relative to quantized TP1, both scored against the BF16 trunk, mean KL increased by 0.000397 (95% interval −0.000075 to +0.000794). Top-1 agreement was 96.64%, down 0.214 percentage points (−1.030 to +0.699). Both intervals include zero, passing NCK07. This test cannot exclude a small loss. Only TP1 matched at 75 positions and only the candidate at 66.
+
+## Review corrections
+
+The [first ABBA retrieval record](initial-retrieval.json) belongs to the initial screen only. Each fresh start used `nck04_depth.probe` with size 250512, seed 7193, whole records and 4,096 output tokens available. All four requests recalled the planted codes in order. The initial candidate cannot be promoted from these measurements.
+
+Review identified an error on later expert cohorts. Their offsets index the whole buffer, while the dispatch starts counting jobs from zero. Subtract the first offset before converting offsets to job indices. Compare the bytes of both output planes before the first row against the initial sentinel, independently of the live-row comparison. Offsets 17 and 32 passed this check. The expanded fixture with E8M0 code 255 exposed a separate difference at conversion. The grouped quantizer applies a lower and upper clamp before converting to E4M3. Restore the same order even when the value is NaN.
+
+## Decode consistency before splitting prefill
+
+NCK23 measurement 4 used a private diagnostic architecture on build `c47fd1f4883e1c49d495c5eed25ff0da`. A synthetic 109-token input generated 300 tokens. After prefill, capture the first 64 target passes with one to four rows, outside draft passes. Read each completed wide residual at the following mixer junction or final tail write, and each top-k ID array after routing before the rotated input step. Synchronize each read. This excludes the probe from timing.
+
+Each rank produced 2,560 residual and 1,792 routing digests with zero mismatches. Each record contained the pass number, block index, kind, byte count and 64-bit FNV-1a digest. All three 4,352-line files had SHA-256 `70dcdd3115b08d1957218428ccb9978b21fe0f977df74548bd3e9f56c7356f6f`. This establishes agreement on the measured trajectory only.
