@@ -19,7 +19,7 @@ Owner, 2026-12-23: sessions as long as possible, with the experts still in VRAM.
 
 ## Steps
 
-1. [ ] Measure what a smaller score table saves (A0). Stop here if it saves too little.
+1. [x] Measure what a smaller score table saves (A0): passed, 906 MiB against 2.63 GiB at 256 rows (bigcherry-4).
 2. [ ] Smaller score table: one radiance patch on qwen4exp (A).
 3. [ ] Experts-first length: radiance patch and bc-serve (B). Separate PR.
 4. [ ] Remove `max-model-len` from the two configs, card checks, tables (C).
@@ -98,6 +98,8 @@ Results must be byte-identical. Every value a query row reads is its own (query,
 
 **A0, the smallest test that can disprove this.** Before the step code: a lab build with only the declaration changed to W = 256. Run one measuring start (`--plan-memory`, no weights loaded) for qwen4-tp2-xtx-iq8r at 1,048,576 and read "activation arena". Expected 1.0 to 1.2 GiB against 2.63. **Stop** if it is above 1.6 GiB: another buffer then sets the peak, and we look at the buffer plan first. This start is not usable for serving.
 
+Result, 2026-12-23: 906.06 MiB at 256 rows on build 479447, one measuring start. It agrees with the 256-row estimate in the table above, which assumed 0.88 GiB. 512 rows was not measured.
+
 **A1, correctness.**
 - CPU test on the reference rows: a 600-row step of 2 decode sequences and 3 prefill sequences, lengths not multiples of 4 or W, one ending exactly on a window. Windowed and whole runs give the same `sel`, `nsel` and `sequ`, byte for byte. Also one sequence of 2,048 rows, and T = W and W + 1.
 - The test must fail when `nc` or the block table is taken from sequence 0.
@@ -148,6 +150,7 @@ Points to get right:
 - `kv_one_session.bytes` in the plan is now for L, and `host_kv_bytes_per_token` divides it by the served length. Check that both use L.
 - bc-serve then finds every expert resident and derives a host pool of 0. No rule changes there.
 - Plans stored by older builds must be measured again: the plan key has to change with this patch.
+- With an expert helper the experts need not all fit on the engine's cards, so this rule returns nothing and today's split stands: the full session is reserved and the helper takes the experts that are left. That is right as long as the helper has room. If it has not, experts go to host memory, so such a layout states a length that avoids it.
 - The kv ceiling stays sessions x the wanted length, so the plan's ceiling is the same in both starts.
 
 Tests: everything fits at the maximum; the length is cut; the experts cannot fit (today's split, byte for byte); uneven ranks take the least; `sealed` equal, below and above the room; stated length and stated `kv-cache-tokens` unchanged; `measurement_pool` leaves the result alone; the admission field round-trips and an older document without it still reads.
