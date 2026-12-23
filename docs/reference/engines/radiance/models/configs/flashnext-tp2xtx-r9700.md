@@ -1,6 +1,6 @@
 # flashnext-tp2xtx-r9700
 
-Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper; 6 sessions of up to 65,536 tokens. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-tp2xtx-r9700.yaml`](../../../../../../engines/radiance/configs/flashnext-tp2xtx-r9700.yaml).
+Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-tp2xtx-r9700.yaml`](../../../../../../engines/radiance/configs/flashnext-tp2xtx-r9700.yaml).
 
 ![flashnext-tp2xtx-r9700: which GPU does what, and what lives in host memory](../images/flashnext-tp2xtx-r9700.svg)
 
@@ -27,8 +27,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen3.8-next-flash-hcbf16.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |
-| `max-model-len` | `65536` |
-| `max-num-seqs` | `6` |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
+| `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `1048576` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -36,7 +37,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `num-speculative-tokens` | `3` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:4` |
 | `p2p` | `off` |
 | `x-bigcherry.ranks` | `gfx1100 x 2` |
 | `x-bigcherry.helpers` | `gfx1201 x 1 (head)` |

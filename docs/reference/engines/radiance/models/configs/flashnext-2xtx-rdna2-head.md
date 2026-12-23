@@ -26,8 +26,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d-bc,libr4d,libr3moe,libref` |
 | `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
 | `tp` | `1` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `1048576` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -35,7 +36,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `num-speculative-tokens` | `3` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:4` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head, share 5); gfx1030 x 1 (head, share 1)` |
 | `x-bigcherry.handoff` | `heat @bundle/heat/perf51.rank0.hot-first, heat-form hot-first, histogram-period-s 1` |

@@ -24,8 +24,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d-bc,libr4d,libref` |
 | `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
 | `tp` | `1` |
-| `max-model-len` | `8192` |
-| `max-num-seqs` | `1` |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
+| `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `1048576` |
 | `max-num-batched-tokens` | `64` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -34,7 +35,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `ngram-placement` | `disk` |
 | `num-speculative-tokens` | `3` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:4` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.memory` | `host-kv-mib 0` |
 

@@ -26,8 +26,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d-bc,libr4d,libr3moe,libref` |
 | `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
 | `tp` | `1` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `1048576` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -35,7 +36,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `num-speculative-tokens` | `3` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:4` |
 | `prefill-interleave` | `0` |
 | `mixed-step-target-ms` | `0` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
@@ -43,7 +44,6 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `x-bigcherry.handoff` | `heat @bundle/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.helper` | `combine true` |
 | `x-bigcherry.variant-of` | `flashnext-4gpu` |
-| `x-bigcherry.differs` | `nothing (same settings)` |
 
 ## Stock and BigCherry parts
 

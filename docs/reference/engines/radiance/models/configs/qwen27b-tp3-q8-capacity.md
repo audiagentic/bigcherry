@@ -25,7 +25,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen3.8-27b-iq8r-dflash.rad` |
 | `tp` | `3` |
 | `tp-wire` | `exact` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
@@ -38,7 +38,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `kv-cache-method` | `overlap` |
 | `prefix-cache-early-publish` | `true` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:4` |
 | `p2p` | `off` |
 | `pipelined-prefill` | `on` |
 | `pipelined-prefill-min-rows` | `256` |
