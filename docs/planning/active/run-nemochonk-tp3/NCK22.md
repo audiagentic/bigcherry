@@ -15,29 +15,95 @@ priority: P1
 
 ## Description
 
-Owner request, 2026-12-23: a four-card NemoChonk that beats the three-card layout, built from what Flash-Next already has (expert placement by heat, calibration, RAM cache, helper, drafting), and an answer to whether better RX 6900 XT kernels would change the result.
-
-Short answer from the recorded runs:
-
-- The earlier trial was judged against the wrong reference, so its quality verdict is open. Its decode loss is real.
-- The 6900 XT cannot speed up decode by computing experts. One expert call on it takes longer than a whole layer of the engine. Native kernels can remove most of that loss but not turn it into a gain.
-- It can plausibly help in two ways: more context with drafting on, without moving experts onto the XTX cards, and faster prompts by about 7 to 12 percent. Both are estimates to be tested in the order below.
-- Ordering experts by heat across the three engine cards may gain more than the fourth card, and needs no helper. It has not been tried. It belongs in the three-card control, or the fourth card gets credit for it.
-
-The item stops at the first gate that fails and records the three-card result.
+Find the fastest NemoChonk layout against shipped TP3. Compare calibrated TP3 and TP2 with eight sessions on a shared cache. Add the 6900 XT only if it wins.
 
 ## Steps
 
-1. [x] Port measured helper placement, reservation checks, cold and layered comparison, named layers and zero-route selection to the trial tool.
-2. [x] Quality with the right reference (test Q). Stop if it fails.
-3. [ ] Cost of an idle helper (test F), then lane timing on the 6900 XT (test K). Stop decode work if F alone costs more than 3 percent.
-4. [x] Three-card control ordered by heat (test H). Its best result becomes the baseline for everything after it.
-5. [ ] Record representative routes (calibration) and compute the maps offline.
-6. [ ] Four-card context arm (test C) and prompt arm (test P) with today's kernels.
-7. [ ] Only if K and C or P show the lane is what is lost: native gfx1030 MXFP4 rows, in the order of the kernel table, one PR each, then repeat C and P.
-8. [ ] Keep or drop. Keep: a candidate config, then a shipped one after Gate E. Drop: remove the unused MXFP4 helper path, see Decision.
+1. [x] Establish helper ownership, paired BF16 method and initial heat/idle screens.
+2. [ ] S and benchmark joint-route calibration. Split conversations before fitting.
+3. [ ] TP2 with R9700, then both helpers (1, 2).
+4. [ ] TP1 with both XTX, then add 6900 XT (3, 4).
+5. [ ] Calibrated TP3 with H and standard prefill checks, then add 6900 XT (5, 6).
+6. [ ] Retest finalists at 16/8, incorporate the separate RAM reuse findings and qualify a winner without decode loss.
 
 ## Detailed Solution & Technical Design
+
+### Owner matrix in execution order
+
+S is the shipped TP3 control with eight sessions. Run 1 through 6 in order after S. Earlier 159.9/150.6 figures used uncalibrated placement and an unsuitable reference. Neither counts. The old lettered exclusions and screens do not veto any numbered arm.
+
+| Arm | Engine | Expert helpers | Placement |
+|---|---|---|---|
+| S | XTX pair and R9700 | None | Shipped 164/164/184 control |
+| 1 | TP2 XTX pair | R9700 | Balance co-active local routes. Size hot helper work against TP2 rank time and memory. |
+| 2 | TP2 XTX pair | R9700 and 6900 XT | Refit both workers, keeping infrequently touched groups together on the slower card. |
+| 3 | TP1 R9700 | Both XTX | Balance remote co-routes across both helpers while retaining useful local work. |
+| 4 | TP1 R9700 | Both XTX and 6900 XT | Refit three workers with a cold tail and account for the extra combine cost. |
+| 5 | TP3 XTX pair and R9700 | None | Tune split and joint placement. Compare H, A and B. Enable standard pipeline only if P1 passes. |
+| 6 | As 5 | 6900 XT | Refit helper and rank maps at the same shared cache. Verify worker ownership and transfer cost. |
+
+Every arm uses 262,144 shared BF16 tokens and eight sessions. Leave the session limit unset so the pool and model determine it. Maximize cache only on the winner. Keep the same verification policy and adaptive MTP3. Calibrate each numbered arm before timing. Pair against the native BF16 trunk. Record 1/4/8 decode, 32K/128K cold prefill, workers, memory and spill per GPU. Report each result. When support is missing, identify the gap, build the missing capability and rerun the arm. No decode regression ships. Allow 4–6 GPU minutes for a first timing and 2–4 for quality per supported arm, plus calibration and repeats.
+
+Check TP2 declarations, MXFP4 worker support and byte budgets before card time. Split Gate E benchmark conversations and benchmark code, prose and long documents by conversation before calibration. Exclude production and user content. Retain only expert IDs grouped by layer and token. Marginal counts cannot identify co-activation. Keep held-out traffic separate. Fit on training routes and freeze the map before timing.
+
+For each layer, replay top-10 sets at the observed widths. Score the slowest rank per step plus measured helper overhead. Start from a heat-balanced assignment, swap pairs while training cost falls and memory fits, then apply the same permutation to router and expert tensors. Preserve the draft layer. Check ownership against the sealed plan.
+
+Run every layout in BF16 first. The current Nano engine rejects packed KV. Experiment rad0127 permits TP1 or owned TP3 with 16 local query heads on gfx1201. TP2 needs the 8-head gfx1100 path. codex-rum64-212 owns that build. Retime finalists with BF16 keys and INT8 values, report paired quality changes against native and BF16 cache, and retain the 16/8 measurements even if accuracy falls.
+
+### Fixed comparison pool
+
+First compare every arm with 262,144 tokens shared across eight clients. A single client may consume the pool. Require no host expert transfers or staged experts and record the sealed helper assignment. Keep embeddings and the vision tower in their shipped placements. Retime S at this pool. The 1M diagnostics below cannot be used to rank the 262K arms. Use measured rank accounting because TP2 replicates the sparse cache on both XTX cards.
+
+### Earlier 1M sizing and card budgets
+
+Arm 6 replaces the preliminary E1 idea. The earlier spill at 2,097,152 total tokens does not establish a failure at one million. C excludes **only TP2 with an idle R9700**.
+
+Preflight in MiB per GPU. X is each XTX, R is the R9700 and H is the 6900 XT. The container has 28 trunk layers of 512 experts at 3.1875 MiB each, plus one MTP layer. The MTP column counts its experts. The dense column includes other MTP tensors in the weight pool. Dense estimates subtract expert payloads from previous weight budgets and include padding. Work estimates show the activation arena only. Replace estimates with actual settled free memory and buffers from eight-session starts before drawing conclusions.
+
+| Arm and card | Trunk experts | Dense and other weights | MTP experts | KV | Work | Free |
+|---|---:|---:|---:|---:|---:|---|
+| S, H, A, P1 and 6 X (example) | 14637 | ~1838 | 523 | ~181 | ~1167 | Measure |
+| S, H, A and P1 R | 16422 | ~1377 | 587 | ~10441 | ~1137 | Measure |
+| 6 R (642 offloaded example) | 14376 | ~1377 | 587 | ~10441 | ~1137 | Measure |
+| 6 H (642 offloaded example) | 2046 | 0 | 0 | 0 | Worker buffers | Measure |
+| B X/R | 89.25 × local expert count per layer | Recompute per split | 3.1875 × local count | S geometry | S geometry | Measure |
+| C X | 22848 | Additional | 816 | ~10619 | Additional | Deficit >9700 before dense |
+| 1–2 X | 22848 less offloaded weights | Declare TP2 | 816 | ~10619 | Declare TP2 | Measure |
+| 1 R | Both XTX offloads | 0 | 0 | 0 | Worker buffers | Measure |
+| 2 R/H | Divide offloads by calibrated load | 0 | 0 | 0 | Worker buffers each | Measure |
+| 3–4 R | 45696 minus offloads | Declare TP1 | 1632 | ~10441 | Declare TP1 | Measure |
+| 3–4 X and 4 H | 3.1875 × assigned experts | 0 | 0 | 0 | Worker buffers each | Measure |
+
+The MTP non-expert tensors total about 288 MiB in the file. Do not count them twice or infer per-rank residency from the file. C alone would require 23,664 MiB per XTX for experts including MTP, leaving just 912 MiB for attention, dense layers, KV and buffers. Arm 1 has a separate 32 GiB helper and needs its own admission check.
+
+### Independent trials against S
+
+- H reopens because step time was flat and the 32K prompt improved 1.8%, while acceptance changed on only six greedy prompts. Reconstruct the recorded heat permutation. Use identical seeds and at least 48 distinct benchmark prompts at temperature zero, one client, alternating stock and heat order. Pair by prompt for step milliseconds, acceptance and throughput. Report 95% paired bootstrap intervals. Check four and eight sessions, cold prompts and BF16 before promotion. Accept any repeatable gain with no measured regression. Estimate 6–10 GPU minutes per pair.
+- P1 changes only standard `pipelined-prefill` from off to on. Check that a wide single-sequence prompt actually takes the pipeline. Compare 32K and 128K cold prefill and 1/4/8 decode. Recheck 16-document BF16 with the pipeline active because prior experiments diverged. The December 21 GDP and shared-path trials do not test this switch. Estimate 4 minutes plus quality.
+- Arm 1 retains the R9700 helper. Check real requests and compare the measured handoff cost against TP3 collectives. Do not attribute helper results to H or P1.
+
+### Serving features to check
+
+Compared at bdfb64dc1. S reproduces the three-card settings with eight sessions. Screen placement with matching cache policy first. The separate RAM proof belongs to bigcherry-2. Keep the shipped host and resume settings throughout the matrix.
+
+| Feature | Flash-Next four-card | 27B long | Nano decision and reason |
+|---|---|---|---|
+| Heat ranking and live histogram | Mixed hot-first, 1 s | No helper | **Test** joint routes in every numbered arm. Use heat and 1 s histograms on helper arms to verify real worker load. Keep ownership fixed for scoring. |
+| RAM KV | No explicit override | Auto | **Test, default on if verified.** Change Nano host KV from 0 to auto. Keep the separate 8192 MiB host pool. Confirm the zero-KV leader can restore R9700 pages. |
+| Prefix resume | Nearest | Nearest | **Test, default on if verified.** Change exact to nearest. Measure useful checkpoint depth, correctness and time to first token on returning chats. |
+| Checkpoint interval | 4096 | 4096 | **Test** 4096 against observed 2048. Wider spacing preserves older state but may replay more tokens. |
+| Session count | 8 | 8 | **On** in every arm. Use one shared cache and no per-session override. |
+| Prefill interleave | 0 | 2 | **On** at auto:1. Test 0 and 2 with a long arrival during four replies, checking event gaps and throughput. |
+| Helper combine | On | No helper | **Does not apply** to engine-only S and 5. **Test** on supported workers against separate results. Require real routes and paired quality. |
+| Host eviction method | Unset | Overlap | **Test** overlap against copy-all with identical RAM budgets. Report promotions, transfer volume and restored tokens. |
+| Early prefix publication | Unset | On | **Test** simultaneous requests sharing an unfinished prompt. Check reuse and answer integrity. |
+| Draft window checkpoint | Unset | On | **Does not apply** to the 27B-specific DFlash window on Nano. Verify MTP3 resumes and still proposes tokens. |
+| KV format and extension | INT8, native length | BF16/I8, YaRN ×4 | **On** at Nano native BF16 and native length. Mixed cache needs supported rows and its own quality pass. |
+| Prefill pipeline and governor | Unset | Pipeline, budget governor | **Test** standard pipeline in P1. Evaluate the governor separately after placement selection. Check cold time and competing replies. |
+
+RAM proof uses a cold 34K chat, a warm repeat, then unrelated benchmark chats until the original leaves VRAM. Return to the original and require a real host promotion, nonzero cached tokens, correct response and zero verification failures. Record host MiB, surviving checkpoints and restored depth. Report a failed arm explicitly and retain the working setting.
+
+### Earlier four-card investigations
 
 ### What went wrong in the first trial
 
@@ -138,7 +204,7 @@ All on one build, stock power, BF16, 164/164/184 unless stated. The 6900 XT is c
 | F | Three starts, decode at 1 and 4: helper off; map of experts with no route in the recording on 24 layers; the same bytes on 4 layers | Gives cost per touched layer. Stop decode work above 3% at 24 layers after moving the map to few layers |
 | K | 6900 XT alone under a gpu3 lease: replay recorded lane requests at 1, 4, 16, 128, 512 rows with per-kernel times, power save on and off, output compared with the CPU reference | Names the part that takes the time |
 | H | Three cards: number order against heat order, map made from one traffic set and timed on another, 3 ABBA blocks | Decode or 32K prompt better beyond the interval, paired quality passes |
-| C | 8 slots of 262,144 with drafting: three cards at about 210/210/92 against four cards at 164/164/92 plus 92 cold | See acceptance |
+| Earlier C | Eight sessions sharing the largest pool that fits with adaptive drafting and all experts resident. Compare three cards at about 210/210/92 against four cards at 164/164/92 plus 92 cold | See acceptance |
 | P | 32K, 128K and 250K prompts: best three-card layout against a four-card prompt map | See acceptance |
 
 Q and F share one start series. Check in every run: helper requests and routes above zero (except F), no expert moves, no staged experts, three draft tokens.
@@ -146,8 +212,7 @@ Q and F share one start series. Check in every run: helper requests and routes a
 ### Decision
 
 - Q fails: find the layer first (publish with no helper routes separates the lost fusion from the helper's arithmetic). If restoring the fused quantiser beside the BF16 publication does not fix it, stop.
-- F and K leave decode slower and C shows no more context than three cards: stop, keep three cards.
-- On stop: delete the four MXFP4 rows, mxfp4.cmake and the worker's MXFP4 format, and the publication branch in rad0126, in one PR. The 6900 XT stays free for other work.
+- If decode slows, report the cost. Keep S unless a candidate clears the speed and quality checks.
 
 ## Code Samples & Guidance
 
@@ -184,6 +249,8 @@ Reduce the fixed cost by filling whole layers' cold tails in as few layers as po
 - Recall: planted facts in a cold 250K prompt on any layout proposed for service, and eight live sessions filling the pool for the context claim.
 - Heat maps scored on traffic not used to make them.
 
+For both three and four cards set `max-num-seqs: 8` and omit `max-model-len`. Verify the engine reports the smaller of the model maximum (currently 1,048,576 including extensions) and the shared pool for any single session. Clients choose how to divide the shared pool. Compare at 262,144 shared tokens first. Maximize total cache on the winner only. Report each rank’s resident and staged experts, promotions, demotions and transfer volume even on failed trials. A smaller session limit invalidates a result.
+
 ## Effort & Risk
 
 Steps 1 to 4 are small and decide most of it. Step 7 is the large part and is reached only with evidence.
@@ -198,13 +265,11 @@ Test H needs scratch space for a second container (about 48 GB); delete it after
 
 ## Acceptance Criteria
 
-Compared with the best three-card layout of this item (test H included), same build, same drafting, same RAM cache setting:
+Use the same build, stock power, adaptive block MTP3, host cache setting and held-out requests for S and all candidates.
 
-- Quality: the paired interval against the BF16 trunk passes the NCK07 limits and is no worse than the three-card arm's within that interval.
-- Decode at 1, 4 and 8 sessions and prompt time at 32K, 128K and 250K are reported separately, each with its interval.
-- Kept as a faster layout: better beyond the interval in decode or prompt time and not worse in the other at any of the session counts.
-- Or kept for context: more allocatable KV tokens with drafting on than any three-card split, proven by full sessions with correct recall; the added tokens and the decode cost at 1, 4 and 8 are stated as the trade, and the config description says so.
-- Otherwise three cards stay, the unused path is deleted, and this item records which test ended it.
+- Report decode at 1/4/8, cold 32K and 128K prompt time, experts resident per card, spill and total shared KV. Confirm finalists with three ABBA blocks and intervals.
+- Require NCK07 paired native BF16 quality on 16 documents for every candidate (budget 2–4 GPU minutes each). Check 250K recall before deployment.
+- Require a measured speed win beyond noise and no decode regression against S at any concurrency. Extra cache alone cannot qualify. Keep S if none pass.
 
 ## Notes
 
@@ -216,6 +281,12 @@ Compared with the best three-card layout of this item (test H included), same bu
 
 Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at temperature zero. The real-prompt repeats were 3/4 adaptive, 4/4 fixed and 4/4 undrafted in all three repeats. Gate E keeps the shipped adaptive timing load and adds a separate untimed fixed repeat. Continue C and P for a distinct four-card context option. Keep the three-card config unchanged and report all losses.
 
+2026-12-23. Earlier fixed-length C trials are diagnostic only. With 8,222 MiB assigned to the helper, C3 staged about 123 GiB on the R9700. Recheck all layouts with eight sessions at the full model limit and report actual shared capacity separately.
+
+2026-12-23. The owner changed the comparison pool to 262,144. [Earlier 1M diagnostics](../../../evidence/2026-12-23-nck22-matrix/README.md) measured S and established R9700 helper admission. The 21 GiB worker left 3.59 GiB on host per XTX. At 29,200 MiB with the calibrated map, 32 expert swaps per rank remained because the mover reserves 32 shadow slots. The larger-pool retry was cancelled.
+
+2026-12-23. [Matched 262K comparison](../../../evidence/2026-12-23-nck22-matrix/README.md) on build 3403324d. Both TP2 maps passed paired BF16 quality with exact helper ownership and no expert movement. At temperature zero S delivered 188/371/489 tokens/s, arm 1 delivered 124/292/439 and arm 2 delivered 112/261/383. Keep S. For arm 3 the single engine reserved 7,316 payload units with 32 shadow slots inside a 7,316-slot slab. Limit the helper reservation by rounded pool room after KV, statics and mover spares, then verify live ownership and zero moves before comparing speed.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -226,3 +297,12 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T09:18:44.031045+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T10:01:25.127540+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-23T10:07:23.421207+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T11:27:10.850124+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
+- 2026-12-23T11:32:08.885015+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-23T11:43:09.119718+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T11:44:37.563089+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-23T11:46:55.790245+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T11:49:22.295216+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-23T11:51:02.195118+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-23T12:12:50.305921+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
+- 2026-12-23T14:26:32.629735+00:00 (updated-by): Updated: section:notes
