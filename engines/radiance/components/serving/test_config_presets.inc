@@ -173,7 +173,7 @@
     if (name == "flashnext-tp2xtx-r9700") {
         Preset p;
         p.name = "flashnext-tp2xtx-r9700";
-        p.description = "Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper; 6 sessions share 393,216 tokens, one of up to 262,144";
+        p.description = "Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper; 6 sessions of up to 65,536 tokens";
         p.model = "radiance/bigcherry/qwen3.8-next-flash-hcbf16/qwen3.8-next-flash-hcbf16.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -182,6 +182,7 @@
         p.handoff["heat"] = "@bundle/heat/flashnext-mixed.hot-first";
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
+        p.sets.push_back("service.max_context=65536");
         p.sets.push_back("service.max_sessions=6");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -196,7 +197,7 @@
     if (name == "flashnext-tp2xtx") {
         Preset p;
         p.name = "flashnext-tp2xtx";
-        p.description = "Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine; 8 sessions share 1,048,576 tokens, one of up to 262,144";
+        p.description = "Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine; 8 sessions of up to 131,072 tokens";
         p.model = "radiance/bigcherry/qwen3.8-next-flash-hcbf16/qwen3.8-next-flash-hcbf16.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -207,6 +208,7 @@
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
+        p.sets.push_back("service.max_context=131072");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -412,10 +414,11 @@
     if (name == "qwen4-r9700-iq4r") {
         Preset p;
         p.name = "qwen4-r9700-iq4r";
-        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions share 1,048,576 tokens and one may use all of it";
+        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens";
         p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-kv-mib"] = 0;
+        p.sets.push_back("service.max_context=393216");
         p.sets.push_back("service.max_sessions=4");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.num_speculative_tokens=7");
@@ -446,11 +449,12 @@
     if (name == "qwen4-tp2-xtx-iq8r") {
         Preset p;
         p.name = "qwen4-tp2-xtx-iq8r";
-        p.description = "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions share 1,048,576 tokens and one may use all of it. Measured on 2090.26.0: 13.56 ms a decode step, about 144 tok/s one stream, about 299 tok/s at four streams, cold 8K prompt 1.43 s, 27K 4.89 s; the same at 65,536-token sessions to within noise, since the displaced experts stream about 1 MB a step. A helper card makes it slower: R9700 at 1 GiB 13.71 ms, 16 GiB 15.39 ms; draft depth 4 does not plan";
+        p.description = "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 262,144 tokens (1,048,712 tokens of KV in all). Measured on 2090.26.0: 13.56 ms a decode step, about 144 tok/s one stream, about 299 tok/s at four streams, cold 8K prompt 1.43 s, 27K 4.89 s; the same at 65,536-token sessions to within noise, since the displaced experts stream about 1 MB a step. A helper card makes it slower: R9700 at 1 GiB 13.71 ms, 16 GiB 15.39 ms; draft depth 4 does not plan";
         p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.memory["host-kv-mib"] = 0;
+        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=4");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");

@@ -1,6 +1,6 @@
 # flashnext-tp2xtx
 
-Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine; 8 sessions share 1,048,576 tokens, one of up to 262,144. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-tp2xtx.yaml`](../../../../../../engines/radiance/configs/flashnext-tp2xtx.yaml).
+Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine; 8 sessions of up to 131,072 tokens. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-tp2xtx.yaml`](../../../../../../engines/radiance/configs/flashnext-tp2xtx.yaml).
 
 ![flashnext-tp2xtx: which GPU does what, and what lives in host memory](../images/flashnext-tp2xtx.svg)
 
@@ -29,8 +29,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen3.8-next-flash-hcbf16.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
-| `kv-cache-tokens` | `1048576` |
+| `max-model-len` | `131072` |
 | `max-num-seqs` | `8` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |

@@ -25,4 +25,42 @@ Start times of about 370 s and more (flashnext-tp2xtx, -r9700, flashnext-4gpu) a
 which include the measuring rounds; they are not the start time of a measured config. The last three rows ran after the
 host was restarted (riser change), from the same scripts.
 
-Not run yet: the speed comparison against main for qwen4-tp2-xtx-iq8r, qwen4-tp2-xtx-iq4r and qwen27b-tp3-q8.
+## Experts on the cards
+
+The owner's rule (2026-12-23): a longer session must not move experts off the cards. Experts resident a card, main's
+length against the length above:
+
+| Config | Main's length | Experts, main | Experts, longer | Ships |
+|---|---:|---:|---:|---:|
+| qwen4-tp2-xtx-iq8r | 262,144 | 15.34 GiB, all | 11.86 GiB | 262,144, as main |
+| qwen4-r9700-iq4r | 393,216 | 15.21 GiB, all | 13.83 GiB | 393,216, as main |
+| flashnext-tp2xtx | 131,072 | not recorded | 9.76 GiB, not all | 131,072, as main |
+| flashnext-tp2xtx-r9700 | 65,536 | 15.03 GiB, not all | 14.58 GiB | 65,536, as main |
+| qwen4-tp2-xtx-iq4r | 65,536 | 7.62 GiB, all | 7.62 GiB, all | 1,048,576 |
+| nemochonk-tp3-xtx | 262,144 | all | all | 1,048,576 |
+| flashnext-4gpu | 262,144 | 1.74 GiB beside the helpers | the same | 262,144 |
+
+The 27B and Glimmer layouts are dense and have no experts to move. Main's figures come from the speed run below
+(both tensor-parallel Qwen4 layouts), the 2120.9.1 release gate (flashnext-4gpu) and starts of 22 December
+(qwen4-r9700-iq4r, nemochonk-tp3-xtx). flashnext-tp2xtx-r9700 is a measuring start of 27 November on an older build, so
+that pair is only indicative. flashnext-tp2xtx has no recorded start at main's length; its experts do not all fit, so the
+larger work buffer can only come out of them.
+
+Two things take the room: the cache, and the engine's work buffer, which grows with the maximum length (970 MiB to
+2.63 GiB a card on qwen4-tp2-xtx-iq8r) because the sparse-attention score table is prompt step x maximum length / 4 floats.
+
+## Speed against main
+
+Build 479447, order main, branch, branch, main; three repeats a case, medians in seconds until all requests finished
+(256 new tokens each).
+
+| Config | Case | main | longer | longer | main |
+|---|---|---:|---:|---:|---:|
+| qwen4-tp2-xtx-iq4r | one 8K prompt | 2.74 | 2.78 | 2.78 | 2.73 |
+| | one 32K prompt | 7.07 | 7.10 | 7.02 | 7.00 |
+| | four 8K prompts | 8.73 | 8.74 | 8.43 | 8.47 |
+| qwen4-tp2-xtx-iq8r | four 8K prompts | 8.42 | 8.78 | 9.19 | 8.55 |
+
+qwen4-tp2-xtx-iq4r is level. qwen4-tp2-xtx-iq8r lost about 4 % with its experts displaced and keeps main's length.
+
+Not run yet: qwen27b-tp3-q8 against main.

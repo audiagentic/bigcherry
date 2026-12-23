@@ -1,6 +1,6 @@
 # qwen4-r9700-iq4r
 
-Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions share 1,048,576 tokens and one may use all of it. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-r9700-iq4r.yaml`](../../../../../../engines/radiance/configs/qwen4-r9700-iq4r.yaml).
+Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-r9700-iq4r.yaml`](../../../../../../engines/radiance/configs/qwen4-r9700-iq4r.yaml).
 
 ![qwen4-r9700-iq4r: which GPU does what, and what lives in host memory](../images/qwen4-r9700-iq4r.svg)
 
@@ -24,8 +24,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d,libref` |
 | `model` | `qwen4-35b-a3b-iq4r-v4-df2.rad` |
 | `tp` | `1` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
-| `kv-cache-tokens` | `1048576` |
+| `max-model-len` | `393216` |
 | `max-num-seqs` | `4` |
 | `placement` | `expert_tiered` |
 | `num-speculative-tokens` | `7` |

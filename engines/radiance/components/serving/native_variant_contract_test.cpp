@@ -126,7 +126,6 @@ std::set<std::string> native_paths(const std::string& path) {
     const std::map<std::string, std::set<std::string>> fields = {
         {"model", {"model"}},
         {"max-model-len", {"max_context"}},
-        {"kv-cache-tokens", {}},
         {"max-num-seqs", {"max_sequences"}},
         {"max-num-batched-tokens", {"settings.max_batched_tokens"}},
         {"kv-cache-dtype", {"settings.kv_dtype"}},

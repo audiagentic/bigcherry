@@ -8,8 +8,7 @@ models:
   qwen4:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad
     tp: 1
-    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
-    kv-cache-tokens: 1048576   # the cache in tokens over all sessions; any one session may use all of it up to the model's maximum
+    max-model-len: 393216
     max-num-seqs: 4
     placement: expert_tiered
     num-speculative-tokens: 7
@@ -23,7 +22,7 @@ models:
     reasoning-effort-map: high=xhigh,max=xhigh
 x-bigcherry:
   schema: 1
-  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions share 1,048,576 tokens and one may use all of it"
+  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens"
   ranks:
     - {arch: "gfx1201", count: 1}
   memory: {host-kv-mib: 0}
