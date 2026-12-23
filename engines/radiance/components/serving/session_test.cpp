@@ -1984,12 +1984,11 @@ void an_omitted_context_length_is_measured_once_and_sealed() {
         const auto dir = scratch / ("short-" + std::to_string(rounds));
         auto trial = bc::test::native_session_inputs(g_host, dir / "native", port);
         auto& env = trial.inputs.native_admission->runtime_overrides;
-        Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
-        described["memory"]["host-pool-mib"] = 128;
-        env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+        trial.inputs.options.sets.back() = "memory.host_pool_mib=128";
         env["TEST_FAKE_MEASURE_LOG"] = (dir / "rounds").string();
         env["TEST_FAKE_SHORT_ROUNDS"] = std::to_string(rounds);
         const auto result = plan_refusal_after_measure(trial, dir / "run");
+        if (rounds == 1 && !result.empty()) std::cerr << result << std::endl;
         if (rounds == 1) assert(result.empty());
         else assert(result.find("below configured floor") != std::string::npos);
     }
