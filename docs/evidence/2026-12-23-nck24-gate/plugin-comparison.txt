@@ -1,0 +1,92 @@
+strided
+K 768 N 4096 experts 164 origin 0 limit 16
+tokens 65 rows 210 arm 0 median_ms 2.01887 unequal 0 nonzero 468928
+tokens 65 rows 210 arm 1 median_ms 2.00087 unequal 0 nonzero 468928
+tokens 66 rows 223 arm 0 median_ms 1.85475 unequal 0 nonzero 497406
+tokens 66 rows 223 arm 1 median_ms 0.56789 unequal 0 nonzero 497406
+tokens 128 rows 418 arm 0 median_ms 2.18959 unequal 0 nonzero 931922
+tokens 128 rows 418 arm 1 median_ms 0.66709 unequal 0 nonzero 931922
+tokens 256 rows 846 arm 0 median_ms 7.13623 unequal 0 nonzero 1887890
+tokens 256 rows 846 arm 1 median_ms 0.79017 unequal 0 nonzero 1887890
+tokens 512 rows 1618 arm 0 median_ms 13.08252 unequal 0 nonzero 3610115
+tokens 512 rows 1618 arm 1 median_ms 0.92861 unequal 0 nonzero 3610115
+tokens 1024 rows 3277 arm 0 median_ms 14.52330 unequal 0 nonzero 7311168
+tokens 1024 rows 3277 arm 1 median_ms 1.65303 unequal 0 nonzero 7311168
+tokens 2048 rows 6519 arm 0 median_ms 7.38503 unequal 0 nonzero 14541365
+tokens 2048 rows 6519 arm 1 median_ms 2.96568 unequal 0 nonzero 14541365
+tokens 131 rows 425 arm 0 median_ms 2.32967 unequal 0 nonzero 946953
+tokens 131 rows 425 arm 1 median_ms 0.74793 unequal 0 nonzero 946953
+tokens 132 rows 417 arm 0 median_ms 6.46950 unequal 0 nonzero 930698
+tokens 132 rows 417 arm 1 median_ms 0.68169 unequal 0 nonzero 930698
+tokens 393 rows 1264 arm 0 median_ms 7.44031 unequal 0 nonzero 2819762
+tokens 393 rows 1264 arm 1 median_ms 0.86333 unequal 0 nonzero 2819762
+tokens 394 rows 1230 arm 0 median_ms 12.98668 unequal 0 nonzero 2743807
+tokens 394 rows 1230 arm 1 median_ms 0.87109 unequal 0 nonzero 2743807
+tokens 1049 rows 3351 arm 0 median_ms 14.50585 unequal 0 nonzero 7476806
+tokens 1049 rows 3351 arm 1 median_ms 1.72839 unequal 0 nonzero 7476806
+tokens 1050 rows 3357 arm 0 median_ms 6.06281 unequal 0 nonzero 7491404
+tokens 1050 rows 3357 arm 1 median_ms 1.74719 unequal 0 nonzero 7491404
+K 128 N 1152 experts 165 origin 17 limit 8
+tokens 128 rows 429 arm 0 median_ms 0.41601 unequal 0 nonzero 260303
+tokens 128 rows 429 arm 1 median_ms 0.11892 unequal 0 nonzero 260303
+tokens 256 rows 789 arm 0 median_ms 0.50861 unequal 0 nonzero 487001
+tokens 256 rows 789 arm 1 median_ms 0.09064 unequal 0 nonzero 487001
+tokens 512 rows 1638 arm 0 median_ms 0.88693 unequal 0 nonzero 1021918
+tokens 512 rows 1638 arm 1 median_ms 0.08048 unequal 0 nonzero 1021918
+tokens 2048 rows 6629 arm 0 median_ms 0.44377 unequal 0 nonzero 4169154
+tokens 2048 rows 6629 arm 1 median_ms 0.23248 unequal 0 nonzero 4169154
+K 896 N 1152 experts 165 origin 32 limit 32
+tokens 128 rows 461 arm 0 median_ms 1.24946 unequal 0 nonzero 295891
+tokens 128 rows 461 arm 1 median_ms 0.26052 unequal 0 nonzero 295891
+tokens 256 rows 839 arm 0 median_ms 2.28080 unequal 0 nonzero 557563
+tokens 256 rows 839 arm 1 median_ms 0.25488 unequal 0 nonzero 557563
+tokens 512 rows 1655 arm 0 median_ms 4.59207 unequal 0 nonzero 1120960
+tokens 512 rows 1655 arm 1 median_ms 0.29360 unequal 0 nonzero 1120960
+tokens 2048 rows 6586 arm 0 median_ms 2.44384 unequal 0 nonzero 4525299
+tokens 2048 rows 6586 arm 1 median_ms 0.90241 unequal 0 nonzero 4525299
+pointer
+K 768 N 4096 experts 164 origin 0 limit 16
+tokens 65 rows 210 arm 0 median_ms 1.98651 unequal 0 nonzero 467996
+tokens 65 rows 210 arm 1 median_ms 2.00515 unequal 0 nonzero 467996
+tokens 66 rows 223 arm 0 median_ms 2.11367 unequal 0 nonzero 496728
+tokens 66 rows 223 arm 1 median_ms 0.56773 unequal 0 nonzero 496728
+tokens 128 rows 418 arm 0 median_ms 2.49008 unequal 0 nonzero 931948
+tokens 128 rows 418 arm 1 median_ms 0.67205 unequal 0 nonzero 931948
+tokens 256 rows 846 arm 0 median_ms 7.35407 unequal 0 nonzero 1887059
+tokens 256 rows 846 arm 1 median_ms 0.78401 unequal 0 nonzero 1887059
+tokens 512 rows 1618 arm 0 median_ms 14.72094 unequal 0 nonzero 3608621
+tokens 512 rows 1618 arm 1 median_ms 0.93377 unequal 0 nonzero 3608621
+tokens 1024 rows 3277 arm 0 median_ms 15.99232 unequal 0 nonzero 7307497
+tokens 1024 rows 3277 arm 1 median_ms 1.64855 unequal 0 nonzero 7307497
+tokens 2048 rows 6519 arm 0 median_ms 7.46247 unequal 0 nonzero 14534365
+tokens 2048 rows 6519 arm 1 median_ms 2.94017 unequal 0 nonzero 14534365
+tokens 131 rows 425 arm 0 median_ms 2.68664 unequal 0 nonzero 947526
+tokens 131 rows 425 arm 1 median_ms 0.73813 unequal 0 nonzero 947526
+tokens 132 rows 417 arm 0 median_ms 6.79970 unequal 0 nonzero 930265
+tokens 132 rows 417 arm 1 median_ms 0.66457 unequal 0 nonzero 930265
+tokens 393 rows 1264 arm 0 median_ms 7.61803 unequal 0 nonzero 2818916
+tokens 393 rows 1264 arm 1 median_ms 0.86673 unequal 0 nonzero 2818916
+tokens 394 rows 1230 arm 0 median_ms 14.55126 unequal 0 nonzero 2744909
+tokens 394 rows 1230 arm 1 median_ms 0.86017 unequal 0 nonzero 2744909
+tokens 1049 rows 3351 arm 0 median_ms 16.18253 unequal 0 nonzero 7473671
+tokens 1049 rows 3351 arm 1 median_ms 1.72359 unequal 0 nonzero 7473671
+tokens 1050 rows 3357 arm 0 median_ms 5.93373 unequal 0 nonzero 7487591
+tokens 1050 rows 3357 arm 1 median_ms 1.72095 unequal 0 nonzero 7487591
+K 128 N 1152 experts 165 origin 17 limit 8
+tokens 128 rows 429 arm 0 median_ms 0.41501 unequal 0 nonzero 253453
+tokens 128 rows 429 arm 1 median_ms 0.12256 unequal 0 nonzero 253453
+tokens 256 rows 789 arm 0 median_ms 0.51489 unequal 0 nonzero 474522
+tokens 256 rows 789 arm 1 median_ms 0.08948 unequal 0 nonzero 474522
+tokens 512 rows 1638 arm 0 median_ms 0.88741 unequal 0 nonzero 995017
+tokens 512 rows 1638 arm 1 median_ms 0.08004 unequal 0 nonzero 995017
+tokens 2048 rows 6629 arm 0 median_ms 0.44021 unequal 0 nonzero 4058936
+tokens 2048 rows 6629 arm 1 median_ms 0.22548 unequal 0 nonzero 4058936
+K 896 N 1152 experts 165 origin 32 limit 32
+tokens 128 rows 461 arm 0 median_ms 1.23502 unequal 0 nonzero 295958
+tokens 128 rows 461 arm 1 median_ms 0.26452 unequal 0 nonzero 295958
+tokens 256 rows 839 arm 0 median_ms 2.32324 unequal 0 nonzero 556858
+tokens 256 rows 839 arm 1 median_ms 0.24660 unequal 0 nonzero 556858
+tokens 512 rows 1655 arm 0 median_ms 4.61795 unequal 0 nonzero 1118536
+tokens 512 rows 1655 arm 1 median_ms 0.29781 unequal 0 nonzero 1118536
+tokens 2048 rows 6586 arm 0 median_ms 2.51816 unequal 0 nonzero 4523153
+tokens 2048 rows 6586 arm 1 median_ms 0.89917 unequal 0 nonzero 4523153

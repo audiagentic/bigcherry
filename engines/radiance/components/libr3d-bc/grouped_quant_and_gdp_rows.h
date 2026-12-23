@@ -7,6 +7,7 @@
 #include "rad_row_macros.h"
 
 extern "C" {
+int bc_moe_mxfp4_gate(const RadArgs*, RadStream);
 int r4d_rad_router_sigmoid_gemm_topk_scatter_init(const RadParam*, int, int, int, void**);
 void r4d_rad_router_sigmoid_gemm_topk_scatter_fini(void*);
 int r4d_rad_router_sigmoid_gemm_topk_scatter(const RadArgs*, RadStream);
@@ -68,7 +69,7 @@ const RadKernelInfo rows[] = {
         grouped_mx, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, r4d_shape_moe_mxfp4),
     ROW_DEV_NOTUNE("moe_mxfp4_relu2_fp8_bc", "moe_gemm_q_relu2_fp8", "moe",
         "Fused grouped up projection and squared ReLU", "group 32", "mxfp4a8", 85, mxfp4::fused,
-        r4d_rad_moe_mxfp4_relu2_fp8, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, mxfp4::shape_moe_mxfp4_relu2_fp8),
+        bc_moe_mxfp4_gate, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, mxfp4::shape_moe_mxfp4_relu2_fp8),
     GROUPED_ROW(moe_gather_inv, "", "moe",gather,nullptr,r4d_shape_moe_gather_inv),
     ROW_DEV("router_sigmoid_gemm_topk_scatter_top10_bc", "router_sigmoid_gemm_topk_scatter", "moe",
         "Grouped sigmoid routing with correction bias", "top 10", "bf16", R4D_PRIO_ONLY, router,
