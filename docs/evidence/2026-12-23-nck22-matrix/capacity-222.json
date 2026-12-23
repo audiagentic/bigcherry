@@ -1,0 +1,163 @@
+{
+  "split": "222,222,68",
+  "load": [
+    {
+      "used": 23979.1171875,
+      "free": 580.8828125
+    },
+    {
+      "used": 23979.12109375,
+      "free": 580.87890625
+    },
+    {
+      "used": 32241.625,
+      "free": 382.375
+    }
+  ],
+  "rows": [
+    "  claimable           22.21 GiB",
+    "    prefill staging    per rank   the ranks differ: each sizes its own ring out of its own experts",
+    "I Nano resident rank 0: weights 22359 MiB, KV 181 MiB, target 2324599 tokens",
+    "I Nano resident rank 1: weights 22359 MiB, KV 181 MiB, target 2324599 tokens",
+    "I Nano resident rank 2: weights 7662 MiB, KV 23137 MiB, target 2324599 tokens",
+    "I[0] mover: 6470 slab slots (32 shadow, up to 160 more kept free out of a loan as swaps ask for them), 37 pinned pool slots, 1.69 GiB static vram",
+    "I[1] mover: 6470 slab slots (32 shadow, up to 160 more kept free out of a loan as swaps ask for them), 37 pinned pool slots, 1.69 GiB static vram",
+    "I[2] mover: 2004 slab slots (32 shadow, up to 160 more kept free out of a loan as swaps ask for them), 37 pinned pool slots, 1.24 GiB static vram",
+    "I kv capacity: rank 0 (card 0): 2324592 tokens in 180.62 MiB of KV cache",
+    "I kv capacity: rank 1 (card 1): 2324592 tokens in 180.62 MiB of KV cache",
+    "I kv capacity: rank 2 (card 2): 2324592 tokens in 22.59 GiB of KV cache",
+    "I kv capacity: 2324592 tokens in all, 2.22 sessions of --max-model-len 1048576; one session is limited to --max-model-len",
+    "I                                          claimable           22.21 GiB",
+    "I                                            prefill staging    per rank   the ranks differ: each sizes its own ring out of its own experts",
+    "I   prefill staging                    rank 0 none (all resident), rank 1 none (all resident), rank 2 none (all resident)"
+  ],
+  "tokens": 2324592,
+  "after_cold": [
+    {
+      "used": 24124.20703125,
+      "free": 435.79296875
+    },
+    {
+      "used": 24124.21484375,
+      "free": 435.78515625
+    },
+    {
+      "used": 32358.72265625,
+      "free": 265.27734375
+    }
+  ],
+  "decode": [
+    {
+      "temperature": 0,
+      "clients": 1,
+      "draft_hybrid_lookup_total": 8.0,
+      "draft_hybrid_head_total": 9.0,
+      "draft_hybrid_unahead_total": 8.0,
+      "verify_depth_counts": {
+        "1": 0,
+        "2": 0,
+        "3": 330
+      },
+      "mean_verify_depth": 3.0,
+      "output_tokens": 768,
+      "wall_tps": 173.06055061536873,
+      "decode_ms_step": 11.861081160606062,
+      "decode_steps": 330.0,
+      "mixed_steps": 0.0,
+      "tokens_per_step": 2.309090909090909,
+      "proposed": 990.0,
+      "accepted": 436.0,
+      "acceptance": 0.4404040404040404,
+      "cache_tokens": 2324592.0
+    },
+    {
+      "temperature": 0,
+      "clients": 8,
+      "draft_hybrid_lookup_total": 11.0,
+      "draft_hybrid_head_total": 198.0,
+      "draft_hybrid_unahead_total": 7.0,
+      "verify_depth_counts": {
+        "1": 1509,
+        "2": 158,
+        "3": 70
+      },
+      "mean_verify_depth": 1.1715601611974669,
+      "output_tokens": 3072,
+      "wall_tps": 493.94354697456635,
+      "decode_ms_step": 23.28718105726872,
+      "decode_steps": 227.0,
+      "mixed_steps": 3.0,
+      "tokens_per_step": 13.252173913043478,
+      "proposed": 2035.0,
+      "accepted": 1326.0,
+      "acceptance": 0.6515970515970516,
+      "cache_tokens": 2324592.0
+    },
+    {
+      "temperature": 1,
+      "clients": 1,
+      "draft_hybrid_lookup_total": 35.0,
+      "draft_hybrid_head_total": 12.0,
+      "draft_hybrid_unahead_total": 35.0,
+      "verify_depth_counts": {
+        "1": 0,
+        "2": 4,
+        "3": 283
+      },
+      "mean_verify_depth": 2.986062717770035,
+      "output_tokens": 768,
+      "wall_tps": 193.9359705776684,
+      "decode_ms_step": 12.02613543902439,
+      "decode_steps": 287.0,
+      "mixed_steps": 0.0,
+      "tokens_per_step": 2.6550522648083623,
+      "proposed": 857.0,
+      "accepted": 479.0,
+      "acceptance": 0.558926487747958,
+      "cache_tokens": 2324592.0
+    },
+    {
+      "temperature": 1,
+      "clients": 8,
+      "draft_hybrid_lookup_total": 118.0,
+      "draft_hybrid_head_total": 668.0,
+      "draft_hybrid_unahead_total": 76.0,
+      "verify_depth_counts": {
+        "1": 1284,
+        "2": 86,
+        "3": 206
+      },
+      "mean_verify_depth": 1.3159898477157361,
+      "output_tokens": 3072,
+      "wall_tps": 491.89313998301657,
+      "decode_ms_step": 23.86245288288289,
+      "decode_steps": 222.0,
+      "mixed_steps": 3.0,
+      "tokens_per_step": 13.546666666666667,
+      "proposed": 2074.0,
+      "accepted": 1487.0,
+      "acceptance": 0.7169720347155255,
+      "cache_tokens": 2324592.0
+    }
+  ],
+  "after_decode": [
+    {
+      "used": 24124.20703125,
+      "free": 435.79296875
+    },
+    {
+      "used": 24124.21484375,
+      "free": 435.78515625
+    },
+    {
+      "used": 32358.72265625,
+      "free": 265.27734375
+    }
+  ],
+  "movers": [
+    "I[0] mover: 1107 dispatches, 0 promotions, 0 demotions, 0 staged (0.00 GiB h2d, 0.00 GiB d2h)",
+    "I[1] mover: 1107 dispatches, 0 promotions, 0 demotions, 0 staged (0.00 GiB h2d, 0.00 GiB d2h)",
+    "I[2] mover: 1107 dispatches, 0 promotions, 0 demotions, 0 staged (0.00 GiB h2d, 0.00 GiB d2h)"
+  ],
+  "cold_32768_seconds": 10.149289163993672
+}
