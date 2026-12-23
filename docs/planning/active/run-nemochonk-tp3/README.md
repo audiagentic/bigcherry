@@ -45,6 +45,7 @@ Record each missing shared capability once and link affected models to it.
 | [NCK24](NCK24.md) | Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
 | [NCK25](NCK25.md) | 16/8 cache: exact kernel tests, then paired quality against the native weights | NCK04, NCK13 |
 | [NCK26](NCK26.md) | XTX kernels: join the time profile with the spill scan, fix the slow ones in order | NCK23 profile, NCK24 |
+| [NCK27](NCK27.md) | Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |
 
 ## Fast lab screens for NCK14–20
 
