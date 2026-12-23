@@ -19,11 +19,11 @@ Our kernel libraries compile far more kernels than any configured layout can lau
 
 ## Steps
 
-1. Tool `kernel-reach`: from layouts to the weight formats, rows and kernels they can launch (one PR, no kernel change).
-2. Engine check: a device operation that resolves to the reference library stops the start (one PR, before any removal).
-3. libr4d-bc: IQR formats (codex-rum64-212, owner of kernel-shared/iqr).
-4. libr3d-bc: IQR formats (bigcherry-2, the same shared file, after step 3).
-5. libr2d-bc: collective kernels compiled with the quantiser unit (codex-nck13).
+1. Tool `kernel-reach`: from layouts to the weight formats, rows and kernels they can launch (one PR, no kernel change). Owner codex-rum64-212.
+2. Engine check, patch rad0134: when serving on a device, a band that resolves to the reference library stops the start. Upstream checks whole operations only. One PR, before any removal. Owner codex-nck13, first of all steps.
+3. libr4d-bc: IQR formats. Owner codex-rum64-212, who also owns kernel-shared/iqr.
+4. libr3d-bc: IQR formats, the same shared file, after step 3. Owner bigcherry-2.
+5. libr2d-bc: DONE in #3531 (codex-nck13). The collective kernels left with the generated quantiser unit.
 6. Read the tool's report again after GLM11 classes A and B. Decide then whether any template family left is worth a second pass.
 
 ## Detailed Solution & Technical Design
@@ -36,7 +36,7 @@ Counted from one main build of 2026-12-23 (libr3d-bc 8,280, libr4d-bc 3,958, lib
 |---|---|---|---|---|
 | libr4d-bc | IQR GEMM and embedded forms, 45 formats | 3,280 | 293 | 2,987 (75% of the library) |
 | libr3d-bc | the same shared source, plus IQR experts | 3,417 | 333 | 3,084 (37%) |
-| libr2d-bc | all-reduce kernels that come with the quantiser unit | about 550 | 0: a helper card runs no collective | about 550 (half) |
+| libr2d-bc | kernels of the generated quantiser unit, mostly all-reduce | about 694 | 0: a helper card runs no collective | removed in #3531: 1,388 entries, a function and a descriptor for each kernel; 4 native kernels added |
 
 The formats are read from the containers the layouts name (21 shipped layouts, 7 candidates, 8 local). Only three IQR formats occur: the 4-bit table with bf16 scales (27B drafter), and the computed trellis at 4 and at 5 bits with one f32 scale a row (Qwen4 IQ4R). Each format costs 45 to 122 kernels: up to 8 step sizes x 2 wave counts x gated or not x chained or not, and the tiles.
 
@@ -87,18 +87,28 @@ What then serves an unbuilt format:
 | R9700 | libr4d | all 45, same stored form | cannot happen |
 | RX 7900 XTX | libr3d | 15 | no kernel on this card: the start stops |
 
-### Engine check (step 2)
+### Engine check (step 2, patch rad0134)
 
-Today a missing kernel is silent: selection takes libref and the engine serves on the CPU. None of the nine XTX declarations listed so far has such an operation, nor do the three repeated with the bf16_i8 or int8 cache. The R9700 ranks and the remaining layouts are not listed yet: step 2 lists them first. If they are clean too, the check can be strict:
+Upstream 2.12 already refuses to serve when an operation has no real kernel at all (`rad_gate_reference_kernels` in core/build/startup.cpp; `--debug-accept-reference-kernels` accepts it). Found by codex-nck13. The gap is that it judges the whole operation over all domains: one band with a real kernel, or one real host row, clears every other band. Dropping a kernel can open exactly that gap:
+
+- one band of an operation falls to the reference library while its other bands keep a device kernel;
+- every device band is gone, but a CPU library has a real row, so the operation counts as covered.
+
+rad0134 keeps upstream's check and its option, and adds a check for each band:
 
 ```
-after the graph is resolved, on an engine with a device backend:
-    for op in graph: for band in op.bands:
-        if band.device.row and band.device.row.reference:  bad += (op, geometry, band, why each earlier library refused)
-    if bad: print every line of bad; exit before loading weights
+only when a device backend serves (a CPU-only start is unchanged):
+    for op in graph, skipping declined LoRA and optional operations as upstream does:
+        for band in op.bands:
+            row = band.dom[domain the operation is placed in].row
+            if row is a reference row:                          bad += (op, geometry, band)
+            if op is placed on the host only because its device band has no real kernel:  bad += (same)
+    if bad: print each line with the libraries that were asked; return RAD_E_NOKERNEL
 ```
 
-Operations with no row at all are optional probes and stay allowed. The debug tools that use libref on purpose set the check off explicitly.
+Operations that a layout places on the host on purpose stay allowed when their host row is a real one. The patch must tell the two host cases apart from the placement decision, not from a list of operation names. If placement does not record the reason, recording it is part of the patch. Operations with no row at all are optional probes and stay allowed.
+
+None of the nine XTX declarations listed so far has a reference band on the device, nor do the three repeated with the bf16_i8 or int8 cache. The R9700 ranks and the remaining layouts are not listed yet; rad0134 merges after that listing.
 
 ### kernel-reach
 
@@ -114,9 +124,9 @@ Operations with no row at all are optional probes and stay allowed. The debug to
 
 Helper cards declare no graph. Their needs are the functions the helper calls (its import list) and the expert format of the layouts with helpers. A helper unit is cut only when no such function reaches it.
 
-### libr2d-bc
+### libr2d-bc (done)
 
-The quantiser unit is compiled from a source that also holds the fused all-reduce kernels. This card is only a helper, so none can run. codex-nck13 is replacing that unit with native quantisers (GLM11, KSR06); the all-reduce kernels leave with it. If that is more than one PR away, split the include so that only the quantiser part is compiled.
+The quantiser unit was compiled from a source that also holds the fused all-reduce kernels. This card is only a helper, so none could run. #3531 replaced the unit with a native quantiser and the all-reduce kernels left with it. The generated MoE unit remains and belongs to GLM11.
 
 ### Not chosen
 
@@ -145,12 +155,12 @@ kernel-reach check   --library build/kernels/libr4d-bc.so        # card-free
 
 ## Files
 
-tools/bigcherry/engine_adapters/radiance_kernel_reach.py (new), tools/bigcherry/cli; engines/radiance/reference/kernel_needs.json (new); engines/radiance/components/kernel-shared/iqr/{bc_iqr_gemm.hip,iqr_rows.cpp,iqr.cmake,gen_needs.py}, bc_iqr_gemm_p1..p3.hip (deleted); libr3d-bc's IQR expert unit; engine.toml repo-inputs; one managed patch for the engine check; tools/tests/release/{shipped_graph_selections.py,test_kernel_needs.py}.
+tools/bigcherry/engine_adapters/radiance_kernel_reach.py (new), tools/bigcherry/cli; engines/radiance/reference/kernel_needs.json (new); engines/radiance/components/kernel-shared/iqr/{bc_iqr_gemm.hip,iqr_rows.cpp,iqr.cmake,gen_needs.py}, bc_iqr_gemm_p1..p3.hip (deleted); libr3d-bc's IQR expert unit; engine.toml repo-inputs; managed patch rad0134 for the engine check; tools/tests/release/{shipped_graph_selections.py,test_kernel_needs.py}.
 
 ## Validation
 
 Smallest disproving tests, in order:
-1. Engine check: start a layout with our library left out of the list on a bf16_i8 cache. It must stop and name the attention and store operations. The unchanged layout must start.
+1. Engine check, card-free on built graphs: (a) one band on the reference library, the others real: upstream's check passes, rad0134 refuses; (b) no device kernel but a real host row: the same; (c) an operation placed on the host on purpose: both pass; (d) a CPU-only start: unchanged. Then on a card: a layout with our library left out of the list on a bf16_i8 cache must stop and name the operations, and the unchanged layout must start.
 2. One format removed from libr4d-bc, a container that uses it: the listing must show libr4d's row, the same stored form, and equal output bytes on one replayed case.
 3. The same on the XTX with a format libr3d lacks: the start must stop before weights load.
 4. Trace of every configured layout against the reduced library: no kernel missing.
@@ -170,8 +180,8 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 ## Acceptance Criteria
 
 - Nothing in the three libraries is built for a weight format outside kernel_needs.json.
-- About 2,990 fewer kernels in libr4d-bc, about 3,080 fewer in libr3d-bc and about 550 fewer in libr2d-bc; the PRs state the exact numbers, library size and compile time.
-- No device operation can be served by libref without stopping the start.
+- About 2,990 fewer kernels in libr4d-bc and about 3,080 fewer in libr3d-bc (libr2d-bc: done, about 690 fewer); the PRs state the exact numbers, library size and compile time.
+- When serving on a device, no band can be served by the reference library, and no operation can move to the host for lack of a device kernel, without stopping the start.
 - A changed shipped or candidate layout without a refreshed needs file fails a test.
 - No list written by hand, and no model or layout name in the file or the code.
 

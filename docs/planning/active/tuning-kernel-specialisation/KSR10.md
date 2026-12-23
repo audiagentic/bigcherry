@@ -19,7 +19,7 @@ work: M
 
 ## Steps
 
-1. GLM11 A1 first: ds41_rows.cpp lists the 17 rows by name.
+1. GLM11 A1: DONE in #3532. ds41_rows.cpp lists the 17 rows by name. Owner of the steps below: bigcherry-2.
 2. Add the `optional` field for components: declaration, build driver, bundle, tests.
 3. Move the units, rows and layout sources; libr3d-bc loses them in the same PR.
 4. CI: compile it when its inputs change.
