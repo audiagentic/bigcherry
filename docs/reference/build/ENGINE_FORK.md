@@ -29,7 +29,14 @@ override the destination of the binary links in generated documentation.
 
 Exit 0 means success or another pass already holds the lock. Status exits 2 for missing refs.
 A failed check or host error exits 1. The tool runs once. It never waits for another pass.
+An eligible release awaiting its bundle holds later releases until its bundle arrives or it
+reaches 24 hours. Drafts and releases without fork settings do not hold the queue.
+A generation check failure reports its reason and exits 1 on that pass. Once a later release
+records the skipped tag, subsequent runs list it under `skipped` without changing the exit code.
+
 If a host joins later it copies existing release objects, including annotated tags.
+Codeberg SSH key selection and pinned known_hosts configuration remain open in RUM70.
+Leave that host disabled until those settings are in place.
 
 ## Repositories
 

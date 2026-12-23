@@ -100,7 +100,9 @@ class Reconcile(unittest.TestCase):
         self.assertEqual(self.refs("github"), self.refs("codeberg"))
         self.assertEqual(self.refs("github")[sync.MAIN], self.two)
         with patch.object(sync, "push", side_effect=AssertionError):
-            self.assertEqual(self.run_pass(), {"errors": [], "pending": []})
+            self.assertEqual(
+                self.run_pass(), {"errors": [], "pending": [], "skipped": []}
+            )
 
     def test_interrupted_after_one_write(self):
         original = sync.push
@@ -163,8 +165,13 @@ class Reconcile(unittest.TestCase):
         for name in ["+main", "--force", "--delete", "--mirror", "", ":main"]:
             with self.assertRaises(ValueError):
                 sync.push(self.up, self.hosts["github"], {name: self.one})
-        with self.assertRaises(ValueError):
-            sync.push(self.up, self.hosts["github"], {sync.MAIN: ""})
+        for obj in ("", "0" * 40):
+            with (
+                self.subTest(obj=obj),
+                patch.object(sync, "git", side_effect=AssertionError),
+                self.assertRaises(ValueError),
+            ):
+                sync.push(self.up, self.hosts["github"], {sync.MAIN: obj})
 
     def test_changed_upstream_tag(self):
         self.run_pass(batch=self.batch[:4])
@@ -178,17 +185,24 @@ class Reconcile(unittest.TestCase):
     def test_skip_failed_check_then_resume(self):
         def skip(repo, r, skipped):
             if r == self.batch[1]:
-                raise ValueError("private text")
+                raise sync.generator.PublicationError("private text in publication")
             return self.create(repo, r, skipped)
 
-        self.assertTrue(self.run_pass(create=skip)["errors"])
+        failed = self.run_pass(create=skip)
+        self.assertIn("private text in publication", failed["errors"][0])
+        self.assertEqual(failed["skipped"], [self.batch[1].tag])
         later = self.batch[2]
         info = json.loads(
             git(self.hosts["github"], "show", later.ref + ":bigcherry/publication.json")
         )
         self.assertEqual(info["skipped"], [self.batch[1].tag])
         with patch.object(sync, "push", side_effect=AssertionError):
-            self.assertTrue(self.run_pass()["errors"])
+            for status in (False, True):
+                result = self.run_pass(status=status)
+                self.assertEqual(
+                    result,
+                    {"errors": [], "pending": [], "skipped": [self.batch[1].tag]},
+                )
         self.assertEqual(len(self.calls), 4)
 
     def test_release_selection(self):
@@ -236,10 +250,18 @@ class Reconcile(unittest.TestCase):
         result = list(
             sync.wanted_releases(ctx, pages[::-1], datetime(2026, 1, 2, 1, tzinfo=UTC))
         )
-        self.assertEqual(
-            [r.tag for r in result], [self.batch[1].tag, self.batch[3].tag]
+        self.assertEqual([r.tag for r in result], [self.batch[1].tag])
+        ready = list(
+            sync.wanted_releases(ctx, pages[::-1], datetime(2026, 1, 2, 2, tzinfo=UTC))
         )
-        self.assertEqual(result[1].receipt, bundle + ".receipt.json")
+        self.assertEqual([r.tag for r in ready], [r.tag for r in self.batch[1:4]])
+        self.assertEqual(ready[-1].receipt, bundle + ".receipt.json")
+        pages[1]["draft"] = True
+        pages[2]["draft"] = True
+        eligible = list(
+            sync.wanted_releases(ctx, pages, datetime(2026, 1, 1, 4, tzinfo=UTC))
+        )
+        self.assertEqual([r.tag for r in eligible], [self.batch[3].tag])
 
     def test_credentials_rejected(self):
         with self.assertRaises(ValueError):
@@ -252,13 +274,13 @@ class Reconcile(unittest.TestCase):
         self.assertEqual(len(self.calls), 5)
         self.assertEqual(self.refs("github"), self.refs("codeberg"))
 
-    def test_late_bundle_on_same_pin(self):
+    def test_unrecorded_gap_never_moves_branch_backwards(self):
         self.assertFalse(self.run_pass(batch=[self.batch[1]])["errors"])
-        self.assertFalse(self.run_pass(batch=self.batch[:2])["errors"])
         current = self.refs("github")
-        self.assertFalse(self.run_pass(batch=self.batch[:2])["errors"])
+        with self.assertRaisesRegex(ValueError, "unrecorded gap"):
+            self.run_pass(batch=self.batch[:2])
         self.assertEqual(current, self.refs("github"))
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 1)
 
     def test_transient_failure_does_not_skip_release(self):
         def offline(*args):

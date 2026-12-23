@@ -69,8 +69,13 @@ def push(repo, remote, updates):
         return
     specs = []
     for ref, obj in updates.items():
-        if not re.fullmatch("[0-9a-f]{40}", obj) or not re.fullmatch(
-            r"refs/(?:heads/(?:main|bc/v[0-9.]+)|tags/(?:v|bc-radiance-)[0-9.]+)", ref
+        if (
+            obj == "0" * 40
+            or not re.fullmatch("[0-9a-f]{40}", obj)
+            or not re.fullmatch(
+                r"refs/(?:heads/(?:main|bc/v[0-9.]+)|tags/(?:v|bc-radiance-)[0-9.]+)",
+                ref,
+            )
         ):
             raise ValueError("invalid publication refspec")
         specs.append(f"{obj}:{ref}")
@@ -143,7 +148,11 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
         except subprocess.CalledProcessError:
             errors.append(f"{host}: unreachable")
     if not snapshots:
-        return {"errors": errors or ["no configured hosts"], "pending": []}
+        return {
+            "errors": errors or ["no configured hosts"],
+            "pending": [],
+            "skipped": [],
+        }
     known = {}
     omitted = set()
     for r in releases:
@@ -187,21 +196,16 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
                 errors.append(f"{host}: foreign branch {r.branch}")
                 del snapshots[host]
                 break
-    # A bundle may become ready after a newer release. Replay existing
-    # releases in their actual first-parent order, then append new ones.
-    published = [r for r in releases if r.ref in known]
-    published.sort(
-        key=lambda r: int(
-            oid(repo, "rev-list", "--first-parent", "--count", known[r.ref][1])
-        )
-    )
+    # Never append a missing older tag above a newer release already published.
+    latest = max((i for i, r in enumerate(releases) if r.ref in known), default=-1)
     previous = {}
-    for r in [*published, *(x for x in releases if x.ref not in known)]:
+    for i, r in enumerate(releases):
         if not snapshots:
             break
         if r.tag in omitted and r.ref not in known:
-            errors.append(f"{r.tag}: previously skipped")
             continue
+        if i < latest and r.ref not in known:
+            raise ValueError(f"unrecorded gap before a published release: {r.tag}")
         if r.ref in known:
             tag, head = known[r.ref]
             if r.branch in previous and not ancestor(repo, previous[r.branch], head):
@@ -218,7 +222,13 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
                 errors.append(f"{r.tag}: retry required ({type(exc).__name__})")
                 break
             except (ValueError, RuntimeError) as exc:
-                errors.append(f"{r.tag}: generation failed ({type(exc).__name__})")
+                reason = (
+                    exc.reason
+                    if isinstance(exc, generator.PublicationError)
+                    else type(exc).__name__
+                )
+                errors.append(f"{r.tag}: generation failed ({reason})")
+                omitted.add(r.tag)
                 skipped.append(r.tag)
                 continue
             tag, head = result["annotated"], result["commit"]
@@ -238,7 +248,11 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
                 reason = str(exc) if isinstance(exc, ValueError) else "git failed"
                 errors.append(f"{host}: {r.tag}: {reason}")
                 del snapshots[host]
-    return {"errors": errors, "pending": pending}
+    return {
+        "errors": errors,
+        "pending": pending,
+        "skipped": [r.tag for r in releases if r.tag in omitted and r.ref not in known],
+    }
 
 
 @contextmanager
@@ -260,11 +274,6 @@ def wanted_releases(context, pages, now):
         tag = page["tag_name"]
         if page["draft"] or not TAG.fullmatch(tag):
             continue
-        bundles = [a["name"] for a in page["assets"] if CI_ARCHIVE.fullmatch(a["name"])]
-        if not bundles and now - datetime.fromisoformat(
-            page["published_at"]
-        ) < timedelta(hours=24):
-            continue
         commit = oid(root, "rev-parse", "refs/tags/" + tag + "^{commit}")
         if not git(root, "ls-tree", commit, "--", f"{directory}/engine.toml"):
             continue
@@ -273,6 +282,11 @@ def wanted_releases(context, pages, now):
         )
         if "fork" not in declaration:
             continue
+        bundles = [a["name"] for a in page["assets"] if CI_ARCHIVE.fullmatch(a["name"])]
+        if not bundles and now - datetime.fromisoformat(
+            page["published_at"]
+        ) < timedelta(hours=24):
+            break
         if not ancestor(root, commit, "HEAD"):
             raise ValueError(f"{tag} is outside the tool checkout history")
         recipe = tomllib.loads(

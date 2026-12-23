@@ -22,6 +22,14 @@ EMAIL = "radiance@bigcherry.invalid"
 ENGINE = "engines/radiance"
 
 
+class PublicationError(ValueError):
+    """A generator refusal whose reason can be reported without exposing input data."""
+
+    @property
+    def reason(self):
+        return str(self).partition(":")[0]
+
+
 def git(root, *args, data=None, env=None):
     return subprocess.run(
         ["git", "-C", root, *args],
@@ -56,9 +64,9 @@ def commit(repo, tree, parents, date, message):
 
 def check_public(root, text):
     if not forbidden_terms.configured_terms(root):
-        raise ValueError("missing forbidden terms")
+        raise PublicationError("missing forbidden terms")
     if forbidden_terms.text_findings(root, "publication", text):
-        raise ValueError("private text in publication")
+        raise PublicationError("private text in publication")
 
 
 def check_diff(root, repo, old, new):
@@ -96,11 +104,11 @@ def series(root, repo, plan, patches_root, upstream):
         if not all(r.ok for r in results) or apply.skipped_edit_error(
             "radiance", results
         ):
-            raise ValueError(f"patch failed: {key}")
+            raise PublicationError(f"patch failed: {key}")
         git(repo, "add", "-f", "--", *sorted({p.path for p in patches}))
         tree = oid(repo, "write-tree")
         if tree == oid(repo, "rev-parse", head + "^{tree}"):
-            raise ValueError(f"empty patch: {key}")
+            raise PublicationError(f"empty patch: {key}")
         summary = (patches_root / key / "SUMMARY.md").read_text().strip()
         message = f"{key}\n\n{summary}\n\nPatch-Id: {key}\nPatch-Digest: {item.implementation_digest}\n"
         check_public(root, message)
@@ -111,20 +119,20 @@ def series(root, repo, plan, patches_root, upstream):
 
 def settings(declaration):
     if "fork" not in declaration:
-        raise ValueError("release has no fork settings")
+        raise PublicationError("release has no fork settings")
     fork = declaration["fork"]
     own = fork["own"]
     if fork["prefix"] != "bigcherry" or fork["branch"] != "bc/{tag}":
-        raise ValueError("invalid fork namespace")
+        raise PublicationError("invalid fork namespace")
     for path in own:
         if Path(path).is_absolute() or set(path.split("/")) & {"", ".", "..", ".git"}:
-            raise ValueError("unsafe publication path")
+            raise PublicationError("unsafe publication path")
     for path in [
         *declaration["components"].values(),
         *declaration["build"]["repo-inputs"],
     ]:
         if not any(Path(path).is_relative_to(base) for base in own):
-            raise ValueError(f"missing build input: {path}")
+            raise PublicationError(f"missing build input: {path}")
     return fork
 
 
@@ -132,7 +140,7 @@ def product_tree(repo, root, release, patched, fork, generated):
     prefix = fork["prefix"]
     git(repo, "read-tree", patched)
     if git(repo, "ls-tree", patched, "--", prefix):
-        raise ValueError("upstream already contains the publication prefix")
+        raise PublicationError("upstream already contains the publication prefix")
     # Transfer only the selected trees and blobs. No BigCherry commit or parent
     # is imported into the public history, even in the local dry run.
     entries = git(root, "ls-tree", "-rz", release, "--", *fork["own"]).split(b"\0")[:-1]
@@ -142,7 +150,7 @@ def product_tree(repo, root, release, patched, fork, generated):
         meta, name = entry.split(b"\t", 1)
         mode, kind, blob = meta.split()
         if kind != b"blob":
-            raise ValueError("unexpected submodule")
+            raise PublicationError("unexpected submodule")
         objects.add(blob)
         rows.append(mode + b" " + blob + b"\t" + prefix.encode() + b"/" + name + b"\0")
     pack = git(
@@ -170,7 +178,7 @@ def product_tree(repo, root, release, patched, fork, generated):
         if oid(root, "rev-parse", f"{release}:{path}") != oid(
             repo, "rev-parse", f"{tree}:{prefix}/{path}"
         ):
-            raise ValueError(f"own file mismatch: {path}")
+            raise PublicationError(f"own file mismatch: {path}")
     git(repo, "diff", "--exit-code", patched, tree, "--", ".", f":(exclude){prefix}/")
     check_diff(root, repo, patched, tree)
     return tree
@@ -201,32 +209,34 @@ def release_objects(
 
 def check_tree(actual, record, upstream, receipt):
     if actual != record["source_tree_oid"]:
-        raise ValueError("patched tree differs from build")
+        raise PublicationError("patched tree differs from build")
     if receipt is not None:
         expected = source_slice_id(upstream_revision=upstream, tree_oid=actual)
         if receipt.get("source_slice_id") != expected:
-            raise ValueError("patched source differs from bundle receipt")
+            raise PublicationError("patched source differs from bundle receipt")
 
 
 def require_full(repo):
     if oid(repo, "rev-parse", "--is-shallow-repository") != "false":
-        raise ValueError("shallow repository: use --upstream with a full local clone")
+        raise PublicationError(
+            "shallow repository: use --upstream with a full local clone"
+        )
 
 
 def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
     require_full(context.upstream_repo)
     if not title.strip() or len(title.splitlines()) != 1:
-        raise ValueError("expected one release title")
+        raise PublicationError("expected one release title")
     bundle = sha256 = None
     if receipt is not None:
         bundle, sha256 = receipt["name"], receipt["sha256"]
         if not CI_ARCHIVE.fullmatch(bundle) or not re.fullmatch("[0-9a-f]{64}", sha256):
-            raise ValueError("invalid archive name or checksum")
+            raise PublicationError("invalid archive name or checksum")
     root = context.project_root
     if not re.fullmatch(r"bc-radiance-[0-9]+(?:\.[0-9]+){2}", tag):
-        raise ValueError("expected bc-radiance-X.Y.Z")
+        raise PublicationError("expected bc-radiance-X.Y.Z")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", github):
-        raise ValueError("expected public GitHub owner/repository")
+        raise PublicationError("expected public GitHub owner/repository")
     check_public(root, tag)
     release = oid(root, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
 
@@ -258,23 +268,23 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
         catalog_directory=context.patches_root,
     )
     if plan.overlay_enabled:
-        raise ValueError("unexpected overlay")
+        raise PublicationError("unexpected overlay")
     plan = source.resolve_materialization_inputs("radiance", context, plan)
     upstream = oid(
         context.upstream_repo, "rev-parse", f"refs/tags/{upstream_tag}^{{commit}}"
     )
     if upstream != plan.upstream_revision:
-        raise ValueError("upstream tag differs from recipe")
+        raise PublicationError("upstream tag differs from recipe")
     output.mkdir(parents=True, exist_ok=True)
     if not any(output.iterdir()):
         git(output, "init", "--bare", "-q")
     if oid(output, "rev-parse", "--is-bare-repository") != "true":
-        raise ValueError("output must be a local bare repository")
+        raise PublicationError("output must be a local bare repository")
     require_full(output)
     ref = "refs/heads/" + branch
     tagref = "refs/tags/" + tag
     if git(output, "for-each-ref", tagref):
-        raise ValueError("release already generated")
+        raise PublicationError("release already generated")
     previous = oid(output, "for-each-ref", "--format=%(objectname)", ref)
     checksum = f"{bundle} SHA-256: {sha256}" if sha256 else "Bundle not yet attached."
     url = f"https://github.com/{github}/releases/tag/{tag}"
@@ -302,7 +312,7 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
             if oid(repo, "rev-parse", f"{upstream}:{name}") != oid(
                 repo, "rev-parse", f"{patched}:{name}"
             ):
-                raise ValueError("upstream license or notice changed")
+                raise PublicationError("upstream license or notice changed")
         info = {
             "release": tag,
             "commit": release,
@@ -374,7 +384,7 @@ This branch does not yet include a standalone build script.
         git(output, "cat-file", "-e", annotated)
         existing = oid(output, "for-each-ref", "--format=%(objectname)", upref)
         if existing and existing != upstream_object:
-            raise ValueError("upstream tag changed")
+            raise PublicationError("upstream tag changed")
         upstream_change = (
             f"verify {upref} {existing}"
             if existing
