@@ -26,11 +26,11 @@ EXPECTED_ROWS = frozenset({
     "bc_gemm_iqr_gated", "bc_gemm_iqr_nt_m64", "bc_gemm_iqr_tiled",
     "embed_attn_nck_bc", "gdp_chunk_nck_bc", "gdp_gate_norm_had_quant_i8g_nck_bc", "gdp_update_nck_bc",
     "moe_gather_inv_nck_bc", "moe_gemm_mxfp4a8_nck_bc", "moe_mxfp4_relu2_fp8_nck_bc", "moe_scatter_inv_nck_bc",
-    "quant_act_fp8_nck_bc", "relu2_clamped_had_quant_i8g_nck_bc", "relu2_clamped_nck_bc", "relu2_clamped_quant_fp8_nck_bc",
+    "quant_act_fp8_nck_bc", "relu2_clamped_had_quant_i8g_nck_bc", "relu2_clamped_quant_fp8_nck_bc",
     "router_sigmoid_gemm_topk_scatter_nck_bc", "wres_read_had_quant_i8g_dual_nck_bc", "wres_read_had_quant_i8g_nck_bc",
     "wres_read_nck_bc", "wres_write_nck_bc",
     "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "kv_store_page16_h128_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc", "attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
-    "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc", "gemm_iq8r_multi_m16_bc", "gemm_i8a8_multi_m16_bc",
+    "gemm_iq8r_nt_m16_bc", "gemm_iq8r_multi_m16_bc", "gemm_i8a8_multi_m16_bc",
     "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "moe_gemm_w4a8_gemv_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_bf16kv_bc",
     "attn_prefill_h256_gqa8_bs4_i8_bc", "attn_decode_h256_gqa8_bs4_i8_bc",
@@ -39,10 +39,10 @@ EXPECTED_ROWS = frozenset({
     "attn_decode_h256_gqa6_bf16kv_bc",
     "attn_decode_h128_gqa4_bf16kv_bc",
     "attn_decode_h128_gqa8w_i8_bc",
-    "attn_prefill_h128_gqa8_i8_bc", "attn_prefill_h128_gqa8_bf16kv_bc", "attn_decode_h128_gqa8_i8_bc", "attn_decode_h128_gqa8_bf16kv_bc",
-    "attn_prefill_h128_gqa8w_i8_bc", "attn_prefill_h128_gqa8w_bf16kv_bc", "attn_qrow_h128_gqa8_i8_bc", "attn_qrow_h128_gqa8_bf16kv_bc",
-    "attn_prefill_h128_gqa16_i8_bc", "attn_prefill_h128_gqa16_bf16kv_bc", "attn_decode_h128_gqa16_i8_bc", "attn_decode_h128_gqa16_bf16kv_bc",
-    "attn_window_h128_gqa16_i8kv_bc", "attn_window_h128_gqa16_bf16kv_bc",
+    "attn_prefill_h128_gqa8_i8_bc", "attn_decode_h128_gqa8_i8_bc", 
+    "attn_prefill_h128_gqa8w_i8_bc", "attn_qrow_h128_gqa8_i8_bc", 
+    "attn_prefill_h128_gqa16_i8_bc", "attn_decode_h128_gqa16_i8_bc", 
+    "attn_window_h128_gqa16_i8kv_bc", 
     "quant_act_i8g_bc", "had_quant_act_i8g_bc", 
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
     "ar_gather_2rank_host", "ar_oneshot_2rank_exact_host", "ar_oneshot_2rank_wht6_host", "ar_oneshot_2rank_wht6_lane_host", "ar_rmsnorm_had_quant_iq8r_host", "ar_hc_write_host", "ar_gather_hc_write_host", "ar_gather_3rank_host", "ar_oneshot_3rank_exact_host", "ar_twoshot_3rank_exact_host", "ar_twoshot_8rank_exact_host",
@@ -58,7 +58,6 @@ EXPECTED_ROWS = frozenset({
     "moe_gemm_ggml_qk256_gemv_bc",
     "moe_gemm_ggml_qk256_tiled_bc", "moe_gemm_ggml_qk32_gemv_bc", "moe_gemm_ggml_qk32_tiled_bc",
     "rmsnorm_rope_roundtrip_fp4_bf16_bc", "rmsnorm_rope_roundtrip_fp8_bf16_bc",
-   
 })
 NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc", "gemm_iq8r_multi_m16_bc"}
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).

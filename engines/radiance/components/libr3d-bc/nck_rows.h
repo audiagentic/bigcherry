@@ -82,7 +82,6 @@ const RadKernelInfo rows[] = {
     NCK_ROW(gdp_update,"gdn",update,nullptr,nullptr),
     NCK_ROW(gdp_chunk,"gdn",chunk,r4d_rad_gdp_chunk_scratch,nullptr),
     NCK_ROW(gdp_gate_norm_had_quant_i8g,"quant",gate,nullptr,r4d_shape_gdp_gate_norm_had_quant_i8g),
-    NCK_ROW(relu2_clamped,"elem",unary,nullptr,r4d_shape_unary),
     NCK_ROW(relu2_clamped_quant_fp8,"quant",fp8,nullptr,r4d_shape_relu2_clamped_quant_fp8),
     NCK_ROW(relu2_clamped_had_quant_i8g,"quant",had,nullptr,r4d_shape_relu2_clamped_had_quant_i8g),
     NCK_ROW(quant_act_fp8,"quant",fp8,nullptr,r4d_shape_quant_act_fp8),
