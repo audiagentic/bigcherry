@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.8.0...bc-radiance-2120.8.1) (2026-12-23)
+
+
+### Performance
+
+* **libr3d-bc:** leave bf16 GEMM with up to 8 rows to libr3d's faster kernel ([#3554](https://github.com/audiagentic/bigcherry/issues/3554)) ([5116f82](https://github.com/audiagentic/bigcherry/commit/5116f823ad9d46993ca53eb09ae06de3808e3207))
+
 ## [2120.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.7.0...bc-radiance-2120.8.0) (2026-12-23)
 
 
