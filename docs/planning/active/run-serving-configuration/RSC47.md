@@ -137,7 +137,7 @@ Stop rules: a config that is refused, or slower beyond the spread of repeats, is
 
 ## Notes
 
-
+Resume point, 2026-12-23 18:50 AEDT (paused, host powered off for a riser change). Code for #3563 is complete at 4d6eb65f7 with CI green; it must not merge before the card runs pass. On 2.12.1 the first layout passed (qwen4-tp2-xtx-iq8r: context 1,048,576, prompt of 1,027,285 tokens, 5 of 5 keys, 281 s, start 40 s, cache 5.93 GiB a card). Left: the start and depth check of the other layouts, next flashnext-tp2xtx-r9700 (it was queued, not run), and speed against main. bigcherry-4 runs them and bigcherry-3 reviews the table. Then update the figures in the docs and do code step 5.
 
 ## Change Log
 
