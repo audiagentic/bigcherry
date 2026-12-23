@@ -12,11 +12,11 @@ It also builds the owned IQR GEMM rows (`bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_gated
 
 ## Outcome
 
-`gemm_nt_q_iq8r_halo_tiled_bc` serves IQ8R GEMMs at `M >= 65` with libr3d's halo tile. `had_quant_act_fp8_bc` (bf16, `group=128`,
+`had_quant_act_fp8_bc` (bf16, `group=128`,
 `n % 128 == 0`) is libr4d's entry from `r4d_quant_act_fp8.hip`, as in libr3: its scales leave the sqrt(128) of the unnormalised transform to the
 stored weight scale. An earlier own launcher over libr3d's kernel divided it out a second time (docs/evidence/2026-12-08-rcs29-had-quant-fp8-scale).
 
-Also registered (RCS29): `hc_read_e4m3_bc`, `logits_gemm_i8_bc` (upstream's int8 head row), and five
+Also registered (RCS29): `hc_read_e4m3_bc` and
 `gemm_i8a8_*_bc` / `gemm_iq8r_*_bc` rows over libr4d's `r4d_gemm_i8a8` unit with libr4d's own layout hooks
 (`i8a8_rows.cpp`, `i8a8.hip` generated in the build). That unit is built from a copy of libr4d made by
 `engines/radiance/rewrite/r3_rewrite.py` with the block rules in `native/` (12 statement-level blocks in the unit, 2 in the
@@ -49,29 +49,7 @@ the choice is inside the static `prefill_launch` template, which also owns the g
 
 ## Detail
 
-The native `libr3d/r3dh_gemm_i8a8.hip` is included unchanged by
-`launcher.hip`; upstream `libhalo/halo_fp8_layout.cpp` (the `halo_rad_*_i8_block` hooks the native rows name) is included unchanged by
-`layout.cpp`. The row uses the native tiled launch, libr4d's group-256 layout and
-relayout hooks, stored-weight encoding checks, and launch behavior. All
-constraints except the measured M threshold are inherited from upstream's
-`halo_iq8r_tiled_constraints`: `dtype=i8a8h`, `group=256`, `K>=256`,
-`K%256=0`, `N>=128`, `N%128=0`.
-
-The `M >= 65` bound comes from **docs/evidence tile bench libr3 vs libr3d**:
-the native tiled row outperforms libr3 for wide prefill, whereas native
-libr3d IQ8R rows are slower for some M=2..16 and M=17..64 shapes. Radiance
-resolves rows in M bands at plan time: our row is absent from the band
-ending at 64, allowing the configured `libr3` fallback to serve it.
-The higher native-relative row priority is deliberate, though cross-library
-precedence is controlled by library order, not priority. Listing `libr3d`
-ahead of `libr3` would still make upstream's unconstrained IQ8R row
-win below M=65.
-
-The only exported dynamic symbols are the standard `rad_plugin_*` and
-`rad_kernel_*` ABI entry points. The upstream `r3dh_*` functions and
-layout hooks are hidden by the link version script.
-
-The operand shapes come from the unchanged `libr3d/r3d_shapes.cpp` and libr4d's `r4d_shapes.cpp`.
+Upstream `libhalo/halo_fp8_layout.cpp` (the `halo_rad_*_i8_block` hooks) is included unchanged by `layout.cpp`.
 
 ## Remaining qualification (requires gfx1100)
 

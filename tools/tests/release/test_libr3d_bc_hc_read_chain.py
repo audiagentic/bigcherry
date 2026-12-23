@@ -18,7 +18,7 @@ class HcReadChain(unittest.TestCase):
     def test_registry_answers_two_for_the_hc_read_row_only_by_identity(self):
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         chain = reg.split("rad_kernel_chain")[1]
-        self.assertIn("k == &kHcReadRow || k == &kLogitsI8Row ? 2", chain)   # libr4d's logits_gemm_i8 is a chain row (RUM45)
+        self.assertIn("k == &kHcReadRow ? 2", chain)
         self.assertNotIn("kHadRow", chain)
 
     @_skip_unless(SO, "no built plugin: set BC_LIBR3D_BC_SO to the built libr3d-bc.so")
