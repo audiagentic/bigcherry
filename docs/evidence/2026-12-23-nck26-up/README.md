@@ -230,3 +230,83 @@ test checks both declaration and use. Library SHA-256 values follow.
 
 - Scalar `8556557046f22a8356f0ad01fd188f49b3a0d73dbd351e5b79922de2d7b40bf3`
 - Candidate `812e0f05d04d29150ff479cd90e573b0f9b35c49f80e556d657e428e083d3175`
+
+## Engine ABBA
+
+Build 59b64fc34894f29a48409d2be5098cce, A scalar, B split-aware.
+The test used eight slots sharing a requested 262,144-token BF16 cache
+(262,208 reported), 164/164/184 experts, vision tower in RAM, 4096 MiB
+host pool per rank, adaptive MTP up to three and block verification.
+This test cache differs from the shipped preset. The configuration is
+unchanged. All four runs recorded zero promotions, demotions and staged
+moves on all ranks.
+
+At eight clients mean throughput rose from 544 to 599 tok/s at T0
+(+10.1%) and 533 to 599 at T1 (+12.4%). Mean decode step time fell
+from 24.63 to 22.16 ms and 24.09 to 22.33 ms respectively. Solo
+throughput stayed within repeat variation. At two clients T0 fell
+0.9%, inside the 291–301 scalar repeat range. At four clients mean
+verification depth changed from about 2.2 to 2.9. The four-client result
+cannot isolate a kernel gain.
+
+[Raw results](abba.json) include the acceptance counters. Each cell
+used six benchmark prompts in rotation, 128 output tokens each, six
+requests for one or two clients and three waves for four or eight clients.
+Wall tok/s includes prompt handling. Step time covers pure decode.
+Tokens per step exclude the first output token and include mixed steps.
+Depth is mean verification depth.
+
+|Run|T|Clients|Wall tok/s|ms/step|Tokens/step|Depth|Accepted %|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|A1|0|1|193.92|11.26|2.43|3.00|48.0|
+|B1|0|1|195.01|11.27|2.43|3.00|48.0|
+|B2|0|1|192.15|11.33|2.43|3.00|47.9|
+|A2|0|1|192.08|11.27|2.43|3.00|47.9|
+|A1|0|2|301.04|12.53|4.26|2.13|57.1|
+|B1|0|2|291.00|12.34|4.07|2.09|58.2|
+|B2|0|2|295.81|12.57|4.23|2.13|57.2|
+|A2|0|2|291.02|12.57|4.14|2.15|55.4|
+|A1|0|4|418.30|17.67|8.47|2.26|57.2|
+|B1|0|4|412.80|17.76|8.37|2.88|49.3|
+|B2|0|4|422.21|18.17|8.86|2.93|49.9|
+|A2|0|4|411.97|16.96|7.98|2.07|56.7|
+|A1|0|8|542.99|24.66|15.32|2.03|58.9|
+|B1|0|8|601.47|21.94|15.24|1.97|58.8|
+|B2|0|8|597.00|22.38|15.39|2.11|57.4|
+|A2|0|8|545.44|24.60|15.39|1.97|59.6|
+|A1|1|1|204.23|11.42|2.60|2.98|54.2|
+|B1|1|1|209.80|11.18|2.60|2.78|58.0|
+|B2|1|1|201.08|11.47|2.54|3.00|52.1|
+|A2|1|1|204.15|11.39|2.58|2.99|53.8|
+|A1|1|2|289.02|12.90|4.23|2.32|57.1|
+|B1|1|2|297.97|12.38|4.23|2.09|65.4|
+|B2|1|2|292.85|12.57|4.28|2.13|62.1|
+|A2|1|2|288.25|12.96|4.31|2.35|58.5|
+|A1|1|4|427.78|16.57|8.06|2.15|64.6|
+|B1|1|4|427.93|18.68|9.18|2.91|51.8|
+|B2|1|4|431.84|18.52|9.13|2.91|54.1|
+|A2|1|4|406.28|16.82|7.82|2.24|59.9|
+|A1|1|8|538.03|24.07|14.72|1.95|60.2|
+|B1|1|8|593.36|22.24|15.24|2.09|62.1|
+|B2|1|8|605.03|22.41|15.71|2.12|64.1|
+|A2|1|8|528.05|24.11|14.51|1.96|58.6|
+
+|Run|32,768 s|131,072 s|250,000 s incl. answer|
+|---|---:|---:|---:|
+|A1|9.574|38.836|77.632|
+|B1|9.627|38.977|78.408|
+|B2|9.575|38.910|78.333|
+|A2|9.613|39.003|78.580|
+
+The shorter cold prompts requested one token. All four 250K runs
+returned the three correct codes. The corrected PCIe error counter
+increased from 55 to 56 between measurements. No uncorrected error
+or reset was observed.
+
+All six solo T0 replies were identical across runs. Adaptive concurrent
+replies varied even between the scalar repeats. For a controlled greedy
+check, set the window to fixed depth three and submit batches of 1, 2, 4
+and 8 prompts as token arrays. Start each prompt with 629 and append
+`1000 + (317*j + 113*clients + 379*i) % 30000` for j from 0 through
+126 and zero-based prompt index i. Request 128 tokens, ignoring EOS.
+All 1,920 output token IDs matched exactly between the two libraries.

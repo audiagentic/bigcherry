@@ -20,6 +20,17 @@ Prefix reuse is enabled in VRAM. Leave `host-kv-mib: 0` on this build. In the [r
 
 To roll back, stop the serving owner, verify that its processes have released the cards and restore the previous release and profile under the lease. For isolation, use the [single R9700 control](../../../../../engines/radiance/configs/candidates/nemochonk-r9700.yaml) via `--native-config` with only the R9700 visible. See the [deployment guide](../../../../guides/RADIANCE_EXTENSIONS.md#nano-95b-a7b-deployment-trial).
 
+### Eight-client expert decode
+
+In the [NCK26 development comparison](../../../../evidence/2026-12-23-nck26-up/README.md#engine-abba),
+the XTX cards reused inputs across eight expert outputs when the expected
+local workload reached 40 rows. Eight-client throughput rose from 544 to
+599 tok/s at temperature zero and from 533 to 599 at temperature one.
+Solo throughput stayed near 193 and 205 tok/s respectively. At four
+clients the adaptive drafter changed depth, so the timing does not isolate
+the kernel. These runs used eight slots sharing a 262,144-token BF16
+test cache. The shipped preset was unchanged.
+
 ### Repeatability at temperature zero
 
 Adaptive drafting changes the number of verified rows as step costs change.
