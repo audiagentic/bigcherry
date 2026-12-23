@@ -34,3 +34,18 @@ The common test pool is now 262,144 tokens over eight sessions. Use the [262K co
 | Layout | T0 tok/s 1 / 4 / 8 | T1 tok/s 1 / 4 / 8 | 32K seconds | 128K seconds |
 |---|---|---|---:|---:|
 | S | 187.02 / 377.55 / 480.96 | 197.59 / 365.07 / 476.88 | 12.212 | 49.581 |
+
+## Spare-slot correction and matched comparison
+
+The lower comparison pool did not remove the underlying problem. The runtime sized the full expert plane by payload alone. The mover reserved 32 slots out of that plane even with over a GiB unused. On symmetric Nano worlds the correction uses only spare room after KV and weight pools, and only if it covers every rank's rounded static bytes plus full expert floor. The composed-block tests include an exact fit and a one-byte shortage on the last rank.
+
+The following rows use build plan `3403324d68d65af08967747185a86a52` on the 2.12.1 qualification branch. Compare against the new S on the same build. The 262,144-token pool, eight sessions and adaptive drafting remain unchanged. Both layouts logged zero promotions, demotions and staging on all ranks.
+
+| Layout | T0 tok/s 1 / 4 / 8 | T1 tok/s 1 / 4 / 8 | 32K seconds | 128K seconds |
+|---|---|---|---:|---:|
+| [S](control-spares.json) | 187.70 / 370.95 / 489.25 | 195.57 / 379.74 / 465.42 | 12.190 | 49.555 |
+| [1](arm1.json) | 123.54 / 291.97 / 438.97 | 125.77 / 317.56 / 447.27 | 11.342 | 65.046 |
+
+Arm 1 assigned 4,818 trunk experts to the R9700. The sealed map matched the calibrated set. Each XTX held 4,759 trunk and 256 draft experts in 5,047 slots including 32 spares. The allocator raised each weight budget from 18,288 to 18,396 MiB. Each rank reported 2.25 GiB static, 2.75 GiB KV, 1.15 GiB activation arena and 1.84 GiB free. The R9700 held 15 GiB of experts and served 40,570 requests with 18,619,705 routes. The helper received 39.35% of weighted training selections and 37.62% on held-out conversations. All 1,449 dispatches per XTX were free of expert movement.
+
+The solo greedy step grew from 11.23 to 18.49 ms even though acceptance increased from 46.6% to 49.1%. The 32K gain does not justify a deployment change given slower decode and 128K prefill. These screens do not isolate the cause of the extra step time.
