@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261222_232149_int8-kv-attention-with-head-si_8158",
+  "files": [
+    "engines/radiance/components/libr3d-bc/attn_h128_i8_prefill.hip",
+    "engines/radiance/components/libr3d-bc/attn_h128_i8_decode.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc int8-KV h128 gqa16 prefill/decode and gqa8 decode rows launch libr3d's gfx1100 kernels without O_FOLDQ (gqa16 verify wider than 8 keeps the previous kernel).",
+  "timestamp-utc": "2026-12-22T23:21:49.717248Z",
+  "user-summary-candidate": "Int8-KV attention with head size 128 on 7900 XTX is faster and more accurate."
+}

@@ -45,6 +45,18 @@ def owned_tunables(path):
     return lr.pp_tunables(lr._strip_comments(Path(path).read_text(encoding="utf-8")))
 
 
+# Served by libr3d's kernels without O_FOLDQ (attn_h128_i8_*.hip): only their launcher and scratch differ from libr4d's.
+OWN_KERNELS = ("attn_prefill_h128_gqa16_i8", "attn_decode_h128_gqa16_i8")
+
+
+def own_kernels(rows):
+    for name in OWN_KERNELS:
+        for field in ("launch", "scratch"):
+            assert "r4d_rad_" in rows[name][field], (name, field)
+            rows[name][field] = rows[name][field].replace("r4d_rad_", "bc_rad_")
+    return rows
+
+
 class Gqa16Rows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -52,8 +64,8 @@ class Gqa16Rows(unittest.TestCase):
         cls.path = BC / "attn_h128_gqa16_rows.cpp"
 
     def rows_as_registered(self):
-        """libr4d's descriptors as they are: this table deviates from them in nothing but the _bc suffix of the names."""
-        return json.loads(json.dumps(self.fx["rows"]))
+        """libr4d's descriptors: this table deviates from them in the _bc suffix of the names and the kernels of OWN_KERNELS."""
+        return own_kernels(json.loads(json.dumps(self.fx["rows"])))
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
@@ -80,10 +92,10 @@ class Gqa16Rows(unittest.TestCase):
             "declared count": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "6"),
             "declared count form": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "(int)(sizeof(kDecBf16) / sizeof(kDecBf16[0]))"),
             "string inner whitespace": ("paged attention, causal or not, split-KV", "paged attention, causal or not,  split-KV"),
-            "launch callback": ("r4d_rad_attn_decode_h128_gqa16_i8,", "r4d_rad_attn_decode_h128_gqa16_bf16,"),
-            "scratch callback": ("r4d_rad_attn_decode_h128_gqa16_i8_scratch", "r4d_rad_attn_decode_h128_gqa16_scratch"),
+            "launch callback": ("bc_rad_attn_decode_h128_gqa16_i8,", "r4d_rad_attn_decode_h128_gqa16_bf16,"),
+            "scratch callback": ("bc_rad_attn_decode_h128_gqa16_i8_scratch,", "r4d_rad_attn_decode_h128_gqa16_scratch,"),
             "window scratch callback": ("r4d_rad_attn_window_h128_scratch", "r4d_rad_attn_decode_h128_gqa16_scratch"),
-            "operand shape": ("r4d_rad_attn_prefill_h128_gqa16_i8, r4d_rad_attn_prefill_h128_gqa16_i8_scratch, nullptr, nullptr, nullptr", "r4d_rad_attn_prefill_h128_gqa16_i8, r4d_rad_attn_prefill_h128_gqa16_i8_scratch, nullptr, nullptr, r4d_shape_attn_paged"),
+            "operand shape": ("bc_rad_attn_prefill_h128_gqa16_i8, bc_rad_attn_prefill_h128_gqa16_i8_scratch, nullptr, nullptr, nullptr", "bc_rad_attn_prefill_h128_gqa16_i8, bc_rad_attn_prefill_h128_gqa16_i8_scratch, nullptr, nullptr, r4d_shape_attn_paged"),
             "window lower bound": ('RAD_CGE("window", 0),', 'RAD_CGE("window", 1),'),
             "tunable table": ("tAttnSplit, (int)(sizeof(tAttnSplit)", "nullptr, (int)(sizeof(tAttnSplit)"),
         }

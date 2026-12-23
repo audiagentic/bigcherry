@@ -10,6 +10,10 @@
 #include "r4d_plugin.h"
 #include "attn_tunables.h"
 
+// libr3d's kernels without O_FOLDQ (attn_h128_i8_prefill.hip, attn_h128_i8_decode.hip).
+extern "C" int bc_rad_attn_decode_h128_gqa8_i8(const RadArgs*, RadStream);
+extern "C" int64_t bc_rad_attn_decode_h128_gqa8_i8_scratch(const RadArgs*);
+
 namespace {
 
 const RadConstraint kPrefI8[] = {
@@ -59,7 +63,7 @@ const RadKernelInfo kRows[] = {
      "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, no window",
      "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kDecI8, (int)(sizeof(kDecI8) / sizeof(kDecI8[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_attn_decode_h128_gqa8_i8, r4d_rad_attn_decode_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr},
+     bc_rad_attn_decode_h128_gqa8_i8, bc_rad_attn_decode_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr},
     {"attn_decode_h128_gqa8_bf16kv_bc", "attn_paged", "attn", "paged attention, causal or not, split-KV (decode / speculative verify / draft block)",
      "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, no window",
      "bf16 query, bf16 kv cache, bf16 out, f16 partials",
