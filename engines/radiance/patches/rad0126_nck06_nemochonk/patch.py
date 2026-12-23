@@ -543,8 +543,15 @@ int body(const RadArgs* a, RadStream stream) {""",
     if (!chain && m.ag32 && m.T <= nck_limits::small_routes && m.topk == nck_limits::top_k && m.parts == 1 &&
         !m.sorted_a && m.ue8m0 && m.out16 &&
         m.k[0] == 768 && m.k[1] == 768 && m.n[0] == 4096 && m.n[1] == 4096) {
+        if (m.T / m.topk >= nck_dot::wide_min_tokens) {
+            return R4D_EMIT(stream, (nck_dot::dot_decode_wide<768, 8>),
+                            dim3(m.N / (32 * nck_dot::up_outputs), m.T), dim3(256), 0,
+                            (const uint8_t*)aq->data, (const float*)as->data,
+                            w[0]->data, s[0]->data, w[1]->data, s[1]->data,
+                            (const int*)sorted->data, (const int*)off->data, q->data, (float*)qs->data, m);
+        }
         return R4D_EMIT(stream, (nck_dot::dot_decode<768, 8, true>),
-                        dim3(m.N / (32 * nck_dot::up_outputs), m.T), dim3(256), 0,
+                        dim3(128, m.T), dim3(256), 0,
                         (const uint8_t*)aq->data, (const float*)as->data,
                         w[0]->data, s[0]->data, w[1]->data, s[1]->data,
                         (const int*)sorted->data, (const int*)off->data, q->data, (float*)qs->data, m);

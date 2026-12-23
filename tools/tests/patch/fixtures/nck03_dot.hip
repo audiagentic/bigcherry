@@ -91,8 +91,12 @@ template <int K, int L, bool F> int run() {
   memset(a, 0x38, 10 * K);
   for (int i = 0; i < 10 * K / 32; i++)
     sc[i] = i % (K / 32) ? 0.f : 1.f / 1024;
-  nck_dot::dot_decode<K, L, F>
-      <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
+  if constexpr (F)
+    nck_dot::dot_decode_wide<K, L>
+        <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
+  else
+    nck_dot::dot_decode<K, L, F>
+        <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
   HIP(hipDeviceSynchronize());
   int errors = 0;
   for (int r = 0; r < 10; r++)

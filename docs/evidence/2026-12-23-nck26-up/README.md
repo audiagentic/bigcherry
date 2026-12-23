@@ -47,7 +47,27 @@ The arithmetic oracle passed products and both projection sizes. All
 |32|104|321.96|203.56|322.12|203.40|
 |64|208|619.57|239.60|616.09|240.32|
 
-The two smallest batches cost up to 1.48 µs more. At 104 rows the
+On these recorded lists the two smallest batches cost up to 1.48 µs more. At 104 rows the
 reduction is about 37%. A wider spread across experts limits reuse.
 The generated 100-row pointer case is slower than the recorded 104-row
 case. Route count alone is a poor predictor of this gain.
+
+## First build on generated routes
+
+The same build regressed at small sizes with synthetic assignments. The
+pointer case at eight tokens added 19.24 µs. The generated routes were a
+reason to reject the first build and group its independent weight reads.
+
+|Tokens|Local rows|Pointer scalar µs|Pointer eight µs|Change|Strided scalar µs|Strided eight µs|Change|
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|1|3|32.36|32.32|-0.1%|31.12|33.00|+6.0%|
+|2|4|38.68|41.32|+6.8%|37.04|40.92|+10.5%|
+|3|13|87.80|95.92|+9.2%|87.80|95.76|+9.1%|
+|4|10|80.80|86.96|+7.6%|80.84|86.08|+6.5%|
+|5|21|121.32|136.72|+12.7%|120.92|137.36|+13.6%|
+|8|25|138.52|157.76|+13.9%|140.28|158.96|+13.3%|
+|16|51|205.68|217.68|+5.8%|202.68|217.36|+7.2%|
+|24|70|269.32|270.76|+0.5%|265.08|270.36|+2.0%|
+|32|100|342.08|299.72|-12.4%|332.48|297.76|-10.4%|
+|48|143|469.97|367.28|-21.9%|468.25|367.08|-21.6%|
+|64|187|574.25|403.72|-29.7%|615.61|403.61|-34.4%|

@@ -289,8 +289,8 @@ int main(int argc, char **argv) {
         if (compare(launch, use_ptr, 768, 4096, 164, 0, 16, &generated))
             return 1;
         std::stringstream stress;
-        stress << 8;
-        for (int i = 0; i < 80; i++)
+        stress << 32;
+        for (int i = 0; i < 320; i++)
             stress << " 0";
         return compare(launch, use_ptr, 768, 4096, 164, 0, 16, &stress, true);
     }
