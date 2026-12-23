@@ -8,7 +8,7 @@ models:
     model: muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad
     tp: 3
     tp-wire: exact
-    max-model-len: 262144
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 8
     placement: expert_tiered
     kv-cache-dtype: i8
@@ -32,7 +32,7 @@ x-bigcherry:
   tuning:
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=8,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens"
+  description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens"
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

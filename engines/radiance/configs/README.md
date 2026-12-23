@@ -23,15 +23,14 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 3
     tp-wire: exact
-    max-model-len: 262144           # context and sessions are authored here, once
-    max-num-seqs: 8
+    max-num-seqs: 8                 # max-model-len is left out: the model's own maximum, or what the cache holds
     kv-cache-dtype: bf16_i8
     tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
 x-bigcherry:                        # what BigCherry owns and Radiance has no option for
   schema: 1
   description: "..."
   variant-of: qwen27b-tp3-q8      # optional: provenance of a variant, with differs
-  differs: [models.qwen27b.max-model-len]
+  differs: [models.qwen27b.rope-scaling]
   ranks: [{arch: "gfx1100", count: 2}, {arch: "gfx1201", count: 1}]
   memory: {host-pool-mib: 0, host-kv-mib: auto}
 ```
@@ -64,6 +63,9 @@ From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
   only from VRAM nothing else wants. State `max-model-len` or `kv-cache-tokens` to take that room from resident experts.
 - `kv-cache-tokens` that does not fit is refused with the number that fits. Below a stated `max-model-len` it is refused
   with both numbers; below a derived length the length drops to it.
+- Shipped configs leave `max-model-len` out. The number of sessions never limits one session: sessions share the cache.
+  Where experts and cache share a card, `kv-cache-tokens` holds the cache at a stated size, at least one session of the
+  model's maximum where that fits. Exception: `flashnext-r9700`, until RSC45 lands.
 - `gpu-headroom-mib` is the VRAM to leave free, not a way to size the cache.
 - The engine logs `context limit: N tokens (model|YaRN|cache|explicit)` and `/v1/models` reports that number. The measured
   plan carries it, so a repeated start reuses the plan. Static YaRN changes every prompt, so it stays opt-in.

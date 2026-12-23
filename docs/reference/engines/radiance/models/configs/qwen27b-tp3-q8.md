@@ -25,7 +25,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen3.8-27b-iq8r-dflash.rad` |
 | `tp` | `3` |
 | `tp-wire` | `exact` |
-| `max-model-len` | `8192` |
+| `max-model-len` | not stated: the model's maximum, or what the cache holds |
 | `max-num-seqs` | `8` |
 | `max-num-batched-tokens` | `4096` |
 | `checkpoint-interval` | `4096` |

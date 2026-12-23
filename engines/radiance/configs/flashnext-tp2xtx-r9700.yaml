@@ -8,7 +8,8 @@ models:
     model: radiance/bigcherry/qwen3.8-next-flash-hcbf16/qwen3.8-next-flash-hcbf16.rad
     tp: 2
     tp-wire: exact
-    max-model-len: 65536
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
+    kv-cache-tokens: 393216   # the cache in tokens over all sessions; any one session may use all of it up to the model's maximum
     max-num-seqs: 6
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
@@ -24,7 +25,7 @@ models:
     p2p: "off"
 x-bigcherry:
   schema: 1
-  description: "Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper; 6 sessions of up to 65,536 tokens"
+  description: "Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper; 6 sessions share 393,216 tokens, one of up to 262,144"
   ranks:
     - {arch: "gfx1100", count: 2}
   helpers:

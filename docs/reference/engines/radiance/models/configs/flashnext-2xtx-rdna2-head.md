@@ -26,7 +26,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d-bc,libr4d,libr3moe,libref` |
 | `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
 | `tp` | `1` |
-| `max-model-len` | `262144` |
+| `max-model-len` | not stated: the model's maximum, or what the cache holds |
 | `max-num-seqs` | `8` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |

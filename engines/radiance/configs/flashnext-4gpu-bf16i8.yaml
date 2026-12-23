@@ -7,7 +7,7 @@ models:
   flashnext:
     model: radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad
     tp: 1
-    max-model-len: 262144
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 4
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096

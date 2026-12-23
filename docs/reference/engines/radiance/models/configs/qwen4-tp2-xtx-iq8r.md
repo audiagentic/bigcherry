@@ -1,6 +1,6 @@
 # qwen4-tp2-xtx-iq8r
 
-Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 262,144 tokens (1,048,712 tokens of KV in all). Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml`](../../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml).
+Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions share 1,048,576 tokens and one may use all of it. Measured on 2090.26.0: 13.56 ms a decode step, about 144 tok/s one stream, about 299 tok/s at four streams, cold 8K prompt 1.43 s, 27K 4.89 s; the same at 65,536-token sessions to within noise, since the displaced experts stream about 1 MB a step. A helper card makes it slower: R9700 at 1 GiB 13.71 ms, 16 GiB 15.39 ms; draft depth 4 does not plan. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml`](../../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml).
 
 ![qwen4-tp2-xtx-iq8r: which GPU does what, and what lives in host memory](../images/qwen4-tp2-xtx-iq8r.svg)
 
@@ -25,7 +25,8 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen4-35b-a3b-iq8r-df2.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |
-| `max-model-len` | `262144` |
+| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `kv-cache-tokens` | `1048576` |
 | `max-num-seqs` | `4` |
 | `placement` | `expert_tiered` |
 | `kv-cache-dtype` | `i8` |
