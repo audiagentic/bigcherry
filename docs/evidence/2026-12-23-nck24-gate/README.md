@@ -20,7 +20,7 @@ The [paired test](paired.json) scored 4,202 positions across 16 documents with d
 
 The [first ABBA retrieval record](initial-retrieval.json) belongs to the initial screen only. Each fresh start used `nck04_depth.probe` with size 250512, seed 7193, whole records and 4,096 output tokens available. All four requests recalled the planted codes in order. The initial candidate cannot be promoted from these measurements.
 
-Review identified an error on later expert cohorts. Their offsets index the whole buffer, while the dispatch starts counting jobs from zero. Subtract the first offset before converting offsets to job indices. Compare the bytes of both output planes before the first row against the initial sentinel, independently of the live-row comparison. Offsets 17 and 32 passed this check. The expanded fixture with E8M0 code 255 exposed a separate difference at conversion. The grouped quantizer applies a lower and upper clamp before converting to E4M3. Restore the same order even when the value is NaN.
+Review identified an error on later expert cohorts. Their offsets index the whole buffer, while the dispatch starts counting jobs from zero. Subtract the first offset before converting offsets to job indices. Compare the bytes of both output planes before the first row against the initial sentinel, independently of the live-row comparison. Offsets 17 and 32 passed this check on build `da47d7dc5de6f74e1094de8607628cc1` in the strided arm. The expanded fixture with E8M0 code 255 exposed a separate difference at conversion. The grouped quantizer applies a lower and upper clamp before converting to E4M3. Restore the same order even when the value is NaN.
 
 ## Decode consistency before splitting prefill
 

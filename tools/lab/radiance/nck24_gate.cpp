@@ -81,7 +81,7 @@ static int compare(RadLaunchFn *launch, bool use_ptr, int K, int N, int E, int o
     CK(hipEventCreate(&begin));
     CK(hipEventCreate(&end));
     for (int tokens : {65, 66, 128, 256, 512, 1024, 2048, 131, 132, 393, 394, 1049, 1050}) {
-        if (origin && tokens != 128 && tokens != 512 && tokens != 2048)
+        if (origin && tokens != 128 && tokens != 256 && tokens != 512 && tokens != 2048)
             continue;
         const int routes = tokens * 10;
         std::vector<std::vector<int>> rows(E);
