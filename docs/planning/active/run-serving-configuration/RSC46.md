@@ -2,7 +2,7 @@
 id: RSC46
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-23T03:21:43.232620+00:00'
 breadth: ''
 skill: advanced
@@ -180,7 +180,14 @@ A layout moves only when it passes. One that fails keeps its format, with the fi
 
 Links: RUM66 step 3 (Flash-Next measurement), GLM09 (Glimmer), RSC45 (flashnext-r9700 start), NCK04, ENG06.
 
+Step 2 on 2.12.0 passed 33 host tests and both arch_test and museglimmer_test. The GQA8 page-4 declaration checks packed trunk and INT8 draft groups. Three R9700 rows use the existing H256 unit, with up to eight query positions for decode. The GPU comparison and start still need the RUM69 build. No defaults changed.
+
+RSC46 step 2. The R9700 packed store preserved every key and kept all values within half a code. The three packed attention rows and the INT8 controls stayed below 0.002 relative L2 against a double reference on 24 cases. On provisional 2.12.1 both formats started with adaptive drafting and answered a greedy request. The same 11.32 GiB held 710892 tokens with packed keys or 1058552 with INT8. Four slots remain configured. No default change. See docs/evidence/2026-12-23-rsc46-r9700.
+
 ## Change Log
 
 - 2026-12-23T03:21:43.232620+00:00 (created-by): Created by agent
 - 2026-12-23T03:22:46.025067+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-23T04:56:08.964285+00:00 (state-transition): State: pending → in_progress
+- 2026-12-23T04:56:40.396993+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T06:01:23.308575+00:00 (updated-by): Updated: section:notes

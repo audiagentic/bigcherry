@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_045643_add-packed-bf16-key-and-int8-v_1503",
+  "files": [
+    "engines/radiance/patches/rad0056_b16i8_kv/patch.py",
+    "engines/radiance/patches/rad0056_b16i8_kv/patch.toml",
+    "engines/radiance/patches/rad0056_b16i8_kv/bc_kv_rows.h",
+    "engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md",
+    "tools/tests/patch/test_radiance_rad0056.py"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add packed BF16 key and INT8 value cache rows for H256 GQA8 page-four attention and select a separate INT8 draft cache unless the drafter requests E4M3.",
+  "timestamp-utc": "2026-12-23T04:56:43.205883Z",
+  "user-summary-candidate": "Add packed BF16 key and INT8 value cache rows for H256 GQA8 page-four attention and select a separate INT8 draft cache unless the drafter requests E4M3."
+}
