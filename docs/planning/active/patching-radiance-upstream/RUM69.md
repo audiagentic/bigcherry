@@ -58,6 +58,26 @@ re-anchor(bc-remote-host-logical-completion):
 disprove: flashnext-4gpu starts, answers, and helper decode ms/step is level
 ```
 
+### Schedule with the work in flight (owner, 2026-12-23)
+
+Current work is the test of the changed areas wherever it exercises them; bump-only runs are what is left.
+
+1. Merge first, on 2.12.0 with their own checks: #3561, #3554 (or close it), #3555, #3559. No further kernel removals or library moves until the bump PR merges.
+2. Port (no cards). Work that needs no cards carries on beside it.
+3. Once the bump build exists, rebase open work on it and run its card checks there:
+
+| Work on the bump build | Changed area it covers | Old-build arm still needed |
+|---|---|---|
+| RSC45 PR 2 starts on Flash-Next R9700 | page-file and file checks, table on disk, flattened grids | no |
+| Max single-session context depth checks (27B, Qwen4, Flash-Next, Glimmer) | long-context stress, load and KV set-up pauses, grids | no |
+| RUM66 Flash-Next int8 against 16/8 | hand-off, router, MoE kernels, decode | one int8 arm on 2.12.0 |
+| RSC46 Qwen4 and XTX row checks | GEMM and MoE units | no |
+| NCK22 NemoChonk four-card baseline | R9700 attention, helper | no |
+
+4. Left as bump-only: unit replay of changed symbols; 27B KLD and decode 1 and 6 streams old against new; one Flash-Next four-card old/new pair (helper timing).
+
+A failure in a work run is split by running the same case on 2.12.0 before it is charged to either.
+
 ## Code Samples & Guidance
 
 Skill `bump-radiance`; `docs/reference/build/PIN_BUMP.md`. No hand edits to vendor sources.
