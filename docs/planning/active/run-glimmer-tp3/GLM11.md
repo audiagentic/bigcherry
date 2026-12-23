@@ -73,9 +73,9 @@ A = drop, B = measure against upstream then delete, C = native code (C5: kept, u
 | Unit (wrapper) | Rows | Class | Becomes |
 |---|---|---|---|
 | ds41_elem, ds41_sparse: rows libr3d also has | 22 | A1 | rows gone; the two units stay for the rows below |
-| ds41_elem (rmsnorm-rope round trip fp8 and fp4), ds41_sparse (sparse sink), ds41_ggml, ds41_ggml_mr, ggml_wmma | 17 | C5 | kept: no other XTX library has them (owner 2026-12-22: DeepSeek is deferred, keep the code only we have). Native home later, below |
+| ds41_elem (rmsnorm-rope round trip fp8 and fp4), ds41_sparse (sparse sink), ds41_ggml, ds41_ggml_mr, ggml_wmma | 17 | C5 | kept: no other XTX library has them (owner 2026-12-22: DeepSeek is deferred, keep the code only we have). They move to the optional library of KSR10 |
 | h128 gqa 8 and 16 with plain bf16 cache | 7 | A2 | gone; no layout runs Glimmer with a bf16 cache |
-| `ar_twoshot_8rank_exact_host`, `gemm_i8a8_row_bc`, `gemm_iq8r_tiled_bc`, `relu2_clamped_nck_bc` | 4 | A2 | gone |
+| `gemm_i8a8_row_bc`, `gemm_iq8r_tiled_bc`, `relu2_clamped_nck_bc` | 3 | A2 | gone |
 | `gemm_iq8r_multi_m16_bc`, bc_i8a8_multi_wide.h | 1 | C5 | kept with rad0109, its only caller: untested, but a likely reuse. No layout selects it today |
 | logits_i8 | 1 | B1 | libr3d `logits_gemm_i8` (0.41 to 0.98); all nine layouts |
 | s09_gemm_w2a8, s09_prefetch | 2 | B1 | libr3d |
@@ -98,7 +98,7 @@ A = drop, B = measure against upstream then delete, C = native code (C5: kept, u
 | moe: W4 and int8 experts, helper rows, moe_iqr | 5 | C4 | after KSR08 and KSR06, which move the shared W4 text; IQR text is codex-rum64-212's |
 | kernel-shared/iqr: narrow, tiled, gated IQR | 3 | - | codex-rum64-212: the gfx1100 path loses its bc_gfx11_i8.h include there |
 | had_quant_act_fp8.hip, gated_had_quant_fp8 | 2 | B8 | libr3d `had_quant_act_fp8_bf16` and `gated_had_quant_fp8_bf16`, on the helper's own replay |
-| eight all-reduce units | 10 | D | one shared source, below |
+| eight all-reduce units | 11 | D | one shared source, below. `ar_twoshot_8rank_exact_host` is never launched but stays: its band cut at 8193 elements keeps the XTX ranks' all-reduce instances equal to the R9700 rank's, and without it the mixed start times out |
 
 Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1; fuse.cpp with the last fused row; layout.cpp with B5; r4d_cfg.cpp when nothing links its getters.
 
@@ -111,7 +111,7 @@ Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1;
 5. **C1, C2.**
 6. **D,** agreed with codex-rum64-212 because the R9700 side changes too.
 7. **C4,** after KSR06 and KSR08.
-8. **C5,** last: kept rows that no layout reaches. They stay listed as crossings until then.
+8. **C5:** the 17 rows move out with KSR10, any time after A1.
 
 A unit that fails M0 at some bands keeps only those bands: narrow its constraint, then treat it as class C.
 
@@ -157,7 +157,9 @@ Build from upstream's own parts for this card: `r3d_moe_gemm_mxfp4a8` with the s
 
 #### C5: kept rows no layout reaches
 
-They may not hold the shim headers alive once every served unit is off them. The fused IQ8R projection moves with B5: its body is ours over the narrow int8 kernel, so if that kernel becomes libr3d's, rebuild the row on `libr3d/r3dh_gemm_i8a8.hip` or on our own narrow kernel if M0 keeps it. The 17 DeepSeek rows get their own native units: `ggml_gemm.hip` (three units become one), `attn_sparse_sink.hip`, and the round trip built on libr3d's rmsnorm and rope parts. Proof is the recorded ds41-all fixture against the reference; it has one known mismatch, `stream_gate_add`, whose row leaves in A1. If this work is not wanted when its turn comes, the owner decides, not the implementer.
+The fused IQ8R projection moves with B5: its body is ours over the narrow int8 kernel, so if that kernel becomes libr3d's, rebuild the row on `libr3d/r3dh_gemm_i8a8.hip`, or on our own narrow kernel if M0 keeps it.
+
+The 17 DeepSeek rows leave libr3d-bc for an optional gfx1100 library (KSR10), which keeps the shim headers for them until that work resumes. Native units then: `ggml_gemm.hip` (three units become one), `attn_sparse_sink.hip`, and the round trip built on libr3d's rmsnorm and rope parts. Proof is the recorded ds41-all fixture against the reference.
 
 #### D: all-reduce
 
@@ -169,6 +171,14 @@ protocol = {version, sizeof(Rendezvous), slot layout, shard table rule}   # chec
 ```
 
 Both libraries change in one PR; a half-moved pair must refuse to start. Then rad0021, rad0024, rad0032 and rad0033 retire from libr4d. The rows upstream serves unchanged (two-rank gather, wht6, fused rmsnorm) are considered only for layouts where every rank is an XTX.
+Conditions agreed with codex-rum64-212 (2026-12-23), one PR for both libraries:
+
+1. The R9700's all-reduce rows come from libr4d today. Before an upstream edit retires, a listing of the three-card layouts must show the R9700 rank selecting them from libr4d-bc, with the same bands as the XTX ranks.
+2. The ranks compare resolved shard weights, piece counts and slot layout before the first exchange, not only the protocol version.
+3. A test with one old and one new library must end in the refusal, not in a wait.
+4. Real run on two 7900 XTX and the R9700 with 1, 4 and 8 requests, besides the 17-word probe.
+5. No experimental all-reduce setting from GLM14 enters the shared source.
+
 *Smallest disproof:* two processes' ranks, one from each library build, one message of 17 words with NaN and signed zero patterns. *Stop:* any differing output bit, any hang, or any all-reduce slower than today's at a served size.
 
 #### Every PR
@@ -180,7 +190,7 @@ Both libraries change in one PR; a half-moved pair must refuse to start. Then ra
 5. B, C and D: greedy text of one served layout per changed row before auto-merge. If the bytes differ from today's (allowed for B), a KLD run on that layout as well.
 6. Restore point in the PR text.
 
-Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08 and any C5 row the owner chose to leave listed, and no line of its CMakeLists.txt names r4d-src or shim.
+Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08, and no line of its CMakeLists.txt names r4d-src or shim.
 
 ### RX 6900 XT gated output
 
