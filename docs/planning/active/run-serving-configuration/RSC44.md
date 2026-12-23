@@ -147,7 +147,7 @@ Step 2, card: NemoChonk, shipped order, one build, 48 slots against "resumable",
 
 ## Effort & Risk
 
-Large. Risks: the first ranking attempt failed for an undiagnosed reason; snapshot models may need more snapshot memory than the host has; the minimum is large for long presets (about 38 GiB for 27B at 819,200 tokens); no recorded traffic exists to judge the ranking.
+Large. Risks: the first ranking attempt failed for an undiagnosed reason; snapshot models may need more snapshot memory than the host has; the minimum is large for long presets (about 38 GiB for 27B at 819,200 tokens); no recorded traffic exists to judge the ranking. Step 2 (from review): under the shares other than "resumable" a host whose smallest room is the pin cap is filled to within one slot and the start check now counts the store, so a few MiB lost between the manifest write and exec (likeliest with helpers) would refuse a start main let through; not seen. If it shows up, those shares take a margin too, when the tier is sized.
 
 ## Standards
 
