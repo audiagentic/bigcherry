@@ -99,15 +99,15 @@ median of 101 cold launches. The worst change is the largest paired increase.
 |32|330.04|202.84|-130.18|-64.20|-38.20|-23.53|
 
 The generated 16-token batch still took 219.92 µs, up from 206.68 µs.
-At 24 it took 265.04 µs, down from 271.20 µs. Keep the original scalar
-kernel below 24 tokens and select the grouped kernel at 24–64. This
+At 24 it took 265.04 µs, down from 271.20 µs. The first cutoff kept the original scalar
+kernel below 24 tokens and selected the grouped kernel at 24–64. This
 selection uses the total batch size already known to the launcher. Reading
 a local expert count back from the device would synchronize the stream.
 
 
 ## Superseded 24-token dispatch
 
-Build f1aef4e3539a20cd243f5bc36e00d992 uses grouped loads for 24–64
+Intermediate build f1aef4e3539a20cd243f5bc36e00d992 used grouped loads for 24–64
 tokens. Relink its plugin with just the original grouped MXFP4 object
 from 4255b2b92384ee82ba29d0d526e50244 for the scalar control.
 The composed MXFP4 source differs only by the wide launch. The control
@@ -187,3 +187,37 @@ compare the totals or individual paired lists as indicated.
 |64–71|40|9209.04|7395.36|-19.69|-18.16|-2.82|
 |72–79|10|2464.60|1968.24|-20.14|-15.43|-11.63|
 |80–87|4|1033.44|749.16|-27.51|-26.31|-20.67|
+
+## Final build with the split-aware selector
+
+Build b17fade5e1e5d9f2a548c7d5179543f0 includes the graph argument.
+Both arms use that engine. Only the XTX library changes. The scalar
+control is the one described above. The plugin comparison retained all
+16,747 symbols byte for byte and added the wide kernel and descriptor.
+No dot kernel spilled. All 8,743 functions with a barrier passed the LDS
+check. The arithmetic oracle passed both dimensions and all products.
+
+For the [paired medians](selector.csv), concatenate replay.txt and
+holdout.txt as input to the cold comparator. Batches 1–306 are the
+original replay, 307–656 the holdout, 657–667 generated, and 668 the
+stress case, which has no cache displacement. All 1,336 cases matched.
+The table uses the held-out sample where available, otherwise the
+original 50 lists. The original 16-token sample separately measured
+−17.80% and −18.39% median time change. The generated 16-token case
+still lost 12.92 µs and 9.92 µs. The rule optimizes total recorded time
+at each selected size. It cannot predict the exact local distribution.
+
+|Tokens|Pointer total Δ %|Median Δ %|Worst Δ %|Strided total Δ %|Median Δ %|Worst Δ %|
+|---:|---:|---:|---:|---:|---:|---:|
+|1|-0.09|-0.13|4.17|-0.21|-0.05|3.32|
+|2|-0.01|-0.08|2.62|-0.07|-0.03|1.15|
+|4|-0.02|-0.10|0.99|-0.12|-0.09|1.08|
+|8|-0.00|0.00|0.56|-0.04|0.00|0.60|
+|9|-0.02|-0.03|0.71|-0.04|-0.04|0.67|
+|12|0.07|0.07|0.69|-0.07|-0.00|0.64|
+|13|-5.03|-3.80|11.12|-5.27|-4.49|11.12|
+|14|-6.02|-6.88|10.05|-6.56|-7.17|8.91|
+|16|-13.96|-13.88|3.81|-14.48|-14.48|4.55|
+|18|-14.39|-13.71|-0.86|-14.64|-13.93|-1.19|
+|20|-17.52|-15.38|-2.96|-17.67|-15.53|-3.06|
+|32|-40.28|-38.56|-23.70|-40.51|-38.92|-23.87|

@@ -502,6 +502,19 @@ RESIDENT = FilePatch(
 
 # Only libr3d-bc builds this header. Preserve the R9700 source path and
 # the ordinary large-step, chained and non-Nano dispatches.
+EXPERT_SCHEMA = FilePatch(
+    path="abi/rad_op_schemas.h",
+    language="none",
+    description="Optional global expert count for the fused routed up projection",
+    edits=(
+        edit(
+            "dot-schema",
+            'static const RadParamSpec kRadSp_moe_relu2_fp8[] = { RAD_SP_I("M"),',
+            'static const RadParamSpec kRadSp_moe_relu2_fp8[] = { RAD_SP_I("M"), RAD_SP_IO("experts_total"),',
+        ),
+    ),
+)
+
 EXPERT_COUNT = FilePatch(
     path="arch/common/rad_block_moe_q.h",
     language="none",
@@ -575,4 +588,4 @@ int body(const RadArgs* a, RadStream stream) {""",
     ),
 )
 
-PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, EXPERT_COUNT, DOT)
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, EXPERT_SCHEMA, EXPERT_COUNT, DOT)
