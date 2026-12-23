@@ -21,8 +21,8 @@ length, and experts resident a card where a start at that length was recorded
 | qwen4-tp2-xtx-iq4r | 4, stated 1,048,576 | 1,048,688 | 1,048,576 (model) | 7.62 GiB, all | 7.62 GiB, all | 0 | 0 |
 | qwen4-tp2-xtx-iq8r | 4 x 262,144 | 1,048,688 | 1,048,576 (model) | 15.34 GiB, all | 11.56 of 15.34 GiB | 3.77 GiB | 35,222 |
 | qwen4-r9700-iq4r | 4 x 393,216 | 1,048,644 | 1,048,576 (model) | 15.21 GiB, all | 13.26 of 15.20 GiB | 1.94 GiB | 18,764 |
-| qwen4-tp2-xtx-iq8r-r9700-helper | new | 1,048,688 | 1,048,576 (model) |  | on the engine cards and the helper | 0.10 GiB | 4,702 |
-| qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers | new | 1,048,688 | 1,048,576 (model) |  | on the engine cards and the helpers | 0 | 4,022 |
+| qwen4-tp2-xtx-iq8r-r9700-helper (candidate, not shipped) | new | 1,048,688 | 1,048,576 (model) |  | on the engine cards and the helper | 0.10 GiB | 4,702 |
+| qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers (candidate, not shipped) | new | 1,048,688 | 1,048,576 (model) |  | on the engine cards and the helpers | 0 | 4,022 |
 | flashnext-4gpu | 8 | 1,048,576 | 1,048,576 (YaRN) | 1.74 GiB at 262,144 | 6.04 GiB | 7.53 GiB | 12,034 |
 | flashnext-4gpu-bf16i8 | 4 | 862,444 | 862,444 (cache) | not recorded | 2.48 GiB | 4.65 GiB | 4,773 |
 | flashnext-2xtx | 8 | 1,048,576 | 1,048,576 (YaRN) | not recorded | 5.78 GiB | 11.20 GiB | 15,861 |

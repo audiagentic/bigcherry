@@ -416,55 +416,6 @@
         p.sets.push_back("tuning.p2p=\"off\"");
         return p;
     }
-    if (name == "qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers") {
-        Preset p;
-        p.name = "qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers";
-        p.description = "Qwen4 IQ8R tensor-parallel on the two 7900 XTX with the R9700 (hotter experts) and the RX 6900 XT (coldest) as helpers";
-        p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad";
-        p.tp_wire = "exact";
-        p.ranks.push_back({"gfx1100", 2});
-        p.helpers.push_back({"gfx1201", 1, "head", std::nullopt, std::nullopt});
-        p.helpers.push_back({"gfx1030", 1, "tail", std::nullopt, std::nullopt});
-        p.memory["host-kv-mib"] = 0;
-        p.handoff["heat"] = "@bundle/heat/qwen4-tp2-iq8r.rank0.heat";
-        p.handoff["heat-form"] = "counts";
-        p.handoff["histogram-period-s"] = 1;
-        p.handoff["prequeue"] = "off";
-        p.sets.push_back("service.max_sessions=8");
-        p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
-        p.sets.push_back("engine.num_speculative_tokens=3");
-        p.sets.push_back("engine.ngram_placement=\"ram\"");
-        p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"none\"");
-        p.sets.push_back("tuning.p2p=\"off\"");
-        p.sets.push_back("tuning.expert_split=\"128,128\"");
-        return p;
-    }
-    if (name == "qwen4-tp2-xtx-iq8r-r9700-helper") {
-        Preset p;
-        p.name = "qwen4-tp2-xtx-iq8r-r9700-helper";
-        p.description = "Qwen4 IQ8R tensor-parallel on the two 7900 XTX with the R9700 as an expert helper";
-        p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad";
-        p.tp_wire = "exact";
-        p.ranks.push_back({"gfx1100", 2});
-        p.helpers.push_back({"gfx1201", 1, "head", std::nullopt, std::nullopt});
-        p.memory["host-kv-mib"] = 0;
-        p.handoff["heat"] = "@bundle/heat/qwen4-tp2-iq8r.rank0.heat";
-        p.handoff["heat-form"] = "counts";
-        p.handoff["histogram-period-s"] = 1;
-        p.handoff["prequeue"] = "off";
-        p.sets.push_back("service.max_sessions=8");
-        p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
-        p.sets.push_back("engine.num_speculative_tokens=3");
-        p.sets.push_back("engine.ngram_placement=\"ram\"");
-        p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"none\"");
-        p.sets.push_back("tuning.p2p=\"off\"");
-        p.sets.push_back("tuning.expert_split=\"128,128\"");
-        return p;
-    }
     if (name == "qwen4-tp2-xtx-iq8r") {
         Preset p;
         p.name = "qwen4-tp2-xtx-iq8r";
