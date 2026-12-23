@@ -1975,6 +1975,24 @@ void an_omitted_context_length_is_measured_once_and_sealed() {
         "E kv-cache-tokens 900000000 does not fit: the KV cache holds 925444 tokens";
     const std::string why = plan_refusal_after_measure(native, g_root / "plan-context-refused" / "run");
     assert(why.find("900000000 does not fit: the KV cache holds 925444 tokens") != std::string::npos);
+    auto cfg = bc::test::native_session_inputs(g_host, scratch / "config-refusal", port);
+    cfg.inputs.native_admission->runtime_overrides["TEST_FAKE_CONFIG_REFUSAL"] = "expert floor too large";
+    const auto message = plan_refusal_after_measure(cfg, scratch / "config-run");
+    assert(message.find("BC_CFG_ADMISSION_REFUSED") != std::string::npos);
+    assert(message.find("expert floor too large") != std::string::npos);
+    for (int rounds : {1, 2}) {
+        const auto dir = scratch / ("short-" + std::to_string(rounds));
+        auto trial = bc::test::native_session_inputs(g_host, dir / "native", port);
+        auto& env = trial.inputs.native_admission->runtime_overrides;
+        Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+        described["memory"]["host-pool-mib"] = 128;
+        env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+        env["TEST_FAKE_MEASURE_LOG"] = (dir / "rounds").string();
+        env["TEST_FAKE_SHORT_ROUNDS"] = std::to_string(rounds);
+        const auto result = plan_refusal_after_measure(trial, dir / "run");
+        if (rounds == 1) assert(result.empty());
+        else assert(result.find("below configured floor") != std::string::npos);
+    }
 }
 
 void native_only_planning_refusals() {

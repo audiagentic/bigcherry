@@ -70,3 +70,13 @@ rank's reserve (the larger of its headroom and the host's share on integrated gr
 fleet grant, less the drift, stands for the card. The margin is usable less required; the limiting rank has the least
 (equal margins: the lower PCI address). No budget, allocation or per-step code changes.
 
+
+## Measuring a tiered expert pool (RSC45)
+
+The first pool can leave too many experts for the card. In measurement mode only,
+the engine can increase the trial pool per rank to fit the remaining experts
+beside one session. It reserves two expert units and accounts for separate MiB
+rounding of weights and cache. The record keeps the requested pool and its
+original expert floor. The owner measures again with the derived pool and
+refuses to seal a plan that still falls below its floor. Live admission and
+plan checks use the configured pool throughout.

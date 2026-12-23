@@ -6,6 +6,6 @@ kind = "enhancement"
 origin = "local"
 backend = "agnostic"
 plan-item = "RSC03"
-plan-ids = ["RSC03"]
+plan-ids = ["RSC03", "RSC45"]
 requires = ["rad0070_managed_native_entry"]
 conflicts = []

@@ -2,7 +2,7 @@
 id: RSC45
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-23T02:51:18.597486+00:00'
 breadth: ''
 skill: advanced
@@ -158,3 +158,4 @@ Not in this item: whether the pool should also hold a copy of the experts that s
 
 - 2026-12-23T02:51:18.597486+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T02:52:00.900420+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-23T02:59:10.239630+00:00 (state-transition): State: pending → in_progress

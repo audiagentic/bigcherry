@@ -1090,6 +1090,21 @@ class TestPlanMemoryPatch(unittest.TestCase):
         finally:
             temp.cleanup()
 
+    def test_measurement_uses_scratch_pool_but_reports_configured_pool_and_floor(self):
+        temp, root = self._applied()
+        try:
+            plan = (root / "core/bc_plan_memory.cpp").read_text()
+            guard = plan.index('bc_plan::mode() == bc_plan::Mode::measure && cfg.placement == "expert_tiered"')
+            self.assertLess(plan.index("configured_pool = cfg.host_pool_mib;"), guard)
+            self.assertLess(plan.index("configured_floor = vb.expert_floor;"), guard)
+            trial = plan[guard:plan.index("auto fitted = ")]
+            self.assertIn("cfg.host_pool_mib = trial.pool_mib;", trial)
+            self.assertIn("vb.expert_floor = trial.floor_bytes;", trial)
+            self.assertIn("p.host_pool_mib = configured_pool;", plan)
+            self.assertIn("p.vram.expert_floor = configured_floor;", plan)
+        finally:
+            temp.cleanup()
+
     def test_p1_native_rank_demand_is_post_split_and_v1_plan_is_unchanged(self):
         temp, root = self._applied()
         try:
