@@ -82,7 +82,6 @@ const RadKernelInfo rows[] = {
     GROUPED_ROW(gdp_update, "", "gdn",update,nullptr,nullptr),
     GROUPED_ROW(gdp_chunk, "", "gdn",chunk,r4d_rad_gdp_chunk_scratch,nullptr),
     GROUPED_ROW(gdp_gate_norm_had_quant_i8g, "", "quant",gate,nullptr,r4d_shape_gdp_gate_norm_had_quant_i8g),
-    GROUPED_ROW(relu2_clamped, "", "elem",unary,nullptr,r4d_shape_unary),
     GROUPED_ROW(relu2_clamped_quant_fp8, "_g32", "quant",fp8,nullptr,r4d_shape_relu2_clamped_quant_fp8),
     GROUPED_ROW(relu2_clamped_had_quant_i8g, "", "quant",had,nullptr,r4d_shape_relu2_clamped_had_quant_i8g),
     GROUPED_ROW(quant_act_fp8, "_g32", "quant",fp8,nullptr,r4d_shape_quant_act_fp8),

@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261223_022948_unused-7900-xtx-rows-of-our-li_3879",
+  "files": [
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa16_rows.cpp",
+    "engines/radiance/components/libr3d-bc/i8a8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/nck_rows.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc drops ten rows no configured XTX layout selects: seven head-128 bf16-cache attention rows, gemm_i8a8_row, gemm_iq8r_tiled, relu2_clamped. Declarations of every configured layout are identical with and without them.",
+  "timestamp-utc": "2026-12-23T02:29:48.347432Z",
+  "user-summary-candidate": "Unused 7900 XTX rows of our library are removed."
+}
