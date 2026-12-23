@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "fada67b4b91486f7527017eb5fea18b7f6aff6a5",
+  "bigcherry_revision": "bdbe945f1beca4094a618ac3b4cf31295c162511",
   "evidence_gate": {
     "message": "",
     "pin": "v2.12.1",
@@ -616,7 +616,8 @@
       },
       "tests/arch_test.cpp": {
         "arch-test-cpp-1": "applied",
-        "arch-test-cpp-2": "applied"
+        "arch-test-cpp-2": "applied",
+        "b16-gqa8-draft-test": "applied"
       },
       "tests/bc_b16_kv_runtime_test.cpp": {
         "b16i8-bc-b16-kv-runtime-test": "applied"
@@ -671,5 +672,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-23T05:53:03.152197+00:00"
+  "updated_at": "2026-12-23T09:33:55.119053+00:00"
 }
