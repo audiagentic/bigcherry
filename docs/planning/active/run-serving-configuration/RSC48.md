@@ -148,6 +148,7 @@ Points to get right:
 - `kv_one_session.bytes` in the plan is now for L, and `host_kv_bytes_per_token` divides it by the served length. Check that both use L.
 - bc-serve then finds every expert resident and derives a host pool of 0. No rule changes there.
 - Plans stored by older builds must be measured again: the plan key has to change with this patch.
+- With an expert helper the experts need not all fit on the engine's cards, so this rule returns nothing and today's split stands: the full session is reserved and the helper takes the experts that are left. That is right as long as the helper has room. If it has not, experts go to host memory, so such a layout states a length that avoids it.
 - The kv ceiling stays sessions x the wanted length, so the plan's ceiling is the same in both starts.
 
 Tests: everything fits at the maximum; the length is cut; the experts cannot fit (today's split, byte for byte); uneven ranks take the least; `sealed` equal, below and above the room; stated length and stated `kv-cache-tokens` unchanged; `measurement_pool` leaves the result alone; the admission field round-trips and an older document without it still reads.
