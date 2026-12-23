@@ -11,7 +11,7 @@ from pathlib import Path
 
 from bigcherry import forbidden_terms
 from bigcherry.campaign import build, source
-from bigcherry.core import config
+from bigcherry.core import config, engines
 from bigcherry.core.context import ProjectContext
 from bigcherry.patch import apply, patchset, registry
 from bigcherry.release.runtime_assets import CI_ARCHIVE
@@ -19,7 +19,6 @@ from bigcherry.source.identity import source_slice_id
 
 NAME = "BigCherry"
 EMAIL = "radiance@bigcherry.invalid"
-ENGINE = "engines/radiance"
 
 
 def git(root, *args, data=None, env=None):
@@ -80,21 +79,22 @@ def check_diff(root, repo, old, new):
     check_public(root, (names.replace(b"\0", b"\n") + added).decode("utf8", "replace"))
 
 
-def series(root, repo, plan, patches_root, upstream):
-    catalog = registry.load_registry("radiance", patches_root)
+def series(context, repo, plan, upstream):
+    root, patches_root = context.project_root, context.patches_root
+    catalog = registry.load_registry(context.engine, patches_root)
     date = oid(repo, "show", "-s", "--format=%ct", upstream)
     head = upstream
     for item in plan.resolved_patch_inputs:
         key = item.patch_id
         patches = registry.load_implementation(
-            "radiance",
+            context.engine,
             catalog.get(key),
             root=patches_root,
             expected_digest=item.implementation_digest,
         )
         results = apply.apply_all(patches, repo)
         if not all(r.ok for r in results) or apply.skipped_edit_error(
-            "radiance", results
+            context.engine, results
         ):
             raise ValueError(f"patch failed: {key}")
         git(repo, "add", "-f", "--", *sorted({p.path for p in patches}))
@@ -230,9 +230,15 @@ def generate(context, output, tag, github, title, receipt=None):
     check_public(root, tag)
     release = oid(root, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
 
+    engine_dir = (
+        engines.declaration_path(root, context.engine)
+        .parent.relative_to(root)
+        .as_posix()
+    )
+
     def read(name):
         return tomllib.loads(
-            git(root, "show", f"{release}:{ENGINE}/{name}.toml").decode()
+            git(root, "show", f"{release}:{engine_dir}/{name}.toml").decode()
         )
 
     fork = settings(read("engine"))
@@ -246,20 +252,20 @@ def generate(context, output, tag, github, title, receipt=None):
         "--exit-code",
         release,
         "--",
-        ENGINE + "/patches",
-        ENGINE + "/recipes.toml",
+        engine_dir + "/patches",
+        engine_dir + "/recipes.toml",
     )
     cfg = config.load(context.config_path)
     plan = source.source_plan_for(
-        "radiance",
+        context.engine,
         cfg,
         fork["source"],
-        catalog=patchset.catalog("radiance", directory=context.patches_root),
+        catalog=patchset.catalog(context.engine, directory=context.patches_root),
         catalog_directory=context.patches_root,
     )
     if plan.overlay_enabled:
         raise ValueError("unexpected overlay")
-    plan = source.resolve_materialization_inputs("radiance", context, plan)
+    plan = source.resolve_materialization_inputs(context.engine, context, plan)
     upstream = oid(
         context.upstream_repo, "rev-parse", f"refs/tags/{upstream_tag}^{{commit}}"
     )
@@ -293,7 +299,7 @@ def generate(context, output, tag, github, title, receipt=None):
         git(repo, "checkout", "--quiet", "--detach", upstream)
         if previous:
             git(repo, "fetch", "--quiet", "--no-tags", output, ref)
-        patched = series(root, repo, plan, context.patches_root, upstream)
+        patched = series(context, repo, plan, upstream)
         fresh = replace(context, work_root=temp / "check", upstream_repo=repo)
         record = build.materialize_source(fresh, plan)
         actual = oid(repo, "rev-parse", patched + "^{tree}")

@@ -103,7 +103,7 @@ class Generator(unittest.TestCase):
             fork.check_public(self.root, "public")
 
     def test_settings_cover_build(self):
-        path = Path(__file__).resolve().parents[3] / fork.ENGINE / "engine.toml"
+        path = Path(__file__).resolve().parents[3] / "engines/radiance" / "engine.toml"
         declaration = tomllib.loads(path.read_text())
         fork.settings(declaration)
         declaration["components"]["extra"] = "other/code"
