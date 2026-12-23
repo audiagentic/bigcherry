@@ -8,8 +8,8 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 3
     tp-wire: exact
-    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 1
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
     placement: expert_tiered
