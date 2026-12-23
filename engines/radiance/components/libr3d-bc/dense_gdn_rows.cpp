@@ -65,7 +65,7 @@ const RadConstraint k_gdn_conv_recurrent_update_had_k128_v128_bf16[] = {
 };
 
 const RadConstraint k_gemm_bf16_nt_m16[] = {
-    RAD_CLE("M", 16), RAD_CDIV("K", 256), RAD_CIN("dtype", "bf16"),
+    RAD_CGE("M", 9), RAD_CLE("M", 16), RAD_CDIV("K", 256), RAD_CIN("dtype", "bf16"),
 };
 
 const RadConstraint k_gemm_w2a8_nt[] = {
@@ -97,7 +97,7 @@ const RadKernelInfo kRows[] = {
      r4d_rad_gdn_conv_recurrent_update_had, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
     {"gemm_bf16_nt_m16_bc", "gemm_nt", "gemm",
      "skinny GEMM C[M,N] = A[M,K] @ W[N,K]^T, split-K reduced in LDS",
-     "M <= 16; K divisible by SK and K/SK by 256; N, K otherwise runtime",
+     "9 <= M <= 16 (libr3d is faster below); K divisible by SK and K/SK by 256; N, K otherwise runtime",
      "bf16 A / W / C, fp32 accumulate, deterministic reduction",
      RAD_DOMAIN_DEVICE, R4D_PRIO_GEMM_M16, k_gemm_bf16_nt_m16, (int)(sizeof(k_gemm_bf16_nt_m16) / sizeof(k_gemm_bf16_nt_m16[0])), tGemmSkinny, (int)(sizeof(tGemmSkinny) / sizeof((tGemmSkinny)[0])), r4d_tune_valid_gemm, nullptr, nullptr,
      r4d_rad_gemm_bf16_m16, nullptr, nullptr, nullptr, r4d_shape_gemm_nt, nullptr, nullptr, 0},
