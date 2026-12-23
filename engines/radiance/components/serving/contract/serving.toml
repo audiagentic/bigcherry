@@ -188,7 +188,7 @@ doc = "KV backing floor as a fraction of the total KV ceiling, ppm (spec §5.2).
 [[calibration_key]]
 key = "checkpoint_share"
 value_kind = "enum"
-value_values = ["tier_first", "want", "floor"]
+value_values = ["tier_first", "want", "floor", "resumable"]
 doc = "How checkpoint memory is shared with the KV tier."
 
 [[calibration_key]]
