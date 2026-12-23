@@ -2,6 +2,7 @@
 // packed store against the stated rounding rule. Synthetic data, one leased gfx1201 device, no model files.
 //   nck25_test_k <libr4d.so built with nck04-sparse-i8> <libref.so of the same build>
 // Exit 0 only when every case is exact. A mutated build (wrong scale group, or a load site left unpacked) must exit 1.
+// Outside the engine a chained launch waits on nothing: the chained cases test its code, not its ordering (test M does).
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -30,6 +31,8 @@ constexpr int kD = 256, kHeads = 16, kPage = 16, kGroup = 32;
 constexpr int kBf16Row = 2 * kD;                             // elements: K then V
 constexpr int kPackedRow = 2 * kD + kD + 2 * (kD / kGroup);  // bytes: BF16 K, INT8 V codes, FP16 scales
 static_assert(kPackedRow == 784, "rad0056 row");
+constexpr int kQ = kHeads * kD;
+constexpr int kPlane = kQ + 2 * kD;  // the block's sdsa.qkv row: q, then K, then V, in columns of one plane
 
 const RadKernelInfo *row(const char *path, const char *name) {
     void *lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
@@ -90,7 +93,7 @@ void unpack_values(const uint8_t *packed, uint16_t *v) {
     }
 }
 
-enum class Data { Random, Outlier, ZeroGroup, Subnormal };
+enum class Data { Random, Outlier, ZeroGroup, Subnormal, Huge };
 
 uint16_t value(std::mt19937 &gen, Data data, int d) {
     std::normal_distribution<float> n(0.0f, 1.0f);
@@ -98,6 +101,7 @@ uint16_t value(std::mt19937 &gen, Data data, int d) {
     if (data == Data::Outlier && d % kGroup == 3) x *= 4000.0f;
     if (data == Data::ZeroGroup && (d / kGroup) % 2 == 0) x = 0.0f;
     if (data == Data::Subnormal) x = ldexpf(x, -24);  // scales below FP16's normal range
+    if (data == Data::Huge) x *= 60000.0f;            // past 65,468, where the FP16 scale stops growing
     return to_bf16(x);
 }
 
@@ -159,6 +163,8 @@ struct Case {
     int mask = -1;   // 0..15: positions of every group of four set to -1
     Data data = Data::Random;
     bool paged = false, reversed = false, chain = false, ragged = false, rewrite = false;
+    int group = 0;       // 128 or 256: also write the fused int8 codes and FP32 scales of this group size
+    bool plane = false;  // q, K and V as the engine lays them out, at the plane's row pitch
 };
 
 int run(const Rows &r, const Case &c, uint32_t seed) {
@@ -178,11 +184,17 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
     }
     Table t168(pages, c.paged ? 32 : 0, kPackedRow, 1, 0xa7);
     Device<uint8_t> d168(t168.bytes);
-    Device<uint16_t> dk(k), dv(v);
     Device<int32_t> dslots(store_slots);
     auto store = [&] {
-        RadTensor t[4] = {{dk.p, RAD_BF16, 2, {tokens, kD}, {kD, 1}},
-                          {dv.p, RAD_BF16, 2, {tokens, kD}, {kD, 1}},
+        const long pitch = c.plane ? kPlane : 2 * kD, key = c.plane ? kQ : 0;
+        std::vector<uint16_t> kv((size_t)tokens * pitch, 0x3c00);
+        for (int t = 0; t < tokens; ++t) {
+            memcpy(&kv[(size_t)t * pitch + key], &k[(size_t)t * kD], 2 * kD);
+            memcpy(&kv[(size_t)t * pitch + key + kD], &v[(size_t)t * kD], 2 * kD);
+        }
+        Device<uint16_t> dkv(kv);
+        RadTensor t[4] = {{dkv.p + key, RAD_BF16, 2, {tokens, kD}, {pitch, 1}},
+                          {dkv.p + key + kD, RAD_BF16, 2, {tokens, kD}, {pitch, 1}},
                           {dslots.p, RAD_I32, 1, {tokens}, {1}},
                           t168.tensor(d168.p, RAD_U8)};
         const RadParam p[] = {RAD_INT("head_dim", kD), RAD_INT("block_size", kPage), RAD_INT("n_head_kv", 1),
@@ -194,7 +206,6 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
     store();
     if (c.rewrite) {  // a rejected draft: the same slots are written again with other values
         for (auto &x : v) x = value(gen, c.data, 0);
-        CK(hipMemcpy(dv.p, v.data(), v.size() * 2, hipMemcpyHostToDevice));
         store();
     }
 
@@ -226,7 +237,8 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
         for (int i = 0; i < (int)pick.size(); ++i)
             if (c.mask < 0 || !(c.mask >> (i % 4) & 1)) slots[(size_t)m * c.sel + i] = store_slots[pick[i]];
     }
-    std::vector<uint16_t> q((size_t)c.M * kHeads * kD);
+    const long q_pitch = c.plane ? kPlane : kQ;
+    std::vector<uint16_t> q((size_t)c.M * q_pitch);
     for (size_t i = 0; i < q.size(); ++i) q[i] = value(gen, Data::Random, (int)(i % kD));
 
     const RadParam p[] = {RAD_INT("M", c.M), RAD_INT("heads", kHeads), RAD_INT("head_dim", kD),
@@ -235,62 +247,88 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
     RadParam pb[8];
     std::copy(p, p + 8, pb);
     pb[6] = RAD_STR("kv_dtype", "bf16");
-    const size_t out_n = q.size();
-    auto args = [&](RadTensor *t, const RadParam *params) {
-        RadArgs a{};
-        a.t = t, a.n_t = 5, a.p = params, a.n_p = 8;
-        return a;
+    const size_t out_n = (size_t)c.M * kQ;
+    const int scales = c.group ? kD / c.group * kHeads : 0;
+    struct Out {
+        std::vector<uint16_t> x;
+        std::vector<int8_t> codes;
+        std::vector<float> scale;
+        bool same(const Out &o) const {
+            return x == o.x && codes == o.codes &&
+                   (scale.empty() || !memcmp(scale.data(), o.scale.data(), scale.size() * sizeof(float)));
+        }
+        bool nan() const {
+            bool n = false;
+            for (uint16_t h : x) n |= std::isnan(from_bf16(h));
+            for (float s : scale) n |= std::isnan(s);
+            return n;
+        }
     };
-    auto tensors = [&](RadTensor *t, void *qp, RadTensor kv, void *sp, void *lp, void *op) {
-        t[0] = {qp, RAD_BF16, 2, {c.M, kHeads * kD}, {kHeads * kD, 1}};
-        t[1] = kv;
-        t[2] = {sp, RAD_I32, 2, {c.M, c.sel}, {c.sel, 1}};
-        t[3] = {lp, RAD_I32, 1, {c.M}, {1}};
-        t[4] = {op, RAD_BF16, 2, {c.M, kHeads * kD}, {kHeads * kD, 1}};
+    // Buffers start with a NaN output and, per arm, different code and scale bytes: an unwritten value cannot pass.
+    auto blank = [&](uint8_t fill) {
+        Out o;
+        o.x.assign(out_n, 0x7fc1);
+        o.codes.assign(c.group ? out_n : 1, (int8_t)fill);
+        o.scale.assign(c.group ? (size_t)c.M * scales : 1, 0.0f);
+        memset(o.scale.data(), fill, o.scale.size() * sizeof(float));
+        return o;
+    };
+    auto call = [&](const RadKernelInfo *row_, const Table &table, void *kv, uint32_t dtype, const RadParam *params,
+                    void *qp, void *sp, void *lp, void *op, void *cp, void *fp, bool device) {
+        RadTensor t[7] = {{qp, RAD_BF16, 2, {c.M, kQ}, {q_pitch, 1}},
+                          table.tensor(kv, dtype),
+                          {sp, RAD_I32, 2, {c.M, c.sel}, {c.sel, 1}},
+                          {lp, RAD_I32, 1, {c.M}, {1}},
+                          {op, RAD_BF16, 2, {c.M, kQ}, {kQ, 1}},
+                          {cp, RAD_I8, 2, {c.M, kQ}, {kQ, 1}},
+                          {fp, RAD_F32, 2, {c.M, scales}, {scales, 1}}};
+        RadArgs a{};
+        a.t = t, a.n_t = c.group ? 7 : 5, a.p = params, a.n_p = 8;
+        launch(row_, a, device);
     };
     Device<uint16_t> dq(q);
     Device<int32_t> ds(slots), dl(len);
-    auto gpu = [&](const RadKernelInfo *k_, const Table &table, void *kv, uint32_t dtype, const RadParam *params) {
-        Device<uint16_t> out(std::vector<uint16_t>(out_n, 0x7fc1));  // a NaN: an unwritten value cannot pass
-        RadTensor t[5];
-        tensors(t, dq.p, table.tensor(kv, dtype), ds.p, dl.p, out.p);
-        launch(k_, args(t, params), true);
-        return out.get();
+    auto gpu = [&](const RadKernelInfo *row_, const Table &table, void *kv, uint32_t dtype, const RadParam *params,
+                   uint8_t fill) {
+        Out o = blank(fill);
+        Device<uint16_t> x(o.x);
+        Device<int8_t> codes(o.codes);
+        Device<float> sc(o.scale);
+        call(row_, table, kv, dtype, params, dq.p, ds.p, dl.p, x.p, codes.p, sc.p, true);
+        o.x = x.get(), o.codes = codes.get(), o.scale = sc.get();
+        return o;
     };
     Device<uint8_t> dexp(exp.bytes), dorig(orig.bytes);
-    const auto A = gpu(r.packed, t168, d168.p, RAD_U8, p);
-    const auto B = gpu(r.bf16, exp, dexp.p, RAD_BF16, pb);
-    const auto D = gpu(r.bf16, orig, dorig.p, RAD_BF16, pb);
+    const Out A = gpu(r.packed, t168, d168.p, RAD_U8, p, 0x5a);
+    const Out B = gpu(r.bf16, exp, dexp.p, RAD_BF16, pb, 0xa5);
+    const Out D = gpu(r.bf16, orig, dorig.p, RAD_BF16, pb, 0x33);
 
     size_t unequal = 0;
-    for (size_t i = 0; i < out_n; ++i) unequal += A[i] != B[i];
+    for (size_t i = 0; i < out_n; ++i) unequal += A.x[i] != B.x[i];
     double format = 0;
-    for (size_t i = 0; i < out_n; ++i) format = fmax(format, fabs(from_bf16(A[i]) - from_bf16(D[i])));
+    for (size_t i = 0; i < out_n; ++i) format = fmax(format, fabs(from_bf16(A.x[i]) - from_bf16(D.x[i])));
 
-    // libref, where the CPU cost allows: its packed result may be no further from the GPU than its BF16 result is.
-    double ref_packed = -1, ref_bf16 = -1;
+    // libref, where the CPU cost allows: exactly equal to itself on the two forms. Its distance from the GPU is reported.
+    const char *ref = "skipped";
+    double ref_gap = 0;
     if ((long)c.M * c.sel <= 1 << 16) {
-        auto cpu = [&](const Table &table, const uint8_t *kv, uint32_t dtype, const RadParam *params) {
-            std::vector<uint16_t> out(out_n, 0x7fc1);
-            RadTensor t[5];
-            tensors(t, q.data(), table.tensor((void *)kv, dtype), slots.data(), len.data(), out.data());
-            launch(r.ref, args(t, params), false);
-            return out;
+        auto cpu = [&](const Table &table, const uint8_t *kv, uint32_t dtype, const RadParam *params, uint8_t fill) {
+            Out o = blank(fill);
+            call(r.ref, table, (void *)kv, dtype, params, q.data(), slots.data(), len.data(), o.x.data(), o.codes.data(),
+                 o.scale.data(), false);
+            return o;
         };
-        const auto C = cpu(t168, t168.bytes.data(), RAD_U8, p);
-        const auto Bref = cpu(exp, exp.bytes.data(), RAD_BF16, pb);
-        ref_packed = ref_bf16 = 0;
-        for (size_t i = 0; i < out_n; ++i) {
-            ref_packed = fmax(ref_packed, fabs(from_bf16(A[i]) - from_bf16(C[i])));
-            ref_bf16 = fmax(ref_bf16, fabs(from_bf16(B[i]) - from_bf16(Bref[i])));
-        }
+        const Out C = cpu(t168, t168.bytes.data(), RAD_U8, p, 0x5a);
+        const Out Bref = cpu(exp, exp.bytes.data(), RAD_BF16, pb, 0xa5);
+        ref = C.same(Bref) && !C.nan() ? "exact" : "DIFFERS";
+        for (size_t i = 0; i < out_n; ++i) ref_gap = fmax(ref_gap, fabs(from_bf16(A.x[i]) - from_bf16(C.x[i])));
     }
-    bool nan = false;
-    for (size_t i = 0; i < out_n; ++i) nan |= std::isnan(from_bf16(A[i]));
-    const bool ok = stored_exactly && unequal == 0 && !nan && ref_packed <= ref_bf16;
-    printf("%s %s M %d sel %d stored %d mask %d: store %s, A!=B %zu of %zu, ref %.3g (bf16 %.3g), format %.3g%s\n",
-           ok ? "ok  " : "FAIL", c.name, c.M, c.sel, c.stored, c.mask, stored_exactly ? "exact" : "DIFFERS", unequal,
-           out_n, ref_packed, ref_bf16, format, nan ? ", NaN" : "");
+    const bool same = A.same(B), nan = A.nan();
+    const bool ok = stored_exactly && same && !nan && strcmp(ref, "DIFFERS");
+    printf("%s %s M %d sel %d stored %d mask %d group %d: store %s, packed %s BF16 (%zu of %zu outputs differ), "
+           "libref %s (gap to GPU %.3g), format %.3g%s\n",
+           ok ? "ok  " : "FAIL", c.name, c.M, c.sel, c.stored, c.mask, c.group, stored_exactly ? "exact" : "DIFFERS",
+           same ? "==" : "!=", unequal, out_n, ref, ref_gap, format, nan ? ", NaN" : "");
     return ok ? 0 : 1;
 }
 
@@ -320,6 +358,16 @@ int main(int argc, char **argv) {
             const char *name = data == Data::Outlier ? "outlier" : data == Data::ZeroGroup ? "zero-group" : "subnormal";
             cases.push_back({name, 4, 128, 256, -1, data, paged});
         }
+    }
+    // The outputs the engine fuses into the attention row when the next layer takes int8.
+    for (int group : {128, 256})
+        for (int M : {1, 8, 65, 2048})
+            cases.push_back({"fused", M, 256, 600, -1, Data::Random, false, false, false, false, false, group});
+    // The engine's plane layout, for the store and the read.
+    for (bool paged : {false, true}) {
+        cases.push_back({"plane", 8, 257, 600, -1, Data::Random, paged, false, false, false, false, 0, true});
+        cases.push_back({"plane-fused", 65, 256, 600, -1, Data::Random, paged, false, false, false, false, 128, true});
+        cases.push_back({"scale-limit", 4, 128, 256, -1, Data::Huge, paged});
     }
     int failed = 0;
     for (size_t i = 0; i < cases.size(); ++i) {
