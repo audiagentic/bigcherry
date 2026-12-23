@@ -422,6 +422,9 @@ def main(args) -> int:
         if args.json:
             print(json.dumps({"gate1": report.gate1, "compile_failures": report.compile_failures,
                               "checked": report.checked, "skipped": report.skipped, "ok": report.ok}))
+        if args.require_compile and not report.checked:
+            print("compose-check: FAIL (--require-compile and nothing was compiled)", file=sys.stderr)
+            return 1
         return 0 if report.ok else 1
     finally:
         if cleanup:

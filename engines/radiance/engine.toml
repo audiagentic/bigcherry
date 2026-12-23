@@ -40,6 +40,9 @@ repo-paths = { BC_SCHEDULING_CMAKE = "engines/radiance/components/scheduling/CMa
 # when it places the cache itself; a cache directory named by the environment (CI) is left alone.
 ccache-max-size = "20G"
 repo-inputs = ["engines/radiance/components/scheduling/CMakeLists.txt",
+    "engines/radiance/components/kernel-shared/generic/bc_generic.cmake",
+    "engines/radiance/components/kernel-shared/generic/bc_generic_info.cpp",
+    "engines/radiance/components/kernel-shared/host/registry.cpp",
     "engines/radiance/components/kernel-shared/iqr/iqr_rows.cpp",
     "engines/radiance/components/kernel-shared/iqr/bc_8a8_host.cpp",
     "engines/radiance/components/kernel-shared/iqr/bc_iqr_gemm.hip",

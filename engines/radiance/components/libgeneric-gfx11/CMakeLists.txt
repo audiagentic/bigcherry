@@ -11,7 +11,7 @@ set(RADIANCE_SRC "" CACHE PATH "radiance source tree (libgeneric is read from it
 if(NOT EXISTS "${RADIANCE_SRC}/libgeneric/CMakeLists.txt")
   message(FATAL_ERROR "libgeneric-gfx11: -DRADIANCE_SRC must name a radiance source tree (no ${RADIANCE_SRC}/libgeneric)")
 endif()
-include(${CMAKE_CURRENT_SOURCE_DIR}/bc_generic.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/generic/bc_generic.cmake)
 bc_add_generic(libgeneric_gfx11 "${R3_TARGETS}")
 
 # Build upstream's speculative coupling rows for this component's cards.
