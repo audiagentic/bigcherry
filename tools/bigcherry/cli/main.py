@@ -768,7 +768,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     from ..release import engine_fork
     fork = sub.add_parser("engine-fork", help="generate a local Radiance release repository")
-    generate = fork.add_subparsers(dest="action", required=True).add_parser("generate")
+    actions = fork.add_subparsers(dest="action", required=True)
+    generate = actions.add_parser("generate")
     generate.add_argument("tag")
     generate.add_argument("--output", required=True)
     generate.add_argument("--github", required=True, help="public owner/repository for bundle links")
@@ -776,6 +777,13 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--upstream", help="full local Radiance clone")
     generate.add_argument("--receipt", help="runtime asset receipt JSON")
     generate.set_defaults(func=engine_fork.run)
+    from ..release import engine_fork_sync
+    for action in ("status", "reconcile"):
+        sync = actions.add_parser(action)
+        sync.add_argument("--upstream", help="full local Radiance clone")
+        sync.add_argument("--github", default="audiagentic/bigcherry-radiance", help="public owner/repository for bundle links")
+        sync.add_argument("--dry-run", action="store_true", help="retain a local preview without pushing")
+        sync.set_defaults(func=engine_fork_sync.run)
 
     pin_triage_cmd = sub.add_parser(
         "pin-triage",

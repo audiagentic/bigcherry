@@ -213,7 +213,7 @@ def require_full(repo):
         raise ValueError("shallow repository: use --upstream with a full local clone")
 
 
-def generate(context, output, tag, github, title, receipt=None):
+def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
     require_full(context.upstream_repo)
     if not title.strip() or len(title.splitlines()) != 1:
         raise ValueError("expected one release title")
@@ -316,6 +316,8 @@ def generate(context, output, tag, github, title, receipt=None):
             "bundle_name": bundle,
             "bundle_sha256": sha256,
         }
+        if skipped:
+            info["skipped"] = list(skipped)
         paths = git(
             repo, "diff", "--no-renames", "--name-only", "-z", upstream, patched
         )
