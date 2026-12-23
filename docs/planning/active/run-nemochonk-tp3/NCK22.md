@@ -2,7 +2,7 @@
 id: NCK22
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-23T03:27:41.876424+00:00'
 breadth: ''
 skill: advanced
@@ -210,7 +210,13 @@ Compared with the best three-card layout of this item (test H included), same bu
 
 2026-12-23: written from recorded evidence, no card was used. Heat shares were computed from the expert statistics of the stats8 trial (41,078 prompt and 1,298 decode tokens), in which 2,864 of 14,336 trunk experts had no prompt route.
 
+2026-12-23. Test H complete. Keep stock 164/164/184 number order as the three-card control. [Three ABBA blocks and paired quality](../../../evidence/2026-12-23-nck22-heat/README.md) on provisional 2.12.1 kept 1,048,656 BF16 tokens, adaptive MTP up to three and no expert moves. Heat cut 32K from 12.327 to 12.104 s. Stock versus heat tok/s at one and four clients were 187.10/374.02 versus 182.70/372.19 at temperature zero and 199.62/366.64 versus 201.78/377.69 at temperature one. Neither four-client interval excludes zero. On six greedy prompts, steps were no slower (11.269 versus 11.256 ms), but draft acceptance fell from 46.6% to 44.4%. Both orders passed NCK07 against the native trunk over 16 documents. No serving change or load-time order file warranted. Revisit only with new expert kernels or different traffic. Q and F remain separate helper tests.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T03:29:20.897686+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-23T06:39:06.373383+00:00 (state-transition): State: pending → in_progress
+- 2026-12-23T07:52:52.506748+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T09:18:15.820152+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T09:18:44.031045+00:00 (updated-by): Updated: section:notes
