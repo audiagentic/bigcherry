@@ -4,7 +4,7 @@ name = "serving"
 engine = "radiance"
 # Existing engine targets; this component itself has no GPU code.
 targets = ["gfx1100", "gfx1201"]
-built-against = "45bdf760b6269c60f172a84ff5cad84107717569"
+built-against = "60883f8843138c6ba481adb0039cfbe724a920be"
 outputs = ["bin/bc-serve", "bin/bc-release", "data/archs.yaml", "data/calibration.yaml", "data/helper_profile.yaml"]
 
 [build]
