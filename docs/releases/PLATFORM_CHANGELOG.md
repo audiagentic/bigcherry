@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.110.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.3...bc-platform-2.110.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** add packed GQA8 cache support for Qwen4 on the R9700 ([#3583](https://github.com/audiagentic/bigcherry/issues/3583)) ([dce0f20](https://github.com/audiagentic/bigcherry/commit/dce0f2024e05b49c1bfabdb12688c84c21e24202))
+
 ## [2.109.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.109.2...bc-platform-2.109.3) (2026-12-23)
 
 
