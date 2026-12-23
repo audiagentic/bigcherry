@@ -227,6 +227,8 @@ class ComponentGate:
             raise BumpCheckError(f"the engine's own plugin {REFERENCE_PLUGIN} is missing from {self.home / 'kernels'}")
         if self.abi_reader is not None:
             return self._compare_plugins(plugins, reference, expected, self.abi_reader)
+        # A cached canonical build can bypass creation of the local compile tree.
+        self.workdir.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=self.workdir) as tmp:
             reader = build_abi_reader(self.build_dir / "bin" / "radiance", Path(tmp))
             return self._compare_plugins(plugins, reference, expected, reader)
