@@ -41,8 +41,31 @@ int64_t expert_vram_floor(Footprint n, int64_t host) {
     return n.experts + n.spare;
 }
 #define RAD_INFO(...) ((void)0)
+namespace bc_plan {
+std::string path;
+const std::string& rank_measure_out() { return path; }
+}
+int64_t g_rank_helper_cap = -1;
+int policy;
+int bc_serving_remote_settings(int64_t* rows, uint32_t* skip, uint32_t* shadow, uint32_t* mask) {
+    *rows = policy==1 ? 0 : 1;
+    *skip = policy!=2;
+    *shadow = policy==3;
+    *mask = policy==4;
+    return policy!=5;
+}
+// NCK22_CAP
+
 int main() {
-    for (int mode=0;mode<=34;++mode) {
+    for (policy=0; policy<=5; ++policy) {
+        bc_plan::path = policy ? "plan" : "";
+        bc_plan_memory_helper_cap(42);
+        assert(g_rank_helper_cap==-1);
+    }
+    policy=0;
+    bc_plan_memory_helper_cap(-1);
+    assert(g_rank_helper_cap==0);
+    for (int mode=0;mode<=37;++mode) {
         struct { const char *arch_id = "mistrallarge5"; } meta_;
         Config cfg_;
         bool broker_ = false;
@@ -72,7 +95,7 @@ int main() {
         case 14: T=1100; break; // retain rounded capacity
         }
         if (mode>=18) {
-            size_t count = mode==18 ? 1 : 2;
+            size_t count = mode==37 ? 3 : (mode==18 || mode==35 || mode==36) ? 1 : 2;
             ranks_.resize(count);
             facts.resize(count);
             rank_cfg_.resize(count);
@@ -103,7 +126,13 @@ int main() {
             if (mode==16) --vb.unusable; // rounded pools already spent the difference
             if (mode==17) cfg_.gpu_memory_mib=22;
         }
+        if (mode==35) vb.unusable=0;
+        if (mode==36) --vb.unusable;
+        g_rank_helper_cap = -1;
         // NCK08_BODY
+        if (mode==18) assert(g_rank_helper_cap==13*kMiB);
+        else if (mode==35 || mode==36) assert(g_rank_helper_cap==12*kMiB);
+        else assert(g_rank_helper_cap==-1);
         if (mode==18 || mode==19) {
             assert(kv_planned_tokens_==700);
             for(const Config& r:rank_cfg_)

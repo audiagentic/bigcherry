@@ -22,3 +22,9 @@ On one or two engine ranks of the `mistrallarge5` architecture, the common split
 Set `kv-cache-tokens` explicitly for this trial. At 262,144 shared tokens the measured TP2 layouts left enough unused memory for all spares. If automatic KV sizing spends that room, the 32 shadow slots per rank can still displace experts. This change never takes capacity back from KV.
 
 The composed-block fixture checks one and two ranks, unchanged KV, an exact fit and a one-byte shortage on the second rank. Both calibrated TP2 layouts had zero expert transfers and passed the paired BF16 check. See docs/evidence/2026-12-23-nck22-matrix/README.md.
+
+### NCK22 single-rank helper capacity
+
+A helper measurement can initially leave few experts on the engine. The reservation must describe what the engine can keep after reassigning experts. Nano rounds the total pool down to whole MiB, preserves the resolved KV pool, then subtracts static weights and the difference between the full expert floor and payload. The resulting byte count can only lower the rank ledger's expert capacity. Apply it only to a single engine rank with helper-owned weights skipped. Shadow, mask-only and ordinary local runs retain their previous calculation.
+
+The composed fixture checks an exact fit, a one-byte rounding boundary, a fully assigned pool and the handoff conditions. For a live check compare the sealed engine reservation with usable slab slots after shadows, and check the mover counters through cold prefill and decode.

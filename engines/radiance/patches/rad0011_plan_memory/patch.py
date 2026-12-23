@@ -39,6 +39,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
                          const std::vector<int64_t>& emb_bytes, const std::vector<rad::WeightFootprint>& wfs,
                          int64_t ngram_bytes, int64_t ck_slot, int64_t host_arenas, int64_t kv_one, int64_t ctx,
                          const rad::Program& prog, const std::vector<std::unique_ptr<rad::KVManager>>& kv_probes);
+/* Optional cap on single-rank helper reservations, in expert payload bytes. */
+void bc_plan_memory_helper_cap(int64_t bytes);
 /* Publish rank demand only after the rank split, before configuring pools. */
 void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const std::vector<int>& actual_rank_devices);
 
@@ -80,6 +82,7 @@ nlohmann::json g_rank_gpu = nlohmann::json::array();
 bool g_rank_noted = false;
 std::vector<rad::VramFacts> g_rank_facts;
 std::vector<int64_t> g_rank_expert_unit_bytes;
+int64_t g_rank_helper_cap = -1;
 int64_t g_rank_stage = 0;
 int64_t g_rank_drift = 0;
 std::string g_rank_ngram_placement;
@@ -222,6 +225,7 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     }
     p.host_pool_mib = configured_pool;
     if (!bc_plan::rank_measure_out().empty()) {
+        g_rank_helper_cap = -1;
         g_rank_facts = facts;
         g_rank_expert_unit_bytes.clear();
         for (const auto& wf : wfs) g_rank_expert_unit_bytes.push_back(wf.expert_unit_max);
@@ -245,6 +249,15 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     g_taken_kb = bc_plan::mem_available_kb_at_start() - bc_plan::mem_available_kb_now();
     g_plan = std::move(p);
     g_noted = true;
+}
+
+extern "C" int bc_serving_remote_settings(int64_t*, uint32_t*, uint32_t*, uint32_t*);
+void bc_plan_memory_helper_cap(int64_t bytes) {
+    if (bc_plan::rank_measure_out().empty()) return;
+    int64_t rows = 0;
+    uint32_t skip = 0, shadow = 0, mask = 0;
+    if (bc_serving_remote_settings(&rows, &skip, &shadow, &mask) && rows > 0 && skip && !shadow && !mask)
+        g_rank_helper_cap = std::max<int64_t>(0, bytes);
 }
 
 void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const std::vector<int>& actual_rank_devices) {
@@ -301,7 +314,9 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
             // fixed costs and the resolved KV pool. Do not cap it at the expert ceiling.
             const __int128 expert_room = (__int128)ledger.usable - ledger.fixed -
                                          (__int128)c.vram_kv_mib * mib;
-            row["expert_plane_bytes"] = static_cast<int64_t>(std::max<__int128>(0, expert_room));
+            int64_t payload = static_cast<int64_t>(std::max<__int128>(0, expert_room));
+            if (rank_cfg.size() == 1 && g_rank_helper_cap >= 0) payload = std::min(payload, g_rank_helper_cap);
+            row["expert_plane_bytes"] = payload;
             // Zero for a dense model: the rank has no routed unit to reserve.
             row["expert_unit_bytes"] = g_rank_expert_unit_bytes[i];
             gpu.push_back(std::move(row));
