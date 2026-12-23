@@ -42,7 +42,7 @@ S is the shipped TP3 control with eight sessions. Run 1 through 6 in order after
 | 5 | TP3 XTX pair and R9700 | None | Tune split and joint placement. Compare H, A and B. Enable standard pipeline only if P1 passes. |
 | 6 | As 5 | 6900 XT | Refit helper and rank maps at the same shared cache. Verify worker ownership and transfer cost. |
 
-Every arm uses 1,048,576 shared BF16 tokens, eight sessions, full model limit per session and adaptive MTP3. Calibrate each numbered arm before timing. Pair against the native BF16 trunk. Record 1/4/8 decode, 32K/128K cold prefill, workers, memory and spill per GPU. Report each result. When support is missing, identify the gap, build the missing capability and rerun the arm. No decode regression ships. Allow 4–6 GPU minutes for a first timing and 2–4 for quality per supported arm, plus calibration and repeats.
+Every arm uses 262,144 shared BF16 tokens and eight sessions. Leave the session limit unset so the pool and model determine it. Maximize cache only on the winner. Keep the same verification policy and adaptive MTP3. Calibrate each numbered arm before timing. Pair against the native BF16 trunk. Record 1/4/8 decode, 32K/128K cold prefill, workers, memory and spill per GPU. Report each result. When support is missing, identify the gap, build the missing capability and rerun the arm. No decode regression ships. Allow 4–6 GPU minutes for a first timing and 2–4 for quality per supported arm, plus calibration and repeats.
 
 Check TP2 declarations, MXFP4 worker support and byte budgets before card time. Split Gate E benchmark conversations and benchmark code, prose and long documents by conversation before calibration. Exclude production and user content. Retain only expert IDs grouped by layer and token. Marginal counts cannot identify co-activation. Keep held-out traffic separate. Fit on training routes and freeze the map before timing.
 
@@ -50,7 +50,11 @@ For each layer, replay top-10 sets at the observed widths. Score the slowest ran
 
 Run every layout in BF16 first. The current Nano engine rejects packed KV. Experiment rad0127 permits TP1 or owned TP3 with 16 local query heads on gfx1201. TP2 needs the 8-head gfx1100 path. codex-rum64-212 owns that build. Retime finalists with BF16 keys and INT8 values, report paired quality changes against native and BF16 cache, and retain the 16/8 measurements even if accuracy falls.
 
-### One full shared context and card budgets
+### Fixed comparison pool
+
+First compare every arm with 262,144 tokens shared across eight clients. A single client may consume the pool. Require no host expert transfers or staged experts and record the sealed helper assignment. Keep embeddings and the vision tower in their shipped placements. Retime S at this pool. The 1M diagnostics below cannot be used to rank the 262K arms. Use measured rank accounting because TP2 replicates the sparse cache on both XTX cards.
+
+### Earlier 1M sizing and card budgets
 
 Arm 6 replaces the preliminary E1 idea. The earlier spill at 2,097,152 total tokens does not establish a failure at one million. C excludes **only TP2 with an idle R9700**.
 
@@ -63,8 +67,8 @@ Preflight in MiB per GPU. X is each XTX, R is the R9700 and H is the 6900 XT. Th
 | 6 R (642 offloaded example) | 14376 | ~1377 | 587 | ~10441 | ~1137 | Measure |
 | 6 H (642 offloaded example) | 2046 | 0 | 0 | 0 | Worker buffers | Measure |
 | B X/R | 89.25 × local expert count per layer | Recompute per split | 3.1875 × local count | S geometry | S geometry | Measure |
-| C X | 22848 | Additional | 816 | ~5200 | Additional | Deficit >4200 before dense |
-| 1–2 X | 22848 less offloaded weights | Declare TP2 | 816 | ~5200 | Declare TP2 | Measure |
+| C X | 22848 | Additional | 816 | ~10619 | Additional | Deficit >9700 before dense |
+| 1–2 X | 22848 less offloaded weights | Declare TP2 | 816 | ~10619 | Declare TP2 | Measure |
 | 1 R | Both XTX offloads | 0 | 0 | 0 | Worker buffers | Measure |
 | 2 R/H | Divide offloads by calibrated load | 0 | 0 | 0 | Worker buffers each | Measure |
 | 3–4 R | 45696 minus offloads | Declare TP1 | 1632 | ~10441 | Declare TP1 | Measure |
@@ -245,7 +249,7 @@ Reduce the fixed cost by filling whole layers' cold tails in as few layers as po
 - Recall: planted facts in a cold 250K prompt on any layout proposed for service, and eight live sessions filling the pool for the context claim.
 - Heat maps scored on traffic not used to make them.
 
-For both three and four cards set `max-num-seqs: 8` and omit `max-model-len`. Verify the engine reports the smaller of the model maximum (currently 1,048,576 including extensions) and the shared pool for any single session. Clients choose how to divide the shared pool. Maximize total cache alongside resident experts. Report each rank’s resident and staged experts, promotions, demotions and transfer volume even on failed trials. A smaller session limit invalidates a result.
+For both three and four cards set `max-num-seqs: 8` and omit `max-model-len`. Verify the engine reports the smaller of the model maximum (currently 1,048,576 including extensions) and the shared pool for any single session. Clients choose how to divide the shared pool. Compare at 262,144 shared tokens first. Maximize total cache on the winner only. Report each rank’s resident and staged experts, promotions, demotions and transfer volume even on failed trials. A smaller session limit invalidates a result.
 
 ## Effort & Risk
 
@@ -279,6 +283,8 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 
 2026-12-23. Earlier fixed-length C trials are diagnostic only. With 8,222 MiB assigned to the helper, C3 staged about 123 GiB on the R9700. Recheck all layouts with eight sessions at the full model limit and report actual shared capacity separately.
 
+2026-12-23. The owner changed the comparison pool to 262,144. [Earlier 1M diagnostics](../../../evidence/2026-12-23-nck22-matrix/README.md) measured S and established R9700 helper admission. The 21 GiB worker left 3.59 GiB on host per XTX. At 29,200 MiB with the calibrated map, 32 expert swaps per rank remained because the mover reserves 32 shadow slots. The larger-pool retry was cancelled.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -296,3 +302,4 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T11:46:55.790245+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T11:49:22.295216+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-23T11:51:02.195118+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-23T12:12:50.305921+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
