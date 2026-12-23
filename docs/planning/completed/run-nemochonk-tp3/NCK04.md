@@ -75,6 +75,8 @@ Retain BF16. Native FP8 failed quality (mean KL .006761, p99.9 .120346, top-1 96
 
 Limits of coverage. No million-token accuracy guarantee follows from the two completed BF16 capacity sessions or the short paired corpus. We did not establish a mixed-cache deployment that preserves the quality gate. See docs/evidence/2026-12-22-nemochonk/README.md.
 
+Correction, 2026-12-24: the KL figures above compare two cache formats on one build. Any arithmetic change gives the same size on this model, also with a BF16 cache in both arms. They do not show that 16/8 or FP8 loses accuracy. The first 16/8 run also predates the fix of the unstable XTX prefill kernel. [NCK25](../../active/run-nemochonk-tp3/NCK25.md) reopens 16/8. See docs/evidence/2026-12-24-nck25-kv-quality.
+
 ## Change Log
 
 - 2026-12-20T09:25:04.004043+00:00 (created-by): Created by claude

@@ -36,7 +36,7 @@ Two things decide how much work a layout needs:
 | Qwen4, R9700: qwen4-r9700-iq4r | 8/8 | no code (#3583); memory and measurement | 7.9 GiB: 15.1 to 23.0 |
 | Qwen4, two XTX: qwen4-tp2-xtx-iq4r, -iq8r | 8/8 | five XTX rows; the model check and drafter rule are done (#3583) | 0.7 and 2.6 GiB a card |
 | Glimmer, three cards: glimmer15-tp3-iq8r | 8/8 | GLM09: gqa 8 rows for the XTX, and gqa 16 rows for the R9700 | 3.4 GiB a card, window layers not counted |
-| NemoChonk: nemochonk-tp3-xtx and candidates | bf16 | quality, not code: 16/8 was built and missed the bar (NCK04) | saves 1.9 GiB at 1M tokens |
+| NemoChonk: nemochonk-tp3-xtx and candidates | bf16 | open: 16/8 was built, but the quality test could not judge it (NCK25) | saves 1.9 GiB at 1M tokens |
 
 Memory figures are arithmetic over the attention layers in the declared graph at max-num-seqs x max-model-len. They leave out block keys and draft caches.
 
@@ -57,7 +57,7 @@ Proposed owners; the lead assigns. Steps 1, 2 and 4 do not depend on each other;
 3. **XTX rows at page 4, for Qwen4 and Flash-Next.** Owner bigcherry-2 (libr3d-bc). Two store rows (plain and fused) shared by both models; for Qwen4 gqa 8: prefill, decode, decode with rotated gated output; for Flash-Next gqa 12: prefill, decode, decode with gated output. Qwen4 first: its gqa 8 unit is already built in libr3d-bc. Flash-Next needs the gqa 12 unit added. Card run on both XTX before merge. The Qwen4 part is designed under "Step 3, Qwen4 on two XTX".
 4. **Glimmer on three cards.** GLM09 owns it; do not duplicate. Its remaining work is larger than its last note says: see Detailed Solution.
 5. **Configs.** For each layout that starts, run the acceptance. Where it passes, change `kv-cache-dtype` in the shipped config in its own PR. Do not add a second config per format: flashnext-4gpu-bf16i8 is removed or kept by the decision in step 1.
-6. **NemoChonk.** No work now. NCK04 reopens on a change to the numerical path. The unfinished reader stays an experiment (rad0127), and #3549 archives the trial config.
+6. **NemoChonk.** Reopened on the owner's direction as NCK25. NCK04's KL of 0.0059 compared 16/8 with a BF16 cache on one build. Two BF16 layouts of this model differ by as much, so the figure showed no loss. NCK25 first proves the kernels exact, then scores 16/8 against the native weights.
 
 ## Detailed Solution & Technical Design
 
@@ -222,7 +222,7 @@ Risks: the R9700 layouts of Flash-Next and Qwen4 may not have the memory for 16/
 
 ## Acceptance Criteria
 
-**Available**, per layout: the config with `bf16_i8` starts, every rank's attention and store steps run on GPU rows, and the unit harness passes for each new row. This closes when it holds for every Flash-Next, Qwen4 and Glimmer layout in the table, or the layout has a recorded refusal for memory with the session count that does fit. NemoChonk closes on NCK04's record.
+**Available**, per layout: the config with `bf16_i8` starts, every rank's attention and store steps run on GPU rows, and the unit harness passes for each new row. This closes when it holds for every Flash-Next, Qwen4 and Glimmer layout in the table, or the layout has a recorded refusal for memory with the session count that does fit. NemoChonk closes on NCK25's result.
 
 **Default**, per layout, all of these against the same build and settings with only the format changed, order A B B A:
 
@@ -244,7 +244,7 @@ A layout moves only when it passes. One that fails keeps its format, with the fi
 - 27B: 16/8 became the standard on the owner's decision (docs/evidence/2026-11-29-kv-bf16i8-standard); quality of the shipped step in docs/evidence/2026-11-30-vtp59-bf16i8-quality.
 - Glimmer TP2: mean KLD 0.002629 for 16/8 and 0.002905 for 8/8 (docs/evidence/2026-12-22-glimmer-kv-kld).
 - Flash-Next: replayed-route KLD 0.0074 for 16/8, no different from arithmetic noise, on two XTX in November (docs/evidence/2026-11-16-vtp44-generic-kv-layouts/FLASHNEXT-REPLAY.md). 8/8 was not in that run. The XTX rows it used came from a library we no longer ship.
-- NemoChonk: 16/8 against bf16 gave mean KLD 0.0059 and 0.0065 against a proposed bar of 0.003, with no measured gain in speed (NCK04). The bar itself was never confirmed by the owner.
+- NemoChonk: 16/8 against bf16 gave mean KLD 0.0059 and 0.0065 against a proposed bar of 0.003, with no measured gain in speed (NCK04). The bar itself was never confirmed by the owner. Corrected 2026-12-24: the shipped layout misses that bar with a BF16 cache too, so these figures do not count against 16/8 (docs/evidence/2026-12-24-nck25-kv-quality).
 
 Links: RUM66 step 3 (Flash-Next measurement), GLM09 (Glimmer), RSC45 (flashnext-r9700 start), NCK04, ENG06.
 
