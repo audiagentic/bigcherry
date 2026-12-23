@@ -489,3 +489,45 @@ upstream = "libr4d"
 slice = 1
 status = "kept-faster"
 evidence = "docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "moe_gemm_mxfp4a8_bc"
+upstream = "libr3d"
+slice = 2
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "gdp_gate_norm_had_quant_i8g_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "relu2_clamped_quant_fp8_g32_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "relu2_clamped_had_quant_i8g_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "quant_act_fp8_g32_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "wres_read_had_quant_i8g_bc"
+upstream = "libr3d"
+slice = 3
+status = "unmeasured"
