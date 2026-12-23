@@ -96,7 +96,8 @@ else: refuse with want, need, room and each consumer
 ```
 
 - **The pool comes before the conversation cache.** `room` does not subtract the host KV tier or checkpoints above their floor. The next measurement sizes both from what the pool leaves, as today. The first text subtracted the tier, whose size in that round was set while the pool was still its first value: a large cache would have cut the pool or refused the start (corrected 2026-12-23, review of #3581).
-- **Fixed for the start.** Available memory moves between measurements, so a limit taken afresh each time would never settle. The session keeps the first limit and hands it to later rounds.
+- **The ceiling can only fall.** Keep the first limit unless the new measurement cannot fit the fixed consumers and checkpoint floor with that pool. Before sizing KV, subtract the measured per-rank shortage from the pool, rounding the shortage up to whole MiB. Recheck the expert minimum and record the lower ceiling for replay. Never increase it when more room appears. Refuse with the shortage if the minimum cannot fit or the existing two pool changes have been used.
+- **Why recheck.** At 90000 MiB reported available on the R9700, engine startup grew from 433 to 581 MiB between measurements. The first 48378 MiB ceiling then exceeded room by 148 MiB. The 1024 MiB margin covers the interval between writing the manifest and the engine checking host room. It remains reserved in every round. The next pool for these same facts is 48230 MiB.
 - **Recorded.** `host_pool_limit_mib` is a new optional field of `resource_inputs`. `derived_host_pool_mib` returns min(want, limit) when it is present, so the writer, `resolve_s8` and the replay of a stored manifest agree from the record alone.
 - The live checks (`preflight_host_pool`, `require_measured_host_room`) do not change. A stored plan that no longer fits is measured again, as today.
 - Line: `host pool: <pool> MiB of the <want> MiB that would hold every expert; this host has room for no more. Experts beyond the card and the pool: none.`
@@ -170,3 +171,4 @@ RSC45 part 2 on provisional Radiance 2.12.1 (1be0ecc87 plus serving changes, bui
 - 2026-12-23T03:28:33.572035+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T04:31:15.991686+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T05:34:20.412129+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T06:32:27.365593+00:00 (updated-by): Updated: section:detailed_solution

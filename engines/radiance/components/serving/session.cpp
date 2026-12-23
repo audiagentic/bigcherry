@@ -4321,6 +4321,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const fs::path s8_source = measured_manifest.string() + ".s8-evidence.json";
         NativeWriterRequest final_request = writer_base;
         final_request.host_pool_limit_mib = host_pool_limit_mib;
+        final_request.allow_pool_retry = round < kMaxHostPoolChanges;
         final_request.options = round_options;
         if (!handoff.empty()) final_request.options.sets.push_back("handoff.shm=" + handoff);
         final_request.unmeasured = false;

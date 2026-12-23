@@ -546,9 +546,15 @@ int main(int argc, char** argv) {
                        {"expert_ceiling", 0}, {"from", "engine plan (fake measurement)"},
                        {"cards", json::array()}}},
             {"host_pool_mib", m.value("host_pool_mib", 9216)}};
+        const int64_t experts = fake_env("TEST_FAKE_EXPERT_BYTES", 0);
+        if (experts) {
+            auto& vram = plan_doc["vram"];
+            vram["experts"] = vram["expert_ceiling"] = experts;
+            vram["kv"] = vram["kv_resolved"] = card - 1 - experts;
+        }
         for (size_t i = 0; i < cards.size(); ++i)
             plan_doc["vram"]["cards"].push_back(
-                {{"capacity", card}, {"free", card}, {"engine_expert_plane", 0}, {"expert_unit_max", 1}});
+                {{"capacity", card}, {"free", card}, {"engine_expert_plane", experts}, {"expert_unit_max", 1}});
         // As the engine does for an "auto" tier: it resolves one (RAM here) and its rank receipt names the choice.
         // The host arenas the engine plans can change from one measure to the next (TEST_FAKE_ARENA_BYTES_AFTER from measure
         // TEST_FAKE_ARENA_BYTES_AFTER_FROM on, TEST_FAKE_ARENA_BYTES_LATER from TEST_FAKE_ARENA_BYTES_LATER_FROM on); the host

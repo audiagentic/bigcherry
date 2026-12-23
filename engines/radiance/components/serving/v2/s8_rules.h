@@ -114,6 +114,8 @@ Result<S8Resolution> resolve_s8(const S8Measured &measured,
                                 const std::vector<S8Calibration> &records,
                                 int64_t now_unix_s);
 
+std::optional<int64_t> minimum_host_pool_mib(const EnginePlan &plan, int64_t want);
+
 // Before remeasurement, cap the preferred per-rank pool to live headroom.
 Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t ranks,
                                    const EnginePlan &plan, int64_t reserve_mib,

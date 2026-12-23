@@ -54,6 +54,21 @@ ValueClass class_of(const std::string &path) {
 }
 } // namespace
 
+std::optional<int64_t> minimum_host_pool_mib(const EnginePlan &plan, int64_t want) {
+  if (!count(want) || !count(plan.host_pool_mib) || !count(plan.vram.expert_floor) ||
+      !count(plan.vram.experts)) return std::nullopt;
+  int64_t unit = 0;
+  for (const auto &card : plan.vram.cards) {
+    if (!count(card.expert_unit_max)) return std::nullopt;
+    unit = std::max(unit, card.expert_unit_max);
+  }
+  // Counts are bounded by 2^53-1. For a negative delta C++ already rounds toward zero.
+  const int64_t delta = plan.vram.expert_floor - plan.vram.experts + 2 * unit;
+  // The preferred pool already covers the entire unowned plane.
+  return std::clamp<int64_t>(plan.host_pool_mib +
+      (delta > 0 ? ceil_mib(delta) : delta / kMiB), 0, want);
+}
+
 // The pool is pinned once per engine rank, and a rank holds only its own TP shard of an expert.
 Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t ranks,
                                    const EnginePlan &plan, int64_t reserve_mib,
@@ -78,16 +93,9 @@ Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t rank
       static_cast<int64_t>(std::min<uint64_t>(ledger_room_bytes, kMaxWireInteger))});
   const int64_t room = bytes < 0 ? -1 : bytes / kMiB / ranks;
   if (want <= room) return want;
-  int64_t unit = 0;
-  for (const auto &card : plan.vram.cards) {
-    if (!count(card.expert_unit_max)) return invalid();
-    unit = std::max(unit, card.expert_unit_max);
-  }
-  // Counts are bounded by 2^53-1. For a negative delta C++ already rounds toward zero.
-  const int64_t delta = plan.vram.expert_floor - plan.vram.experts + 2 * unit;
-  // The preferred pool already covers the entire unowned plane.
-  const int64_t need = std::clamp<int64_t>(plan.host_pool_mib +
-      (delta > 0 ? ceil_mib(delta) : delta / kMiB), 0, want);
+  const auto minimum = minimum_host_pool_mib(plan, want);
+  if (!minimum) return invalid();
+  const int64_t need = *minimum;
   if (room >= need) return room;
   std::ostringstream msg;
   msg << "host pool per rank (MiB) preferred=" << want << " required=" << need

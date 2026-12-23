@@ -1887,28 +1887,45 @@ void stored_plan_follows_the_stated_options() {
 }
 
 void limited_pool_is_fixed_across_measurements() {
-    const fs::path dir = g_root / "pool-limit";
-    auto native = bc::test::native_session_inputs(g_host, dir / "native", bc::test::free_port());
-    native.inputs.options.sets.back() = "memory.host_pool_mib=128";
-    const fs::path gtt = g_host / "sys/bus/pci/devices" /
-                         native.resolved_values.at("layout").at("engine_cards").at(0).get<std::string>() /
-                         "mem_info_gtt_used";
-    // Three ranks share the pin allowance after the 8 MiB checkpoint floor. The second round has slightly less free,
-    // still enough for the first limit after per-rank MiB rounding.
-    const auto available = [&](int64_t mib) { std::ofstream(gtt) << (127488 - mib) * 1048576 << '\n'; };
-    available(2050);
-    int measures = 0;
-    auto hooks = bc::test::standalone_plan_hooks();
-    hooks.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
-        if (kind == ss::ChildKind::measuring_engine && ++measures == 2) available(2049);
-    };
-    fs::create_directories(dir / "run");
-    const auto start = ss::plan_engine_only(native.inputs, dir / "run", hooks);
-    std::ofstream(gtt) << "0\n";
-    assert(measures == 2 && start.admitted);
-    const auto& spec = start.admitted->spec;
-    assert(spec.plan.resource_inputs->host_pool_limit_mib == 680);
-    assert(spec.resources.host.pool_mib == 680);
+    for (int drift : {0, 1, 2}) {
+        const fs::path dir = g_root / ("pool-limit-" + std::to_string(drift));
+        auto native = bc::test::native_session_inputs(g_host, dir / "native", bc::test::free_port());
+        native.inputs.options.sets.back() = "memory.host_pool_mib=128";
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        env["TEST_FAKE_CARD_BYTES"] = "1073741824";
+        env["TEST_FAKE_EXPERT_BYTES"] = "33554432";
+        const fs::path gtt = g_host / "sys/bus/pci/devices" /
+                             native.resolved_values.at("layout").at("engine_cards").at(0).get<std::string>() /
+                             "mem_info_gtt_used";
+        // Three ranks share the pin allowance after the 8 MiB checkpoint floor. The second round has slightly less free,
+        // still enough for the first limit after per-rank MiB rounding.
+        const auto available = [&](int64_t mib) { std::ofstream(gtt) << (127488 - mib) * 1048576 << '\n'; };
+        available(2050);
+        int measures = 0;
+        auto hooks = bc::test::standalone_plan_hooks();
+        hooks.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
+            if (kind != ss::ChildKind::measuring_engine) return;
+            // The second round either still fits or needs 10 MiB less per rank.
+            // Recovery must not grow the ceiling. A further loss must refuse.
+            if (++measures == 2) available(drift ? 2018 : 2049);
+            if (measures == 3) available(drift == 2 ? 1988 : 2050);
+        };
+        fs::create_directories(dir / "run");
+        ss::EngineStart start;
+        try {
+            start = ss::plan_engine_only(native.inputs, dir / "run", hooks);
+        } catch (const std::exception& e) {
+            std::ofstream(gtt) << "0\n";
+            if (drift != 2) throw;
+            assert(measures == 3 && std::string(e.what()).find("shortfall=10") != std::string::npos);
+            continue;
+        }
+        std::ofstream(gtt) << "0\n";
+        assert(drift != 2 && measures == (drift ? 3 : 2) && start.admitted);
+        const auto& spec = start.admitted->spec;
+        assert(spec.plan.resource_inputs->host_pool_limit_mib == (drift ? 670 : 680));
+        assert(spec.resources.host.pool_mib == (drift ? 670 : 680));
+    }
 }
 
 // An automatic host KV tier (host-kv-mib auto) is derived by the owner and never stated: planning the same config again
