@@ -690,7 +690,8 @@ g++ -std=c++17 -O2 -D__HIP_PLATFORM_AMD__ -I"$HEADERS" -I"$ROCM_PATH/include" \
 ```
 
 For NCK26 short steps, append a route-list filename to either gate command.
-Use [the six replay batches](../../../docs/evidence/2026-12-23-nck26-up/routes.txt)
+Use [the extended replay](../../../docs/evidence/2026-12-23-nck26-up/replay.txt),
+[the six replay batches](../../../docs/evidence/2026-12-23-nck26-up/routes.txt)
 or one line per batch with a token count (1–64) followed by ten integer expert
 IDs per token. IDs are global, from 0 through 511. The first XTX owns IDs
 0 through 163. This mode checks all codes and scales including the inactive

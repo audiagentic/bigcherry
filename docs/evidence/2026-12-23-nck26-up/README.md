@@ -71,3 +71,35 @@ reason to reject the first build and group its independent weight reads.
 |32|100|342.08|299.72|-12.4%|332.48|297.76|-10.4%|
 |48|143|469.97|367.28|-21.9%|468.25|367.08|-21.6%|
 |64|187|574.25|403.72|-29.7%|615.61|403.61|-34.4%|
+
+## Grouped load screen
+
+The first binary interleaved each weight read with an immediate wait.
+Moving the eight independent reads ahead of the arithmetic needed a
+compiler scheduling barrier. In the isolated object all eight loads and
+both activation loads precede the first vector memory wait. No hardware
+workgroup barrier was added.
+
+The [extended replay](replay.txt) starts with 50 recorded batches for
+each of six sizes, then the original six batches. Sample without replacement
+within each exact size from both NCK22 route files in capture order, with
+NumPy default_rng(26), increasing size order. Only the token count and
+expert IDs are retained. The compiled lab variant used the grouped kernel
+at every size. These are pointer-table results over the first 300 batches.
+Changes are paired per list, positive means slower. Each duration is the
+median of 101 cold launches. The worst change is the largest paired increase.
+
+|Tokens|Scalar µs|Grouped µs|Median Δ µs|Worst Δ µs|Median Δ %|Worst Δ %|
+|---:|---:|---:|---:|---:|---:|---:|
+|1|29.60|30.00|0.36|2.92|1.06|9.86|
+|2|47.42|47.24|0.44|3.68|0.98|7.14|
+|4|69.96|66.34|0.02|15.40|0.04|14.53|
+|8|119.62|133.30|7.30|34.44|6.61|24.36|
+|16|191.96|157.56|-34.24|8.12|-17.56|4.26|
+|32|330.04|202.84|-130.18|-64.20|-38.20|-23.53|
+
+The generated 16-token batch still took 219.92 µs, up from 206.68 µs.
+At 24 it took 265.04 µs, down from 271.20 µs. Keep the original scalar
+kernel below 24 tokens and select the grouped kernel at 24–64. This
+selection uses the total batch size already known to the launcher. Reading
+a local expert count back from the device would synchronize the stream.
