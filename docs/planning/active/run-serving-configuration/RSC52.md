@@ -1,0 +1,218 @@
+---
+id: RSC52
+order: 0
+plan: run-serving-configuration
+state: pending
+created-at: '2026-12-23T22:59:13.567095+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-3
+work: L
+priority: P1
+---
+
+# Layouts outside the release: one folder, updated from main, that any installed engine reads
+
+## Description
+
+Owner, 2026-12-24: "We should not be tying layouts to a release. Releases are the engine and our additions, not configs and layouts."
+
+Today a release packs every layout and the expert heat files they name. An installed engine reads its own copy. So each layout change produces a new release, and a layout can only reach a user with a new engine.
+
+**After this item:**
+
+- All layouts live in one folder of the repository, `layouts/radiance/`, outside `engines/`.
+- A release holds the engine, helpers, kernels and card facts. It holds no layout, no heat file and no fallback copy.
+- An installed engine reads layouts from one folder on the host, updated from main by one command.
+- A layout may state the oldest release it works with. An older engine refuses it with a clear message.
+- Layout changes cause no release, no version bump and no engine build.
+- Saved launches, measured plans and calibrations are found again. Nothing is measured anew because a file moved.
+
+Which layouts exist and which are production is RSC50.
+
+## Steps
+
+One PR each. Owners are proposals.
+
+1. **Move the files.** bigcherry-4, after #3632. `layouts/radiance/` as below, all readers in the repository changed, heat marker renamed. The packer still packs from the new place, so nothing changes for users yet. M.
+2. **Engine tests stop depending on committed copies of layouts.** bigcherry-4, in the same PR if it stays readable. S.
+3. **bc-model and image** (dashboard repository). codex-nck13; this replaces its earlier task, a start command in this repository. bc-model reads the layouts folder, starts any layout by name, checks the minimum release and updates the folder. Works with the current release too. M.
+4. **Release without layouts.** codex-rum64-212. Packer, archive check, installer, release key and bc-serve's lookup. M.
+5. **CI and Gate E** check the production layouts against each release, and each layout change against the latest release. codex-rum64-212. M.
+6. **First release without layouts**, merged by hand after step 3 is in the running image. Lead.
+
+Step 6 must not come before step 3: today's bc-model needs layouts inside the release.
+
+## Detailed Solution & Technical Design
+
+### The folder
+
+```text
+layouts/radiance/
+  production/NAME.yaml
+  test/NAME.yaml
+  heat/                    # expert heat files the layouts name
+  index.toml               # purpose and state of each layout (RSC50)
+  graphs.json              # kernels each layout selects, recorded
+```
+
+It replaces engines/radiance/configs with its candidates folder, tools/lab/radiance/heat and tools/lab/radiance/layouts. The host has the same tree, so nothing is converted on the way.
+
+### What belongs where
+
+| Item | Side | Why |
+|---|---|---|
+| Layout files, index | layouts | the owner's choices |
+| Expert heat files | layouts | measured for one model and arrangement |
+| Recorded kernel choices (today shipped_graph_selections.json) | layouts | change with a layout; an engine change that alters them updates them in its own PR |
+| The four values in calibration.yaml that match on the layout name flashnext-4gpu | layouts, inside that layout's file | they were measured on that arrangement |
+| Other calibration.yaml values, archs.yaml, helper_profile.yaml | release | rules of the engine and facts about cards |
+| Test presets and golden manifests of the serving tests | neither: made during the test build | today committed copies, so a layout edit touches engine files |
+
+The four values move into a new `x-bigcherry.calibration` list with the same keys, objective and evidence. They rank between the release's values and what the host has learned, as today.
+
+### Heat files
+
+The marker `@bundle/heat/NAME` becomes `@layouts/heat/NAME`. The lookup stays the same: a `heat` folder beside the folder that holds the layout. That works in the repository and on the host. The old marker is refused, with no alias.
+
+### How an installed engine finds a layout
+
+`--configs`, else `BIGCHERRY_CONFIGS`, as today. The step to the release's own copy is removed from start, serve, calibrate, explain, init and calibration-migrate. The image sets `BIGCHERRY_CONFIGS` to the two layout folders. Without a source, bc-serve stops and says so.
+
+### Updating the folder
+
+`bc-model layouts update` keeps the folder at `/etc/bigcherry/layouts`, which survives a container rebuild:
+
+1. Fetch `layouts/radiance` of main into a new folder beside the current one.
+2. Check it: every file is read, and the production layouts pass bc-serve's offline check with the installed release. Layouts that need a newer release are listed, not treated as errors.
+3. Switch a link to the new folder. The previous one stays for `bc-model layouts back`.
+
+It runs only when asked, from the command line or a button in the dashboard. A start never needs the network. A running model is not affected, because it runs from a sealed copy. `bc-model list` shows the folder's commit.
+
+For work on a branch, `BC_LAYOUTS=<worktree>/layouts/radiance bc-model start NAME` uses that folder. This also gives test layouts a start by name with the lease, port and run folder handled, so no second start command is needed. A layout with an experimental library needs KSR11's test home and is refused by bc-model.
+
+### Minimum release
+
+```yaml
+x-bigcherry:
+  min-release: 2122.0.0     # optional; plain version, no digest
+```
+
+bc-serve compares it with the version in its release record and refuses an older one:
+
+`layout qwen4-tp2-xtx-iq8r needs release 2122.0.0 or newer; this is 2121.2.0`
+
+- A development build has no release version. It prints a note and goes on.
+- Releases made before this item do not know the key. bc-model reads it first and gives the same message.
+- It is stated only when an older release fails. CI finds this: a changed layout is checked with the latest release, and if it fails, the key must name a newer version. That version is the one shown in the open release PR.
+- A production layout may not need an unpublished release. The engine change ships first.
+
+### Nothing is measured again
+
+From the code: a stored plan is found by model file, cards and the settings that decide memory. Neither the file's path, its name nor the release is part of that key. The live placement record is found by cards and model name. A changed file only makes the start write its record again, without measuring.
+
+`min-release` and `calibration` must stay out of the plan key. `calibration` values change derived budgets, as they do today when calibration.yaml changes. A test starts from a stored plan made with the old file and expects it to be reused.
+
+Saved launches hold a layout name. The host folder has production and test layouts, so a launch keeps working when its layout moves between them. Only a deleted layout ends it: #3632 removes qwen27b-tp3-q8, which the saved launch `qwen27b` uses. bc-model then says which layout is missing.
+
+### No release from a layout change
+
+- The release tool counts changes by folder. `layouts/` is outside `engines/radiance`, and is added to the excluded folders of bc-platform.
+- The key that decides whether a release has a new runtime no longer contains layouts or heat files.
+- The path lists that start an engine build do not contain `layouts/`.
+- A commit that changes engine and layouts together counts for the engine only.
+
+### Checks
+
+| When | What |
+|---|---|
+| PR that changes a layout | Schema, RSC50's rules, and an offline check of the changed layouts with the latest published release. No engine build |
+| PR that changes the engine | The production layouts of that commit are declared with the new build: every step has a GPU kernel, and changed kernel choices show in graphs.json |
+| Release bundle | The same check with the packed bundle, before it is published |
+| Gate E | Starts every production layout from main's folder with the installed release. Its result line names the release and the layouts commit |
+| Production layout changed without a release | Gate E for the changed layouts, before the merge |
+
+Gate E skips a run when nothing changed since the last pass. The layouts and heat files it starts become part of that comparison.
+
+### Going back to an old release
+
+Releases up to this change carry their own layouts, but the new bc-model does not read them. To go back that far, use the image of that time. For later releases, going back is `bc-model layouts back` where a layout needs the newer engine.
+
+## Code Samples & Guidance
+
+```text
+find_layout(name):
+    dirs = --configs or BIGCHERRY_CONFIGS
+    fail "no layouts folder: set BIGCHERRY_CONFIGS or pass --configs" if none
+    file = first dir/NAME.yaml, else fail listing the folders searched
+    need = x-bigcherry.min-release;  have = version in the release record
+    fail if need and have and have < need          # numeric, field by field
+    note if need and not have
+
+layouts update:
+    new = fetch(main, "layouts/radiance")          # a folder named after the commit
+    for f in new/production: bc-serve explain f    # offline, no card
+    any failure other than min-release: keep the old folder, report
+    ln -sfn new current                            # atomic by rename
+
+calibration value for key K:
+    learned on this host, else x-bigcherry.calibration, else the release's calibration.yaml
+```
+
+## Files
+
+- layouts/radiance (new) from engines/radiance/configs, tools/lab/radiance/heat, tools/lab/radiance/layouts and tools/tests/release/fixtures/shipped_graph_selections.json
+- engines/radiance/components/serving: main.cpp (lookup), config_loader.cpp (heat marker), xbigcherry.cpp and .h (two keys), serving.cpp (calibration order), release_archive.cpp and release_install.cpp (no layout members, none required), gen_fixture_presets.py, golden/
+- engines/radiance/calibration.yaml: four entries leave
+- tools/bigcherry/release: runtime_assets.py, runtime_inputs.py, ci_bundle.py
+- tools/bigcherry/engine_adapters/radiance_layout.py, radiance_kernel_reach.py, tools/bigcherry/model_constants.py, cli/feature_report.py, and the lab scripts that name the old folder
+- release-please-config.json, .github/workflows: pr-ci, radiance-build, radiance-release-bundle
+- tools/lab/radiance/gate-e.sh, arm_yaml.py
+- Dashboard repository: bc-model, its panel, the image's environment
+
+## Validation
+
+Smallest disproving test first: with the installed release and its stored plans, start flashnext-4gpu from a copied folder with the marker and the key changed. It must log that the stored plan is reused. If it measures again, stop and fix the key before moving anything.
+
+1. Offline: each layout gives the same resolved settings, kernel choices and budgets before and after the move.
+2. bc-serve: no source, unknown name, older, equal and newer release, development build, old marker.
+3. A packed release has no layout and no heat file. The installer accepts it, and still accepts an installed older one.
+4. A trial commit that changes only a layout: no release PR, no new runtime key, no engine build. One that changes the engine gives all three.
+5. bc-model: every saved launch starts with its plan reused; a layout that needs a newer release is refused; a broken update leaves the old folder in use; a start works without a network.
+6. Gate E on the first release without layouts.
+
+Stop rules: a stored plan or placement record is not found; a layout resolves differently; a release contains a layout.
+
+## Effort & Risk
+
+Many small edits: about 60 code and test references to the old folder.
+
+Risks:
+- **Order.** A release without layouts and today's bc-model do not work together. Step 6 waits for the image.
+- **Main is live.** A bad production layout on main reaches hosts at their next update. The checks before the merge and before the switch, and `layouts back`, limit that.
+- **Two versions to report.** A result needs the release and the layouts commit. Gate E and the run record name both.
+- #3632 and the RSC46 branches touch the old folder. The move comes after #3632, and open branches then move their files.
+
+## Standards
+
+- No fallback copy, alias or second lookup path
+- No digest or build identity in a layout; plain versions only
+- docs/reference/engines/radiance/SERVING_MANIFEST.md for the sealed copy
+- Layout rules: RSC50. Test homes for experimental kernels: KSR11
+
+## Acceptance Criteria
+
+- A published release contains no layout and no heat file, and an engine without a layouts folder says what is missing.
+- A merged layout change creates no release PR and no engine build, and reaches a host with one update command.
+- An installed engine that is too old refuses a layout by naming both versions.
+- Every saved launch of this host whose layout still exists starts without measuring again.
+- Each release's checks cover the full production set, and the results name release and layouts commit.
+
+## Notes
+
+2026-12-24 (AEDT): created on the owner's direction. It replaces RSC50's earlier plan that Gate E starts every layout in the release, and its separate start command.
+
+## Change Log
+
+- 2026-12-23T22:59:13.567095+00:00 (created-by): Created by bigcherry-3
+- 2026-12-23T23:00:46.801118+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
