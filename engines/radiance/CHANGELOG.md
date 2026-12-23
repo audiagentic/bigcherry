@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.9.1...bc-radiance-2120.10.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** let one session use the model's maximum context on the shipped configs ([#3563](https://github.com/audiagentic/bigcherry/issues/3563)) ([ef6992e](https://github.com/audiagentic/bigcherry/commit/ef6992e81bcf3ac19d42dc793f78f32d7df2fd43))
+
 ## [2120.9.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.9.0...bc-radiance-2120.9.1) (2026-12-23)
 
 
