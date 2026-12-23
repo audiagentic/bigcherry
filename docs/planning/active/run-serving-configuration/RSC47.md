@@ -25,23 +25,28 @@ The engine can already do this. Since rad0130 (RSC42) a config without `max-mode
 2. [x] Card starts and depth checks from the table below, before the PR merges (bigcherry-4).
 3. [x] Model pages and layout diagrams: put the measured lengths in (same PR, after step 2).
 4. [ ] flashnext-r9700, after RSC45 (codex-nck13).
-5. [ ] Code: derive the longest session that keeps the experts on the cards, `kv-cache-tokens: model` and the explain output, see below.
-6. [ ] Extended length: test what static YaRN does to short prompts on the 27B and Flash-Next.
+5. [ ] Code: `kv-cache-tokens: model` and the explain output, see below.
+6. [ ] 8 sessions and the full length on every config, yarn:4 on the 27B and Flash-Next (bigcherry-4).
+7. [ ] Extended length: test what static YaRN does to short prompts on the 27B and Flash-Next.
 
 ## Detailed Solution & Technical Design
 
-### The rule: experts before context
+### The rule: full length, 8 sessions
 
-Owner, 2026-12-23: "I want experts in vram over a bit of context". A layout gets the model's maximum only where the same experts stay on the cards as before. Otherwise it gets the longest session that keeps them, derived and not written by hand. Until step 5 can derive it, such a layout keeps its stated length.
+Owner, 2026-12-23 (second decision): "Stop shortening the sessions - just set sessions to 8 and max out context - let sessions be the max for the model including extended kv". It replaces "experts before context" of the same day. No config lowers a session to keep experts on the cards. Where the maximum moves experts, or a start is refused, the numbers are reported.
 
-| Config | Experts at the maximum | Ships now | Longest that keeps them (estimate) |
-|---|---|---:|---:|
-| qwen4-tp2-xtx-iq8r | 15.34 to 11.86 GiB a card | 262,144 | about 600,000 |
-| qwen4-r9700-iq4r | 15.21 to 13.83 GiB | 393,216 | about 940,000 |
-| flashnext-tp2xtx, flashnext-tp2xtx-r9700 | do not all fit even before | 131,072; 65,536 | the stated length |
-| qwen4-tp2-xtx-iq4r, nemochonk-tp3-xtx | all stay | 1,048,576 | the maximum |
+The 8 sessions share one cache, and it does not have to hold 8 full ones (owner). With experts, one full session of total cache is enough: `kv-cache-tokens` stays where it covers that, is raised where it does not, and the experts get the rest of the VRAM. The dense layouts (27B, Glimmer) state no cache size, so the cache takes all the room.
 
-The estimates are straight lines through two recorded starts; no start has tested them. The table that follows is the first plan; for these four configs this one replaces it.
+Recorded at the maximum, before the smaller score table of RSC48:
+
+| Config | Experts on the cards, before and at the maximum |
+|---|---|
+| qwen4-tp2-xtx-iq8r | 15.34 to 11.86 GiB a card |
+| qwen4-r9700-iq4r | 15.21 to 13.83 GiB |
+| flashnext-tp2xtx, flashnext-tp2xtx-r9700 | do not all fit even before |
+| qwen4-tp2-xtx-iq4r, nemochonk-tp3-xtx | all stay |
+
+bigcherry-4 changes the configs. The table that follows is the first plan and predates 8 sessions.
 
 ### Per config
 
@@ -92,22 +97,7 @@ The 27B configs that stated 8,192 planned a small cache (110,528 tokens on three
 
 ### Step 5, code
 
-0. **Derive the length from the room beside the experts** (rad0130, `context_limit.h`). Only when no `max-model-len` is stated and the model has experts.
-
-        fits(L) = claimable(L) - static - whole_expert_plane - prefill_staging(0) >= kv_bytes(L)
-            claimable(L): VRAM less the work buffer of a declare at length L; the buffer grows with L
-            kv_bytes(L):  the pool that pages one session of L, per-sequence state included
-        if fits(trained):    L = trained
-        elif fits(L_min):    L = largest L with fits(L), by bisection over whole cache pages
-        else:                the experts do not all fit at any length: a stated max-model-len is required, and
-                             the refusal says so
-        an uneven world takes the least L of its ranks
-
-   `fits` falls as L grows, so bisection is valid. A probe is a declaration and a sum, no card work. The cache then takes what is left, as today. The result goes to the rank receipt and the stored plan like a derived length does now. Log: `context limit: L tokens (experts)`.
-   A `kv-cache-tokens` that is stated wins over this and keeps its present meaning.
-   Then drop `max-model-len` from qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r. The two flashnext-tp2xtx layouts keep theirs.
-   Tests: all fit; none fit; bisection lands on the last fitting page; a longer declaration's buffer is counted; uneven ranks. Card: both Qwen4 layouts report the whole expert plane resident, and the depth check passes.
-0b. **Smaller score table** (Qwen4 and Flash-Next, a patch on qwen4exp). The table is `max_tok x max_ctx / 4` floats: 2 GiB at 2,048 rows and 1,048,576 tokens. The engine already scores a wide single-sequence step in windows of `plane_rows` when `prefill-span` is above 1. Using windows of 512 rows without a span would save about 1.5 GiB a card at the maximum. A step that holds several sequences cannot be windowed today (`qsa: a step wider than the score plane must be one sequence`), so the scheduler must keep mixed steps within the window, or the window bounds must be made per sequence. Measure the prefill cost first. This also gives flashnext-tp2xtx room.
+Deriving a shorter length from the room beside the experts was planned here and is dropped (owner's second decision). The smaller score table is RSC48.
 
 1. `kv-cache-tokens: model`: the cache holds one session of the resolved length. Engine option in rad0130: accept the word, resolve it after the length is known, then treat it as the number.
 
@@ -118,9 +108,9 @@ The 27B configs that stated 8,192 planned a small cache (110,528 tokens on three
 2. `bc-serve explain` prints 262,144 for a config without a length, a placeholder used until the measuring start. Print the container's own length, or "decided at start".
 3. RSC42's known limit now matters for shipped configs: a stored derived length is not lowered when a changed expert ranking later refits a smaller cache. On start, compare the stored length with the refitted cache and measure again when it is larger. Until then only flashnext-tp2xtx-r9700 comes near it, and its stated cache prevents it.
 
-### Step 6, extension
+### Step 7, extension
 
-Static YaRN changes every prompt, so it is not switched on for the default configs. qwen27b-tp3-long-q8 keeps it: planted keys were found at 737,175 tokens. Not tested on any model: its effect on short prompts. Test: the usual paired KLD on short text, yarn:4 against none, 27B and Flash-Next. If it is within the accepted limits, yarn:4 can become the default and the long config goes away; then the limit is the cache.
+The owner has decided that the 27B and Flash-Next serve the extended length. Static YaRN changes every prompt, short ones too, so its cost there has to be measured and reported. qwen27b-tp3-long-q8 keeps it: planted keys were found at 737,175 tokens. Not tested on any model: its effect on short prompts. Test: the usual paired KLD on short text, yarn:4 against none, 27B and Flash-Next. Report the result to the owner; if it is outside the accepted limits, the owner decides whether yarn:4 stays the default.
 
 ## Code Samples & Guidance
 
@@ -161,7 +151,7 @@ Stop rules: a config that is refused, or slower beyond the spread of repeats, is
 ## Acceptance Criteria
 
 - No shipped config states `max-model-len`, except where this item names the reason.
-- No layout has fewer experts on the cards than before.
+- Where the maximum length moves experts off the cards, the amount and the speed cost are recorded.
 - On each layout one session is served up to the model's maximum or the allocatable cache, and the depth prompt finds all planted keys.
 - No layout is slower at short prompts beyond the spread of repeats, or the cost is stated and accepted by the owner.
 - The model pages state the measured lengths.
@@ -170,7 +160,9 @@ Stop rules: a config that is refused, or slower beyond the spread of repeats, is
 
 2026-12-23 (AEDT): all twelve card starts passed on provisional 2.12.1 at the maximum, each with five of five keys (docs/evidence/2026-12-23-max-context-card-checks). Four of them moved experts to host memory, and the owner decided against that, so qwen4-tp2-xtx-iq8r, qwen4-r9700-iq4r, flashnext-tp2xtx and flashnext-tp2xtx-r9700 keep main's files. qwen4-tp2-xtx-iq4r is level with main in speed.
 
-qwen27b-tp3-q8 is level with main as well. Step 5 is designed in detail in RSC48, which replaces the outline here.
+qwen27b-tp3-q8 is level with main as well.
+
+Later the same day the owner replaced the rule: 8 sessions, full length, never shortened. The four layouts above therefore change too, and RSC48 keeps only the smaller score table.
 
 ## Change Log
 
