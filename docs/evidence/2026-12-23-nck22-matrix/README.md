@@ -52,3 +52,14 @@ Arm 1 assigned 4,818 trunk experts to the R9700. The sealed map matched the cali
 The solo greedy step grew from 11.23 to 18.49 ms even though acceptance increased from 46.6% to 49.1%. The 32K gain does not justify a deployment change given slower decode and 128K prefill. These screens do not isolate the cause of the extra step time.
 
 Arm 2 kept the same R9700 assignment and put the 321 coldest remaining trunk experts from each half on the 6900 XT. Each XTX had 4,438 trunk experts, 256 draft experts and 32 spare slots. Its weight budget grew from 17,265 to 17,373 MiB with 2.25 GiB static, 2.75 GiB KV, 1.15 GiB activation arena and 2.84 GiB free. Neither rank moved experts in 1,448 dispatches. The R9700 served 18,722,824 routes and the 6900 XT served 2,065,382 from its 642 experts (about 2 GiB). Greedy solo decode took 20.23 ms/step with 48.5% acceptance. Adding this helper slowed every decode cell and both cold prompts compared with arm 1.
+
+## Matched quality
+
+The native BF16 trunk supplies the reference for both the quantized TP1 control and each candidate. With MTP off, compare the same 4,202 positions across 16 documents. Resample whole documents in pairs 50,000 times. The intervals below are candidate minus TP1. Top-1 measures agreement with BF16's highest probability token.
+
+| Map | Mean KL | p99.9 KL | Top-1 | Mean KL difference, 95% CI | Top-1 difference, 95% CI (percentage points) | TP1 only / map only |
+|---|---:|---:|---:|---|---|---:|
+| [1](arm1-paired.json) | .006174 | .09501 | 96.64% | −.000562 to +.000796 | −.733 to +.449 | 77 / 68 |
+| [2](arm2-paired.json) | .006268 | .10519 | 96.57% | −.000427 to +.000862 | −.850 to +.387 | 89 / 77 |
+
+Both pass NCK07. The intervals allow a small loss. Disabling drafting and removing the vision setting for recording changed the engine reservation from 5,507 to 4,703. Discard the initial arm 1 recording with different helper IDs. In the scored repeats, adjust the ranking prefix to the measured reservation and compare the complete sorted layer and expert pairs for each helper with the timing manifest. All 4,818 pairs matched on the R9700 and all 642 on the optional 6900 XT.
