@@ -25,8 +25,11 @@ Ten minutes of 6 workers on the new build (documents up to about 40K tokens with
 
 Arms old, new, new, old (run by codex-rum64-212). Cold prefill within 0.2 %. Decode ms per step level (-1.6 to +1.2 %), no case higher beyond
 the repeat range. Tokens/s at 8 `pattern` streams 317.3 / 306.3 / 305.5 / 321.1 at equal step cost, from the count of pure decode steps.
-Text: each version repeats its own 8-stream `creative` text in 4 or 5 of 8 streams; old and new match in none. Adaptive verify width changes
-rounding (NCK22), so this is not read as a quality measure; there is no Flash-Next KLD here.
+Text under load: each version repeats its own 8-stream `creative` text in 4 or 5 of 8 streams; old and new match in none. Adaptive verify
+width changes rounding (NCK22).
+
+Text with drafting off (`num-speculative-tokens: 0`), temperature 0, eight requests one at a time, 256 tokens each, starts 2.12.0, 2.12.1,
+2.12.0: all eight identical across all three. This is the served proof for the changed `moe_iqr` kernels.
 
 ## Changed kernels
 
@@ -34,7 +37,7 @@ Old against new, function by function: `moe_iqr` (137 variants), the bf16 64-row
 `m64_narrow_n` and `kv_len_trim` changed body. Unit replay on an XTX (3446 cases) and the R9700 (2015 cases): all pass, identical error,
 time level. That replay was on an earlier build of this bump; the final build's kernels are the same, with 20 kernels added by main.
 
-- `moe_iqr`: no CPU reference, so not replayed; served by the 27B, Qwen4 and Flash-Next runs.
+- `moe_iqr`: no CPU reference, so not replayed; served identically with drafting off (Flash-Next above).
 - `r4d_logits_wmma` (bf16 head): opt-in and not selected by any served layout; not measured.
 - `kv_len_trim`: runs at drafting steps of the 27B runs above.
 
