@@ -63,3 +63,13 @@ The native BF16 trunk supplies the reference for both the quantized TP1 control 
 | [2](arm2-paired.json) | .006268 | .10519 | 96.57% | −.000427 to +.000862 | −.850 to +.387 | 89 / 77 |
 
 Both pass NCK07. The intervals allow a small loss. Disabling drafting and removing the vision setting for recording changed the engine reservation from 5,507 to 4,703. Discard the initial arm 1 recording with different helper IDs. In the scored repeats, adjust the ranking prefix to the measured reservation and compare the complete sorted layer and expert pairs for each helper with the timing manifest. All 4,818 pairs matched on the R9700 and all 642 on the optional 6900 XT.
+
+### Reproduce ownership
+
+The [arm 1](arm1-map.json) and [arm 2](arm2-map.json) maps are the sealed helper sets on build `3403324d68d65af08967747185a86a52`. Entries are ordered by helper (R9700, then 6900 XT if present). Each layer has a hexadecimal mask with bit 0 at the right. Bit *i* selects expert *i*. The engine retains every other expert, with the lower and upper halves on the two XTX cards respectively. All draft experts stay on the engine.
+
+### XTX helper check
+
+[Arm 3](arm3.json) used a single R9700 with two XTX helpers on private build `e817a730dec1b2f2e8026db9046b07ff`. This build also limits the TP1 engine reservation to leave room for mover spares. The first sizing run without that extra correction timed out loading weights. Its slab had 7,316 slots including 32 shadows for 7,316 experts. Exclude it from timing.
+
+With the correction the [two XTX helpers](arm3-map.json) held 3,783 experts each (about 11.78 GiB apiece) and served 14,731,989 and 12,909,013 routes. The R9700 held 6,770 trunk and 512 draft experts in 7,314 slots including 32 shadows. Its weight pool grew from 27,625 to 27,734 MiB with 4.31 GiB static, 2.96 GiB KV and 360 MiB free. The mover reported zero promotions, demotions and staged transfers in 1,482 dispatches. The cold prompts took 11.080 and 45.336 seconds. Aggregate throughput at 1/4/8 clients was 79.08 / 233.79 / 371.63 tokens/s at T0 and 88.42 / 235.08 / 379.04 at T1. This proves native helper execution. Keep the TP3 default for decode.

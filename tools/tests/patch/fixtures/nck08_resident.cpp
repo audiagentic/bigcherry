@@ -42,7 +42,7 @@ int64_t expert_vram_floor(Footprint n, int64_t host) {
 }
 #define RAD_INFO(...) ((void)0)
 int main() {
-    for (int mode=0;mode<=25;++mode) {
+    for (int mode=0;mode<=34;++mode) {
         struct { const char *arch_id = "mistrallarge5"; } meta_;
         Config cfg_;
         bool broker_ = false;
@@ -85,6 +85,15 @@ int main() {
             if(mode==23) facts.back().unified=true;
             if(mode==24) --facts.back().experts;
             if(mode==25) broker_=true;
+            if(mode==26) cfg_.placement="fixed";
+            if(mode==27) cfg_.placement="host";
+            if(mode==28) cfg_.vram_claim=1;
+            if(mode==29) cfg_.gpu_memory_mib=22;
+            if(mode==30) cfg_.copyless_residents=true;
+            if(mode==31) cfg_.weights_disk_tier=true;
+            if(mode==32) cfg_.kv_streams=true;
+            if(mode==33) cfg_.placement="auto";
+            if(mode==34) rank_cfg_[0].vram_weights_mib=17; // already covered by its own allocation
         } else if (mode>=15) {
             // The short common pools have reached their ceilings. Rank 1
             // needs exactly one further MiB to preserve the target.
@@ -99,6 +108,9 @@ int main() {
             assert(kv_planned_tokens_==700);
             for(const Config& r:rank_cfg_)
                 assert(r.vram_weights_mib==16 && r.vram_kv_mib==7);
+        } else if (mode==34) {
+            assert(rank_cfg_[0].vram_weights_mib==17 && rank_cfg_[1].vram_weights_mib==16);
+            for(const Config& r:rank_cfg_) assert(r.vram_kv_mib==7);
         } else if (mode==15) {
             assert(kv_planned_tokens_==1024);
             assert(rank_cfg_[1].vram_weights_mib==22 && rank_cfg_[1].vram_kv_mib==1);

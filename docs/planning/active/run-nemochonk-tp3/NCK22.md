@@ -285,6 +285,8 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 
 2026-12-23. The owner changed the comparison pool to 262,144. [Earlier 1M diagnostics](../../../evidence/2026-12-23-nck22-matrix/README.md) measured S and established R9700 helper admission. The 21 GiB worker left 3.59 GiB on host per XTX. At 29,200 MiB with the calibrated map, 32 expert swaps per rank remained because the mover reserves 32 shadow slots. The larger-pool retry was cancelled.
 
+2026-12-23. [Matched 262K comparison](../../../evidence/2026-12-23-nck22-matrix/README.md) on build 3403324d. Both TP2 maps passed paired BF16 quality with exact helper ownership and no expert movement. At temperature zero S delivered 188/371/489 tokens/s, arm 1 delivered 124/292/439 and arm 2 delivered 112/261/383. Keep S. For arm 3 the single engine reserved 7,316 payload units with 32 shadow slots inside a 7,316-slot slab. Limit the helper reservation by rounded pool room after KV, statics and mover spares, then verify live ownership and zero moves before comparing speed.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -303,3 +305,4 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T11:49:22.295216+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-23T11:51:02.195118+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-23T12:12:50.305921+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
+- 2026-12-23T14:26:32.629735+00:00 (updated-by): Updated: section:notes

@@ -452,7 +452,7 @@ RESIDENT = FilePatch(
             };
             nano_resident();
         }
-        // Symmetric Nano worlds can hit both pool ceilings. The payload
+        // Symmetric mistrallarge5 worlds can hit both pool ceilings. The payload
         // ceiling excludes the mover spares. Spend only whole MiB of
         // otherwise unused room, without changing KV or admitting a partial fit.
         if (meta_.arch_id && std::string(meta_.arch_id) == "mistrallarge5" &&
@@ -470,9 +470,12 @@ RESIDENT = FilePatch(
                     const auto& rc = rank_cfg_[i];
                     if (f.unified || !f.experts || f.experts != wfs[i].experts) return;
                     const int64_t need = (f.statics + expert_vram_floor(wfs[i], 0) + kMiB - 1) / kMiB;
-                    const int64_t weights = std::max<int64_t>(rc.vram_weights_mib, need);
-                    if (weights > available - rc.vram_kv_mib) return;
-                    want.push_back(weights);
+                    if (rc.vram_weights_mib >= need) {
+                        want.push_back(rc.vram_weights_mib);
+                        continue;
+                    }
+                    if (need > available - rc.vram_kv_mib) return;
+                    want.push_back(need);
                 }
                 for (size_t i = 0; i < want.size(); ++i) {
                     auto& rc = rank_cfg_[i];
