@@ -2,7 +2,7 @@
 id: RSC45
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-23T02:51:18.597486+00:00'
 breadth: ''
 skill: advanced
@@ -88,14 +88,16 @@ The derived pool stays the preferred size. It is reduced only when the host cann
 ```
 want = derived_host_pool_mib(r, ranks)                       # as today
 need = plan.host_pool_mib + ceil_mib(vram.expert_floor - vram.experts + 2 * unit), at least 0      # a rank
-room = (min(mem_available, cgroup_headroom) - reserve - host_kv - ngram - checkpoints - resident_other - helpers) / ranks
-room = min(room, (pin_available - host_kv) / ranks), rounded down to a MiB
+room = (min(mem_available, cgroup_headroom) - reserve - margin - ngram - checkpoint_floor - resident_other - helpers) / ranks
+room = min(room, (pin_available - checkpoint_floor) / ranks), rounded down to a MiB
 if want <= room:  pool = want                                # every manifest of today: same bytes
 elif need <= room: pool = room; record host_pool_limit_mib = room; print the line below
 else: refuse with want, need, room and each consumer
 ```
 
-- **Fixed for the start.** Available memory moves between measurements, so a limit taken afresh each time would never settle. The session keeps the first limit and hands it to later rounds.
+- **The pool comes before the conversation cache.** `room` does not subtract the host KV tier or checkpoints above their floor. The next measurement sizes both from what the pool leaves, as today. The first text subtracted the tier, whose size in that round was set while the pool was still its first value: a large cache would have cut the pool or refused the start (corrected 2026-12-23, review of #3581).
+- **The ceiling can only fall.** Keep the first limit unless the new measurement cannot fit the fixed consumers and checkpoint floor with that pool. Before sizing KV, subtract the measured per-rank shortage from the pool, rounding the shortage up to whole MiB. Recheck the expert minimum and record the lower ceiling for replay. Never increase it when more room appears. Refuse with the shortage if the minimum cannot fit or the existing two pool changes have been used.
+- **Why recheck.** At 90000 MiB reported available on the R9700, engine startup grew from 433 to 581 MiB between measurements. The first 48378 MiB ceiling then exceeded room by 148 MiB. The 1024 MiB margin covers the interval between writing the manifest and the engine checking host room. It remains reserved in every round. The next pool for these same facts is 48230 MiB.
 - **Recorded.** `host_pool_limit_mib` is a new optional field of `resource_inputs`. `derived_host_pool_mib` returns min(want, limit) when it is present, so the writer, `resolve_s8` and the replay of a stored manifest agree from the record alone.
 - The live checks (`preflight_host_pool`, `require_measured_host_room`) do not change. A stored plan that no longer fits is measured again, as today.
 - Line: `host pool: <pool> MiB of the <want> MiB that would hold every expert; this host has room for no more. Experts beyond the card and the pool: none.`
@@ -131,6 +133,7 @@ PR 1
 PR 2
 - `derived_host_pool_mib` and the refusal, for room above want, between need and want, and below need, with one and two ranks.
 - Session test in which available memory falls between rounds: the pool settles and the manifest replays.
+- Host KV auto and fixed, with room for the pool but not for both: the full pool, no limit field, a smaller tier. One case in which only the tier would push the room below need: it starts.
 - Manifests of the shipped layouts on the present host: no new field, same bytes.
 - Card: flashnext-r9700 with the available memory reported to bc-serve lowered through a test facts root, so that the pool lands between need and want: reaches running and answers. Record decode ms per step beside the full pool; no pass limit, the number goes in the PR.
 
@@ -154,7 +157,21 @@ Evidence: #3545 (rad0134 promotion record) has the refused and the overridden st
 
 Not in this item: whether the pool should also hold a copy of the experts that stay on the card (about 25 GiB for this layout). It may be what lets the engine move experts without a read from disk. Ask before changing it.
 
+PR 1 stock start on build d6d61084dc46ab951ecefbda4aad0cfa reached running and answered 4 on the R9700. The first measurement kept 9216 MiB and 54010966016 bytes in the plan, used 34953 MiB temporarily, and the second used 62854 MiB. CPU replay of both installed Qwen4 rounds and four installed helper rounds kept all six pool and floor pairs unchanged. The four-card control timed out during startup after its fourth measurement. GPU follow-up paused pending PCIe clearance.
+
+Build 0d90b7be56f131cc0f2fd43c8ffb3fcf served both control layouts from main at c4a24bb22. Both answered 4 for 2 + 2 at temperature zero. Flash-Next on four cards took four measurements, from 9216 to 12034 MiB with 746 then 737 engine units reserved. Qwen4 on the R9700 took two, from 9216 to 0 MiB. All six pool, expert byte and floor triples matched installed 2120.6.4. The installed four-card harness timed out after sizing. A separate 2120.7.0 release check served with a reused 12034 MiB plan.
+
+RSC45 part 2 on provisional Radiance 2.12.1 (1be0ecc87 plus serving changes, build b2bea9351b198501c75bbe83abb3c31a). Flash-Next on the R9700 reached running twice, with the 47.68 GiB table on disk. Each start took two measurements and answered 4 for 2 + 2. With real host facts the pool was 62854 MiB and host_pool_limit_mib was absent. With only MemAvailable lowered to 90000 MiB in a test facts root, the pool and recorded limit were both 48143 MiB. Greedy replies matched over 192 tokens and 54 decode steps, taking 196.31 ms per step with the full pool and 195.98 ms with the limited pool. One sample each. Nine host tests passed, including a falling memory budget, refusal details and replay. Offline replay of measured resource inputs from 20 saved starts kept the original pools.
+
+Build 6ad72360c2dbe9b2f65e3cd33d258ce4 (bc536a528 on provisional Radiance 2.12.1) served Flash-Next on the R9700 with MemAvailable set to 90000 MiB in isolated test facts. Two measurements selected and recorded a 48181 MiB limit and pool, below the preferred 62854 MiB, with host KV 0. Engine resident memory fell from 630 to 609 MiB, so this start did not need the downward retry. A 192-token sample took 54 decode steps at 196.06 ms per step. Qwen27B TP3 with automatic host KV took two measurements, retained 3449 MiB per rank without a limit field and assigned 4708 MiB to host KV. Both answered 4 for 2 + 2. Nine host tests passed, including the controlled retry from 680 to 670 MiB per rank, a recovery that kept the reduced ceiling, and a further shortage at the round limit.
+
 ## Change Log
 
 - 2026-12-23T02:51:18.597486+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T02:52:00.900420+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-23T02:59:10.239630+00:00 (state-transition): State: pending → in_progress
+- 2026-12-23T03:28:33.572035+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T04:31:15.991686+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T05:34:20.412129+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T06:32:27.365593+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T06:54:14.722456+00:00 (updated-by): Updated: section:notes

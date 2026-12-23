@@ -71,6 +71,8 @@ class RuntimeAssetsTests(unittest.TestCase):
         (self.build / "radiance_home/helpers/r3_moe_worker").write_bytes(b"worker")
         (self.build / "radiance_home/helpers/r3_moe_worker").chmod(0o755)
         (self.build / "radiance_home/kernels/libr3moe.so").write_bytes(b"plugin")
+        (self.build / "radiance_home/helpers/libbc_moe_host.so").write_bytes(b"host")
+        (self.build / "radiance_home/helpers/libbc_moe_host.so").chmod(0o755)
         for rel in ("radiance_home/architectures/qwen35_fp8.so",
                     "radiance_home/quantizers/libquant.so",
                     "radiance_home/kernels.rkb", "radiance_home/kernels_moe.rkb",

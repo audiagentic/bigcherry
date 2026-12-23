@@ -3421,13 +3421,23 @@ void release_measuring_helpers(MeasuringHelpers& group, const vram::Baseline& ba
 // refusal the user reads. Empty when the log names none.
 std::string engine_reason(const fs::path& log) {
     std::ifstream in(log);
+    std::string config;
+    bool detail = false;
     for (std::string line; std::getline(in, line);) {
+        if (detail) {
+            config += " " + line.substr(0, 500);
+            detail = false;
+        }
+        if (config.empty() && line.rfind("radiance: config:", 0) == 0) {
+            config = ": " + line.substr(0, 500);
+            detail = true;
+        }
         if (line.size() < 3 || line[0] != 'E' || (line[1] != ' ' && line[1] != '[')) continue;
         const size_t at = line[1] == ' ' ? 2 : line.find(' ');
         const size_t text = at == std::string::npos ? std::string::npos : line.find_first_not_of(' ', at);
         if (text != std::string::npos) return ": " + line.substr(text, 500);
     }
-    return {};
+    return config;
 }
 
 int wait_measuring_engine(pid_t pid, const MeasuringHelpers& helpers, const Hooks& hooks) {
@@ -4037,6 +4047,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     Options round_options = in.options;
     const auto initial_pool = v.at("engine").at("host_pool_mib").get<int64_t>();
     std::set<int64_t> measured_pools{initial_pool};
+    std::optional<int64_t> host_pool_limit_mib;
     if (carried) {
         // The carried plan was measured with its own host pool; it must still fit this configuration and
         // these ranks, or there is nothing to carry and this start measures.
@@ -4309,6 +4320,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const fs::path experiment_file = fs::absolute(run_dir) / "lab-experiment.json";
         const fs::path s8_source = measured_manifest.string() + ".s8-evidence.json";
         NativeWriterRequest final_request = writer_base;
+        final_request.host_pool_limit_mib = host_pool_limit_mib;
+        final_request.allow_pool_retry = round < kMaxHostPoolChanges;
         final_request.options = round_options;
         if (!handoff.empty()) final_request.options.sets.push_back("handoff.shm=" + handoff);
         final_request.unmeasured = false;
@@ -4346,6 +4359,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         }
         if (finished.kind == NativeWriterOutcome::Kind::host_pool_change) {
             const int64_t pool = finished.derived_pool_mib;
+            if (finished.host_pool_limit_mib) host_pool_limit_mib = finished.host_pool_limit_mib;
             std::cerr << finished.notes;
             if (round == kMaxHostPoolChanges || !measured_pools.insert(pool).second)
                 throw PlanFailed("native v3 host pool did not converge (last " + std::to_string(pool) + " MiB)");

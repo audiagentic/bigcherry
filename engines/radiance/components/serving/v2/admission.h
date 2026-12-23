@@ -60,6 +60,14 @@ struct ServingPools {
     int64_t weights_mib;
     int64_t kv_mib;
 };
+// Per-rank scratch sizing for --plan-memory only. Keep the original pair in the plan key.
+struct MeasurementPool {
+    int64_t pool_mib;
+    int64_t floor_bytes;
+};
+MeasurementPool measurement_pool(int64_t pool_mib, int64_t claimable, int64_t statics,
+                                 int64_t stage, int64_t one_session, int64_t floor, int64_t unit);
+
 Result<ServingPools> refit_serving_pools(int64_t claimable, int64_t statics,
                                                 int64_t experts, int64_t stage,
                                                 int64_t expert_floor, int64_t kv,

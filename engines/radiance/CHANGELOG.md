@@ -1,5 +1,40 @@
 # Changelog
 
+## [2120.9.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.9.0...bc-radiance-2120.9.1) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** limit the derived expert pool to available host memory ([#3581](https://github.com/audiagentic/bigcherry/issues/3581)) ([c2df8da](https://github.com/audiagentic/bigcherry/commit/c2df8da61c3809a462cf278183e3dc92f766206b))
+
+## [2120.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.8.3...bc-radiance-2120.9.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** add packed GQA8 cache support for Qwen4 on the R9700 ([#3583](https://github.com/audiagentic/bigcherry/issues/3583)) ([dce0f20](https://github.com/audiagentic/bigcherry/commit/dce0f2024e05b49c1bfabdb12688c84c21e24202))
+
+## [2120.8.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.8.2...bc-radiance-2120.8.3) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** the host side of the remote-MoE hand-off is its own library (KSR08) ([#3555](https://github.com/audiagentic/bigcherry/issues/3555)) ([2592cf8](https://github.com/audiagentic/bigcherry/commit/2592cf81d059c087517a3bf6ae510341695be024))
+
+## [2120.8.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.8.1...bc-radiance-2120.8.2) (2026-12-23)
+
+
+### Fixes
+
+* **serving:** let tiered starts measure beyond the initial host pool ([#3559](https://github.com/audiagentic/bigcherry/issues/3559)) ([f4e8449](https://github.com/audiagentic/bigcherry/commit/f4e8449e790f7e382f9b94ad4443ac350738ac7c))
+
+## [2120.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.8.0...bc-radiance-2120.8.1) (2026-12-23)
+
+
+### Performance
+
+* **libr3d-bc:** leave bf16 GEMM with up to 8 rows to libr3d's faster kernel ([#3554](https://github.com/audiagentic/bigcherry/issues/3554)) ([5116f82](https://github.com/audiagentic/bigcherry/commit/5116f823ad9d46993ca53eb09ae06de3808e3207))
+
 ## [2120.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.7.0...bc-radiance-2120.8.0) (2026-12-23)
 
 

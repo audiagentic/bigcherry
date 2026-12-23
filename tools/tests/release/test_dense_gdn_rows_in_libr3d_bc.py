@@ -64,10 +64,19 @@ class DenseGdnRows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.path = BC / "dense_gdn_rows.cpp"
 
+    def rows_as_registered(self):
+        """libr4d's descriptors with one difference: the skinny bf16 GEMM starts at M 9, libr3d's row being faster below (GLM11 M0)."""
+        rows = json.loads(json.dumps(self.fx["rows"]))
+        r = rows["gemm_bf16_nt_m16"]
+        r["constraints"].insert(0, ["M", "RAD_C_GE", "9", "0"])
+        r["n_constraints"] = str(int(r["n_constraints"]) + 1)
+        r["shape"] = "9 <= M <= 16 (libr3d is faster below); K divisible by SK and K/SK by 256; N, K otherwise runtime"
+        return rows
+
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
         self.assertEqual(len(owned), 6)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
@@ -96,7 +105,7 @@ class DenseGdnRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     def test_tunable_tables_and_the_geometry_callback_match_libr4d(self):
         for array in TUNABLES:

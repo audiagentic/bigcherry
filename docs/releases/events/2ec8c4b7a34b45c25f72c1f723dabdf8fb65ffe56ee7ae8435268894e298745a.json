@@ -1,0 +1,26 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_033347_cap-the-measured-host-weight-p_1326",
+  "files": [
+    "docs/design/serving-manifest-v2/serving-fields.md",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json",
+    "docs/reference/engines/radiance/models/features.md",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/manifest_writer.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.h",
+    "engines/radiance/components/serving/v2/s8_rules_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC45"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Cap the measured host weight pool to available RAM and pin headroom when the model still fits. Keep that ceiling through remeasurement and replay and report the per-rank shortfall if the model cannot fit.",
+  "timestamp-utc": "2026-12-23T03:33:47.771213Z",
+  "user-summary-candidate": "Cap the measured host weight pool to available RAM and pin headroom when the model still fits. Keep that ceiling through remeasurement and replay and report the per-rank shortfall if the model cannot fit."
+}

@@ -5,16 +5,6 @@
 #include <cstdint>
 #include <cstddef>
 
-/* Called by the engine hook before every run_pass. An ordinary (non-chained,
- * barrier-bit) dispatch is used so queued tape plays cannot overtake it. */
-int r3_moe_ticket_launch(const R3MoeMailboxDevice* d, StepTicket value, void* stream);
-/* After the parent's last GPU effect on this rank, before its terminal event:
- * one single-thread kernel copies the parent's device stamp and the rank's
- * consumed lane/combine records to host-mapped memory (posted stores, one
- * system-scope release). The terminal event's system-scope release then makes
- * them visible to the host before the event reads complete. */
-int r3_moe_seal_launch(const R3MoeMailboxDevice* d, StepTicket value, void* stream);
-
 /* Controller-facing quiescence API. Absolute CLOCK_MONOTONIC nanosecond
  * deadline; only these APIs wait. No GPU device synchronization is used. */
 struct R3MoeDrainSnapshot {

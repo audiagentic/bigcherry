@@ -1956,6 +1956,10 @@
                   "description": "Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none).",
                   "$ref": "#/$defs/uint"
                 },
+                "host_pool_limit_mib": {
+                  "description": "Host room per rank in MiB when the measured host cannot pin the entire preferred expert pool. Later measurements can lower this ceiling by the measured shortfall. Replay uses the final ceiling.",
+                  "$ref": "#/$defs/uint"
+                },
                 "staging_bytes": {
                   "description": "Measured staging allocation.",
                   "$ref": "#/$defs/uint"

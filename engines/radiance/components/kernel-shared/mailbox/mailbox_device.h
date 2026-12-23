@@ -133,6 +133,15 @@ struct R3MoeMailboxDevice {
     uint32_t mask_only = 0;
     uint32_t cpu_ref = 0;
     uint32_t combine = 0;   /* R3_MOE_WORKER_COMBINE=1: ask helper 0 for one combined fp16 row a token on the large lane */
+    uint32_t fuse_stage = 0; /* the engine's fuse-stage setting; read on the host only */
+};
+
+/* The two kernels the host side starts itself. They are in the kernel library of the rank's card, which hands this
+ * table over at each row init. */
+struct R3MoeMailboxLaunch {
+    uint32_t struct_size;   /* sizeof(R3MoeMailboxLaunch) */
+    int (*ticket)(const R3MoeMailboxDevice*, StepTicket, void* stream);
+    int (*seal)(const R3MoeMailboxDevice*, StepTicket, void* stream);
 };
 
 /* One engine generation's hook identity: a nonzero serial that is never reused (the hook state itself is the `self` of
@@ -141,4 +150,5 @@ struct R3MoeMailboxDevice {
  * another engine is refused with RAD_E_STATE before any side effect. Kernels find theirs with r3_moe_hook_for_owner (the owner serial the engine put in the op, plus its span, width and rank)
  * (0: none; the span, the width and the rank must all match the live generation's). */
 extern "C" uint64_t r3_moe_hook_for_owner(uint64_t owner, long long tp_group, int rank, int world_size);
-extern "C" int r3_moe_mailbox_device(uint64_t hook, int rank, int world_size, R3MoeMailboxDevice** out);
+extern "C" int r3_moe_mailbox_device(uint64_t hook, int rank, int world_size, const R3MoeMailboxLaunch* launch,
+                                     R3MoeMailboxDevice** out);

@@ -277,6 +277,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/plan/resource_inputs/host_embedding_bytes` | `uint` | yes | derived |  | Engine-measured host embedding footprint. |
 | `/spec/plan/resource_inputs/unowned_expert_bytes` | `uint` | yes | derived |  | Engine-measured unowned expert footprint. |
 | `/spec/plan/resource_inputs/unowned_expert_resident_bytes` | `uint` |  | derived |  | Part of the unowned expert footprint the engine card keeps in VRAM beside the preferred KV; present only when the layout has no helpers and the card keeps all of it (the host pool then holds none). |
+| `/spec/plan/resource_inputs/host_pool_limit_mib` | `uint` |  | derived |  | Host room per rank in MiB when the measured host cannot pin the entire preferred expert pool. Later measurements can lower this ceiling by the measured shortfall. Replay uses the final ceiling. |
 | `/spec/plan/resource_inputs/staging_bytes` | `uint` | yes | derived |  | Measured staging allocation. |
 | `/spec/plan/resource_inputs/ngram_bytes` | `uint` | yes | derived |  | Measured n-gram allocation. |
 | `/spec/plan/resource_inputs/checkpoint_bytes` | `uint` | yes | derived |  | Measured checkpoint allocation. |
