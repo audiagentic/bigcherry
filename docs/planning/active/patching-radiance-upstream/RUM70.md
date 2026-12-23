@@ -11,144 +11,191 @@ work: M
 priority: P1
 ---
 
-# Publish the complete BC Radiance source into the engine fork after each pin bump (generated branch)
+# Publish every BC Radiance release, code and binaries, to the fork on GitHub and Codeberg without manual steps
 
 ## Description
 
-Owner request, 2026-12-23. BigCherry keeps working as it does now: the patches and components here are the only source of BC Radiance. After each pin bump a tool publishes the result into the public fork `bigcherry-radiance`, so that people can read it, clone it and compare it with upstream as ordinary Git history.
+Owner request, 2026-12-23, made stricter on 2026-12-24: every BC Radiance release appears in the public fork `bigcherry-radiance` on GitHub and on Codeberg by itself. Nobody starts it, repeats it or finishes it. Both hosts stay at the upstream release we are on, with the code of our version and a way to its binaries.
 
-| In the fork | Content | Changed by |
+BigCherry's patches and components remain the only source of BC Radiance. The fork is generated from them, so that people can read it, clone it, build it and compare it with upstream.
+
+| In the fork | Content | Moves |
 |---|---|---|
-| `main` | the unmodified upstream release, no commit of ours | the tool, fast-forward only |
-| tags `v*` | upstream's own tags | the tool, copied as they are |
-| `bc/<tag>` (first: `bc/v2.12.1`) | the upstream tag, one commit per patch, then one commit with everything of ours | the tool, created once |
+| `main` | the unmodified upstream release we are pinned to | forward, at a pin bump |
+| tags `v*` | upstream's own tags | never |
+| `bc/<upstream tag>`, for example `bc/v2.12.1` | our newest release on that upstream version | forward, by one commit for every BC release |
+| tags `bc-radiance-<version>` | each BC release, same name as in BigCherry | never |
+| GitHub release for each such tag | notes, runtime bundle, checksum, receipt | never |
 
-Nobody edits the fork by hand. A change goes into BigCherry and appears in the next publication.
+Codeberg gets the same commits and tags. Its README and tag texts link to the files on GitHub, because no key for Codeberg's release pages exists (step 8 adds them if the owner creates one). Nothing is ever forced. Binaries are never in Git.
 
-The branch is the full product source, not only the engine (owner, 2026-12-23):
+The code is the full product source (owner, 2026-12-23): the patched engine, our kernel libraries, the helper worker, `bc-serve` and `bc-release`, scheduling, cache and recorder components, shipped configs and data, and one script that builds all of it without BigCherry.
 
-| Part | In the branch |
-|---|---|
-| Patched engine | the upstream tree with every production patch |
-| Kernel libraries | `libr3d-bc`, `libr4d-bc`, `libr2d-bc`, `libr2d`, `libr3d`, `libgeneric-gfx11`, and what they share: `kernel-shared`, the shim headers, the rewrite script |
-| Helper cards | `moe-remote`: `libr3moe` and the worker |
-| Serving | `serving` (`bc-serve`, `bc-release`), `scheduling`, `kv-cache`, `recorder` |
-| Data | the shipped configs, card and calibration files, the expert lists the configs name |
-| Build | one script that builds all of it, without BigCherry |
-
-The branch must build from its first publication. A published branch is never changed, so `bc/v2.12.1` without a build could never get one. The extra work is small: every part already configures from a clone of the fork (see Validation).
-
-Repositories, remotes and access: `docs/reference/build/ENGINE_FORK.md`.
+The publisher runs as a small service in the development container, because the key for Codeberg is there and not in CI. Hosts, keys and operation: `docs/reference/build/ENGINE_FORK.md`.
 
 ## Steps
 
-1. `[fork]` in `engine.toml`, its loader, and the test that every build input is published.
-2. Generator: `engine-fork publish --dry-run`, which makes the commits in a local clone and runs every check, without a push.
-3. Build script and check E: build a clean clone in the CI image.
-4. Push part: `sync` and `publish`, with a test against local bare repositories.
-5. `pin-release` phase `fork`, after `release`.
-6. First publication: `bc/v2.12.1`, from the BigCherry release that contains the 2.12.1 bump. Dry run first; bigcherry-3 reads the generated branch before the push.
+Each step is one PR with its tests. Steps 1 to 5 need no key and no card.
 
-Steps 1 to 4 are one PR, step 5 a second one. BigCherry's own build does not change, so no card is needed.
+1. [ ] **Generator.** `[fork]` settings, commits for one release in a local clone, checks A to D, `engine-fork generate`.
+2. [ ] **Reconcile, code.** Compare both hosts with BigCherry's releases, push what is missing, `engine-fork reconcile` and `status`. Tested against local bare repositories.
+3. [ ] **Reconcile, binaries.** GitHub release with the three files. Tested against a fake `gh`.
+4. [ ] **Build script** and check E as a CI workflow on the public branch.
+5. [ ] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the public hosts with the newest release. No keys.
+6. [ ] **Service** `radiance-fork` in the development container (audia-ci-dashboard repository), off by default.
+7. [ ] **First publication.** Dry run on the current release, bigcherry-3 reads the generated branch and check E has passed on it, then the service is switched on. Watch the next two releases without touching anything.
+8. [ ] Optional, only if the owner creates a Codeberg token: release pages on Codeberg.
+
+| Step | Depends on | Who |
+|---|---|---|
+| 1, 2, 3 | in order | bigcherry-2 |
+| 4, 5 | 1; can run beside 2 and 3 | bigcherry-2, or another free member |
+| 6 | 2 | agentbox, which owns the container repository |
+| 7 | 1 to 6 and the owner's setup | bigcherry-2 runs it, bigcherry-3 reviews |
 
 ## Detailed Solution & Technical Design
 
-### Commands
+### Trigger
+
+A service in the development container runs one reconcile pass every 10 minutes. A pass asks GitHub for BigCherry's releases and compares both hosts with them. With nothing missing it makes no write call and ends within seconds.
+
+| Question | Answer |
+|---|---|
+| Why not from the release workflow | the Codeberg key is on this host and stays there. CI cannot reach into the container |
+| Missed releases (container off, network down) | the next pass publishes everything missing, oldest first |
+| Interrupted pass | every write is one complete unit; the next pass continues with what is still missing |
+| Two passes at once | a file lock; the second one ends at once |
+| Stored state | none. What the hosts hold is the state |
+
+A release is taken up when its runtime bundle is attached. That takes 30 to 55 minutes for a new build. If there is no bundle 24 hours after the release, the code is published without it and the files follow when they exist.
+
+### What one release becomes in Git
 
 ```
-bigcherry --engine radiance engine-fork sync    --tag v2.12.1 [--dry-run]
-bigcherry --engine radiance engine-fork publish --release bc-radiance-<version> [--dry-run]
-bigcherry --engine radiance engine-fork status
+P = upstream tag -> one commit per production patch, in the build's order
+    author, committer fixed; date = date of the upstream tag's commit
+    title = patch id, body = its SUMMARY.md, trailers Patch-Id, Patch-Digest
+T = tree of P + our own files below bigcherry/ + README.md, build.sh, publication.json
+B = commit(tree = T,
+           parents = [head of bc/<tag>, if the branch exists] + [P, if P is not already in it],
+           date = date of the BigCherry release commit,
+           title "BC Radiance <version>", trailers BigCherry-Release, BigCherry-Commit)
+branch bc/<tag> -> B
+tag bc-radiance-<version> -> B, annotated, same date, text = where the files are and their SHA-256
 ```
 
-`publish` runs `sync` first. `status` prints, for each remote, the commit of `main`, of the upstream tag and of the `bc/` branch.
+- The same patches give the same `P`, so most releases add a single commit. When a patch changes, the new series comes in as second parent.
+- `git log --first-parent bc/v2.12.1` lists our releases. `git diff` between two release tags shows what changed between them.
+- The branch always moves forward, because the old head is the first parent. The tree is replaced completely, so a removed patch leaves nothing behind.
+- A new upstream tag starts a new branch. The old one stays as it is.
 
-### Input is a BigCherry release tag
+### Reconcile
 
-`publish` reads the patches and components from a release tag, in a temporary worktree. A release exists only after pin-bump passed and the bump was merged. An unmerged bump branch can still change in review, and a published branch cannot, because nothing is ever forced. The same release always gives the same commit ids: names and dates are fixed, and the date is that of the release commit.
+```
+pass():
+    take the lock or end
+    tool checkout = origin/main of BigCherry             # own folder, never the primary checkout
+    wanted = published bc-radiance releases whose commit has [fork] in engine.toml, oldest first,
+             ready(r) = bundle attached or older than 24 h
+    fetch upstream, GitHub, Codeberg into the publisher's own clone
+    for r in wanted: publish_code(r); publish_files(r)
+    report()
 
-`pin-release` calls it in a new phase `fork`, after `release`. A failure there (host down, no access) is printed with the command to repeat and does not stop the release.
+publish_code(r):
+    found = {host: commit of tag r}                       # peeled and unpeeled ids
+    both hosts and different            -> refuse(r), stop
+    one host has it                     -> take it from there, never generate again
+    none                                -> generate(r) on the head of bc/<tag of r>
+        a check A to D fails            -> note it, go on with the next release, which names r as skipped
+    for host in GitHub, Codeberg, if tag r is missing there:
+        refuse if a v* tag there differs from upstream's
+        refuse if main or bc/<tag> there is not an ancestor of what we push
+        git push --atomic host  v<tag>  main  bc/<tag>  bc-radiance-<version>      # no +, no --force
+        read back all four ids and compare
+        an error: note it, go on with the other host
+
+publish_files(r):                                         # GitHub
+    page = release for tag r in the fork; create as draft with the release notes if missing
+    if BigCherry's release has the bundle:
+        download the three files, check SHA-256 and receipt (tag, runtime identity)
+        upload those the page lacks; read back names and sizes
+    publish the draft
+```
+
+`main` moves only forward, to the upstream tag the newest published release is pinned to. It is not upstream's newest release.
+
+If one release fails a check, for example because of a private path in a component, the next good release carries the code and names the skipped one. The fork catches up without anyone acting.
+
+### Binaries
+
+| | GitHub | Codeberg |
+|---|---|---|
+| Limit for one file | under 2 GiB | 512 MB reported by the server (checked 2026-12-24) |
+| Total | no stated limit for release files | 1.5 GiB for releases, packages and attachments; Git storage 750 MiB |
+| One bundle, 284,401,674 bytes (271 MiB) | fits | would fit; five fill the quota |
+| Now | every release has its bundle, checksum and receipt | link and SHA-256 in the README of the branch and in the tag text |
+
+BigCherry removes old bundles by its own rule. The links therefore point to the fork's GitHub release, which keeps them. The address follows from the tag, so it can be written before the page exists. If a release is published without a bundle, the text says so and links to the page.
+
+With a Codeberg token (step 8): the newest three releases carry the files there, about 0.8 of 1.5 GiB. Older ones carry a link entry, which Codeberg's release API supports. A refused upload (413 or quota) becomes a link too. Upload and check the new file first, then turn the fourth into a link.
 
 ### Settings
 
 ```toml
-[fork]                                   # engines/radiance/engine.toml
-remotes = ["origin", "codeberg"]         # push order; names of remotes in the fork's clone
-branch  = "bc/{tag}"
-source  = "radiance"                     # the recipe source that is published
-prefix  = "bigcherry"                    # where our own files go in the fork
-own     = ["engines/radiance/components", "engines/radiance/shim", "engines/radiance/rewrite",
-           "engines/radiance/configs", "engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",
-           "engines/radiance/helper_profile.yaml",
-           "tools/lab/radiance/heat",                 # expert lists the configs name
-           "docs/design/serving-manifest-v2",         # read by the serving and moe-remote tests
-           "tools/tests/fixtures/calibration"]        # read by the serving tests
+[fork]                                   # engines/radiance/engine.toml, read from the release commit
+branch = "bc/{tag}"
+source = "radiance"                      # the recipe source that is published
+prefix = "bigcherry"                     # where our own files go in the fork
+own    = ["engines/radiance/components", "engines/radiance/shim", "engines/radiance/rewrite",
+          "engines/radiance/configs", "engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",
+          "engines/radiance/helper_profile.yaml",
+          "tools/lab/radiance/heat",                 # expert lists the configs name
+          "docs/design/serving-manifest-v2",         # read by the serving and moe-remote tests
+          "tools/tests/fixtures/calibration"]        # read by the serving tests
 ```
 
-The clone is `<work-root>/engine-fork/radiance`: full history, used by this tool only, set up as ENGINE_FORK.md says. The campaign mirror is not used, because it can be shallow and builds read it. No address, account or path is in the code.
+The first release that contains `[fork]` is the first one published, and it brings all patches with it. Our files keep their BigCherry path below `bigcherry/`. The components find each other by relative path (`../../shim`), so they build there without a change.
 
-Our files keep their BigCherry path below `bigcherry/`, for example `bigcherry/engines/radiance/components/libr3d-bc`. The components find each other by relative path (`../../shim`), so they build there without a change.
+What belongs to the host is not in the repository. The service reads it from its environment:
 
-### Sync
+| Variable | Meaning |
+|---|---|
+| `BC_FORK_ROOT` | folder with the publisher's clone, tool checkout, lock and log; all of it can be deleted and is made again |
+| `BC_FORK_GITHUB`, `BC_FORK_CODEBERG` | the two repository addresses |
+| `BC_FORK_SSH_KEY` | file with the Codeberg deploy key |
+| `BIGCHERRY_FORBIDDEN_TERMS` | the list for check D. The tool checkout is a fresh clone and has no local list, so the service must be given it |
+| `BC_FORK_NOTIFY` | command that takes a subject and a text; empty means only the issue |
 
-```
-sync(tag):
-    lock the clone; refuse if it has local changes
-    fetch upstream with tags
-    want = commit of tag                          # refuse if upstream has no such tag
-    for r in remotes, in order:
-        have = main on r
-        if want is an ancestor of have: main is already there or newer, leave it
-        elif have is an ancestor of want: push want to r main       # plain push
-        else: refuse: main on r has commits upstream does not have
-        if r lacks the tag: push the tag
-        elif its tag object differs from upstream's: refuse
-```
+GitHub access is the `gh` already installed, which reads its token from the secret file at each call. It has push rights to the fork.
 
-### Publish
+### Keys
+
+Codeberg's key is a deploy key with write access to this one repository. Today it lies in the container's home folder. That folder is a host folder, so the key survives a rebuild of the container, but every process of the agents can read it, and nothing says that it matters.
+
+Durable place: the host's secrets folder beside the GitHub token, mounted read-only as `/run/secrets/codeberg_deploy_key`, owned by the service's user with mode 0600. The owner puts it there, either the present key or, better, a new one, and then removes the old one from Codeberg and from the home folder. No agent moves it. The service works with either place, by `BC_FORK_SSH_KEY`.
 
 ```
-publish(release):
-    in = temporary worktree of BigCherry at the release tag
-    pin, tag = pinned commit and pinned-version from in
-    refuse if the upstream tag does not point at pin
-    sync(tag)
-
-    plan = the build's own source plan for `source`, project_root = in
-    refuse if the engine has an overlay enabled             # not used by radiance
-    check out pin, detached
-    for p in plan.patches:                                  # the order the build applies them
-        apply p with the build's own apply function, digest checked
-        git add -f exactly the files p names
-        refuse if nothing changed
-        commit: title    the patch id
-                body     the text of its SUMMARY.md
-                trailers Patch-Id, Patch-Digest, BigCherry-Release
-    check A
-    add `own` from the release commit below prefix/, plus the generated README.md, build.sh and publication.json
-    commit "BigCherry libraries, components and build"
-    checks B, C, D, E
-
-    name = branch for tag
-    for r in remotes, in order:
-        have = name on r
-        if have is absent: push the commit to r name        # plain push
-        elif have is our commit: already published
-        else: refuse and print both commits
-    read back main, tag and branch from every remote and compare
+GIT_SSH_COMMAND = ssh -F none -i $BC_FORK_SSH_KEY -o IdentitiesOnly=yes
+                  -o StrictHostKeyChecking=yes -o UserKnownHostsFile=<codeberg host key kept in BigCherry>
+                  -o BatchMode=yes -o ConnectTimeout=20
 ```
 
-The order is the build's, not the list in `recipes.toml`. The two differ, because the build sorts by the `requires` entries.
+The publisher runs only BigCherry's own tool from `main`. It reads patches and components of a release as data. It never builds or starts them. Keys, tokens and addresses with credentials never appear in its log.
 
-### Checks, all before the first push
+### Checks
 
-- **A. Patched engine.** The tree after the last patch commit is the source tree the release was built from. Compare with a fresh `materialize_source` of the same plan and with the source tree in the build's record, if the release has one.
+Before any push:
+
+- **A. Patched engine.** The tree of `P` is the source tree the release was built from: equal to a fresh `materialize_source` of the same plan, and to the source identity in the bundle's receipt where it gives one.
 - **B. Own files.** For each `own` path the Git tree id in the fork equals the one in the release commit.
-- **C. Nothing else.** `git diff <last patch commit>..<head>` touches only `bigcherry/`, and `LICENSE` and `NOTICE` are upstream's.
-- **D. Nothing private.** The forbidden-terms scan of added lines, commit messages and the branch name finds nothing. Upstream's own lines are not scanned.
-- **E. It builds.** A clean clone of the branch builds in the CI image with no BigCherry checkout present. Every library and program of the release bundle exists, and the kernel code of each library is that of the release (`kernel_code_compare`).
+- **C. Nothing else.** `T` differs from the tree of `P` only below `bigcherry/`. `LICENSE` and `NOTICE` are upstream's.
+- **D. Nothing private.** The forbidden-terms scan of added lines, commit and tag texts and names finds nothing. Upstream's own lines are not scanned. If the list of terms is missing or empty, the check fails.
 
-`publication.json` holds the release, its commit, the upstream tag and commit, the patched tree id and the ordered patches with digests. The README says that the branch is generated, that these files changed from upstream (Apache 2.0, section 4b), where to send changes, and how to build.
+In CI, after the push:
+
+- **E. It builds.** A clean clone of the public branch builds in the CI image with no BigCherry checkout. Every library and program of the bundle exists, and the kernel code is that of the release (`kernel_code_compare`). It runs once for each new runtime key, as it takes as long as a release build. A fault here is repaired by the next release. For the first publication E runs before the push.
+
+`publication.json` holds the release, its commit, the upstream tag and commit, the tree of `P`, the ordered patches with digests, and the name, size and SHA-256 of the bundle. The README says that the branch is generated, that files changed from upstream (Apache 2.0, section 4b), where to send changes, where the binaries are, and how to build.
 
 ### Build script
 
@@ -176,34 +223,88 @@ build.sh --rocm DIR --out DIR [--targets gfx1201]
 | ROCm, GCC, Ninja, Python | external | listed with versions in the README |
 | Model files | not source | none |
 
-### A second release on the same upstream tag
+### Reports
 
-We often release new patches without a new upstream tag. `bc/<tag>` is then already taken and is not changed. Default: publish pin bumps only. If a later release should also be published, `--revision 2` makes `bc/<tag>-r2`. The tool never picks a new name by itself. The owner has been asked whether every release should be published instead.
+Two independent watchers, so that a dead service is noticed too.
 
-### Failures
+| Watcher | Sees | Does |
+|---|---|---|
+| The service, after each pass | a refused release, a failed check, a host that failed for more than an hour | opens or updates the issue "Radiance fork is behind" in BigCherry, and sends the team one message when that state begins and one when it ends |
+| A CI workflow, every 6 hours, without keys | `main`, `bc/<tag>` and the newest release tag on both public hosts, more than 6 hours behind | opens or updates the same issue |
 
-| Case | Result |
-|---|---|
-| GitHub done, Codeberg fails | exit 1. Run again: same commit ids, GitHub says already published, Codeberg gets the same commit |
-| Someone pushed to `main` or `bc/<tag>` by hand | refused, nothing overwritten; a person decides |
-| A check fails | nothing is pushed, on any remote |
-| The tool changed and gives other commits for a published release | refused, as above |
-| No access key for a remote in this environment | that remote fails, with the command to run where the key is |
+The issue text says which host lacks what since when, the reason, and whether anyone has to act. It closes itself.
+
+| Case | Result | Who acts |
+|---|---|---|
+| A host, the network or the container is down | the next pass catches up | nobody |
+| No bundle, or its build failed | code after 24 hours, files when they exist | nobody for the fork |
+| A check fails for a release | skipped, the next release carries the code | the fault is fixed in BigCherry as usual |
+| Someone pushed to the fork by hand, or a tag differs | that host is left alone, nothing overwritten | a person decides |
+| A key is revoked | that host falls behind, the other stays current | the owner renews it |
 
 ## Code Samples & Guidance
 
+**Step 1, generator.** Uses the build's own functions: `campaign.source.source_plan_for`, `campaign.build.materialize_source` and `patch.apply`. No second way to apply a patch.
 
+```python
+def series(clone, plan, upstream_commit) -> str:              # P
+    tree = temporary worktree of clone at upstream_commit
+    head = upstream_commit
+    for patch in plan.patches:                                # the build's order, not recipes.toml's
+        changed = apply with the build's function, digest checked
+        if not changed: raise CheckFailed("patch changes nothing", patch.id)
+        git add -f -- exactly the files the patch names, deletions included
+        head = commit_tree(write_tree(), [head], patch_message(patch), date=upstream_date)
+    return head
+
+def release_commit(clone, release, previous) -> str:          # B
+    P = series(...)
+    index = tree of P
+    for path in fork.own: read-tree --prefix=<prefix>/<path> <release commit>:<path>
+    add README.md, build.sh, publication.json below <prefix>/
+    run checks A to D on (P, write_tree(), all messages)
+    parents = [previous] if previous else []
+    if not previous or not is_ancestor(P, previous): parents.append(P)
+    return commit_tree(tree, parents, message, date=release_date)
+```
+
+The release commit's objects have to be in the clone for `read-tree`; fetch that one commit from BigCherry without tags and never push it. The own files need no second scan of history: only the resulting tree and texts become public.
+
+Tests: same input gives the same id twice; second release with equal patches has one parent; a changed patch gives two; a removed patch leaves no file; executable bits and symbolic links survive; one changed byte in a patched or own file fails A or B; a private path in a file, a patch summary or a tag text fails D; a missing list of terms fails D; every `[components]` folder and `repo-inputs` file is covered by `own`.
+
+**Step 2, code.** All Git writes go through one function, which refuses `+`, `--force`, `--delete`, `--mirror` and empty source refs.
+
+Tests, with two local bare repositories as hosts: first release; five releases at once; either host one or several releases behind; a pass stopped after each single write and then repeated; one host unreachable; pin bump with a late release on the old tag; foreign commit on `main` or `bc/`; different tag on the two hosts; changed upstream tag; failing release skipped and named by the next; two passes at once. After each: equal ids on both hosts, every earlier head an ancestor of the next, and no write call when nothing is missing.
+
+**Step 3, files.** `gh release` with `--repo` and `--verify-tag`. Tests with a fake `gh`: draft left by a stopped pass is completed; one of three files missing; wrong checksum or a receipt for another tag refused; bundle arrives after 24 hours; reused bundle whose receipt names an earlier release accepted.
+
+**Step 5, watchdog.** `git ls-remote` on the public addresses and the public release list. Permissions: read contents, write issues.
+
+**Step 6, service.** One line in `start-all.sh`, like `tmp-cleaner`, and one script:
+
+```sh
+# radiance-fork.sh, started by:  run with_gh sh "$W" radiance-fork sh "$A/radiance-fork.sh"
+while :; do
+    if [ "${BC_FORK_ENABLED:-0}" = 1 ]; then
+        timeout 45m python3 <tool checkout>/... engine-fork reconcile   # one pass, exit code ignored
+    fi
+    sleep "${BC_FORK_INTERVAL:-600}"
+done
+```
+
+The dashboard then shows it with state, log, stop and start like the other services. A missing tool checkout is cloned by the script. The script must not exit on a failed pass. Tests there: disabled does nothing; a failing or hanging pass does not end the loop; TERM ends it at once.
 
 ## Files
 
-- `engines/radiance/engine.toml`: `[fork]`
-- `tools/bigcherry/core/engines.py`: load `[fork]`
-- `tools/bigcherry/release/engine_fork.py`: new, sync, publish, status
-- `tools/bigcherry/release/engine_fork_build.py`: new, writes `build.sh`
-- `tools/bigcherry/cli/main.py`, `tools/bigcherry/cli/engine_scope.py`: the command
-- `tools/bigcherry/release/pin_release.py`: phase `fork`
-- `tools/tests/release/test_engine_fork.py`: new
-- `docs/reference/build/ENGINE_FORK.md`, `docs/reference/build/PIN_BUMP.md`, `docs/reference/build/RELEASES.md`
+| Step | Files |
+|---|---|
+| 1 | `engines/radiance/engine.toml` (`[fork]`), `tools/bigcherry/core/engines.py`, `tools/bigcherry/release/engine_fork.py`, `tools/bigcherry/cli/main.py`, `tools/bigcherry/cli/engine_scope.py`, `tools/tests/release/test_engine_fork_generate.py` |
+| 2 | `tools/bigcherry/release/engine_fork_sync.py`, the public Codeberg host key beside it, `tools/tests/release/test_engine_fork_sync.py` |
+| 3 | `tools/bigcherry/release/engine_fork_files.py`, `tools/tests/release/test_engine_fork_files.py` |
+| 4 | `tools/bigcherry/release/engine_fork_build.py`, `.github/workflows/radiance-fork-build.yml` |
+| 5 | `.github/workflows/pr-ci.yml`, `.github/workflows/radiance-fork-watch.yml` |
+| 6 | audia-ci-dashboard: `image/agents/radiance-fork.sh`, `image/agents/start-all.sh`, its tests and README |
+| 7 | `docs/reference/build/ENGINE_FORK.md`, `RELEASES.md`, `PIN_BUMP.md` |
 
 ## Validation
 
@@ -213,21 +314,24 @@ Tried 2026-12-23 in a scratch clone of the fork, with no push and no card:
 - With the 49 patches of an existing build, the last tree is `be14b81eba504ff288ad87ac33232bb0ede199e8`. That is the source tree id in that build's record.
 - Two runs gave the same commit ids.
 - `components`, `shim`, `rewrite` and `configs` have the same tree ids in the fork as in BigCherry.
-- From that clone alone, the engine and all seven separately built components configure without error, and no generated build file names a path in a BigCherry checkout. For the components, the installed engine package came from an existing build. **Nothing was compiled**, so check E is still open.
-- The fork's `main` on GitHub is at v2.12.1, with no commit of ours. The Codeberg side was not checked.
+- From that clone alone, the engine and all seven separately built components configure without error. For the components, the installed engine package came from an existing build. **Nothing was compiled**, so check E is still open.
 
-Tests to write, with small local repositories:
+Checked 2026-12-24:
 
-- first publication; second run does nothing; one remote behind is caught up
-- `main` with a foreign commit, a different tag object, and a taken branch are each refused, and no remote changes
-- one changed byte in a patched file or an own file fails check A or B
-- a private path in a component fails check D
-- every `[components]` directory and every `repo-inputs` file is covered by `own`
-- no push command contains `--force`, `+` or a delete
+- GitHub: the installed `gh` has push rights to the fork. It holds `main` at v2.12.1 and upstream tags, no `bc/` branch.
+- Codeberg: the repository exists and a real push with the deploy key worked (reported by the lead). File limit, quota and link entries: see Binaries.
+- The home folder with the key is a mounted host folder.
+
+The tests of each step are listed under Code Samples & Guidance. Step 7 checks the whole on the real hosts.
 
 ## Effort & Risk
 
-Medium. The existing build code already does the hard part, applying the patches and naming the tree. The risk is in publishing something wrong that cannot be taken back, so every check runs before the first push and the first run is a reviewed dry run.
+Medium to large: six small PRs. The build code already applies the patches and names the tree.
+
+- Publishing something private cannot be taken back. Checks A to D therefore run in pull requests and again before each push, and D fails when it cannot check.
+- The publisher depends on this host. If it is off, the fork is late, not wrong, and the CI watchdog says so. Moving it to CI later needs keys there and no other change, as one pass is one command.
+- The GitHub token used here can write to more than the fork. The publisher adds no new right, but a token limited to the fork would be safer.
+- `[fork]` must be in a release before anything can be published, so the first publication waits for the first release after step 1.
 
 ## Standards
 
@@ -235,17 +339,19 @@ Medium. The existing build code already does the hard part, applying the patches
 
 ## Acceptance Criteria
 
-- `bc/v2.12.1` is on GitHub and Codeberg with the same commit id, made by the tool from a BigCherry release.
-- Its tree before the last commit is the source tree of that release's build, and its own files are those of the release.
+- Three consecutive BC releases reach both hosts with no command typed by anyone. In a test setup, one of them is made while a host is unreachable.
+- Both hosts show the same ids for `main`, `bc/<tag>` and every release tag.
+- `main` is the pinned upstream release with no commit of ours. After the next pin bump it has moved and the new `bc/` branch exists, again without a command.
+- Each GitHub release of the fork has bundle, checksum and receipt, identical to BigCherry's. The README of the branch on Codeberg leads to them.
 - A clean clone builds the engine, all our libraries, the helper worker and `bc-serve` with one command, and the kernel code is that of the release.
-- `main` on both is upstream's v2.12.1 with no commit of ours.
-- A second run changes nothing.
-- The next pin bump publishes through `pin-release`, without extra steps by hand.
+- With the service stopped for a day, the watchdog's issue appears, and it closes by itself after the service is back.
+- A pass with nothing to do makes no write call.
 
 ## Notes
 
-- Owner (lead, 2026-12-23): codex-rum64-212, after RUM69 is merged. It is doing the 2.12.1 bump and knows pin-bump, and the first publication needs that release. bigcherry-3 reviews.
-- The Codeberg push needs the deploy key. The first real run has to happen where that key is.
+- 2026-12-24 (AEDT): owner, by way of the lead: every release and not only pin bumps, no manual step, both hosts, binaries as release files. This replaces the design with a fixed branch for each pin bump and a `fork` phase in `pin-release`.
+- 2026-12-24: the publisher runs in the development container, because the only Codeberg key is there and no Codeberg token exists. A CI workflow with its own keys was the alternative; it needs a GitHub App and a Codeberg token from the owner.
+- Implementer: bigcherry-2, after RSC44 step 2 and GLM11 M1 (lead). Step 6: agentbox, proposed. bigcherry-3 reviews every step.
 - Links from component documents to other BigCherry documents do not work in the fork. The README there links to BigCherry instead.
 
 ## Change Log

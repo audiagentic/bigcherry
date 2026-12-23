@@ -24,7 +24,7 @@ Find the fastest NemoChonk layout against shipped TP3. Compare calibrated TP3 an
 3. [ ] TP2 with R9700, then both helpers (1, 2).
 4. [ ] TP1 with both XTX, then add 6900 XT (3, 4).
 5. [ ] Calibrated TP3 with H and standard prefill checks, then add 6900 XT (5, 6).
-6. [ ] Retest finalists at 16/8, incorporate the separate RAM reuse findings and qualify a winner without decode loss.
+6. [ ] Retest finalists at 16/8 once NCK25 has proved the kernels exact, incorporate the separate RAM reuse findings and qualify a winner without decode loss.
 
 ## Detailed Solution & Technical Design
 
@@ -48,7 +48,7 @@ Check TP2 declarations, MXFP4 worker support and byte budgets before card time. 
 
 For each layer, replay top-10 sets at the observed widths. Score the slowest rank per step plus measured helper overhead. Start from a heat-balanced assignment, swap pairs while training cost falls and memory fits, then apply the same permutation to router and expert tensors. Preserve the draft layer. Check ownership against the sealed plan.
 
-Run every layout in BF16 first. The current Nano engine rejects packed KV. Experiment rad0127 permits TP1 or owned TP3 with 16 local query heads on gfx1201. TP2 needs the 8-head gfx1100 path. codex-rum64-212 owns that build. Retime finalists with BF16 keys and INT8 values, report paired quality changes against native and BF16 cache, and retain the 16/8 measurements even if accuracy falls.
+Run every layout in BF16 first. The current Nano engine rejects packed KV. Experiment rad0127 permits TP1 or owned TP3 with 16 local query heads on gfx1201. TP2 needs the 8-head gfx1100 path. codex-rum64-212 owns that build. Retime finalists with BF16 keys and INT8 values, report paired quality changes against native and BF16 cache, and retain the 16/8 measurements even if accuracy falls. NCK25 owns the 16/8 kernels, their exact tests and the quality decision. It uses the shipped layout, so it does not wait for the finalists.
 
 ### Fixed comparison pool
 
