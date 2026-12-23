@@ -1,5 +1,12 @@
 # Changelog
 
+## [2120.6.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.6.3...bc-radiance-2120.6.4) (2026-12-23)
+
+
+### Fixes
+
+* **radiance:** a full host saves the most recent conversations at a stop (RSC38) ([#3530](https://github.com/audiagentic/bigcherry/issues/3530)) ([29c134b](https://github.com/audiagentic/bigcherry/commit/29c134bfa1e4cef530334a19384e0cf9a680b5dc))
+
 ## [2120.6.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2120.6.2...bc-radiance-2120.6.3) (2026-12-23)
 
 
