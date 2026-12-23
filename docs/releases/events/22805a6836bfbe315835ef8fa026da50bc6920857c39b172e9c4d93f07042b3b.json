@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261223_180534_some-7900-xtx-operations-now-u_1262",
+  "files": [
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/libr3d-bc/attn_decode_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attn_gqa8_bs4_rows.cpp",
+    "engines/radiance/components/libr3d-bc/grouped_quant_and_gdp_rows.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed eight libr3d-bc rows upstream serves as fast (GLM11 M1); three prefill rows now start above the decode sizes so libr3d's decode rows take them.",
+  "timestamp-utc": "2026-12-23T18:05:34.763690Z",
+  "user-summary-candidate": "Some 7900 XTX operations now use upstream's kernels; Qwen4 decode steps are about 2 % shorter."
+}
