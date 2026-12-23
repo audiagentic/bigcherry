@@ -96,3 +96,10 @@ CPU replay of six installed measurement records left all pool and floor pairs
 unchanged, including the zero pool on Qwen4 and four rounds with Flash-Next
 helpers. The installed helper run exceeded the test harness timeout after
 its fourth measurement.
+
+Build `0d90b7be56f131cc0f2fd43c8ffb3fcf` served both controls with the layouts
+from main at `c4a24bb22`. Each answered 4 for 2 + 2 at temperature zero.
+Flash-Next on four cards took four measurements, from 9216 to 12034 MiB with
+746 then 737 engine units reserved. Qwen4 on the R9700 took two, from 9216
+to 0 MiB. All six pool, expert byte and floor triples matched installed
+2120.6.4. The separate 2120.7.0 release check served with a reused 12034 MiB plan.
