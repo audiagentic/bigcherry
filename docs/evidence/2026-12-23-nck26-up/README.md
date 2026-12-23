@@ -310,3 +310,23 @@ and 8 prompts as token arrays. Start each prompt with 629 and append
 `1000 + (317*j + 113*clients + 379*i) % 30000` for j from 0 through
 126 and zero-based prompt index i. Request 128 tokens, ignoring EOS.
 All 1,920 output token IDs matched exactly between the two libraries.
+
+## Dispatch trace
+
+A separate rocprofv3 kernel trace of the candidate used 160 generated
+tokens per stream at T0. Count only complete launches between the latest
+fifth response event and earliest fifth-from-last event across clients.
+Both XTX ranks gave the same counts. The table is per rank. The time
+bounds are in the trace's monotonic clock.
+
+|Clients|Prompt tokens|Start ns|End ns|Scalar|Wide|
+|---:|---:|---:|---:|---:|---:|
+|1|128|54716982107622|54717448178461|1115|0|
+|2|130|54718911028364|54719517471390|1147|0|
+|4|132|54721076118177|54721751587008|102|952|
+|8|129|54723556305933|54724552296014|71|1008|
+
+Every short up launch followed the partition rule. The scalar grid had
+32,768 X threads and the wide grid 4,096. Both had zero scratch. The
+32,768-token cold probe contained neither short up form. Dispatch counts
+verify selection only. The throughput table comes from unprofiled runs.
