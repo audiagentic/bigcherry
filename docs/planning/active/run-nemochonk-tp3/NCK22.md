@@ -24,7 +24,7 @@ Find the fastest NemoChonk layout against shipped TP3. Compare calibrated TP3 an
 3. [ ] TP2 with R9700, then both helpers (1, 2).
 4. [ ] TP1 with both XTX, then add 6900 XT (3, 4).
 5. [ ] Calibrated TP3 with H and standard prefill checks, then add 6900 XT (5, 6).
-6. [ ] Compare RAM reuse and resume features, confirm finalists and qualify a winner without decode loss.
+6. [ ] Retest finalists at 16/8, incorporate the separate RAM reuse findings and qualify a winner without decode loss.
 
 ## Detailed Solution & Technical Design
 
@@ -42,11 +42,13 @@ S is the shipped TP3 control with eight sessions. Run 1 through 6 in order after
 | 5 | TP3 XTX pair and R9700 | None | Tune split and joint placement. Compare H, A and B. Enable standard pipeline only if P1 passes. |
 | 6 | As 5 | 6900 XT | Refit helper and rank maps at the same shared cache. Verify worker ownership and transfer cost. |
 
-Every arm uses 1,048,576 shared BF16 tokens, eight sessions, full model limit per session and adaptive MTP3. Calibrate each numbered arm before timing. Pair against the native BF16 trunk. Record 1/4/8 decode, 32K/128K cold prefill, workers, memory and spill per GPU. Report each result, or the exact missing engine or worker support and effort estimate. No decode regression ships. Allow 4–6 GPU minutes for a first timing and 2–4 for quality per supported arm, plus calibration and repeats.
+Every arm uses 1,048,576 shared BF16 tokens, eight sessions, full model limit per session and adaptive MTP3. Calibrate each numbered arm before timing. Pair against the native BF16 trunk. Record 1/4/8 decode, 32K/128K cold prefill, workers, memory and spill per GPU. Report each result. When support is missing, identify the gap, build the missing capability and rerun the arm. No decode regression ships. Allow 4–6 GPU minutes for a first timing and 2–4 for quality per supported arm, plus calibration and repeats.
 
 Check TP2 declarations, MXFP4 worker support and byte budgets before card time. Split Gate E benchmark conversations and benchmark code, prose and long documents by conversation before calibration. Exclude production and user content. Retain only expert IDs grouped by layer and token. Marginal counts cannot identify co-activation. Keep held-out traffic separate. Fit on training routes and freeze the map before timing.
 
 For each layer, replay top-10 sets at the observed widths. Score the slowest rank per step plus measured helper overhead. Start from a heat-balanced assignment, swap pairs while training cost falls and memory fits, then apply the same permutation to router and expert tensors. Preserve the draft layer. Check ownership against the sealed plan.
+
+Run every layout in BF16 first. The current Nano engine rejects packed KV. Experiment rad0127 permits TP1 or owned TP3 with 16 local query heads on gfx1201. TP2 needs the 8-head gfx1100 path. codex-rum64-212 owns that build. Retime finalists with BF16 keys and INT8 values, report paired quality changes against native and BF16 cache, and retain the 16/8 measurements even if accuracy falls.
 
 ### One full shared context and card budgets
 
@@ -78,7 +80,7 @@ The MTP non-expert tensors total about 288 MiB in the file. Do not count them tw
 
 ### Serving features to check
 
-Compared at bdfb64dc1. S reproduces the three-card settings with eight sessions. Screen placement with matching cache policy first. Then repeat S and the winner with the cache changes below so a warm hit cannot masquerade as a placement gain.
+Compared at bdfb64dc1. S reproduces the three-card settings with eight sessions. Screen placement with matching cache policy first. The separate RAM proof belongs to bigcherry-2. Keep the shipped host and resume settings throughout the matrix.
 
 | Feature | Flash-Next four-card | 27B long | Nano decision and reason |
 |---|---|---|---|
@@ -293,3 +295,4 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T11:44:37.563089+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-23T11:46:55.790245+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T11:49:22.295216+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-23T11:51:02.195118+00:00 (updated-by): Updated: section:steps, section:detailed_solution
