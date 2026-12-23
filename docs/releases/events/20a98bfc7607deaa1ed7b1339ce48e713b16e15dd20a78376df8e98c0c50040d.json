@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_152719_the-dashboards-kv-copy-counte_3695",
+  "files": [
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py"
+  ],
+  "plan-item-ids": [
+    "RCS31"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0082 kv-cache-engine-cpp-4b had a guard matching an existing line, so it was never applied; the guard now spans both lines it adds.",
+  "timestamp-utc": "2026-12-23T15:27:19.435051Z",
+  "user-summary-candidate": "The dashboard's KV copy counters now include copies finished while freeing VRAM."
+}

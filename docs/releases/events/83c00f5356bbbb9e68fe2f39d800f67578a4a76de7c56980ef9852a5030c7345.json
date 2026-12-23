@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_121330_nemochonk-can-assign-mxfp4-exp_8610",
+  "files": [
+    "engines/radiance/archs.yaml",
+    "tools/tests/campaign/test_radiance_layout.py"
+  ],
+  "plan-item-ids": [
+    "NCK22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Declare the existing ungated MXFP4 helper format on gfx1100 and gfx1201. Check helper format admission for all three architectures.",
+  "timestamp-utc": "2026-12-23T12:13:30.010581Z",
+  "user-summary-candidate": "NemoChonk can assign MXFP4 experts to the R9700 and 7900 XTX helper cards."
+}

@@ -118,6 +118,9 @@ snapshot. Entries past the deepest surviving snapshot are of no use.
   sessions x (snapshots the retention policy holds + 1) (`checkpoint_slots_want`), 72 on the 27B layouts recorded in
   `docs/evidence/2026-12-09-eng18-memory`, and it caps how many conversations can resume.
 - Snapshot memory is part of the minimum size.
+- Size (RSC44 step 2): what running sessions need, plus half the bytes of the cached pages in VRAM and RAM. When RAM is
+  short, the tier and those extra slots take equal shares. At that size the replay finds the least recently used order as
+  good as an unlimited store.
 
 ## 7. Stop, restart and model swap
 

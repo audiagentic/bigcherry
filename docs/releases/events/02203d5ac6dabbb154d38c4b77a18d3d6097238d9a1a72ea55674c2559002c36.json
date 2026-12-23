@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_143909_experiment-earlier-conversati_8636",
+  "files": [
+    "engines/radiance/patches/rad0135_checkpoint_cost_order/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experiment checkpoint-cost-order: a full linear-state checkpoint store evicts the snapshot with the fewest tokens lost per idle time, and keeps idle conversations' costly deepest snapshot in slots running sessions do not need.",
+  "timestamp-utc": "2026-12-23T14:39:09.303721Z",
+  "user-summary-candidate": "Experiment: earlier conversations of hybrid models can stay cached when other traffic arrives."
+}

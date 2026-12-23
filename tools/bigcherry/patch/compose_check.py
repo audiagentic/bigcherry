@@ -92,6 +92,8 @@ def materialize_tree(engine: str, patch_ids: list[str], out: Path, *,
     bad = [r for r in results if not r.ok]
     if bad:
         raise ComposeError("composition does not apply:\n" + patcher.format_results(results))
+    if skipped := patcher.skipped_edit_error(engine, results):
+        raise ComposeError(skipped)
     return {patch_id: sorted(set(files)) for patch_id, files in touched.items()}
 
 

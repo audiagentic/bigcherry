@@ -120,7 +120,12 @@ class NemoRanks(unittest.TestCase):
             )[0]
             fixture = Path(__file__).parent / "fixtures/nck08_resident.cpp"
             cpp = root / "resident.cpp"
-            cpp.write_text(fixture.read_text().replace("// NCK08_BODY", block))
+            plan = (root / "core/bc_plan_memory.cpp").read_text()
+            cap = plan.split('extern "C" int bc_serving_remote_settings', 1)[1]
+            cap = cap[cap.index("void bc_plan_memory_helper_cap"):].split("void bc_plan_memory_note_ranks", 1)[0]
+            cpp.write_text(
+                fixture.read_text().replace("// NCK08_BODY", block).replace("// NCK22_CAP", cap)
+            )
             binary = root / "resident"
             subprocess.run(["g++", "-std=c++17", cpp, "-o", binary], check=True)
             subprocess.run([binary], check=True)
