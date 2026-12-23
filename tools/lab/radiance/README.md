@@ -675,3 +675,18 @@ python3 tools/lab/radiance/nck13_paired.py native a --baseline tp1 --gate
 ```
 
 The gate fails if the mean KL change is strictly positive throughout the interval or the top-1 change is strictly negative throughout its interval.
+
+### NCK24 grouped MXFP4 projection
+
+NCK24 owns `nck24_gate.cpp`. It compares the public fused expert projection row from two trusted gfx1100 plugin builds. Keep the probe with the prefill investigation until native replay covers both strided and device-pointer tables and checks live sorted rows separately from unused output. It loads the supplied shared libraries, allocates synthetic tensors in VRAM and prints the median of 11 timed launches after two warm-ups. A missing row, launch error or changed live byte or scale fails the comparison. Inspect the times separately. No weights, configurations or installed libraries are written.
+
+Compile under the build lease with the matching ROCm SDK and Radiance ABI headers. Use a fresh output directory. Inside a GPU lease exposing only the XTX being tested, run each layout against the two built libraries. `OLD` and `NEW` are absolute paths to `libr3d-bc.so`.
+
+```sh
+g++ -std=c++17 -O2 -D__HIP_PLATFORM_AMD__ -I"$HEADERS" -I"$ROCM_PATH/include" \
+  tools/lab/radiance/nck24_gate.cpp -L"$ROCM_PATH/lib" -lamdhip64 -ldl -o "$OUT/gate"
+"$OUT/gate" "$OLD" "$NEW" strided
+"$OUT/gate" "$OLD" "$NEW" pointer
+```
+
+The 65-token control stays below the wide dispatch threshold. At 66 tokens ten routes per token cross the four-routes-per-expert threshold for 164 experts. Other adjacent sizes cross the tile changes at 8, 24 and 64 routes per expert. The pointer case spans a broader exponent range so that adjacent columns need different scale handling.

@@ -199,8 +199,15 @@ The original 16×128 tile is byte-identical on the one-card screen. At 512 token
 
 Screen the ABI inputs at the dispatch boundary, 128, 256, 512, 1,024 and 2,048 tokens. Compare live output bytes and scale bits including tails, pointer and strided storage, narrow and broad exponent ranges. Stop on mismatch, scratch or a slower served shape. Then run a stock-power engine comparison at 1/4/8 streams, 32K/128K cold and paired BF16. The initial native loop differed by two bytes at 128 tokens. A 128-wide accumulation improved agreement but still diverged for larger batches. These attempts are excluded.
 
+### Native projection screen
+
+The first wide tile retained 17 differing bytes at 2,048 tokens after matching the scale grouping. Pairing channels in each 16-wide fragment as 0–3, 8–11, 4–7, 12–15 restored identical output and scale bytes on both strided and pointer fixtures. Build c47fd1f4883e1c49d495c5eed25ff0da against 3403324d68d65af08967747185a86a52 changed no existing gfx1100 device function. The 32K profile records 1.015/0.889/0.341 s for the up projection against 3.422/3.107/0.340 s. The 16-document paired check passes. See [the gate projection evidence](../../../evidence/2026-12-23-nck24-gate/README.md).
+
+Complete three ABBA blocks at stock power, with 250K retrieval and 1/4/8-client decode. No prefill schedule changes before the rank digest. The common collective component still costs 4.44 s under synchronized profiling.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T14:54:55.901667+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-23T15:12:54.547910+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T16:12:36.892807+00:00 (updated-by): Updated: section:notes

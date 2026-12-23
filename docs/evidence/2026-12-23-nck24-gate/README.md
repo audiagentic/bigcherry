@@ -1,0 +1,17 @@
+# Native grouped gate projection on gfx1100
+
+Compare stock `3403324d68d65af08967747185a86a52` and candidate `c47fd1f4883e1c49d495c5eed25ff0da` at stock power. Both use the [S ownership and cache](../2026-12-23-nck22-matrix/README.md) with eight clients sharing 262,144 BF16 tokens. Adaptive MTP is capped at three with block verification. The row name and the decode kernels stay fixed. Comparing the two built libraries with `kernel_code_compare.py` found 17,175 common symbols unchanged, none removed and only the new kernel and descriptor added.
+
+## Arithmetic and dispatch
+
+The original 32, 64 and 128 row tiles spilled registers. Forcing the original 16 row tile cost 7.43 ms at 2,048 tokens compared with 7.40 ms before, so a dispatch change alone did not solve the problem. The native 16 by 128 tile uses 162 VGPRs, 13,856 bytes of LDS and no private storage or spills in the device object. It widens E2M1 and E4M3 exactly to BF16 for WMMA. This is the fused up projection. Down projection and short decode have separate implementations.
+
+The first implementations changed rounding. Even matching scale groups left 17 different output bytes at 2,048 tokens. The old fragment loader paired K groups in order 0–3, 8–11, 4–7, 12–15. Restoring that order in both operands removed the differences. The original reduction groups span one, two or four adjacent waves depending on the route count per expert. Fold scales only when the whole group permits it.
+
+## Engine screen
+
+The [first timing](first.json) cut uncached time to the first generated token from 12.190 to 10.037 seconds at 32,768 and from 49.555 to 39.827 seconds at 131,072. All three movers recorded 1,535 dispatches and zero promotions, demotions or staged copies. The first greedy throughput at one, four and eight clients was 184.64, 397.10 and 501.52 tokens/s. At temperature one it was 183.17, 347.41 and 475.72. The first solo and sampled four-client measurements are lower than the earlier S control. They need paired repeats.
+
+The separate [synchronized profile](profile.json) records milliseconds per pass, with 128 solo, 95 eight-client and 27 cold passes. All three ranks matched in collective counts at 107 sites for decode and 163 for prefill. On 32K the trunk gate projection summed to 3.422, 3.107 and 0.340 seconds before and 1.015, 0.889 and 0.341 after. Estimated R9700 excess time in collectives dropped from 5.69 to 3.05 seconds. The common component of collectives still accounts for 4.44 seconds. These are per-rank intervals and overlap. Do not add them to wall time.
+
+The [paired test](paired.json) scored 4,202 positions across 16 documents with drafting disabled. Relative to quantized TP1, both scored against the BF16 trunk, mean KL increased by 0.000397 (95% interval −0.000075 to +0.000794). Top-1 agreement was 96.64%, down 0.214 percentage points (−1.030 to +0.699). Both intervals include zero, passing NCK07. This test cannot exclude a small loss. Only TP1 matched at 75 positions and only the candidate at 66.
