@@ -1,0 +1,11 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261223_101218_internal-test-record-updated_7572",
+  "files": [
+    "tools/tests/release/fixtures/libr3d_bc_own_rows_outputs.json"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Re-recorded the libr3d-bc own-rows output fixture: gemm_iq8r_nt_m16_bc at M=64, N>=12288 (12 of 168 cases) changed bytes with #3432 (K-parallel above 48 rows, same error against double reference); 2.12.0 and 2.12.1 builds give identical bytes.",
+  "timestamp-utc": "2026-12-23T10:12:18.028095Z",
+  "user-summary-candidate": "Internal test record updated."
+}

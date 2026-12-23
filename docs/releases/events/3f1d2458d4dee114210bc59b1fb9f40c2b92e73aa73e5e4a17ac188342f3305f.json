@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_041231_radiance-upgrade-checks-now-ha_9610",
+  "files": [
+    "tools/bigcherry/engine_adapters/radiance_bump.py",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Query plugin ABI exports in the candidate Radiance process before main so eager binding resolves real engine imports. Cover eager resolution and rejection of missing symbols.",
+  "timestamp-utc": "2026-12-23T04:12:31.588264Z",
+  "user-summary-candidate": "Radiance upgrade checks now handle plugins that resolve engine functions at load time."
+}

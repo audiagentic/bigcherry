@@ -8,6 +8,7 @@ checked out, patched or written.
 from __future__ import annotations
 
 import difflib
+import shutil
 import subprocess
 import tempfile
 import tomllib
@@ -144,6 +145,25 @@ def _patch_sequence(engine: str, context: ProjectContext) -> list[tuple[str, Any
     ]
 
 
+def rewrite_inputs(context: ProjectContext, root: Path, out: Path) -> Path:
+    """Stage managed edits of existing kernel units before their native rewrites.
+
+    Keep the pristine tree for patch triage. New files still go through the
+    post-rebase composition check. A failed patch transaction leaves the
+    pristine anchors visible and is diagnosed by the patch check itself.
+    """
+    from ..patch import apply as patcher
+
+    source = radiance_bump.REWRITE_SOURCE
+    edits = [fp for _, fp in _patch_sequence(context.engine, context)
+             if Path(fp.path).parent == Path(source) and (root / fp.path).is_file()]
+    if not edits:
+        return root
+    shutil.copytree(root / source, out / source)
+    results = patcher.apply_all(edits, out)
+    return out if all(result.ok for result in results) else root
+
+
 def _repair(engine: str, context: ProjectContext, old_root: Path, new_root: Path, scratch: Path) -> dict[str, Any]:
     verified: list[dict[str, Any]] = []
     manual: list[dict[str, Any]] = []
@@ -151,11 +171,13 @@ def _repair(engine: str, context: ProjectContext, old_root: Path, new_root: Path
     try:
         if declared:
             rw = _rewriter()
+            before = rewrite_inputs(context, old_root, scratch / "old")
+            after = rewrite_inputs(context, new_root, scratch / "new")
             for name, component in sorted(declared.items()):
                 native = component.root / radiance_bump.REWRITE_NATIVE
                 done, left = pin_repair.rewrite_repairs(
                     rw, name, component.root / radiance_bump.REWRITE_RULES, native if native.is_dir() else None,
-                    old_root / radiance_bump.REWRITE_SOURCE, new_root / radiance_bump.REWRITE_SOURCE, scratch / name)
+                    before / radiance_bump.REWRITE_SOURCE, after / radiance_bump.REWRITE_SOURCE, scratch / name)
                 verified += done
                 manual += left
         done, left = pin_repair.patch_repairs(_patch_sequence(engine, context), old_root, new_root)

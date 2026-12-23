@@ -549,7 +549,7 @@ class RadianceAuditTests(unittest.TestCase):
 
 class ReadPluginAbiTests(unittest.TestCase):
     """read_plugin_abi on a real shared object (no mock): a plugin that calls functions only the engine executable
-    exports (libr3moe uses rad_event_*) must still report its ABI version outside the engine."""
+    exports (libr3moe uses rad_event_*) must still report its ABI version with eager binding in the engine."""
 
     def setUp(self) -> None:
         # The shared object is loaded, which a noexec /tmp (a hardened container) refuses: use an exec-capable scratch.
@@ -563,8 +563,21 @@ class ReadPluginAbiTests(unittest.TestCase):
             self.skipTest("no C compiler")
         src, so = tmp / "plugin.c", tmp / "libplugin.so"
         src.write_text(body, encoding="utf-8")
-        subprocess.run([cc, "-shared", "-fPIC", "-o", str(so), str(src)], check=True, capture_output=True)
+        subprocess.run([cc, "-shared", "-Wl,-z,now", "-fPIC", "-o", str(so), str(src)], check=True, capture_output=True)
         return so
+
+    def _reader(self, tmp):
+        engine = Path(tmp) / "radiance"
+        subprocess.run(["cc", "-rdynamic", "-x", "c", "-", "-o", str(engine)], check=True, text=True,
+                       input="void rad_event_destroy(void *e) {} int main(void) { return 99; }")
+        return radiance_bump.build_abi_reader(engine, Path(tmp))
+
+    def test_missing_engine_import_is_refused(self):
+        with tempfile.TemporaryDirectory(dir=self.scratch) as tmp:
+            so = self._plugin(Path(tmp), "void absent(void); void calls(void){absent();} "
+                              "unsigned rad_plugin_abi_version(void){return 33u;}")
+            with self.assertRaisesRegex(BumpCheckError, "absent"):
+                self._reader(tmp)(so)
 
     def test_reads_version_of_plugin_with_engine_only_symbols(self):
         with tempfile.TemporaryDirectory(dir=self.scratch) as tmp:
@@ -572,13 +585,13 @@ class ReadPluginAbiTests(unittest.TestCase):
                               "void rad_event_destroy(void* e);\n"
                               "unsigned rad_plugin_abi_version(void) { return 33u; }\n"
                               "void uses_engine(void* e) { rad_event_destroy(e); }\n")
-            self.assertEqual(radiance_bump.read_plugin_abi(so), (33, None))
+            self.assertEqual(self._reader(tmp)(so), (33, None))
 
     def test_missing_version_export_is_a_check_error(self):
         with tempfile.TemporaryDirectory(dir=self.scratch) as tmp:
             so = self._plugin(Path(tmp), "unsigned other(void) { return 1u; }\n")
             with self.assertRaises(BumpCheckError):
-                radiance_bump.read_plugin_abi(so)
+                self._reader(tmp)(so)
 
 
 if __name__ == "__main__":

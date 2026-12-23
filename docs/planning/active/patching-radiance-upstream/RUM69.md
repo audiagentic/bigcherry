@@ -115,6 +115,14 @@ No shims; superseded patches archived unchanged; no `!` in titles.
 
 The 2.12.0 release stays installed until 2.12.1 passes Gate E.
 
+Port findings, 2026-12-23. Two managed patches required changes. rad0002 completes the host handoff once after draft completion, before step_synced selects immediate or deferred GPU throughput accounting. rad0083 preserves the new step_finished signature and publishes after both branches reclaim events, before tier_tick. The INT8 unit is the same Git blob on both tags. rad0112 supplies the text used by its native rewrite. Check managed edits on a scratch copy before diagnosing native drift. No INT8 rewrite changed. The serving chain applied to a private v2.12.1 archive, both ported patches applied idempotently, and 25 triage and drift tests passed. This does not establish build or hardware acceptance.
+
+The 2.12.0 release stays installed until 2.12.1 passes Gate E.
+
+Port findings, 2026-12-23. Two serving patches required changes. rad0002 completes the host handoff once after draft completion, before step_synced selects immediate or deferred GPU throughput accounting. rad0083 preserves the new step_finished signature and publishes after both branches reclaim events, before tier_tick. The INT8 unit is the same Git blob on both tags. rad0112 supplies the text used by its native rewrite. Check managed edits on a scratch copy before diagnosing native drift. No INT8 rewrite changed. The serving chain applied to a private v2.12.1 archive, both ported patches applied idempotently, and 25 triage and drift tests passed. This does not establish build or hardware acceptance. The tier-offload experiment also required a rad0086 update to the step_finished definition. Its anchor and replacement now retain both parameters. The complete rad0084–rad0086 sequence applied twice on top of the serving patches. Use elapsed wall time for prefill comparisons because the new throughput gauge credits GPU completion.
+
 ## Change Log
 
 - 2026-12-23T03:41:03.866148+00:00 (created-by): Created by claude
+- 2026-12-23T03:47:21.068445+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T03:47:56.740765+00:00 (updated-by): Updated: section:notes

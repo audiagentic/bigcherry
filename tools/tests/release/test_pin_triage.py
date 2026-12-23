@@ -134,6 +134,21 @@ class PinTriageTests(unittest.TestCase):
         self.assertEqual(report["counts"]["changed_files"], 0)
         self.assertFalse(report["drift_details"])
 
+    def test_native_block_needs_production_edit_on_existing_file(self):
+        from bigcherry.patcher import Edit, FilePatch
+
+        rules = self.component_root / "native" / "k.hip.rw"
+        rules.write_text(rules.read_text().replace("line one", "patched line"))
+        edit = Edit(id="supply-anchor", anchor="^line one$", mode="replace",
+                    text="patched line", guard="^patched line$")
+        sequence = [("radtest", FilePatch(path="libr4d/k.hip", edits=(edit,)))]
+        with patch.object(pin_triage, "_patch_sequence", return_value=sequence):
+            current = pin_triage.run(engine="radiance", target_ref="v1", context=self.context)
+            changed = pin_triage.run(engine="radiance", target_ref="v2", context=self.context)
+        self.assertEqual(current["drift_failures"], {})
+        self.assertIn("libfix/native/k.hip.rw", changed["drift_failures"])
+        self.assertEqual((self.vendor / "do-not-edit").read_text(), "untouched")
+
     def test_rule_for_a_source_a_patch_creates_is_not_pristine_drift(self):
         (self.component_root / "native" / "bc_made.h.rw").write_text("@@ find 1\nx\n@@ replace\ny\n@@ end\n")
         files = [SimpleNamespace(path="core/engine.cpp"), SimpleNamespace(path="libr4d/bc_made.h")]
