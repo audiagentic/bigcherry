@@ -15,6 +15,13 @@ class RepoDataTests(unittest.TestCase):
         self.assertEqual({"gfx1201", "gfx1100", "gfx1030"} <= set(archs), True)
         self.assertTrue(rl.load_layouts())
 
+    def test_ungated_mxfp4_helpers(self):
+        archs = rl.load_archs()
+        for name in ("gfx1201", "gfx1100", "gfx1030"):
+            with self.subTest(arch=name):
+                self.assertIn("helper", archs[name].roles)
+                self.assertIn("mxfp4_up", archs[name].formats)
+
     def test_the_versioned_native_representation_schema(self):
         schema = rl._wire_schema(None)
         self.assertEqual(schema["wire_version"], 29)
