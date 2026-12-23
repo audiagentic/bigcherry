@@ -26,3 +26,11 @@ The first TP2 sizing run put 6,746 experts on the R9700. The worker served 5,523
 At a 29,200 MiB budget, the sealed R9700 assignment matched all 9,160 requested experts. A separate trace recorded only top-10 IDs and batch geometry from benchmark prompts at 1, 4 and 8 clients. Fit each layer with equal offload counts per XTX half, exchanging pairs within each half to reduce the estimated slowest rank's work. Weight batches up to 4, 16 and 32 rows at 30% each and larger batches at 10%. The R9700 received 39.5% of weighted selections on training conversations and 42.3% on the held-out conversations. The live worker served 8,176 routes during startup.
 
 Each XTX had 2,588 trunk experts and 256 draft experts left. The 2,844-slot slab included 32 shadow slots, leaving 32 experts backed by host RAM. Each rank promoted 32 experts (102 MiB) despite 1.08 GiB free. Exclude this start too. Continue the layout comparison at 262,144 shared tokens and size the winning layout separately.
+
+## Fixed comparison pool
+
+The common test pool is now 262,144 tokens over eight sessions. Use the [262K control](s262.json) for every comparison below. The engine reported 262,208 physical tokens and a session limit of 262,144. The activation arena was about 1.14 GiB. The XTX cards each used 180.62 MiB for KV and had 5.84 GiB free. The R9700 used 2.61 GiB for KV and had 9.93 GiB free. Each rank had zero promotions, demotions and staging over 1,562 dispatches. Both prefill requests were cold.
+
+| Layout | T0 tok/s 1 / 4 / 8 | T1 tok/s 1 / 4 / 8 | 32K seconds | 128K seconds |
+|---|---|---|---:|---:|
+| S | 187.02 / 377.55 / 480.96 | 197.59 / 365.07 / 476.88 | 12.212 | 49.581 |
