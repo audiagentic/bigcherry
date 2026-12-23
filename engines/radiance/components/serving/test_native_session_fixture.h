@@ -172,7 +172,10 @@ inline NativeSessionPlan native_session_inputs(const fs::path& host, const fs::p
     if (!fs::exists(in.self)) fs::create_symlink(BC_SERVE_EXE, in.self);
     in.engine_binary = BC_FAKE_ENGINE;
     const Json facts = serving::detect(host);
-    const auto resolved = resolve_fixture(in.options, facts);
+    // The shipped config states no length; these starts state a short one, so the fake tier stays small.
+    auto stated = in.options;
+    stated.sets.insert(stated.sets.begin() + 1, "service.max_context=8192");
+    const auto resolved = resolve_fixture(stated, facts);
     out.resolved_values = resolved.values;
     for (const Json& bdf : resolved.values.at("layout").at("engine_cards")) {
         const fs::path gtt = host / "sys/bus/pci/devices" / bdf.get<std::string>() / "mem_info_gtt_used";
