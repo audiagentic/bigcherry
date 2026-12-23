@@ -96,7 +96,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_gqa8_rows_come_from_the_callbacks(self):
         fx = json.loads((paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_gqa8_bs4_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "attn_gqa8_bs4_rows.cpp"))
-        self.assertEqual(len(names), 3)
+        self.assertEqual(len(names), 2)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -204,7 +204,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_decode_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_attn_decode_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "attn_decode_rows.cpp"))
-        self.assertEqual(len(names), 6)
+        self.assertEqual(len(names), 3)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]

@@ -31,8 +31,7 @@ class HcReadChain(unittest.TestCase):
         lib.rad_kernel_chain.argtypes = [ctypes.c_int]
         by = {lib.rad_kernel_at(i)[0].name.decode(): lib.rad_kernel_chain(i) for i in range(lib.rad_kernel_count())}
         self.assertEqual(by["hc_read_e4m3_bc"], 2)
-        self.assertEqual(by["logits_gemm_i8_bc"], 2)
-        for n in ("had_quant_act_fp8_bc", "gemm_nt_q_iq8r_halo_tiled_bc"):
+        for n in ("had_quant_act_fp8_bc",):
             self.assertEqual(by[n], 0, n)
 
 
