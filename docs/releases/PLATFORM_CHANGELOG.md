@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.109.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.108.1...bc-platform-2.109.0) (2026-12-23)
+
+
+### New and changed
+
+* **tooling:** collect Radiance kernel needs and audit saved traces ([#3561](https://github.com/audiagentic/bigcherry/issues/3561)) ([97e501f](https://github.com/audiagentic/bigcherry/commit/97e501fe163bb889b97ccab74071bdcf7cd220a2))
+
 ## [2.108.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.108.0...bc-platform-2.108.1) (2026-12-23)
 
 
