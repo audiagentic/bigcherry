@@ -294,7 +294,7 @@ def generate(context, output, tag, github, sha256=None, receipt_tree=None):
             "bundle_sha256": sha256,
         }
         generated = {
-            "README.md": f"# BC Radiance {tag}\n\n[GitHub release]({url})\n\n{checksum}\n",
+            "README.md": f"# BC Radiance {tag}\n\nThis branch does not yet include a standalone build script.\n\n[GitHub release]({url})\n\n{checksum}\n",
             "publication.json": json.dumps(info, indent=2, sort_keys=True) + "\n",
         }
         tree = product_tree(repo, root, release, patched, fork, generated)
