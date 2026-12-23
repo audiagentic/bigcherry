@@ -27,7 +27,7 @@ Found on main d1fb677de, card-free:
 ## Steps
 
 - [x] Lead agrees the outline (2026-12-23): no alias, no gfx1030 build, helper-less configs drop the library, host side as a component loaded once.
-- [ ] PR 1: shared headers to kernel-shared.
+- [x] PR 1: shared headers to kernel-shared.
 - [ ] PR 2: host side in libbc_moe_host.so.
 - [ ] PR 3: one library per card.
 - [ ] PR 4: helper settings type to kernel-shared.
@@ -259,8 +259,12 @@ Left out on purpose: the dlsym setter (KSR06 step 3). The diagnostic kernels are
 
 PR 1 (shared headers) checked on 2026-12-23: kernel_code_compare.py against a lane build of the branch point gives 0 changed, removed or added for libr3moe (gfx1030, gfx1100, gfx1201), libr2d-bc, libr3d-bc and libr4d-bc; component tests and tools/tests pass; the four libr2d-bc guard entries are gone. Two additions beyond the listed paths: test_w4_gemv_block_order.py, w4_small_rows_ab.sh and route-completeness/run.sh needed the new include directories.
 
+PR 2 card-free checks on 2026-12-23: lane build and component tests pass (r3_rank_launch_test and r3_moe_factory_bind_test ran); libr3moe kernels unchanged on all three cards against the PR 1 build; test_moe_host_library.py passes on the built tree. The linker lists the ROCm directory twice in libr3moe's RUNPATH; the test compares distinct directories.
+
 ## Change Log
 
 - 2026-12-22T23:07:40.644460+00:00 (created-by): Created by bigcherry-3
 - 2026-12-22T23:08:13.559012+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-23T02:39:00.853793+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T03:22:44.198553+00:00 (updated-by): Updated: section:steps
+- 2026-12-23T03:22:44.289098+00:00 (updated-by): Updated: section:notes

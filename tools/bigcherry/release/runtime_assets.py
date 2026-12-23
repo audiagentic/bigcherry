@@ -129,6 +129,7 @@ RUN_MANIFEST = (
     (BUILD_METADATA, True),
     *((f"heat/{name}", True) for name in SHIPPED_HEAT_SEEDS),
     *((f"data/{name}", True) for name in SHIPPED_DATA),
+    ("radiance_home/helpers/libbc_moe_host.so", True),
     ("radiance_home/helpers/r3_moe_worker", True),
     ("radiance_home/helpers/*.so*", False),
     ("radiance_home/kernels/*.so*", True),
