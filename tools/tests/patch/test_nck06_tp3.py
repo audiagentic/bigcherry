@@ -3,6 +3,7 @@
 import io
 import itertools
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -451,6 +452,10 @@ def check_sparse(root):
             raise AssertionError(f"incomplete sparse mixed dispatch at {address}")
     if "raw_v[j] = *(g_cu32x4)" in hip:
         raise AssertionError("raw BF16 load bypasses the packed sparse reader")
+    # Compose does not compile: a launch flag renamed by a pin bump would otherwise reach the build.
+    passed = set(re.findall(r"emit_mqa_main<[^>]*>\(s, (\w+),", hip))
+    if not passed or any(f"const bool {name} =" not in hip for name in passed):
+        raise AssertionError(f"sparse dispatch passes an undeclared chain flag: {sorted(passed)}")
     begin = hip.index(
         "template <bool Packed>\n__device__ __forceinline__ r4d_u32x4 nck_value_rad0127"
     )
