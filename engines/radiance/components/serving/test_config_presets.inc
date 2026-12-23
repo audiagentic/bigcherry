@@ -108,7 +108,7 @@
     if (name == "flashnext-4gpu-bf16i8") {
         Preset p;
         p.name = "flashnext-4gpu-bf16i8";
-        p.description = "flashnext-4gpu with a bf16_i8 cache at 4 sessions (not the default: i8 at 8 sessions is)";
+        p.description = "flashnext-4gpu with a bf16_i8 cache, which holds under one full-length session (not the default: i8 is)";
         p.model = "radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad";
         p.ranks.push_back({"gfx1201", 1});
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});

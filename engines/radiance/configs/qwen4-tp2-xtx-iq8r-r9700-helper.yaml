@@ -28,7 +28,7 @@ x-bigcherry:
   schema: 1
   description: "Qwen4 IQ8R tensor-parallel on the two 7900 XTX with the R9700 as an expert helper"
   variant-of: "qwen4-tp2-xtx-iq8r"
-  differs: ["x-bigcherry.helpers"]
+  differs: ["x-bigcherry.helpers", "x-bigcherry.handoff.heat", "x-bigcherry.handoff.heat-form", "x-bigcherry.handoff.histogram-period-s", "x-bigcherry.handoff.prequeue"]
   ranks:
     - {arch: "gfx1100", count: 2}
   helpers:
