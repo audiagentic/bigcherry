@@ -257,7 +257,10 @@ Tool for every PR: tools/lab/radiance/kernel_code_compare.py (this item's design
 
 Left out on purpose: the dlsym setter (KSR06 step 3). The diagnostic kernels are #3514 (KSR06 step 5), reviewed 2026-12-23: a stock build loses exactly the two on each card and no other kernel changes; a diagnostic build equals the main before it.
 
+PR 1 (shared headers) checked on 2026-12-23: kernel_code_compare.py against a lane build of the branch point gives 0 changed, removed or added for libr3moe (gfx1030, gfx1100, gfx1201), libr2d-bc, libr3d-bc and libr4d-bc; component tests and tools/tests pass; the four libr2d-bc guard entries are gone. Two additions beyond the listed paths: test_w4_gemv_block_order.py, w4_small_rows_ab.sh and route-completeness/run.sh needed the new include directories.
+
 ## Change Log
 
 - 2026-12-22T23:07:40.644460+00:00 (created-by): Created by bigcherry-3
 - 2026-12-22T23:08:13.559012+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-23T02:39:00.853793+00:00 (updated-by): Updated: section:notes

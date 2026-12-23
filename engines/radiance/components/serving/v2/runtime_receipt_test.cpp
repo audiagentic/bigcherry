@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 
-#include "../../moe-remote/moe_remote_shm.h"
+#include "../../kernel-shared/mailbox/moe_remote_shm.h"
 
 using namespace bc::serving::v2;
 using r3::moe_shm::PlacementControl;

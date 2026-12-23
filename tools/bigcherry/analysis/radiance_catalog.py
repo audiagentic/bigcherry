@@ -18,7 +18,7 @@ class Feature:
 # Model keys are relative to the single model. BC keys start with x.
 CATALOG = (
     Feature("kernel_selection", "NCK03",
-            "native libr3d-bc libr4d-bc libr2d-bc libr2d libr3d libgeneric-gfx11 rad0102 rad0107 rad0109 rad0112 rad0115 rad0119", "server.kernels placement ngram-placement",
+            "native libr3d-bc libr4d-bc libr2d-bc libr2d libr3d libgeneric-gfx11 rad0102 rad0107 rad0109 rad0112 rad0115 rad0119 rad0134", "server.kernels placement ngram-placement",
             "Replay each rank's actual shapes and compare selected rows with the reference."),
     Feature("tensor_parallel", "NCK06",
             "native rad0016 rad0098 rad0099", "tp x.ranks",

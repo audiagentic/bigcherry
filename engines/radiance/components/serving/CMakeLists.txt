@@ -23,7 +23,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/owner_map.cmake")
 add_library(bc_serving_v2_runtime_receipt STATIC v2/runtime_receipt.cpp)
 target_link_libraries(bc_serving_v2_runtime_receipt PUBLIC bc_serving_v2)
 target_include_directories(bc_serving_v2_runtime_receipt PUBLIC
-  "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/mailbox")
 target_compile_features(bc_serving_v2_runtime_receipt PUBLIC cxx_std_20)
 
 add_library(bc_feature_state STATIC feature_state.cpp)
@@ -68,7 +68,7 @@ target_link_libraries(bc_serving PUBLIC bc_serving_v2_p1_live)
 add_library(bc_serving_v2_p1 STATIC v2/p1_measurement.cpp)
 target_link_libraries(bc_serving_v2_p1 PUBLIC bc_serving_v2)
 target_include_directories(bc_serving_v2_p1 PUBLIC
-  "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
+  "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/mailbox")
 target_compile_features(bc_serving_v2_p1 PUBLIC cxx_std_20)
 # The P1 producer (v2/p1_producer.cpp) is part of bc_serving: the session owner writes its manifests in-process.
 target_link_libraries(bc_serving PUBLIC bc_serving_v2_p1)
@@ -293,13 +293,13 @@ if(BUILD_TESTING)
     "${CMAKE_CURRENT_SOURCE_DIR}/../../../../docs/design/serving-manifest-v2/example.flashnext-4gpu.json")
   add_executable(bc_serving_v3_writer_test EXCLUDE_FROM_ALL manifest_writer_v3_test.cpp)
   target_link_libraries(bc_serving_v3_writer_test PRIVATE bc_serving)
-  target_include_directories(bc_serving_v3_writer_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
+  target_include_directories(bc_serving_v3_writer_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/mailbox")
   add_test(NAME bc_serving_v3_writer_test COMMAND bc_serving_v3_writer_test)
 
   # The owner plan alone against the full manifest's, for every layout the release ships.
   add_executable(bc_owner_plan_layouts_test EXCLUDE_FROM_ALL owner_plan_layouts_test.cpp)
   target_link_libraries(bc_owner_plan_layouts_test PRIVATE bc_serving)
-  target_include_directories(bc_owner_plan_layouts_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
+  target_include_directories(bc_owner_plan_layouts_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/mailbox")
   target_compile_definitions(bc_owner_plan_layouts_test PRIVATE BC_FAKE_ENGINE="unused" BC_SERVE_EXE="unused"
     BC_CONFIGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../configs")
   add_test(NAME bc_owner_plan_layouts_test COMMAND bc_owner_plan_layouts_test)
@@ -326,7 +326,7 @@ if(BUILD_TESTING)
   add_library(bc_serving_v2_native_measurement STATIC EXCLUDE_FROM_ALL v2/native_measurement.cpp)
   target_link_libraries(bc_serving_v2_native_measurement PUBLIC bc_serving_v2)
   target_include_directories(bc_serving_v2_native_measurement PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")
+    "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/mailbox")
   target_compile_features(bc_serving_v2_native_measurement PUBLIC cxx_std_20)
   add_executable(bc_v2_native_measurement_test EXCLUDE_FROM_ALL v2/native_measurement_test.cpp)
   target_link_libraries(bc_v2_native_measurement_test PRIVATE bc_serving_v2_native_measurement)

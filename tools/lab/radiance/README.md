@@ -487,7 +487,7 @@ INT8, device arithmetic, concurrency, full-chain M=129, or performance is tested
 
 `w4nl64-hostref.cpp` is a standalone scalar host reference and layout adapter for the
 W4NL64 (`w4nl64a8h`) packed-fp16 decode form. It reproduces the kernel order of the
-Gemv kernel (moe-remote/moe_w4_gemv_rows.h, the former helper-private `lane_moe_gemv_w4h2`) with file:line: the TK04 exact E4M3→f16
+Gemv kernel (kernel-shared/w4/moe_w4_gemv_rows.h, the former helper-private `lane_moe_gemv_w4h2`) with file:line: the TK04 exact E4M3→f16
 activation staging (all 256 codes, denormal pass-through of codes 1..7, finite ±480 for
 0x7F/0xFF), the 16-entry codebook in its exact f16 bits, 16 fdot2 per 32-element group,
 the per-64 E4M3 weight scale times 2^-13 and per-128 f32 activation scale fold, the

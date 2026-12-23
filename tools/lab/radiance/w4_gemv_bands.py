@@ -17,9 +17,9 @@ import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-MOE_REMOTE = HERE.parent.parent.parent / "engines" / "radiance" / "components" / "moe-remote"
-DEFAULT_SPEC = MOE_REMOTE / "w4_gemv_bands" / "bands.toml"
-DEFAULT_HEADER = MOE_REMOTE / "w4_gemv_bands.h"
+W4_SHARED = HERE.parent.parent.parent / "engines" / "radiance" / "components" / "kernel-shared" / "w4"
+DEFAULT_SPEC = W4_SHARED / "w4_gemv_bands" / "bands.toml"
+DEFAULT_HEADER = W4_SHARED / "w4_gemv_bands.h"
 
 ARMS = ("row", "stock")
 

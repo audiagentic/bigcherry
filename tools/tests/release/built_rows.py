@@ -46,7 +46,7 @@ def geometry_params(text):
 def helper_w4_selection(rows):
     """The moe_gemm_q row one library gives the remote-MoE helper's W4 selection, per direction, from (name, priority, constraints) in declaration order.
     The helper selects once, at its row capacity (moe_remote_gpu.h select_w4_rows), and launches that row at every row count, small lanes included."""
-    shm = (paths.REPO_ROOT / "engines/radiance/components/moe-remote/moe_remote_shm.h").read_text(encoding="utf-8")
+    shm = (paths.REPO_ROOT / "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h").read_text(encoding="utf-8")
     m = re.search(r"constexpr uint32_t kMaxRows = (\d+);", shm).group(1)
     base = f"M={m} group=128 n_expert=512 top_k=10 dtype=w4nl64a8h"   # Flash-Next: 512 experts of width 640, hidden 2560, top-10
     out = {}

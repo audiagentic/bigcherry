@@ -1,6 +1,6 @@
 // The owned W4NL64 Gemv form's launch, shared by the owned rows that carry it (libr2d-bc's many-row row, libr3d-bc's and libr4d-bc's Gemv rows): the card's bands,
 // the Gemv kernel's launch over an admitted geometry, and the op's zero fill after it. Host code that needs the HIP runtime and the device kernels of
-// moe-remote/moe_w4_gemv_rows.h.
+// kernel-shared/w4/moe_w4_gemv_rows.h.
 #pragma once
 
 #include <map>
@@ -8,12 +8,12 @@
 
 #include <hip/hip_runtime.h>
 
-#include "../moe-remote/moe_w4_gemv_rows.h"
+#include "../kernel-shared/w4/moe_w4_gemv_rows.h"
 #include "r2_w4_rows_contract.h"
 
 namespace r2_w4 {
 
-/* The Gemv bands of the card this call runs on (moe-remote/w4_gemv_bands.h, by the device's arch name); null for a card with no entry. */
+/* The Gemv bands of the card this call runs on (kernel-shared/w4/w4_gemv_bands.h, by the device's arch name); null for a card with no entry. */
 inline const w4_gemv::ArchBands* device_bands() {
     int dev = 0;
     if (hipGetDevice(&dev) != hipSuccess) return nullptr;
