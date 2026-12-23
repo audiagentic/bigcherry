@@ -42,6 +42,26 @@ Step 2, size: snapshots and pages from one host budget split once at start, the 
 
 `--checkpoint-slots` with a count of its own works only outside bc-serve today: a managed start refuses any count but its own.
 
+STEP 2 DESIGN, size (bigcherry-2 to bigcherry-3, 2026-12-24).
+
+Why: served run with rad0135 at 48 slots (NemoChonk tp3-xtx, 12 conversations of ~36K, 30 one-offs, 4 at once): 0 of 12 returns cached, with the patch off and on. The store is sized for running sessions only (max-num-seqs x retention hold), while the cache holds far more conversations: VRAM 1048656 tokens plus a host tier of 15608 MiB (1573056 tokens). Host room after consumers was 83076 MiB.
+
+Rule: the snapshot store holds, on top of what running sessions need, as many bytes as the cache it serves holds in pages.
+  idle_slots = cache_bytes / slot_bytes, cache_bytes = host tier target + the paged VRAM KV in host bytes (pool tokens x host bytes per token)
+  want_slots = planner's running want + idle_slots
+  short of room: idle store and tier take equal shares of what the floor leaves
+No count is chosen by hand: both sizes are measured plan figures. Meaning: one snapshot per s/p tokens of cache (slot bytes over bytes per token, about 3040 here). Why equal bytes: for conversations of length L, a budget split between pages (L x p each) and one end snapshot (s each) holds the most at split L*p : s, unknown at start; half and half holds at least half that most for every L.
+
+For NemoChonk: about 530 slots for the tier and 350 for VRAM, ~26 GiB pinned, within the room.
+
+Where: serving ledger (ledger.cpp host_ledger) as calibration.checkpoint_share = "resumable", used when the host tier is on and the model keeps linear state. Off by default: "want" stays the default, so no shipped layout changes; the NemoChonk layout opts in with host-kv-mib auto after its served run.
+
+Risks to check: pinning ~26 GiB at start (time, amdgpu pin cap); --prefix-cache-save writes used snapshots on stop (12 GiB took 33 s today; bc-serve's stop grace is 60 s); paged checkpoint state per rank.
+
+Tests: card-free ledger cases (room ample: want + idle; room short: equal split; tier off or no linear state: unchanged). Card: the 12+30 run, with every return cached and the same decode at 1/4/8.
+
+Questions: (1) is one end snapshot per idle conversation the right unit with rad0135's order, or should idle_slots carry the retention hold; (2) VRAM KV counted as above, or host tier only.
+
 ## Code Samples & Guidance
 
 ### Engine wiring of the conversation order, as built (experiment `kv-conversation`, rad0133)
@@ -150,3 +170,4 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 - 2026-12-23T01:21:24.990298+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T13:35:51.275804+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T13:46:58.600019+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T17:30:34.527704+00:00 (updated-by): Updated: section:detailed_solution
