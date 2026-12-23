@@ -47,6 +47,27 @@ Check TP2 declarations, MXFP4 worker support and byte budgets before card time. 
 
 For each layer, replay top-10 sets at the observed widths. Score the slowest rank per step plus measured helper overhead. Start from a heat-balanced assignment, swap pairs while training cost falls and memory fits, then apply the same permutation to router and expert tensors. Preserve the draft layer. Check ownership against the sealed plan.
 
+### Serving features to check
+
+Compared at bdfb64dc1. S reproduces the three-card settings with eight sessions. Screen placement with matching cache policy first. Then repeat S and the winner with the cache changes below so a warm hit cannot masquerade as a placement gain.
+
+| Feature | Flash-Next four-card | 27B long | Nano decision and reason |
+|---|---|---|---|
+| Heat ranking and live histogram | Mixed hot-first, 1 s | No helper | **Test** joint routes in A/B. Use heat and 1 s histograms on D/E to verify real worker load. Keep ownership fixed for scoring. |
+| RAM KV | No explicit override | Auto | **Test, default on if verified.** Change Nano host KV from 0 to auto. Keep the separate 8192 MiB host pool. Confirm the zero-KV leader can restore R9700 pages. |
+| Prefix resume | Nearest | Nearest | **Test, default on if verified.** Change exact to nearest. Measure useful checkpoint depth, correctness and time to first token on returning chats. |
+| Checkpoint interval | 4096 | 4096 | **Test** 4096 against observed 2048. Wider spacing preserves older state but may replay more tokens. |
+| Session count | 8 | 8 | **On** in every arm. Use one shared cache and no per-session override. |
+| Prefill interleave | 0 | 2 | **On** at auto:1. Test 0 and 2 with a long arrival during four replies, checking event gaps and throughput. |
+| Helper combine | On | No helper | **Does not apply** to engine-only S/A/B/C. **Test** on supported D/E workers against separate results. Require real routes and paired quality. |
+| Host eviction method | Unset | Overlap | **Test** overlap against copy-all with identical RAM budgets. Report promotions, transfer volume and restored tokens. |
+| Early prefix publication | Unset | On | **Test** simultaneous requests sharing an unfinished prompt. Check reuse and answer integrity. |
+| Draft window checkpoint | Unset | On | **Does not apply** to the 27B-specific DFlash window on Nano. Verify MTP3 resumes and still proposes tokens. |
+| KV format and extension | INT8, native length | BF16/I8, YaRN ×4 | **On** at Nano native BF16 and native length. Mixed cache needs supported rows and its own quality pass. |
+| Prefill pipeline and governor | Unset | Pipeline, budget governor | **Test** separately only after placement selection, subject to Nano support. Check cold time and competing replies. |
+
+RAM proof uses a cold 34K chat, a warm repeat, then unrelated benchmark chats until the original leaves VRAM. Return to the original and require a real host promotion, nonzero cached tokens, correct response and zero verification failures. Record host MiB, surviving checkpoints and restored depth. Report a failed arm explicitly and retain the working setting.
+
 ### Earlier four-card investigations
 
 ### What went wrong in the first trial
@@ -239,3 +260,4 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T10:07:23.421207+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T11:27:10.850124+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
 - 2026-12-23T11:32:08.885015+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-23T11:43:09.119718+00:00 (updated-by): Updated: section:detailed_solution
