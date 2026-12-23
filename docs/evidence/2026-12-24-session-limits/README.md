@@ -54,3 +54,9 @@ against `yarn:4`, on `flashnext-4gpu` and `qwen27b-2xtx`. Corpus: 16 documents o
 to 750,000 characters from the upstream Radiance tree; a long one is scored on its tail only. Pass, the bar proposed for
 NCK04: mean KL at most 0.003, p99.9 at most 0.08, top-1 agreement at least 97 %. A miss does not change the owner's
 rule; it goes to the owner with the numbers.
+
+## Depth check at the new limit
+
+`flashnext-4gpu` on bc-radiance 2121.1.1, one prompt of 1,027,274 tokens (98 % of the 1,048,576 served) with five keys at
+5, 25, 50, 75 and 95 % ([depth.py](../2026-12-23-max-context-card-checks/depth.py)): 5 of 5 found, 472 s for the
+request, clean stop. One prompt: it shows the depth is reachable, not that reasoning holds there.

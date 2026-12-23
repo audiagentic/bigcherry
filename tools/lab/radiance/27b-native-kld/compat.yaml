@@ -40,7 +40,7 @@ models:
     # request with the same head adopts them before the first one ends. Enabled at the owner's direction without an on-card A/B.
     prefix-cache-early-publish: true
     prefix-resume: nearest
-    rope-scaling: yarn:4
+    rope-scaling: "none"
     p2p: "off"
     # VTP59: on, as in the three-card layout; the narrowest pipelined step.
     pipelined-prefill: "on"

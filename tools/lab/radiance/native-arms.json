@@ -4,7 +4,13 @@
   "helper-kld/helper-off": {
    "base": "flashnext-r9700",
    "set": [
-    "models.flashnext.num-speculative-tokens=0"
+    "models.flashnext.num-speculative-tokens=0",
+    "models.flashnext.rope-scaling=none",
+    "models.flashnext.max-model-len=8192",
+    "models.flashnext.max-num-seqs=1"
+   ],
+   "unset": [
+    "models.flashnext.kv-cache-tokens"
    ]
   },
   "helper-kld/helper-on": {
@@ -18,7 +24,11 @@
     "x-bigcherry.handoff.small-rows=8",
     "x-bigcherry.handoff.heat=@bundle/heat/flashnext-mixed.hot-first",
     "x-bigcherry.handoff.histogram=off",
-    "x-bigcherry.memory.host-pool-mib=45056"
+    "x-bigcherry.memory.host-pool-mib=45056",
+    "models.flashnext.rope-scaling=none"
+   ],
+   "unset": [
+    "models.flashnext.kv-cache-tokens"
    ]
   },
   "helper-combine-kld/combine0": {
@@ -32,7 +42,11 @@
     "x-bigcherry.handoff.small-rows=8",
     "x-bigcherry.handoff.heat=@bundle/heat/flashnext-mixed.hot-first",
     "x-bigcherry.handoff.histogram=off",
-    "x-bigcherry.memory.host-pool-mib=22528"
+    "x-bigcherry.memory.host-pool-mib=22528",
+    "models.flashnext.rope-scaling=none"
+   ],
+   "unset": [
+    "models.flashnext.kv-cache-tokens"
    ]
   },
   "helper-combine-kld/combine1": {
@@ -47,7 +61,11 @@
     "x-bigcherry.handoff.heat=@bundle/heat/flashnext-mixed.hot-first",
     "x-bigcherry.handoff.histogram=off",
     "x-bigcherry.memory.host-pool-mib=22528",
-    "x-bigcherry.helper.combine-min-rows=1"
+    "x-bigcherry.helper.combine-min-rows=1",
+    "models.flashnext.rope-scaling=none"
+   ],
+   "unset": [
+    "models.flashnext.kv-cache-tokens"
    ]
   },
   "27b-native-kld/reference": {
