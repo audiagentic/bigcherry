@@ -29,7 +29,10 @@ def render(recipe: dict, out: Path) -> None:
     for path in recipe.get("unset", ()):   # a key the base states and this arm leaves to the engine
         key = re.escape(path.rsplit(".", 1)[1])
         text = out.read_text(encoding="utf-8")
-        out.write_text(re.sub(rf"(?m)^ +{key}:.*\n", "", text), encoding="utf-8")
+        text, removed = re.subn(rf"(?m)^ +{key}:.*\n", "", text)
+        if not removed:
+            raise SystemExit(f"native_arms: {recipe['base']} states no {path} to unset")
+        out.write_text(text, encoding="utf-8")
 
 
 def main(argv: list[str]) -> int:
