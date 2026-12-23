@@ -1471,12 +1471,12 @@ PATCHES = (
             ),
             Edit(
                 id="bc-remote-host-logical-completion",
-                anchor=r"^        sched_\.step_finished\(\);$",
+                anchor=r"^        const bool step_synced = embedding_ \|\| so\.n_rows > 0 \|\| !gpu_work_pending;$",
                 mode="insert_before",
                 text="        if (bc_remote_admission_.host_done() < 0) return fail_loop(RAD_E_STATE);\n",
                 guard=r"bc_remote_admission_\.host_done\(\)",
                 expect_matches=1,
-                rationale="Host completion only after finish_block_drafter/finish_serial_drafter returns.",
+                rationale="Complete host work once after the drafter and before both scheduler completion paths.",
             ),
             Edit(
                 id="bc-remote-fault-interrupt",

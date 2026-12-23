@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261223_115231_radiance-2121-qualified-sam_7154",
+  "files": [
+    "docs/evidence/2026-12-23-rum69-radiance-2121/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Hardware checks of the Radiance 2.12.1 bump: 27B KLD identical, decode/prefill level, 10-minute stress clean, Flash-Next step cost level, changed-kernel replay.",
+  "timestamp-utc": "2026-12-23T11:52:31.916765Z",
+  "user-summary-candidate": "Radiance 2.12.1 qualified: same speed and 27B quality as 2.12.0."
+}

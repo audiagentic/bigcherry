@@ -4,8 +4,8 @@
 version = 2
 engine = "radiance"
 # Radiance 2.4.1: upstream ABI46; composed plugin ABI47.
-pinned = "45bdf760b6269c60f172a84ff5cad84107717569"
-pinned-version = "2.12.0"
+pinned = "60883f8843138c6ba481adb0039cfbe724a920be"
+pinned-version = "2.12.1"
 
 # Validated serving patches, including the production remote-MoE hand-off.
 [patch-set.serving-core]
