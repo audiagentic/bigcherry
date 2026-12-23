@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_030820_count-all-expert-formats-when_4899",
+  "files": [
+    "tools/bigcherry/engine_adapters/radiance_kernel_reach.py",
+    "tools/tests/release/test_kernel_needs.py"
+  ],
+  "plan-item-ids": [
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Validate per-rank graph listing bounds and derive dense and expert encoding counts from the full weight directory.",
+  "timestamp-utc": "2026-12-23T03:08:20.562851Z",
+  "user-summary-candidate": "Count all expert formats when analysing model containers for kernel coverage."
+}
