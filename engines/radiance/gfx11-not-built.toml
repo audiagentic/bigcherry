@@ -74,3 +74,9 @@ reason = "Flash-Next gqa-12: the gfx11 rows over the E4M3 cache were removed wit
 units = [
     "r4d_attn_paged_h256_gqa12",
 ]
+
+[[group]]
+reason = "the int8 logits head is libr3d's own row on gfx11 (GLM11 M1: as fast on every shape); libr3d-bc no longer builds libr4d's"
+units = [
+    "r4d_logits_gemm_i8",
+]

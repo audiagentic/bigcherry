@@ -5,6 +5,7 @@
 // fake-process tests (tools/tests/serving/test_supervisor.py): ordered start and stop, a failure at every stage
 // unwinds what started, a survivor is never reported stopped, one session at a time, stop through the control
 // socket only, inherited configuration never reaches a child.
+#include "v2/engine_admission.h"
 #include "power_transaction.h"
 #include "session.h"
 #include "recorder_capture.h"
@@ -1925,6 +1926,9 @@ void limited_pool_is_fixed_across_measurements() {
         const auto& spec = start.admitted->spec;
         assert(spec.plan.resource_inputs->host_pool_limit_mib == (drift ? 670 : 680));
         assert(spec.resources.host.pool_mib == (drift ? 670 : 680));
+        // The store gave way to the live pin room: between the engine's floor and its want, and it fits with the pools.
+        // 1 MiB per slot: three pools of 680 MiB leave 9 of the 2049 MiB, of 670 MiB 40 (the want).
+        assert(spec.resources.host.checkpoint_slots == (drift ? 40 : 9));
     }
 }
 
@@ -2229,6 +2233,37 @@ void host_kv_auto_sizes_the_admitted_tier() {
             std::ofstream(gtt) << "0\n";
         }
         else assert(host.kv_mib > working_set_mib);
+    }
+}
+
+// RSC44: checkpoint_share = resumable through the writer: the sealed manifest, the start check that admitted it and the
+// engine's admission document carry one slot count, above the plan's want; prefix-cache-save is refused with it.
+void resumable_checkpoint_store_reaches_the_engine() {
+    for (const bool save : {false, true}) {
+        const fs::path dir = g_root / (save ? "resumable-save" : "resumable");
+        auto native = bc::test::native_session_inputs(g_host, dir, bc::test::free_port());
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+        described["memory"]["host-kv-mib"] = "auto";
+        env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+        env["TEST_FAKE_WANT_SLOTS"] = "8";
+        if (save) env["TEST_NATIVE_INSPECT_OPTIONS"] = Json{{"--prefix-cache-save", Json::array({"true"})}}.dump();
+        native.inputs.options.calibration_cache = dir / "calibration.toml";
+        std::ofstream(native.inputs.options.calibration_cache)
+            << "schema_version = 1\n[[entry]]\nkey = \"calibration.checkpoint_share\"\nvalue = \"resumable\"\n"
+               "seeded = \"2026-12-24\"\nevidence = \"test\"\n";
+        fs::create_directories(dir / "plan");
+        try {
+            const auto start = ss::plan_engine_only(native.inputs, dir / "plan", bc::test::standalone_plan_hooks());
+            assert(!save && "prefix-cache-save with resumable must refuse");
+            const auto slots = start.admitted->spec.resources.host.checkpoint_slots;
+            assert(slots == 88);   // the plan's want of 8 + half of 64 MiB of VRAM pages and the 96 MiB tier, 1 MiB each
+            const auto admission = bc::serving::engine_admission_from_manifest(*start.admitted, false, std::nullopt);
+            assert(admission && admission.value().checkpoint_slots == slots);
+        } catch (const std::exception& e) {
+            if (!save) throw;
+            assert(std::string(e.what()).find("prefix-cache-save is not available") != std::string::npos);
+        }
     }
 }
 
@@ -2774,7 +2809,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

@@ -498,7 +498,8 @@
                       "enum": [
                         "tier_first",
                         "want",
-                        "floor"
+                        "floor",
+                        "resumable"
                       ]
                     }
                   }

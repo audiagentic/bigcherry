@@ -741,12 +741,94 @@ void host_ledger_plan() {
     l = bc::serving::host_ledger(in);
     assert(l.host_kv_mib == 0 && l.checkpoint_slots == 72);
     in.retention_keep = true;
+    // resumable: the running want, plus half the bytes of the pages in VRAM and in the tier. Room ample: both as asked.
+    {
+        LedgerInputs r{host, 4705, measured, store, true, 4 * MiB};
+        r.checkpoints.share = "resumable";
+        r.checkpoints.cache_vram_bytes = 1120 * MiB;
+        r.tier_target_bytes = 2240 * MiB;
+        auto got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 2240 && got.checkpoint_slots == 72 + 15);
+        assert(got.explain.at("checkpoints").at("why").get<std::string>().find("want 72 + 15 for 3360 MiB of cached pages") !=
+               std::string::npos);
+        // Short of room (11055 MiB after the want): equal shares, and what the slots leave goes back to the tier.
+        r.tier_target_bytes = 20000 * MiB;
+        r.split_tier = true;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 7731 && got.checkpoint_slots == 72 + 29);
+        // A tier of 0 MiB: conversations in VRAM still get slots.
+        r.tier_target_bytes = 0;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 0 && got.checkpoint_slots == 72 + 5);
+        r.tier_target_bytes = 2240 * MiB;
+        r.retention_keep = false;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 0 && got.checkpoint_slots == 72);
+        // No linear state: no store, the tier as asked.
+        r.retention_keep = true;
+        r.checkpoints.slot_bytes = 0;
+        r.checkpoints.floor_slots = r.checkpoints.want_slots = 0;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 2240 && got.checkpoint_slots == 0);
+        // NemoChonk's figures: 430 slots beyond the running sessions'.
+        const uint64_t slot = 30916 * uint64_t{1024};
+        assert(bc::serving::idle_store(83076 * MiB, 10405 * MiB, 15608 * MiB) / slot == 430);
+        // Short of room with no linear state: the whole room to the tier, nothing held back for slots.
+        {
+            LedgerInputs n{host, 4705, measured, CheckpointStore{0, 0, 0, "engine plan", "resumable", "seed"}, true, MiB};
+            n.tier_target_bytes = 40000 * MiB;
+            n.split_tier = true;
+            const auto want_room = bc::serving::host_ledger(n);
+            n.checkpoints.share = "want";
+            n.split_tier = false;
+            assert(want_room.host_kv_mib == bc::serving::host_ledger(n).host_kv_mib && want_room.checkpoint_slots == 0);
+        }
+        // Pin-limited, each share: nothing is refused that the floor fits; a margin stays free under the cap.
+        for (const char* share : {"want", "floor", "tier_first", "resumable"}) {
+            LedgerInputs p{host, 4705, measured, store, true, MiB};
+            p.checkpoints.share = share;
+            p.tier_target_bytes = 1024 * MiB;
+            p.pin_margin_bytes = 256 * MiB;
+            p.host_facts["amdgpu_pin"]["cap_mib"] = 56124 + 16 * 112 + 2000;   // pinned consumers + floor + 2000 MiB
+            const auto short_of = bc::serving::host_ledger(p);
+            assert(short_of.checkpoint_slots >= 16 && short_of.checkpoint_slots < 72);
+            // The pin room then loses less than the margin: the same store and tier still fit.
+            const uint64_t pinned_mib = 56124 + short_of.checkpoint_slots * 112 + 1024;
+            const bool margin = std::string(share) == "resumable";
+            assert(pinned_mib + (margin ? 128 : 0) <= 56124 + 16 * 112 + 2000);
+        }
+        // The production ledger carries the drift margin as a consumer. The default share does not move with the pin margin,
+        // RAM-limited or pin-limited; resumable leaves it under the pin cap only, so a roomy cap changes nothing.
+        {
+            auto consumers = measured;
+            consumers.push_back({"drift_margin", 1024 * MiB, Residence::pageable, "calibration", ""});
+            LedgerInputs r{host, 4705, consumers, store, true, MiB};
+            r.tier_target_bytes = 12288 * MiB;
+            for (const char* share : {"tier_first", "resumable"}) {
+                r.checkpoints.share = share;
+                r.split_tier = std::string(share) == "resumable";
+                r.host_facts["amdgpu_pin"]["cap_mib"] = 91076;
+                r.pin_margin_bytes = 0;
+                const auto plain = bc::serving::host_ledger(r);
+                r.pin_margin_bytes = 1024 * MiB;
+                const auto with_margin = bc::serving::host_ledger(r);
+                assert(with_margin.checkpoint_slots == plain.checkpoint_slots && with_margin.host_kv_mib == plain.host_kv_mib);
+                if (std::string(share) != "tier_first") continue;
+                assert(plain.checkpoint_slots == 51);
+                r.host_facts["amdgpu_pin"]["cap_mib"] = 72000;
+                const auto pinned = bc::serving::host_ledger(r);
+                assert(pinned.checkpoint_slots == 32 && pinned.host_kv_mib == 12288);
+            }
+        }
+        const auto split = bc::serving::split_store(83076 * MiB, 10405 * MiB, 15608 * MiB, MiB);
+        assert(split.tier == 15608 * MiB && split.idle / slot == 430);
+    }
     in.checkpoints.share = "most";
     refused = false;
     try {
         (void)bc::serving::host_ledger(in);
     } catch (const std::exception& e) {
-        refused = std::string(e.what()).find("want, floor or tier_first") != std::string::npos;
+        refused = std::string(e.what()).find("want, floor, tier_first or resumable") != std::string::npos;
     }
     assert(refused);
     // tier_first: the tier takes its target out of what the floor leaves, the store the remainder, up to its
