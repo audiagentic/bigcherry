@@ -32,7 +32,8 @@ vendor checkout and its recipes file (which holds the pin); each engine has its 
 `config/release.toml` and a package in `release-please-config.json` (`engines/<engine>`); an engine without them
 is refused with that message. The release stages after a bump (ledger, notes, release-please PR, tag, pin-release
 record) are common to every engine and described in [RELEASES.md](RELEASES.md). This document describes the
-llama.cpp bump.
+llama.cpp bump. The Radiance engine fork (a Git fork that may later replace the patch set) is described in
+[ENGINE_FORK.md](ENGINE_FORK.md); the pin and this procedure still fetch upstream until that is decided.
 
 The transition that turns "drift" into "mid-rebase" is **committing the pin
 move and the transition marker together, before moving the checkout**.
