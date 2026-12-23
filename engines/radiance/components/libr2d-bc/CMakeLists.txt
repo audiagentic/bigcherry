@@ -1,5 +1,4 @@
-# Native gfx1030 input rotation and many-row W4. The grouped expert and gated
-# quantiser units still use the compatibility header and the local tiles.
+# Native gfx1030 activation quantisers and many-row W4. The grouped expert unit still uses the compatibility header.
 cmake_minimum_required(VERSION 3.21)
 project(libr2d_bc LANGUAGES CXX HIP)
 find_package(radiance REQUIRED)
@@ -17,45 +16,21 @@ set(compat ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)   # r3_compat.h
 include(${compat}/r3_groups.cmake)
 r3_read_unit_lines("${RADIANCE_SRC}" unit_lines)
 set(moe_flags "")
-set(fused_flags "")
 foreach(line ${unit_lines})
   r3_unit_fields("${line}" unit flags)
   if(unit STREQUAL "r4d_moe")
     set(moe_flags "${flags}")
     set(moe_found ON)
-  elseif(unit STREQUAL "r4d_fused_quant")
-    set(fused_flags "${flags}")
-    set(fused_found ON)
   endif()
 endforeach()
-if(NOT moe_found OR NOT fused_found)
-  message(FATAL_ERROR "libr2d-bc: libr4d at this revision does not build r4d_moe and r4d_fused_quant")
+if(NOT moe_found)
+  message(FATAL_ERROR "libr2d-bc: libr4d at this revision does not build r4d_moe")
 endif()
 set(moe_unit ${CMAKE_CURRENT_BINARY_DIR}/units/moe_unit.hip)
 # The unit defines the form and down-tile pins the remote-MoE helper resolves (r3_moe_worker, moe_remote_gpu.h); this library builds hidden, so the declarations ahead of
 # the include give them default visibility (libr3d-bc does the same for its wrapper).
 file(GENERATE OUTPUT ${moe_unit} CONTENT "extern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_prefill(int);\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_down_tile(int);\n#include <r4d_moe.hip>\n")
 set_source_files_properties(${moe_unit} PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h;${moe_flags}")
-set(fused_unit ${CMAKE_CURRENT_BINARY_DIR}/units/fused_unit.hip)
-# The one residual rewrite of this component: upstream's fused all-reduce quantiser spells gfx12's store wait (s_wait_storecnt) in an inline asm, which gfx10.3
-# rejects at compile time (it waits on the same counter with s_waitcnt_vscnt, as gfx11 does). Every occurrence is replaced in a build-tree copy,
-# failing the configure if upstream's text no longer has it; the unit is otherwise upstream's. Exit: an upstream guard on the mnemonic (RUM42 list).
-file(READ ${r4d}/r4d_fused_quant.hip fused_text)
-string(FIND "${fused_text}" "s_wait_storecnt 0x0" fused_at)
-if(fused_at EQUAL -1)
-  message(FATAL_ERROR "libr2d-bc: r4d_fused_quant.hip at this revision no longer has the s_wait_storecnt literal this build replaces")
-endif()
-string(REPLACE "s_wait_storecnt 0x0" "s_waitcnt_vscnt null, 0x0" fused_text "${fused_text}")
-# The unit's fused all-reduce forms size their flag array from r4d_ar_max_blocks(), which upstream defines in its all-reduce unit (a header with gfx12-only asm, not includable
-# here); the helper never runs a collective, so only the cap is taken: its number is read from upstream's header, and the configure fails if it is not there.
-file(READ ${r4d}/r4d_ar_oneshot_2rank_wht6.h ar_header)
-string(REGEX MATCH "#define R4D_AR_MAX_BLOCKS ([0-9]+)" ar_match "${ar_header}")
-if(NOT ar_match)
-  message(FATAL_ERROR "libr2d-bc: r4d_ar_oneshot_2rank_wht6.h at this revision no longer defines R4D_AR_MAX_BLOCKS")
-endif()
-# Likewise r4d_ar_gather_inv, a collective's table build: it reports failure, so a launch that asked for it is refused.
-file(GENERATE OUTPUT ${fused_unit} CONTENT "${fused_text}\nint r4d_ar_max_blocks(void) { return ${CMAKE_MATCH_1}; }\nint r4d_ar_gather_inv(long, long, long, long) { return -1; }\n")
-set_source_files_properties(${fused_unit} PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h;${fused_flags}")
 # The host side of the unit's rows: libr4d's own layout hooks and operand shapes, compiled from RADIANCE_SRC (its CPU SIMD dispatch objects with them).
 include(${RADIANCE_SRC}/cmake/RadSimdLevels.cmake)
 rad_simd_level_objects(r4d_hsimd ${r4d}/r4d_hsimd_kernels.cpp r4d_simd_objects DEFINE R4D_HSIMD_LEVEL INCLUDES ${r4d})
@@ -63,7 +38,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/mxfp4.cmake)
 rad_add_plugin(libr2d-bc kernels
   SOURCES     ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/host/registry.cpp ${r4d}/r4d_shapes.cpp ${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
               ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
-  HIP_SOURCES ${mxfp4_units} had_quant_act_fp8.hip ${moe_unit} ${fused_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
+  HIP_SOURCES ${mxfp4_units} had_quant_act_fp8.hip ${moe_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS gfx1030
   INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/libquant ${tile} ${compat})
 target_compile_definitions(libr2d-bc PRIVATE R2_EXPERIMENTAL_I8=1)

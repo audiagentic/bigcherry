@@ -1,7 +1,7 @@
 // libr2d-bc's routed-expert GEMM rows (RUM32 D2-3): libr4d's unit r4d_moe built for gfx1030 (moe_unit.hip, through shim/r3_compat.h and the owned int8
 // tile r2_i8_tile.h, no rewrite), served from here instead of libr2. Constraints, priority, launchers, scratch hooks and layout hooks are libr4d's; concurrent 1
 // and chain 2 are libr4d's answers (r4d_rows.cpp lists both rows in kChained). Only the rows the gfx1030 helper issues are here: the W4 row (dtype w4nl64a8h, the
-// Flash-Next RDNA2 configurations), the int8 row (IQ8R experts, the Qwen4 helper) and the many-row W4 kernel of this component (r2_w4_rows.hip) over the w4a8 row. The gather (r4d_moe's) and the gated Hadamard E4M3 quantiser (unit r4d_fused_quant, fused_unit.hip) are the other two rows the helper selects.
+// Flash-Next RDNA2 configurations), the int8 row (IQ8R experts, the Qwen4 helper) and the many-row W4 kernel of this component (r2_w4_rows.hip) over the w4a8 row. The gather (r4d_moe's) and the gated Hadamard E4M3 quantiser (had_quant_act_fp8.hip) are the other two rows the helper selects.
 // libr2's E4M3 and mod4 rows (moe_gemm_fp8a8, moe_gemm_w4a8_mod4, moe_gemm_i8a8_mod4) are not here: no helper selection and no shipped config reaches them, so they
 // were not carried over (restore point: the commit that added this file, with the five-row table). tools/tests/release/test_libr2d_bc_moe_rows.py compares the table
 // with libr4d's descriptors.

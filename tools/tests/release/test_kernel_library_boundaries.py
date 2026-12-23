@@ -24,7 +24,7 @@ OWN_UPSTREAM = {"libr2d-bc": "libr2d", "libr3d-bc": "libr3d", "libr4d-bc": "libr
 KNOWN = Counter(
     {
         "kernel-shared/iqr/bc_iqr_gemm.hip -> shim/bc_gfx11_i8.h": 1,
-        "libr2d-bc/CMakeLists.txt -> -include r3_compat.h": 2,
+        "libr2d-bc/CMakeLists.txt -> -include r3_compat.h": 1,
         "libr2d-bc/CMakeLists.txt -> libr3d-bc/r4d_cfg.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> shim/r3_groups.cmake": 1,

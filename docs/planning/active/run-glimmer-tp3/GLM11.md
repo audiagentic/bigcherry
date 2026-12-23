@@ -56,7 +56,7 @@ Disprove first on one all-zero group and a signed impulse. Stop at any differenc
 
 Basis: nine shipped XTX layouts, one per model, card count and wire, declared on one 7900 XTX (rank 0, step 4096, eight sessions, the layout's own kernel list, ownership and wire), once as shipped and once without libr3d-bc. The three `bf16_i8` ones (Glimmer on two cards, the 27B on two and on three) were declared at int8 and again at their real cache type. Rows and patches as at 0c3c71c01, engine 2.12.0. This gives kernel choice only, not speed.
 
-**Result.** 83 of our 139 rows are selected, ten of them only at `bf16_i8`. For 72 an upstream gfx1100 row takes over when ours is absent: libr3d for most, libgeneric_gfx11 for the hyper-connection read, the expert gather and the IQR experts. The eight split-cache rows have none on any card library: without them attention and the store fall to the CPU reference library (libref), which loads without an error. Three more have none, and the graph changes form without them: `moe_mxfp4_relu2_fp8_nck_bc`, `router_sigmoid_gemm_topk_scatter_nck_bc`, `wres_read_had_quant_i8g_dual_nck_bc`. No row in class A is selected at either cache type. So most units are a measurement followed by a deletion. Few need new code.
+**Result.** 80 of our 139 rows are selected by a shipped layout, ten of them only at `bf16_i8`. Three more (h128 gqa 16 int8 prefill, decode and window) are selected only with an int8 cache on two-card Glimmer, which the shipped layout does not use and local serving layouts do; they count as in use. For 72 of the 83 an upstream gfx1100 row takes over when ours is absent: libr3d for most, libgeneric_gfx11 for the hyper-connection read, the expert gather and the IQR experts. The eight split-cache rows have none on any card library: without them attention and the store fall to the CPU reference library (libref), which loads without an error. Three more have none, and the graph changes form without them: `moe_mxfp4_relu2_fp8_nck_bc`, `router_sigmoid_gemm_topk_scatter_nck_bc`, `wres_read_had_quant_i8g_dual_nck_bc`. No row in class A is selected at either cache type. So most units are a measurement followed by a deletion. Few need new code.
 
 #### Traps
 
@@ -104,7 +104,7 @@ Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1;
 
 #### Order
 
-1. **M0, no code.** One listing of every layout at its real cache type, wire and step, plus one timing window: each selected shape and band, shipped list against shipped list minus libr3d-bc. About 370 distinct points on one 7900 XTX. It settles classes B and C1 together, so there is one card window and not eight. Results go to `reference/shadows.toml` (status, ratio, error).
+1. **M0, no code.** One listing of every layout at its real cache type, wire and step, plus one timing window: each selected shape and band, our row against the first other library in the shipped order. The case list has about 2500 points (band edges and doublings between them, attention at three context depths) for about 65 rows, at shipped shapes and the local int8 Glimmer. One bench run times every library on the same case, so a pass holds both sides and a second pass gives the noise. Not covered: the all-reduce rows (one card cannot run them), and rows the bench cannot describe or draw (`attn_decode_ghq_h256_gqa8_bs4_i8_bc`, the three `gdn` rows, `gemm_i8a8_multi_m16_bc`, `prefetch_bc`, `gemm_w2a8_nt_bc`); those need a kernel-code comparison and a served check in their own PR. The gated, gate and rmsnorm int8 quantisers, `qk_norm_rope_gate_kv_store_page16_b16i8_bc` and four NemoChonk rows have no usable reference: M0 times them, and their PR checks the output. It settles classes B and C1 together, so there is one card window and not eight. Results go to `reference/shadows.toml` (status, ratio, error).
 2. **A1, then A2.** No card time. Restore point: 0c3c71c01. A1 removes 22 rows and no unit: ds41_rows.cpp takes libr4d's table whole, so it lists the 17 kept rows by name and fails the build if one is missing from the table. A DeepSeek graph then takes libr3d's row for the 22; that is untested until DeepSeek is served again, and the PR says so.
 3. **B1 to B8,** each only for units M0 passed. B1 first: every layout uses it.
 4. **C3:** no other XTX library has a row for this cache, and every 27B `bf16_i8` layout runs it on each token.
@@ -182,6 +182,16 @@ Both libraries change in one PR; a half-moved pair must refuse to start. Then ra
 
 Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08 and any C5 row the owner chose to leave listed, and no line of its CMakeLists.txt names r4d-src or shim.
 
+### RX 6900 XT gated output
+
+The only registered row using the generated fused unit is gated_had_quant_fp8_bc. Flash-Next helper down projections take BF16 gate and up halves at width 640. Extend the native quantiser with compile-time input selection and remove the generated fused unit, its forced include and its guard entry. Preserve chain, pitches, optional Y and both SiLU and sigmoid. Keep the input-only instantiation unchanged.
+
+    for each row and 128 columns in a wave32
+        load gate and up at the same offsets in each half
+        round activation(gate) times up to BF16 and optionally store Y
+        transform these rounded values with FWHT128 and pack E4M3 with FP32 scale
+
+First disprove on one row with optional Y against the installed library. Stop on any byte or scale difference, spill, PCIe error or repeatable served-shape slowdown. Compare both arms on leased GPU3 under identical limits, covering short decode through the largest helper prefill. Check retained device functions offline.
 
 ## Code Samples & Guidance
 
@@ -240,6 +250,8 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 
 2026-12-22 (AEDT) gqa-8 global int8 prefill (the eight-head rows of a three-rank split) takes the exact native form: byte-identical to the shim on the unit harness, q2048/ctx131072 38.95 to 19.17 ms, q2048/ctx32768 10.69 to 4.92 ms, no spill. Evidence: docs/evidence/2026-12-22-glm11-exact-gqa8. Three-card engine check queued. Beside it, GLM10's pipelined prefill on the same three-card layout (same build, pipeline off to on): 32K 1761 to 2198 tok/s, 128K 1387 to 1487 tok/s. Not covered: bf16 KV, gqa-8 decode rows, attn_prefill_h128_gqa8w.
 
+RX 6900 XT gated output passed 216 paired byte checks and 54 timing heights at 272 W / 2000 MHz on GPU3. Median launch time fell 3.9–29.1%. Four group-32 kernels retain identical instructions after isolating the shared rotation. See docs/evidence/2026-12-23-glm11-gfx1030-gated. The generated MoE unit remains.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -250,3 +262,5 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 - 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
 - 2026-12-22T20:42:44.228333+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T00:00:55.163898+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T00:17:36.739257+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T00:37:58.471338+00:00 (updated-by): Updated: section:notes
