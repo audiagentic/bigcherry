@@ -161,7 +161,12 @@ else:
     sys.exit(1)
 PY
 ) || { echo "gate-e: no free port in ${GATE_E_PORTS:-the OS range}" >"$o/serve.log"; echo state=down >"$o/result"; exit 0; }
-python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
+# Only the second, untimed start changes the draft window.
+extra=()
+if [ "${3:-}" = repeat ]; then
+  extra=(--set models.nemochonk.draft-window=fixed)
+fi
+python3 "$ARM_YAML" "${extra[@]}" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
   --set x-bigcherry.power.profile=stock --set "server.port=$port" >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
 "$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
@@ -178,6 +183,9 @@ t1=$(date +%s)
 port=$(grep -o '"port": *[0-9]*' "$o/status.json" 2>/dev/null | head -1 | grep -o '[0-9]*$')
 canary=""; tps=""; pps=""; load=""; load_rc=""
 if [ "$state" = running ] && [ -n "$port" ]; then
+  if [ "${3:-}" = repeat ]; then
+    python3 "$LOAD" "$port" --repeat-only >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
+  else
   model=$(curl -s -m 30 "http://127.0.0.1:$port/v1/models" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
   canary=$(curl -s -m 180 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' \
     -d '{"model":"'"$model"'","prompt":"The capital of France is","max_tokens":8,"temperature":0}' \
@@ -200,10 +208,26 @@ if [ "$state" = running ] && [ -n "$port" ]; then
   [ -z "$ptok" ] || pps=$(awk -v n="$ptok" -v a="$p0" -v b="$p1" 'BEGIN { if (b > a) printf "%.0f", n / (b - a) }')
   # the fixed load test (easy and real prompts, 1 and 8 at once, a long prompt beside up to four decoding, a repeat)
   python3 "$LOAD" "$port" >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
+  fi
   load=$(tail -1 "$o/load.txt")
 fi
 "$BS" stop --run-dir "$o/run" >"$o/stop.log" 2>&1; stop_rc=$?
 wait "$sp"; serve_rc=$?
+# Preserve the shipped timing workload and its observed agreement. A failed
+# second start or missing result must never masquerade as an exact repeat.
+if [ "${3:-}" != repeat ] && [ "$load_rc" = 0 ] && [[ "$cfg" == nemochonk-* ]] &&
+   grep -Eq '^[[:space:]]+draft-window: *adaptive([[:space:]]|$)' "$o/native-input.yaml"; then
+  load=${load/repeat=/adaptive_agreement=}
+  r="$o/fixed/result"
+  if STATE="$STATE/fixed" bash "$0" "$cfg" "$o/fixed" repeat &&
+     grep -qx state=running "$r" && grep -qx stop=0 "$r" && grep -qx serve=0 "$r" &&
+     grep -qx load_rc=0 "$r" && grep -Eq '^load=repeat=[0-4]/4 window=fixed failed=0$' "$r"; then
+    load="$load $(sed -n 's/^load=//p' "$r")"
+  else
+    load_rc=1
+    load="$load fixed_repeat_failed"
+  fi
+fi
 printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\npps=%s\nload=%s\nload_rc=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" "$pps" "$load" "$load_rc" >"$o/result"
 EOF
 chmod +x "$TMP/start-one.sh"

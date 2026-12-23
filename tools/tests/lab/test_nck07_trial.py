@@ -386,3 +386,128 @@ class NanoTrial(unittest.TestCase):
         }
         self.assertTrue(trial.check_quality(result))
         self.assertFalse(trial.check_quality(result, True))
+
+
+class HelperMapTests(unittest.TestCase):
+    def setUp(self):
+        phases = ("prefill", "decode")
+        self.stats = {
+            "format": "radiance-expert-stats/1",
+            "arch": "mistrallarge5",
+            "final": True,
+            "tp": 3,
+            "n_trunk_layers": 72,
+            "layer_experts": [512] * 28 + [0] * 44 + [512],
+            "top_k": [10] * 73,
+            "tokens": {"prefill": 1, "decode": 1, "mixed": 0, "draft": 7},
+            "ranks": {k: [0] * 3 for k in ("unmapped", "unclassified", "dropped")},
+            "counts": {k: [[0] * 502 + [1] * 10 for _ in range(28)] for k in phases},
+            "observed_tokens": {k: [1] * 28 for k in phases},
+            "selections": {k: [10] * 28 for k in phases},
+        }
+
+    def order(self, **opts):
+        return trial.reserved_order(self.stats, 5652, "164,164,184", cold=True, **opts)
+
+    def test_zero_routes_and_named_layers(self):
+        self.stats["counts"]["prefill"][4][328] = 1
+        self.stats["counts"]["prefill"][4][511] = 0
+        keys = self.order(layers=[4, 9], unrouted=True)
+        eligible = {
+            (l, e)
+            for l, row in enumerate(keys)
+            for e, v in enumerate(row)
+            if 5652 <= v < 1 << 20
+        }
+        self.assertEqual(
+            eligible, {(l, e) for l in (4, 9) for e in range(328, 502)} - {(4, 328)}
+        )
+        self.assertEqual(sum(v < 5652 for row in keys for v in row), 5652)
+
+    def test_reject_nontrunk_and_missing_routes(self):
+        for layers in ([72], [28], [1, 1], []):
+            with self.assertRaises(ValueError):
+                self.order(layers=layers)
+        self.stats["ranks"]["dropped"][1] = 1
+        with self.assertRaises(ValueError):
+            self.order()
+
+    def test_layered_stays_in_one_span(self):
+        keys = self.order(layered=True)
+        self.assertEqual(sorted(keys[0][328:]), list(range(5652, 5652 + 184)))
+        self.assertGreater(keys[72][0], 5652 + 184)
+
+    def test_compare_keeps_control_off(self):
+        args = SimpleNamespace(
+            mode="helper",
+            helper_compare=True,
+            arm="pair",
+            explain_only=True,
+            out=Path("test"),
+        )
+        with patch.object(trial, "trial") as run:
+            trial.incremental_kl(args)
+        self.assertEqual(
+            [
+                (c.args[0].helper_gib, c.args[0].helper_layered)
+                for c in run.call_args_list
+            ],
+            [(0, False), (2, False), (2, True)],
+        )
+
+    def test_only_live_worker_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "session").mkdir()
+            log = run / "session/helper0-123.log"
+            text = "runtime map owns 642 experts, 1.998 GiB\nserved 2 requests, 10 rows, {} routes"
+            (run / "session/helper0-measuring-123.log").write_text(text.format(9))
+            log.write_text(text.format(0))
+            with self.assertRaises(ValueError):
+                trial.worker_service(run)
+            log.write_text(text.format(4))
+            self.assertEqual(trial.worker_service(run)["routes"], 4)
+
+    def test_idle_probe_balances_and_detects_spill(self):
+        keys = self.order(layers=[1, 4], unrouted=True)
+        self.assertEqual({keys[1][328], keys[4][328]}, {5652, 5653})
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "session").mkdir()
+            import struct
+
+            (run / "cold-tail.hot-first").write_bytes(
+                struct.pack("<65536I", *(v for row in keys for v in row))
+            )
+            path = (
+                run
+                / "session/manifest-native-00000000-0000-0000-0000-000000000000.json"
+            )
+            experts = [[1, 328], [4, 328]]
+
+            def write():
+                path.write_text(
+                    json.dumps(
+                        {
+                            "spec": {
+                                "handoff": {
+                                    "placement": {"engine_resident_units": 5652}
+                                },
+                                "plan": {
+                                    "owner_map": {
+                                        "helpers": [{"count": 2, "experts": experts}]
+                                    }
+                                },
+                            }
+                        }
+                    )
+                )
+
+            write()
+            trial.verify_cold_map(run, 5652)
+            with self.assertRaises(ValueError):
+                trial.verify_cold_map(run, 5651)
+            experts[0] = [2, 328]
+            write()
+            with self.assertRaises(ValueError):
+                trial.verify_cold_map(run, 5652)

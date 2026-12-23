@@ -8,7 +8,7 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 3
     tp-wire: exact
-    max-model-len: 262144
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 8
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
@@ -52,7 +52,7 @@ x-bigcherry:
   schema: 1
   description: "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: about 624,000 tokens, no cache rounding"
   variant-of: "qwen27b-tp3-long-q8"
-  differs: ["models.qwen27b.max-model-len", "models.qwen27b.rope-scaling", "models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish", "x-bigcherry.memory.host-kv-mib"]
+  differs: ["models.qwen27b.rope-scaling", "models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish", "x-bigcherry.memory.host-kv-mib"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

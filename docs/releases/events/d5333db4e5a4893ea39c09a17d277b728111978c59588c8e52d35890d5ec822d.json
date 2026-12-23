@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_100212_nemochonk-trials-can-compare-m_8578",
+  "files": [
+    "docs/guides/RADIANCE_EXTENSIONS.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK22.md",
+    "tools/lab/radiance/nck07_trial.py",
+    "tools/lab/radiance/nck13_paired.py",
+    "tools/tests/lab/test_nck07_trial.py",
+    "tools/tests/lab/test_nck13_paired.py",
+    "docs/evidence/2026-12-23-nck22-helper/README.md",
+    "docs/evidence/2026-12-23-nck22-helper/paired.json"
+  ],
+  "plan-item-ids": [
+    "NCK22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add measured cold and restricted layer placement, sealed ownership checks, live helper receipts and paired quality recording to the Nano lab driver. Validate relative versus absolute model paths by file identity.",
+  "timestamp-utc": "2026-12-23T10:02:12.658889Z",
+  "user-summary-candidate": "NemoChonk trials can compare measured expert placement on a fourth card and check quality against native BF16. Shipped settings stay unchanged."
+}

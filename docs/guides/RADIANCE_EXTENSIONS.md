@@ -237,25 +237,42 @@ for the limits of the initial sample.
 
 ### Experiment with a single Nano helper
 
-Use the Nano trial command above with a matched NCK10 experimental build.
-Leave the three engine ranks unchanged. The driver generates a site-local
-uint32 ordering file and attaches one gfx1030 helper through `x-bigcherry.helpers`.
-A single helper uses `placement: head`, which resolves to round-robin service.
-The `tail` setting requires a preceding helper group. The generated file ranks
-high IDs first to move experts off the R9700. It is synthetic and carries no
-observed popularity data. The TP1 quality reference stays helper-free.
+Hold the whole GPU lease for starts. A single gfx1030 helper uses head placement.
+Use `--mode stats --arm pair --experts 164` for a final TP3 layer map, or
+record `expert-stats` on separate calibration traffic. Set HEAT to that file.
+Use both decode and prefill, with zero dropped, unmapped or unclassified counts.
+The ordering keeps the engine reservation on the XTX ranks and ranks the R9700
+trunk experts by increasing heat, giving each populated phase equal weight.
+The draft layer stays on the engine.
+
+Get RESERVE from the matching plan's `handoff.placement.engine_resident_units`.
+A first run with `--helper-gib 2` and no map uses synthetic ordering and can
+supply a starting value. A changed reservation or a mismatched assignment
+invalidates the trial. Use the measured value in a fresh directory.
+
+For NCK22 Q use the 16-document corpus and separate same-build native BF16
+and IQ8R TP1 recordings. The record command checks live helper traffic.
+Score the saved distributions offline.
 
 ```bash
-for budget in 0 2 4 6 8; do
-  "${trial[@]}" --out "$RUN/plan-$budget" --helper-gib "$budget" --explain-only || exit 1
-done
+"${trial[@]}" --mode helper --arm pair --experts 164 --helper-record \
+  --helper-layout "$HEAT" --helper-reserve "$RESERVE" --helper-gib 2 \
+  --corpus "$CORPUS" --auto-port --out "$RUN/q"
+python3 tools/lab/radiance/nck13_paired.py "$NATIVE" "$RUN/q/ref" \
+  --baseline "$TP1" --gate --model-root "$MODEL_ROOT"
 ```
 
-Run off first under the GPU lease. Repeat each budget with a fresh output
-directory and `--mode quality --corpus "$CORPUS"` before throughput trials.
-Check the resolved devices, owner map, hits and per-card memory. Fail closed
-if the native worker cannot provide all device rows. See the
-[helper preflight](../evidence/2026-12-21-nck10-latent-helper/README.md).
+For a placement diagnostic, `--helper-compare` in helper mode runs off,
+2 GiB globally cold and 2 GiB concentrated on the least active layers.
+Omit the fixed budget and record flag. This incremental comparison uses
+the helper-off arm as its reference. Keep NCK07 qualification separate.
+
+For the idle-cost screen, `--helper-unrouted` spreads experts with zero
+observed trunk selections across eligible layers. Use `--helper-layers 39 57 48 52`
+to restrict the set and `--helper-mib` for small budgets. Check the sealed
+map, actual worker routes and mover counters. Unseen experts can fire on
+new traffic. A screen below 3% still requires a separate solo decode check
+before promotion.
 
 ### Nano placement and long-context checks
 

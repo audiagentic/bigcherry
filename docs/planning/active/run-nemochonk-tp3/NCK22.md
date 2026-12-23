@@ -28,10 +28,10 @@ The item stops at the first gate that fails and records the three-card result.
 
 ## Steps
 
-1. [ ] Port the helper options of the trial tool to main: measured layout, coldest first, reserve, compare. main has only `--helper-gib`; the options used on 2026-12-22 exist only in that run's private copy of nck07_trial.py. Add `--helper-layers` (restrict the map to named layers) and `--helper-unrouted` (take only experts with zero routes in the recording).
-2. [ ] Quality with the right reference (test Q). Stop if it fails.
+1. [x] Port measured helper placement, reservation checks, cold and layered comparison, named layers and zero-route selection to the trial tool.
+2. [x] Quality with the right reference (test Q). Stop if it fails.
 3. [ ] Cost of an idle helper (test F), then lane timing on the 6900 XT (test K). Stop decode work if F alone costs more than 3 percent.
-4. [ ] Three-card control ordered by heat (test H). Its best result becomes the baseline for everything after it.
+4. [x] Three-card control ordered by heat (test H). Its best result becomes the baseline for everything after it.
 5. [ ] Record representative routes (calibration) and compute the maps offline.
 6. [ ] Four-card context arm (test C) and prompt arm (test P) with today's kernels.
 7. [ ] Only if K and C or P show the lane is what is lost: native gfx1030 MXFP4 rows, in the order of the kernel table, one PR each, then repeat C and P.
@@ -212,6 +212,10 @@ Compared with the best three-card layout of this item (test H included), same bu
 
 2026-12-23. Test H complete. Keep stock 164/164/184 number order as the three-card control. [Three ABBA blocks and paired quality](../../../evidence/2026-12-23-nck22-heat/README.md) on provisional 2.12.1 kept 1,048,656 BF16 tokens, adaptive MTP up to three and no expert moves. Heat cut 32K from 12.327 to 12.104 s. Stock versus heat tok/s at one and four clients were 187.10/374.02 versus 182.70/372.19 at temperature zero and 199.62/366.64 versus 201.78/377.69 at temperature one. Neither four-client interval excludes zero. On six greedy prompts, steps were no slower (11.269 versus 11.256 ms), but draft acceptance fell from 46.6% to 44.4%. Both orders passed NCK07 against the native trunk over 16 documents. No serving change or load-time order file warranted. Revisit only with new expert kernels or different traffic. Q and F remain separate helper tests.
 
+2026-12-23. [Helper checks Q and F](../../../evidence/2026-12-23-nck22-helper/README.md). Q passed paired quality with 642 experts on the 6900 XT and 31,132 real routes. Mean KL 0.006391, p99.9 0.13605 and top-1 97.00%. F used 44 experts on all 22 layers with unused experts or on four layers. Both maps had zero calibration routes but real held-out work, so the 8.6% and 5.3% greedy solo step losses include service time. Keep stock for decode. The 3% threshold is a screen only. No measured decode loss qualifies for shipping. K, context and prefill remain open.
+
+Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at temperature zero. The real-prompt repeats were 3/4 adaptive, 4/4 fixed and 4/4 undrafted in all three repeats. Gate E keeps the shipped adaptive timing load and adds a separate untimed fixed repeat. Continue C and P for a distinct four-card context option. Keep the three-card config unchanged and report all losses.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -220,3 +224,5 @@ Compared with the best three-card layout of this item (test H included), same bu
 - 2026-12-23T07:52:52.506748+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T09:18:15.820152+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T09:18:44.031045+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T10:01:25.127540+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-23T10:07:23.421207+00:00 (updated-by): Updated: section:notes

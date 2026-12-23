@@ -12,10 +12,18 @@ Use a matching 2.12 build. Set `CFG` to the full path of the native YAML file. I
 
 Published bundle [2120.9.1](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.1), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) includes this three-card layout on 2120.8.3. Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified.
 
-The [development measurements](../../../../evidence/2026-12-22-nemochonk/README.md) and [adaptive window study](../../../../evidence/2026-12-22-nemochonk/adaptive.md) cover earlier drafting, concurrency and retrieval trials. Greedy continuations may differ near a tie; compare log probabilities and final answers. The shipped four-slot preset uses adaptive MTP up to depth 3, BF16 cache and `prefill-interleave: "auto:1"`. Reserve generation within each 262,144-token slot.
+The [development measurements](../../../../evidence/2026-12-22-nemochonk/README.md) and [adaptive window study](../../../../evidence/2026-12-22-nemochonk/adaptive.md) cover earlier drafting, concurrency and retrieval trials. Greedy continuations may differ near a tie; compare log probabilities and final answers. The shipped four-slot preset uses adaptive MTP up to depth 3, BF16 cache and `prefill-interleave: "auto:1"`. One request can use up to 1,048,576 tokens, prompt and reply together; the four slots share 1,048,656.
 
 The [context table](README.md) distinguishes the aggregate BF16 pool from the per-request limit. For two simultaneous million-token requests the [capacity experiment](../../../../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml) uses a different expert split and disables speculation. Keep BF16 for long requests. Mixed cache saved memory but missed the quality target.
 
 Prefix reuse is enabled in VRAM. Leave `host-kv-mib: 0` on this build. In the [reuse check](../../../../evidence/2026-12-22-nemochonk/README.md#prefix-reuse-and-ram-admission), a 34304-token prompt reused 32768 tokens even after six other chats. Automatic RAM sizing advertised 5805 MiB while the engine disabled transfers on this layout. Check the startup tier report before relying on host copies.
 
 To roll back, stop the serving owner, verify that its processes have released the cards and restore the previous release and profile under the lease. For isolation, use the [single R9700 control](../../../../../engines/radiance/configs/candidates/nemochonk-r9700.yaml) via `--native-config` with only the R9700 visible. See the [deployment guide](../../../../guides/RADIANCE_EXTENSIONS.md#nano-95b-a7b-deployment-trial).
+
+### Repeatability at temperature zero
+
+Adaptive drafting changes the number of verified rows as step costs change.
+Floating-point rounding can then change a token choice. For repeat checks,
+set `draft-window: fixed` in a local copy and keep the three-token ceiling.
+[Gate E evidence](../../../../evidence/2026-12-23-nck22-helper/README.md)
+reports the shipped timing run separately from the fixed repeat.

@@ -10,7 +10,6 @@
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -32,7 +31,6 @@
         p.handoff["heat"] = "@bundle/heat/perf51.rank0.hot-first";
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -55,7 +53,6 @@
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -78,7 +75,6 @@
         p.handoff["heat"] = "@bundle/heat/perf51.rank0.hot-first";
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -99,7 +95,6 @@
         p.handoff["heat"] = "@bundle/heat/perf51.rank0.hot-first";
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -122,7 +117,6 @@
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=4");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -146,7 +140,6 @@
         p.handoff["heat-form"] = "hot-first";
         p.handoff["histogram-period-s"] = 1;
         p.helper["combine"] = true;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -230,13 +223,12 @@
     if (name == "glimmer15-tp2-xtx-iq8r") {
         Preset p;
         p.name = "glimmer15-tp2-xtx-iq8r";
-        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), 16/8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens";
+        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 on the two 7900 XTX (even TP2), 16/8 KV, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens";
         p.model = "muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
@@ -249,14 +241,13 @@
     if (name == "glimmer15-tp3-iq8r") {
         Preset p;
         p.name = "glimmer15-tp3-iq8r";
-        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions of up to 262,144 tokens";
+        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens";
         p.model = "muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
@@ -270,7 +261,7 @@
     if (name == "nemochonk-tp3-xtx") {
         Preset p;
         p.name = "nemochonk-tp3-xtx";
-        p.description = "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, four 262144-token BF16 slots with adaptive MTP up to depth 3";
+        p.description = "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a 1,048,576-token BF16 cache shared by 4 sessions, one may use all of it, with adaptive MTP up to depth 3";
         p.model = "nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -284,7 +275,6 @@
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.kv_cache_dtype=\"bf16\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=4");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.num_speculative_tokens=3");
@@ -299,7 +289,6 @@
         p.ranks.push_back({"gfx1100", 2});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_context=8192");
         p.sets.push_back("service.max_sessions=6");
         p.sets.push_back("engine.max_num_batched_tokens=4096");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -324,7 +313,6 @@
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = 0;
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -346,14 +334,13 @@
     if (name == "qwen27b-tp3-long-q8") {
         Preset p;
         p.name = "qwen27b-tp3-long-q8";
-        p.description = "qwen27b-tp3-q8 at 819,200 tokens a session (yarn:4) with the prefill governor: about 942 K tokens of cache";
+        p.description = "qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_context=819200");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -375,14 +362,13 @@
     if (name == "qwen27b-tp3-q8-capacity") {
         Preset p;
         p.name = "qwen27b-tp3-q8-capacity";
-        p.description = "qwen27b-tp3-q8 for resident context: 262,144 tokens a session";
+        p.description = "qwen27b-tp3-q8 for resident context: a smaller prefill step and draft depth 3 leave more cache";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -409,7 +395,6 @@
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
         p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_context=8192");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=4096");
         p.sets.push_back("engine.checkpoint_interval=4096");
@@ -446,12 +431,11 @@
     if (name == "qwen4-tp2-xtx-iq4r") {
         Preset p;
         p.name = "qwen4-tp2-xtx-iq4r";
-        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s";
+        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions share 1,048,576 tokens and one may use all of it. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s";
         p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
         p.memory["host-kv-mib"] = 0;
-        p.sets.push_back("service.max_context=65536");
         p.sets.push_back("service.max_sessions=4");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");

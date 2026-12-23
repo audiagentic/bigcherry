@@ -9,7 +9,8 @@ models:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad
     tp: 2
     tp-wire: exact
-    max-model-len: 65536
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
+    kv-cache-tokens: 1048576   # the cache in tokens over all sessions; any one session may use all of it up to the model's maximum
     max-num-seqs: 4
     placement: expert_tiered
     kv-cache-dtype: i8
@@ -21,7 +22,7 @@ models:
     p2p: "off"
 x-bigcherry:
   schema: 1
-  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s"
+  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions share 1,048,576 tokens and one may use all of it. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s"
   ranks:
     - {arch: "gfx1100", count: 2}
   memory: {host-kv-mib: 0}

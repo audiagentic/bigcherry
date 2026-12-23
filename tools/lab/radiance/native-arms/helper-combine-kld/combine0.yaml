@@ -7,7 +7,7 @@ models:
   flashnext:
     model: radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad
     tp: 1
-    max-model-len: 8192
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 1
     max-num-batched-tokens: 64
     checkpoint-interval: 4096
@@ -19,6 +19,7 @@ models:
     num-speculative-tokens: 0
     prefix-resume: nearest
     rope-scaling: none
+    max-model-len: 8192
 x-bigcherry:
   schema: 1
   description: "Flash-Next on the R9700, both 7900 XTX cards holding the hottest experts"

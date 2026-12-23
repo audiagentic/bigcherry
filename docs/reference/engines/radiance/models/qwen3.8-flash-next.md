@@ -18,9 +18,9 @@ Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and lo
 
 Each config page has a layout diagram, the exact settings and what is stock or added.
 
-| Config | Engine | Helpers | Context per session x sessions | KV cache | Notes |
+| Config | Engine | Helpers | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
 | --- | --- | --- | --- | --- | --- |
-| [flashnext-4gpu](configs/flashnext-4gpu.md) | R9700 (TP1) | XTX pair (head), RX 6900 XT (tail, 25% share) | 262,144 x 8 | i8 | Recommended; helper-row combine |
+| [flashnext-4gpu](configs/flashnext-4gpu.md) | R9700 (TP1) | XTX pair (head), RX 6900 XT (tail, 25% share) | 262,144 x 8 (1,429,204) | i8 | Recommended; helper-row combine |
 | [flashnext-4gpu-bf16i8](configs/flashnext-4gpu-bf16i8.md) | R9700 (TP1) | XTX pair (head), RX 6900 XT (tail) | 262,144 x 4 | bf16 keys / int8 values | Cache-format variant |
 | [flashnext-2xtx](configs/flashnext-2xtx.md) | R9700 (TP1) | XTX pair (head) | 262,144 x 8 | i8 | Three cards |
 | [flashnext-2xtx-combine](configs/flashnext-2xtx-combine.md) | R9700 (TP1) | XTX pair (head) | 262,144 x 8 | i8 | With the helper-row combine |

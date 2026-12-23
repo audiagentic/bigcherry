@@ -8,7 +8,7 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 3
     tp-wire: exact
-    max-model-len: 262144
+    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 8
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
@@ -50,9 +50,9 @@ x-bigcherry:
     # token by 25% and raises 8-stream throughput by 18%; decode step is equal at 1 and 4 streams and about 2 ms longer at 8.
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  description: "qwen27b-tp3-q8 for resident context: 262,144 tokens a session"
+  description: "qwen27b-tp3-q8 for resident context: a smaller prefill step and draft depth 3 leave more cache"
   variant-of: "qwen27b-tp3-q8"
-  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.max-model-len", "models.qwen27b.max-num-batched-tokens"]
+  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.max-num-batched-tokens"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
