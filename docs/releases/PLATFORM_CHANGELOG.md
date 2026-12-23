@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.108.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.3...bc-platform-2.108.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** stop device starts on per-band CPU fallback ([#3545](https://github.com/audiagentic/bigcherry/issues/3545)) ([af03c82](https://github.com/audiagentic/bigcherry/commit/af03c82d2df43378025e448a61292cc22245f157))
+
 ## [2.107.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.107.2...bc-platform-2.107.3) (2026-12-23)
 
 
