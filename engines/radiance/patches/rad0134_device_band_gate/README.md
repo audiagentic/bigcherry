@@ -2,7 +2,7 @@
 
 ## Summary
 
-Before loading weights, device serving refuses a reference kernel in any selected band and a host fallback forced by missing device coverage.
+Before loading weights, device serving refuses a reference kernel in any selected device band and a host fallback forced by missing device coverage.
 
 ## Outcome
 

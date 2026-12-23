@@ -29,13 +29,16 @@ CHECK = r'''int Plan::check_device_bands(const Program& prog, int rank, bool all
             const int u = weight[w].unit;
             if (u >= 0 && (size_t)u < units.size() && units[u].missing_device) missing = true;
         }
+        // A policy-selected host site can legitimately use a reference row
+        // (disk n-gram lookup). The upstream whole-op check still applies.
+        if (host && !missing) continue;
         for (const Band& band : op.bands) {
             const auto* device = band.dom[RAD_DOMAIN_DEVICE].row;
             const auto* cpu = band.dom[RAD_DOMAIN_HOST].row;
             if (!device && !cpu) continue;
             const auto* chosen = host ? cpu : device;
-            const bool forced = host && missing && (!device || device->reference);
-            if (!forced && chosen && !chosen->reference) continue;
+            const bool forced = host && (!device || device->reference);
+            if (host ? !forced : device && !device->reference) continue;
             failed = true;
             const std::string msg = fmt(
                 "rank %d op #%zu %s (%s) band %s: %s row %s%s. Device selection: %s. "
@@ -112,8 +115,7 @@ TEST(host_placement_distinguishes_policy_from_a_missing_device_kernel) {
     CHECK(msg.find("encoding rejected") != std::string::npos);
     plan.units[0].missing_device = false;
     op.bands.back().dom[RAD_DOMAIN_HOST].row = &row_from(kRef);
-    (void)stderr_of([&] { rc = plan.check_device_bands(p, 0, false, ""); });
-    CHECK_EQ(rc, RAD_E_NOKERNEL);
+    CHECK_OK(plan.check_device_bands(p, 0, false, ""));
     plan.weight[1].site = Site::DeviceZeroCopy;
     op.bands.back().dom[RAD_DOMAIN_DEVICE].row = &row_from("device");
     CHECK_OK(plan.check_device_bands(p, 0, false, ""));
@@ -135,6 +137,23 @@ PLACEMENT_TEST = r'''TEST(device_band_gate_uses_the_actual_host_decision) {
     CHECK_OK(Planner(in).plan(&disk));
     CHECK(disk.weight[t].site == Site::Host);
     CHECK_OK(disk.check_device_bands(f.prog, 0, false, "cpu"));
+
+    // Flash-Next can serve embed_lookup_q on the device, but the only
+    // host implementation for its disk table is the reference row.
+    auto& band = f.prog.ops.back().bands.front();
+    KernelRow ref = g_host_row;
+    ref.reference = true;
+    band.dom[RAD_DOMAIN_HOST].row = &ref;
+    band.dom[RAD_DOMAIN_DEVICE].row = &g_dev_row;
+    CHECK_OK(rad_gate_reference_kernels(f.prog, false, "serve"));
+    Plan mapped;
+    CHECK_OK(Planner(in).plan(&mapped));
+    CHECK(mapped.weight[t].site == Site::Host);
+    CHECK_OK(mapped.check_device_bands(f.prog, 0, false, "device, libref"));
+    band.dom[RAD_DOMAIN_DEVICE].row = nullptr;
+    CHECK_OK(Planner(in).plan(&disk));
+    CHECK_OK(disk.check_device_bands(f.prog, 0, false, "libref"));
+    band.dom[RAD_DOMAIN_HOST].row = &g_host_row;
 
     // RAM normally uses a zero-copy device read. The missing device
     // kernel forced the same operation onto the host in this plan.
