@@ -216,6 +216,8 @@ shutdown, step loop stopped, before upstream's PrefixCache::save (both methods):
 
 It lives with the cache method patch (rad0082), upstream writes the file unchanged. Test: card-free selection test (order, start kept, shared prefixes counted once, snapshots only for kept lengths); the same card run, pass: B cached as far as before the stop (23,296 or more), A the rest of the room, stop inside the grace, same continuation text as without a swap. Stop rule: B still short, a changed continuation, or a save past the stop grace: drop the change and record that a full host tier loses the newest turns at a swap.
 
+Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, overlap, host tier 2048 MiB, two conversations of 23.6k tokens). Before: the most recently used conversation came back with 0 tokens cached. After: 23,552 of 23,827 (pass line 23,296); the older one 16,384 (was 23,296: it now gives up its tail instead). Conversation text identical with and without the swap (136,625 bytes). With room for everything: 23,680 cached, as before. copy-all unchanged (16,384 / 16,384). Stop 2.0-5.2 s, save about 1.6 s for 4.2 GiB; the file is in /dev/shm and is gone after each load. Ordering is CacheMethod::saved_before (newest first, a conversation from its start). Not done: a log line naming what was kept and dropped. The draft's first selection (drop only host-only entries) did nothing on this case, because both conversations were still in VRAM.
+
 ## Change Log
 
 - 2026-12-21T11:01:44.067970+00:00 (created-by): Created by bigcherry-1
@@ -227,3 +229,4 @@ It lives with the cache method patch (rad0082), upstream writes the file unchang
 - 2026-12-22T19:57:06.008830+00:00 (updated-by): Updated: section:code_samples, section:validation
 - 2026-12-22T20:22:27.078198+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T20:32:45.281829+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T00:37:43.637317+00:00 (updated-by): Updated: section:notes

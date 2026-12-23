@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_003743_with-the-overlap-cache-method_4605",
+  "files": [
+    "engines/radiance/components/kv-cache/cache_method.h",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "docs/design/radiance-kv-cache-methods.md"
+  ],
+  "plan-item-ids": [
+    "RSC38"
+  ],
+  "status": "unreleased",
+  "technical-summary": "At a graceful stop an exclusive cache method now ranks every cached entry (CacheMethod::saved_before), keeps as many as the host tier holds, releases the other host copies and copies the missing ones before --prefix-cache-save writes the file.",
+  "timestamp-utc": "2026-12-23T00:37:43.702672Z",
+  "user-summary-candidate": "With the overlap cache method, restarting with a full RAM cache no longer loses the most recent conversation."
+}
