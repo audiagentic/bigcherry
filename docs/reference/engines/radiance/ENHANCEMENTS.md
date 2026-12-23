@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (70)
+## Engine patches (71)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0130_context_defaults](../../../../engines/radiance/patches/rad0130_context_defaults/SUMMARY.md) | `validated` | A config without max-model-len serves the model's own length (trained, or what YaRN reaches), lowered only when the KV pool cannot hold it; kv-cache-tokens states the cache size in tokens. |
 | [rad0132_tier_empty_leader](../../../../engines/radiance/patches/rad0132_tier_empty_leader/SUMMARY.md) | `validated` | The host KV tier stays on when the leading rank keeps no KV cache (a layout that splits KV 0,0,1). Before, that rank refused to configure, which turned the tier off for every rank while /metrics still reported its size. |
 | [rad0133_kv_ranked_cuts](../../../../engines/radiance/patches/rad0133_kv_ranked_cuts/SUMMARY.md) | `untested` | For a cache method that ranks conversations, the host entry given up is the deepest host-only leaf of the conversation the method ranks lowest. |
-| [rad0134_device_band_gate](../../../../engines/radiance/patches/rad0134_device_band_gate/SUMMARY.md) | `untested` | Before loading weights, device serving refuses a reference kernel in any selected band and a host fallback forced by missing device coverage. |
+| [rad0134_device_band_gate](../../../../engines/radiance/patches/rad0134_device_band_gate/SUMMARY.md) | `validated` | Before loading weights, device serving refuses a reference kernel in any selected band and a host fallback forced by missing device coverage. |
 
 ## Components (8)
 

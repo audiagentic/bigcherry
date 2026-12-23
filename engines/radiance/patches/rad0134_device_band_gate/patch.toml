@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0134_device_band_gate"
 order = 134
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"

@@ -182,7 +182,7 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 
 ## Notes
 
-
+Step 2 implemented in rad0134_device_band_gate. The 83 declaration and 133 placement cases passed, including partial reference coverage and a forced move to CPU versus a requested disk gather. The leased 27B BF16/I8 XTX pair passed its startup canary. Without libr3d-bc the engine refused 48 missing bands at declaration. The 42 rank audit in #3543 excludes nemochonk-r9700-1m-bf16i8 because the declaration tool rejected its cache type. See releases/evidence/rad0134_device_band_gate-promotion.md.
 
 ## Change Log
 
@@ -190,3 +190,4 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 - 2026-12-23T01:21:27.021563+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-23T01:26:26.885691+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T01:32:35.094825+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T02:07:04.573541+00:00 (updated-by): Updated: section:notes

@@ -1,6 +1,6 @@
 # rad0134_device_band_gate
 
-**Status:** untested
+**Status:** validated
 **Plan item:** KSR09
 
 ## Summary
@@ -9,7 +9,7 @@ Before loading weights, device serving refuses a reference kernel in any selecte
 
 ## Outcome
 
-The per-rank layout audit is pending. This check is available in the device-band-gate experiment.
+The declaration and placement suites passed 216 cases. The 27B BF16/I8 configuration started on two XTX cards. Omitting libr3d-bc exposed 48 missing device bands at declaration. The mixed-band and forced-host cases exercise the new check in the unit suites. The 42 rank listings in KSR09 exclude the candidate whose cache type the declaration tool refused.
 
 ## Detail
 
