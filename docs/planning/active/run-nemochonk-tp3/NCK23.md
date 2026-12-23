@@ -33,7 +33,7 @@ The percentages come from a model, not from a run of the changed engine.
 
 1. [ ] Measure the four points under Measurements first. They decide steps 2 to 6.
 2. [ ] Try the short draft vocabulary (setting only).
-3. [ ] Faster gfx1100 MXFP4 expert kernels at 10 to 320 routes (codex-nck13, already working on the prefill form).
+3. [ ] Faster gfx1100 MXFP4 expert kernels at 10 to 320 routes: moved to NCK26, candidate 1. The prompt form is done (NCK24).
 4. [ ] Joined exchange for expert blocks, as designed below. One PR, off by default until the paired quality test passes.
 5. [ ] Re-tune the split after 3 and 4: experts 164/164/184 against 160/160/192 and 156/156/200, and GDP heads 10/10/4 against 8/8/8.
 6. [ ] Only if step 1 shows launches cost more than 15% of the untimed step: three-rank fused exchange, write and read kernels.
