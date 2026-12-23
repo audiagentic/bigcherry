@@ -27,3 +27,11 @@ Review identified an error on later expert cohorts. Their offsets index the whol
 NCK23 measurement 4 used a private diagnostic architecture on build `c47fd1f4883e1c49d495c5eed25ff0da`. A synthetic 109-token input generated 300 tokens. After prefill, capture the first 64 target passes with one to four rows, outside draft passes. Read each completed wide residual at the following mixer junction or final tail write, and each top-k ID array after routing before the rotated input step. Synchronize each read. This excludes the probe from timing.
 
 Each rank produced 2,560 residual and 1,792 routing digests with zero mismatches. Each record contained the pass number, block index, kind, byte count and 64-bit FNV-1a digest. All three 4,352-line files had SHA-256 `70dcdd3115b08d1957218428ccb9978b21fe0f977df74548bd3e9f56c7356f6f`. This establishes agreement on the measured trajectory only.
+
+## Corrected build
+
+The engine in `4255b2b92384ee82ba29d0d526e50244` includes the cohort offset correction and the explicit E4M3 clamp. The [public plugin comparison](plugin-comparison.txt) runs [nck24_gate.cpp](../../../tools/lab/radiance/nck24_gate.cpp) against the built libraries, stock first (arm 0), then candidate (arm 1), using the [lab instructions](../../../tools/lab/radiance/README.md#nck24-grouped-mxfp4-projection). Both processes exited zero. All 42 cells matched live codes and scale bytes. Both planes before the cohort remained untouched. Tests with 165 experts and N=1152 use K=128 with offset 17 and limit 8, then K=896 with offset 32 and limit 32. Both sets inject E8M0 codes 0 and 255.
+
+All 40 wide cells were faster. At 2,048 tokens the serving shape dropped from 7.385 to 2.966 ms strided, and 7.462 to 2.940 ms with pointer tables. At 65 tokens the old dispatch remains active on both builds. The strided control moved from 2.019 to 2.001 ms and the pointer control from 1.987 to 2.005 ms. The built device code retained all 17,175 common symbols unchanged and added the kernel and descriptor only. The new function used 162 vector registers, zero private bytes and zero spills.
+
+The corrected engine repeated the 16-document BF16 test. The full numerical summary matched [paired.json](paired.json) exactly, including the paired counts and confidence intervals.
