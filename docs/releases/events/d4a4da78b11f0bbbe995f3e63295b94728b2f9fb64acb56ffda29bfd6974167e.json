@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261222_231821_design-for-splitting-the-helpe_4237",
+  "files": [
+    "docs/planning/active/tuning-kernel-specialisation/KSR08.md",
+    "tools/lab/radiance/kernel_code_compare.py",
+    "tools/tests/lab/test_kernel_code_compare.py"
+  ],
+  "plan-item-ids": [
+    "KSR08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "KSR08: full design for one libr3moe library per card with the host side in its own shared library. New lab tool kernel_code_compare.py compares the GPU code of two builds of a kernel library by function and card.",
+  "timestamp-utc": "2026-12-22T23:18:21.849401Z",
+  "user-summary-candidate": "Design for splitting the helper mailbox library by card, and a tool that shows whether a build changed any GPU kernel."
+}

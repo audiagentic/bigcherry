@@ -2,12 +2,12 @@
 
 ## Priorities from the 22 December 2026 roster
 
-See the [27 configurations, historical baselines and test criteria](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use [ENG18](ENG18.md) for existing engine features and [RSC39](../run-serving-configuration/RSC39.md) for shared coverage. These rankings order tests within each objective. Existing model owners retain their work.
+See the [27 configurations, historical baselines and test criteria](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use [ENG18](ENG18.md) for existing engine features and [RSC39](../../completed/run-serving-configuration/RSC39.md) for shared coverage. These rankings order tests within each objective. Existing model owners retain their work.
 
 | Order | Cache | Throughput |
 |---|---|---|
-| 1 | Qwen4 TP2 IQ4R full fills at 393216 × 4 then 1048576 × 2 | [GLM10](../run-glimmer-tp3/GLM10.md) finish pipeline qualification before new tuning |
-| 2 | Qwen27B long eviction and restore under pressure with [RSC31](../run-serving-configuration/RSC31.md) | Flash-Next adaptive draft and [ENG21](ENG21.md) helper wait attribution |
+| 1 | Qwen4 TP2 IQ4R full fills at 393216 × 4 then 1048576 × 2 | Done: Glimmer pipelined prefill, [GLM10](../../completed/run-glimmer-tp3/GLM10.md) |
+| 2 | Qwen27B long eviction and restore under pressure with [RSC31](../../completed/run-serving-configuration/RSC31.md) | Flash-Next adaptive draft and [ENG21](ENG21.md) helper wait attribution |
 | 3 | Flash-Next equal-slot i8 vs BF16/I8 | Glimmer and Qwen4 DFlash2 policy only where live acceptance warrants it |
 
 NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. [ENG01](ENG01.md) owns critical-path attribution with unprofiled controls. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.

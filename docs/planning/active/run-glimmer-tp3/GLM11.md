@@ -51,6 +51,138 @@ for each row and aligned 128 columns in a wave:
 
 Disprove first on one all-zero group and a signed impulse. Stop at any difference in output bytes, scales, rejection or launch semantics. Require exact results over serving widths and row counts including tails, then graph timings with no reproducible served shape regression. Keep the current build if either fails. Coordinate a separate serving window with the lead before promotion.
 
+
+### RX 7900 XTX (libr3d-bc): unit by unit (2026-12-23)
+
+Basis: nine shipped XTX layouts, one per model, card count and wire, declared on one 7900 XTX (rank 0, step 4096, eight sessions, the layout's own kernel list, ownership and wire), once as shipped and once without libr3d-bc. The three `bf16_i8` ones (Glimmer on two cards, the 27B on two and on three) were declared at int8 and again at their real cache type. Rows and patches as at 0c3c71c01, engine 2.12.0. This gives kernel choice only, not speed.
+
+**Result.** 83 of our 139 rows are selected, ten of them only at `bf16_i8`. For 72 an upstream gfx1100 row takes over when ours is absent: libr3d for most, libgeneric_gfx11 for the hyper-connection read, the expert gather and the IQR experts. The eight split-cache rows have none on any card library: without them attention and the store fall to the CPU reference library (libref), which loads without an error. Three more have none, and the graph changes form without them: `moe_mxfp4_relu2_fp8_nck_bc`, `router_sigmoid_gemm_topk_scatter_nck_bc`, `wres_read_had_quant_i8g_dual_nck_bc`. No row in class A is selected at either cache type. So most units are a measurement followed by a deletion. Few need new code.
+
+#### Traps
+
+1. **The split KV cache has a hidden second type.** With `bf16_i8` the 27B keeps its drafter's cache in E4M3 (`native_cache_over_packed`, arch/qwen35_fp8). `attn_decode_h128_gqa4_fp8kv_bc` and `kv_store_fp8_bc` look unused in an int8 declaration but serve every shipped 27B `bf16_i8` layout (confirmed at the real type; libr3d `attn_paged_fp8_decode` and libgeneric_gfx11 `kv_store_fp8` take over without them). Declare each layout at its real cache type before any deletion.
+2. **What replaces a row depends on the kernel list.** The lists name libgeneric_gfx11 before libr3d, so libr3d's hyper-connection rows are not the fallback. The 2026-12-13 comparison listed libr3d first. Compare with the shipped list minus libr3d-bc, and do not reorder the list: that displaced 40 to 49 bands on 2026-12-07.
+3. **Rows that read one weight share its stored form.** Moving only some of them asks for the weight in two forms. This is why `hc_write_read_e4m3_bc` had to be restored. The sets that move together: hyper-connection read and write-read; the narrow and tiled forms of int8, IQ8R and IQR; all expert rows of one format.
+4. **Ranks on different cards run one all-reduce protocol.** On the three-card layouts two XTX ranks (libr3d-bc) and one R9700 rank (libr4d) share a rendezvous object, shard table and slot layout. Upstream's libhalo form has neither our shared rendezvous nor the link-weighted shards (`RAD_AR_EXTENDED 0`; rad0017, rad0021, rad0024, rad0032, rad0033). Letting libr3d's `_host` rows take over breaks those layouts.
+5. **The MoE helper is not in a declaration.** `moe_gemm_w4a8_bc`, `moe_gemm_w4a8_gemv_bc`, `gated_had_quant_fp8_bc` and `had_quant_act_fp8_bc` are helper rows. They are never dropped on declaration data.
+
+#### Units
+
+A = drop, B = measure against upstream then delete, C = native code (C5: kept, unreached), D = shared all-reduce. The ratio is upstream time over ours from docs/evidence/2026-12-13-rum32-d3-2-own-vs-stock (engine 2.9, other fallback rows): it orders the work and proves nothing for 2.12.
+
+| Unit (wrapper) | Rows | Class | Becomes |
+|---|---|---|---|
+| ds41_elem, ds41_sparse: rows libr3d also has | 22 | A1 | rows gone; the two units stay for the rows below |
+| ds41_elem (rmsnorm-rope round trip fp8 and fp4), ds41_sparse (sparse sink), ds41_ggml, ds41_ggml_mr, ggml_wmma | 17 | C5 | kept: no other XTX library has them (owner 2026-12-22: DeepSeek is deferred, keep the code only we have). Native home later, below |
+| h128 gqa 8 and 16 with plain bf16 cache | 7 | A2 | gone; no layout runs Glimmer with a bf16 cache |
+| `ar_twoshot_8rank_exact_host`, `gemm_i8a8_row_bc`, `gemm_iq8r_tiled_bc`, `relu2_clamped_nck_bc` | 4 | A2 | gone |
+| `gemm_iq8r_multi_m16_bc`, bc_i8a8_multi_wide.h | 1 | C5 | kept with rad0109, its only caller: untested, but a likely reuse. No layout selects it today |
+| logits_i8 | 1 | B1 | libr3d `logits_gemm_i8` (0.41 to 0.98); all nine layouts |
+| s09_gemm_w2a8, s09_prefetch | 2 | B1 | libr3d |
+| fused_quant (gate, gated and rmsnorm quantisers, not the helper's) | 7 | B2 | libr3d; `gated_quant_fp8` was 1.05 to 1.48 |
+| quant_act (had_quant_act_i8g, quant_act_i8g) | 2 | B2 | libr3d; 0.21 to 2.06 and 1.15 to 1.47 |
+| s09_gdn_rec, s09_gdn_scan (built only for `r4d_gdn_dims`) | 3 | B3 | libr3d; the plain update was 1.05 to 1.28 |
+| moe: router, bf16 experts, bf16 gather | 3 | B4 | libr3d, and libgeneric_gfx11 for the gather (0.72 to 1.03) |
+| s09_gemm_m16, s09_gemm_m64 (built only for m16's launcher) | 1 | B5 | libr3d `gemm_nt_bf16_m16_halo`; 0.46 to 1.29 |
+| i8a8: narrow and tiled int8, narrow IQ8R, 128-group multi | 4 | B5 | libr3d halo forms. The narrow forms varied most: 0.40 to 4.79 and 0.49 to 2.67 |
+| launcher.hip: `gemm_nt_q_iq8r_halo_tiled_bc` | 1 | B5 | already upstream's source, own card. Goes if libr3d's row covers M 65 and up at the same time |
+| attn h256 gqa 6 bf16 cache, h128 gqa 4 bf16 cache | 3 | B6 | libr3d; the prefill was 0.49 to 0.74 |
+| h128 gqa 4 E4M3 cache, `kv_store_fp8` | 2 | B6 | libr3d `attn_paged_fp8_decode`, libgeneric_gfx11 `kv_store_fp8` |
+| attn8 h256 gqa 8 block 4 int8 | 3 | B6 | libr3d; same constraints |
+| h128 gqa 16 and 8 int8 | 8 | - | bigcherry-2 has three of them (gqa 16 prefill and decode, gqa 8 decode) in node/h128-i8-upstream; the window, query-row, gqa 8 prefill and gqa 8 windowed rows follow as B6 |
+| geo units h128_gqa3, gqa2w, gqa4w, h256_gqa2, qsa pair, keyed | 0 | B6 | no row of ours; linked because launchers in other r4d units name them. Each goes with the last unit that needs it: remove it, and the link (`--no-undefined`) says if one still does |
+| hc_read (capped), hc_pristine | 4 | C1 | libgeneric_gfx11 if not slower, else libr3d's own r3dh_hc_read included for this card |
+| nck: rows with an upstream row | 13 | B7 | libr3d |
+| nck: the three rows without one | 3 | C2 | native |
+| h256 gqa 6 and h128 gqa 16 split cache (prefill, decode, window) and its stores | 8 | C3 | native, below |
+| moe: W4 and int8 experts, helper rows, moe_iqr | 5 | C4 | after KSR08 and KSR06, which move the shared W4 text; IQR text is codex-rum64-212's |
+| kernel-shared/iqr: narrow, tiled, gated IQR | 3 | - | codex-rum64-212: the gfx1100 path loses its bc_gfx11_i8.h include there |
+| had_quant_act_fp8.hip, gated_had_quant_fp8 | 2 | B8 | libr3d `had_quant_act_fp8_bf16` and `gated_had_quant_fp8_bf16`, on the helper's own replay |
+| eight all-reduce units | 10 | D | one shared source, below |
+
+Host files follow their rows: hc_layout.cpp, hc_shapes.cpp, hc_host.cpp with C1; fuse.cpp with the last fused row; layout.cpp with B5; r4d_cfg.cpp when nothing links its getters.
+
+#### Order
+
+1. **M0, no code.** One listing of every layout at its real cache type, wire and step, plus one timing window: each selected shape and band, shipped list against shipped list minus libr3d-bc. About 370 distinct points on one 7900 XTX. It settles classes B and C1 together, so there is one card window and not eight. Results go to `reference/shadows.toml` (status, ratio, error).
+2. **A1, then A2.** No card time. Restore point: 0c3c71c01. A1 removes 22 rows and no unit: ds41_rows.cpp takes libr4d's table whole, so it lists the 17 kept rows by name and fails the build if one is missing from the table. A DeepSeek graph then takes libr3d's row for the 22; that is untested until DeepSeek is served again, and the PR says so.
+3. **B1 to B8,** each only for units M0 passed. B1 first: every layout uses it.
+4. **C3:** no other XTX library has a row for this cache, and every 27B `bf16_i8` layout runs it on each token.
+5. **C1, C2.**
+6. **D,** agreed with codex-rum64-212 because the R9700 side changes too.
+7. **C4,** after KSR06 and KSR08.
+8. **C5,** last: kept rows that no layout reaches. They stay listed as crossings until then.
+
+A unit that fails M0 at some bands keeps only those bands: narrow its constraint, then treat it as class C.
+
+#### C3: native split cache (bf16 keys, int8 values)
+
+A token's row for one head is 49/32 of the head size: keys as bf16 at 0, value codes as int8 at 2 x head, one f16 scale per 32 values at 3 x head. Upstream's body reads keys through one branch (`KVP`) and values through another (`V4 | K6 | I8`) and makes the two exclusive, so no option set gives this mix. Write one unit, `attn_split_kv.hip`, that includes `libr3d/r3d_attn_decode_h256.hip` and `libr3d/r3d_attn_prefill_h256.hip` for the launch law, scratch size, merge kernels, masks and matrix helpers, and holds our own body for the two reads that differ. If both files do not compile in one unit, use two.
+
+```
+struct SplitRow<HD>:  row = HD*49/16 bytes; v = 2*HD; vs = 3*HD; group = 32
+
+decode_body<NWARPS, HD, GQA, BS, WIN>(a, splits):
+    grid, clamps, masks, query load     as upstream's body, F16, scale NOT folded into the query
+    for tile in split:
+        values: per (key pair, dim octet) read 8 codes at row+v+8*o, scale at row+vs+2*(o/4)
+                widen as upstream's int8 leg: (code^0x80 | 0x6400) - 1152, times scale; store to LDS
+        barrier
+        for 16-key m-tile:
+            keys: read 32 bytes per lane at row+32*frag, bf16 -> f16       (upstream's KVP leg)
+            s = wmma(keys, q, s); add split-head partials through LDS at HD 256
+            s *= mul; mask; softmax step; acc = wmma(values, p, acc)
+    write f16 partials in upstream's scratch layout      # its merge kernels run unchanged
+
+prefill_body: the same two reads in the prefill tile
+launch: refuse unless head_dim, gqa, block_size, row bytes match; then upstream's split law and merge
+store:  kv_store and fused store; codes and scales with the rounding of r4d_b16_kv.h, moved to kernel-shared
+```
+
+The scale stays out of the query because folding it cost accuracy on this cache (attn_h128_gqa16_b16.inc). The store must be byte-identical: the R9700 and saved prefixes read the same format.
+
+*Smallest disproof:* one head, one page, 17 tokens, one value group all zero and one key row at the bf16 extremes; compare decode with exact fp64 attention and the store byte for byte. *Stop:* error above today's row at any reached shape, any spill, or slower than today's row at any reached context length. Do the 27B gqa 6 decode first and time it before writing the other forms.
+
+#### Glimmer gqa 16 int8 decode, 9 to 16 query rows
+
+libr3d's decode stops at 8 query rows; `attn_decode_h128_gqa16_i8_bc` (#3523) still calls the R9700 source for 9 to 16. Every Glimmer layout drafts 7 tokens, so a verify step has at most 8 rows. The wider range is reached only by a prompt chunk of 9 to 16 tokens, or by draft width 15, which no layout uses (faster on one stream, about half as fast on four). Narrow the row to 8 and let the int8 prefill row, already native, take 9 and up: this is what the graph selects without our library. Measure 9, 10 and 16 rows at 2K, 32K and 128K context in M0. If prefill is slower, record the numbers; it stops the change only if a served layout shows it. A wider native decode is written only if a layout adopts draft width 15.
+
+#### C1: hyper-connection read
+
+Try libgeneric_gfx11 first (it is what the layouts would select). If it is slower, build `hc_read.hip` from `libr3d/r3dh_hc_read.hip` and take the read, write-read and general rows from that one unit in one PR. Keep the register cap change only if upstream's own unit spills on gfx1100. Error bound: today's 1.5e-2 against the reference, not larger.
+
+#### C2: NemoChonk rows without an upstream row
+
+Build from upstream's own parts for this card: `r3d_moe_gemm_mxfp4a8` with the squared-ReLU and E4M3 quantiser as its epilogue; `r3dh_router_gemm_scatter` with sigmoid scores and the correction bias; `r3d_nemochonk_elem_bf16`'s rotated read writing both outputs. First measure the graph without them, which uses separate launches: if a decode step is not slower beyond the repeat spread, delete them instead. The small-M dot form (bc_nck_dot.h) is our own and stays.
+
+#### C5: kept rows no layout reaches
+
+They may not hold the shim headers alive once every served unit is off them. The fused IQ8R projection moves with B5: its body is ours over the narrow int8 kernel, so if that kernel becomes libr3d's, rebuild the row on `libr3d/r3dh_gemm_i8a8.hip` or on our own narrow kernel if M0 keeps it. The 17 DeepSeek rows get their own native units: `ggml_gemm.hip` (three units become one), `attn_sparse_sink.hip`, and the round trip built on libr3d's rmsnorm and rope parts. Proof is the recorded ds41-all fixture against the reference; it has one known mismatch, `stream_gate_add`, whose row leaves in A1. If this work is not wanted when its turn comes, the owner decides, not the implementer.
+
+#### D: all-reduce
+
+The algorithm text is plain loads, stores and fences; only the store-count wait differs by card. Target: `kernel-shared/ar/` holds the exact two- and three-rank host-mailbox kernels and our rendezvous and weights, compiled by libr3d-bc and libr4d-bc, with one native wait helper:
+
+```
+ar_store_fence():  gfx1100: s_waitcnt_vscnt null, 0      gfx1201: s_wait_storecnt 0
+protocol = {version, sizeof(Rendezvous), slot layout, shard table rule}   # checked when ranks meet; mismatch refuses the start
+```
+
+Both libraries change in one PR; a half-moved pair must refuse to start. Then rad0021, rad0024, rad0032 and rad0033 retire from libr4d. The rows upstream serves unchanged (two-rank gather, wht6, fused rmsnorm) are considered only for layouts where every rank is an XTX.
+*Smallest disproof:* two processes' ranks, one from each library build, one message of 17 words with NaN and signed zero patterns. *Stop:* any differing output bit, any hang, or any all-reduce slower than today's at a served size.
+
+#### Every PR
+
+1. `kernel_code_compare.py OLD NEW`: A2 shows only removals, and only the named rows' kernels; A1 shows no change, since its units are still built. B the same. C and D add only the named unit's kernels, with no spill and no larger private or group segment than the kernel they replace.
+2. The listing for every shipped XTX layout at its real cache type, wire and step: identical outside the named rows, no device operation served by libref, and in each listing the stored form of every weight has one tag. A has no difference at all.
+3. Remove the unit's wrapper, its rows, its `KNOWN` entries and its fixture rows. A header goes with its last user. Never raise a count.
+4. B, C and D: output against the exact reference no worse than today's row, and time not above today's beyond the repeat spread, on every point of M0 that names the row.
+5. B, C and D: greedy text of one served layout per changed row before auto-merge. If the bytes differ from today's (allowed for B), a KLD run on that layout as well.
+6. Restore point in the PR text.
+
+Done when libr3d-bc's `KNOWN` entries are gone, apart from those owned by KSR06 and KSR08 and any C5 row the owner chose to leave listed, and no line of its CMakeLists.txt names r4d-src or shim.
+
+
 ## Code Samples & Guidance
 
 ```
@@ -117,3 +249,4 @@ No wrapper in the four components includes a shim header; shim headers deleted; 
 - 2026-12-21T13:25:37.352239+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T14:27:06.739168+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
 - 2026-12-22T20:42:44.228333+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-23T00:00:55.163898+00:00 (updated-by): Updated: section:detailed_solution

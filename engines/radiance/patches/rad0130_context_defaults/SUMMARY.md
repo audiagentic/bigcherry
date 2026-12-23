@@ -1,6 +1,6 @@
 # rad0130_context_defaults
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC42
 
 ## Summary
@@ -9,7 +9,10 @@ A config without max-model-len serves the model's own length (trained, or what Y
 
 ## Outcome
 
-Not measured.
+On the cards: an omitted length serves the model's own (Glimmer 1,048,576; Flash-Next 262,144); 27B with `yarn:4` serves
+the 910,416 its KV pool holds, and a restart reuses the plan. `kv-cache-tokens: 500000` serves that and frees 4.8 GiB on
+each XTX; too large a value is refused with the number that fits. Four configs that state their length are unchanged,
+and their stored-plan key is the same with and without this patch. Not run: a start from a plan an older build stored.
 
 ## Detail
 
@@ -18,3 +21,4 @@ Not measured.
 - A stated amount cuts every rank's pool to what it needs, in whole blocks, after any uneven split; the served limit is rounded down to what the pool pages.
 - Generator plugins set their own length during declare and never derive one.
 - The measuring start writes the decided length to the rank receipt; the arithmetic is in components/serving/context_limit.h.
+- A stored derived limit is not lowered when a changed expert ranking later refits a smaller KV pool.

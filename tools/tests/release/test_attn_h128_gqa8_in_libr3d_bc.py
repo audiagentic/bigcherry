@@ -45,6 +45,18 @@ def owned_tunables(path):
     return lr.pp_tunables(lr._strip_comments(Path(path).read_text(encoding="utf-8")))
 
 
+# Served by libr3d's kernels without O_FOLDQ (attn_h128_i8_*.hip): only their launcher and scratch differ from libr4d's.
+OWN_KERNELS = ("attn_decode_h128_gqa8_i8",)
+
+
+def own_kernels(rows):
+    for name in OWN_KERNELS:
+        for field in ("launch", "scratch"):
+            assert "r4d_rad_" in rows[name][field], (name, field)
+            rows[name][field] = rows[name][field].replace("r4d_rad_", "bc_rad_")
+    return rows
+
+
 class Gqa8Rows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -64,7 +76,7 @@ class Gqa8Rows(unittest.TestCase):
             i = [c[0] for c in r["constraints"]].index("q_len")
             r["constraints"].insert(i, ["q_len", "RAD_C_GE", "9", "0"])
             r["n_constraints"] = str(int(r["n_constraints"]) + 1)
-        return rows
+        return own_kernels(rows)
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
@@ -91,8 +103,8 @@ class Gqa8Rows(unittest.TestCase):
             "declared count": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "6"),
             "declared count form": ("(int)(sizeof(kDecI8) / sizeof(kDecI8[0]))", "(int)(sizeof(kDecBf16) / sizeof(kDecBf16[0]))"),
             "string inner whitespace": ("paged attention, causal or not, split-KV", "paged attention, causal or not,  split-KV"),
-            "launch callback": ("r4d_rad_attn_decode_h128_gqa8_i8,", "r4d_rad_attn_decode_h128_gqa8_bf16,"),
-            "scratch callback": ("r4d_rad_attn_decode_h128_gqa8_i8_scratch", "r4d_rad_attn_decode_h128_gqa8_scratch"),
+            "launch callback": ("bc_rad_attn_decode_h128_gqa8_i8,", "r4d_rad_attn_decode_h128_gqa8_bf16,"),
+            "scratch callback": ("bc_rad_attn_decode_h128_gqa8_i8_scratch,", "r4d_rad_attn_decode_h128_gqa8_scratch,"),
             "operand shape": ("r4d_rad_attn_prefill_h128_gqa8_i8, r4d_rad_attn_prefill_h128_gqa8_i8_scratch, nullptr, nullptr, nullptr", "r4d_rad_attn_prefill_h128_gqa8_i8, r4d_rad_attn_prefill_h128_gqa8_i8_scratch, nullptr, nullptr, r4d_shape_attn_paged"),
             "qrow lower bound": ('RAD_CGE("q_len", 9), ', ""),
             "tunable table": ("tAttnSplit, (int)(sizeof(tAttnSplit)", "nullptr, (int)(sizeof(tAttnSplit)"),

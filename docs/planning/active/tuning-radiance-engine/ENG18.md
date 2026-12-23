@@ -11,28 +11,19 @@ work: L
 priority: P1
 ---
 
-# Use what Radiance 2.6.0 already provides: close the unused-feature gaps
+# Drop our code where Radiance 2.12 does the same job, and two cache tests
 
 ## Description
 
-Radiance 2.6.0 has 174 server options; our configurations set 21. Several unused ones cover work we planned to build ourselves. For each gap decide: nothing needed (our setting or our own feature already covers it), a settings change, or code. Prefer settings; write code only where a measurement shows a gain that settings cannot give. Owner, 2026-12-09: find the gaps, plan, GPT does detailed design and implementation, and see whether anything is needed at all.
-
-Survey (config files only so far; the effective launch arguments still have to be checked, and defaults may already be on):
-
-Stage 1, drafting on the served dense 27B (drafter is DFlash2): tree drafting (num-speculative-tokens above 7, up to 15; upstream measured a 7 chain 71.1 tok/s against a 13-node tree 87.4 on one R9700; we run 3), draft-min-accept, draft-max-lanes, draft-short-from, draft-window adaptive with draft-depth0.
-
-Stage 2, memory and long sessions on the 27B: prefix-cache-mib/save/ttl against our own RAM cache, state-cache-dtype f16, checkpoint-policy/dtype/dir, tp-attn-split rows, shard-attn, long-prefill-token-threshold, prefill-span, prefill-room-gate, busy-prefill-chunk.
-
-Stage 3, Flash-Next and other MoE: draft-depth adaptive and draft-depth-load, draft-suffix, draft-hybrid, draft-expert-placement, expert-stats/profile/pin-top, CPU tail, kv-resident streaming, disaggregated prefill.
-
-Stage 4, Qwen4: which of ENG13 tree width, ENG15 adaptive confidence and ENG17 drafter work is already covered upstream. Upstream has no tree form for qwen4exp.
+The survey of upstream's options is done: all 204 options of 2.12 have a verdict in the table below. Two things follow from it. Three of our patches may no longer be needed, and two cache questions still need a run on the cards. Drafting options moved to ENG22.
 
 ## Steps
 
-1. Per stage, GPT writes the design: effective current argv, each option's upstream behaviour and preconditions (silent fallbacks named), whether our patches or components duplicate or block it, verdict none/settings/code.
-2. Measure candidates on the served layout: several prompts, one and several streams, decode and prefill/TTFT separately, output compared; confirm from the graph or counters that the feature actually engaged.
-3. Implement what measures better with no regression; delete our code that an upstream feature replaces.
-4. Review after each stage before starting the next.
+1. rad0036_prefill_governor with components/scheduling/bc_prefill_governor.h. Upstream's candidates are busy-prefill-chunk and prefill-interleave. Two configs set the governor, qwen27b-tp3-long-q8 and qwen27b-tp3-long-q8-bf16; the survey table names only the second. Run qwen27b-tp3-long-q8 with a long prompt joining four replies, governor against upstream settings, order A B B A. Delete the patch, the header and both config lines if the longest and p95 gap, the long prompt's first token and total tok/s are inside the repeat spread.
+2. rad0055_step_phase_trace with rum09_phase_timeline.py (diagnostic build only). Card-free first: list what each reports per card. Upstream's profile-ops lacks the per-card step phases. VTP36 needs the waits per card, so decide this after VTP36 step 2, and delete it only if that step did not need it.
+3. rad0095_stream_keepalive (experiment only, never tested). Card-free: check whether a managed start sends its replies through upstream's front, which has keepalive comments. If it does, delete ours. If it does not, record that and ask whether anyone needs it.
+4. Qwen4 two-card IQ4R, cache filled for real: 393,216 tokens x 4 sessions, then 1,048,576 x 2, against 65,536 x 4. Record tokens held, reuse on return, decode ms per step and faults.
+5. 27B three-card long config: fill the KV cache until sessions are evicted to host memory, then return to the oldest. Record what is restored, time to first token against a recompute, and that the reply matches a run without eviction. Use the cache behaviour merged in #3508.
 
 ## Detailed Solution & Technical Design
 
@@ -79,7 +70,7 @@ Top three to delete code: `rad0036` with its governor header; `rad0055` with its
 
 ## Validation
 
-Per stage an evidence page with the verdict table and measurements; any settings change passes the serving canary and Gate E.
+Smallest disproving test per deletion: for the governor, one A B pair of the joining long prompt; if upstream's settings lose by more than the repeat spread the patch stays and the figure is recorded. For the two others, reading the code is enough. Cache tests: one lease per start, needle or fixed-reply check after each return.
 
 ## Effort & Risk
 
@@ -91,7 +82,7 @@ Per stage an evidence page with the verdict table and measurements; any settings
 
 ## Acceptance Criteria
 
-Every option listed has a recorded verdict; accepted changes show a gain with no regression; engagement is proven, not assumed.
+Each of the three patches is deleted, or kept with the measurement or code reference that shows why. The Qwen4 full-cache fill and the 27B eviction and restore are recorded with figures and no wrong reply. No config gets slower beyond the repeat spread.
 
 ## Notes
 
@@ -108,6 +99,14 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 2026-12-22 (AEDT) carried from MRC08 at its completion, as possible later work: benchmark depth and warm-cache matrices; hardware class, effective profile or cohort and drafter identity in the exported summary for matched comparisons.
 
 2026-12-22 (AEDT) queue entry, from RUM51 (dropped): bit-preserving W4 row GEMV block ideas (tile-fast grid without per-block division, K-round specialisation, staging concurrent with lookup, separate gate/up and down geometry, register-resident short-K down). Text in completed/patching-radiance-upstream/RUM51.md. Unranked; take only if a measurement points at the W4 GEMV.
+
+2026-12-23 (AEDT) narrowed, lead's decision; owner bigcherry-4. Removed, with the reason:
+- Stage 1 (27B drafting), and the drafting parts of stage 3 (Flash-Next, including the ENG02 transfer above) and stage 4 (Qwen4): ENG22 owns drafting for every model.
+- Settings candidates of stage 2 other than the restore test: measured on 2.6.0 with a verdict each, none better than production.
+- Stage 3 options outside drafting (static placement from a profile, disaggregated prefill): the table records no use now, or a use only if live moves are removed, which is RUM57's decision.
+- rad0084 step-time histogram, and rad0101 against upstream's expert-split: not among the three deletions chosen. Their table rows stay as the record.
+- Flash-Next i8 against bf16_i8 with equal session slots, from the folder's test queue: moved to RUM66 as its third check.
+- Ideas carried from MRC08 (depth and warm-cache matrices, exported cohort identity) and RUM51 (W4 GEMV block ideas): unranked and without a measurement asking for them. The text above keeps them; nobody owns them.
 
 ## Change Log
 
@@ -131,3 +130,5 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 - 2026-12-22T00:21:50.691675+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T02:20:40.841573+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:56:19.361544+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-22T23:46:59.085419+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-22T23:46:59.181011+00:00 (updated-by): Updated: section:notes

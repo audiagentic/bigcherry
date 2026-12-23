@@ -32,7 +32,8 @@ def test_example_default_extends_efficient_and_stock_writes_nothing():
             assert p.settings_for(role, "gfx1201") == {
                 "sclk_offset_mhz": -300, "power_cap_w": 210,
             }
-            assert p.settings_for(role, "gfx1030") == {}
+            want = {} if role == "engine" else {"sclk_max_mhz": 2000, "power_cap_w": 272}
+            assert p.settings_for(role, "gfx1030") == want
 
 
 CHAIN = """schema: 1
