@@ -1,30 +1,4 @@
 {
- "gemm_nt_q_iq8r_halo_tiled_bc": {
-  "graphs": {
-   "glimmer15-tp2-xtx-iq8r": [
-    "gemm_nt_q_iq8r_halo_tiled_bc"
-   ],
-   "glimmer15-tp3-iq8r": [
-    "gemm_nt_q_iq8r_halo_tiled_bc"
-   ],
-   "qwen27b-2xtx": [
-    "gemm_iq8r_tiled"
-   ],
-   "qwen27b-tp3-long-q8": [
-    "gemm_iq8r_tiled"
-   ],
-   "qwen27b-tp3-long-q8-bf16": [
-    "gemm_iq8r_tiled"
-   ],
-   "qwen27b-tp3-q8": [
-    "gemm_iq8r_tiled"
-   ],
-   "qwen27b-tp3-q8-capacity": [
-    "gemm_iq8r_tiled"
-   ]
-  },
-  "helpers": []
- },
  "hc_read_e4m3_bc": {
   "graphs": {
    "qwen4-tp2-xtx-iq4r": [
@@ -44,47 +18,6 @@
    "qwen4-tp2-xtx-iq8r": [
     "hc_read_e4m3_bc",
     "hc_read_e4m3_general_bc"
-   ]
-  },
-  "helpers": []
- },
- "logits_gemm_i8_bc": {
-  "graphs": {
-   "flashnext-tp2xtx": [
-    "logits_gemm_i8"
-   ],
-   "flashnext-tp2xtx-r9700": [
-    "logits_gemm_i8"
-   ],
-   "glimmer15-tp2-xtx-iq8r": [
-    "logits_gemm_i8_bc"
-   ],
-   "glimmer15-tp3-iq8r": [
-    "logits_gemm_i8_bc"
-   ],
-   "nemochonk-tp3-xtx": [
-    "logits_gemm_i8_bc"
-   ],
-   "qwen27b-2xtx": [
-    "logits_gemm_i8"
-   ],
-   "qwen27b-tp3-long-q8": [
-    "logits_gemm_i8"
-   ],
-   "qwen27b-tp3-long-q8-bf16": [
-    "logits_gemm_i8"
-   ],
-   "qwen27b-tp3-q8": [
-    "logits_gemm_i8"
-   ],
-   "qwen27b-tp3-q8-capacity": [
-    "logits_gemm_i8"
-   ],
-   "qwen4-tp2-xtx-iq4r": [
-    "logits_gemm_i8"
-   ],
-   "qwen4-tp2-xtx-iq8r": [
-    "logits_gemm_i8_bc"
    ]
   },
   "helpers": []
