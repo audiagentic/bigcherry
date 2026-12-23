@@ -72,7 +72,7 @@ struct LedgerInputs {
     uint64_t min_tier_bytes = 0;             // below this the tier holds no complete block: it is 0
     uint64_t tier_target_bytes = 0;          // calibration.host_kv_tier.target_mib (tier_first), or the tier's size (resumable)
     bool split_tier = false;                 // resumable: tier_target_bytes is a wish, to be sized with the store (split_store)
-    uint64_t pin_margin_bytes = 0;           // kept free when the store grows past its floor: the engine re-reads the room
+    uint64_t pin_margin_bytes = 0;           // left free under the pin cap by everything handed out: the engine re-reads the room
 };
 
 struct Ledger {

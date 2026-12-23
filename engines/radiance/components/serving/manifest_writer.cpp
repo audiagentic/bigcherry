@@ -892,6 +892,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             if (c.name == "host_pool") c.bytes = 0;
         ledger.checkpoints.share = "floor";
         ledger.retention_keep = false;
+        ledger.pin_margin_bytes = 0;   // the pool is sized by its own rule
         auto& pin = ledger.host_facts.at("amdgpu_pin");
         if (pin.at("loaded").get<bool>() && !pin.at("lifted").get<bool>())
             pin["cap_mib"] = std::min<uint64_t>(pin.at("cap_mib").get<uint64_t>(),

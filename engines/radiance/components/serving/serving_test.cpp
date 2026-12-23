@@ -796,6 +796,21 @@ void host_ledger_plan() {
             const uint64_t pinned_mib = 56124 + short_of.checkpoint_slots * 112 + 1024;
             assert(pinned_mib + 128 <= 56124 + 16 * 112 + 2000);
         }
+        // RAM-limited, pin cap roomy: the pin margin is MemAvailable's business already and takes no slot.
+        {
+            LedgerInputs r{host, 4705, measured, store, true, MiB};
+            r.checkpoints.share = "tier_first";
+            r.tier_target_bytes = 12288 * MiB;
+            const auto plain = bc::serving::host_ledger(r);
+            r.pin_margin_bytes = 1024 * MiB;
+            const auto with_margin = bc::serving::host_ledger(r);
+            assert(plain.checkpoint_slots == 51 && with_margin.checkpoint_slots == 51);
+            assert(with_margin.host_kv_mib == plain.host_kv_mib);
+            // Pin-limited: the margin stays free under the cap, out of the slots above the floor, the tier as asked.
+            r.host_facts["amdgpu_pin"]["cap_mib"] = 72000;
+            const auto pinned = bc::serving::host_ledger(r);
+            assert(pinned.checkpoint_slots == 22 && pinned.host_kv_mib == 12288);
+        }
         const auto split = bc::serving::split_store(83076 * MiB, 10405 * MiB, 15608 * MiB, MiB);
         assert(split.tier == 15608 * MiB && split.idle / slot == 430);
     }

@@ -79,6 +79,8 @@ Ledger host_ledger(const LedgerInputs& in) {
     // The room each limit leaves for the tier with the store at `slots`; refuses when even that does not fit.
     // The store and the tier are pinned host memory; they count where pinned memory counts.
     struct Room { uint64_t bytes = 0; std::string limit; Json rows; };
+    // Without linear state there are no slots to leave room for, and the tier takes the pin room as before.
+    const uint64_t pin_margin = ck.slot_bytes ? in.pin_margin_bytes : 0;
     auto room_with = [&](uint64_t slots) {
         Room r{std::numeric_limits<uint64_t>::max(), "", Json::array()};
         const uint64_t store = host_bytes_mul(slots, ck.slot_bytes, "checkpoint slots x slot_bytes");
@@ -108,7 +110,11 @@ Ledger host_ledger(const LedgerInputs& in) {
                            (largest->remedy.empty() ? "" : ": " + largest->remedy);
                 throw std::runtime_error(why);
             }
-            if (pinned_counts && l.room - used < r.bytes) { r.bytes = l.room - used; r.limit = l.name; }
+            // The pin cap's room is read again by the engine at start: what is handed out leaves the drift margin free.
+            // The refusal above does not, so the floor is never refused for it.
+            uint64_t left = l.room - used;
+            if (!l.all && l.only == Residence::pinned) left = left > pin_margin ? left - pin_margin : 0;
+            if (pinned_counts && left < r.bytes) { r.bytes = left; r.limit = l.name; }
         }
         return r;
     };
@@ -124,9 +130,7 @@ Ledger host_ledger(const LedgerInputs& in) {
     std::string gave_way;
     if (planned > ck.floor_slots && ck.slot_bytes) {
         const uint64_t tier_held = !in.split_tier && keep ? std::min<uint64_t>(in.tier_target_bytes, floor_room.bytes) : 0;
-        // The margin matters once the tier's size is fixed; before that the tier takes what the store leaves, as ever.
-        const uint64_t held = host_bytes_add(tier_held, tier_held ? in.pin_margin_bytes : 0, "tier + pin margin");
-        const uint64_t fit = host_bytes_add(ck.floor_slots, floor_room.bytes > held ? (floor_room.bytes - held) / ck.slot_bytes : 0,
+        const uint64_t fit = host_bytes_add(ck.floor_slots, floor_room.bytes > tier_held ? (floor_room.bytes - tier_held) / ck.slot_bytes : 0,
                                             "checkpoint slots that fit");
         if (fit < planned) {
             planned = fit;
@@ -143,8 +147,7 @@ Ledger host_ledger(const LedgerInputs& in) {
         const Room at_floor = room_with(ck.floor_slots);
         tier_bytes = keep ? std::min<uint64_t>(in.tier_target_bytes, at_floor.bytes) : 0;
         if (tier_bytes < in.min_tier_bytes) tier_bytes = 0;
-        const uint64_t unheld = at_floor.bytes - tier_bytes;
-        const uint64_t left = unheld > in.pin_margin_bytes ? unheld - in.pin_margin_bytes : 0;
+        const uint64_t left = at_floor.bytes - tier_bytes;
         slots = std::min<uint64_t>(ck.want_slots, host_bytes_add(ck.floor_slots, std::min(ck.want_slots - ck.floor_slots, ck.slot_bytes ? left / ck.slot_bytes : 0), "checkpoint slot accumulation"));
         room = room_with(slots);
         ck_why = "the calibrated share (tier_first: " + ck.share_from + "): the host KV tier takes " +
@@ -166,13 +169,12 @@ Ledger host_ledger(const LedgerInputs& in) {
         // The running sessions' want is planned above; what it leaves holds the tier and the idle conversations' snapshots.
         // (tier_held above is the tier's part of that room, so the extra slots give way before the want does.)
         // With no linear state there is no snapshot to hold: the tier as asked, and nothing kept back for slots.
-        const uint64_t free = !ck.slot_bytes ? room.bytes : room.bytes > in.pin_margin_bytes ? room.bytes - in.pin_margin_bytes : 0;
         TierSplit s;
         if (keep && in.split_tier && ck.slot_bytes)
-            s = split_store(free, ck.cache_vram_bytes, in.tier_target_bytes, in.min_tier_bytes);
+            s = split_store(room.bytes, ck.cache_vram_bytes, in.tier_target_bytes, in.min_tier_bytes);
         else if (keep) {
             s.tier = std::min<uint64_t>(in.tier_target_bytes, room.bytes);
-            if (ck.slot_bytes) s.idle = idle_store(free, ck.cache_vram_bytes, s.tier);
+            if (ck.slot_bytes) s.idle = idle_store(room.bytes, ck.cache_vram_bytes, s.tier);
         }
         tier_bytes = s.tier < in.min_tier_bytes ? 0 : s.tier;
         const uint64_t extra = ck.slot_bytes ? s.idle / ck.slot_bytes : 0;
