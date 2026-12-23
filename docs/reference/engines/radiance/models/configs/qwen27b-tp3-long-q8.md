@@ -1,6 +1,6 @@
 # qwen27b-tp3-long-q8
 
-qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml).
+Qwen3.8-27B IQ8R over XTX, XTX, R9700 (native TP3) with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml).
 
 ![qwen27b-tp3-long-q8: which GPU does what, and what lives in host memory](../images/qwen27b-tp3-long-q8.svg)
 
@@ -13,8 +13,6 @@ Blue items (S) are upstream Radiance features or kernels used unchanged; orange 
 The three cards form one tensor-parallel world: every layer runs on all three at once, each card holding its own share of the attention heads, feed-forward rows and delta-net heads. The split is uneven (`tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"`): the R9700 has more memory, so it takes two of the four KV heads and with them more of the KV cache, and fewer feed-forward rows and delta-net heads, which keeps the per-step work of the three ranks close. Two architectures share the world (gfx1100 and gfx1201), so each rank runs its own card's kernels.
 
 No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
-
-This is a variant of [qwen27b-tp3-q8](qwen27b-tp3-q8.md); it differs in `models.qwen27b.max-model-len`, `models.qwen27b.rope-scaling`, `models.qwen27b.prefill-governor`, `models.qwen27b.prefill-interleave`, `models.qwen27b.max-num-batched-tokens`.
 
 ## Settings
 
@@ -51,8 +49,6 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
 | `x-bigcherry.memory` | `host-pool-mib 0, host-kv-mib auto` |
 | `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1` |
-| `x-bigcherry.variant-of` | `qwen27b-tp3-q8` |
-| `x-bigcherry.differs` | `models.qwen27b.max-model-len, models.qwen27b.rope-scaling, models.qwen27b.prefill-governor, models.qwen27b.prefill-interleave, models.qwen27b.max-num-batched-tokens` |
 | `x-bigcherry.recommended` | `true` |
 
 ## Stock and BigCherry parts

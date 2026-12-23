@@ -8,7 +8,7 @@ Each release root holds bin/radiance, radiance_home/bin/bc-serve and its bundled
 
 Two groups, each started fresh per slot (one server start per build per slot; a 27B layout and the Qwen4 whole-helper arm
 need the same cards, so they cannot share a start):
-  27b    qwen27b-tp3-q8 at stock power: decode-1stream (engine tok/s) then cold-8k-ttft (TTFT median), same start.
+  27b    qwen27b-tp3-long-q8 at stock power: decode-1stream (engine tok/s) then cold-8k-ttft (TTFT median), same start.
   qwen4  the Qwen4 whole-helper arm with the derived heat of the work root's store (measure_heat.py, never a hand-picked
          file): decode-multiprompt-1stream (median engine ms/step).
 Slots run A B B A (OLD NEW NEW OLD). After the first pair, a group whose every workload is inside its noise band skips the
@@ -133,7 +133,7 @@ def arm_files(root: Path, group: str, args, scratch: Path) -> tuple[str, Path, P
     import arm_yaml
     from bigcherry.bench import served_run
     if group == "27b":
-        base, name, configs = root / "configs" / "qwen27b-tp3-q8.yaml", "qwen27b-tp3-q8", root / "configs"
+        base, name, configs = root / "configs" / "qwen27b-tp3-long-q8.yaml", "qwen27b-tp3-long-q8", root / "configs"
         sets = ["server.port=18414"]
     else:
         import measure_heat

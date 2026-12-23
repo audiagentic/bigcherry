@@ -50,9 +50,7 @@ x-bigcherry:
     # token by 25% and raises 8-stream throughput by 18%; decode step is equal at 1 and 4 streams and about 2 ms longer at 8.
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  description: "qwen27b-tp3-q8 for resident context: a smaller prefill step and draft depth 3 leave more cache"
-  variant-of: "qwen27b-tp3-q8"
-  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.max-num-batched-tokens"]
+  description: "Qwen3.8-27B IQ8R over XTX, XTX, R9700 for resident context: a smaller prefill step and draft depth 3 leave more cache"
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Gate E for a published radiance release: install it into an isolated root, verify the root, then start, canary and
-# stop the production layouts (flashnext-4gpu, qwen27b-tp3-q8, qwen4-tp2-xtx-iq8r, glimmer15-tp2-xtx-iq8r,
+# stop the production layouts (flashnext-4gpu, qwen27b-tp3-long-q8, qwen4-tp2-xtx-iq8r, glimmer15-tp2-xtx-iq8r,
 # glimmer15-tp3-iq8r and nemochonk-tp3-xtx), one short GPU lease per start.
 #
 # Usage:
@@ -35,7 +35,7 @@
 # The start wait has no fixed cap: it ends when the layout is running or its serve process exits (a first start on a fresh work root measures).
 #
 # Output, one line to stdout (and to --result):
-#   TAG | archive id (first 8) | flashnext-4gpu to running (s) | qwen27b-tp3-q8 to running (s) | PASS or FAIL: reasons
+#   TAG | archive id (first 8) | flashnext-4gpu to running (s) | qwen27b-tp3-long-q8 to running (s) | PASS or FAIL: reasons
 # the same columns as the Gate E evidence table. The last column also carries, in parentheses, the decode and prefill
 # rates, each layout's load test line, and the Qwen4 and Glimmer layouts' start times. Exit 0 only if every check passed.
 #
@@ -48,7 +48,7 @@ set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
 REPO=${GATE_E_REPO:-audiagentic/bigcherry}
-LAYOUTS=(flashnext-4gpu qwen27b-tp3-q8 qwen4-tp2-xtx-iq8r glimmer15-tp2-xtx-iq8r glimmer15-tp3-iq8r nemochonk-tp3-xtx)
+LAYOUTS=(flashnext-4gpu qwen27b-tp3-long-q8 qwen4-tp2-xtx-iq8r glimmer15-tp2-xtx-iq8r glimmer15-tp3-iq8r nemochonk-tp3-xtx)
 TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=1 FORCE=0
 
 usage() {
@@ -285,7 +285,7 @@ if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; ec
 # the layouts after the two that have their own columns
 rest=""
 for c in "${LAYOUTS[@]:2}"; do rest+="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"; done
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-q8: ${LOADS[qwen27b-tp3-q8]:--}$rest) payload ${PAYLOAD:--}"
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-long-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-long-q8 ${TPS[qwen27b-tp3-long-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-long-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-long-q8: ${LOADS[qwen27b-tp3-long-q8]:--}$rest) payload ${PAYLOAD:--}"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
 if [ ${#FAILS[@]} -eq 0 ] && [ -n "$PAYLOAD" ]; then

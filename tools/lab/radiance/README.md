@@ -14,7 +14,7 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 ## Gate E: a release's install, start, canary and stop
 
 ```sh
-# Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-q8 and
+# Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-long-q8 and
 # qwen4-tp2-xtx-iq8r (one short GPU lease each), runs the canary and the load test (gate_e_load.py), stops and prints one
 # result line. --discard deletes its temp files after a pass; --from DIR tests locally packed assets.
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt
@@ -22,7 +22,7 @@ bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-r
 
 The mixed load reserves one slot for the long prompt and starts it after up to four short replies produce output. Check `mixed_active` before comparing runs. It counts replies that produced output on both sides of the arrival. `mixed_p95_ms` and `mixed_worst_ms` describe output gaps overlapping the long prefill. `mixed_pause_s` covers the entire short replies. Treat older samples separately because they released the long prompt after the first reply started.
 
-The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
+The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-long-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
 
 ## bump-sweep: OLD against NEW after a release bump
 
@@ -31,7 +31,7 @@ python3 tools/lab/radiance/bump_sweep.py --old <root>/releases/bc-radiance-A --n
     --out docs/evidence/<date>-bump-sweep-A-B --work-root <work-root> --qwen4-arm <arm.yaml>   # --dry-run prints the plan
 ```
 
-Two installed release roots, stock power, one `gpu` lease. `27b` (qwen27b-tp3-q8): decode-1stream tok/s and cold-8k-ttft, one start per slot. `qwen4`: the whole-helper arm with the heat from `measure_heat.py`'s store, decode-multiprompt-1stream ms/step. Slots run A B B A; a group inside its noise band after the first pair skips the second. Writes `sweep.json` and a `README.md` table; verdicts (inside noise / better / worse) are readings, not a gate. Bands are stated in the script (decode 2.2 tok/s, ms/step 0.5%, TTFT 5% until measured).
+Two installed release roots, stock power, one `gpu` lease. `27b` (qwen27b-tp3-long-q8): decode-1stream tok/s and cold-8k-ttft, one start per slot. `qwen4`: the whole-helper arm with the heat from `measure_heat.py`'s store, decode-multiprompt-1stream ms/step. Slots run A B B A; a group inside its noise band after the first pair skips the second. Writes `sweep.json` and a `README.md` table; verdicts (inside noise / better / worse) are readings, not a gate. Bands are stated in the script (decode 2.2 tok/s, ms/step 0.5%, TTFT 5% until measured).
 
 ## CI-seeded ccache (BU01)
 

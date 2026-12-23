@@ -51,8 +51,9 @@
    ]
   },
   "27b-native-kld/reference": {
-   "base": "qwen27b-tp3-q8",
+   "base": "qwen27b-tp3-long-q8",
    "set": [
+    "models.qwen27b.rope-scaling=none",
     "models.qwen27b.max-model-len=8192",
     "models.qwen27b.max-num-seqs=1",
     "models.qwen27b.num-speculative-tokens=0",

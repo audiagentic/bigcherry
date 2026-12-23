@@ -334,7 +334,7 @@
     if (name == "qwen27b-tp3-long-q8") {
         Preset p;
         p.name = "qwen27b-tp3-long-q8";
-        p.description = "qwen27b-tp3-q8 with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens";
+        p.description = "Qwen3.8-27B IQ8R over XTX, XTX, R9700 (native TP3) with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -362,7 +362,7 @@
     if (name == "qwen27b-tp3-q8-capacity") {
         Preset p;
         p.name = "qwen27b-tp3-q8-capacity";
-        p.description = "qwen27b-tp3-q8 for resident context: a smaller prefill step and draft depth 3 leave more cache";
+        p.description = "Qwen3.8-27B IQ8R over XTX, XTX, R9700 for resident context: a smaller prefill step and draft depth 3 leave more cache";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -376,32 +376,6 @@
         p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
-        p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"none\"");
-        p.sets.push_back("tuning.p2p=\"off\"");
-        p.sets.push_back("tuning.pipelined_prefill=\"on\"");
-        p.sets.push_back("tuning.pipelined_prefill_min_rows=256");
-        p.sets.push_back("tuning.tp_ownership=\"kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12\"");
-        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
-        return p;
-    }
-    if (name == "qwen27b-tp3-q8") {
-        Preset p;
-        p.name = "qwen27b-tp3-q8";
-        p.description = "Qwen3.8-27B IQ8R over XTX, XTX, R9700 (native TP3): delta-net 6/6/4, feed-forward 6656/6656/4096";
-        p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
-        p.tp_wire = "exact";
-        p.ranks.push_back({"gfx1100", 2});
-        p.ranks.push_back({"gfx1201", 1});
-        p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = "auto";
-        p.sets.push_back("service.max_sessions=8");
-        p.sets.push_back("engine.max_num_batched_tokens=4096");
-        p.sets.push_back("engine.checkpoint_interval=4096");
-        p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
-        p.sets.push_back("engine.ngram_placement=\"disk\"");
-        p.sets.push_back("engine.num_speculative_tokens=7");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
         p.sets.push_back("tuning.p2p=\"off\"");

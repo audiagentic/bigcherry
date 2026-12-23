@@ -29,7 +29,7 @@ models:
 x-bigcherry:                        # what BigCherry owns and Radiance has no option for
   schema: 1
   description: "..."
-  variant-of: qwen27b-tp3-q8      # optional: provenance of a variant, with differs
+  variant-of: qwen27b-tp3-long-q8      # optional: provenance of a variant, with differs
   differs: [models.qwen27b.rope-scaling]
   ranks: [{arch: "gfx1100", count: 2}, {arch: "gfx1201", count: 1}]
   memory: {host-pool-mib: 0, host-kv-mib: auto}

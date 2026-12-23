@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_103210_the-qwen27b-tp3-q8-configurati_3531",
+  "files": [
+    "engines/radiance/configs/qwen27b-tp3-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-long-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q8-capacity.yaml",
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/bump_sweep.py",
+    "docs/reference/engines/radiance/models/qwen3.8-27b.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed the shipped config qwen27b-tp3-q8 (no alias). Gate E, bump_sweep, the 27B KL job, tests and layout docs use qwen27b-tp3-long-q8; later 27B Gate E figures are not comparable with earlier rows.",
+  "timestamp-utc": "2026-12-23T10:32:10.003788Z",
+  "user-summary-candidate": "The qwen27b-tp3-q8 configuration is gone; use qwen27b-tp3-long-q8, which runs on the same cards."
+}
