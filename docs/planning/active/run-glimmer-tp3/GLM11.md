@@ -143,6 +143,10 @@ The scale stays out of the query because folding it cost accuracy on this cache 
 
 *Smallest disproof:* one head, one page, 17 tokens, one value group all zero and one key row at the bf16 extremes; compare decode with exact fp64 attention and the store byte for byte. *Stop:* error above today's row at any reached shape, any spill, or slower than today's row at any reached context length. Do the 27B gqa 6 decode first and time it before writing the other forms.
 
+#### Glimmer gqa 16 int8 decode, 9 to 16 query rows
+
+libr3d's decode stops at 8 query rows; `attn_decode_h128_gqa16_i8_bc` (#3523) still calls the R9700 source for 9 to 16. Every Glimmer layout drafts 7 tokens, so a verify step has at most 8 rows. The wider range is reached only by a prompt chunk of 9 to 16 tokens, or by draft width 15, which no layout uses (faster on one stream, about half as fast on four). Narrow the row to 8 and let the int8 prefill row, already native, take 9 and up: this is what the graph selects without our library. Measure 9, 10 and 16 rows at 2K, 32K and 128K context in M0. If prefill is slower, record the numbers; it stops the change only if a served layout shows it. A wider native decode is written only if a layout adopts draft width 15.
+
 #### C1: hyper-connection read
 
 Try libgeneric_gfx11 first (it is what the layouts would select). If it is slower, build `hc_read.hip` from `libr3d/r3dh_hc_read.hip` and take the read, write-read and general rows from that one unit in one PR. Keep the register cap change only if upstream's own unit spills on gfx1100. Error bound: today's 1.5e-2 against the reference, not larger.
