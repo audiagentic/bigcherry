@@ -158,6 +158,8 @@ PR 1 stock start on build d6d61084dc46ab951ecefbda4aad0cfa reached running and a
 
 Build 0d90b7be56f131cc0f2fd43c8ffb3fcf served both control layouts from main at c4a24bb22. Both answered 4 for 2 + 2 at temperature zero. Flash-Next on four cards took four measurements, from 9216 to 12034 MiB with 746 then 737 engine units reserved. Qwen4 on the R9700 took two, from 9216 to 0 MiB. All six pool, expert byte and floor triples matched installed 2120.6.4. The installed four-card harness timed out after sizing. A separate 2120.7.0 release check served with a reused 12034 MiB plan.
 
+RSC45 part 2 on provisional Radiance 2.12.1 (1be0ecc87 plus serving changes, build b2bea9351b198501c75bbe83abb3c31a). Flash-Next on the R9700 reached running twice, with the 47.68 GiB table on disk. Each start took two measurements and answered 4 for 2 + 2. With real host facts the pool was 62854 MiB and host_pool_limit_mib was absent. With only MemAvailable lowered to 90000 MiB in a test facts root, the pool and recorded limit were both 48143 MiB. Greedy replies matched over 192 tokens and 54 decode steps, taking 196.31 ms per step with the full pool and 195.98 ms with the limited pool. One sample each. Nine host tests passed, including a falling memory budget, refusal details and replay. Offline replay of measured resource inputs from 20 saved starts kept the original pools.
+
 ## Change Log
 
 - 2026-12-23T02:51:18.597486+00:00 (created-by): Created by bigcherry-3
@@ -165,3 +167,4 @@ Build 0d90b7be56f131cc0f2fd43c8ffb3fcf served both control layouts from main at 
 - 2026-12-23T02:59:10.239630+00:00 (state-transition): State: pending → in_progress
 - 2026-12-23T03:28:33.572035+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T04:31:15.991686+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T05:34:20.412129+00:00 (updated-by): Updated: section:notes
