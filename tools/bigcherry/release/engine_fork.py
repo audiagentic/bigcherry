@@ -269,7 +269,7 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
     )
     if plan.overlay_enabled:
         raise PublicationError("unexpected overlay")
-    plan = source.resolve_materialization_inputs("radiance", context, plan)
+    plan = source.resolve_materialization_inputs(context.engine, context, plan)
     upstream = oid(
         context.upstream_repo, "rev-parse", f"refs/tags/{upstream_tag}^{{commit}}"
     )
