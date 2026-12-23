@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_033949_add-offline-kernel-reach-comma_9035",
+  "files": [
+    "tools/bigcherry/cli/kernel_reach.py",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/cli/engine_scope.py",
+    "tools/bigcherry/engine_adapters/radiance_kernel_reach.py",
+    "tools/tests/release/test_kernel_needs.py",
+    "engines/radiance/reference/kernel_needs.json"
+  ],
+  "plan-item-ids": [
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Collect weight formats from layout containers and compare compiled dense IQR symbols to saved trace evidence.",
+  "timestamp-utc": "2026-12-23T03:39:49.479994Z",
+  "user-summary-candidate": "Add offline kernel-reach commands for Radiance build coverage."
+}

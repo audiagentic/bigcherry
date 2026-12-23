@@ -275,3 +275,52 @@ def inspect_dense_iqr(symbols: Iterable[str], traced: Iterable[str],
     return {"built": sum(counts.values()), "formats": len(counts),
             "required": [{"form": list(f), "kernels": counts[f]} for f in sorted(needs)],
             "outside": sum(n for f, n in counts.items() if f not in needs)}
+
+
+def collect_needs(inputs: list[Layout], info: Path, model_root: Path) -> dict:
+    """Compute a conservative format union, even for rows missing from traces."""
+    from .radiance_layout import load_archs
+
+    cards = load_archs()
+    tables = {model: read_encodings(info, model_root / model)
+              for model in sorted({layout.model["model"] for layout in inputs})}
+    engines = {}
+    for layout in inputs:
+        table = tables[layout.model["model"]]
+        for card in set(layout.ranks):
+            entry = engines.setdefault(card, {})
+            kernels = {name.strip() for name in layout.kernels.split(",")}
+            for plugin in cards[card].plugins:
+                library = plugin.removesuffix(".so")
+                if library not in kernels:
+                    continue
+                sources = entry.setdefault(library, {})
+                group = sources.setdefault(layout.source, {"dense": set(), "experts": set()})
+                for unit in group:
+                    group[unit].update(table[unit])
+    for card in engines.values():
+        for library, sources in card.items():
+            card[library] = [
+                {"from": source, "dense": sorted(group["dense"]), "experts": sorted(group["experts"]),
+                 "dense_iqr": sorted({form for value in group["dense"] if (form := dense_iqr_form(value))})}
+                for source, group in sorted(sources.items())
+            ]
+    payload = json.dumps(sorted(json.dumps(t, sort_keys=True) for t in tables.values()))
+    return {"declarations": declaration_digest(inputs),
+            "encodings": hashlib.sha256(payload.encode()).hexdigest(),
+            "engines": engines, "helpers": helper_needs(inputs, tables)}
+
+
+def trace_symbols(files: Iterable[Path], library: str) -> set[str]:
+    """Read saved recorder output, never call a launcher in the analysis process."""
+    hits = set()
+    for path in files:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            owner, kernel, tags = line.split("\t")
+            if not kernel or not tags.isdecimal():
+                raise ValueError(f"invalid recorder row in {path}")
+            if owner == library:
+                hits.add(kernel)
+    if not hits:
+        raise ValueError(f"no trace evidence for {library}")
+    return hits

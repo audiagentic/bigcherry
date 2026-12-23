@@ -1,4 +1,5 @@
 """KSR09 declaration coverage without opening containers or GPU devices."""
+import json
 import re
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ import yaml
 from bigcherry.core.paths import REPO_ROOT
 from bigcherry.engine_adapters.radiance_kernel_reach import (
     Band, declaration_digest, device_bands, encoding_counts, helper_needs, helper_operations, inspect_dense_iqr, layouts,
+    dense_iqr_form, trace_symbols,
 )
 
 CONFIGS = REPO_ROOT / "engines/radiance/configs"
@@ -144,3 +146,32 @@ class DenseFormatTests(unittest.TestCase):
                               ([], [self.table.replace("1x16", "1x32")])]:
             with self.subTest(hits=hits, formats=formats), self.assertRaises(ValueError):
                 inspect_dense_iqr([self.small, self.wide], hits, formats)
+
+
+class InventoryTests(unittest.TestCase):
+    def test_committed_inventory(self):
+        document = json.loads((CONFIGS.parent / "reference/kernel_needs.json").read_text())
+        inputs = layouts(CONFIGS)
+        self.assertEqual(document["declarations"], declaration_digest(inputs),
+                         "regenerate the inventory with kernel-reach collect")
+        for layout in inputs:
+            for card in layout.ranks:
+                groups = document["engines"][card]
+                self.assertTrue(any(any(row["from"] == layout.source for row in rows)
+                                    for rows in groups.values()))
+        for libraries in document["engines"].values():
+            for groups in libraries.values():
+                for group in groups:
+                    expected = {form for enc in group["dense"] if (form := dense_iqr_form(enc))}
+                    self.assertEqual(group["dense_iqr"], [list(form) for form in sorted(expected)])
+
+    def test_trace_evidence_is_per_library(self):
+        with TemporaryDirectory() as directory:
+            trace = Path(directory) / "hits.tsv"
+            trace.write_text("first.so\tfoo\t1\nsecond.so\tbar\t2\n")
+            self.assertEqual(trace_symbols([trace], "first.so"), {"foo"})
+            with self.assertRaisesRegex(ValueError, "no trace evidence"):
+                trace_symbols([trace], "other.so")
+            trace.write_text("first.so\tfoo\tbad\n")
+            with self.assertRaisesRegex(ValueError, "invalid recorder"):
+                trace_symbols([trace], "first.so")
