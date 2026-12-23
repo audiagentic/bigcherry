@@ -986,7 +986,6 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             fail("prefix-cache-save is not available with calibration.checkpoint_share = resumable: the save can outlast the stop grace");
         in.live_pin_bytes = live_pin();
         sources["pin_available_bytes"] = *in.live_pin_bytes;
-        sources["checkpoint_slots"] = store_ledger(r, *plan, store_calibration, in.live_pin_bytes).checkpoint_slots;
         s10.p1_record = v2::produce_p1(in, facts, opts.sys_root, sources);
         // The plan echoes the host pool it was measured with; S8 derives the pool from what was measured. When they
         // differ, the plan is for another pool and the launcher measures once more with the derived one (that

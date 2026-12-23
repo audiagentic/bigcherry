@@ -65,7 +65,7 @@ void check_margin_and_run(const json& request) {
 json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& facts,
                 const fs::path& sys_root, const json& request) {
   fields(request, {"engine_plan", "rank_demand", "engine_binary",
-                   "helper_binary", "retention_target_tokens", "margin", "run_id", "kv_backing_floor_ppm"}, "sources");
+                   "helper_binary", "retention_target_tokens", "margin", "run_id", "kv_backing_floor_ppm", "pin_available_bytes"}, "sources");
   const auto& margin = request.at("margin");
   check_margin_and_run(request);
   const std::string evidence = margin.at("evidence").get<std::string>();
@@ -202,8 +202,8 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
   if (!room) refuse("live host", room.error().path + ": " + room.error().message);
   native.mem_available_bytes = room.value().mem_available_bytes;
   native.cgroup_headroom_bytes = room.value().cgroup_headroom_bytes;
-  native.pin_available_bytes = sources.at("pin_available_bytes").get<int64_t>();   // the writer's reading, which sized the store
-  native.checkpoint_slots = sources.at("checkpoint_slots").get<int64_t>();
+  // The writer's reading where it made one: it sized the store by it, so the start check uses the same figure.
+  native.pin_available_bytes = request.at("pin_available_bytes").get<int64_t>();
   if (resolved.typed.memory.host_reserve_mib > uint64_t(kMax / kMiB))
     refuse("host_reserve", "resolved host reserve overflows bytes");
   native.host_reserve_bytes = static_cast<int64_t>(resolved.typed.memory.host_reserve_mib) * kMiB;
