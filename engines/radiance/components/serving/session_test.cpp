@@ -2252,7 +2252,7 @@ void resumable_checkpoint_store_reaches_the_engine() {
         native.inputs.options.calibration_cache = dir / "calibration.toml";
         std::ofstream(native.inputs.options.calibration_cache)
             << "schema_version = 1\n[[entry]]\nkey = \"calibration.checkpoint_share\"\nvalue = \"resumable\"\n"
-               "seeded = \"test\"\nevidence = \"test\"\n";
+               "seeded = \"2026-12-24\"\nevidence = \"test\"\n";
         fs::create_directories(dir / "plan");
         try {
             const auto start = ss::plan_engine_only(native.inputs, dir / "plan", bc::test::standalone_plan_hooks());
