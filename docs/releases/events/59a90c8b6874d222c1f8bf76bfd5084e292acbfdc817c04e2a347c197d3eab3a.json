@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261223_001258_name-grouped-gpu-rows-by-opera_7645",
+  "files": [
+    "engines/radiance/components/libr3d-bc/grouped_quant_and_gdp_rows.h",
+    "engines/radiance/components/libr2d-bc/mxfp4_rows.h",
+    "engines/radiance/components/kernel-shared/mxfp4/bc_mxfp4.h",
+    "tools/tests/release/fixtures/shipped_graph_selections.json"
+  ],
+  "plan-item-ids": [
+    "KSR06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Name grouped GPU rows by operation and geometry, update row records and share MXFP4 constraints across the two card libraries.",
+  "timestamp-utc": "2026-12-23T00:12:58.769098Z",
+  "user-summary-candidate": "Name grouped GPU rows by operation and geometry, update row records and share MXFP4 constraints across the two card libraries."
+}

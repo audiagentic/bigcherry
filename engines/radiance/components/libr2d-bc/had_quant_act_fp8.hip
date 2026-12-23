@@ -164,7 +164,7 @@ template <unsigned Group, bool PowerOfTwo> static int launch(const RadArgs *args
 
 extern "C" int r4d_quant_act_fp8_bc(const RadArgs *args, RadStream stream) { return launch<128, false>(args, stream); }
 
-#ifdef BC_NCK_MX
+#ifdef BC_MXFP4
 extern "C" int r4d_rad_quant_act_fp8(const RadArgs *args, RadStream stream) {
     return r4d_geti_or(args, "ue8m0", 0) ? launch<32, true>(args, stream) : launch<32, false>(args, stream);
 }
