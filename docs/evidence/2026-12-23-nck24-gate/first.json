@@ -1,0 +1,160 @@
+{
+  "decode": [
+    {
+      "temperature": 0,
+      "clients": 1,
+      "draft_hybrid_lookup_total": 11.0,
+      "draft_hybrid_head_total": 7.0,
+      "draft_hybrid_unahead_total": 11.0,
+      "verify_depth_counts": {
+        "1": 0,
+        "2": 0,
+        "3": 319
+      },
+      "mean_verify_depth": 3.0,
+      "output_tokens": 768,
+      "wall_tps": 184.64060270456844,
+      "decode_ms_step": 11.629379576802508,
+      "decode_steps": 319.0,
+      "mixed_steps": 0.0,
+      "tokens_per_step": 2.3887147335423196,
+      "proposed": 957.0,
+      "accepted": 447.0,
+      "acceptance": 0.4670846394984326,
+      "cache_tokens": 262208.0
+    },
+    {
+      "temperature": 0,
+      "clients": 4,
+      "draft_hybrid_lookup_total": 26.0,
+      "draft_hybrid_head_total": 120.0,
+      "draft_hybrid_unahead_total": 23.0,
+      "verify_depth_counts": {
+        "1": 234,
+        "2": 421,
+        "3": 83
+      },
+      "mean_verify_depth": 1.7953929539295392,
+      "output_tokens": 1536,
+      "wall_tps": 397.10476910771314,
+      "decode_ms_step": 17.3699318939394,
+      "decode_steps": 198.0,
+      "mixed_steps": 0.0,
+      "tokens_per_step": 7.696969696969697,
+      "proposed": 1325.0,
+      "accepted": 794.0,
+      "acceptance": 0.5992452830188679,
+      "cache_tokens": 262208.0
+    },
+    {
+      "temperature": 0,
+      "clients": 8,
+      "draft_hybrid_lookup_total": 38.0,
+      "draft_hybrid_head_total": 375.0,
+      "draft_hybrid_unahead_total": 30.0,
+      "verify_depth_counts": {
+        "1": 1180,
+        "2": 95,
+        "3": 334
+      },
+      "mean_verify_depth": 1.4742075823492853,
+      "output_tokens": 3072,
+      "wall_tps": 501.52174611304014,
+      "decode_ms_step": 24.96101214883721,
+      "decode_steps": 215.0,
+      "mixed_steps": 1.0,
+      "tokens_per_step": 14.11111111111111,
+      "proposed": 2372.0,
+      "accepted": 1454.0,
+      "acceptance": 0.6129848229342327,
+      "cache_tokens": 262208.0
+    },
+    {
+      "temperature": 1,
+      "clients": 1,
+      "draft_hybrid_lookup_total": 39.0,
+      "draft_hybrid_head_total": 13.0,
+      "draft_hybrid_unahead_total": 39.0,
+      "verify_depth_counts": {
+        "1": 0,
+        "2": 166,
+        "3": 151
+      },
+      "mean_verify_depth": 2.4763406940063093,
+      "output_tokens": 768,
+      "wall_tps": 183.17489949541527,
+      "decode_ms_step": 11.87547562776025,
+      "decode_steps": 317.0,
+      "mixed_steps": 0.0,
+      "tokens_per_step": 2.4037854889589907,
+      "proposed": 785.0,
+      "accepted": 449.0,
+      "acceptance": 0.5719745222929936,
+      "cache_tokens": 262208.0
+    },
+    {
+      "temperature": 1,
+      "clients": 4,
+      "draft_hybrid_lookup_total": 71.0,
+      "draft_hybrid_head_total": 193.0,
+      "draft_hybrid_unahead_total": 48.0,
+      "verify_depth_counts": {
+        "1": 0,
+        "2": 465,
+        "3": 173
+      },
+      "mean_verify_depth": 2.2711598746081503,
+      "output_tokens": 1536,
+      "wall_tps": 347.4116578118017,
+      "decode_ms_step": 21.32307221546963,
+      "decode_steps": 181.0,
+      "mixed_steps": 2.0,
+      "tokens_per_step": 8.327868852459016,
+      "proposed": 1449.0,
+      "accepted": 897.0,
+      "acceptance": 0.6190476190476191,
+      "cache_tokens": 262208.0
+    },
+    {
+      "temperature": 1,
+      "clients": 8,
+      "draft_hybrid_lookup_total": 132.0,
+      "draft_hybrid_head_total": 548.0,
+      "draft_hybrid_unahead_total": 67.0,
+      "verify_depth_counts": {
+        "1": 68,
+        "2": 943,
+        "3": 285
+      },
+      "mean_verify_depth": 2.1674382716049383,
+      "output_tokens": 3072,
+      "wall_tps": 475.7240095228899,
+      "decode_ms_step": 30.871903816216214,
+      "decode_steps": 185.0,
+      "mixed_steps": 1.0,
+      "tokens_per_step": 16.387096774193548,
+      "proposed": 2809.0,
+      "accepted": 1764.0,
+      "acceptance": 0.6279814880740477,
+      "cache_tokens": 262208.0
+    }
+  ],
+  "prefill": [
+    [
+      32768,
+      10.03698412599988
+    ],
+    [
+      131072,
+      39.82685744799892
+    ]
+  ],
+  "usage": {
+    "prompt_tokens": 131072,
+    "completion_tokens": 1,
+    "total_tokens": 131073,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}

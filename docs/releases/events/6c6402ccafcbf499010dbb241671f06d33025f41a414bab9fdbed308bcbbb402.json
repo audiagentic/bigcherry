@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_153656_accelerate-the-expert-up-proje_8418",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/grouped_quant_and_gdp_rows.h",
+    "engines/radiance/components/libr3d-bc/moe_mxfp4_gate.hip"
+  ],
+  "plan-item-ids": [
+    "NCK24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Avoid register spills in wide MXFP4 grouped prefill on gfx1100 with a native 16 by 128 BF16 WMMA tile preserving the fragment reduction order and E8M0 scale groups.",
+  "timestamp-utc": "2026-12-23T15:36:56.309616Z",
+  "user-summary-candidate": "Accelerate the expert up projection during NemoChonk prompt processing on RX 7900 XTX cards."
+}

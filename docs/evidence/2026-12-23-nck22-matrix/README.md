@@ -93,3 +93,14 @@ The paired gate used the same 16 documents as arms 1 and 2. Recording without dr
 | [4](arm4-paired.json) | .006273 | .12647 | 96.67% | −.000297 to +.000669 | −.757 to +.459 |
 
 Both intervals include zero for both layouts. Both cold prompts improved compared with S, but neither configuration meets the decode requirement. Keep S as the default.
+
+### Combined TP3 settings
+
+[S with the requested options](all-on.json) ran on build `3403324d68d65af08967747185a86a52` with heat order H, 3,903 MiB of automatic host KV, nearest prefix resume, an interval of 4,096 and adaptive block verification up to depth three. The engine reported 393,360 tokens in host KV and zero expert movement in 1,535 dispatches on each card. This measures tier activation. It does not prove a displaced conversation resumes. The engine accepted `pipelined-prefill: on` but the plugin ignored the setting. Treat this as a serial prefill trial. Helper combination has no role here.
+
+| Condition | T0 tokens/s 1 / 4 / 8 | T1 tokens/s 1 / 4 / 8 | 32K seconds | 128K seconds |
+|---|---|---|---:|---:|
+| S | 187.70 / 370.95 / 489.25 | 195.57 / 379.74 / 465.42 | 12.190 | 49.555 |
+| Combined | 182.76 / 377.75 / 490.30 | 204.37 / 361.33 / 478.43 | 11.993 | 49.033 |
+
+The H container had the original experiment's SHA-256 `d9d11f2f958ed919d6311734924d16b44b507d8d0f0099ea007b845ad38cf760`. The [paired quality run](all-on-paired.json) used H for the TP1 control too. Mean KL was .006484 and top-1 was 96.60%. Both paired intervals include zero. Keep S pending isolation of the slower greedy solo and sampled four-stream cells. The cold gains cannot be attributed to the pipeline.

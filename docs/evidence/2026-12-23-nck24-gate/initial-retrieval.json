@@ -1,0 +1,126 @@
+[
+  {
+    "size": 250512,
+    "max_tokens": 4096,
+    "whole_records": true,
+    "finish_reason": "stop",
+    "seed": 7193,
+    "input_sha256": "ffedc9fc2ad89b287e27e3e6452ba5c991f566a146ac118636fe03cb283b7f14",
+    "positions": [
+      25000,
+      125000,
+      225000
+    ],
+    "expected": [
+      541408,
+      886899,
+      102651
+    ],
+    "usage": {
+      "prompt_tokens": 250000,
+      "completion_tokens": 124,
+      "total_tokens": 250124,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "elapsed_s": 97.76559520999945,
+    "cold": true,
+    "hit": true,
+    "build": "3403324d68d65af08967747185a86a52",
+    "first_token_seconds": 97.08
+  },
+  {
+    "size": 250512,
+    "max_tokens": 4096,
+    "whole_records": true,
+    "finish_reason": "stop",
+    "seed": 7193,
+    "input_sha256": "ffedc9fc2ad89b287e27e3e6452ba5c991f566a146ac118636fe03cb283b7f14",
+    "positions": [
+      25000,
+      125000,
+      225000
+    ],
+    "expected": [
+      541408,
+      886899,
+      102651
+    ],
+    "usage": {
+      "prompt_tokens": 250000,
+      "completion_tokens": 124,
+      "total_tokens": 250124,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "elapsed_s": 75.64543269600108,
+    "cold": true,
+    "hit": true,
+    "build": "c47fd1f4883e1c49d495c5eed25ff0da",
+    "first_token_seconds": 74.97
+  },
+  {
+    "size": 250512,
+    "max_tokens": 4096,
+    "whole_records": true,
+    "finish_reason": "stop",
+    "seed": 7193,
+    "input_sha256": "ffedc9fc2ad89b287e27e3e6452ba5c991f566a146ac118636fe03cb283b7f14",
+    "positions": [
+      25000,
+      125000,
+      225000
+    ],
+    "expected": [
+      541408,
+      886899,
+      102651
+    ],
+    "usage": {
+      "prompt_tokens": 250000,
+      "completion_tokens": 129,
+      "total_tokens": 250129,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "elapsed_s": 75.8693599870021,
+    "cold": true,
+    "hit": true,
+    "build": "c47fd1f4883e1c49d495c5eed25ff0da",
+    "first_token_seconds": 75.19
+  },
+  {
+    "size": 250512,
+    "max_tokens": 4096,
+    "whole_records": true,
+    "finish_reason": "stop",
+    "seed": 7193,
+    "input_sha256": "ffedc9fc2ad89b287e27e3e6452ba5c991f566a146ac118636fe03cb283b7f14",
+    "positions": [
+      25000,
+      125000,
+      225000
+    ],
+    "expected": [
+      541408,
+      886899,
+      102651
+    ],
+    "usage": {
+      "prompt_tokens": 250000,
+      "completion_tokens": 124,
+      "total_tokens": 250124,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "elapsed_s": 97.59836958300002,
+    "cold": true,
+    "hit": true,
+    "build": "3403324d68d65af08967747185a86a52",
+    "first_token_seconds": 96.93
+  }
+]

@@ -24,7 +24,7 @@ Find the fastest NemoChonk layout against shipped TP3. Compare calibrated TP3 an
 3. [ ] TP2 with R9700, then both helpers (1, 2).
 4. [ ] TP1 with both XTX, then add 6900 XT (3, 4).
 5. [ ] Calibrated TP3 with H and standard prefill checks, then add 6900 XT (5, 6).
-6. [ ] Retest finalists at 16/8, incorporate the separate RAM reuse findings and qualify a winner without decode loss.
+6. [ ] Retest finalists at 16/8 once NCK25 has proved the kernels exact, incorporate the separate RAM reuse findings and qualify a winner without decode loss.
 
 ## Detailed Solution & Technical Design
 
@@ -48,7 +48,7 @@ Check TP2 declarations, MXFP4 worker support and byte budgets before card time. 
 
 For each layer, replay top-10 sets at the observed widths. Score the slowest rank per step plus measured helper overhead. Start from a heat-balanced assignment, swap pairs while training cost falls and memory fits, then apply the same permutation to router and expert tensors. Preserve the draft layer. Check ownership against the sealed plan.
 
-Run every layout in BF16 first. The current Nano engine rejects packed KV. Experiment rad0127 permits TP1 or owned TP3 with 16 local query heads on gfx1201. TP2 needs the 8-head gfx1100 path. codex-rum64-212 owns that build. Retime finalists with BF16 keys and INT8 values, report paired quality changes against native and BF16 cache, and retain the 16/8 measurements even if accuracy falls.
+Run every layout in BF16 first. The current Nano engine rejects packed KV. Experiment rad0127 permits TP1 or owned TP3 with 16 local query heads on gfx1201. TP2 needs the 8-head gfx1100 path. codex-rum64-212 owns that build. Retime finalists with BF16 keys and INT8 values, report paired quality changes against native and BF16 cache, and retain the 16/8 measurements even if accuracy falls. NCK25 owns the 16/8 kernels, their exact tests and the quality decision. It uses the shipped layout, so it does not wait for the finalists.
 
 ### Fixed comparison pool
 
@@ -287,6 +287,35 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 
 2026-12-23. [Matched 262K comparison](../../../evidence/2026-12-23-nck22-matrix/README.md) on build 3403324d. Both TP2 maps passed paired BF16 quality with exact helper ownership and no expert movement. At temperature zero S delivered 188/371/489 tokens/s, arm 1 delivered 124/292/439 and arm 2 delivered 112/261/383. Keep S. For arm 3 the single engine reserved 7,316 payload units with 32 shadow slots inside a 7,316-slot slab. Limit the helper reservation by rounded pool room after KV, statics and mover spares, then verify live ownership and zero moves before comparing speed.
 
+### NCK22 measured TP3 costs and gate-up design
+
+Profiling build 3403324d synchronized operations. Measurements cover 128 solo passes, 95 passes from the first half of the eight-stream phase, and the full cold 32K request. Match collectives by program order and verify equal calls across ranks. For each collective use the lowest rank time as common work and the remaining time as a proxy for waiting. The common time includes synchronization. Neither component measures PCIe bandwidth directly.
+
+| Condition | FFN | Sparse | GDP | Routed | Shared | Common collective | Excess collective |
+|---|---|---|---|---|---|---|---|
+| Solo ms/pass | .28/.28/0 | 0/0/.81 | 2.11/2.10/1.46 | 3.98/3.97/3.46 | .94/.94/.68 | 2.11 | 1.31/1.42/2.42 |
+| Eight ms/pass | .35/.35/0 | 0/0/.95 | 2.92/2.92/1.77 | 17.16/17.27/10.59 | 1.40/1.41/.81 | 6.15 | 2.11/2.06/10.61 |
+| Cold 32K seconds | .12/.12/0 | 0/0/.41 | 1.22/1.20/.33 | 4.31/3.95/.71 | .23/.23/.09 | 4.87 | 1.37/1.78/5.69 |
+
+Rank order is XTX, XTX, R9700. These are selected components. Residual, drafter, other device operations and gaps between launches also consume time. S uses three ranks for GDP, shared and routed work. The two XTX cards split dense FFN equally. The R9700 holds all sixteen sparse query heads and the single KV head.
+
+First reduce XTX gate-up time, then fit expert shares to the resulting rates. At 32K the projection costs 3.42/3.11/.34 seconds. Packed MXFP4 uses group-32 scales. The gfx1100 port widens E4M3 to BF16 for WMMA. The 128×128 tile spills 129 VGPRs and requires 392 private bytes, the 64×128 two-column variant spills 845 with 2420 bytes. The existing 16×128 tile reports zero for both. Screen it in isolation before any selection change.
+
+```text
+for each measured route width, including short last chunks
+    place identical packed weights and sorted local routes on one leased XTX
+    run the dispatched tile, then the 16×128 tile with its own job count
+    compare live E4M3 output bytes and FP32 scales and median device time
+if widening the spill-free path fails
+    evaluate native gfx1100 WMMA on the same sorted experts
+    load activation and weight fragments once per wave and 32-wide scale group
+    accumulate in order, apply the same BF16 rounding, clamp, square and requantize
+```
+
+Stop a tile on changed live bytes or scales, added scratch or slower serving shapes. A surviving candidate must pass the engine comparison at 1/4/8 sessions and cold 32K/128K plus paired BF16. Keep native work in libr3d-bc with no compatibility layer. Derive dispatch from geometry and resource limits.
+
+Then test measured expert and GDP shares. An equal GDP split could save about .4 ms solo if cost scales with heads. The older three-way FFN timings imply only about .08 ms of solo headroom. Reducing collective count has more scope but needs a new reduction schedule. Splitting sparse Q requires replicating the sole KV head and changing the plugin guard for at most .81 ms of solo work. Drafting ahead requires future hidden states. Layer pipelines need new scheduling and have little scope for one stream. Keep the 6900 XT off the decode critical path. Record each result against S before promoting any change.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -306,3 +335,4 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T11:51:02.195118+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-23T12:12:50.305921+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
 - 2026-12-23T14:26:32.629735+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T15:10:56.475724+00:00 (updated-by): Updated: section:notes
