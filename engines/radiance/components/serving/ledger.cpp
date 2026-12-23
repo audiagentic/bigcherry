@@ -148,6 +148,7 @@ Ledger host_ledger(const LedgerInputs& in) {
 
     Ledger out;
     out.checkpoint_slots = slots;
+    out.pinned_room_bytes = room.bytes;
     std::string tier_why;
     if (!keep) {
         tier_why = "service.retention = discard: finished sessions are not kept";
