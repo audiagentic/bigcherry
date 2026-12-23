@@ -52,8 +52,8 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
 
 CORE_ENGINE_CPP = FilePatch(path="core/engine.cpp", language="none", description="after the step's draft passes and before the tier tick, the scheduler publishes committed prefill", edits=(
     _edit('early-publish-engine-cpp-1',
-          '        sched_.step_finished();\n',
-          "        sched_.step_finished();\n        /* --prefix-cache-early-publish: after the step's draft passes, before the tier tick. */\n        if (cfg_.prefix_cache_early_publish) sched_.publish_committed_prefill();\n",
+          '\n        reclaim_tps_events();\n',
+          "\n        reclaim_tps_events();\n        /* --prefix-cache-early-publish: after the step's draft passes, before the tier tick. */\n        if (cfg_.prefix_cache_early_publish) sched_.publish_committed_prefill();\n",
           "        /* --prefix-cache-early-publish: after the step's draft passes, before the tier tick. */"),
 ))
 
@@ -94,8 +94,8 @@ CORE_SCHED_SCHEDULER_H = FilePatch(path="core/sched/scheduler.h", language="none
           '    int32_t  n_draft = 0;\n    /* --prefix-cache-early-publish: the prompt entries this request has indexed in a row from the\n     * start (IPrefixCache::append_prompt), the last of them and its generation; `early_off` once its\n     * chain left the card or changed under it (the close publishes as usual). */\n    int64_t   early_indexed = 0;\n    BlockHash early_tail;\n    uint64_t  early_gen = 0;\n    bool      early_off = false;\n',
           '    /* --prefix-cache-early-publish: the prompt entries this request has indexed in a row from the'),
     _edit('early-publish-scheduler-h-2',
-          '    void            step_finished();\n',
-          "    void            step_finished();\n    /* --prefix-cache-early-publish: after step_finished (the step's draft passes are done with its\n     * buffers), each request whose prefill committed a checkpoint this step indexes its prompt's\n     * whole entries up to it. A no-op when the option is off. */\n    void            publish_committed_prefill();\n",
+          '    void            step_finished(RadEvent done_ev = nullptr, bool synced = true);\n',
+          "    void            step_finished(RadEvent done_ev = nullptr, bool synced = true);\n    /* --prefix-cache-early-publish: after step_finished (the step's draft passes are done with its\n     * buffers), each request whose prefill committed a checkpoint this step indexes its prompt's\n     * whole entries up to it. A no-op when the option is off. */\n    void            publish_committed_prefill();\n",
           "    /* --prefix-cache-early-publish: after step_finished (the step's draft passes are done with its"),
     _edit('early-publish-scheduler-h-3',
           '    std::vector<uint64_t> last_prefill_ids_;\n',

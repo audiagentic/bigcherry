@@ -41,6 +41,8 @@ Record each missing shared capability once and link affected models to it.
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 | [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 | [NCK22](NCK22.md) | Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |
+| [NCK23](NCK23.md) | Decode: one message for mixer and experts, card balance, ranked options | NCK22 timing |
+| [NCK24](NCK24.md) | Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
 
 ## Fast lab screens for NCK14–20
 

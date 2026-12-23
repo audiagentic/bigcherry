@@ -8,10 +8,21 @@
 #include "mailbox_device.h"
 #include <cassert>
 #include <cstdint>
+#include <cstdlib>
+#include "rad_device.h"
 #include <cstdio>
 #include "rad_types.h"
 #include <dlfcn.h>
 #include <initializer_list>
+
+// Eager binding resolves the engine event API when the plugin loads. A
+// refused host-only open must never reach a device operation.
+extern "C" {
+int rad_event_create(RadEvent*) { std::abort(); }
+void rad_event_destroy(RadEvent) { std::abort(); }
+int rad_event_record(RadEvent, RadStream) { std::abort(); }
+int rad_event_query(RadEvent) { std::abort(); }
+}
 
 extern "C" int bc_serving_remote_settings(int64_t* rows, uint32_t* skip, uint32_t* shadow, uint32_t* mask) {
     *rows = 4; *skip = *shadow = *mask = 0;
@@ -20,7 +31,7 @@ extern "C" int bc_serving_remote_settings(int64_t* rows, uint32_t* skip, uint32_
 
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
-    void* plugin = dlopen(argv[1], RTLD_LAZY | RTLD_LOCAL);
+    void* plugin = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!plugin) { std::fprintf(stderr, "dlopen: %s\n", dlerror()); return 3; }
     // The library is a plugin the loader accepts, and exports the factory the engine looks for.
     assert(dlsym(plugin, "rad_plugin_info") && dlsym(plugin, "rad_plugin_abi_version"));

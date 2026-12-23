@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_034644_preserve-remote-completion-and_8955",
+  "files": [
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "engines/radiance/patches/rad0083_prefix_early_publish/patch.py",
+    "tools/bigcherry/engine_adapters/radiance_bump.py",
+    "tools/bigcherry/release/pin_triage.py",
+    "tools/tests/release/test_pin_triage.py"
+  ],
+  "plan-item-ids": [
+    "RUM69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Attach remote completion before the scheduler sync split and early prefix publication after event reclamation. Recheck native drift on scratch sources with the production edits applied.",
+  "timestamp-utc": "2026-12-23T03:46:44.410125Z",
+  "user-summary-candidate": "Preserve remote completion and prefix publishing across the Radiance 2.12.1 scheduler changes."
+}

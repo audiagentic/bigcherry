@@ -1,0 +1,677 @@
+{
+  "artifact_version": 1,
+  "audit": {
+    "failed_checks": [],
+    "passed": true,
+    "strict": true,
+    "summary": {
+      "errors": 0,
+      "passed": 4,
+      "total": 4,
+      "warnings": 0
+    }
+  },
+  "bigcherry_revision": "7c2ebcb98756fa0b5ccba7df32abe1b9928a2811",
+  "evidence_gate": {
+    "message": "",
+    "pin": "v2.12.1",
+    "result": "passed",
+    "skipped_sets": [],
+    "validated_count": 50,
+    "warning_count": 0,
+    "warnings": []
+  },
+  "first_seen": "2026-12-23T03:49:36.910881+00:00",
+  "manifest_hash": "",
+  "notes": "pin-bump lane build: radiance:stock:linux-radiance build_plan_id=479447bec47e9af20472c1c4a6625deb binary_sha256=bb9feb7ca57670d933c01933c098996165d47fab1a268f521c956d00c5aadca0\npin-bump lane build: radiance:stock:linux-radiance build_plan_id=2c14da573d05ee5d9f7bf5c589ab0672 binary_sha256=593933504e908501f98a646f7021ec4428e78b2af372b3b09134f1edb1504b3f\npin-bump hardware checks: PASSED (libr3d-bc-own-rows, libr3d-bc-had-quant-fp8; evidence artifacts/pin-bump/radiance/resume-v2.12.1/hardware-checks/acceptance.json)\npin-bump lane build: radiance:stock:linux-radiance build_plan_id=ba80dcd1881e053ca3ab96ef8b14842f binary_sha256=593933504e908501f98a646f7021ec4428e78b2af372b3b09134f1edb1504b3f\n\nrelease 2121.0.0 2026-12-24\nupstream: radiance v2.12.1 (revision 60883f8843138c6ba481adb0039cfbe724a920be)\n\ncompletion gate (pin-status --complete --all-remotes):\npin-status: local\n  pin           60883f8843138c6ba481adb0039cfbe724a920be -> 60883f884313\n  vendor HEAD   60883f884313 (tag v2.12.1)  [107 modified, 24 untracked]\n  releases      0504396140d1 audited, 0adcc3bb5710 broken, 127f164786e1 patched, 19d4e8fe0e18 patched, 1e968f6e1d86 patched, 22dc605c4ead patched, 23b0202a189c patched, 2578138397d7 generated, 28ff0958291c patched, 370cb12e8bb7 patched, 3b13fd32663e broken, 434ddbbc0e30 patched, 45bdf760b626 patched, 4a61d7296bc5 patched, 50182a53fa2c generated, 60883f884313 patched, 63965a4e2c14 patched, 6645337f695a audited, 685ec5bd858a patched, 6ea215d171fd patched, 769b4c64a671 patched, 7a7707a95559 patched, 91f6a6cf3613 patched, abc123 validated, ac71a0538be0 patched, acd90986892f patched, b1ff4ca23630 patched, b6b8751cccb0 pulled, b9acf138a1e2 patched, c061df19838f broken, c841aeeb8bb2 patched, d6be929d0909 patched, d77dd0806dc2 patched, d7bd3bfcad3e patched, d89651a7b205 patched, e96d7d3f0f51 patched, fb0b4a3cfdf4 patched, fe12b49a610b patched\n  bigcherry     0a468e2644b8\n  marker        45bdf760b626 -> 60883f884313 (v2.12.1) [committed-clean]\n  VERDICT       consistent  (content-unverified: 107 tracked file(s) modified (expected after patch application; verified by audit, not here))\n\nCOMPLETION  PASS\n\nhardware evidence:\npin-bump PASS with card checks. 27B KLD identical on 8240 positions; qwen27b-tp3-q8 decode 1 and 6 streams and 39973-token prefill level; 10-minute stress 120/120; Flash-Next four cards: step cost level, identical text with drafting off; changed kernels replayed on gfx1100 and gfx1201 with identical error. Details: docs/evidence/2026-12-23-rum69-radiance-2121.\n",
+  "patches": {
+    "applied_cleanly": true,
+    "failed_edits": [],
+    "files": {
+      "abi/bc_moe_remote.h": {
+        "route-observer-abi-field": "applied",
+        "route-observer-abi-query": "applied"
+      },
+      "abi/rad_abi_layout_rows.h": {
+        "abi44-layout-batch": "applied",
+        "abi44-layout-context": "applied",
+        "abi44-layout-group": "applied",
+        "abi44-layout-probe": "applied"
+      },
+      "abi/rad_builder.h": {
+        "abi44-arch-probe": "applied",
+        "abi44-build-context": "applied",
+        "abi44-kv-formats": "applied",
+        "abi44-kv-group": "applied",
+        "abi44-string-header": "applied"
+      },
+      "abi/rad_runtime.h": {
+        "msp-abi": "applied"
+      },
+      "arch/common/bc_moe_remote_block.h": {
+        "route-observer-declare": "applied",
+        "route-observer-issue": "applied",
+        "route-observer-member": "applied"
+      },
+      "arch/common/rad_arch.h": {
+        "nck05-check": "applied",
+        "nck05-dense": "applied",
+        "nck05-empty-gdp": "applied",
+        "nck05-fields": "applied",
+        "nck05-key": "applied",
+        "nck05-shared": "applied",
+        "nck05-sum": "applied",
+        "nck05-zero": "applied"
+      },
+      "arch/common/rad_block_attn_gated_q.h": {
+        "b16-arch-no-stream-fold": "applied",
+        "b16-arch-no-stream-store": "applied",
+        "b16-arch-q4-no-resolve": "applied"
+      },
+      "arch/common/rad_block_dflash2.h": {
+        "b16-dflash-native-context": "applied",
+        "b16-dflash-option": "applied"
+      },
+      "arch/common/rad_block_gdn_q.h": {
+        "mx1-gdn-one": "applied",
+        "mx1-gdn-phase": "applied",
+        "mx1-gdn-prefill-piece": "applied",
+        "mx1-gdn-prep": "applied"
+      },
+      "arch/common/rad_block_hc.h": {
+        "bc-remote-adopt-hc": "applied",
+        "bc-remote-source-layer": "applied",
+        "bc-remote-takes-ar": "applied",
+        "include-bc-moe-remote-block-hc": "applied"
+      },
+      "arch/common/rad_block_mlp_q.h": {
+        "iq8r-mlp-fold-input-scale": "applied",
+        "iq8r-mlp-fold-output-scale": "applied"
+      },
+      "arch/common/rad_block_moe_q.h": {
+        "route-report-flag": "applied",
+        "route-report-skip": "applied"
+      },
+      "arch/common/rad_linear.h": {
+        "msp-pieces": "applied"
+      },
+      "arch/mistrallarge5/mistrallarge5.cpp": {
+        "nck06-conv-placeholder": "applied",
+        "nck06-equal": "applied",
+        "nck06-experts": "applied",
+        "nck06-gdp": "applied",
+        "nck06-gdp-empty-wire": "applied",
+        "nck06-group": "applied",
+        "nck06-header": "applied",
+        "nck06-mtp-cache": "applied",
+        "nck06-mtp-prune": "applied",
+        "nck06-mtp-tail": "applied",
+        "nck06-state-placeholder": "applied",
+        "nck06-vocab": "applied",
+        "nck06-world": "applied"
+      },
+      "arch/mistrallarge5/rad_block_gdp.h": {
+        "nck06-gdp-empty": "applied",
+        "nck06-gdp-empty-step": "applied",
+        "nck06-gdp-fill": "applied",
+        "nck06-heads": "applied",
+        "nck06-out": "applied",
+        "nck06-parts": "applied"
+      },
+      "arch/mistrallarge5/rad_block_latent_moe.h": {
+        "nck06-dense-wire": "applied",
+        "nck06-divide": "applied",
+        "nck06-divide-end": "applied",
+        "nck06-down": "applied",
+        "nck06-empty-dense": "applied",
+        "nck06-fill": "applied",
+        "nck06-latent-publish": "applied",
+        "nck06-rows": "applied",
+        "nck06-shared-act": "applied",
+        "nck06-shared-buffers": "applied",
+        "nck06-shared-check": "applied",
+        "nck06-shared-empty": "applied",
+        "nck06-shared-pair": "applied",
+        "nck06-shared-wire": "applied",
+        "nck06-up": "applied",
+        "nck06-zero-step": "applied"
+      },
+      "arch/mistrallarge5/rad_block_ml5_mtp.h": {
+        "nck06-draft-vocab": "applied"
+      },
+      "arch/mistrallarge5/rad_block_sdsa.h": {
+        "nck06-empty": "applied",
+        "nck06-empty-op": "applied",
+        "nck06-heads-count": "applied",
+        "nck06-local": "applied",
+        "nck06-local-q": "applied",
+        "nck06-q-span": "applied",
+        "nck06-unique": "applied",
+        "nck06-wire": "applied",
+        "nck06-wo": "applied",
+        "nck06-zero-issue": "applied"
+      },
+      "arch/museglimmer/museglimmer.cpp": {
+        "glm10-attn-reduce": "applied",
+        "glm10-declare": "applied",
+        "glm10-defaults": "applied",
+        "glm10-dispatch": "applied",
+        "glm10-ffn-reduce": "applied",
+        "glm10-free": "applied",
+        "glm10-include": "applied",
+        "glm10-layer": "applied",
+        "glm10-state": "applied",
+        "glm10-window-begin": "applied",
+        "glm10-window-end": "applied"
+      },
+      "arch/museglimmer/rad_museglimmer_pipeline.h": {
+        "glm10-pipeline-file": "applied"
+      },
+      "arch/qwen35_fp8/qwen35_fp8.cpp": {
+        "owned-vhead": "applied"
+      },
+      "arch/qwen4exp_fp8/qwen4exp_fp8.cpp": {
+        "expert-split-declare": "applied",
+        "expert-split-include": "applied",
+        "expert-split-note": "applied",
+        "expert-split-probe": "applied"
+      },
+      "arch/qwen4exp_fp8/rad_block_mtp_hc.h": {
+        "bc-remote-mtp-layer": "applied"
+      },
+      "core/CMakeLists.txt": {
+        "kv-cache-cmakelists-txt-1": "applied"
+      },
+      "core/bc_plan_memory.cpp": {
+        "context-receipt-note": "applied",
+        "context-receipt-state": "applied",
+        "context-receipt-write": "applied"
+      },
+      "core/bc_plan_memory.h": {
+        "create-bc-plan-memory-h": "applied"
+      },
+      "core/build/rad_build.h": {
+        "n1-builder-rank": "applied"
+      },
+      "core/build/rad_builder.cpp": {
+        "nck06-page": "applied"
+      },
+      "core/config.cpp": {
+        "kv-cache-tokens-option": "applied"
+      },
+      "core/device/aql.cpp": {
+        "aql-peer-keep": "applied",
+        "aql-peer-order": "applied"
+      },
+      "core/engine.cpp": {
+        "early-publish-engine-cpp-1": "applied"
+      },
+      "core/engine.h": {
+        "bc-remote-engine-ticket-include": "applied",
+        "bc-remote-engine-ticket-state": "applied"
+      },
+      "core/engine_bringup.cpp": {
+        "band-gate-bringup": "applied"
+      },
+      "core/engine_kv.cpp": {
+        "bc-tier-empty-leader-engine_kv-0": "applied"
+      },
+      "core/engine_load.cpp": {
+        "bc-remote-publish-placeholder": "applied",
+        "include-bc-moe-remote-place-load": "applied"
+      },
+      "core/engine_priv.h": {
+        "kv-cache-engine-priv-h-1": "applied"
+      },
+      "core/engine_server.cpp": {
+        "bc-tier-empty-leader-engine_server-0": "applied"
+      },
+      "core/fleet/fleet.cpp": {
+        "rank-arch-choose": "applied",
+        "rank-arch-devices": "applied",
+        "rank-arch-overload": "applied",
+        "rank-arch-reload": "applied",
+        "rank-arch-restore": "applied",
+        "rank-arch-room": "applied",
+        "rank-arch-startup": "applied"
+      },
+      "core/kvstream/bringup.cpp": {
+        "b16-stream-refusal": "applied"
+      },
+      "core/main.cpp": {
+        "bc-serving-owned-entry": "applied",
+        "bc-serving-stock-entry-end": "applied",
+        "bind-bc-serving-managed": "applied",
+        "include-bc-serving-engine": "applied"
+      },
+      "core/mem/kv.cpp": {
+        "b16-allocation-fallback": "applied",
+        "b16-kv-manager-helper": "applied",
+        "b16-preallocation-geometry": "applied"
+      },
+      "core/mem/kvtier.cpp": {
+        "kv-cache-kvtier-cpp-1": "applied",
+        "kv-cache-kvtier-cpp-10": "applied",
+        "kv-cache-kvtier-cpp-2": "applied",
+        "kv-cache-kvtier-cpp-3": "applied",
+        "kv-cache-kvtier-cpp-4": "applied",
+        "kv-cache-kvtier-cpp-5": "applied",
+        "kv-cache-kvtier-cpp-6": "applied",
+        "kv-cache-kvtier-cpp-7": "applied",
+        "kv-cache-kvtier-cpp-8": "applied",
+        "kv-cache-kvtier-cpp-9": "applied"
+      },
+      "core/mem/kvtier.h": {
+        "kv-cache-kvtier-h-1": "applied",
+        "kv-cache-kvtier-h-2": "applied",
+        "kv-cache-kvtier-h-3": "applied",
+        "kv-cache-kvtier-h-4": "applied",
+        "kv-cache-kvtier-h-5": "applied",
+        "kv-cache-kvtier-h-6": "applied",
+        "kv-cache-kvtier-h-7": "applied",
+        "kv-cache-kvtier-h-8": "applied",
+        "kv-cache-kvtier-h-9": "applied"
+      },
+      "core/mem/packed_kv.h": {
+        "b16i8-packed-kv": "applied"
+      },
+      "core/mem/prefix.cpp": {
+        "early-publish-prefix-cpp-1": "applied",
+        "early-publish-prefix-cpp-2": "applied",
+        "early-publish-prefix-cpp-3": "applied",
+        "early-publish-prefix-cpp-4": "applied",
+        "early-publish-prefix-cpp-5": "applied",
+        "early-publish-prefix-cpp-6": "applied"
+      },
+      "core/mem/prefix.h": {
+        "early-publish-prefix-h-1": "applied",
+        "early-publish-prefix-h-2": "applied",
+        "early-publish-prefix-h-3": "applied",
+        "early-publish-prefix-h-4": "applied",
+        "early-publish-prefix-h-5": "applied",
+        "early-publish-prefix-h-6": "applied",
+        "early-publish-prefix-h-7": "applied"
+      },
+      "core/mem/vram_budget.cpp": {
+        "own-spare-def": "applied",
+        "own-spare-filter": "applied"
+      },
+      "core/mem/vram_budget.h": {
+        "own-spare-decl": "applied"
+      },
+      "core/place/bc_moe_remote.cpp": {
+        "route-observer-core": "applied"
+      },
+      "core/place/bc_moe_remote_engine.h": {
+        "create-bc-moe-remote-engine": "applied"
+      },
+      "core/place/bc_moe_remote_place.h": {
+        "create-bc-moe-remote-place": "applied"
+      },
+      "core/place/planner.cpp": {
+        "band-gate-bands": "applied",
+        "band-gate-placement": "applied"
+      },
+      "core/place/planner.h": {
+        "band-gate-declare": "applied",
+        "band-gate-reason": "applied"
+      },
+      "core/plugin/bands.cpp": {
+        "n1-bands-forward": "applied",
+        "n1-bands-impl": "applied"
+      },
+      "core/plugin/bc_rank_devices.cpp": {
+        "create-bc-rank-devices-cpp": "applied"
+      },
+      "core/plugin/bc_rank_devices.h": {
+        "create-bc-rank-devices-h": "applied"
+      },
+      "core/plugin/bc_rank_engine.cpp": {
+        "create-bc-rank-engine-cpp": "applied"
+      },
+      "core/plugin/bc_rank_engine.h": {
+        "create-bc-rank-engine-h": "applied"
+      },
+      "core/plugin/bc_shared_slot.cpp": {
+        "create-bc-shared-slot-cpp": "applied"
+      },
+      "core/plugin/bc_shared_slot.h": {
+        "create-bc-shared-slot-h": "applied"
+      },
+      "core/plugin/loader.cpp": {
+        "n1-close-devices": "applied",
+        "n1-commit-probe": "applied",
+        "n1-filter-probe": "applied",
+        "n1-filter-reset": "applied",
+        "n1-set-device-reset": "applied",
+        "n1-share-devices": "applied"
+      },
+      "core/plugin/registry.h": {
+        "n1-bands-rank": "applied",
+        "n1-plugin-mask-decl": "applied",
+        "n1-resolve-rank": "applied",
+        "n1-select-rank": "applied",
+        "n1-set-devices": "applied",
+        "n1-storage": "applied"
+      },
+      "core/plugin/select.cpp": {
+        "n1-resolve-forward": "applied",
+        "n1-resolve-impl": "applied",
+        "n1-scan-decl": "applied",
+        "n1-scan-def": "applied",
+        "n1-scan-guard": "applied",
+        "n1-select-impl": "applied",
+        "n1-select-in-scan": "applied",
+        "n1-select-scan": "applied"
+      },
+      "core/plugin/testplugin/CMakeLists.txt": {
+        "abi44-nolayout-plugin": "applied"
+      },
+      "core/plugin/testplugin/testplugin.cc": {
+        "abi44-missing-layout-export": "applied"
+      },
+      "core/rad_core.h": {
+        "context-fields": "applied"
+      },
+      "core/runtime/ctx.cpp": {
+        "reject-host-domain": "applied",
+        "reject-second-lane": "applied",
+        "reject-stager": "applied"
+      },
+      "core/runtime/ctx.h": {
+        "declare-device-table-claim": "applied"
+      },
+      "core/runtime/issue.cpp": {
+        "claim-device-tables": "applied",
+        "reject-direct-operand": "applied",
+        "reject-direct-weight": "applied",
+        "reject-late-table": "applied",
+        "reject-owned-refresh": "applied"
+      },
+      "core/runtime/kvbind.cpp": {
+        "b16-bind-row": "applied"
+      },
+      "core/runtime/tierexec.cpp": {
+        "bc-tier-empty-leader-tierexec-0": "applied",
+        "bc-tier-empty-leader-tierexec-1": "applied"
+      },
+      "core/runtime/tierexec.h": {
+        "tier-verify-tierexec-1": "applied",
+        "tier-verify-tierexec-2": "applied",
+        "tier-verify-tierexec-3": "applied"
+      },
+      "core/sched/batch.cpp": {
+        "msp-core": "applied"
+      },
+      "core/sched/mem_iface.h": {
+        "early-publish-mem-iface-h-1": "applied",
+        "early-publish-mem-iface-h-2": "applied",
+        "early-publish-mem-iface-h-3": "applied",
+        "early-publish-mem-iface-h-4": "applied"
+      },
+      "core/sched/metrics_common.h": {
+        "early-publish-metrics-h-1": "applied"
+      },
+      "core/sched/scheduler.cpp": {
+        "early-publish-scheduler-cpp-1": "applied",
+        "early-publish-scheduler-cpp-2": "applied",
+        "early-publish-scheduler-cpp-3": "applied",
+        "early-publish-scheduler-cpp-4": "applied",
+        "early-publish-scheduler-cpp-5": "applied"
+      },
+      "core/sched/scheduler.h": {
+        "early-publish-scheduler-h-1": "applied",
+        "early-publish-scheduler-h-2": "applied",
+        "early-publish-scheduler-h-3": "applied"
+      },
+      "core/server/bridges.h": {
+        "kv-cache-adapters-h-1": "applied"
+      },
+      "core/server/dashboard.cpp": {
+        "kv-cache-dashboard-cpp-1": "applied"
+      },
+      "core/server/front.cpp": {
+        "sessions-fresh-age": "applied",
+        "sessions-fresh-def": "applied",
+        "sessions-fresh-use": "applied"
+      },
+      "core/server/front.h": {
+        "sessions-fresh-decl": "applied"
+      },
+      "core/server/iface.h": {
+        "kv-cache-iface-h-1": "applied"
+      },
+      "core/server/metrics.cpp": {
+        "early-publish-metrics-cpp-1": "applied",
+        "early-publish-metrics-cpp-2": "applied"
+      },
+      "core/server/metrics.h": {
+        "early-publish-metrics-h-1": "applied"
+      },
+      "docs/GUIDE.md": {
+        "tier-verify-GUIDE-1": "applied"
+      },
+      "kernelcommon/rad_ar_entry.h": {
+        "ts3o-entry": "applied"
+      },
+      "kernelcommon/rad_gpu_shapes.h": {
+        "b16-shapes-attention": "applied",
+        "b16-shapes-stores-cache-row": "applied",
+        "b16-shapes-stores-row": "applied",
+        "b16-shapes-token-row": "applied"
+      },
+      "libgeneric/gen_rows.cpp": {
+        "qsa-score-generic-off": "applied"
+      },
+      "libr4d/bc_ar_share.h": {
+        "create-bc-ar-share-h": "applied"
+      },
+      "libr4d/bc_b16_decode_impl.h": {
+        "b16i8-bc-b16-decode-impl": "applied"
+      },
+      "libr4d/bc_b16_prefill_impl.h": {
+        "b16i8-bc-b16-prefill-impl": "applied"
+      },
+      "libr4d/bc_kv_rows.h": {
+        "b16i8-bc-kv-rows": "applied"
+      },
+      "libr4d/r4d.h": {
+        "b16-drafter-native-declaration": "applied"
+      },
+      "libr4d/r4d_ar_entry.hip": {
+        "n3-wrapper-select": "applied"
+      },
+      "libr4d/r4d_ar_oneshot_2rank_exact.hip": {
+        "n3-ipc-init-cleanup": "applied"
+      },
+      "libr4d/r4d_ar_twoshot_Nrank_exact.hip": {
+        "ts3o-kload": "applied",
+        "ts3o-kload-fused": "applied",
+        "ts3o-kmacro": "applied",
+        "ts3o-kparam": "applied",
+        "ts3o-kself": "applied",
+        "ts3o-kstep": "applied",
+        "ts3o-kstore": "applied",
+        "ts3o-launch-arg": "applied",
+        "ts3o-launch-arg-plain": "applied",
+        "ts3o-launch-sig": "applied",
+        "ts3o-wrapper-call": "applied",
+        "ts3o-wrapper-sig": "applied"
+      },
+      "libr4d/r4d_args.h": {
+        "ts3o-cfg-decl": "applied"
+      },
+      "libr4d/r4d_attn_decode_h256_gqa6.hip": {
+        "b16-decode-fence-begin": "applied",
+        "b16-decode-fence-end": "applied"
+      },
+      "libr4d/r4d_attn_paged_gqa8.hip": {
+        "r4d-attn-paged-gqa8-hip-1": "applied",
+        "r4d-attn-paged-gqa8-hip-10": "applied",
+        "r4d-attn-paged-gqa8-hip-11": "applied",
+        "r4d-attn-paged-gqa8-hip-12": "applied",
+        "r4d-attn-paged-gqa8-hip-13": "applied",
+        "r4d-attn-paged-gqa8-hip-14": "applied",
+        "r4d-attn-paged-gqa8-hip-15": "applied",
+        "r4d-attn-paged-gqa8-hip-16": "applied",
+        "r4d-attn-paged-gqa8-hip-17": "applied",
+        "r4d-attn-paged-gqa8-hip-2": "applied",
+        "r4d-attn-paged-gqa8-hip-3": "applied",
+        "r4d-attn-paged-gqa8-hip-4": "applied",
+        "r4d-attn-paged-gqa8-hip-5": "applied",
+        "r4d-attn-paged-gqa8-hip-6": "applied",
+        "r4d-attn-paged-gqa8-hip-7": "applied",
+        "r4d-attn-paged-gqa8-hip-8": "applied",
+        "r4d-attn-paged-gqa8-hip-9": "applied"
+      },
+      "libr4d/r4d_attn_paged_h128_gqa4.hip": {
+        "b16-drafter-native-window": "applied"
+      },
+      "libr4d/r4d_attn_paged_h256_gqa6.hip": {
+        "r4d-attn-paged-h256-gqa6-hip-1": "applied",
+        "r4d-attn-paged-h256-gqa6-hip-2": "applied",
+        "r4d-attn-paged-h256-gqa6-hip-3": "applied",
+        "r4d-attn-paged-h256-gqa6-hip-4": "applied",
+        "r4d-attn-paged-h256-gqa6-hip-5": "applied",
+        "r4d-attn-paged-h256-gqa6-hip-6": "applied",
+        "r4d-attn-paged-h256-gqa6-hip-7": "applied"
+      },
+      "libr4d/r4d_attn_prefill_h256_gqa6.hip": {
+        "b16-prefill-fence-begin": "applied",
+        "b16-prefill-fence-end": "applied"
+      },
+      "libr4d/r4d_b16_kv.h": {
+        "b16i8-r4d-b16-kv": "applied"
+      },
+      "libr4d/r4d_gdn_recurrent_update_k128_v128_bf16_fp32state.hip": {
+        "gdn-update-anchor-bound-no-spill": "applied"
+      },
+      "libr4d/r4d_gemm_i8a8.hip": {
+        "kpar2-unchained-only": "applied"
+      },
+      "libr4d/r4d_model_bf16.hip": {
+        "b16-store-header": "applied",
+        "b16-store-kernel": "applied",
+        "b16-store-launch": "applied"
+      },
+      "libr4d/r4d_moe.hip": {
+        "moe-down-g2": "applied",
+        "moe-down-g4": "applied"
+      },
+      "libr4d/r4d_moe_mxfp4.hip": {
+        "nck06-dot-down": "applied",
+        "nck06-dot-include": "applied",
+        "nck06-dot-up": "applied"
+      },
+      "libr4d/r4d_plugin.h": {
+        "r4d-plugin-h-1": "applied"
+      },
+      "libr4d/r4d_qk_norm_rope_gate.hip": {
+        "b16-fold-body-call": "applied",
+        "b16-fold-dtype": "applied",
+        "b16-fold-emit-type": "applied",
+        "b16-fold-header": "applied",
+        "b16-fold-host-type": "applied",
+        "b16-fold-kernel-type": "applied",
+        "b16-fold-kv-none": "applied",
+        "b16-fold-kv-type": "applied",
+        "b16-fold-launch": "applied",
+        "b16-fold-shape": "applied",
+        "b16-fold-store": "applied"
+      },
+      "libr4d/r4d_rows.cpp": {
+        "bc-kv-row-registry-hook": "applied"
+      },
+      "libr4d/r4d_shapes.cpp": {
+        "b16-shapes-header": "applied"
+      },
+      "libref/ref_attn.cpp": {
+        "b16-ref-attention-refusal": "applied",
+        "b16-ref-header": "applied",
+        "b16-ref-relative-attention-refusal": "applied",
+        "b16-ref-store-refusal": "applied"
+      },
+      "spec.md": {
+        "tier-verify-spec-1": "applied"
+      },
+      "tests/CMakeLists.txt": {
+        "kv-cache-cmakelists-txt-tests-1": "applied"
+      },
+      "tests/abi_layout_table.h": {
+        "abi44-table-batch": "applied",
+        "abi44-table-batch-size": "applied",
+        "abi44-table-context": "applied",
+        "abi44-table-context-size": "applied",
+        "abi44-table-group": "applied",
+        "abi44-table-group-size": "applied"
+      },
+      "tests/abi_layout_test.cpp": {
+        "abi44-test-batch-size": "applied",
+        "abi44-test-context-size": "applied",
+        "abi44-test-doc": "applied",
+        "abi44-test-probe-size": "applied"
+      },
+      "tests/arch_fakes.h": {
+        "route-observer-arch-fake": "applied"
+      },
+      "tests/arch_test.cpp": {
+        "arch-test-cpp-1": "applied",
+        "arch-test-cpp-2": "applied",
+        "b16-gqa8-draft-test": "applied"
+      },
+      "tests/bc_b16_kv_runtime_test.cpp": {
+        "b16i8-bc-b16-kv-runtime-test": "applied"
+      },
+      "tests/bc_kv_layout_contract_test.c": {
+        "abi44-contract-fixture": "applied"
+      },
+      "tests/bc_rank_devices_test.cpp": {
+        "tier-rank-selection-test": "applied"
+      },
+      "tests/bc_shared_slot_test.cpp": {
+        "create-bc-shared-slot-test-cpp": "applied"
+      },
+      "tests/build_test.cpp": {
+        "band-gate-include": "applied",
+        "band-gate-test": "applied"
+      },
+      "tests/config_test.cpp": {
+        "glm03-config-test": "applied"
+      },
+      "tests/front_test.cpp": {
+        "sessions-fresh-test": "applied"
+      },
+      "tests/mem_test.cpp": {
+        "bc-tier-empty-leader-mem_test-0": "applied",
+        "bc-tier-empty-leader-mem_test-1": "applied",
+        "bc-tier-empty-leader-mem_test-2": "applied",
+        "bc-tier-empty-leader-mem_test-3": "applied",
+        "bc-tier-empty-leader-mem_test-4": "applied"
+      },
+      "tests/museglimmer_test.cpp": {
+        "glm10-tests": "applied"
+      },
+      "tests/place_test.cpp": {
+        "band-gate-place-include": "applied",
+        "band-gate-place-test": "applied"
+      },
+      "tests/plugin_test.cpp": {
+        "abi44-loader-migration-cases": "applied"
+      },
+      "tests/sched_fakes.h": {
+        "early-publish-sched-fakes-h-tests-1": "applied"
+      },
+      "tests/sched_test.cpp": {
+        "early-publish-sched-test-cpp-tests-1": "applied"
+      }
+    }
+  },
+  "promotion": null,
+  "public_summary": "## Radiance 2.12.1\n\nBigCherry now builds on upstream Radiance 2.12.1.\n\n- 27B answers, quality scores and speed are unchanged from the 2.12.0 release: decode at one and six streams and long-prompt processing are level, and a ten-minute long-context stress run was clean.\n- Flash-Next on four cards keeps the same cost per decode step. With drafting off it gives the same text as before.",
+  "release_tag": "v2.12.1",
+  "revision": "60883f8843138c6ba481adb0039cfbe724a920be",
+  "runtime_assets": {},
+  "stage": "patched",
+  "tree_state": "",
+  "updated_at": "2026-12-23T10:43:09.299067+00:00"
+}
