@@ -182,3 +182,34 @@ def device_bands(lines: Iterable[str], rank: int, world: int) -> list[Band]:
                 bands.add(Band(op, geometry, variable or "", lo, hi, library, kernel))
             lo = hi + 1
     raise ValueError("truncated declaration")
+
+
+def helper_needs(inputs: Iterable[Layout], encodings: dict[str, dict[str, dict[str, int]]]) -> dict:
+    """Conservative worker coverage, independent of main-rank graph selections.
+
+    Until worker-side selection is proven, keep each plugin in lookup order.
+    Formats describe the container, not which plugin won a particular launch.
+    """
+    from .radiance_layout import load_archs
+
+    cards = load_archs()
+    groups = {}
+    for layout in inputs:
+        for helper in layout.topology.get("helpers", []):
+            card = helper["arch"]
+            if card not in cards or "helper" not in cards[card].roles:
+                raise ValueError(f"unsupported helper architecture: {card}")
+            experts = encodings[layout.model["model"]]["experts"]
+            if not experts:
+                raise ValueError(f"{layout.path}: helper layout without expert encodings")
+            sources = groups.setdefault(card, {})
+            sources.setdefault(layout.source, set()).update(experts)
+    return {
+        card: {
+            "plugins": list(cards[card].plugins),
+            "retain_all": True,
+            "formats": [{"from": source, "experts": sorted(values)}
+                        for source, values in sorted(sources.items())],
+        }
+        for card, sources in sorted(groups.items())
+    }

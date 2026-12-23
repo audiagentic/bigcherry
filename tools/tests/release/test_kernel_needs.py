@@ -7,7 +7,7 @@ import yaml
 
 from bigcherry.core.paths import REPO_ROOT
 from bigcherry.engine_adapters.radiance_kernel_reach import (
-    Band, declaration_digest, device_bands, encoding_counts, layouts,
+    Band, declaration_digest, device_bands, encoding_counts, helper_needs, layouts,
 )
 
 CONFIGS = REPO_ROOT / "engines/radiance/configs"
@@ -90,3 +90,23 @@ gemm  N=512
             device_bands(lines, 0, 2)
         with self.assertRaisesRegex(ValueError, "truncated"):
             device_bands(lines[:-1], 1, 2)
+
+
+class HelperNeedsTests(unittest.TestCase):
+    def test_worker_inventory_is_independent_of_main_ranks(self):
+        from bigcherry.engine_adapters.radiance_layout import load_archs
+
+        inputs = layouts(CONFIGS)
+        cards = load_archs()
+        inventory = {x.model["model"]: {"dense": {"main": 1}, "experts": {"worker": 1}}
+                     for x in inputs}
+        workers = helper_needs(inputs, inventory)
+        expected = {h["arch"] for x in inputs for h in x.topology.get("helpers", [])}
+        self.assertEqual(set(workers), expected)
+        self.assertTrue(expected - {rank for x in inputs for rank in x.ranks})
+        for card, group in workers.items():
+            self.assertTrue(group["retain_all"])
+            self.assertEqual(group["plugins"], list(cards[card].plugins))
+            self.assertEqual(group["formats"], [{"from": source, "experts": ["worker"]}
+                                                 for source in sorted({x.source for x in inputs
+                                                                       if x.helpers_for(card)})])
