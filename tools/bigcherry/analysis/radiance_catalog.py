@@ -43,7 +43,7 @@ CATALOG = (
             "Compare local with remote execution at the actual latent width. Include PCIe cost.", "moe"),
     Feature("helper_combine", "NCK10", "moe-remote", "x.helper.combine",
             "Replay the same routes with combine off and on. Compare errors and time.", "moe helpers"),
-    Feature("live_policy", "RHP12", "serving", "x.handoff.heat x.handoff.heat-form x.handoff.histogram-period-s",
+    Feature("live_policy", "RHP12", "serving", "x.handoff.heat x.handoff.heat-form x.handoff.histogram-period-s x.handoff.prequeue",
             "Check the admitted calibration reason and measured hit rate.", "moe helpers"),
     Feature("hot_replicas", "NCK16", "route replay", "",
             "Replay routing heat with replica memory charged and one contribution per route.", "moe", "proposal"),
