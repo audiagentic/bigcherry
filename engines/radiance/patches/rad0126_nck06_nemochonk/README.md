@@ -63,3 +63,9 @@ Activation: Nano rank 2 logged q=16 gdp=4@20 dense=0@12288 shared=1024@3072 expe
 Identity: On 4202 teacher-forced positions both IQ8R placements agreed with the native BF16 reference on 96.86%. Both paired intervals include zero. With three draft tokens the first greedy difference was a near tie after 53 tokens. All three codes were recovered at 250000 cold tokens.
 A/B: Same-build undrafted dense pair vs three at 150/150/212 reached 128.85 vs 129.47 solo and 353.91 vs 361.03 aggregate tok/s. At 164/164/184 on the dense pair, depth zero vs three at temperature zero reached 122.33 vs 183.63 solo and 320.58 vs 355.94 aggregate tok/s.
 No-regression: Scoped to explicit Nano ownership. The host tests exercise legacy spans. Other models were not measured with this profile build.
+
+### NCK22 symmetric expert pools
+
+On one or two Nano engine ranks, the common split can stop at expert payload bytes even when it leaves room for the mover's spare slots. For tiered placement, round each rank's static bytes plus its full expert floor up to MiB. Grow weights only if every resulting pool fits beside its existing KV allocation within the original weights, KV and unused bytes, rounded down. Keep claims, unified memory, streamed KV, disk and explicitly capped runs unchanged. A failure on any rank leaves every rank unchanged. TP3 still uses its separate ownership calculation.
+
+The composed-block fixture checks one and two ranks, unchanged KV, an exact fit and a one-byte shortage on the second rank. Confirm the live mover counts and paired quality on the target layout.

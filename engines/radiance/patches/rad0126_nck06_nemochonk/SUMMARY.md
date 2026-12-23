@@ -14,3 +14,9 @@ Serving core. Nano layout A passed the paired NCK07 gate across 16 documents.
 ## Detail
 
 Keep the existing split for other plugins. See docs/guides/RADIANCE_EXTENSIONS.md for the qualification procedure.
+
+### NCK22 symmetric expert pools
+
+On one or two Nano engine ranks, the common split can stop at expert payload bytes even when it leaves room for the mover's spare slots. For tiered placement, round each rank's static bytes plus its full expert floor up to MiB. Grow weights only if every resulting pool fits beside its existing KV allocation within the original weights, KV and unused bytes, rounded down. Keep claims, unified memory, streamed KV, disk and explicitly capped runs unchanged. A failure on any rank leaves every rank unchanged. TP3 still uses its separate ownership calculation.
+
+The composed-block fixture checks one and two ranks, unchanged KV, an exact fit and a one-byte shortage on the second rank. Confirm the live mover counts and paired quality on the target layout.
