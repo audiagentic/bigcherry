@@ -47,6 +47,26 @@ Check TP2 declarations, MXFP4 worker support and byte budgets before card time. 
 
 For each layer, replay top-10 sets at the observed widths. Score the slowest rank per step plus measured helper overhead. Start from a heat-balanced assignment, swap pairs while training cost falls and memory fits, then apply the same permutation to router and expert tensors. Preserve the draft layer. Check ownership against the sealed plan.
 
+### One full shared context and card budgets
+
+Run E1 as a mandatory four-card control even if E fails the speed screen. Compare S and E1 with the same 1,048,576 total BF16 tokens and eight sessions. Keep adaptive MTP3. Move the coldest 642 R9700 trunk experts to the 6900 XT under the 2048 MiB helper budget. Verify exact placement, real routes, cache size, spill and timings. The earlier spill at 2,097,152 total tokens does not establish a failure at one million. C excludes **only TP2 with an idle R9700**.
+
+Preflight in MiB per GPU. X is each XTX, R is the R9700 and H is the 6900 XT. The container has 28 trunk layers of 512 experts at 3.1875 MiB each, plus one MTP layer. The MTP column counts its experts. The dense column includes other MTP tensors in the weight pool. Dense estimates subtract expert payloads from previous weight budgets and include padding. Work estimates show the activation arena only. Replace estimates with actual settled free memory and buffers from eight-session starts before drawing conclusions.
+
+| Arm and card | Trunk experts | Dense and other weights | MTP experts | KV | Work | Free |
+|---|---:|---:|---:|---:|---:|---|
+| S, H, A, P1 and E1 X | 14637 | ~1838 | 523 | ~181 | ~1167 | Measure |
+| S, H, A and P1 R | 16422 | ~1377 | 587 | ~10441 | ~1137 | Measure |
+| E1 R | 14376 | ~1377 | 587 | ~10441 | ~1137 | Measure |
+| E1 H | 2046 | 0 | 0 | 0 | Worker buffers | Measure |
+| B X/R | 89.25 × local expert count per layer | Recompute per split | 3.1875 × local count | S geometry | S geometry | Measure |
+| C X | 22848 | Additional | 816 | ~5200 | Additional | Deficit >4200 before dense |
+| D X | 22848 less offloaded weights | Declare TP2 | 816 | ~5200 | Declare TP2 | Measure |
+| D R | Both XTX offloads | 0 | 0 | 0 | Worker buffers | Measure |
+| E | Winning arm less exact helper payload | Winning arm | Unchanged | Unchanged | Add worker | Measure |
+
+The MTP non-expert tensors total about 288 MiB in the file. Do not count them twice or infer per-rank residency from the file. C alone would require 23,664 MiB per XTX for experts including MTP, leaving just 912 MiB for attention, dense layers, KV and buffers. D has a separate 32 GiB helper and needs its own admission check.
+
 ### Independent trials against S
 
 - H reopens because step time was flat and the 32K prompt improved 1.8%, while acceptance changed on only six greedy prompts. Reconstruct the recorded heat permutation. Use identical seeds and at least 48 distinct benchmark prompts at temperature zero, one client, alternating stock and heat order. Pair by prompt for step milliseconds, acceptance and throughput. Report 95% paired bootstrap intervals. Check four and eight sessions, cold prompts and BF16 before promotion. Accept any repeatable gain with no measured regression. Estimate 6–10 GPU minutes per pair.
@@ -268,3 +288,4 @@ Gate E 2120.9.1. Adaptive verification width changes floating-point rounding at 
 - 2026-12-23T11:32:08.885015+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-23T11:43:09.119718+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T11:44:37.563089+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-23T11:46:55.790245+00:00 (updated-by): Updated: section:detailed_solution
