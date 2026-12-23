@@ -59,8 +59,9 @@ Build 479447, order main, branch, branch, main; three repeats a case, medians in
 | qwen4-tp2-xtx-iq4r | one 8K prompt | 2.74 | 2.78 | 2.78 | 2.73 |
 | | one 32K prompt | 7.07 | 7.10 | 7.02 | 7.00 |
 | | four 8K prompts | 8.73 | 8.74 | 8.43 | 8.47 |
+| qwen27b-tp3-q8 | one 5K prompt | 3.73 | 3.68 | 3.67 | 3.68 |
+| | four 5K prompts | 11.82 | 11.68 | 11.24 | 11.67 |
 | qwen4-tp2-xtx-iq8r | four 8K prompts | 8.42 | 8.78 | 9.19 | 8.55 |
 
-qwen4-tp2-xtx-iq4r is level. qwen4-tp2-xtx-iq8r lost about 4 % with its experts displaced and keeps main's length.
-
-Not run yet: qwen27b-tp3-q8 against main.
+qwen4-tp2-xtx-iq4r and qwen27b-tp3-q8 are level. The 27B prompts are short because main serves 8,192 tokens a session
+there. qwen4-tp2-xtx-iq8r lost about 4 % with its experts displaced and keeps main's length.

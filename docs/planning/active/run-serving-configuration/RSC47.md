@@ -170,7 +170,7 @@ Stop rules: a config that is refused, or slower beyond the spread of repeats, is
 
 2026-12-23 (AEDT): all twelve card starts passed on provisional 2.12.1 at the maximum, each with five of five keys (docs/evidence/2026-12-23-max-context-card-checks). Four of them moved experts to host memory, and the owner decided against that, so qwen4-tp2-xtx-iq8r, qwen4-r9700-iq4r, flashnext-tp2xtx and flashnext-tp2xtx-r9700 keep main's files. qwen4-tp2-xtx-iq4r is level with main in speed.
 
-Left before the merge: speed of qwen27b-tp3-q8 against main (bigcherry-4). After it: step 5.
+qwen27b-tp3-q8 is level with main as well. Step 5 is designed in detail in RSC48, which replaces the outline here.
 
 ## Change Log
 
