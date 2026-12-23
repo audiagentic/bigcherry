@@ -32,6 +32,27 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 
 See docs/design/radiance-kv-cache.md. One method (overlap) on every model, a victim order by conversation (one-off before returned, then least recently used, ends before starts) applied at every place an entry can be lost, snapshots kept with the conversations they resume, and a RAM minimum of the window plus the largest request. No new setting and no model name in the engine.
 
+DESIGN FOR REVIEW (bigcherry-2 to bigcherry-3, 2026-12-24): linear-state checkpoints must last as long as the KV pages they resume.
+
+Measured (NemoChonk tp3-xtx, installed release, RAM tier on): a 34816-token prefix returns in 1.0 s at once, and cold (0 cached) after 40 other 36K prompts although its pages reached host RAM (606720 tokens vram_to_host). The checkpoint store is a separate pinned host store of a fixed slot count, `--checkpoint-slots` = max-num-seqs x (retention hold + 1) = 48: sized for running sessions, not for the conversations the tier holds. Counters: 199 store_full and 450 retention drops, prefix_hit_cuts no_snapshot. 192 slots (16 sequences): still 61 store_full drops and the prefix still cold. So the tier holds pages nobody can resume. None of this is in VRAM; a slot is 30.19 MiB plus 12.58 MiB a rank of paged checkpoint state.
+
+Rejected: a larger slot count. A fixed count is either too small for the tier or pins memory the tier could use; no count derived at plan time is equivalent, since conversation lengths are unknown and the worst case (one interval each) is far above the host room.
+
+Proposal: one host budget, typed chunks.
+- The planner gives the tier and the checkpoint store ONE byte budget (today's tier target plus the store).
+- It is pinned once as chunks of one snapshot slot. A chunk is free, or holds one snapshot, or holds KV entries of ONE conversation. So freeing a conversation frees whole chunks (waste at most one part-chunk per conversation) and the split between pages and snapshots follows the traffic.
+- A conversation is one unit for eviction: its pages and the checkpoints retention keeps for it. Under pressure: first apply today's retention (geometric backoff) to thin older checkpoints, then drop the least recently used conversation whole. Never drop the deepest checkpoint of a conversation whose pages stay; never keep pages that no checkpoint reaches.
+- With the tier off, or on a model with no linear state, behaviour is unchanged. `--checkpoint-slots N` given explicitly keeps the separate fixed store.
+
+Pseudocode:
+  take(kind, conv): c = free chunk, or a chunk of conv with room (KV); if none: thin(all); if none: drop_conversation(LRU not running, not pinned by a save); retry
+  drop_conversation(c): free its KV chunks, its snapshot chunks, its lookup keys
+  invariant after every step: every host page chain of a conversation ends at or before one of its live checkpoints, or is freed.
+
+Smallest disproving test (card-free, core/mem tests with the replay harness): 40 conversations of one size, a budget that holds all their pages and retained checkpoints; today some return cold, the design must reach all of them; with half the budget, exactly the oldest are cold and no page stays without a checkpoint. Then the card probe above: the returning prefix reports 34816 cached and the same text, VRAM per card unchanged.
+
+Open questions for review: (1) can the chunked arena sit under tierexec's transfer jobs without changing them (they address entries by offset); (2) is conversation identity available (the store keys sessions by request id, so a conversation is a chain of prefix hashes); (3) disk save/restore reads slots and entries by index; (4) paged checkpoint state per rank: same budget on each rank or rank 0 only. Stop rule: if (1) needs a change to the transfer kernels or the wire, stop and take the smaller step of thinning plus whole-conversation eviction with a store sized from the same budget, and measure what it loses.
+
 ## Code Samples & Guidance
 
 ### Engine wiring of the conversation order, as built (experiment `kv-conversation`, rad0133)
@@ -138,3 +159,4 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 - 2026-12-22T20:33:38.791204+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-22T22:27:41.247233+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T01:21:24.990298+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T13:35:51.275804+00:00 (updated-by): Updated: section:detailed_solution
