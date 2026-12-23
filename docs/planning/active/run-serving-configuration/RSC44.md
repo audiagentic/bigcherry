@@ -32,36 +32,15 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 
 See docs/design/radiance-kv-cache.md. One method (overlap) on every model, a victim order by conversation (one-off before returned, then least recently used, ends before starts) applied at every place an entry can be lost, snapshots kept with the conversations they resume, and a RAM minimum of the window plus the largest request. No new setting and no model name in the engine.
 
-DESIGN FOR REVIEW (bigcherry-2 to bigcherry-3, 2026-12-24): linear-state checkpoints must last as long as the KV pages they resume.
+Linear-state checkpoints and the pages they resume (2026-12-24, reviewed by bigcherry-3).
 
-Measured (NemoChonk tp3-xtx, installed release, RAM tier on): a 34816-token prefix returns in 1.0 s at once, and cold (0 cached) after 40 other 36K prompts although its pages reached host RAM (606720 tokens vram_to_host). The checkpoint store is a separate pinned host store of a fixed slot count, `--checkpoint-slots` = max-num-seqs x (retention hold + 1) = 48: sized for running sessions, not for the conversations the tier holds. Counters: 199 store_full and 450 retention drops, prefix_hit_cuts no_snapshot. 192 slots (16 sequences): still 61 store_full drops and the prefix still cold. So the tier holds pages nobody can resume. None of this is in VRAM; a slot is 30.19 MiB plus 12.58 MiB a rank of paged checkpoint state.
+Measured (NemoChonk tp3-xtx, RAM tier on): a 34816-token prefix returns in 1.0 s at once, and cold (14.3 s) after 40 other 36K prompts although its pages reached host RAM. The checkpoint store, a fixed 48 slots, had evicted its snapshots; with 384 slots it returns in 1.0 s with the same text. The store evicts by age alone, so idle conversations lose their last snapshot first. A larger fixed count is not the answer.
 
-Rejected: a larger slot count. A fixed count is either too small for the tier or pins memory the tier could use; no count derived at plan time is equivalent, since conversation lengths are unknown and the worst case (one interval each) is far above the host room.
+Step 1 rule: a full store evicts the snapshot that costs the fewest tokens per idle time (gap to the next live snapshot below it on its chain, over the time since its last use). Idle conversations keep their deepest snapshot, when losing it would cost more than half of it, only in slots the running sessions do not need. Each snapshot lists the snapshot keys below it, because conversations with one system prompt share the early ones. mem_test at 40 slots, scratch build: 2.5 % plain and 2.7 % with a rewriting client (limit 3 %, today 2.1 and 2.6 %). The card pass condition at 48 slots: the returning prefix reports at least 32768 cached and gives the same text.
 
-Proposal: one host budget, typed chunks.
-- The planner gives the tier and the checkpoint store ONE byte budget (today's tier target plus the store).
-- It is pinned once as chunks of one snapshot slot. A chunk is free, or holds one snapshot, or holds KV entries of ONE conversation. So freeing a conversation frees whole chunks (waste at most one part-chunk per conversation) and the split between pages and snapshots follows the traffic.
-- A conversation is one unit for eviction: its pages and the checkpoints retention keeps for it. Under pressure: first apply today's retention (geometric backoff) to thin older checkpoints, then drop the least recently used conversation whole. Never drop the deepest checkpoint of a conversation whose pages stay; never keep pages that no checkpoint reaches.
-- With the tier off, or on a model with no linear state, behaviour is unchanged. `--checkpoint-slots N` given explicitly keeps the separate fixed store.
+Step 2, size: snapshots and pages from one host budget split once at start, the split chosen by replay with short conversations included (a snapshot costs about as much RAM as 3000 tokens of KV). Invariant: the kept chain ends exactly at a live snapshot, over VRAM and RAM together. No whole-conversation eviction (owner decisions D1, D2). A chunked arena is not planned unless no fixed split is good enough.
 
-Pseudocode:
-  take(kind, conv): c = free chunk, or a chunk of conv with room (KV); if none: thin(all); if none: drop_conversation(LRU not running, not pinned by a save); retry
-  drop_conversation(c): free its KV chunks, its snapshot chunks, its lookup keys
-  invariant after every step: every host page chain of a conversation ends at or before one of its live checkpoints, or is freed.
-
-Smallest disproving test (card-free, core/mem tests with the replay harness): 40 conversations of one size, a budget that holds all their pages and retained checkpoints; today some return cold, the design must reach all of them; with half the budget, exactly the oldest are cold and no page stays without a checkpoint. Then the card probe above: the returning prefix reports 34816 cached and the same text, VRAM per card unchanged.
-
-Open questions for review: (1) can the chunked arena sit under tierexec's transfer jobs without changing them (they address entries by offset); (2) is conversation identity available (the store keys sessions by request id, so a conversation is a chain of prefix hashes); (3) disk save/restore reads slots and entries by index; (4) paged checkpoint state per rank: same budget on each rank or rank 0 only. Stop rule: if (1) needs a change to the transfer kernels or the wire, stop and take the smaller step of thinning plus whole-conversation eviction with a store sized from the same budget, and measure what it loses.
-
-REVISION AFTER REVIEW (bigcherry-3, 2026-12-24). This supersedes the design above where they differ.
-
-1. Order first, arena later. The measured losses are by eviction order, not count: a full store takes the least recently used snapshot even when it is a conversation's last one, and the pages all fit in RAM. Step 1 changes the order in reserve_checkpoint and marks the dead-page sweep on a store_full eviction. Step 2 splits one host budget between snapshots and pages once at start, the split chosen by replay with short conversations included. The chunk arena only if no fixed split is good enough.
-2. No whole-conversation eviction: owner decisions D1 and D2 (docs/design/radiance-kv-cache.md, sections 5 and 11) shorten a conversation from its end to a position it can resume from.
-3. Invariant: the kept chain ends exactly at a live snapshot, judged over VRAM and RAM together.
-4. A snapshot slot is 30.19 MiB over all ranks; the 12.58 MiB is rank 0's part of it, not an addition.
-5. Shared prefixes belong to many conversations, so storage is not grouped per conversation. Taking a slot may refuse, as today, when everything is pinned or in transfer.
-
-Open on step 1: protecting every conversation's deepest and last-resumed snapshot fails the engine's own agent workload in mem_test (rewriting client with subagents recomputes 14.2 % past an unbounded store, 2.6 % today). Protecting at most half the store, most recently used conversations first, matches today on both default cases (2.1 % and 2.6 %) and improves the 8-slot case (45.7 % to 21.1 %), but cannot keep 41 idle conversations in 48 slots.
+`--checkpoint-slots` with a count of its own works only outside bc-serve today: a managed start refuses any count but its own.
 
 ## Code Samples & Guidance
 
