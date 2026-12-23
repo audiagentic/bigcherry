@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_181515_optional-larger-snapshot-store_2235",
+  "files": [
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New calibration.checkpoint_share value \"resumable\": the snapshot store holds the running want plus half the cached pages' bytes (VRAM and tier), giving way to the live pin room; the start check counts the store as pinned memory; off by default.",
+  "timestamp-utc": "2026-12-23T18:15:15.060997Z",
+  "user-summary-candidate": "Optional larger snapshot store so hybrid models can resume more conversations from the RAM cache."
+}

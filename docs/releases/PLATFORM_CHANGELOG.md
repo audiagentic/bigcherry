@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.114.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.113.1...bc-platform-2.114.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** size the snapshot store with the cache it serves (checkpoint_share resumable) ([#3625](https://github.com/audiagentic/bigcherry/issues/3625)) ([5d064ea](https://github.com/audiagentic/bigcherry/commit/5d064eaecb5af8ad372f0a33205b7f1ba8e3b206))
+
 ## [2.113.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.113.0...bc-platform-2.113.1) (2026-12-23)
 
 

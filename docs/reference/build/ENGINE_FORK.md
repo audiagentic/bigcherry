@@ -57,6 +57,8 @@ exist today.
 
 ## Setup by the owner
 
+GitHub is published first and needs only items 2 and 3, without the key. Codeberg starts when item 1 is done.
+
 Needed once:
 
 | # | What | Why |

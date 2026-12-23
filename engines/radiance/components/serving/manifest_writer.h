@@ -37,6 +37,7 @@ struct ManifestInputs {
     std::string profile;                     // spec.intent.service.profile: "production" or "lab", named by the caller
     std::string instance_id;                 // UUID v4
     std::string producer_sha256;             // SHA-256 of the running bc-serve executable
+    std::optional<int64_t> live_pin_bytes;    // the one live pinnable room this write sizes tier, store and check by
     std::filesystem::path calibration_cache; // the refit layer the resolver used ("" = seeds only)
     std::string calibration_refusal;         // Options::calibration_refusal
     // The measured plan: present writes plan.state measured; absent writes the unmeasured manifest of the measuring start

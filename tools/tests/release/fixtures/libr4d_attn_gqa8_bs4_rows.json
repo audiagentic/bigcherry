@@ -69,81 +69,6 @@
    "capabilities": "1ull << 0",
    "count_matches_array": true
   },
-  "attn_decode_h256_gqa8_bs4_i8": {
-   "name": "attn_decode_h256_gqa8_bs4_i8",
-   "op": "attn_paged",
-   "family": "attn",
-   "computes": "paged attention, causal or not, split-KV (decode / speculative verify / draft block)",
-   "shape": "head_dim 256, 8 queries per kv head, paged block 4, q_len*gqa <= 64, no window",
-   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ATTN_DECODE",
-   "constraints": [
-    [
-     "window",
-     "RAD_C_EQ",
-     "0",
-     "0"
-    ],
-    [
-     "head_dim",
-     "RAD_C_EQ",
-     "256",
-     "0"
-    ],
-    [
-     "gqa",
-     "RAD_C_EQ",
-     "8",
-     "0"
-    ],
-    [
-     "block_size",
-     "RAD_C_EQ",
-     "4",
-     "0"
-    ],
-    [
-     "causal",
-     "RAD_C_GE",
-     "0",
-     "0"
-    ],
-    [
-     "q_len",
-     "RAD_C_LE",
-     "8",
-     "0"
-    ],
-    [
-     "q_dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ],
-    [
-     "kv_dtype",
-     "RAD_C_IN",
-     "0",
-     "i8"
-    ]
-   ],
-   "n_constraints": "8",
-   "tunables": "tAttnSplit",
-   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_attn_decode_h256_gqa8_bs4_i8",
-   "scratch": "r4d_rad_attn_decode_h256_gqa8_bs4_i8_scratch",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "0",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "attn_decode_ghq_h256_gqa8_bs4_i8": {
    "name": "attn_decode_ghq_h256_gqa8_bs4_i8",
    "op": "attn_paged_gate_had_quant",
@@ -268,7 +193,5 @@
   "embed_attn_",
   "seg_mean_bf16_sum"
  ],
- "chained": [
-  "attn_decode_h256_gqa8_bs4_i8"
- ]
+ "chained": []
 }

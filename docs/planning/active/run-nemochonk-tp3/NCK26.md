@@ -29,7 +29,7 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
 
 1. [x] Trace with kernel names: decode at 1 and 8 clients, cold 32K prompt. Joined with the scan.
 2. [ ] Candidate 1: `dot_decode` that shares the work between rows and outputs.
-   1. [ ] Lab cell with recorded route lists. Measure today's kernel, and the grouped prompt kernel at decode sizes.
+   1. [ ] Lab cell with recorded route lists (points 2 and 3 measured with made-up lists on 2026-12-24, recorded lists open). Measure today's kernel, and the grouped prompt kernel at decode sizes.
    2. [ ] New up projection. Byte equality, then timing.
    3. [ ] New down projection. Byte equality, then timing.
    4. [ ] Engine run, order A B B A.
@@ -119,7 +119,20 @@ A short tile must not pay for four rows. Compile the body for 1, 2 and 4 live ro
 
 1. Today's kernel.
 2. Today's kernel with 104 local rows spread over 104, 40, 13 and 1 experts. If the time falls with fewer experts, re-reading weights is a real cost. If it stays flat, the arithmetic is.
-3. `moe_mxfp4_gate_wmma` at the same sizes, by lifting its lower limit in a lab build. It already shares weights between up to 16 rows. If it is faster from some row count on, that is a cheap comparison. Its sums differ in the last bits, so it would need the paired quality test before it could ship.
+3. `moe_mxfp4_gate_wmma` at the same sizes, by lifting its lower limit in a lab build. It already shares weights between up to 16 rows. If it is faster from some row count on, that is a cheap comparison. Its sums differ in the last bits, so it would need the run with a step size control before it could ship ([rule](README.md#decision-and-evidence)).
+
+**First result (2026-12-24, one XTX, 104 local of 320 rows, made-up inputs, median us).**
+
+| Different experts | Up, today | Up, `moe_mxfp4_gate_wmma` | Down, today |
+|---:|---:|---:|---:|
+| 104 | 334 | 498 | 297 |
+| 40 | 321 | 204 | 258 |
+| 13 | 316 | 87 | 262 |
+| 1 | 312 | 54 | 262 |
+
+- Today's time hardly depends on the number of experts. So reading weights again is not the main cost, the arithmetic is. The first thing to test is several outputs a lane with one input decode (M), with one row. Rows sharing weights (R) comes second.
+- Recorded routes have about 40 experts at this size. There the prompt kernel is a third faster already, but not equal to the bit (one byte in the 40 and 13 expert cases). It stays the comparison, not the solution. The new up form should be at least as fast as its 204 us.
+- With 104 different experts, reading the weights once takes 181 us at 960 GB/s. Half of today's time is therefore out of reach in that case. The target applies to recorded routes.
 
 **Target.** At most half of today's time at 240 to 320 routed rows, and not slower at 10 to 40. If the new form misses half but is faster everywhere, ship it and record the limit.
 
@@ -195,7 +208,7 @@ body(expert e, int base, int live) {
 
 Per candidate:
 
-1. Bytes: every live output row and scale equal to the present kernel. Cover both weight table forms, recorded and random route lists, 1 to 9 rows for one expert, absent experts, negative routes, offsets inside a longer list, all 256 input codes, scale codes 0 and 255, and both edges of the launch range. Bytes of rows not written stay untouched. For candidate 1 equality is required. Elsewhere, if the order of sums has to change, the error against a double-precision reference must not grow and the paired quality test against the native weights must pass.
+1. Bytes: every live output row and scale equal to the present kernel. Cover both weight table forms, recorded and random route lists, 1 to 9 rows for one expert, absent experts, negative routes, offsets inside a longer list, all 256 input codes, scale codes 0 and 255, and both edges of the launch range. Bytes of rows not written stay untouched. For candidate 1 equality is required. Elsewhere, if the order of sums has to change, the error against a double-precision reference must not grow and the run with a step size control must pass, not a fixed KL limit ([rule](README.md#decision-and-evidence)).
 2. Built code: `kernel_code_compare` shows only the intended change. No spill, no private memory, no missing wait before a barrier in the new kernel.
 3. Kernel time on one XTX with cold weights, at every size listed for the lab cell.
 4. Engine: order A B B A, decode at 1, 4 and 8 clients, cold 32K, 128K and 250K, one build with only the library changed. For candidate 1, equal greedy output.

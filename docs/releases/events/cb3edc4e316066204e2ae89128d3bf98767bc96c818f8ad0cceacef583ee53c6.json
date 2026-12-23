@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_210357_compare-gpu-bottlenecks-withou_2102",
+  "files": [
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/kernel_trace_summary.py",
+    "tools/tests/lab/test_kernel_trace_summary.py"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add opt-in per-agent trace accounting and replay between matched exchanges, crediting overlapping intervals once and recomputing the slowest rank after a proposed speedup.",
+  "timestamp-utc": "2026-12-23T21:03:57.565709Z",
+  "user-summary-candidate": "Compare GPU bottlenecks without double counting overlapping kernels."
+}
