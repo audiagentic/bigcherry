@@ -459,7 +459,7 @@ RESIDENT = FilePatch(
             ranks_.size() <= 2 && cfg_.placement == "expert_tiered" &&
             !broker_ && cfg_.vram_claim <= 0 && cfg_.gpu_memory_mib <= 0 &&
             !cfg_.copyless_residents && !cfg_.weights_disk_tier && !cfg_.kv_streams &&
-            vb.unusable > 0) {
+            vb.unusable >= 0) {
             const auto nano_spares = [&]() {
                 if (facts.size() != ranks_.size() || wfs.size() != ranks_.size() ||
                     rank_cfg_.size() != ranks_.size()) return;
@@ -469,6 +469,14 @@ RESIDENT = FilePatch(
                     const auto& f = facts[i];
                     const auto& rc = rank_cfg_[i];
                     if (f.unified || !f.experts || f.experts != wfs[i].experts) return;
+                    // The helper planner reserves payload units. Limit that reservation to
+                    // what the rounded weights pool can hold beside mover spares, even
+                    // when the tentative map has already consumed the unused room.
+                    if (ranks_.size() == 1) {
+                        const int64_t spare = expert_vram_floor(wfs[i], 0) - f.experts;
+                        bc_plan_memory_helper_cap((available - rc.vram_kv_mib) * kMiB - f.statics - spare);
+                    }
+                    if (!vb.unusable) return;
                     const int64_t need = (f.statics + expert_vram_floor(wfs[i], 0) + kMiB - 1) / kMiB;
                     if (rc.vram_weights_mib >= need) {
                         want.push_back(rc.vram_weights_mib);
