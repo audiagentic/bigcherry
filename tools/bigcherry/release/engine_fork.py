@@ -268,7 +268,7 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
         catalog_directory=context.patches_root,
     )
     if plan.overlay_enabled:
-        raise PublicationError("unexpected overlay")
+        raise ValueError("unexpected overlay")
     plan = source.resolve_materialization_inputs(context.engine, context, plan)
     upstream = oid(
         context.upstream_repo, "rev-parse", f"refs/tags/{upstream_tag}^{{commit}}"
