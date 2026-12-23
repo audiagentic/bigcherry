@@ -19,7 +19,7 @@ Owner, 2026-12-23: sessions as long as possible, with the experts still in VRAM.
 
 ## Steps
 
-1. [ ] Measure what a smaller score table saves (A0). Stop here if it saves too little.
+1. [x] Measure what a smaller score table saves (A0): passed, 906 MiB against 2.63 GiB at 256 rows (bigcherry-4).
 2. [ ] Smaller score table: one radiance patch on qwen4exp (A).
 3. [ ] Experts-first length: radiance patch and bc-serve (B). Separate PR.
 4. [ ] Remove `max-model-len` from the two configs, card checks, tables (C).
@@ -97,6 +97,8 @@ Points to get right:
 Results must be byte-identical. Every value a query row reads is its own (query, position, page list), and QSA.md already requires all forms of the selection kernel to write the same bytes.
 
 **A0, the smallest test that can disprove this.** Before the step code: a lab build with only the declaration changed to W = 256. Run one measuring start (`--plan-memory`, no weights loaded) for qwen4-tp2-xtx-iq8r at 1,048,576 and read "activation arena". Expected 1.0 to 1.2 GiB against 2.63. **Stop** if it is above 1.6 GiB: another buffer then sets the peak, and we look at the buffer plan first. This start is not usable for serving.
+
+Result, 2026-12-23: 906.06 MiB at 256 rows on build 479447, one measuring start. It agrees with the 256-row estimate in the table above, which assumed 0.88 GiB. 512 rows was not measured.
 
 **A1, correctness.**
 - CPU test on the reference rows: a 600-row step of 2 decode sequences and 3 prefill sequences, lengths not multiples of 4 or W, one ending exactly on a window. Windowed and whole runs give the same `sel`, `nsel` and `sequ`, byte for byte. Also one sequence of 2,048 rows, and T = W and W + 1.
