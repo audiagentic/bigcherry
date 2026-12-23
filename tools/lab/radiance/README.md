@@ -690,3 +690,24 @@ g++ -std=c++17 -O2 -D__HIP_PLATFORM_AMD__ -I"$HEADERS" -I"$ROCM_PATH/include" \
 ```
 
 The 65-token control stays below the wide dispatch threshold. At 66 tokens ten routes per token cross the four-routes-per-expert threshold for 164 experts. Other adjacent sizes cross the tile changes at 8, 24 and 64 routes per expert. The pointer case spans a broader exponent range so that adjacent columns need different scale handling.
+
+## Compare time between exchanges
+
+For a multi-rank rocprofv3 kernel CSV, use the exact agent IDs from the trace.
+
+```sh
+python3 tools/lab/radiance/kernel_trace_summary.py "$TRACE" \
+  --exchange '_ar_|allreduce' --match dot_decode \
+  --rank 'Agent 1' --rank 'Agent 2' > dispatch.csv
+```
+
+This mode matches the same ordered collective symbols across all agents. It
+requires a complete trace with one common sequence of exchanges. Optional
+`--start-ns` and `--end-ns` select complete intervals on the lexically first
+agent in the trace clock. Overlapping dispatches on each agent share a time
+line. The earliest completing active dispatch gets each busy interval once.
+CSV includes collective durations in each agent's busy share. The estimate on
+stderr excludes exchange costs and idle gaps. It halves matching kernel times
+on selected agents, then picks the slowest agent again for each interval.
+Use this estimate to prioritize experiments. Measure actual throughput
+without profiling before accepting a change.
