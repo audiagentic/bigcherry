@@ -1,4 +1,5 @@
 """KSR09 declaration coverage without opening containers or GPU devices."""
+import re
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,7 +8,7 @@ import yaml
 
 from bigcherry.core.paths import REPO_ROOT
 from bigcherry.engine_adapters.radiance_kernel_reach import (
-    Band, declaration_digest, device_bands, encoding_counts, helper_needs, layouts,
+    Band, declaration_digest, device_bands, encoding_counts, helper_needs, helper_operations, inspect_dense_iqr, layouts,
 )
 
 CONFIGS = REPO_ROOT / "engines/radiance/configs"
@@ -105,8 +106,41 @@ class HelperNeedsTests(unittest.TestCase):
         self.assertEqual(set(workers), expected)
         self.assertTrue(expected - {rank for x in inputs for rank in x.ranks})
         for card, group in workers.items():
-            self.assertTrue(group["retain_all"])
+            self.assertTrue(group["retain_worker_kernels"])
             self.assertEqual(group["plugins"], list(cards[card].plugins))
             self.assertEqual(group["formats"], [{"from": source, "experts": ["worker"]}
                                                  for source in sorted({x.source for x in inputs
                                                                        if x.helpers_for(card)})])
+
+    def test_dense_iqr_rows_are_not_worker_lookups(self):
+        components = CONFIGS.parent / "components"
+        worker = (components / "moe-remote/moe_remote_gpu.h").read_text(encoding="utf-8")
+        rows = (components / "kernel-shared/iqr/iqr_rows.cpp").read_text(encoding="utf-8")
+        operations = set(helper_operations(worker))
+        self.assertTrue({"moe_gemm_q", "moe_gemm_ggml", "had_quant_act_fp8",
+                         "had_quant_act_i8g", "gated_had_quant_fp8"} <= operations)
+        dense = set(re.findall(r'\{\s*"bc_gemm_iqr_[^"]+",\s*"([^"]+)"', rows))
+        self.assertEqual(dense, {"gemm_nt_q", "gemm_nt_q_gated"})
+        self.assertFalse(operations & dense)
+
+
+class DenseFormatTests(unittest.TestCase):
+    table = "affine:codes=u4[1x1],scale=bf16[1x128],table=i8{1x16}/fwht128"
+    trellis = ("trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},"
+               "trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128")
+    small = "iqr_gemv_kernelIN11r4d_iqr_dev5FormTILj3ELj4ELj0ELj0ELj0ELj0EEE"
+    wide = "iqr_m64_kernelIN11r4d_iqr_dev5FormTILj6ELj5ELj0ELj16ELj0ELj3EEE"
+
+    def test_preserve_untraced_variants_and_exclude_worker_symbols(self):
+        built = [self.small, self.small, self.small + "chain", self.wide, "lane_moe_rows_w4_gemv"]
+        results = inspect_dense_iqr(built, [self.small], [self.table, self.trellis])
+        self.assertEqual(results["built"], 3)
+        self.assertEqual(results["outside"], 0)
+        self.assertEqual(inspect_dense_iqr(built, [self.small], [self.table])["outside"], 1)
+
+    def test_incomplete_evidence(self):
+        for hits, formats in [(["missing"], [self.table]), ([self.wide], [self.table]),
+                              ([], [self.table, "unknown:codes=u4"]),
+                              ([], [self.table.replace("1x16", "1x32")])]:
+            with self.subTest(hits=hits, formats=formats), self.assertRaises(ValueError):
+                inspect_dense_iqr([self.small, self.wide], hits, formats)

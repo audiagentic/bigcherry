@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -78,7 +79,6 @@ def declaration_digest(inputs: Iterable[Layout]) -> str:
 def encoding_counts(report: str) -> dict[str, dict[str, int]]:
     """Split rad-info -v totals without assuming every expert matches expert zero."""
     from collections import Counter
-    import re
 
     header = re.search(r"^weight directory \((\d+) entries,", report, re.MULTILINE)
     if not header:
@@ -143,7 +143,6 @@ class Band:
 
 def device_bands(lines: Iterable[str], rank: int, world: int) -> list[Band]:
     """Read the device portion of a rad-kbench graph, preserving every cut."""
-    import re
 
     stream = iter(lines)
     header = re.search(r"^==== declared graph: .*\brank (\d+)/(\d+)\b", next(stream, ""))
@@ -184,6 +183,14 @@ def device_bands(lines: Iterable[str], rank: int, world: int) -> list[Band]:
     raise ValueError("truncated declaration")
 
 
+def helper_operations(source: str) -> list[str]:
+    """Extract the worker's literal row lookups, including its GGML layout query."""
+    calls = re.findall(r'\b(?:select_row\s*\(|first_layout_row\s*\(\s*[^,]+,)\s*"([^"]+)"', source)
+    if not calls:
+        raise ValueError("no helper row lookups found")
+    return sorted(set(calls))
+
+
 def helper_needs(inputs: Iterable[Layout], encodings: dict[str, dict[str, dict[str, int]]]) -> dict:
     """Conservative worker coverage, independent of main-rank graph selections.
 
@@ -192,6 +199,10 @@ def helper_needs(inputs: Iterable[Layout], encodings: dict[str, dict[str, dict[s
     """
     from .radiance_layout import load_archs
 
+    from ..core.paths import REPO_ROOT
+
+    worker = REPO_ROOT / "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+    operations = helper_operations(worker.read_text(encoding="utf-8"))
     cards = load_archs()
     groups = {}
     for layout in inputs:
@@ -207,9 +218,60 @@ def helper_needs(inputs: Iterable[Layout], encodings: dict[str, dict[str, dict[s
     return {
         card: {
             "plugins": list(cards[card].plugins),
-            "retain_all": True,
+            "operations": operations,
+            "retain_worker_kernels": True,
             "formats": [{"from": source, "experts": sorted(values)}
                         for source, values in sorted(sources.items())],
         }
         for card, sources in sorted(groups.items())
     }
+
+
+def dense_iqr_form(encoding: str) -> tuple[int, ...] | None:
+    """Translate proven dense IQR encodings to the six Rad GPU FormT parameters."""
+    table = re.fullmatch(r"affine:codes=u(\d+)\[1x1\],scale=bf16\[1x128\],table=i8\{1x(\d+)\}/fwht128", encoding)
+    if table and 0 < int(table[1]) <= 8 and int(table[2]) == 1 << int(table[1]):
+        # kTable, bits, grid, trellis, offset, kBf16.
+        return (3, int(table[1]), 0, 0, 0, 0)
+    trellis = re.fullmatch(
+        r"trellis:codes=u(\d+)\[1x1\],scale=f32\[1x\*\],trellis=i8\{(\d+)x1\},"
+        r"trellis\.mad=u32\{2x1\},scale\.col=f32\[\*x128\]/fwht128", encoding)
+    if trellis:
+        states = int(trellis[2])
+        if states > 1 and states.bit_count() == 1:
+            # kTrellisMad uses log2(states) and kRowF32.
+            return (6, int(trellis[1]), 0, states.bit_length() - 1, 0, 3)
+    if ":" in encoding or "table=" in encoding or re.match(r"[ui][1-7]\*.*?/fwht", encoding):
+        raise ValueError(f"unclassified dense format: {encoding}")
+    return None
+
+
+def inspect_dense_iqr(symbols: Iterable[str], traced: Iterable[str],
+                      dense_encodings: Iterable[str]) -> dict:
+    """Check the dense unit only. A trace can disprove coverage, never shrink it."""
+    from collections import Counter
+
+    built = set(symbols)
+    hits = set(traced)
+    missing = hits - built
+    if missing:
+        raise ValueError(f"traced kernels missing from library: {sorted(missing)}")
+    needs = {form for enc in dense_encodings if (form := dense_iqr_form(enc))}
+    counts = Counter()
+    for symbol in built:
+        if not re.search(r"iqr_(?:gemv|m16|m64|prefill|fused_prefill)_kernel", symbol):
+            continue
+        match = re.search(r"r4d_iqr_dev5FormTI((?:Lj\d+E){6})E", symbol)
+        if not match:
+            raise ValueError(f"unrecognized dense IQR kernel: {symbol}")
+        form = tuple(map(int, re.findall(r"Lj(\d+)E", match[1])))
+        if symbol in hits and form not in needs:
+            raise ValueError(f"traced dense format absent from containers: {form}")
+        counts[form] += 1
+    if not counts or not needs:
+        raise ValueError("no dense IQR forms to compare")
+    if absent := needs - counts.keys():
+        raise ValueError(f"required dense IQR formats missing: {sorted(absent)}")
+    return {"built": sum(counts.values()), "formats": len(counts),
+            "required": [{"form": list(f), "kernels": counts[f]} for f in sorted(needs)],
+            "outside": sum(n for f, n in counts.items() if f not in needs)}
