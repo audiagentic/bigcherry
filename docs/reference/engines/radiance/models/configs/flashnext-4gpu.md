@@ -79,7 +79,7 @@ with the i8 KV cache:
 | Where | Held |
 | --- | --- |
 | R9700 KV cache | 15.64 GiB, 1,048,576 tokens |
-| R9700 experts | 6.04 GiB, 26 % of its share |
+| R9700 experts | 6.04 GiB (7.53 GiB of weights a rank stay in the host pool) |
 | Each RX 7900 XTX helper | 9,028 and 8,980 experts, 21.31 and 21.20 GiB (budget 22.95 GiB each) |
 | RX 6900 XT helper | 1,354 experts, 3.20 GiB (budget 3.74 GiB) |
 | Engine host pool | 12,034 MiB |
