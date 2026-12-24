@@ -1,6 +1,11 @@
 # ENG22 paired drafting checks
 
-Run on a single installed release with its matching configs, heat and serving binary.
+Run on a single installed release with its matching heat and serving binary.
+Use a single checkout of main for CONFIGS. Without CONFIGS the script uses
+RELEASE/configs, where older releases may have fewer slots or different KV sizes.
+Each launch verifies sufficient slots before submitting a round. Compare expert
+placement, host pool and KV capacity between the measured plans before interpreting
+timings. Discard pairs with differing placement or budgets.
 Keep the release, stock power, CPU load, model store, request order and port fixed.
 Each command below is one fresh managed launch. Use separate leases and output
 directories for A1, B1, B2, A2. Use one private STATE per layout and arm across
@@ -10,12 +15,14 @@ refusal and retain its session log. Never lower context or slots to make it fit.
 ```bash
 # Set RELEASE to the installed prefix and BC_MODEL_ROOT to the model store.
 export RELEASE BC_MODEL_ROOT
+export CONFIGS="$PWD/engines/radiance/configs"
 layout=flashnext-4gpu
 arm=mtp3
 rep=A1
 root="$BC_WORK_ROOT/eng22/$(basename "$RELEASE")/$layout/mtp3-mtp4"
 mkdir -p "$root"
 export STATE="$root/state-$arm" OUT="$root/$rep"
+# Start when GPU is free to avoid holding the build lease behind a card job.
 agent-lease acquire build --wait --ttl 30m --est 10m --purpose "ENG22 quiet $layout $arm $rep" -- \
   agent-lease acquire gpu --wait --ttl 20m --est 10m --purpose "ENG22 $layout $arm $rep" -- \
   bash tools/lab/radiance/eng22-arm.sh "$layout" "$arm"

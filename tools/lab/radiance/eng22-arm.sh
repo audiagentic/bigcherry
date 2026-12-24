@@ -32,7 +32,7 @@ case "$arm" in
   *) echo "unknown ENG22 arm" >&2; exit 2 ;;
 esac
 mkdir "$OUT"
-python3 "$lab/arm_yaml.py" --base "$RELEASE/configs/$layout.yaml" --out "$OUT/arm.yaml" \
+python3 "$lab/arm_yaml.py" --bundle-root "$RELEASE" --base "${CONFIGS:-$RELEASE/configs}/$layout.yaml" --out "$OUT/arm.yaml" \
   --set x-bigcherry.power.profile=stock "${settings[@]}"
 if [[ ${3:-} == --render-only ]]; then exit 0; fi
 [[ $# == 2 && ${AGENT_LEASE:-} == gpu ]] || { echo "expected gpu lease" >&2; exit 2; }

@@ -114,6 +114,8 @@ def measure(url, model, clients, kind, seed, temperature, tokens, draft_metrics=
         return one_stream(url, model, i, prompt, tokens, temperature, 180, seed + i)
 
     before = snapshot(url)
+    if before["max_num_seqs"] < clients:
+        raise ValueError(f"only {before['max_num_seqs']} slots for {clients} clients")
     if before["model"] != model:
         raise ValueError("server model differs from benchmark request")
     if draft_metrics:
