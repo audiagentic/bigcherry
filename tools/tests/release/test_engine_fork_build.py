@@ -96,18 +96,6 @@ fi
         self.parts["first"]["outputs"] = ["kernels/absent.so"]
         self.assertIn("absent.so", self.invoke().stderr)
 
-    def test_experimental_component_is_never_staged(self):
-        self.parts["trial"] = {
-            "experimental": True,
-            "outputs": ["kernels/trial.so"],
-            "build": {"configure": {}},
-        }
-        self.engine["components"]["trial"] = "comp/trial"
-        self.assertNotIn("trial", render(self.engine, self.parts))
-        self.parts["second"]["build"]["after"].append("trial")
-        with self.assertRaisesRegex(ValueError, "second needs non-release component trial"):
-            render(self.engine, self.parts)
-
     def test_release_declarations(self):
         root = Path(__file__).resolve().parents[3]
         engine = tomllib.loads((root / "engines/radiance/engine.toml").read_text())
@@ -124,14 +112,10 @@ fi
             )
         self.assertIn("targets=" + ";".join(platform["targets"]), script.splitlines())
         subprocess.run(["bash", "-n"], input=script, text=True, check=True)
-        shipped = [p for p in parts.values() if not p.get("experimental")]
-        self.assertEqual(script.count("cmake -S "), len(shipped))
+        self.assertEqual(script.count("cmake -S "), len(parts))
         for part in parts.values():
             for output in part["outputs"]:
-                if part.get("experimental"):
-                    self.assertNotIn(output, script)
-                else:
-                    self.assertIn(output, script)
+                self.assertIn(output, script)
         self.assertNotIn(str(root), script)
         self.assertNotIn("configs/", script)
 
