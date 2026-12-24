@@ -190,9 +190,9 @@ def main(port, repeat_only=False):
             if name == "real":
                 again = [one(text) for text in prompts[:4]]
                 same = sum(a["text"] == b["text"] for a, b in zip(replies, again))
-            _, rate8, _, _ = timed(lambda: list(pool.map(lambda text: one(text, chat=chat), prompts)))
+            _, rate8, ms8, per_step8 = timed(lambda: list(pool.map(lambda text: one(text, chat=chat), prompts)))
             out.append(f"{name}1_tps={rate:.1f} {name}8_tps={rate8:.1f} {name}1_ms_step={ms:.2f} "
-                       f"{name}1_tok_step={per_step:.2f}")
+                       f"{name}1_tok_step={per_step:.2f} {name}8_ms_step={ms8:.2f} {name}8_tok_step={per_step8:.2f}")
 
         mixed = mixed_load(pool, one, int(json.loads(get("/props"))["total_slots"]))
 
