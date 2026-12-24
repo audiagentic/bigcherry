@@ -304,6 +304,22 @@ def gh(*args):
     return json.loads(subprocess.check_output(["gh", *args], timeout=120))
 
 
+def release_pages():
+    """Every release. One JSON object a line also works with GitHub CLI versions without --slurp."""
+    lines = subprocess.check_output(
+        [
+            "gh",
+            "api",
+            "--paginate",
+            "--jq",
+            ".[]",
+            "repos/audiagentic/bigcherry/releases?per_page=100",
+        ],
+        timeout=120,
+    )
+    return [json.loads(line) for line in lines.splitlines()]
+
+
 def generate_at(context, repo, r, github, skipped):
     receipt = None
     if r.receipt:
@@ -366,17 +382,7 @@ def run(args):
         context = ProjectContext.resolve(engine=args.engine)
         if args.upstream:
             context = replace(context, upstream_repo=Path(args.upstream).resolve())
-        pages = gh(
-            "api",
-            "--paginate",
-            "--slurp",
-            "repos/audiagentic/bigcherry/releases?per_page=100",
-        )
-        releases = list(
-            wanted_releases(
-                context, [p for page in pages for p in page], datetime.now(UTC)
-            )
-        )
+        releases = list(wanted_releases(context, release_pages(), datetime.now(UTC)))
         with tempfile.TemporaryDirectory(dir=root) as scratch:
             repo = Path(scratch) / "publish.git"
             git(root, "init", "--quiet", "--bare", repo)

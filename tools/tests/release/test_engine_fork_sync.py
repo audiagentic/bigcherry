@@ -263,6 +263,13 @@ class Reconcile(unittest.TestCase):
         )
         self.assertEqual([r.tag for r in eligible], [self.batch[3].tag])
 
+    def test_release_pages_reads_one_object_a_line(self):
+        output = b'{"tag_name":"a","body":"x\\ny"}\n{"tag_name":"b"}\n'
+        with patch.object(sync.subprocess, "check_output", return_value=output) as call:
+            pages = sync.release_pages()
+        self.assertEqual([p["tag_name"] for p in pages], ["a", "b"])
+        self.assertNotIn("--slurp", call.call_args.args[0])
+
     def test_credentials_rejected(self):
         with self.assertRaises(ValueError):
             sync.address("https://user:secret@example.org/org/fork")
