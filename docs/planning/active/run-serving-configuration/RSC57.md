@@ -61,6 +61,8 @@ This separates A from B: in A the engine's number is ahead and the stage is coll
 
 **What can be saved from a hang.** Stacks of another process cannot be taken on the test machine, so the report must be enough by itself: the stage word names the step the thread is in, and entering `collect_lane_timing` is its own stage. The test runner now saves the shared memory segment. It already tells A from B without any new code: for the large lane, `request_sequence` ahead of `done_sequence` means the helper never answered the request (A); equal numbers mean that the engine card missed a finished result (B). The report is still needed to show where the helper's thread waits.
 
+**Correction, 25 December, after traced runs.** The description says that explanation A would also explain the slowdown of one client and the late start of large requests. The runs do not support that. With one and with two armed lanes a request of more than 32 rows starts equally late (453 and 444 us median on helper 0, upper bounds). One client loses its time in the small lane's own kernels (RSC56 section 15). A remains the likely cause of the hang, since nothing here tested four lanes, but it has lost this support. Validation step 4 can therefore not confirm A by itself; the stall report or a saved memory segment must.
+
 ## Code Samples & Guidance
 
 ```text
@@ -113,3 +115,4 @@ Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T18:05:15.788368+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T18:05:54.298375+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-24T18:36:16.543335+00:00 (updated-by): Updated: section:detailed_solution
