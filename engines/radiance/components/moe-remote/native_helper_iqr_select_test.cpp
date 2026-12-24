@@ -80,6 +80,8 @@ int main(int argc, char** argv) {
     const std::string dir = argv[1];
     run(dir, "gfx1201", {"libr4d.so"}, "moe_gemm_iqr", "moe_gemm_i8a8");
     run(dir, "gfx1100", {"libr3d-bc.so"}, "moe_gemm_iqr_bc", "");
+    // RDNA2 (KSR12): upstream's IQR row behind libr2d-bc, and libr2d-bc's own IQ8R row.
+    run(dir, "gfx1030", {"libr2d-bc.so", "libr2d.so"}, "r2d_moe_gemm_q_iqr", "moe_gemm_i8a8_bc");
     if (failures) return 1;
     std::puts("r3_native_helper_iqr_select_test: ok");
     return 0;
