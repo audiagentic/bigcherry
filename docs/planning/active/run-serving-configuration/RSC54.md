@@ -62,6 +62,11 @@ A refused claim never stops the engine; the log names the lane and the step that
 
 ## Notes
 
+2026-12-24: built and run. A refused claim no longer stops the start (`qwen4-tp2-xtx-iq8r-r9700-helper` serves with
+prequeue on auto, both lanes on the stock path). The -16 is "a table that is not settled": `checked 0, n 128, mirror 0,
+device 1, carved 1`, a table no op had issued by the end of the warm step. Open: which op owns it and why it does not run
+there. IQR helpers now prequeue (docs/evidence/2026-12-24-qwen4-helper-prequeue).
+
 Recorded first as RSC49; renumbered because another item holds that ID. The code is written but not built or run.
 
 ## Change Log

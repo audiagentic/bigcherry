@@ -41,4 +41,9 @@ With 40 layers a step:
 ## TP2 IQ8R: the refused claim
 
 `qwen4-tp2-xtx-iq8r-r9700-helper` with prequeue on auto now starts and serves: the claim returns -16, both small lanes
-say so and take the original path. The refusing check is "a table that is not settled".
+say so and take the original path. The refusing check is "a table that is not settled", on both lanes:
+
+`checked 0, n 128, mirror 0, device 1, carved 1, full 0, pending 0`
+
+A table of 128 entries is carved on the card but was never checked or filled: no op had issued it when the warm step
+ended. Why that op does not run in the warm step on this layout is not yet known; it is RSC54's open point.
