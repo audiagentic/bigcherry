@@ -17,21 +17,27 @@ DECL_NEW = """    // Single-lane native graph only. The allocation stays owned b
 CLAIM = """int Ctx::resolve_weight_table(rad_op h, int operand, rad_weight first, int64_t n,"""
 CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable>& out) {
     out.clear();
-    if (device_weight_tables_owned() || !residency_ || !program_ || wtabs_.empty() ||
-        stager_ || ct_ || xp_ || lane1_ || wtab_acc_.patch.n || !residency_->changes().empty())
-        return RAD_E_STATE;
-    for (uint8_t direct : w_direct_) if (direct) return RAD_E_STATE;
+    const auto no = [](const char* why) {   // name the check that refused: the caller only sees RAD_E_STATE
+        std::fprintf(stderr, "weight table claim refused: %s\\n", why);
+        return (int)RAD_E_STATE;
+    };
+    if (device_weight_tables_owned()) return no("already owned");
+    if (!residency_ || !program_ || wtabs_.empty()) return no("no residency, program or tables");
+    if (stager_) return no("a stager");
+    if (ct_ || xp_ || lane1_) return no("a second stream or transport");
+    if (wtab_acc_.patch.n || !residency_->changes().empty()) return no("pending table changes");
+    for (uint8_t direct : w_direct_) if (direct) return no("a direct weight operand");
     for (const auto& op : program_->ops) {
         if (op.weights.empty()) continue;
-        if (!op.schema || op.weights.size() != op.weight_opd.size()) return RAD_E_STATE;
+        if (!op.schema || op.weights.size() != op.weight_opd.size()) return no("an op without a matching schema");
         for (int operand : op.weight_opd)
             if (operand < 0 || operand >= op.schema->n_operands ||
                 op.schema->operands[operand].role != RAD_OPD_WTAB)
-                return RAD_E_STATE;
+                return no("a weight operand that is no table");
     }
     for (const auto& t : wtabs_)
         if (!t.checked || t.n <= 0 || t.cur.size() != (size_t)t.n ||
-            !t.dev || !t.carved || t.full || !t.pend.empty()) return RAD_E_STATE;
+            !t.dev || !t.carved || t.full || !t.pend.empty()) return no("a table that is not settled");
     const int rc = quiesce();
     if (rc < 0) return rc;
     out.reserve(wtabs_.size());
@@ -65,6 +71,7 @@ PATCHES = (
               edits=(edit("declare-device-table-claim", DECL, DECL_NEW),)),
     FilePatch(path="core/runtime/issue.cpp", language="none", description="Transfer table ownership and prevent host mutation",
               edits=(
+                  edit("claim-log-include", "#include <cstdint>", "#include <cstdint>\n#include <cstdio>"),
                   edit("claim-device-tables", CLAIM, CLAIM_NEW),
                   edit("reject-direct-weight", DIRECT, "    if (!residency_) return device_weight_tables_owned() ? nullptr : p;"),
                   edit("reject-late-table", ENSURE, "    if (device_weight_tables_owned()) return RAD_E_STATE;\n" + ENSURE),
