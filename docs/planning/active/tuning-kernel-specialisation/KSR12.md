@@ -69,7 +69,7 @@ If upstream's row refuses the down shape, the own row of step 5 is needed for ca
 
 `r3_native_iqr_worker_test` takes the library list as an argument, so it needs no change of `archs.yaml`. It loads real experts through the helper's own loader and compares with a host decode. Use the experts of the earlier check (0/0, 12/100, 39/255), 1, 2, 3, 17, 64 and 300 rows, both shapes. Bound the run in time: a hung kernel on one card can stop runs on the others.
 
-The bound of that test catches a wrong expert or scale, but not one wrong weight. So also compare with the RX 7900 XTX output on the same inputs. By their sources both kernels do the same arithmetic in the same order, so expect equal bytes. If they differ, explain the difference before going on.
+The bound of that test catches a wrong expert or scale, but not one wrong weight. So also compare with the RX 7900 XTX output on the same inputs. Do not expect equal bytes: `libr2d` adds the 128-wide blocks in order, while the RX 7900 XTX row adds per-wave partial sums, so the last bit can differ ([evidence](../../../evidence/2026-12-24-ksr12-gfx1030-iqr/README.md)). A difference above one bf16 step needs an explanation before going on.
 
 Measure the kernel time at 1, 8, 64 and 512 rows, with other weights read in between, so that they are not in the card's cache.
 
