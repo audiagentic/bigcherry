@@ -1,0 +1,24 @@
+## i8 attn_prefill_h256_gqa12_i8
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=8192 ms=5.291 tflops=34.1
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=65536 ms=45.720 tflops=35.5
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=262144 ms=183.384 tflops=35.8
+## first attn_prefill_h256_gqa12_b16i8_bc
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=8192 ms=5.404 tflops=33.4
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=65536 ms=46.073 tflops=35.2
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=262144 ms=185.106 tflops=35.5
+## final attn_prefill_h256_gqa12_b16i8_bc
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=8192 ms=7.405 tflops=24.4
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=65536 ms=64.612 tflops=25.1
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=262144 ms=258.553 tflops=25.4
+## final attn_prefill_h256_gqa12_b16i8_bc
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=8192 ms=7.318 tflops=24.7
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=65536 ms=64.342 tflops=25.2
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=262144 ms=263.086 tflops=25.0
+## first attn_prefill_h256_gqa12_b16i8_bc
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=8192 ms=5.301 tflops=34.0
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=65536 ms=45.732 tflops=35.5
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=262144 ms=184.412 tflops=35.6
+## i8 attn_prefill_h256_gqa12_i8
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=8192 ms=5.303 tflops=34.0
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=65536 ms=45.373 tflops=35.8
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=262144 ms=182.006 tflops=36.1
