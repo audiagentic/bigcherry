@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_024325_a-generated-page-lists-every-b_3546",
+  "files": [
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/bigcherry/analysis/feature_page.py",
+    "tools/bigcherry/cli/feature_report.py",
+    "tools/tests/radiance/test_feature_page.py",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md"
+  ],
+  "plan-item-ids": [
+    "RUM72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM72 step 6, first slice: plain title and summary for every catalogue entry; feature-report --page writes BIGCHERRY_FEATURES.md from the catalogue, the shipped layouts and proof records; a test fails when the committed page differs. The hand-written feature tables are not yet replaced and no proof records exist.",
+  "timestamp-utc": "2026-12-24T02:43:25.774815Z",
+  "user-summary-candidate": "A generated page lists every BigCherry feature, what it does, how to turn it on and whether a run has proven it."
+}
