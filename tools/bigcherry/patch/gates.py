@@ -16,6 +16,7 @@ from typing import Any
 
 from ..campaign import resolution as campaign_resolution
 from ..core import engines, paths
+from . import apply as patcher
 from . import catalog as patch_catalog
 from . import docs as patch_docs
 from . import patchset
@@ -276,6 +277,9 @@ def evaluate_repository_lint_gates(
             continue
         for file_patch in file_patches:
             for edit in file_patch.edits:
+                if engine == engines.RADIANCE:
+                    anchor_warnings.extend(f"{descriptor.patch_id}:{file_patch.path}:{edit.id}: {advice}"
+                                           for advice in patcher.anchor_advice(edit))
                 if edit.max_span_lines <= 6:
                     continue
                 rationale = (edit.rationale or "").strip()

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.engine_adapters import radiance_bump
-from bigcherry.patch.apply import Edit, FilePatch
+from bigcherry.patch.apply import Edit, FilePatch, literal
 from bigcherry.release import pin_repair
 
 
@@ -68,9 +68,9 @@ class CoreTests(unittest.TestCase):
         self.assertEqual((proposal.new_find, proposal.new_replace), ("launch(a, b);", "launch_gfx11(a, b);"))
 
     def test_literal_anchor_detection(self):
-        self.assertEqual(pin_repair.literal(re.escape("a (b) * c;\n")), "a (b) * c;\n")
-        self.assertIsNone(pin_repair.literal(r"a.*b"))
-        self.assertIsNone(pin_repair.literal(r"^\s+x"))
+        self.assertEqual(literal(re.escape("a (b) * c;\n")), "a (b) * c;\n")
+        self.assertIsNone(literal(r"a.*b"))
+        self.assertIsNone(literal(r"^\s+x"))
 
 
 class RewriteAdapterTests(unittest.TestCase):

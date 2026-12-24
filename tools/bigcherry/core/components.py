@@ -241,8 +241,8 @@ def build_order(declared: dict[str, Component]) -> list[list[str]]:
     return waves
 
 
-def repin_components(repo_root: Path, engine: str, ref: str) -> list[Path]:
-    """Declare every component of ``engine`` as written against ``ref``: rewrites only its ``built-against`` line, so
+def repin_components(repo_root: Path, engine: str, ref: str, *, abi: int | None = None) -> list[Path]:
+    """Declare every component of ``engine`` as written against ``ref``: updates its revision and declared ABI, so
     comments and formatting survive, and returns the declarations it changed. A bump moves the pin and these together;
     the component tests fail when they disagree."""
     changed = []
@@ -252,6 +252,11 @@ def repin_components(repo_root: Path, engine: str, ref: str) -> list[Path]:
         new, count = re.subn(r'^(built-against\s*=\s*)"[^"]*"', rf'\g<1>"{ref}"', text, count=1, flags=re.MULTILINE)
         if count != 1:
             raise ComponentError(f"{path}: no built-against line to move to {ref}")
+        if abi is not None and "abi-version" in tomllib.loads(text).get("coupling", {}):
+            new, count = re.subn(r'^(\s*abi-version[ \t]*=[ \t]*)[0-9]+(?=[ \t]*(?:#|$))',
+                                 rf'\g<1>{abi}', new, flags=re.MULTILINE)
+            if count != 1 or tomllib.loads(new)["coupling"]["abi-version"] != abi:
+                raise ComponentError(f"{path}: cannot update coupling.abi-version")
         if new != text:
             path.write_text(new, encoding="utf-8")
             changed.append(path)

@@ -511,12 +511,22 @@ def run_phase_declare(*, repo_root: Path, engine: str, vendor_root: Path, target
     # an engine versioned by its upstream tag pins the tag.
     versioned_beside_pin = engines.load(repo_root, engine).version_source == "pinned-version"
     pin_value = to_sha if versioned_beside_pin else target_ref
+    abi = None
+    if engine == engines.RADIANCE:
+        from ..engine_adapters import radiance_bump
+
+        # Declaration precedes pull. HEAD can still point at the previous ABI.
+        header = _git(vendor_root, "show", f"{to_sha}:{radiance_bump.ABI_HEADER.as_posix()}")
+        match = radiance_bump._ABI_DECLARATION.search(header)
+        if not match:
+            raise PinBumpStop("declare", "PLUGIN_ABI_MISMATCH", f"{target_ref} has no numeric {radiance_bump.ABI_MACRO}")
+        abi = int(match.group(1))
     old = recipes_module.repin(pin_value, recipes_file)
     # What moves with the pin: the release version beside it (engines whose release line follows upstream) and every
     # component's built-against, so the declarations the tests compare never lag the pin.
     if versioned_beside_pin:
         recipes_module.set_pinned_version(recipes_module.version_of_ref(target_ref, vendor_root), recipes_file)
-    declarations = components_module.repin_components(repo_root, engine, pin_value)
+    declarations = components_module.repin_components(repo_root, engine, pin_value, abi=abi)
     # The release major follows the pin: a new major starts its release line (release-please's `release-as`), cleared
     # by the release-please workflow once the release exists.
     release_config = release_line.follow_pin(repo_root, engine)
