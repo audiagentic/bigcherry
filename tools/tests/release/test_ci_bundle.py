@@ -58,7 +58,7 @@ class CiBundleTests(unittest.TestCase):
         engine_dir = self.root / "engines/radiance"
         components = ("libr4d-bc", "libr2d-bc", "libr3d-bc", "moe-remote", "serving")
         (engine_dir / "engine.toml").write_text(
-            'upstream = "https://codeberg.org/StillDeadcode/radiance"\n'
+            'upstream = "https://codeberg.org/audumla/bigcherry-radiance"\n'
             '[components]\n' +
             "".join(f'{name} = "engines/radiance/components/{name}"\n' for name in components))
         (engine_dir / "recipes.toml").write_text(

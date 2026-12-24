@@ -3,7 +3,7 @@
 # location below is where it belongs once builds go through the platform's build lanes (MEN04).
 schema = 1
 name = "radiance"
-upstream = "https://codeberg.org/StillDeadcode/radiance"
+upstream = "https://codeberg.org/audumla/bigcherry-radiance"
 
 [layout]
 # Every patch ID starts with this before its order digits, so IDs never collide across engines.
