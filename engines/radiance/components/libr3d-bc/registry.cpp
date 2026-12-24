@@ -138,7 +138,7 @@ constexpr int kOwnRows = 1 + grouped_quant_and_gdp::count;
 constexpr int kOwnRows = 1;
 #endif
 extern "C" int rad_kernel_count(void);
-// The rows moved from libr4d, after the three own rows: the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the Qwen4 gqa-8 attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
+// The rows moved from libr4d, after the own row (and the grouped rows, where built): the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the Qwen4 gqa-8 attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
 const RadKernelInfo* moved_row_at(int j) {
     // The last three tables are the helper's rows, the S13 audit's rows and the DeepSeek rows: everything before them is the chain below.
     const int before = rad_kernel_count() - kOwnRows - bc_moe_helper_row_count() - bc_wfmt_row_count() - bc_ds41_row_count() - bc_w4_gemv_row_count() - bc_iqr_row_count();
@@ -204,10 +204,10 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
 #endif
     return i == 0 ? &kHcReadRow : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
-// operands and its scratch): the logits head and the moved rows. The own IQ8R halo tile and hc_read answer 0 as before, since they are served in
+// operands and its scratch): the moved rows. The own hc_read row answers 0 as before, since it is served in
 // production already and a change needs its own measurement (S13 checklist: compare every row's concurrent and chain answer with the libr3 row it
 // replaces). Chain: only the rows whose libr4d launch emits chained kernel forms (i8a8_rows.cpp, hc_read_e4m3_bc: Qwen4 decode
-// 253.0 -> 263.8 tok/s with chain 2, text identical, docs/evidence/2026-12-08-rcs29-hc-read-chain); the int8 logits head (libr4d's row, whose launch emits the chained forms) answers 2 as libr4d's row does. Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py
+// 253.0 -> 263.8 tok/s with chain 2, text identical, docs/evidence/2026-12-08-rcs29-hc-read-chain). Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py
 // derives it from the served graphs.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);

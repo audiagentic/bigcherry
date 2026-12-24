@@ -35,18 +35,10 @@ constexpr RadConstraint gather[] = {C_GE("M",1), C_GE("n",1), C_EQ("top_k",nck_l
 constexpr RadConstraint inverse[] = {
     C_GE("M",1), C_GE("n_expert",1), C_LE("n_expert",512), C_EQ("top_k",nck_limits::top_k),
 };
-constexpr RadConstraint vision[] = {
-    C_IN("dtype","bf16"), C_GE("M",1), C_LE("M",2147483647), C_EQ("head_dim",128), C_EQ("causal",0),
-};
 constexpr RadConstraint update[] = {
     C_EQ("head_k",128), C_GE("head_v",32), C_LE("head_v",128), C_DIV("head_v",32),
     C_GE("householder",1), C_LE("householder",4), C_GE("heads",1), C_LE("heads",65535),
     C_IN("mode","prefill verify"), C_IN("dtype","bf16"),
-};
-constexpr RadConstraint chunk[] = {
-    C_EQ("head_k",128), C_GE("head_v",32), C_LE("head_v",128), C_DIV("head_v",32),
-    C_GE("householder",2), C_LE("householder",4), C_GE("heads",1), C_LE("heads",65535),
-    C_IN("dtype","bf16"),
 };
 constexpr RadConstraint unary[] = {C_GE("M",1), C_GE("n",1), C_IN("dtype","bf16")};
 constexpr RadConstraint fp8[] = {C_DIV("n",32), C_EQ("group",32), C_IN("dtype","bf16")};
