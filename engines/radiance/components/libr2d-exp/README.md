@@ -1,5 +1,15 @@
 # Experimental RX 6900 XT kernels
 
+## Summary
+
+Isolates four experimental MXFP4 expert rows for the RX 6900 XT in a separate kernel library.
+
+## Outcome
+
+Not shipped. The helper rows work, but were slower than keeping those experts on the engine GPUs.
+
+## Detail
+
 The build stages this plugin in `experimental_home/kernels`. Release packaging excludes it.
 Use it only in a test home ahead of `libr2d-bc` in the helper's list. No production layout depends on it.
 
