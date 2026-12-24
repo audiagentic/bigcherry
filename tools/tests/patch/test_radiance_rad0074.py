@@ -71,15 +71,26 @@ class KvCapacityReportTests(unittest.TestCase):
 #include <cassert>
 int main() {
     enum class Tier { VRAM, HostPinned, HostPageable, Mapped };
-    struct Unit { int expert, bytes; Tier tier; };
+    struct Unit { int expert, bytes; Tier tier; bool host_forced = false; };
     struct Plan { std::vector<Unit> units; };
     struct Rank { rad::diag::RunFacts::RankMemory bc_memory; Plan plan; } rank;
-    rank.plan.units = {{1, 10, Tier::VRAM}, {2, 50, Tier::Mapped}, {3, 17, Tier::HostPinned},
+    rank.plan.units = {{1, 10, Tier::VRAM}, {2, 50, Tier::Mapped}, {3, 17, Tier::HostPinned, true},
                        {-1, 30, Tier::HostPinned}};
     std::vector<Rank*> ranks_{&rank};
 """ + count_units + r"""
     assert(rank.bc_memory.experts_owned == 2 && rank.bc_memory.experts_resident == 1);
     assert(rank.bc_memory.host_weight_bytes == 17);
+    assert(rank.bc_memory.spill_bytes == 0);
+    rad::diag::RunFacts forced;
+    rank.bc_memory.claimable = 1000;
+    rank.bc_memory.all_weights = 800;
+    rank.bc_memory.requested_kv = rank.bc_memory.session_kv = 200;
+    forced.rank_memory.push_back(rank.bc_memory);
+    forced.classify_spill();
+    assert(!forced.avoidable_spill && !forced.stated_cache_spill);
+    rank.plan.units.push_back({4, 13, Tier::HostPageable});
+""" + count_units + r"""
+    assert(rank.bc_memory.host_weight_bytes == 30 && rank.bc_memory.spill_bytes == 13);
     rad::diag::RunFacts run;
     run.rank_memory.resize(3);
     for (auto& card : run.rank_memory) {
@@ -92,7 +103,7 @@ int main() {
     assert(!run.avoidable_spill && !run.stated_cache_spill);
     auto& spilled = run.rank_memory[2];
     spilled.experts_resident = 9;
-    spilled.host_weight_bytes = 77;
+    spilled.host_weight_bytes = spilled.spill_bytes = 77;
     run.classify_spill();
     assert(run.avoidable_spill);
     run.rank_memory[0].claimable--;

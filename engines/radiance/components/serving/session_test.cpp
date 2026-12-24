@@ -301,7 +301,7 @@ void feature_state_start_status_and_warning() {
     assert(eff::summary(active).find("135 bytes") != std::string::npos);
     Json run = Json::parse(R"({"max_model_len":200,"kv_cache_tokens":300,"host_kv_mib":0,"checkpoint_slots":8,
         "ranks":[{"card":"0000:03:00.0","experts_resident":4,"experts_owned":6,"kv_bytes":777,
-        "host_weight_bytes":33,"host_pool_bytes":1000,"other":"secret"}],"avoidable_spill":true})");
+        "host_weight_bytes":33,"spill_bytes":33,"host_pool_bytes":1000,"other":"secret"}],"avoidable_spill":true})");
     auto projected = eff::launcher(Json::object(), Json::object(), "");
     eff::collect_ranks(projected, run);
     assert(projected.at("warnings").size() == 1 && projected.at("checkpoint_slots") == 8);

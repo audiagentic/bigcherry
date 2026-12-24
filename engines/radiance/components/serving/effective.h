@@ -75,7 +75,7 @@ inline void collect_ranks(Json& doc, const Json& run) {
         const auto card = source.at("card").get<std::string>();
         if (card.empty() || card.size() > 16 || card.find_first_not_of("0123456789abcdefABCDEF:.") != card.npos) return;
         Json rank = {{"card", card}};
-        for (auto key : {"experts_owned", "experts_resident", "host_weight_bytes", "host_pool_bytes", "kv_bytes"}) {
+        for (auto key : {"experts_owned", "experts_resident", "host_weight_bytes", "spill_bytes", "host_pool_bytes", "kv_bytes"}) {
             if (!source.contains(key) || !source.at(key).is_number_integer() || source.at(key) < 0) return;
             rank[key] = source.at(key);
         }
@@ -89,7 +89,7 @@ inline void collect_ranks(Json& doc, const Json& run) {
     if (run.contains("avoidable_spill") && run.at("avoidable_spill") == true) {
         const bool stated = run.contains("stated_tokens") && run.at("stated_tokens") == true;
         for (const auto& rank : doc.at("ranks")) {
-            if (rank.at("host_weight_bytes") == 0 || rank.at("experts_resident") == rank.at("experts_owned")) continue;
+            if (rank.at("spill_bytes") == 0 || rank.at("experts_resident") == rank.at("experts_owned")) continue;
             std::string message = "experts-from-host: card " + rank.at("card").get<std::string>() +
                 " keeps " + rank.at("experts_resident").dump() + " of " + rank.at("experts_owned").dump() +
                 " experts resident. ";

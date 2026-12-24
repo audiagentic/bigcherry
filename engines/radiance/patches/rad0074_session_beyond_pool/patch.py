@@ -11,13 +11,15 @@ _REPORT = """
          * alone can reach it. */
         for (const auto& rank : ranks_) {
             auto& m = rank->bc_memory;
-            m.experts_owned = m.experts_resident = m.host_weight_bytes = 0;
+            m.experts_owned = m.experts_resident = m.host_weight_bytes = m.spill_bytes = 0;
             for (const auto& u : rank->plan.units) {
                 if (u.expert < 0 || u.bytes <= 0 || u.tier == Tier::Mapped) continue;
                 ++m.experts_owned;
                 if (u.tier == Tier::VRAM) ++m.experts_resident;
-                if (u.tier == Tier::HostPinned || u.tier == Tier::HostPageable)
+                if (u.tier == Tier::HostPinned || u.tier == Tier::HostPageable) {
                     m.host_weight_bytes += u.bytes;
+                    if (!u.host_forced) m.spill_bytes += u.bytes;
+                }
             }
         }
         if (bytes > 0 && tokens > 0) {
@@ -61,7 +63,7 @@ PATCHES = (
         struct RankMemory {
             std::string card;
             int64_t experts_owned = 0, experts_resident = 0;
-            int64_t host_weight_bytes = 0, host_pool_bytes = 0, kv_bytes = 0;
+            int64_t host_weight_bytes = 0, spill_bytes = 0, host_pool_bytes = 0, kv_bytes = 0;
             int64_t claimable = -1, all_weights = -1, session_kv = -1, requested_kv = -1;
             bool stated = false;
             bool fits(int64_t kv) const {
@@ -75,7 +77,7 @@ PATCHES = (
             bool spill = false, session = true, requested = true;
             for (const auto& m : rank_memory) {
                 stated_tokens = m.stated;
-                spill |= m.experts_resident < m.experts_owned && m.host_weight_bytes > 0;
+                spill |= m.spill_bytes > 0;
                 session &= m.fits(m.session_kv);
                 requested &= m.fits(m.requested_kv);
             }
@@ -109,7 +111,7 @@ PATCHES = (
     for (const auto& m : r.rank_memory)
         run["ranks"].push_back({{"card", m.card}, {"experts_owned", m.experts_owned},
             {"experts_resident", m.experts_resident}, {"host_weight_bytes", m.host_weight_bytes},
-            {"host_pool_bytes", m.host_pool_bytes}, {"kv_bytes", m.kv_bytes},
+            {"spill_bytes", m.spill_bytes}, {"host_pool_bytes", m.host_pool_bytes}, {"kv_bytes", m.kv_bytes},
             {"claimable_bytes", m.claimable}, {"all_weights_bytes", m.all_weights},
             {"session_kv_bytes", m.session_kv}, {"requested_kv_bytes", m.requested_kv}});
     run["kv_cache_tokens"] = r.kv_cache_tokens;
