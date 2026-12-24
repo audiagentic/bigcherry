@@ -60,7 +60,7 @@ Every row of our three libraries, plus the split-cache rows that patch rad0056 a
 
 | Work | Rule |
 |---|---|
-| #3645, NemoChonk up kernel (codex-nck13) | Finish in place: it is reviewed and only the speed runs are open. If they fail, it moves to libr3d-exp instead of merging |
+| #3645, NemoChonk up kernel (codex-nck13) | Merged into libr3d-bc on 2026-12-24 (c56ccf3e7) |
 | Qwen4 16/8 rows for the XTX (branch node/rsc46-xtx) | Merge into libr3d-exp, not libr3d-bc |
 | NemoChonk down kernel and later | Start in libr3d-exp |
 
@@ -285,7 +285,7 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 ## Effort & Risk
 
 - **Build time.** The DeepSeek units compile in every build, as they do today. KSR10 would have skipped them. If the CI stage is slow, building them only when their inputs change can return as a separate decision.
-- **#3632 and #3645 are open** and touch the same libraries. Step 1 does not conflict. Step 2 starts after #3645 is merged or withdrawn.
+- **#3632 is open** and touches the same libraries. Steps 1 and 2 need not wait for it. #3645 is merged, so its row counts among the rows of libr3d-bc that stay.
 - **Taking rows out of rad0056** changes a shipped patch. The compose check must report every edit as applied.
 - **Rule change.** Rule 8 said that an unused row is deleted, and counted candidate layouts as use. It now moves the row or deletes it, and production, test and local serving layouts and helpers all count (RSC50). Moving a layout out of production therefore moves no kernel.
 
