@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_234150_the-release-publisher-can-copy_2296",
+  "files": [
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/bigcherry/release/engine_fork_sync.py",
+    "tools/tests/release/test_engine_fork_sync.py",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reconcile annotated release tags and source branches across independently configured fork hosts with atomic fast-forward writes and readback. Add dry-run and status commands.",
+  "timestamp-utc": "2026-12-23T23:41:50.697348Z",
+  "user-summary-candidate": "The release publisher can copy missing source releases between configured hosts while preserving commit and tag IDs."
+}
