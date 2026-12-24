@@ -657,6 +657,22 @@ int main(int argc, char** argv) {
         }
         if (req.rfind("GET /health", 0) == 0) {
             reply(fd, Clock::now() >= healthy_at ? 200 : 503, "{}");
+        } else if (req.rfind("GET /diagnostics", 0) == 0) {
+            const auto mode = m.value("diagnostics", "");
+            if (mode == "missing") reply(fd, 404, "{}");
+            else if (mode == "broken") reply(fd, 200, "{sensitive");
+            else if (mode == "timeout") std::this_thread::sleep_for(std::chrono::milliseconds(5250));
+            else reply(fd, 200, R"({
+                "configuration":[
+                    {"option":"--max-num-seqs","source":"models.fixture","value":"3"},
+                    {"option":"--api-key","source":"server.api-key","value":"sensitive"},
+                    {"option":"--api-key-file","source":"server.api-key-file","value":"sensitive"},
+                    {"option":"--prompt","source":"default","value":"sensitive"},
+                    {"option":"--home","source":"environment NAME","value":"sensitive","why":"sensitive"},
+                    {"option":"--mode","source":"unknown-source","value":"training"}],
+                "derived":[{"topic":"--host-pool-mib","value":"42","why":"budget"}],
+                "environment":{"NAME":"sensitive"}, "hardware":{"run":{"version":"fixture"}}
+            })");
         } else if (req.rfind("GET /v1/models", 0) == 0) {
             reply(fd, 200, json({{"object", "list"}, {"data", json::array({{{"id", served_model}}})}}).dump());
         } else if (req.rfind("GET /admin/recorder/snapshot?model=", 0) == 0) {
