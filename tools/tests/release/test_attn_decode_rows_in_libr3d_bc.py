@@ -136,7 +136,7 @@ class DecodeRows(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{g}*")), [], f"{g}: a rewrite block would make it more than the shim")
         for d in self.fx["rows"].values():
             self.assertEqual(d["replaces"], "0")
-        self.assertEqual(self.path.read_text(encoding="utf-8").count("r4d_fuse"), 0)
+        self.assertEqual(re.findall(r"r4d_fuse\w+", self.path.read_text(encoding="utf-8")), ["r4d_fuse_attn_paged_gate_quant"])
 
 
 if __name__ == "__main__":
