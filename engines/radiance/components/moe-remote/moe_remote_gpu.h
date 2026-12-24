@@ -421,6 +421,8 @@ public:
     }
 
     bool open() {
+        MoeShape cs{};
+        if (!bc::experts::container_shape(model_, &cs)) return false;
         const auto& conf = r3_serving::settings();
         // Former R3_MOE_WORKER_POISON: only experiment.helper.poison in the manifest.
         poison_ = conf.poison == "zero" ? 2u : conf.poison == "0" ? 0u : 1u;
@@ -436,8 +438,8 @@ public:
         native_views_.resize(tables_.size());
         initial_locals_.assign(size_t(model_.layers)*experts(),-1);
         fixed_locals_.assign(size_t(model_.layers)*experts(),-1);
-        /* hidden width and expert count are the container's; row capacity, top-k and group are the protocol's until negotiated */
-        return set_shape(r3::moe_shm::LayoutShape{model_.hidden, model_.top_k ? model_.top_k : r3::moe_shm::kTopK, model_.experts, r3::moe_shm::kMaxRows,
+        /* hidden width and expert count are the container's; row capacity and group are the protocol's until negotiated */
+        return set_shape(r3::moe_shm::LayoutShape{model_.hidden, cs.top_k, model_.experts, r3::moe_shm::kMaxRows,
                                                   r3::moe_shm::kActGroup, model_.intermediate});
     }
 

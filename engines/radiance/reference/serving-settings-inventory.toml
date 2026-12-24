@@ -1267,28 +1267,6 @@ status = "experimental"
 derive_from = "model/topology calibration and measured runtime overhead (RCS10/RHP09)"
 
 [[setting]]
-key = "env.R3_MOE_WORKER_BALANCE"
-type = "str"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = ""
-status = "evaluated"
-
-[[setting]]
-key = "env.R3_MOE_WORKER_BALANCE_SPEED"
-type = "str"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-default = ""
-status = "evaluated"
-derive_from = "model/topology calibration and measured runtime overhead (RCS10/RHP09)"
-
-[[setting]]
 key = "env.R3_MOE_WORKER_FUSESTAGE"
 type = "bool"
 class = "tuned"

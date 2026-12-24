@@ -4,6 +4,7 @@
 //   usage: native_helper_w4_declare_test <radiance_home/kernels directory> [--installed]
 #include "native_helper_executor.h"
 #include "moe_row_params.h"
+#include "mailbox_shape_fixture.h"
 #include "rad_encoding.h"
 
 #include <cstdio>

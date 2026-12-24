@@ -237,17 +237,6 @@ inline NativeSessionPlan native_helper_session_inputs(const fs::path& host, cons
     const fs::path model = host / "helper-session-model.rad";
     if (!fs::exists(model)) {
         write_rad(model, 4, 16, 128, 128, {});
-        std::fstream rad(model, std::ios::in | std::ios::out | std::ios::binary);
-        RadFileHeader header{};
-        rad.read(reinterpret_cast<char*>(&header), sizeof header);
-        header.str_off = header.file_bytes;
-        header.str_bytes = 7;
-        header.file_bytes += header.str_bytes;
-        rad.seekp(static_cast<std::streamoff>(header.str_off));
-        rad.write("weight", 7);
-        rad.seekp(0);
-        rad.write(reinterpret_cast<const char*>(&header), sizeof header);
-        if (!rad) throw std::runtime_error("cannot write the helper fixture model");
     }
     const fs::path home = runtime_home.empty() ? host / "session-build" / "radiance_home" : runtime_home;
     fs::create_directories(home / "helpers");

@@ -34,7 +34,9 @@ class RadianceComponentTests(unittest.TestCase):
         fields = set(re.findall(r'(?m)^path = "([^"]+)"', registry))
         moved = {s.name: s.manifest for c in components.load_all(paths.REPO_ROOT, engines.RADIANCE).values()
                  for s in c.settings.values() if s.manifest}
-        self.assertGreater(len(moved), 30)
+        self.assertGreaterEqual(len(moved), 30)
+        self.assertNotIn("R3_MOE_WORKER_BALANCE", moved)
+        self.assertNotIn("R3_MOE_WORKER_BALANCE_SPEED", moved)
         for name, pointer in moved.items():
             # the shared helper_common type is registered once, as $defs/helperCommon
             registered = pointer.replace("/spec/processes/helper_common/", "$defs/helperCommon/")
