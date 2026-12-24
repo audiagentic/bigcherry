@@ -11,7 +11,7 @@ length, and experts resident a card where a start at that length was recorded
 
 | Config | Before | Cache, tokens | Session limit | Experts on an engine card, before | Now | From host, now | Host pool, MiB |
 |---|---|---:|---:|---:|---:|---:|---:|
-| qwen27b-2xtx | 6 | 292,448 | 292,448 (cache) | dense | dense | dense | 6,898 |
+| qwen27b-2xtx | 6 | 292,448 | 292,448 (cache; 351,568 on 2121.2.0) | dense | dense | dense | 6,898 |
 | qwen27b-tp3-long-q8 | 8 | 930,752 | 930,752 (cache) | dense | dense | dense | 10,347 |
 | qwen27b-tp3-long-q8-bf16 | 8 | 711,328 | 711,328 (cache) | dense | dense | dense | 10,347 |
 | qwen27b-tp3-q8-capacity | 8 | 931,568 | 931,568 (cache) | dense | dense | dense | 10,347 |
@@ -78,6 +78,18 @@ model has no expert noise, so the difference is `yarn:4` itself: it changes outp
 After the KL results above, the owner set every Flash-Next layout to `kv-cache-tokens: 524288` and `rope-scaling: yarn:2`.
 The table of limits and the depth check of Flash-Next in this record were made at 1,048,576 with `yarn:4` and do not
 describe the shipped layouts. `qwen27b` and Qwen4 are unchanged.
+
+## qwen27b-tp3-long-q8: prompt step 2,048 against 4,096
+
+The removed layout had tuned its prompt step for eight clients. bc-radiance-2121.2.0, order A B B A, one start each,
+5 repetitions of 512 prompt and 128 output tokens with eight clients.
+
+| Step | tok/s, 8 clients | ms/step | TTFT max, s |
+|---|---|---|---|
+| 2,048 (shipped) | 231.9, 226.9 | 35.6, 35.1 | 2.89, 2.93 |
+| 4,096 | 212.4, 237.4 | 38.0, 36.2 | 3.09, 2.67 |
+
+The two settings do not differ beyond the spread of the 4,096 starts. The shipped 2,048 stays.
 
 ## Depth check at the new limit
 
