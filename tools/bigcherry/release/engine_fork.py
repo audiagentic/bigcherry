@@ -124,14 +124,17 @@ def settings(declaration):
     own = fork["own"]
     if fork["prefix"] != "bigcherry" or fork["branch"] != "bc/{tag}":
         raise PublicationError("invalid fork namespace")
-    for path in own:
+    excluded = fork.get("exclude", [])
+    for path in [*own, *excluded]:
         if Path(path).is_absolute() or set(path.split("/")) & {"", ".", "..", ".git"}:
             raise PublicationError("unsafe publication path")
     for path in [
         *declaration["components"].values(),
         *declaration["build"]["repo-inputs"],
     ]:
-        if not any(Path(path).is_relative_to(base) for base in own):
+        if not any(Path(path).is_relative_to(base) for base in own) or any(
+            Path(path).is_relative_to(base) for base in excluded
+        ):
             raise PublicationError(f"missing build input: {path}")
     return fork
 
@@ -144,6 +147,8 @@ def product_tree(repo, root, release, patched, fork, generated):
     # Transfer only the selected trees and blobs. No BigCherry commit or parent
     # is imported into the public history, even in the local dry run.
     entries = git(root, "ls-tree", "-rz", release, "--", *fork["own"]).split(b"\0")[:-1]
+    excluded = tuple(p.encode() for p in fork.get("exclude", []))
+    expected = {}
     objects = set()
     rows = []
     for entry in entries:
@@ -151,8 +156,15 @@ def product_tree(repo, root, release, patched, fork, generated):
         mode, kind, blob = meta.split()
         if kind != b"blob":
             raise PublicationError("unexpected submodule")
+        if any(name == p or name.startswith(p + b"/") for p in excluded):
+            continue
+        expected[name] = meta
         objects.add(blob)
         rows.append(mode + b" " + blob + b"\t" + prefix.encode() + b"/" + name + b"\0")
+    for path in fork["own"]:
+        base = path.encode()
+        if not any(name == base or name.startswith(base + b"/") for name in expected):
+            raise PublicationError(f"empty publication input: {path}")
     pack = git(
         root, "pack-objects", "--stdout", data=b"\n".join(sorted(objects)) + b"\n"
     )
@@ -174,11 +186,16 @@ def product_tree(repo, root, release, patched, fork, generated):
             f"{prefix}/{name}",
         )
     tree = oid(repo, "write-tree")
-    for path in fork["own"]:
-        if oid(root, "rev-parse", f"{release}:{path}") != oid(
-            repo, "rev-parse", f"{tree}:{prefix}/{path}"
-        ):
-            raise PublicationError(f"own file mismatch: {path}")
+    # Compare modes and blob IDs after filtering, including symlink targets.
+    actual = {}
+    for entry in git(repo, "ls-tree", "-rz", f"{tree}:{prefix}").split(b"\0")[:-1]:
+        meta, name = entry.split(b"\t", 1)
+        actual[name] = meta
+    for name in expected.keys() | actual.keys():
+        if name not in expected and name.decode() in generated:
+            continue
+        if expected.get(name) != actual.get(name) or name.decode() in generated:
+            raise PublicationError(f"own file mismatch: {name!r}")
     git(repo, "diff", "--exit-code", patched, tree, "--", ".", f":(exclude){prefix}/")
     check_diff(root, repo, patched, tree)
     return tree
@@ -293,7 +310,7 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
         raise PublicationError("release already generated")
     previous = oid(output, "for-each-ref", "--format=%(objectname)", ref)
     checksum = f"{bundle} SHA-256: {sha256}" if sha256 else "Bundle not yet attached."
-    url = f"https://github.com/{github}/releases/tag/{tag}"
+    url = f"https://github.com/{github}/tree/{tag}"
     with tempfile.TemporaryDirectory(dir=context.work_root) as tmp:
         temp = Path(tmp)
         repo = temp / "series"
@@ -351,7 +368,10 @@ BigCherry modified the upstream files listed below. The patch commits
 describe each change. The bigcherry directory contains additional sources.
 This branch does not yet include a standalone build script.
 
-[Runtime binaries and checksums]({url})
+[Source at this tag]({url})
+
+Supply your own configurations and heat files. The serving integration tests
+use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
 
 {checksum}
 
