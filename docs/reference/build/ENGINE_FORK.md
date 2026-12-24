@@ -25,7 +25,12 @@ python3 -m bigcherry engine-fork reconcile --upstream "$UPSTREAM" --dry-run
 The preview path in the JSON report contains the local bare repository. Inspect the named
 branch and annotated tag. Omitting `--dry-run` writes to the configured hosts. The first public
 write requires review of the exact generated release commit. Use `--github OWNER/REPO` to
-override the destination of the binary links in generated documentation.
+override the repository linked by the source tag. The generated README and tag point at
+source even when there is no binary release page.
+
+The source fork omits operational layouts and heat files, including generated presets,
+layout snapshots and the install test archive. Supply your own configs. Run the layout
+integration tests in BigCherry, where those fixtures are available.
 
 Exit 0 means success or another pass already holds the lock. Status exits 2 for missing refs.
 A failed check or host error exits 1. The tool runs once. It never waits for another pass.
@@ -75,8 +80,8 @@ host holds.
 
 ## Binaries
 
-They are files of the GitHub release, never in Git. The README of the `bc/` branch and the text of each release tag give the
-address and the SHA-256, so they can be found from Codeberg too.
+Binaries belong on GitHub releases. The source publisher records the bundle name and SHA-256
+when a receipt is available. It does not create a release page.
 
 Codeberg reports a limit of 512 MB for one file and grants 1.5 GiB for release files, packages and attachments together
 (checked 2026-12-24). A bundle is 271 MiB, so it could hold the newest few. That needs an access token, which does not

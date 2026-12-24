@@ -772,7 +772,7 @@ def build_parser() -> argparse.ArgumentParser:
     generate = actions.add_parser("generate")
     generate.add_argument("tag")
     generate.add_argument("--output", required=True)
-    generate.add_argument("--github", required=True, help="public owner/repository for bundle links")
+    generate.add_argument("--github", required=True, help="public owner/repository for source tag links")
     generate.add_argument("--title", required=True)
     generate.add_argument("--upstream", help="full local Radiance clone")
     generate.add_argument("--receipt", help="runtime asset receipt JSON")
@@ -781,7 +781,7 @@ def build_parser() -> argparse.ArgumentParser:
     for action in ("status", "reconcile"):
         sync = actions.add_parser(action)
         sync.add_argument("--upstream", help="full local Radiance clone")
-        sync.add_argument("--github", default="audiagentic/bigcherry-radiance", help="public owner/repository for bundle links")
+        sync.add_argument("--github", default="audiagentic/bigcherry-radiance", help="public owner/repository for source tag links")
         sync.add_argument("--dry-run", action="store_true", help="retain a local preview without pushing")
         sync.set_defaults(func=engine_fork_sync.run)
 

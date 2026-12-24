@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_011316_the-radiance-source-fork-exclu_6156",
+  "files": [
+    "docs/reference/build/ENGINE_FORK.md",
+    "engines/radiance/components/moe-remote/worker_slot_pool_test.cpp",
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/engine.toml",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/tests/release/test_engine_fork_generate.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Filter layout-derived fixtures before packing the fork, verify retained blob IDs and modes, and link the generated source tag independently of release pages.",
+  "timestamp-utc": "2026-12-24T01:13:16.842153Z",
+  "user-summary-candidate": "The Radiance source fork excludes operational layouts and heat data, including copies in test archives."
+}
