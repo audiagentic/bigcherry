@@ -62,3 +62,7 @@ Host check of one expert (decode 0.39 s of it): upstream's hooks 1.14 and 1.25 s
 ## Not covered
 
 The served comparison (host memory against this helper) is not run here.
+
+## Run map, checked on the CPU
+
+Every card row went to one expert, so the card runs did not exercise the binary search over mixed or empty experts. Review compared the upstream and bounded run maps side by side on 231,636 offset sets (all small ones, plus random ones up to 512 experts and 1,500 rows; 80,657 starting above row 0): same tiles, none missing or doubled, no differences.
