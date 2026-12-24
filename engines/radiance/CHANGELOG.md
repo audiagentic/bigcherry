@@ -1,5 +1,15 @@
 # Changelog
 
+## [2130.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.4.0...bc-radiance-2130.0.0) (2026-12-24)
+
+
+### New and changed
+
+* **radiance:** bump Radiance 2.12.1 to v2.13.0 (ABI 53) ([#3731](https://github.com/audiagentic/bigcherry/issues/3731)) ([f358431](https://github.com/audiagentic/bigcherry/commit/f358431d910aba199d69028cd294845dca2cbc43))
+* **serving:** explain helper, drafter and RAM cache readiness at startup ([#3723](https://github.com/audiagentic/bigcherry/issues/3723)) ([25d559f](https://github.com/audiagentic/bigcherry/commit/25d559f2f224d51cfa4aec2f04df5298b2dce86d))
+* **serving:** explain when fused writes prevent requested prefill overlap ([#3728](https://github.com/audiagentic/bigcherry/issues/3728)) ([6809ad6](https://github.com/audiagentic/bigcherry/commit/6809ad60a86f29f8b66958b1dfbd4c1306a25e44))
+* **serving:** show changes since the last successful start ([#3724](https://github.com/audiagentic/bigcherry/issues/3724)) ([91f36e3](https://github.com/audiagentic/bigcherry/commit/91f36e3f90e9bfd9272c7a6bf303344fd0b60a6f))
+
 ## [2121.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.3.0...bc-radiance-2121.4.0) (2026-12-24)
 
 
