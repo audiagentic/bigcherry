@@ -4,7 +4,7 @@ All four cards: the R9700 engine, the XTX pair (head) and the RX 6900 XT (tail) 
 
 ![flashnext-4gpu: which GPU does what, and what lives in host memory](../images/flashnext-4gpu.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Trunk of all 48 layers: attention, delta-net, router and shared parts; KV cache in VRAM: i8; 8 sessions x 262,144 tokens; Experts no helper owns, as VRAM allows after the KV cache (737 units, 1.74 GiB, in the 2110.13.0 plan); Hands each layer's routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · tail group (coldest experts); r3_moe_worker process: owns whole experts and computes their rows; Coldest experts; owns 25% of its derived budget (calibration seed). It holds 1,354 experts, 3.20 GiB, of its 3.74 GiB budget (2110.13.0); 100% is not measured with i8; Routed-expert W4 rows from libr2d-bc; Helper-row combine on. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Trunk of all 48 layers: attention, delta-net, router and shared parts; KV cache in VRAM: i8; 8 sessions, max 524,288 tokens; Experts no helper owns, as VRAM allows after the KV cache (6.04 GiB at the card start of 2026-12-23); Hands each layer's routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · tail group (coldest experts); r3_moe_worker process: owns whole experts and computes their rows; Coldest experts; owns 25% of its derived budget (calibration seed). It holds 1,354 experts, 3.20 GiB, of its 3.74 GiB budget (2110.13.0); 100% is not measured with i8; Routed-expert W4 rows from libr2d-bc; Helper-row combine on. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
@@ -14,7 +14,7 @@ The R9700 is the only engine rank: it runs the trunk of all 48 layers (attention
 
 No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.
 
-This is a variant of [flashnext-2xtx-rdna2-tail](flashnext-2xtx-rdna2-tail.md); it differs in `models.flashnext.mixed-step-target-ms`, `models.flashnext.prefill-interleave`, `x-bigcherry.handoff.heat`, `x-bigcherry.helper.combine`.
+This is a variant of [flashnext-2xtx-rdna2-tail](flashnext-2xtx-rdna2-tail.md); it differs in `models.flashnext.prefill-interleave`, `x-bigcherry.handoff.heat`, `x-bigcherry.helper.combine`.
 
 ## Settings
 
@@ -26,8 +26,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d-bc,libr4d,libr3moe,libref` |
 | `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
 | `tp` | `1` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `524288` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -35,7 +36,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `num-speculative-tokens` | `3` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:2` |
 | `prefill-interleave` | `0` |
 | `mixed-step-target-ms` | `0` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
@@ -43,7 +44,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `x-bigcherry.handoff` | `heat @bundle/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.helper` | `combine true` |
 | `x-bigcherry.variant-of` | `flashnext-2xtx-rdna2-tail` |
-| `x-bigcherry.differs` | `models.flashnext.mixed-step-target-ms, models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.helper.combine` |
+| `x-bigcherry.differs` | `models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.helper.combine` |
 | `x-bigcherry.recommended` | `true` |
 
 ## Stock and BigCherry parts
@@ -72,16 +73,16 @@ The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
 
 ## Memory
 
-From the Gate E start of bc-radiance 2110.13.0 ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)), with
-the i8 KV cache:
+From the card start of 2026-12-23 on bc-radiance 2121.0.0 ([session limits](../../../../../evidence/2026-12-24-session-limits/README.md)),
+with the i8 KV cache:
 
 | Where | Held |
 | --- | --- |
-| R9700 KV cache | 20.69 GiB, 1,429,204 tokens (5.45 sessions of 262,144) |
-| R9700 experts | 737 units, 1.74 GiB |
-| Each RX 7900 XTX helper | 9,052 and 8,993 experts, 21.37 and 21.23 GiB (budget 22.95 GiB each) |
+| R9700 KV cache | 15.64 GiB, 1,048,576 tokens |
+| R9700 experts | 6.04 GiB (7.53 GiB of weights a rank stay in the host pool) |
+| Each RX 7900 XTX helper | 9,028 and 8,980 experts, 21.31 and 21.20 GiB (budget 22.95 GiB each) |
 | RX 6900 XT helper | 1,354 experts, 3.20 GiB (budget 3.74 GiB) |
-| Engine host pool | 12.94 GiB |
+| Engine host pool | 12,034 MiB |
 
 ## Performance
 
@@ -90,3 +91,6 @@ Release gate (Gate E) on bc-radiance 2090.27.5: decode 134.5 tok/s for one 128-t
 Earlier records (older releases or other settings; not current-release results): [tail helper share, 2090.25.0](../../../../../evidence/2026-12-16-flashnext-tail-share/README.md); [where a decode step goes, 2090.25.0](../../../../../evidence/2026-12-15-flashnext-step-split/README.md).
 
 Deeper metrics: [Qwen3.8-Flash-Next metrics](../metrics/qwen3.8-flash-next.md). Configured context and sessions are limits, not measured capacity.
+
+These figures are from a start at 1,048,576 cache tokens with `yarn:4`. The config now holds 524,288 tokens with `yarn:2`:
+the cache is smaller and more experts fit on the cards. The new split has not been recorded here.

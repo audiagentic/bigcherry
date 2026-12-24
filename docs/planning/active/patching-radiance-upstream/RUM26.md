@@ -149,6 +149,21 @@ Replay gate for the private-enqueue deletion now passes with the merged #3179 ha
 
 2026-12-22 (AEDT) narrowed (lead's decision). What remains, and nothing else: (1) helpers select by operation and geometry only; remove format lists and retire the pins. (2) Remove the remaining W4 private dispatch, after the RUM25 small forms are measured not slower. (3) Replace private quantise, scatter, gather and reduce with shared rows, or record why each stays. (4) Drop the selected-weight loading taken from RUM14 (rad0092_selected_load, not composed) unless a measurement asks for it. rad0102 stays until upstream has a claim API for device weight tables. Open steps above that are not in this list are not pursued.
 
+### Helper operation inventory, 2026-12-24
+
+Read the worker at d5bfadb86 with the 2.12.1 MoeQ header. This is a source audit. Actual issued row names still need a trace before changing selection.
+
+| Worker site | Engine owner or retained responsibility |
+|---|---|
+| W4 up and down, including small requests | NativeHelperExecutor declares MoeQ and its step issues the two cohorts through moe_gemm_q with token then sorted activations. No separate W4 small GEMM launch was found. The worker's select_w4_rows checks equal layout providers and the loader uses layout and relayout. Preserve those callbacks pending binding proof. |
+| Gated activation | MoeQ declares gq_exp and issues it on the unfused path. select_w4_rows also requires gated_had_quant_fp8 at capacity. gated_quant_ only feeds that check and the unread gated_had_ field. First candidate for removal after proving native device bands and refusal before enqueue. |
+| Input activation | The only direct launch_on caller uses had_quant_act_fp8 or had_quant_act_i8g for the comparison path. Keep comparison separate from admission. lane_prepare_activation_v and the sparse form copy published pairs or BF16 rows, with lane_mark_rows selecting touched rows. A standalone quantizer would change the mailbox contract. |
+| Sort and scatter | MoeQ owns moe_scatter or its inverse form outside external scatter. The external path requires no protected experts, no inverse scatter, at most 512 experts and at most 256 routing slots. native_sort_kernel writes sorted indices, offsets and counts. Compare against the engine sort before removing it. native_dynamic_front also handles request readiness and staging. |
+| Gather and completion | MoeQ issues moe_gather or moe_gather_inv with route weights. lane_native_rows copies completed rows with a mask. native_dynamic_finish and lane_publish_done order publication, cancellation and sequence visibility. Preserve transport ordering when measuring arithmetic separately. |
+| Provider settings | Worker load_plugin still broadcasts prefill form and down tile pins. Trace both settings on every provider before deleting either. Keep IQ2 layout selection, expert-table claims and loader accounting independent of launch selection. |
+
+First falsifier for removing the redundant gated check is a W4 declaration that cannot bind a required device band yet reaches enqueue. Compare small and full requests, including prequeue, with the same registry and unchanged slot costs. Retain the current path if the issued rows or rejection boundary change unexpectedly.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -191,3 +206,4 @@ C3 exceptions, not retired:
 - 2026-12-22T02:21:05.069085+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T14:18:15.975160+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-22T14:23:24.760678+00:00 (state-transition): State: pending → in_progress
+- 2026-12-24T09:47:00.299931+00:00 (updated-by): Updated: section:notes

@@ -30,7 +30,7 @@ Measure, start, drain and restart by name. Reject stale admission, oversized ses
 | [`rad0073_growth_error_status`](../../../engines/radiance/patches/rad0073_growth_error_status/patch.py) | `core/sched/scheduler.cpp` | `running-growth-status` | — |
 | [`rad0074_session_beyond_pool`](../../../engines/radiance/patches/rad0074_session_beyond_pool/patch.py) | `core/engine_bringup.cpp` | `kv-capacity-report` | — |
 | [`rad0078_sessions_fresh`](../../../engines/radiance/patches/rad0078_sessions_fresh/patch.py) | `core/server/front.h` | `sessions-fresh-decl` | — |
-| [`rad0095_stream_keepalive`](../../../engines/radiance/patches/rad0095_stream_keepalive/patch.py) | `core/rad_core.h` | `stream-keepalive-0` | — |
+| [`rad0095_stream_keepalive`](../../../engines/radiance/patches/archive/rad0095_stream_keepalive/patch.py) | `core/rad_core.h` | `stream-keepalive-0` | — |
 
 ## Rank ownership
 
@@ -46,7 +46,7 @@ Compare rank totals, offsets and selected kernels with the container. Exercise z
 | [`rad0060_ltx2_tp3_linear_declare`](../../../engines/radiance/patches/rad0060_ltx2_tp3_linear_declare/patch.py) | `arch/ltx2/bc_ltx_tp3_c01.h` | `ltx-c01-shard-header` | — |
 | [`rad0063_vhead_world_ranks`](../../../engines/radiance/patches/rad0063_vhead_world_ranks/patch.py) | `tools/vhead.py` | `vhead-helpers` | — |
 | [`rad0064_owned_weighted_head`](../../../engines/radiance/patches/rad0064_owned_weighted_head/patch.py) | `arch/qwen35_fp8/qwen35_fp8.cpp` | `owned-vhead` | 19 |
-| [`rad0092_selected_load`](../../../engines/radiance/patches/rad0092_selected_load/patch.py) | `core/engine_load.cpp` | `f2-core-engine_load.cpp-0` | — |
+| [`rad0092_selected_load`](../../../engines/radiance/patches/archive/rad0092_selected_load/patch.py) | `core/engine_load.cpp` | `f2-core-engine_load.cpp-0` | — |
 | [`rad0094_f1c_iq8r_host_test`](../../../engines/radiance/patches/rad0094_f1c_iq8r_host_test/patch.py) | `tests/f1c_iq8r_test.cpp` | `f1c-iq8r-test` | — |
 | [`rad0098_explicit_rank_arch`](../../../engines/radiance/patches/rad0098_explicit_rank_arch/patch.py) | `core/fleet/fleet.cpp` | `rank-arch-overload` | 16 |
 | [`rad0099_allow_mixed_arch`](../../../engines/radiance/patches/rad0099_allow_mixed_arch/patch.py) | `core/rad_core.h` | `mixed-arch-field` | 16, 98 |

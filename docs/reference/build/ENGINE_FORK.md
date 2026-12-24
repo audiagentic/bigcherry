@@ -20,8 +20,9 @@ The engine lives in `../build/bin`. Set `RADIANCE_HOME` to the absolute path of
 `../build/radiance_home`, which includes the worker, libraries and serving tools.
 Supply local layouts and heat files. Run integration tests in BigCherry.
 
-After publication, dispatch the **Radiance fork build** workflow with the
-`bc-radiance-X.Y.Z` tag. It requires a publication with a bundle checksum.
+The **Radiance fork build** workflow checks that the published source still builds. It is a manual check
+of about 100 minutes and not part of a release. Dispatch it with the `bc-radiance-X.Y.Z` tag when
+`bigcherry/build.sh`, the generator or the upstream tag has changed. It requires a publication with a bundle checksum.
 The compiler sees only the fork and a fresh output directory. The comparison
 step checks programs and libraries against the release archive and compares
 device code with `kernel_code_compare.py`. Successful checks are cached by the SHA-256 checksums
@@ -78,7 +79,7 @@ Both hosts hold the same commits.
 | `v*` | upstream's own tags |
 | `bc/<tag>`, for example `bc/v2.12.1` | generated: our newest release on that upstream version. One new commit for each BC release, never forced |
 | `bc-radiance-<version>` | generated tag for each BC release, same name as in BigCherry |
-| GitHub release of each such tag | notes, runtime bundle, checksum and receipt |
+| GitHub release of each such tag, from the first release without layouts | notes, and BigCherry's own runtime bundle, checksum and receipt |
 
 `git diff v2.12.1 bc/v2.12.1` shows all our changes, and `git log --first-parent bc/v2.12.1` our releases. Upstream's
 `LICENSE`, `NOTICE` and copyright headers stay as they are.
@@ -99,7 +100,9 @@ host holds.
 
 ## Binaries
 
-Binaries belong on GitHub releases. The source publisher records the bundle name and SHA-256
+Binaries belong on GitHub releases. The fork gets a copy of the bundle, checksum and receipt that BigCherry's CI
+built; nothing is built again. Copying is not built yet (RUM70 step 4), and starts with the first bundle
+that holds no layouts (RSC52). The source publisher records the bundle name and SHA-256
 when a receipt is available. It does not create a release page.
 
 Codeberg reports a limit of 512 MB for one file and grants 1.5 GiB for release files, packages and attachments together

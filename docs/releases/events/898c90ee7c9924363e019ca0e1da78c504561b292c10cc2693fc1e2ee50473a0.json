@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_121808_start-and-status-show-changes_9355",
+  "files": [
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/components/serving/effective.h",
+    "engines/radiance/components/serving/effective_history.h",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/session_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Project effective sizes, per-PCI expert placement and feature states into a named history record after running is journalled. Compare only observed fields for the same config.",
+  "timestamp-utc": "2026-12-24T12:18:08.936995Z",
+  "user-summary-candidate": "Start and status show changes since the last successful start of the same configuration."
+}

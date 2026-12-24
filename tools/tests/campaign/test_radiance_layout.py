@@ -17,7 +17,9 @@ class RepoDataTests(unittest.TestCase):
 
     def test_ungated_mxfp4_helpers(self):
         archs = rl.load_archs()
-        for name in ("gfx1201", "gfx1100", "gfx1030"):
+        # gfx1030's MXFP4 rows are experimental (KSR11), so only the cards with a shipped row list the format.
+        self.assertNotIn("mxfp4_up", archs["gfx1030"].formats)
+        for name in ("gfx1201", "gfx1100"):
             with self.subTest(arch=name):
                 self.assertIn("helper", archs[name].roles)
                 self.assertIn("mxfp4_up", archs[name].formats)

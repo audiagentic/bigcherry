@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from .radiance_catalog import CATALOG, TEXT
+from .radiance_catalog import CATALOG, LIMITS, TEXT
 from .radiance_features import _OFF_SWITCH, _lookup, read_config
 
 PAGE = Path("docs/reference/engines/radiance/BIGCHERRY_FEATURES.md")
@@ -83,6 +83,8 @@ def render(config_root: Path, proofs: list[dict]) -> str:
         title, summary = TEXT[feature.feature_id]
         keys = feature.controls.split()
         lines += [f"## {title}", "", summary, ""]
+        if feature.feature_id in LIMITS:
+            lines += ["Limits: " + LIMITS[feature.feature_id], ""]
         if not keys:
             lines += ["On by itself; there is no key.", ""]
         else:

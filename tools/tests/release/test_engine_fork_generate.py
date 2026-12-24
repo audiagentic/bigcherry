@@ -105,22 +105,82 @@ class Generator(unittest.TestCase):
     def test_settings_cover_build(self):
         path = Path(__file__).resolve().parents[3] / "engines/radiance" / "engine.toml"
         declaration = tomllib.loads(path.read_text())
-        fork.settings(declaration)
+        components = fork.release_components(path.parents[2], "HEAD", declaration)
+        fork.settings(declaration, components)
+        components["extra"] = {}
         declaration["components"]["extra"] = "other/code"
         with self.assertRaises(ValueError):
-            fork.settings(declaration)
+            fork.settings(declaration, components)
+
+    def test_experiment_flag_is_read_from_each_release(self):
+        declaration = {
+            "components": {"test": "src/test"},
+            "build": {"repo-inputs": []},
+            "fork": {"branch": "bc/{tag}", "own": ["src"], "prefix": "bigcherry"},
+        }
+        (self.root / "src/test").mkdir(parents=True)
+        self.snapshot(self.root, "src/common", "shared")
+        self.snapshot(self.root, "src/test/LICENSE.private", "private")
+        first = self.snapshot(
+            self.root, "src/test/component.toml", "experimental = true"
+        )
+        second = self.snapshot(self.root, "src/test/component.toml", "name = 'test'")
+        for release, visible in ((first, False), (second, True)):
+            components = fork.release_components(self.root, release, declaration)
+            settings = fork.settings(declaration, components)
+            notes = fork.licence_notes(self.root, release, settings)
+            self.assertEqual("LICENSE.private" in notes, visible)
+            tree = fork.product_tree(
+                self.repo, self.root, release, self.base, settings, {}
+            )
+            entries = fork.git(
+                self.repo, "ls-tree", "-r", tree, "--", "bigcherry/src/test"
+            )
+            self.assertEqual(bool(entries), visible)
+        declaration["fork"]["exclude"] = ["src/test"]
+        with self.assertRaisesRegex(fork.PublicationError, "missing build input"):
+            fork.settings(declaration, components)
+
+    def test_patch_file_sections(self):
+        start = self.snapshot(self.repo, "gone", "same contents")
+        self.snapshot(self.repo, "upstream", "modified")
+        (self.repo / "gone").unlink()
+        fork.git(self.repo, "add", "gone")
+        end = self.snapshot(self.repo, "new file", "same contents")
+        self.assertEqual(
+            fork.patch_file_lists(self.repo, start, end),
+            "## Modified upstream files\n\n- `upstream`\n\n"
+            "## Files added by the patches\n\n- `new file`\n\n"
+            "## Removed upstream files\n\n- `gone`",
+        )
+        self.assertEqual(fork.patch_file_lists(self.repo, end, end), "")
+        self.assertEqual(
+            fork.patch_file_lists(self.repo, self.base, start),
+            "## Files added by the patches\n\n- `gone`",
+        )
 
     def test_public_tree_omits_layouts_and_heat(self):
         root = Path(__file__).resolve().parents[3]
         declaration = tomllib.loads((root / "engines/radiance/engine.toml").read_text())
+        components = fork.release_components(root, "HEAD", declaration)
+        settings = fork.settings(declaration, components)
+        notes = fork.licence_notes(root, "HEAD", settings)
+        self.assertIn("Apache License 2.0", notes)
+        self.assertIn("third_party/LICENSE.tomlplusplus", notes)
+        self.assertIn("third_party/nlohmann/LICENSE.MIT", notes)
+        script = fork.engine_fork_build.render(declaration, components)
         tree = fork.product_tree(
-            self.repo, root, "HEAD", self.base, fork.settings(declaration), {}
+            self.repo, root, "HEAD", self.base, settings, {"build.sh": script}
         )
         names = (
             fork.git(self.repo, "ls-tree", "-rz", "--name-only", tree + ":bigcherry")
             .decode()
             .split("\0")
         )
+        for name, path in declaration["components"].items():
+            if components[name].get("experimental"):
+                self.assertFalse(any(file.startswith(path + "/") for file in names))
+                self.assertNotIn(path, script)
         self.assertIn("engines/radiance/components/serving/config_loader.cpp", names)
         self.assertIn(
             "engines/radiance/components/serving/contract/serving.toml", names
@@ -175,7 +235,7 @@ class Generator(unittest.TestCase):
 
     def test_unconfigured_release_is_ineligible(self):
         with self.assertRaises(ValueError):
-            fork.settings({})
+            fork.settings({}, {})
 
     def test_color_cannot_hide_added_text(self):
         fork.git(self.repo, "config", "color.ui", "always")

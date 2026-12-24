@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: bigcherry-3
 work: L
-priority: P1
+priority: P0
 ---
 
 # Layouts outside the release: one folder, updated from main, that any installed engine reads
@@ -34,12 +34,12 @@ Which layouts exist and which are production is RSC50.
 
 One PR each. Owners are proposals.
 
-1. **Move the files.** bigcherry-4, after #3632. `layouts/radiance/` as below, all readers in the repository changed, heat marker renamed. The packer still packs from the new place, so nothing changes for users yet. M.
+1. **Move the files.** bigcherry-4. #3632 and #3680 are merged, so it can start. `layouts/radiance/` as below, all readers in the repository changed, heat marker renamed. The packer still packs from the new place, so nothing changes for users yet. M.
 2. **Engine tests stop depending on committed copies of layouts.** bigcherry-4, in the same PR if it stays readable. S.
 3. **bc-model and image** (dashboard repository). Agentbox owns the dashboard changes. The installation and handoff checks are in Notes. bc-model reads the layouts folder, starts any layout by name, checks the minimum release and updates the folder. Works with the current release too. M.
-4. **Release without layouts.** codex-rum64-212. Packer, archive check, installer, release key and bc-serve's lookup. M.
+4. **Release without layouts.** codex-rum64-212. Packer, archive check, installer, release key and bc-serve's lookup. The archive check refuses a bundle with a layout or heat file; the fork's copy step (RUM70 step 4) uses the same function. M.
 5. **CI and Gate E** check the production layouts against each release, and each layout change against the latest release. codex-rum64-212. M.
-6. **First release without layouts**, merged by hand after step 3 is in the running image. Lead.
+6. **First release without layouts**, merged by hand after step 3 is in the running image. Lead. It is also the first release whose bundle is copied to the public fork.
 
 Step 6 must not come before step 3: today's bc-model needs layouts inside the release.
 
@@ -238,9 +238,12 @@ Offline proof with the 2121.3.0 candidate used a private installation root. Inst
 
 Here `$sealed` contains the resolved copy for the installed version. This proves the release-side commands. The dashboard rebuild and live launch remain separate checks.
 
+2026-12-24 (AEDT), priority raised: the public fork copies BigCherry's release bundles unchanged (owner), and no bundle with layouts may be published there. So the fork has no release page until step 6 is done. Order: steps 1 and 3 can run side by side, then 4, then 5's check of the packed bundle, then 6. The rest of step 5 may follow step 6.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.567095+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:00:46.801118+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T03:25:57.879584+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T03:26:17.303489+00:00 (updated-by): Updated: section:steps
+- 2026-12-24T10:49:05.382749+00:00 (updated-by): Updated: priority='P0', section:notes

@@ -21,6 +21,8 @@ def register(sub):
     parser.add_argument("--inventory", action="store_true", help="list BC patch and component providers")
     parser.add_argument("--run-dir", type=Path, help="read paired, verified native /diagnostics receipts")
     parser.add_argument("--page", action="store_true", help="write the generated feature page")
+    parser.add_argument("--run", type=Path, help="say what one run folder's logs and metrics.prom show acted")
+    parser.add_argument("--record", metavar="RELEASE", help="with --run and one config: add its proof records")
     parser.set_defaults(func=run)
 
 
@@ -141,8 +143,36 @@ def write_page(args):
     return 0
 
 
+def report_run(args):
+    from ..analysis import feature_page, feature_run
+
+    if len(args.configs) > 1:
+        raise ValueError("--run takes at most one config")
+    config = features.read_config(args.configs[0]) if args.configs else None
+    rows = feature_run.answers_for_run(args.run, config)
+    for fid, row in rows.items():
+        print(f"{fid:24} {row['answer']:14} {row['reason']}")
+    if args.record:
+        if not args.configs:
+            raise ValueError("--record needs the run's config, for the model name")
+        import yaml
+
+        model = next(iter(yaml.safe_load(args.configs[0].read_text(encoding="utf-8"))["models"]))
+        path = paths.REPO_ROOT / feature_page.PROOFS
+        old = feature_page.read_proofs(path)
+        new = feature_run.records(rows, model, args.record)
+        same = {(p["feature_id"], p["model"], p["release"]) for p in new}
+        old = [p for p in old if (p["feature_id"], p["model"], p["release"]) not in same]
+        path.write_text(json.dumps(old + new, indent=1) + "\n",
+                        encoding="utf-8")
+        print("recorded in", feature_page.PROOFS, "- regenerate the page with --page")
+    return 0
+
+
 def run(args):
     try:
+        if args.run:
+            return report_run(args)
         if args.page:
             return write_page(args)
         data = collect(args)

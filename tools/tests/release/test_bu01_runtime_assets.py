@@ -18,6 +18,34 @@ PLAN = "a" * 32
 TREE_ID = {"engine_tree": "b" * 40, "config_tree": "c" * 40}
 
 
+class LayoutFreeArchiveTests(unittest.TestCase):
+    def archive(self, *extra):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "bundle.tar.gz"
+        with tarfile.open(path, "w:gz") as tar:
+            for name in ("bundle.json", "bin/radiance", *(f"data/{n}" for n in assets.SHIPPED_DATA), *extra):
+                data = b'{"files":{}}' if name == "bundle.json" else b"data"
+                member = tarfile.TarInfo(name)
+                member.size = len(data)
+                tar.addfile(member, io.BytesIO(data))
+        return path
+
+    def test_runtime_data_is_allowed(self):
+        assets.check_layout_free_archive(self.archive())
+
+    def test_unlisted_members_are_checked_even_after_manifest(self):
+        for path in ("configs/test.yaml", "heat/seed", "layouts/production/model", "elsewhere/a.YML",
+                     "data/extra.yaml", "radiance_home/vectors/model.hot-first", "model.heat"):
+            with self.subTest(path=path), self.assertRaisesRegex(assets.BundleError, "layout or heat"):
+                assets.check_layout_free_archive(self.archive(path))
+
+    def test_disallow_noncanonical_and_duplicate_members(self):
+        for path in ("../file", "data//archs.yaml", "bundle.json"):
+            with self.subTest(path=path), self.assertRaisesRegex(assets.BundleError, "unsafe"):
+                assets.check_layout_free_archive(self.archive(path))
+
+
 class RuntimeAssetsTests(unittest.TestCase):
     def setUp(self):
         base = ROOT / "work" / "bu01-offline-tests"

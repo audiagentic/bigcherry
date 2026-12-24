@@ -1,0 +1,17 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261224_093916_nemochonk-processes-cold-32k-a_4156",
+  "files": [
+    "engines/radiance/configs/nemochonk-tp3-xtx.yaml",
+    "docs/planning/active/run-nemochonk-tp3/NCK24.md",
+    "docs/evidence/2026-12-24-nck24-exchange/README.md",
+    "docs/evidence/2026-12-24-nck24-exchange/exchange.json"
+  ],
+  "plan-item-ids": [
+    "NCK24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Pin NemoChonk TP3 exact reductions at four pieces after six starts and greedy checks. Document the measured contention projection for NCK24.",
+  "timestamp-utc": "2026-12-24T09:39:16.665322Z",
+  "user-summary-candidate": "NemoChonk processes cold 32K and 128K prompts about 16% faster on the three-card layout."
+}

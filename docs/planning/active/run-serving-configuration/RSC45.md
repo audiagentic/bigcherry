@@ -165,6 +165,8 @@ RSC45 part 2 on provisional Radiance 2.12.1 (1be0ecc87 plus serving changes, bui
 
 Build 6ad72360c2dbe9b2f65e3cd33d258ce4 (bc536a528 on provisional Radiance 2.12.1) served Flash-Next on the R9700 with MemAvailable set to 90000 MiB in isolated test facts. Two measurements selected and recorded a 48181 MiB limit and pool, below the preferred 62854 MiB, with host KV 0. Engine resident memory fell from 630 to 609 MiB, so this start did not need the downward retry. A 192-token sample took 54 decode steps at 196.06 ms per step. Qwen27B TP3 with automatic host KV took two measurements, retained 3449 MiB per rank without a limit field and assigned 4708 MiB to host KV. Both answered 4 for 2 + 2. Nine host tests passed, including the controlled retry from 680 to 670 MiB per rank, a recovery that kept the reduced ceiling, and a further shortage at the round limit.
 
+2026-12-24 (AEDT) bigcherry-3: PR 1 is #3559 and PR 2 is #3581, both merged and released. What is left is one start of flashnext-r9700 with the shipped file on a released bundle. The recorded starts on releases used the changed file of #3632. When #3632 is released, its shipped file is that one: one start on that release closes this item.
+
 ## Change Log
 
 - 2026-12-23T02:51:18.597486+00:00 (created-by): Created by bigcherry-3
@@ -175,3 +177,4 @@ Build 6ad72360c2dbe9b2f65e3cd33d258ce4 (bc536a528 on provisional Radiance 2.12.1
 - 2026-12-23T05:34:20.412129+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T06:32:27.365593+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T06:54:14.722456+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:06.128774+00:00 (updated-by): Updated: section:notes

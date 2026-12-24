@@ -16,8 +16,8 @@ diagram under their model: [Qwen3.8-27B](models/qwen3.8-27b.md#configurations),
 
 For mixed-architecture tensor parallelism on Radiance 2.6.0, select the
 ranks explicitly. Automatic rank selection groups cards by architecture.
-Start with the [shipped 27B Q8 config](../../../../engines/radiance/configs/qwen27b-tp3-q8.yaml)
-if your cards match, then run `bc-serve explain qwen27b-tp3-q8 --model-root DIR`
+Start with the [shipped 27B Q8 config](../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml)
+if your cards match, then run `bc-serve explain qwen27b-tp3-long-q8 --model-root DIR`
 to check the rank assignments before starting.
 
 GPU addresses come from host discovery, not from a config. Layouts name

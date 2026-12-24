@@ -18,7 +18,7 @@ class Feature:
 # Model keys are relative to the single model. BC keys start with x.
 CATALOG = (
     Feature("kernel_selection", "NCK03",
-            "native libr3d-bc libr4d-bc libr2d-bc libr2d libr3d libgeneric-gfx11 rad0102 rad0107 rad0109 rad0112 rad0115 rad0119 rad0134", "server.kernels placement ngram-placement",
+            "native libr3d-bc libr4d-bc libr2d-bc libr2d libr3d libgeneric-gfx11 rad0102 rad0107 rad0109 rad0112 rad0115 rad0119 rad0134", "server.kernels placement ngram-placement x.kernels.attn-native x.kernels.fuse-stage x.kernels.moe-ahalf x.kernels.moe-fp16 x.kernels.moe-native",
             "Replay each rank's actual shapes and compare selected rows with the reference."),
     Feature("tensor_parallel", "NCK06",
             "native rad0016 rad0098 rad0099", "tp x.ranks",
@@ -39,12 +39,18 @@ CATALOG = (
     Feature("expert_split", "NCK16", "native rad0101 rad0126", "expert-split",
             "Verify each expert contributes once. Compare weighted ownership with equal shares.", "moe multi_rank"),
     Feature("expert_workers", "NCK17",
-            "moe-remote rad0002 rad0091 rad0094", "x.helpers",
+            "moe-remote rad0002 rad0091 rad0094", "x.helpers x.helper.power-save x.memory.helper-budgets-mib",
             "Compare local with remote execution at the actual latent width. Include PCIe cost.", "moe"),
-    Feature("helper_combine", "NCK10", "moe-remote", "x.helper.combine",
+    Feature("helper_combine", "NCK10", "moe-remote", "x.helper.combine x.helper.combine-min-rows x.helper.combine-threads",
             "Replay the same routes with combine off and on. Compare errors and time.", "moe helpers"),
-    Feature("live_policy", "RHP12", "serving", "x.handoff.heat x.handoff.heat-form x.handoff.histogram-period-s",
+    Feature("live_policy", "RHP12", "serving", "x.handoff.heat x.handoff.heat-form x.handoff.histogram x.handoff.histogram-period-s",
             "Check the admitted calibration reason and measured hit rate.", "moe helpers"),
+    Feature("helper_prequeue", "RUM47", "moe-remote", "x.handoff.prequeue",
+            "Compare ms a step with prequeue auto and off on one build; the helper log must say it is on.", "moe helpers"),
+    Feature("live_moves", "RUM57", "moe-remote serving", "x.handoff.live-moves x.handoff.learned-placement",
+            "Compare ms a step with moves off and on over the same prompts.", "moe helpers"),
+    Feature("power_profile", "RSC24", "serving", "x.power",
+            "Read the card settings while serving and after a clean stop."),
     Feature("hot_replicas", "NCK16", "route replay", "",
             "Replay routing heat with replica memory charged and one contribution per route.", "moe", "proposal"),
     Feature("asymmetric_workers", "NCK17", "worker replay", "",
@@ -53,10 +59,10 @@ CATALOG = (
             "native rad0048 rad0056 rad0127", "kv-cache-dtype state-cache-dtype",
             "Check matching stores and readers against BF16 at fixed placement, including retrieval."),
     Feature("capacity", "NCK11",
-            "serving rad0011 rad0073 rad0074 rad0078 rad0130", "max-model-len kv-cache-tokens max-num-seqs max-num-batched-tokens x.memory.host-pool-mib rope-scaling",
+            "serving rad0011 rad0073 rad0074 rad0078 rad0130", "max-model-len kv-cache-tokens max-num-seqs max-num-batched-tokens x.memory.host-pool-mib x.memory.host-reserve-mib x.memory.host-system-reserve rope-scaling",
             "Measure admitted sessions, peak memory and final legal token at the target context."),
     Feature("kv_host_tier", "RSC30",
-            "kv-cache rad0076 rad0079 rad0080 rad0081 rad0082 rad0086 rad0132 rad0133", "x.memory.host-kv-mib kv-cache-method kv-host-tokens",
+            "kv-cache rad0076 rad0079 rad0080 rad0081 rad0082 rad0086 rad0132 rad0133", "x.memory.host-kv-mib x.memory.kv-tier-verify kv-cache-method kv-host-tokens",
             "Compare resident and host restore under eviction. Verify the admitted pool size."),
     Feature("prefix_cache", "RSC30", "native rad0083",
             "no-prefix-cache prefix-resume prefix-cache-early-publish checkpoint-interval checkpoint-draft-window checkpoint-slots checkpoint-policy checkpoint-dtype",
@@ -85,7 +91,7 @@ CATALOG = (
     Feature("output_framing", "GLM02", "native rad0129", "reasoning-effort-map",
             "Replay parallel tool calls and check streamed and complete responses."),
     Feature("restart", "RSC24",
-            "serving rad0070 rad0095", "",
+            "serving rad0070", "",
             "Compare measured startup, drain and named restart with fresh admission."),
     Feature("expert_heat", "NCK16", "native rad0010 rad0043 rad0105 rad0106 rad0111",
             "expert-pin-top", "Compare placement against held-out routes and observe load per rank.", "moe"),
@@ -95,8 +101,6 @@ CATALOG = (
             "Inspect ordered packets and collective barriers. Repeat a mixed-rank soak."),
     Feature("step_trace", "NCK13", "recorder rad0055 rad0084 rad0085", "",
             "Separate phase timings and device stalls from uninstrumented throughput.", "", "diagnostic"),
-    Feature("selected_weights", "RUM14", "rad0092", "",
-            "Check load bounds and refill identity before memory measurements.", "", "experiment"),
     Feature("video_linear", "LTX03", "rad0060", "",
             "Check the video adapter's rank-local linear declarations.", "multi_rank", "diagnostic"),
     Feature("draft_fallback", "NCK18", "native",
@@ -122,6 +126,9 @@ TEXT = {
     "expert_workers": ("Helper cards for experts", "Extra cards hold and compute experts that do not fit on the engine cards."),
     "helper_combine": ("Helpers sum their own results", "Helper cards add up their expert outputs before sending them back."),
     "live_policy": ("Expert placement by use", "Keeps the most used experts on the faster cards, from a record of earlier use."),
+    "helper_prequeue": ("Helper prequeue", "A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default."),
+    "live_moves": ("Experts that move while serving", "Moves experts between cards as the traffic changes."),
+    "power_profile": ("Card power settings", "Applies a named power profile to the cards while serving and restores them on stop."),
     "hot_replicas": ("Copies of busy experts", "Keeps a second copy of much used experts."),
     "asymmetric_workers": ("Uneven helper counts", "Adds workers of different speeds."),
     "cache_format": ("Conversation cache format", "Stores the key-value cache in fewer bytes, so longer conversations fit."),
@@ -144,9 +151,32 @@ TEXT = {
     "route_replay": ("Expert route replay", "Replays a recorded expert route to compare two settings."),
     "launch_order": ("Launch order checks", "Keeps the order of GPU launches consistent across cards."),
     "step_trace": ("Step timing trace", "Times the phases of each step."),
-    "selected_weights": ("Partial weight loading", "Loads only selected weights for a measurement."),
     "video_linear": ("Video model layers", "Checks the video model's linear layers."),
     "draft_fallback": ("Drafting turns itself off when it does not help", "Stops drafting on text where guesses fail and tries again later."),
     "external_parity": ("Comparison with other servers", "A harness that compares with another inference server."),
     "provider_parity": ("Kernel comparison after updates", "Checks the chosen kernels again after an engine update."),
+}
+
+# What a user must know before relying on a feature: feature ID -> its limits.
+LIMITS = {
+    "helper_prequeue": "Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's "
+                       "weight tables cannot be claimed the start goes on without it and the helper log says why. On the "
+                       "IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms "
+                       "a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many "
+                       "clients. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).",
+    "helper_combine": "Acts on steps of `combine-min-rows` rows or more (256 by default), that is while prompts are read, "
+                      "not on the few rows of a reply step.",
+    "live_moves": "Off by default: not yet shown to be as fast as a fixed placement, and prequeue is not used with it.",
+}
+
+# Settings that describe a layout or wire the hand-off together and are no feature. Every other setting needs an entry.
+NOT_FEATURES = {
+    "model": "the model file", "server.host": "address", "server.port": "address",
+    "x.schema": "file format", "x.description": "text", "x.recommended": "label", "x.variant-of": "label",
+    "x.differs": "label",
+    "x.service.objective": "launcher scheduling preference", "x.service.quality": "launcher cache policy",
+    "x.service.retention": "launcher cache retention", "x.handoff.shm": "mailbox name", "x.handoff.max-rows": "mailbox size", "x.handoff.small-rows": "mailbox lane size",
+    "x.handoff.moe-down-tile": "fixed helper setting", "x.handoff.skip-owned": "fixed helper setting",
+    "x.handoff.placement": "derived from the helper list",
+    "x.helper.count": "derived", "x.helper.index": "derived", "x.helper.engine-ranks": "derived",
 }

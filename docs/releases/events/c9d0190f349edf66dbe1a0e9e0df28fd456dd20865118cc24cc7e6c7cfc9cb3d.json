@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_023657_nemochonk-now-resumes-returnin_3026",
+  "files": [
+    "engines/radiance/configs/nemochonk-tp3-xtx.yaml",
+    "engines/radiance/calibration.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NemoChonk runs with the host KV tier (host-kv-mib auto) and checkpoint_share = resumable, so snapshots survive with the cached pages.",
+  "timestamp-utc": "2026-12-24T02:36:57.789947Z",
+  "user-summary-candidate": "NemoChonk now resumes returning conversations from the RAM cache instead of recomputing them."
+}

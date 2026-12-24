@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_121916_planning-only-what-limits-pro_6484",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC56.md",
+    "docs/planning/active/run-serving-configuration/RSC46.md"
+  ],
+  "plan-item-ids": [
+    "RSC56",
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC56: replace the prompt baseline and the 2,600 tok/s stop rule with a per-layer time model, stated limits and five prompt steps with computed gains. RSC46: design the 16/8 cache rows for Flash-Next on two XTX.",
+  "timestamp-utc": "2026-12-24T12:19:16.081456Z",
+  "user-summary-candidate": "Planning only: what limits prompt reading for Flash-Next on two XTX cards, and how the 16/8 cache gets there."
+}
