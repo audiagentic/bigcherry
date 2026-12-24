@@ -1,0 +1,15 @@
+[row.quant_act_fp8_g32_bc]
+plan = "KSR11"
+hold = "gfx1030 NemoChonk helper: it works but was slower (nck22-helper); kept for a faster tile"
+
+[row.relu2_clamped_quant_fp8_g32_bc]
+plan = "KSR11"
+hold = "gfx1030 NemoChonk helper: it works but was slower (nck22-helper); kept for a faster tile"
+
+[row.moe_gemm_mxfp4a8_bc]
+plan = "KSR11"
+hold = "gfx1030 NemoChonk helper: it works but was slower (nck22-helper); kept for a faster tile"
+
+[row.moe_mxfp4_relu2_fp8_bc]
+plan = "KSR11"
+hold = "gfx1030 NemoChonk helper: it works but was slower (nck22-helper); kept for a faster tile"

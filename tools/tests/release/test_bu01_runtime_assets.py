@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from bigcherry.release import runtime_assets as assets
+from bigcherry.release import runtime_assets as assets, runtime_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
 TAG = "bc-radiance-1160.0.0"
@@ -129,6 +129,34 @@ class RuntimeAssetsTests(unittest.TestCase):
             ("libr4d-bc", "libr2d-bc", "libr3d-bc", "moe-remote", "serving")
         })
         self.assertEqual(asset["built_from"], identity)
+
+    def test_experimental_kernel_is_absent_from_pack_and_restore_even_when_built(self):
+        engine = self.root / "engines/radiance"
+        with (engine / "engine.toml").open("a") as config:
+            config.write('libr3d-exp = "engines/radiance/components/libr3d-exp"\n')
+        component = engine / "components/libr3d-exp"
+        component.mkdir()
+        (component / "component.toml").write_text('built-against = "v1.17.0"\nexperimental = true\n')
+        code = component / "unit.hip"
+        code.write_text("first")
+        before = runtime_inputs.engine_entries(self.root)
+        code.write_text("second")
+        self.assertEqual(before, runtime_inputs.engine_entries(self.root))
+        self.assertNotIn(str(code.relative_to(self.root)), before)
+        library = self.build / "experimental_home/kernels/libr3d-exp.so"
+        library.parent.mkdir(parents=True)
+        library.write_bytes(b"fixture: libr3d-exp\0")
+        asset, archive, checksum = self.packaged()
+        self.assertNotIn("libr3d-exp", json.dumps(asset))
+        with tarfile.open(archive, "r:gz") as tar:
+            self.assertNotIn("libr3d-exp", tar.extractfile("bundle.json").read().decode())
+            self.assertFalse(any("libr3d-exp" in name for name in tar.getnames()))
+        restored = assets.restore(archive, checksum, asset, self.root, self.path / "other-work", self.sdk)
+        self.assertFalse(list(restored.rglob("libr3d-exp.so")))
+        self.assertTrue((restored / "radiance_home/kernels/libr3moe.so").is_file())
+        shutil.copy2(library, self.build / "radiance_home/kernels/innocent.so")
+        with self.assertRaisesRegex(assets.BundleError, "experimental kernel library libr3d-exp"):
+            self.packaged()
 
     def test_pin_move_updates_identity_and_stale_component_refuses(self):
         first = assets.built_from(self.root)

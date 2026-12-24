@@ -1,0 +1,216 @@
+== gfx1100 layer 0 expert 0
+r3_moe_worker: R3_MOE_WORKER_MOE_DOWN_TILE=0 applied
+r3_moe_worker: moe_gemm_q -> moe_gemm_iqr_bc (libr3d-bc)
+r3_moe_worker: moe_gemm_q -> moe_gemm_iqr_bc (libr3d-bc)
+layer 0 expert 0: gate/up 1024x2048, down 2048x512, decode agrees with the stored table and the codes
+card gfx1100; helper row moe_gemm_iqr_bc, libr3d's row moe_gemm_iqr
+time    gate/up M=1   9568.4 us
+helper  moe_gemm_iqr_bc              gate/up M=1   max_abs=0.000881684 rel_l2=1.652e-03 max_err/bound=0.1520 bf16(ref)=92.29% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=1   max_abs=0.000881684 rel_l2=1.652e-03 max_err/bound=0.1520 bf16(ref)=92.29% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=2   50.1 us
+helper  moe_gemm_iqr_bc              gate/up M=2   max_abs=0.000486208 rel_l2=1.657e-03 max_err/bound=0.1153 bf16(ref)=91.46% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=2   max_abs=0.000486208 rel_l2=1.657e-03 max_err/bound=0.1153 bf16(ref)=91.46% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=3   36.1 us
+helper  moe_gemm_iqr_bc              gate/up M=3   max_abs=0.000722624 rel_l2=1.658e-03 max_err/bound=0.1395 bf16(ref)=97.69% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=3   max_abs=0.000722624 rel_l2=1.658e-03 max_err/bound=0.1395 bf16(ref)=96.22% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=5.691e-04
+time    gate/up M=8   69.0 us
+helper  moe_gemm_iqr_bc              gate/up M=8   max_abs=0.00093962 rel_l2=1.663e-03 max_err/bound=0.1742 bf16(ref)=96.39% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=8   max_abs=0.00093962 rel_l2=1.663e-03 max_err/bound=0.1742 bf16(ref)=96.39% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=17  95.6 us
+helper  moe_gemm_iqr_bc              gate/up M=17  max_abs=0.000862107 rel_l2=1.666e-03 max_err/bound=0.1711 bf16(ref)=95.86% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=17  max_abs=0.000862107 rel_l2=1.666e-03 max_err/bound=0.1711 bf16(ref)=95.86% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=64  14707.8 us
+helper  moe_gemm_iqr_bc              gate/up M=64  max_abs=0.000974219 rel_l2=1.660e-03 max_err/bound=0.2015 bf16(ref)=96.51% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=64  max_abs=0.000974219 rel_l2=1.660e-03 max_err/bound=0.2015 bf16(ref)=96.51% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=300 291.0 us
+helper  moe_gemm_iqr_bc              gate/up M=300 max_abs=0.000976122 rel_l2=1.661e-03 max_err/bound=0.1994 bf16(ref)=96.53% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=300 max_abs=0.000976122 rel_l2=1.661e-03 max_err/bound=0.1994 bf16(ref)=96.53% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=512 313.6 us
+helper  moe_gemm_iqr_bc              gate/up M=512 max_abs=0.000980414 rel_l2=1.661e-03 max_err/bound=0.2068 bf16(ref)=96.58% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=512 max_abs=0.000980414 rel_l2=1.661e-03 max_err/bound=0.2068 bf16(ref)=96.58% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=1   40.0 us
+helper  moe_gemm_iqr_bc              down    M=1   max_abs=0.000420921 rel_l2=1.609e-03 max_err/bound=0.3204 bf16(ref)=92.48% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=1   max_abs=0.000420921 rel_l2=1.609e-03 max_err/bound=0.3204 bf16(ref)=92.48% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=2   36.4 us
+helper  moe_gemm_iqr_bc              down    M=2   max_abs=0.000440297 rel_l2=1.647e-03 max_err/bound=0.4123 bf16(ref)=92.58% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=2   max_abs=0.000440297 rel_l2=1.647e-03 max_err/bound=0.4123 bf16(ref)=92.58% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=3   84.6 us
+helper  moe_gemm_iqr_bc              down    M=3   max_abs=0.000394422 rel_l2=1.655e-03 max_err/bound=0.3537 bf16(ref)=97.98% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=3   max_abs=0.000394422 rel_l2=1.655e-03 max_err/bound=0.3537 bf16(ref)=97.98% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=8   57.5 us
+helper  moe_gemm_iqr_bc              down    M=8   max_abs=0.000479831 rel_l2=1.681e-03 max_err/bound=0.4302 bf16(ref)=97.78% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=8   max_abs=0.000479831 rel_l2=1.681e-03 max_err/bound=0.4302 bf16(ref)=97.78% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=17  57.0 us
+helper  moe_gemm_iqr_bc              down    M=17  max_abs=0.000486578 rel_l2=1.675e-03 max_err/bound=0.4622 bf16(ref)=97.60% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=17  max_abs=0.000486578 rel_l2=1.675e-03 max_err/bound=0.4622 bf16(ref)=97.60% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=64  113.3 us
+helper  moe_gemm_iqr_bc              down    M=64  max_abs=0.000632 rel_l2=1.651e-03 max_err/bound=0.4805 bf16(ref)=97.91% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=64  max_abs=0.000632 rel_l2=1.651e-03 max_err/bound=0.4805 bf16(ref)=97.91% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=300 114.1 us
+helper  moe_gemm_iqr_bc              down    M=300 max_abs=0.00096765 rel_l2=1.660e-03 max_err/bound=0.4802 bf16(ref)=97.87% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=300 max_abs=0.00096765 rel_l2=1.660e-03 max_err/bound=0.4802 bf16(ref)=97.87% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=512 147.0 us
+helper  moe_gemm_iqr_bc              down    M=512 max_abs=0.000939252 rel_l2=1.660e-03 max_err/bound=0.5219 bf16(ref)=97.91% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=512 max_abs=0.000939252 rel_l2=1.660e-03 max_err/bound=0.5219 bf16(ref)=97.91% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+native_iqr_worker_test: ok
+rc=0
+== gfx1100 layer 12 expert 100
+r3_moe_worker: R3_MOE_WORKER_MOE_DOWN_TILE=0 applied
+r3_moe_worker: moe_gemm_q -> moe_gemm_iqr_bc (libr3d-bc)
+r3_moe_worker: moe_gemm_q -> moe_gemm_iqr_bc (libr3d-bc)
+layer 12 expert 100: gate/up 1024x2048, down 2048x512, decode agrees with the stored table and the codes
+card gfx1100; helper row moe_gemm_iqr_bc, libr3d's row moe_gemm_iqr
+time    gate/up M=1   9041.1 us
+helper  moe_gemm_iqr_bc              gate/up M=1   max_abs=0.000501953 rel_l2=1.637e-03 max_err/bound=0.1047 bf16(ref)=92.97% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=1   max_abs=0.000501953 rel_l2=1.637e-03 max_err/bound=0.1047 bf16(ref)=92.97% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=2   51.6 us
+helper  moe_gemm_iqr_bc              gate/up M=2   max_abs=0.000510131 rel_l2=1.627e-03 max_err/bound=0.1243 bf16(ref)=93.12% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=2   max_abs=0.000510131 rel_l2=1.627e-03 max_err/bound=0.1243 bf16(ref)=93.12% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=3   59.4 us
+helper  moe_gemm_iqr_bc              gate/up M=3   max_abs=0.000650388 rel_l2=1.686e-03 max_err/bound=0.1270 bf16(ref)=98.31% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=3   max_abs=0.000650388 rel_l2=1.686e-03 max_err/bound=0.1270 bf16(ref)=96.91% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=3.438e-04
+time    gate/up M=8   102.5 us
+helper  moe_gemm_iqr_bc              gate/up M=8   max_abs=0.000952468 rel_l2=1.659e-03 max_err/bound=0.1630 bf16(ref)=96.47% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=8   max_abs=0.000952468 rel_l2=1.659e-03 max_err/bound=0.1630 bf16(ref)=96.47% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=17  119.4 us
+helper  moe_gemm_iqr_bc              gate/up M=17  max_abs=0.000923554 rel_l2=1.673e-03 max_err/bound=0.1619 bf16(ref)=95.74% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=17  max_abs=0.000923554 rel_l2=1.673e-03 max_err/bound=0.1619 bf16(ref)=95.74% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=64  15031.2 us
+helper  moe_gemm_iqr_bc              gate/up M=64  max_abs=0.000952556 rel_l2=1.659e-03 max_err/bound=0.1797 bf16(ref)=96.72% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=64  max_abs=0.000952556 rel_l2=1.659e-03 max_err/bound=0.1797 bf16(ref)=96.72% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=300 292.4 us
+helper  moe_gemm_iqr_bc              gate/up M=300 max_abs=0.0009746 rel_l2=1.662e-03 max_err/bound=0.1991 bf16(ref)=96.60% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=300 max_abs=0.0009746 rel_l2=1.662e-03 max_err/bound=0.1991 bf16(ref)=96.60% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=512 317.1 us
+helper  moe_gemm_iqr_bc              gate/up M=512 max_abs=0.000969907 rel_l2=1.661e-03 max_err/bound=0.2091 bf16(ref)=96.56% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=512 max_abs=0.000969907 rel_l2=1.661e-03 max_err/bound=0.2091 bf16(ref)=96.56% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=1   44.2 us
+helper  moe_gemm_iqr_bc              down    M=1   max_abs=0.000243259 rel_l2=1.714e-03 max_err/bound=0.3019 bf16(ref)=91.31% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=1   max_abs=0.000243259 rel_l2=1.714e-03 max_err/bound=0.3019 bf16(ref)=91.31% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=2   37.2 us
+helper  moe_gemm_iqr_bc              down    M=2   max_abs=0.000474707 rel_l2=1.670e-03 max_err/bound=0.3732 bf16(ref)=92.38% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=2   max_abs=0.000474707 rel_l2=1.670e-03 max_err/bound=0.3732 bf16(ref)=92.38% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=3   59.6 us
+helper  moe_gemm_iqr_bc              down    M=3   max_abs=0.000460292 rel_l2=1.697e-03 max_err/bound=0.3942 bf16(ref)=97.66% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=3   max_abs=0.000460292 rel_l2=1.697e-03 max_err/bound=0.3942 bf16(ref)=97.66% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=8   40.7 us
+helper  moe_gemm_iqr_bc              down    M=8   max_abs=0.000488088 rel_l2=1.654e-03 max_err/bound=0.3721 bf16(ref)=97.61% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=8   max_abs=0.000488088 rel_l2=1.654e-03 max_err/bound=0.3721 bf16(ref)=97.61% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=17  43.8 us
+helper  moe_gemm_iqr_bc              down    M=17  max_abs=0.000485303 rel_l2=1.667e-03 max_err/bound=0.4507 bf16(ref)=97.57% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=17  max_abs=0.000485303 rel_l2=1.667e-03 max_err/bound=0.4507 bf16(ref)=97.57% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=64  110.5 us
+helper  moe_gemm_iqr_bc              down    M=64  max_abs=0.000485225 rel_l2=1.658e-03 max_err/bound=0.4573 bf16(ref)=97.89% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=64  max_abs=0.000485225 rel_l2=1.658e-03 max_err/bound=0.4573 bf16(ref)=97.89% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=300 113.3 us
+helper  moe_gemm_iqr_bc              down    M=300 max_abs=0.000489768 rel_l2=1.656e-03 max_err/bound=0.4973 bf16(ref)=97.86% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=300 max_abs=0.000489768 rel_l2=1.656e-03 max_err/bound=0.4973 bf16(ref)=97.86% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=512 146.3 us
+helper  moe_gemm_iqr_bc              down    M=512 max_abs=0.000936363 rel_l2=1.661e-03 max_err/bound=0.4901 bf16(ref)=97.91% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=512 max_abs=0.000936363 rel_l2=1.661e-03 max_err/bound=0.4901 bf16(ref)=97.91% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+native_iqr_worker_test: ok
+rc=0
+== gfx1100 layer 39 expert 255
+r3_moe_worker: R3_MOE_WORKER_MOE_DOWN_TILE=0 applied
+r3_moe_worker: moe_gemm_q -> moe_gemm_iqr_bc (libr3d-bc)
+r3_moe_worker: moe_gemm_q -> moe_gemm_iqr_bc (libr3d-bc)
+layer 39 expert 255: gate/up 1024x2048, down 2048x512, decode agrees with the stored table and the codes
+card gfx1100; helper row moe_gemm_iqr_bc, libr3d's row moe_gemm_iqr
+time    gate/up M=1   9229.5 us
+helper  moe_gemm_iqr_bc              gate/up M=1   max_abs=0.000891834 rel_l2=1.749e-03 max_err/bound=0.1492 bf16(ref)=91.50% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=1   max_abs=0.000891834 rel_l2=1.749e-03 max_err/bound=0.1492 bf16(ref)=91.50% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=2   46.7 us
+helper  moe_gemm_iqr_bc              gate/up M=2   max_abs=0.000522266 rel_l2=1.693e-03 max_err/bound=0.1131 bf16(ref)=90.77% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=2   max_abs=0.000522266 rel_l2=1.693e-03 max_err/bound=0.1131 bf16(ref)=90.77% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=3   61.0 us
+helper  moe_gemm_iqr_bc              gate/up M=3   max_abs=0.000689403 rel_l2=1.634e-03 max_err/bound=0.1459 bf16(ref)=97.88% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=3   max_abs=0.000689403 rel_l2=1.635e-03 max_err/bound=0.1459 bf16(ref)=96.65% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=3.955e-04
+time    gate/up M=8   103.0 us
+helper  moe_gemm_iqr_bc              gate/up M=8   max_abs=0.000967633 rel_l2=1.647e-03 max_err/bound=0.1645 bf16(ref)=96.51% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=8   max_abs=0.000967633 rel_l2=1.647e-03 max_err/bound=0.1645 bf16(ref)=96.51% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=17  95.3 us
+helper  moe_gemm_iqr_bc              gate/up M=17  max_abs=0.000955065 rel_l2=1.656e-03 max_err/bound=0.1739 bf16(ref)=95.98% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=17  max_abs=0.000955065 rel_l2=1.656e-03 max_err/bound=0.1739 bf16(ref)=95.98% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=64  14813.2 us
+helper  moe_gemm_iqr_bc              gate/up M=64  max_abs=0.000971662 rel_l2=1.644e-03 max_err/bound=0.1782 bf16(ref)=96.63% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=64  max_abs=0.000971662 rel_l2=1.644e-03 max_err/bound=0.1782 bf16(ref)=96.63% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=300 292.5 us
+helper  moe_gemm_iqr_bc              gate/up M=300 max_abs=0.000973174 rel_l2=1.662e-03 max_err/bound=0.2027 bf16(ref)=96.58% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=300 max_abs=0.000973174 rel_l2=1.662e-03 max_err/bound=0.2027 bf16(ref)=96.58% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    gate/up M=512 318.2 us
+helper  moe_gemm_iqr_bc              gate/up M=512 max_abs=0.000976061 rel_l2=1.662e-03 max_err/bound=0.1886 bf16(ref)=96.60% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 gate/up M=512 max_abs=0.000976061 rel_l2=1.662e-03 max_err/bound=0.1886 bf16(ref)=96.60% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=1   43.7 us
+helper  moe_gemm_iqr_bc              down    M=1   max_abs=0.00024709 rel_l2=1.653e-03 max_err/bound=0.2825 bf16(ref)=91.36% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=1   max_abs=0.00024709 rel_l2=1.653e-03 max_err/bound=0.2825 bf16(ref)=91.36% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=2   43.2 us
+helper  moe_gemm_iqr_bc              down    M=2   max_abs=0.000393368 rel_l2=1.691e-03 max_err/bound=0.3326 bf16(ref)=92.53% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=2   max_abs=0.000393368 rel_l2=1.691e-03 max_err/bound=0.3326 bf16(ref)=92.53% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=3   67.6 us
+helper  moe_gemm_iqr_bc              down    M=3   max_abs=0.00048889 rel_l2=1.666e-03 max_err/bound=0.3853 bf16(ref)=97.71% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=3   max_abs=0.00048889 rel_l2=1.666e-03 max_err/bound=0.3853 bf16(ref)=97.71% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=8   46.5 us
+helper  moe_gemm_iqr_bc              down    M=8   max_abs=0.000486221 rel_l2=1.667e-03 max_err/bound=0.3993 bf16(ref)=97.73% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=8   max_abs=0.000486221 rel_l2=1.667e-03 max_err/bound=0.3993 bf16(ref)=97.73% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=17  46.2 us
+helper  moe_gemm_iqr_bc              down    M=17  max_abs=0.000482854 rel_l2=1.652e-03 max_err/bound=0.4482 bf16(ref)=97.48% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=17  max_abs=0.000482854 rel_l2=1.652e-03 max_err/bound=0.4482 bf16(ref)=97.48% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=64  122.3 us
+helper  moe_gemm_iqr_bc              down    M=64  max_abs=0.000485837 rel_l2=1.662e-03 max_err/bound=0.4900 bf16(ref)=97.93% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=64  max_abs=0.000485837 rel_l2=1.662e-03 max_err/bound=0.4900 bf16(ref)=97.93% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=300 113.0 us
+helper  moe_gemm_iqr_bc              down    M=300 max_abs=0.000488151 rel_l2=1.659e-03 max_err/bound=0.5167 bf16(ref)=97.87% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=300 max_abs=0.000488151 rel_l2=1.659e-03 max_err/bound=0.5167 bf16(ref)=97.87% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+time    down    M=512 146.7 us
+helper  moe_gemm_iqr_bc              down    M=512 max_abs=0.000490372 rel_l2=1.660e-03 max_err/bound=0.4954 bf16(ref)=97.90% unrouted_nonzero=0 ok
+own-lib moe_gemm_iqr                 down    M=512 max_abs=0.000490372 rel_l2=1.660e-03 max_err/bound=0.4954 bf16(ref)=97.90% unrouted_nonzero=0 ok
+        helper vs libr3d: rel_l2=0.000e+00
+native_iqr_worker_test: ok
+rc=0

@@ -407,6 +407,13 @@ class StaleReportTests(unittest.TestCase):
         with self.assertRaises(rebase.StaleRebaseReportError):
             rebase._require_fresh("llamacpp", stale, self.upstream)
 
+    def test_post_apply_resume_checks_content_across_record_commits(self):
+        report = dict(self.report, bigcherry_revision="0" * 40)
+        rebase._require_fresh("llamacpp", report, self.upstream, already_applied=True)
+        report["overlay_digest"] = "changed"
+        with self.assertRaises(rebase.StaleRebaseReportError):
+            rebase._require_fresh("llamacpp", report, self.upstream, already_applied=True)
+
     def test_overlay_digest_mismatch_is_stale(self):
         stale = dict(self.report, overlay_digest="deadbeef")
         with self.assertRaises(rebase.StaleRebaseReportError):

@@ -13,4 +13,4 @@ Untested on a card.
 
 ## Detail
 
-IQ8R layers can use one launch where a row serves it (libr3d-bc's gemm_iq8r_multi_m16_bc).
+IQ8R layers can use one launch where a row serves it (the experimental libr3d-exp plugin’s gemm_iq8r_multi_m16_bc).

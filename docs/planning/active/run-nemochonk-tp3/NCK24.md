@@ -11,165 +11,97 @@ priority: P1
 work: L
 ---
 
-# NemoChonk prefill: replicate the shared expert, then overlap exchanges with a two-piece pipeline
+# NemoChonk prefill with two pieces and the existing expert reductions
 
 ## Description
 
-`pipelined-prefill` is accepted for every model, but only Glimmer and the 27B read it. This item designs it for NemoChonk, together with a smaller step that should come first.
+Overlap the exchange for one part of a prompt with computation on the other. Keep the three-card layout, the shared expert split and the routed projection split. The whole-expert trial failed the rank agreement check in the notes. Its old forecast of 4.5–5.2 seconds for 32K depended on removing a reduction and is withdrawn.
 
-A cold 32K prompt takes about 12 s. Per step of up to 2,048 rows, averaged over 27 steps:
-
-| Part | ms | Share |
-|---|---:|---:|
-| Slowest card's computing | 262 | 59% |
-| of it the XTX expert up projection | 127 | 29% |
-| Exchange between cards | 180 | 41% |
-
-The R9700 is busy for only 72 of the 442 ms.
-
-Expected 32K time by model:
-
-| State | Step, ms | 32K prompt |
-|---|---:|---:|
-| Today | 442 | 12 s |
-| XTX up projection five times faster (codex-nck13) | 331 | 9 s |
-| and the shared expert whole on every card | 281 | 7.6 s |
-| and mixer and experts in one message (NCK23's order) | 271 | 7.4 s |
-| and two overlapping pieces | 166 to 191 | 4.5 to 5.2 s |
-
-The last row assumes 0 to 15% loss from running two things at once. The kernel factor of five is an assumption. The order of the steps is not sensitive to it.
+On the experimental 2.12.1 control, cold 32K took 9.10 seconds. A 10% reduction requires saving about 0.91 seconds on that run. Re-establish the baseline on the target engine before judging the change. Decode, verification and unsupported steps retain the serial schedule.
 
 ## Steps
 
 1. [x] Native gfx1100 MXFP4 up projection. Repeat the per-operation timing and qualify the corrected kernel.
 2. [x] NCK23 measurement 4. All ranks agreed at every measured residual and route site over 64 decode passes.
-3. [ ] Shared expert whole on every card for prefill. One PR.
-4. [ ] Two-piece pipeline on top. One PR, off by default.
-5. [ ] Compare 2,048 and 4,096 rows a step, then set the shipped value.
+3. [x] Stop replication after the rank mismatch. Retain both splits and the exact reductions.
+4. [ ] Check prefill residuals and routes, measure the overlap bound, then test two pieces in serial and with overlap. Keep the pipeline off by default.
+5. [ ] Only after step 4 passes, compare 2,048 and 4,096 rows at equal cache capacity and decide whether to enable auto.
 
 ## Detailed Solution & Technical Design
 
-### Why the first overlap trial gained nothing
+### Scheduling without replication
 
-NCK14 overlapped one exchange with half of the GDP output projection. That projection is 2.3 of 442 ms, so there was almost nothing to hide the exchange behind. The other trial used the shared expert, 8.6 ms. This design puts a whole half-step of computing beside each exchange.
+Keep the order of the existing trunk operations. A shortcut block reads mixer and router inputs from the same incoming streams. Its shared expert reads the post-mixer activation. Its routed expert uses the earlier router input. The split latent projection and shared expert contribute to the pending wide write. Reduce that write exactly once at the next junction, or at the tail. Preserve the existing addition order. No joined message, replicated weights or simultaneous change to router arithmetic is needed for this test.
 
-### Step 3: the shared expert whole on every card
+First record the serial exchange sequence for each block, including conditional gathers inside the quantised expert path, any sparse attention exchange, dense FFN and the final write. Make every cross-card operation a separate stage boundary. Split a fused call only at a boundary the serial path already exposes. An unclassified collective makes the step ineligible. Keep the same rank ownership for a given token's route computation in both pieces. Preserve the route IDs, coefficients and their order, including padding. If the old routing partition cannot be represented by a slice, route the whole batch once from the two saved input spans before either expert body. Charge that barrier to the measured bound. Never substitute per-rank local routing on the strength of the decode check.
 
-Today the shared expert is split 1536/1536/1024 and its 3072-wide result is summed over the cards: 2.3 ms for each of 28 blocks, 63 ms a step. Computing all 4,096 rows on every card costs about 14 ms more on an XTX and needs no exchange. Expected 11% today and 15% after the kernel fix.
+Lane 0 runs local work. Lane 1 issues every collective, including the embedding sum, the first junction in enter_streams and the final tail. The all-reduce slot number follows launch order. Disable the nested dual-lane shortcut inside this schedule. rad_lane_join(from, to) waits for everything issued so far on the source lane. After local A, join the prior exchange to compute before handing A to lane 1. Local B can run beside A's transfer because the wait on lane 0 was issued before that transfer. After local B, join A to compute before handing B to lane 1. At the next stage A can run beside B's transfer. Drain both pieces before any full-batch route barrier.
 
-For decode it is slower (4.5% with one client), so decode keeps the split. Both forms are declared:
+### Legal cuts and memory
 
-- Weights: whole on each rank, 0.66 GiB, beside the split copy. If a row or column span of the whole weight can be used as an operand, one copy serves both and the extra is 0.41 GiB on an XTX and 0.49 GiB on the R9700. Check this first.
-- Memory: at 1,048,576 tokens the R9700 has 2.3 GiB free and each XTX 5.8, so it fits. It is charged as fixed weight, before experts and cache are sized. If a card cannot hold it with all experts resident, the whole form is not declared and the split form serves both.
-- Choice per step: whole when the step has at least `pipelined-prefill-min-rows` rows, else split. All ranks use the batch's row count.
+Start with a single text sequence in pure prefill. Choose the aligned midpoint from the engine's pipe_rows helper. Both pieces need at least 64 rows. Pass absolute positions and slot IDs, with a local view of row tensors. At each GDP layer A consumes the original start state, including a restored checkpoint. B continues from A's updated convolution and recurrent state. GdpQ::step passes batch->ctx_lens as the initialisation table. Zero means start cold. For a continuation of the same sequence, pass B its own context length equal to the original length plus the cut R. Reusing A's zero would silently restart B. A new sequence in B keeps its original context. For sparse attention, store and select A before B writes, and allow B to see A through its ordinary causal mask. Keep the original request length and offset for rotary and sparse index calculations. Commit the sequence cursor once after the complete step.
 
-Condition: the result is no longer summed, so every card must compute the same bytes. The latent projections, the router and the residual writes already rely on this. NCK23 measurement 4 checks them; repeat it with the shared expert included. If the shared expert differs between gfx1100 and gfx1201, stop: the streams would drift apart.
+Before enabling several sequences, cut at a legal boundary between sequences. Rebase the local row offsets and retain each sequence's own start entry. Use serial execution when no valid boundary exists. Keep mixed decode and prefill, draft verification, image rows, internal checkpoints, streamed KV, calibration, helpers, nonresident experts and inexact wire serial. Derive eligibility from common batch metadata and the intersection of rank capabilities before mutating any state. Log a reason once per fallback kind. Refuse explicit on at startup where a model or layout has no implementation, naming the unsupported setting and the off option. Auto stays off for this architecture until qualification.
 
-### Step 4: two pieces
-
-The rows of a step are cut in two at R, a multiple of 64 (`pipe_rows`, as in Glimmer). Lane 0 computes one piece while lane 1 exchanges the other.
-
-    lane 0:  body(b, A)        | body(b, B)         | body(b+1, A) ...
-    lane 1:  exchange(b-1, B)  | exchange(b, A)     | exchange(b, B) ...
-
-    body(b, p):      finish block b-1 for p, then the mixer and the experts of block b
-    exchange(b, p):  joined sum of mixer and latent, residual write, FFN read
-
-What keeps the order right:
-
-| State | Rule |
-|---|---|
-| GDP state and convolution | A before B at each layer, both on lane 0. B continues from A's state, so B must not start cold: pass no start table for B (the kernel then treats the state as warm). A keeps the batch's table |
-| Sparse cache and index | A stores before B selects. B may read A's rows |
-| Positions, slot mapping | Offset by R. Sequence bounds stay absolute: {0, R} and {R, T} |
-| Residual streams | Rows of A and B are disjoint; every read and write takes a row range |
-| Exchanges | All on lane 1, in one fixed order on every rank. The runtime numbers them by launch |
-| Routing | Prefill shares routing over the cards and gathers the routes: two exchanges in the middle of the body. In a pipelined step each rank computes all routes instead, as decode does. Otherwise the gather would queue behind the running exchange and undo the overlap. Needs equal routes (step 2) |
-| Expert scratch | Used by one body at a time on lane 0; no second copy |
-| Drafter, output head | After both lanes have joined, unchanged |
-
-There is one join after each body: wait for the running exchange, then queue this body's own. So when `body(b, B)` starts, the exchange it needs, (b-1, B), has just been joined, and exchange (b, A) runs beside it.
-
-A step runs serially, with one log line naming the reason, when:
-
-- it has fewer rows than the minimum, or a piece would have fewer than 64 rows
-- it holds draft verification or image rows
-- a checkpoint falls inside it
-- a helper or calibration is on, the cache is streamed, or experts are off the card
-- the exchange is not exact
-
-Several sequences: cut at the sequence boundary nearest the middle, as Glimmer does; then B's sequences keep their own start entries. Decode rows beside one prefill sequence: decode rows go with A.
-
-`auto` stays off for this model until step 5 passes. `on` with an unsupported layout is refused at start by name. Today it is accepted and ignored, which misled this work; other models that do not read the setting should say so in the log too.
-
-### Buffers
-
-Lane 1 touches the streams, the joined buffer, the normed inputs with their codes and scales, and the routing input. Mark these concurrent, inside a lane-1 window over the trunk, so that the drafter can still share their bytes. Expected arena growth: the joined buffer and input pairs, tens of MiB. Report it.
-
-### Limits
-
-With the kernel fix, computing (153 ms) and exchange (118 ms) are close, so the pipeline has little left to hide. After it, the next limit is the R9700's x4 link: every 3072-wide sum moves about 12.6 MB each way for 2,048 rows. For the 8 attention mixers the XTX cards send only zeros, so a broadcast from the R9700 would save about half of those. Small (about 2%), later.
+Use disjoint row spans for the residual streams, router inputs, normalised inputs, packed codes and scales. Reserve separate live spans for every in-flight send, destination, sorted expert indexes, offsets and latent gather source still consumed by lane 1. Reuse lane-0 computation scratch only after its last reader. Extend arena liveness from the first producer through the final join and charge it before sizing the cache. Do not overlap arena storage with the drafter until both lanes drain. On cancellation or error, finish outstanding collectives in the agreed order, invalidate partial state and release pages only after all ranks have drained. No serial retry after state has advanced.
 
 ## Code Samples & Guidance
 
-The two pieces alternate between the compute and exchange lanes.
+The recording builder and the overlap estimate use the same whole-lane operations. Each stage ends immediately before a collective. Include the embedding sum, entry junctions and the pending tail in this list. A stage with several exchanges emits each boundary in serial order on lane 1.
 
-    def step_pipelined(T, R):
-        pieces = A, B = (0, R), (R, T - R)
-        embed and enter the streams, both pieces; read ports of block 0
-        for b in blocks:
-            for p in pieces:
-                body(b, p)
-                join(lane 1 -> lane 0)      # the other piece's exchange is done
-                queue on lane 1, after lane 0: exchange(b, p)
-        join; finish(last, A); finish(last, B)
-        readout; head; drafter
+    def prefill(batch):
+        plan = common_plan_before_state_changes(batch, layout)
+        if not plan.eligible:
+            return serial_step(batch, plan.reason)
+        A, B = plan.pieces
+        if B.continues(A):
+            B.ctx_lens = [A.ctx_lens[0] + A.rows]
+        lane(0)
+        for stage in plan.stages:
+            if stage.needs_full_route:
+                join(1, 0)
+                prepare_full_route_inputs()
+                lane(1)
+                join(0, 1)
+                gather_routes_once_in_serial_order()
+                lane(0)
+                join(1, 0)
+            for p in (A, B):
+                local_segment(stage, p)
+                join(1, 0)
+                lane(1)
+                join(0, 1)
+                exact_boundary(stage, p)
+                lane(0)
+        finish_local(A)
+        join(1, 0)
+        finish_local(B)
+        readout_head_and_draft_once(batch)
 
-    def body(b, p):                                # lane 0
-        if b > 0: finish(b - 1, p)
-        mixer(b, p, bounds[p], start = batch.start if p == A else NONE)
-        if b.ffn == EXPERTS: experts(b, p, routes = local)
+    def simulate_join(source, destination):
+        clock[destination] = max(clock[destination], clock[source])
 
-    def exchange(b, r0, n):                        # lane 1
-        all_reduce_overlap(joined piece)
-        residual_write(mixer, r0, n)
-        if b.ffn: ffn_read(r0, n)
-
-    def finish(b, r0, n):                          # lane 0
-        if b.ffn == EXPERTS:
-            residual_write(latent_up(latent_norm(lat)), shared_whole(act), r0, n)
-        read ports of the next block (act, route)
-
-A dense block has a second body and a second exchange for each piece: the dense FFN and its sum.
-
-The last exchange of B is joined before `finish(last, ...)`.
-
-Joined buffer: each piece has its own part, sized for the piece, [n x 3072 | n x 768], at element 3840 x r0. The mixer part starts at row 1.25 x r0 of width 3072, so R must be a multiple of 4; it is a multiple of 64.
+Charge each segment to its lane, including all route barriers. Apply simulate_join at every join above and use the final maximum clock. For an expert block preserve the mixer junction, route gathers, latent reduction and next wide write. A dense block uses its own FFN reduction. A mixer-only block advances directly to its pending write. The two finish calls are local only. Mixed decode and prefill steps stay serial.
 
 ## Files
 
-- a new package above rad0126: arch/mistrallarge5/rad_mistrallarge5_pipeline.h, plus hooks in mistrallarge5.cpp
-- rad_block_gdp.h, rad_block_sdsa.h, rad_block_latent_moe.h, rad_block_wide_resid.h: row ranges for the step functions, whole shared expert
-- arch/museglimmer/rad_museglimmer_pipeline.h as the model for lanes, cuts and serial fallbacks
-- tools/tests/patch: recording builder test
-- engines/radiance/configs/nemochonk-tp3-xtx.yaml in step 5
+- A separate architecture patch above rad0126 for the schedule and declaration hooks in arch/mistrallarge5/mistrallarge5.cpp.
+- Row views in rad_block_gdp.h, rad_block_sdsa.h, rad_block_latent_moe.h and rad_block_wide_resid.h, plus route slicing in arch/common/rad_block_moe_q.h if needed.
+- The existing model capability check and serving validation for explicit on, coordinated with RSC49.
+- Recording builder and oracle fixtures in tools/tests/patch. Keep production layouts unchanged until step 5.
 
 ## Validation
 
-- Without a card: the exchange order and sizes are equal on all ranks; every exchange of a pipelined step is on lane 1; A's state write comes before B's read at every layer; no shared bytes between buffers in use on both lanes; every serial reason is reached by a test.
-- Serial against two pieces with the lanes joined after every launch: same bytes in the streams after each block. This separates a wrong cut from a race. Then with real overlap: same bytes.
-- If the bytes differ only because a kernel picks another form at 1,024 rows, name the kernel and use the NCK07 paired test instead.
-- Cuts at 128, 192, 2,047 and 2,048 rows; two and four sequences; a resumed prefix; prefill beside decoding sessions; cancel in the middle.
-- Cold 32K, 128K and 250K prompts, three ABBA blocks, with planted facts recalled at 250K. A device timeline showing the overlap on all three cards.
-- Decode at 1, 4 and 8 clients unchanged.
+- Build 4255b2b92384ee82ba29d0d526e50244 already passed 120 of 120 split residual comparisons. Repeat the unsplit residual check only if the pin changed. Check gathered routes on cold text at 128, 512 and 2,048 rows. Require zero cross-rank mismatches for each committed residual and each gathered route ID and coefficient, including the last block. Record the first layer and tensor on failure. Do not compare intentionally different partial projections.
+- Record local and exchange times for two sequential pieces at 2,048 rows and the unchanged serial control. Simulate the event list with measured stage durations and no contention. Include non-overlappable work and the full-route barrier. Stop before overlap implementation if the optimistic 32K saving is below 10%.
+- Without cards, compare rank-by-rank operation order, lengths, offsets, scratch live ranges and whole-lane dependencies. Check empty projections, cancellation at each boundary and each fallback reason. Reject cycles and reads before completion.
+- For a fresh prompt with both pieces forced serial, require the final GDP convolution and recurrent states to equal unsplit execution. Repeat with an existing prefix. Then compare real overlap to the forced-serial pieces byte for byte. A split-only difference requires isolating the changed kernel shape and passing NCK07. Any cross-rank drift or overlap-only difference stops the trial.
+- Exercise 127, 128, 192, 2,047 and 2,048 rows, restored prefixes, two and four sequences, checkpoints, cancellation, mixed traffic and the final tail. Check the next continuation after resume.
+- Run three ABBA blocks on cold 32K, 128K and 250K with planted facts, then decode at 1, 2, 4 and 8 clients. Record overlap on all cards, memory use, resident experts and cache size. Attribute wall time from unprofiled runs only.
 
 ## Effort & Risk
 
-Step 3 is small to medium, step 4 large. Risks: a wrong GDP start for B (wrong text without an error), an exchange on the wrong lane (hang), and routes that differ between card types.
-
-The gain of step 4 depends on the kernel fix. Without the kernel fix and step 3, the pipeline alone would bring 442 ms to about 320 to 370 ms.
-
-Stop rules: step 3 below 5% on 32K; step 4 below 10% on top of step 3.
+Large. The first risks are an extra or missing collective, a read of an overwritten span and an incorrect state restart at the cut. Stop on a rank mismatch, a failed quality or residency check, a decode loss beyond repeat variation, or less than 10% cold 32K improvement against the unchanged split control. Keep the model serial on failure.
 
 ## Standards
 
@@ -177,8 +109,8 @@ Stop rules: step 3 below 5% on 32K; step 4 below 10% on top of step 3.
 
 ## Acceptance Criteria
 
-- 32K, 128K and 250K prompts each faster beyond the interval, for each step on its own.
-- Decode not slower at 1, 4 or 8 clients.
+- 32K, 128K and 250K prompts each faster beyond the interval, against the serial split control.
+- Decode not slower at 1, 2, 4 or 8 clients.
 - One full session of 1,048,576 tokens still fits, with all experts resident.
 - Paired quality passes NCK07 on the release build.
 - A step that cannot be pipelined runs serially and says why; unsupported `on` is refused at start.
@@ -234,3 +166,9 @@ Making the shared expert whole also disabled the column split of the routed outp
 - 2026-12-23T16:18:45.529345+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-23T18:52:13.809541+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-23T20:26:12.726768+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:48.593837+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+
+## Reviews
+
+- RV9875
+- 2026-12-24T08:14:55.727542+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation

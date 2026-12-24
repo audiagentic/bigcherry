@@ -37,7 +37,7 @@ Record each missing shared capability once and link affected models to it.
 | [NCK16](../../completed/run-nemochonk-tp3/NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
 | [NCK17](../../completed/run-nemochonk-tp3/NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
 | [NCK18](../../completed/run-nemochonk-tp3/NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
-| [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
+| [NCK19](../../completed/run-nemochonk-tp3/NCK19.md) (deferred) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 | [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 | [NCK22](NCK22.md) | Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |

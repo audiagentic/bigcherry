@@ -2,21 +2,17 @@
 
 ## Summary
 
-BigCherry's overlay on upstream `libr4d` for gfx1201, listed ahead of `libr4d` in `--kernels`; Radiance's own library serves every
-other row (RUM32). It has two parts: the shared FP8 activation quantiser row, built from upstream source that is included and never copied
-or rewritten, and the owned IQR kernels (an overlay that was its own plugin until RUM42 step 7). A row of it wins
-where its constraints and the base's weight layout hook accept, and the base library serves everything else.
+Radiance searches this gfx1201 plugin ahead of upstream `libr4d`. Its rows cover
+activation quantisation, expert GEMV, IQ8R and dense IQR. The resolver can
+continue to upstream rows when a layout or constraint declines a request.
 
 ## Outcome
 
-The IQR rows are the ones the shipped configs serve (qwen 27B and the Flash-Next trunk): the embedding gather, the vocabulary head and the IQR
-GEMM family, unchanged by the fold (row names keep their `bc_` prefix). The proof of the fold is the unit harness (`unit_harness.py
-overlay-build` and `overlay-measure`, both architectures): output hashes and the kernels' resource records equal to the former plugin's.
-
-The FP8 quantiser row is built, not yet qualified on a card through a live engine: it is not a row a shipped config selects from this library.
-
-gfx1100 gets nothing from this library. A library is masked by card as a whole, so one built for both cards took the other card's rows with it:
-the IQR rows for gfx1100 are built by libr3d-bc from the same shared source (`../kernel-shared/iqr`), and libr3d-bc has its own FP8 quantiser row.
+Both this plugin and the gfx1100 plugin build the dense IQR rows from
+`../kernel-shared/iqr`. The two rows serve the 4-bit table with BF16 scales
+and the 5-bit computed trellis with FP32 row scales. The layout hook checks
+both operands against the same format list as the launchers. The gated
+operation is left to upstream. Expert kernels have separate dispatch rules.
 
 ## Detail
 
@@ -44,14 +40,13 @@ The IQR rows (`../kernel-shared/iqr/iqr_rows.cpp`, units in `origins.toml`):
   `pin-triage` reports a drift of that path as `candidate` (changed upstream) or `blocked` (path or commit missing).
 - Rows use libr4d's own layout, relayout and shape host code compiled into this plugin (no lookup in another library; the 8-bit GEMM's split-K helpers are `bc_8a8_host.cpp`, S03b), so the stored
   bytes are unchanged and a layout the base refuses is refused here (the row cannot shadow another weight form).
-- A launch the owned kernel declines is handed back to the base's own launch function.
+- The dense rows accept a 4-bit table with bf16 scales and a 5-bit computed trellis with f32 row scales. Other formats and the gated operation go to the next library at selection.
 - The owned embedding gather and vocabulary head were removed (KSR05 slice 1): no shipped, candidate or local config has a trellis embedding or head, and
   upstream's `embed_lookup_iqr` (libgeneric) and `logits_gemm_vocab_iqr` (libr4d, libr3d) serve one if it appears.
-- The IQR GEMM family (S3c), `bc_iqr_gemm.hip` (+ parts 1 to 3) with rows `bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_gated`,
+- The IQR GEMM family (S3c), `bc_iqr_gemm.hip` with rows `bc_gemm_iqr_nt_m64`,
   `bc_gemm_iqr_tiled`, including the single-band fused prefill tile (the text of the retired patch rad0065). It includes an owned
   extract of the shared 8a8 prefill header, `bc_gemm_8a8_prefill.h` (upstream's text with rad0061's and rad0065's header edits, plus
   libr3's gfx11 blocks; strategy extracted-family in `origins.toml`). Kernel bodies differ per target under `__gfx1100__`, which
   only libr3d-bc builds; the host half, so the two routes only gfx1100 had (the rotated 4-bit table slice route and its scratch rule) are chosen at
   run time from the card. The three host helpers the source asks of upstream's fp8a8 unit (split-K counter, narrow tile geometry)
-  are forwarded to the base of the card; a launch without them declines before any GPU work. No hand-back to the base for these rows:
-  the source is the base's own code, so a form it declines the base declines too.
+  are forwarded to the base of the card; a launch without them declines before any GPU work.

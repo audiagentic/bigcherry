@@ -21,12 +21,20 @@ current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boun
 7. **No model in selection or naming.** Rows are chosen by operation, geometry, data type and card. Files and rows are named for what
    they compute, not for the model that first needed it.
 8. **Nothing unreachable.** A row that no production, test or local serving layout and no helper uses leaves the shipped libraries: to the
-   experimental library of its card (rule 11) if it is likely to be used, otherwise it is deleted with its restore point recorded.
+   experimental library of its card (rule 11) if it is likely to be used, otherwise record its restore point
+   in [Removed kernels](REMOVED_KERNELS.md) in the PR that deletes it.
 9. **No regression.** Output byte-identical, or error against an exact reference no larger than before; no added spill, private or
    group-segment use; no slower on any serving row (unit harness); the kernel chosen per operation and rank unchanged except as the
    change states, for every shipped and served config.
 10. **Design before code.** The plan item holds design, pseudocode, the smallest disproving test and the stop rule first.
 11. **Experiments have their own library.** A kernel that is not proven lives in the experimental library of its card, never in a shipped
     library or a release. It is moved, not copied, and leaves on promotion or rejection. Each row names its plan item (KSR11).
+    To test one: `bigcherry experimental-home prepare --layout FILE` makes a runtime home that holds the library, writes
+    the layout twice (both with `debug-graph`, one with the library first; not for a layout with helpers) and prints the commands that list every
+    rank's declared graph; `experimental-home check --row NAME` refuses the run when
+    anything but that row changed. Time nothing before the check passes. The check reads engine ranks only; for a helper
+    card (`--helper-card`), the kernel trace shows which row ran.
+    The engine-wide selection table at the end of a listing names whichever rank asked first, so it can differ between
+    two runs of the same layout; `check` compares the per-rank graphs.
 
 Also in force: no legacy paths, aliases or fallback shims; retired patches are archived unchanged; no hand-picked constants.

@@ -62,6 +62,8 @@ class Component:
     test_targets: tuple[str, ...] = ()
     #: Immutable Radiance upstream/header/ABI coupling declarations.
     coupling: dict[str, tuple[str, ...] | str | int] = field(default_factory=dict)
+    #: unproven kernels (KSR11): built beside the shipped home, never packed into a release
+    experimental: bool = False
 
     def content_digest(self) -> str:
         """sha256 over every file of the component (path and bytes), the identity a build binds."""
@@ -94,7 +96,7 @@ def load(root: Path, engine: str) -> Component:
         raise ComponentError(f"{path}: name {name!r} must match its directory {root.name!r}")
     if data.get("engine") != engine:
         raise ComponentError(f"{path}: engine {data.get('engine')!r} is not {engine!r}, the engine listing it")
-    unknown = sorted(set(data) - {"schema", "name", "engine", "targets", "built-against", "outputs", "setting", "build", "test", "coupling"})
+    unknown = sorted(set(data) - {"schema", "name", "engine", "targets", "built-against", "outputs", "setting", "build", "test", "coupling", "experimental"})
     if unknown:
         raise ComponentError(f"{path}: unknown key(s): {', '.join(unknown)}")
     built_against = data.get("built-against")
@@ -167,13 +169,20 @@ def load(root: Path, engine: str) -> Component:
     after = build_table.get("after", [])
     if not isinstance(after, list) or not all(isinstance(v, str) and v and v != name for v in after) or len(set(after)) != len(after):
         raise ComponentError(f"{path}: build.after must be distinct names of other components")
+    experimental = data.get("experimental", False)
+    if not isinstance(experimental, bool):
+        raise ComponentError(f"{path}: experimental must be true or false")
+    outputs = _strings(data.get("outputs"), f"{path}: outputs")
+    if experimental and any(not re.fullmatch(r"kernels/[A-Za-z0-9_-]+\.so", output) for output in outputs):
+        raise ComponentError(f"{path}: an experimental component's outputs must be kernels/<name>.so")
     return Component(
+        experimental=experimental,
         name=name,
         engine=engine,
         root=root,
         targets=_strings(data.get("targets"), f"{path}: targets"),
         built_against=built_against,
-        outputs=_strings(data.get("outputs"), f"{path}: outputs"),
+        outputs=outputs,
         settings=settings,
         test_targets=test_targets,
         coupling=coupling,
@@ -190,6 +199,10 @@ def load_all(repo_root: Path, engine: str) -> dict[str, Component]:
         missing = [after for after in component.build_after if after not in declared]
         if missing:
             raise ComponentError(f"component {name}: build.after names unknown component(s) {', '.join(missing)}")
+        if not component.experimental:
+            for dependency in component.build_after:
+                if declared[dependency].experimental:
+                    raise ComponentError(f"component {name}: build.after names experimental component {dependency}")
     build_order(declared)   # a cycle fails here, at load, not in the middle of a build
     return declared
 
@@ -228,8 +241,8 @@ def build_order(declared: dict[str, Component]) -> list[list[str]]:
     return waves
 
 
-def repin_components(repo_root: Path, engine: str, ref: str) -> list[Path]:
-    """Declare every component of ``engine`` as written against ``ref``: rewrites only its ``built-against`` line, so
+def repin_components(repo_root: Path, engine: str, ref: str, *, abi: int | None = None) -> list[Path]:
+    """Declare every component of ``engine`` as written against ``ref``: updates its revision and declared ABI, so
     comments and formatting survive, and returns the declarations it changed. A bump moves the pin and these together;
     the component tests fail when they disagree."""
     changed = []
@@ -239,6 +252,11 @@ def repin_components(repo_root: Path, engine: str, ref: str) -> list[Path]:
         new, count = re.subn(r'^(built-against\s*=\s*)"[^"]*"', rf'\g<1>"{ref}"', text, count=1, flags=re.MULTILINE)
         if count != 1:
             raise ComponentError(f"{path}: no built-against line to move to {ref}")
+        if abi is not None and "abi-version" in tomllib.loads(text).get("coupling", {}):
+            new, count = re.subn(r'^(\s*abi-version[ \t]*=[ \t]*)[0-9]+(?=[ \t]*(?:#|$))',
+                                 rf'\g<1>{abi}', new, flags=re.MULTILINE)
+            if count != 1 or tomllib.loads(new)["coupling"]["abi-version"] != abi:
+                raise ComponentError(f"{path}: cannot update coupling.abi-version")
         if new != text:
             path.write_text(new, encoding="utf-8")
             changed.append(path)

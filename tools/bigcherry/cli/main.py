@@ -21,7 +21,7 @@ from ..release import pin as _release_pin
 from ..release import ci_bundle as _ci_bundle
 from ..release.patch_promote import cmd_patch_promote
 from ..tuning.engine_bench import cmd_engine_bench
-from . import engine_scope, feature_report, kernel_reach
+from . import engine_scope, experimental_home, feature_report, kernel_reach
 from .build import cmd_build_new
 from .diagnostics import cmd_check, cmd_doctor, cmd_status
 from .experiment import (
@@ -369,6 +369,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     feature_report.register(sub)
     kernel_reach.register(sub)
+    experimental_home.register(sub)
     patch_footprint_cmd = sub.add_parser(
         "patch-footprint",
         help="report the lexical footprint of composed engine patch definitions",
@@ -789,6 +790,7 @@ def build_parser() -> argparse.ArgumentParser:
         "pin-triage",
         help="read-only pin diff, managed-patch exposure, rewrite drift and verified anchor repairs",
     )
+    pin_triage_cmd.add_argument("--compose", action="store_true", help="apply each source and syntax-check touched GPU units on target copies")
     pin_triage_cmd.add_argument("target", help="upstream tag or commit to assess")
     pin_triage_cmd.add_argument("--json", action="store_true", help="machine-readable report")
     pin_triage_cmd.add_argument(
@@ -2300,7 +2302,7 @@ def cmd_pin_triage(args: argparse.Namespace) -> int:
     from ..release import pin_triage
 
     try:
-        report = pin_triage.run(engine=args.engine, target_ref=args.target, repair=args.repair)
+        report = pin_triage.run(engine=args.engine, target_ref=args.target, repair=args.repair, compose=args.compose)
     except (pin_triage.PinTriageError, OSError, ValueError) as exc:
         print(f"pin-triage: {exc}", file=sys.stderr)
         return 2
@@ -2308,7 +2310,7 @@ def cmd_pin_triage(args: argparse.Namespace) -> int:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
         print(pin_triage.format_report(report))
-    return 0
+    return int(not report.get("composition", {}).get("ok", True))
 
 
 def cmd_pin_bump(args: argparse.Namespace) -> int:

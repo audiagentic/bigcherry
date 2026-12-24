@@ -39,11 +39,11 @@ GitHub comes first (owner, 2026-12-24). Codeberg follows when its key is set up,
 
 Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no card.
 
-1. [ ] **Generator.** `[fork]` settings, commits for one release in a local clone, checks A to D, `engine-fork generate`.
-2. [ ] **Reconcile, code.** Compare each configured host with BigCherry's releases, push what is missing, `engine-fork reconcile` and `status`. A host without an address is left out. Tested against local bare repositories, with one host and with two.
+1. [x] **Generator.** `[fork]` settings, commits for one release in a local clone, checks A to D, `engine-fork generate`.
+2. [x] **Reconcile, code.** Compare each configured host with BigCherry's releases, push what is missing, `engine-fork reconcile` and `status`. A host without an address is left out. Tested against local bare repositories, with one host and with two.
 3. [ ] **First push to GitHub.** Generate the newest release that contains `[fork]`, without pushing. bigcherry-3 reads the generated branch. Then one real pass, code only.
 4. [ ] **Reconcile, binaries.** GitHub release with the three files. Tested against a fake `gh`. The next pass adds the files to releases already pushed.
-5. [ ] **Build script** and check E as a CI workflow on the public branch.
+5. [x] **Build script** and check E as a CI workflow on the public branch.
 6. [ ] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys.
 7. [ ] **Service** `radiance-fork` in the development container (audia-ci-dashboard repository), off by default. Switch it on for GitHub, then watch the next two releases without touching anything.
 8. [ ] **Codeberg**, after the owner has set up the key: set its address and key in the service. The next pass copies everything from GitHub. Nothing is generated again.
@@ -57,6 +57,8 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 | 8 | 7 and the owner's key | codex-rum64-212 |
 
 Until step 7 is live, codex-rum64-212 runs a pass after each release. That is a stopgap, not the finished state.
+
+10. [ ] **Tidy the generated tree, for the release after 2121.3.0.** Leave out experimental component sources; state the licence of our files; list new and modified files separately. One PR in `engine_fork.py`. Merge it only after 2121.3.0 is published: the publisher runs from `main`, so an earlier merge changes the reviewed commit id and needs a new review.
 
 ## Detailed Solution & Technical Design
 
@@ -299,6 +301,23 @@ done
 
 The dashboard then shows it with state, log, stop and start like the other services. A missing tool checkout is cloned by the script. The script must not exit on a failed pass. Tests there: disabled does nothing; a failing or hanging pass does not end the loop; TERM ends it at once.
 
+**Step 10, tidy the tree.** Take the experimental components from their own `component.toml`, as the build script already does. A path list in `[fork] exclude` does not work: `settings()` refuses an excluded path that `[components]` names, and the list would need an edit for each new experimental library.
+
+```python
+experimental = [path for name, path in declaration["components"].items()
+                if components[name].get("experimental", False)]      # component.toml of the release commit
+excluded = [*fork.get("exclude", []), *experimental]
+# settings(): check only the other components against own/exclude
+# product_tree(): skip everything below `excluded`
+
+# README, from `git diff --no-renames --name-status <upstream> <patched>`:
+#   M -> "Modified upstream files", A -> "Files added by the patches", D -> "Removed upstream files"; omit empty lists
+# README, licence: the text follows BigCherry's LICENSE (Apache 2.0) and names the third-party licence files
+#   that are in the tree
+```
+
+Tests: an experimental component leaves no file in the tree and no line in `build.sh`; a production component that builds after an experimental one is refused, as today; a component whose flag is removed appears in the next release; an excluded production component is still refused; an added, a modified and a deleted file each appear in the right list.
+
 ## Files
 
 | Step | Files |
@@ -352,6 +371,8 @@ Medium to large: six small PRs. The build code already applies the patches and n
 - With the service stopped for a day, the watchdog's issue appears, and it closes by itself after the service is back.
 - A pass with nothing to do makes no write call.
 
+- From the release after 2121.3.0, the fork holds no source of a component marked experimental, and its README states the licence of `bigcherry/` and separates added from modified files.
+
 ## Notes
 
 - 2026-12-24 (AEDT): owner, by way of the lead: every release and not only pin bumps, no manual step, both hosts, binaries as release files. This replaces the design with a fixed branch for each pin bump and a `fork` phase in `pin-release`.
@@ -361,8 +382,11 @@ Medium to large: six small PRs. The build code already applies the patches and n
 
 Step 6 starts the Radiance fork build workflow for each published tag with a runtime bundle. Pass the tag as the workflow input. Reuse a successful check only for the same bundle and generated build script. Keep this check outside the release path.
 
+- 2026-12-24 (AEDT): step 3, bigcherry-3 read the preview of `bc-radiance-2121.3.0` and approved exactly commit `4a83dfd5b38793093c8d75b46184b2ccfb59fe2c`. The tree was not built. The lead publishes it after Gate E on the released 2121.3.0 passes. That tag contains the `libr3d-exp` sources, which its build script does not build; step 10 removes experimental sources from later releases. After the push, the fork build workflow on the tag is the first build of that tree.
+
 ## Change Log
 
 - 2026-12-23T04:52:03.102805+00:00 (created-by): Created by claude
 - 2026-12-23T04:52:47.656185+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T02:33:32.616850+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T06:45:43.006604+00:00 (updated-by): Updated: section:steps, section:code_samples, section:acceptance_criteria, section:notes

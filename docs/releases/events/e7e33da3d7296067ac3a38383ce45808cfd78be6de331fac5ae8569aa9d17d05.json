@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_032859_added-a-command-to-test-one-ex_6076",
+  "files": [
+    "tools/bigcherry/engine_adapters/radiance_experimental.py",
+    "tools/bigcherry/cli/experimental_home.py",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/cli/engine_scope.py",
+    "tools/tests/release/test_experimental_home.py",
+    "docs/reference/engines/radiance/KERNEL_LIBRARIES.md"
+  ],
+  "plan-item-ids": [
+    "KSR11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "KSR11 step 3: experimental-home prepare makes a runtime home holding one experimental kernel library; experimental-home check compares declared graphs with and without it and refuses the run when anything but the named rows changed.",
+  "timestamp-utc": "2026-12-24T03:28:59.390590Z",
+  "user-summary-candidate": "Added a command to test one experimental kernel library and prove which kernel a run uses."
+}

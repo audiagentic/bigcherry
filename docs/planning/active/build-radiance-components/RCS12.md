@@ -7,29 +7,61 @@ created-at: '2026-11-04T08:38:41.932631+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P0
-work: L
+priority: P2
+work: S
 ---
 
-# Model-constant execution guard test and the audit's execution-path fixes (staging planes, GEMV K bound, top-k, histogram, layout resolver)
+# Remove the last model-shaped constants from the helper and serving code
 
 ## Description
 
-Owner requirement: BigCherry must not hardcode model-based implementation into the core; Qwen3.8 Flash-Next (MoE) and Qwen3.8-27B (dense) are both live targets, and a new model must be addable by data (container, manifest, layout) not by editing core code. A read-only audit on 2026-11-04 (55 classified findings, each with file:line and a quoted source line) found that the requirement is not yet met. The helper derives shape from the container (Container::open, segment_shape, layout_for), but several live consumers still use Flash-Next constants for byte offsets, route capacity, heat accounting and matrix math, and the bc-serve layout resolver only knows the single-card Flash-Next recipes. This item owns the fixes ranked P0/P1 by the audit plus the guard test that stops new model literals entering execution paths. It sits beside RCS09 (shape negotiation, per-kernel limits) and RCS10 (generic-model coverage) and does not replace them: each fix lands in the slice that already owns it, and this item is the umbrella plus the guard.
+Owner requirement: no model is built into the core. A new model is added by its container, manifest and layout.
+
+The audit of 2026-11-04 found 55 places that broke this. A re-check against the code on 2026-12-24 (AEDT) shows that most are gone: replaced by the native helper, the typed manifest and the generic `libr2d-bc` rows. What is left is one real defect (a missing top-k is taken as 10), one policy with hand-picked numbers that no layout uses, and definitions that nothing but tests reads. The full list is under Detailed Solution. The original audit text is in this file's git history.
 
 ## Steps
 
-1. Guard test first (card-free, CPU CI): model_constant_execution_guard with two checks. STATIC: scan engines/radiance/components/**, patch payloads, tools/lab/radiance launch scripts, engine_adapters and the layout CLI for model-shaped literals (2560, 640, 384, 512, 10, 49, 160 and the n-gram sizes), byte-offset multiplications, kernel dispatch predicates on fixed shapes, std::getenv("R3_*") reads and hard-coded .rad or heat paths; an allowlist entry per accepted use as path:anchor:category:reason:owner:expiry; only bounded capacities that fail closed (kMaxLayers, kMaxTopK, hardware tile sizes, checked K bounds), isolated test/replay files and comments may stay long-term; an unexpired execution-path or configuration-debt entry may not outlive its owning change. DYNAMIC: instantiate Container/fake geometry and layout_for for Flash-Next {hidden 2560, top_k 10, experts 512, intermediate 640, layers 49} plus two synthetic shapes ({2048, 4, 256, 768, 32} and {2560, 16, 1024, 3072, 64}) and assert non-overlapping in-bounds activation planes, max_rows*top_k capacity, histogram coverage, consistent encoder/decoder fields and fail-closed refusal of unsupported kernel dispatch.
-2. Fix P0 MC-001..003: remove fixed kActivationBf16Bytes/kActivationQBytes plane-address math from the engine mailbox ops and the helper (moe_mailbox_ops.hip, moe_remote_gpu.h); derive offsets from the segment layout; test with different hidden widths on both sides, mutation-checked.
-3. Fix P0 MC-004..005: stop the GEMV silently returning early for K > 2560 (moe_lane_gemm.h, moe_remote_gpu.h): choose the kernel from the true K or fall back to the verified GEMM; startup must also check the full-width intermediate K.
-4. Fix P0 MC-016..019 (with RSC05/RSC08): replace the Flash-Next-only recipe_for, fixed GPU selection, TP=1 and plugin list in serving.cpp with validated layout and arch data; cover dense qwen27b-2xtx and an invented third layout in card-free tests.
-5. Fix P1: MC-010..011 (no top_k=10 default when metadata is absent: resolve and reject ambiguity before allocating the segment); MC-008..009 (the histogram counts all runtime expert IDs, bounded/chunked scratch, shape-aware heat-file provenance, with RHP02); MC-006..007 (replace kMaxRoutes = kMaxRows*10 with rows*actual_top_k plus slot capacity, including CPU and replay variants); MC-012..014 (one activation-quantisation group and one CPU/GPU TP slice policy from LayoutShape, guarding unsupported formats and splits).
-6. P1/P2 follow-ups through their owning items: typed-manifest startup end to end with no R3_* fallback (RSC02/RSC06/RSC08, MC-022..039), placement cost from actual top-k and calibrated policy (RSC03, MC-015/024/025), n-gram width/vocab registry constraints and the TP all-reduce cutover as calibrated arch/layout policy (RCS10/RAD19, MC-020/021/040).
-7. Each fix removes or expires its allowlist entry in the same change; no compatibility path stays.
+One PR, no card needed. Implementer: codex-nck13, after the NCK24 bound. The lead agreed to remove the balance policy (step 2).
+
+- [ ] 1. **No default top-k.** A container without `n_expert_used` is refused with a message that names the key. Today it is taken as 10 in `moe_remote_gpu.h` (`init`), `worker_shape.h` (`segment_shape`) and `serving.cpp` (helper budgets), and as 1 in `serving/experts.cpp` (`backend_accepts`). Do it once, in `container_shape`, and delete the four fallbacks. All MoE containers in the model store carry the key, so no layout changes.
+- [ ] 2. **Remove the balance policy** (`placement.balance`, `balance_speeds_milli`) from `serving/experts.cpp`, `owner_map.cpp`, the manifest, `helper_profile.yaml` and `component.toml`. It costs experts with six fixed numbers measured on one model and with top-k 10 for every model. No layout sets it and its default is off.
+- [ ] 3. **Delete dead definitions:** `kExpertWidth`, `kGateUpWidth` in `moe_lane_common.h`.
+- [ ] 4. **Move test dimensions to a test header:** `kHidden`, `kTopK`, `kExperts`, `kMaxRoutes`, the three `kActivation*Bytes` and the three `*_slot_bytes()` functions without arguments leave `moe_remote_shm.h`. Name them as a fixture. Their only users after steps 1 and 2 are tests.
+- [ ] 5. **Lab scripts:** delete `rad32-perf.sh`; `balance_score.py` goes with step 2.
+- [ ] 6. **Guard:** delete the 13 C and D entries, and add `kTopK` and `kExperts` to its symbols. `kTopK` was missing there, which is why the fallbacks in step 1 were never listed.
 
 ## Detailed Solution & Technical Design
 
-Classification used by the audit: A bounded capacity that validates the real shape and refuses; B diagnostic or test-only; C a model-specific value that affects an execution, selection or planning branch (a defect for any other shape, not necessarily for today's two models); D configuration that belongs in the manifest/layout/arch data; E naming or comment only. Numbers 512, 128 and 256 are often MXFP4 tile, FP8 group or attention warp sizes, not model dimensions: do not replace them mechanically; examine the dataflow and the checked dispatch. Where shape comes from today: Container::open reads layers/experts (max directory IDs), hidden and intermediate (down-projection shape) and top_k from metadata n_expert_used (0 means absent, not 10); segment_shape builds LayoutShape and layout_for derives route, activation, result, map and bitmap bytes with checked arithmetic; Runner::set_shape stores the runtime shape; the engine patch rad0002 declares mailbox ops with the engine's n_embd and top_k. What the audit found outside that path: staging Q and scale planes still offset by 2560-wide constants in producer and helper (MC-001..003); GEMV kernels return early for K > 2560 after the dispatcher chose them by row count only (MC-004..005); top_k fallback 10 and kMaxRoutes derived from 10 (MC-006..011); a fixed 512-expert engine histogram and 128-group activation assumption (MC-008..009, 012); CPU helper reference split 384+256 for width 640 without the refusal the GPU path has (MC-013..014); serving.cpp layout names, device types, rank count and plugin list fixed for Flash-Next (MC-016..019); n-gram kernel registration requires an exact embedding width and vocabulary (MC-020..021). Qwen3.8-27B (dense, no remote experts) is not exposed to the MoE/helper defects; it is exposed to the bc-serve layout resolver blocker and to the tuned TP all-reduce cutover (a policy value, MC-040), and the dense qwen27b-2xtx layout is the first non-Flash-Next layout the guard must pass.
+Re-check of the audit's findings, by reading the code at 6b4da3847:
+
+| Findings | Subject | Now |
+|---|---|---|
+| MC-001 to 003 | Activation plane offsets from fixed widths | Fixed. Offsets come from the segment's layout. The old constants remain, unused outside tests (step 4) |
+| MC-004, 005 | GEMV returned early above K = 2560 | Fixed. `libr2d-bc` picks the GEMV only when its workgroup memory fits the K, and the GEMM otherwise |
+| MC-006, 007 | Route capacity as rows times 10 | Fixed. `layout_for` uses the real top-k |
+| MC-008, 009 | Histogram for 512 experts | Fixed. The old observer patch is archived. The helper's fast sort is limited to 512 experts and is chosen only within that limit |
+| MC-010, 011 | Top-k 10 when the container does not say | **Open**, step 1 |
+| MC-012 to 014 | Fixed 640 and 384 slice widths | Fixed. Full-width experts; two dead constants remain (step 3) |
+| MC-015, 024, 025 | Placement cost with fixed numbers | **Open**, step 2 |
+| MC-016 to 019 | Layout names, cards and plugins in `serving.cpp` | Fixed by the typed manifest |
+| MC-020, 021 | N-gram helper sizes | Gone. The n-gram helper is archived |
+| MC-022, 023, 026 to 040 | Settings through environment variables, all-reduce cutover | Not read again one by one. No `getenv("R3_...")` is left in non-test component or patch code |
+
+`libr3d-bc/nck_limits.h` also holds a top-k of 10. That one stays: it is a condition for choosing a kernel (`C_EQ`), so another model gets upstream's kernel.
+
+The second part of the guard (made-up model shapes) exists: `moe_remote_topology_v26_test.cpp` runs {2048, 4, 256, 768, 32 layers} and {2560, 16, 1024, 3072, 64 layers} beside Flash-Next's shape.
+
+```cpp
+bool container_shape(const Container& f, MoeShape* s) {
+    if (f.experts && !f.top_k) {
+        fprintf(stderr, "bc: the container has routed experts but no n_expert_used (experts per token); convert it again\n");
+        return false;
+    }
+    ...as today
+}
+```
+
+Callers that already stop on `false` need no change. Check that each one does.
 
 ## Code Samples & Guidance
 
@@ -37,15 +69,20 @@ Classification used by the audit: A bounded capacity that validates the real sha
 
 ## Files
 
-engines/radiance/components/moe-remote/{moe_mailbox_ops.hip,moe_remote_gpu.h,moe_lane_gemm.h,worker_shape.h,moe_remote_shm.h,worker_hostref.h,moe_remote_hook.cpp}, engines/radiance/components/serving/{serving.cpp,experts.h}, engines/radiance/components/ngram-helper/r3_ngram_host.cpp, engines/radiance/patches/rad0002_moe_remote_handoff/, tools/lab/radiance/launch-flashnext-best.sh, tools/tests/ (the new guard test and its allowlist), component.toml test declarations and tools/tests/release/test_bump_gates.py.
+- `engines/radiance/components/serving/`: `experts.cpp`, `experts.h`, `serving.cpp`, `owner_map.cpp`, `v2/manifest.cpp`, `contract/serving.toml`
+- `engines/radiance/components/moe-remote/`: `moe_remote_gpu.h`, `worker_shape.h`, `moe_lane_common.h`, `component.toml`, the tests that use the fixture
+- `engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h`
+- `engines/radiance/helper_profile.yaml`, `engines/radiance/model_constant_guard.toml`, `tools/lab/radiance/`
 
 ## Validation
 
-The guard test runs in CPU-only CI and is required by patch promotion; it fails when a model-shaped literal is added to an execution path without an allowlist entry, and when an allowlist entry no longer matches the source. The dynamic check passes for all three geometries after the fixes. Mutation-check each fix (restore the constant and show the test fails). Hardware: Flash-Next production layout unchanged in decode ms/step and KLD (the fixes are behaviour-neutral for 2560/640/512/10), checked with the standard A/B; qwen27b-2xtx unchanged.
+- A synthetic container with experts and without `n_expert_used` is refused by the helper start, the budget calculation and `backend_accepts`. A dense container without it still opens.
+- Component tests and `test_model_constants.py` pass. Putting one fallback back makes the guard fail.
+- `bc-serve explain` prints the same helper budgets and owner map for every shipped layout before and after.
 
 ## Effort & Risk
 
-Large. Risk: the P0 fixes touch the engine/helper shared-memory contract, where an offset mistake corrupts silently, so each change needs both-sides layout tests and a hardware KLD and speed check; changing kernel dispatch by true K must not slow the Flash-Next decode path (gate on the same A/B as every RHP slice). The guard test needs a careful allowlist or it becomes noise: allowlist by anchor and reason, not by line number.
+Small. Changing the shared header rebuilds the engine patch and the helper together; the segment layout and its version do not change. Removing a manifest key is a breaking change for a private manifest that sets it, so the error must name the key.
 
 ## Standards
 
@@ -53,15 +90,16 @@ No hand-picked constants (derive from the container, layout and runtime); no com
 
 ## Acceptance Criteria
 
-1. model_constant_execution_guard exists, is required in CI, and has an allowlist with owner and expiry on every entry. 2. No unexpired C-class entry remains for MC-001..014 and MC-016..019; their fixes are merged with mutation-checked tests. 3. bc-serve resolves qwen27b-2xtx and an invented third layout from data. 4. A synthetic model geometry different from Flash-Next passes the dynamic layout and capacity checks. 5. Flash-Next and 27B production numbers unchanged.
+1. No C or D entry is left in `model_constant_guard.toml`, and `kTopK` is a guarded symbol.
+2. A container that does not state its top-k is refused; nothing assumes a value.
+3. No placement policy uses numbers fixed in the source.
+4. Shipped layouts get the same budgets and owner maps as before.
 
-**Transferred RCS09 acceptance (independent gate):** RCS12 model-shape/generalisation gate inherited from RCS09: enumerate every hidden 2560/top-k10/experts512/layers128/ranks2/activation-group/weight-format/table-size/quant-layout assumption in libr3, moe-remote, bc-gfx12, rad0002/rad0004, serving profile and manifest; classify true container shape, checked representation bound or tunable policy. Shape/quant/layout must come from typed current container/runtime manifest and be validated identically at engine/helper attach; use checked derived buffer capacities and explicit fail-closed variant/limit selection, not fixed Flash-Next success values, model-named forks or unguarded literals. Keep tuning lane/row/GEMV crossover/ownership budget separate in the current native serving profile/calibration authority (do not restore old src/profile/*.ini if retired), with unknown-key/type/range tests. Mutation-check static and dynamic guard over Flash-Next plus two independent synthetic geometry models; different hidden/expert/top-k shape must pass host-replay CPU oracle or refuse with precise reason, and documentation must identify the real onboarding steps. The historical RCS09 v14 header design is evidence, not permission to add a second v14 runtime header or duplicate patch. RCS12's MC-001..019 checks and existing partial/failure gates remain pending until proved.
-
-**Transferred RCS13 acceptance (independent gate):** RCS12 C02 GEMV bound gate inherited from RCS13: replace fixed kGemvMaxK/2560 LDS arrays and silent early-return in moe-remote and bc-gfx12 with checked variant-specific required_lds_bytes and pre-launch choose_gemv(K/group/actual arch capability) that returns eligible GEMV with allocated LDS, grouped-GEMM fallback or a typed refusal before output is reported. Guard must reject stale output and oversized unsupported K; test pure-host 2560 and >2560, topology/group/overflow and selected variants, and register CMake/component tests; retire RCS12 guard allowances only after code tests prove all C02 cases. On gfx1201, gfx1100 and gfx1030 qualify K=2560 byte-identical output and independently measured decode/no-regression (not transferred between architectures); run a real >2560 intermediate shape showing valid grouped GEMM or a clear startup refusal, with no no-op success. Preserve RCS13's cross-file/ABI dependency ordering with RCS14 topology work, and keep RCS14's separate v26 protocol and helper topology owner. No extra GEMV dispatch/selector or model-specific literal allowed.
-
-2026-11-30 Transferred RAD19: audit live helper slice selection against pinned engine/container metadata, not historical TP2 assumptions. Derive split/width/dtype and remove remaining model-shaped selection constants (640/384/w4nl64a8h) where reached; refuse unsupported geometry with actual reason, never revive obsolete slice mode merely for a test. Verify current fallback kDtype in moe_remote_gpu.h, kExpertWidth in moe_lane_common.h; bit-identical Flash-Next slice replay and second model where admitted, synthetic alternate shapes and r3_moe_shm/backend tests; explicit no-reach/refusal and guard ownership for dead paths.
+Criteria taken over from RCS09, RCS13 and RAD19 are covered by the table above: shapes come from the container, the GEMV limit is checked before launch, and the fixed slice widths have no reader. A run of a model with an expert width above 2560 is dropped, because no such model is in the store.
 
 ## Notes
+
+2026-12-24 (AEDT), bigcherry-3: re-checked against the code and cut down from L to S. By reading; nothing was built. The older notes below are history.
 
 Source: model-constants audit 2026-11-04 (55 findings; report and findings.json kept in the work root, not in git). Plan ownership per the audit: RCS09 shape negotiation and per-kernel limits, RCS10 generic-model coverage, RSC05 layout and device resolution, RSC06 typed helper loader, RSC07 engine loader, RSC08 unified manifest and launch cutover, RSC03 calibrated resource plan, RAD19 performance experiments. These are assignments, not completed items.
 

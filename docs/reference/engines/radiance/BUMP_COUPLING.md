@@ -40,7 +40,20 @@ inventory snapshot or a semantic acceptance certificate. Read
    `RAD_ABI_VERSION`; compare the exported layout fingerprint, CMake
    sources, plugin signatures and registered kernels on the same SDK.
    `pin-triage --json` is advisory. A missing ABI, broken coupling
-   declaration or native rewrite is a refusal, not a clean result.
+   declaration or native rewrite is a refusal.
+   For a preflight before changing the checkout, run
+   `python3 -m bigcherry --engine radiance pin-triage TAG --compose --json`
+   under the build lease with the ROCm toolchain available. Each named
+   source gets a fresh copy of the target. Sources with no patches have
+   no touched units. The other sources must apply, pass the rewrite
+   check and syntax-check affected GPU units on both architectures.
+   A failure in one source leaves the others available for inspection.
+   A missing ABI or a possible new shadow fails composition.
+   A numeric ABI change alone is advisory. The screen compares literal names in upstream row
+   sources with our component sources. Conditional rows can appear,
+   and generated names can be missed. Confirm with the built shadow test.
+   `pin-bump` updates declared plugin ABI numbers from the target commit
+   alongside `built-against`. Built plugin checks remain required.
 2. **Exact attachment proof:** apply `patch-rebase-check --source NAME`
    separately for each current `[source.*]` (especially the production
    `radiance` composition and diagnostic variants), then
@@ -75,3 +88,19 @@ or wire literal is checked. It does not establish end-to-end safety,
 model format support, replay equivalence or performance. RUM plans own
 remaining semantic acceptance; preserve prior-pin evidence as immutable
 history and record newly qualified facts under the new build identity.
+
+
+## Keeping patches small across bumps
+
+Use the shortest anchor that picks exactly the intended site in the composed
+source. When appending fields to a structure, use its closing line alone
+when unique. If the closing line is shared, include just enough preceding
+text to disambiguate it. Keep upstream whitespace and leave formatting
+cleanup out of functional edits.
+
+`patch-lint --json` reports Radiance anchors over 400 UTF-8 bytes, possible
+formatting-only replacements and opportunities to use a closing line.
+Literal anchors are measured after decoding regex escapes. For patterns,
+the size is the regex itself. These are review hints. Shorten an existing
+anchor when its patch next changes, then run the composition checks to
+prove the attachment on each source.

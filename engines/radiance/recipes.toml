@@ -290,7 +290,3 @@ patches = []
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
 patches = ["rad0133_kv_ranked_cuts"]
-
-[experiment.checkpoint-cost-order]
-description = "RSC44: a full checkpoint store evicts what costs least to recompute for its idle time."
-patches = ["rad0135_checkpoint_cost_order"]

@@ -8,7 +8,7 @@ A feature marked **bc-serve** has keys under `x-bigcherry`, which only our launc
 
 Picks the GPU kernel libraries and where large tables live, for each card type.
 
-Keys: `server.kernels`, `placement`, `ngram-placement`. Works with bc-serve or plain radiance.
+Keys: `server.kernels`, `placement`, `ngram-placement`, `x-bigcherry.kernels.attn-native`, `x-bigcherry.kernels.fuse-stage`, `x-bigcherry.kernels.moe-ahalf`, `x-bigcherry.kernels.moe-fp16`, `x-bigcherry.kernels.moe-native`. Works with bc-serve for the `x-bigcherry` keys, either for the others.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
@@ -143,7 +143,7 @@ models:
 
 Extra cards hold and compute experts that do not fit on the engine cards.
 
-Keys: `x-bigcherry.helpers`. Works with **bc-serve**.
+Keys: `x-bigcherry.helpers`, `x-bigcherry.helper.power-save`, `x-bigcherry.memory.helper-budgets-mib`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
@@ -159,11 +159,13 @@ x-bigcherry:
 
 Helper cards add up their expert outputs before sending them back.
 
-Keys: `x-bigcherry.helper.combine`. Works with **bc-serve**.
+Limits: Acts on steps of `combine-min-rows` rows or more (256 by default), that is while prompts are read, not on the few rows of a reply step.
+
+Keys: `x-bigcherry.helper.combine`, `x-bigcherry.helper.combine-min-rows`, `x-bigcherry.helper.combine-threads`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| flashnext | yes | not proven |
+| flashnext | yes | runs, effect not measured (bc-radiance-2121.2.0) |
 
 ```yaml
 x-bigcherry:
@@ -174,7 +176,7 @@ x-bigcherry:
 
 Keeps the most used experts on the faster cards, from a record of earlier use.
 
-Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.handoff.histogram-period-s`, `x-bigcherry.handoff.prequeue`. Works with **bc-serve**.
+Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.handoff.histogram`, `x-bigcherry.handoff.histogram-period-s`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
@@ -183,6 +185,42 @@ Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.
 ```yaml
 x-bigcherry:
   handoff: {heat: '@bundle/heat/perf51.rank0.hot-first', heat-form: hot-first, histogram-period-s: 1}
+```
+
+## Helper prequeue
+
+A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default.
+
+Limits: Works for helpers whose experts are in IQ8R or W4NL64. IQR (IQ4R container) helpers do not prequeue. On the IQ8R two-card tensor-parallel layouts with a helper the weight-table claim is refused and the start fails: set `prequeue: off` there. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).
+
+Keys: `x-bigcherry.handoff.prequeue`. Works with **bc-serve**.
+
+| Model | Set in a shipped layout | Status |
+|---|---|---|
+| flashnext | no | runs, effect not measured (bc-radiance-2121.2.0) |
+
+## Experts that move while serving
+
+Moves experts between cards as the traffic changes.
+
+Limits: Off by default: not yet shown to be as fast as a fixed placement, and prequeue is not used with it.
+
+Keys: `x-bigcherry.handoff.live-moves`, `x-bigcherry.handoff.learned-placement`. Works with **bc-serve**.
+
+## Card power settings
+
+Applies a named power profile to the cards while serving and restores them on stop.
+
+Keys: `x-bigcherry.power`. Works with **bc-serve**.
+
+| Model | Set in a shipped layout | Status |
+|---|---|---|
+| glimmer | yes | not proven |
+| nemochonk | yes | not proven |
+
+```yaml
+x-bigcherry:
+  power: {profile: stock}
 ```
 
 ## Conversation cache format
@@ -208,7 +246,7 @@ models:
 
 Sets how many conversations run at once and how long each may be.
 
-Keys: `max-model-len`, `kv-cache-tokens`, `max-num-seqs`, `max-num-batched-tokens`, `x-bigcherry.memory.host-pool-mib`, `rope-scaling`. Works with bc-serve for the `x-bigcherry` keys, either for the others.
+Keys: `max-model-len`, `kv-cache-tokens`, `max-num-seqs`, `max-num-batched-tokens`, `x-bigcherry.memory.host-pool-mib`, `x-bigcherry.memory.host-reserve-mib`, `x-bigcherry.memory.host-system-reserve`, `rope-scaling`. Works with bc-serve for the `x-bigcherry` keys, either for the others.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
@@ -229,7 +267,7 @@ x-bigcherry:
 
 Moves a conversation that leaves the card into RAM and brings it back without reading it again.
 
-Keys: `x-bigcherry.memory.host-kv-mib`, `kv-cache-method`, `kv-host-tokens`. Works with bc-serve for the `x-bigcherry` keys, either for the others.
+Keys: `x-bigcherry.memory.host-kv-mib`, `x-bigcherry.memory.kv-tier-verify`, `kv-cache-method`, `kv-host-tokens`. Works with bc-serve for the `x-bigcherry` keys, either for the others.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|

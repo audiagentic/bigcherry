@@ -26,9 +26,6 @@ EXPECTED = [
     ("had_quant_act_fp8_bc", "had_quant_act_fp8", 50, [("dtype", 4, 0, "bf16"), ("group", 0, 128, ""), ("n", 3, 128, "")], hooks("launch", "opd_shape"), 1),
     ("bc_gemm_iqr_nt_m64", "gemm_nt_q", 90, [("K", 3, 256, ""), ("M", 1, 64, ""), ("N", 3, 16, ""), ("dtype", 4, 0, "i8a8 i8a8h"), ("group", 0, 128, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 0),
-    ("bc_gemm_iqr_gated", "gemm_nt_q_gated", 80,
-     [("K", 3, 256, ""), ("M", 1, 16, ""), ("N", 3, 256, ""), ("act", 4, 0, "silu"), ("dtype", 4, 0, "i8a8h"), ("group", 0, 128, "")],
-     hooks("launch", "scratch", "layout", "relayout", "unrelayout", "replaces"), 0),
     ("bc_gemm_iqr_tiled", "gemm_nt_q", 70, [("K", 3, 256, ""), ("N", 3, 128, ""), ("dtype", 4, 0, "i8a8 i8a8h"), ("group", 0, 128, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 0),
     # the owned W4 Gemv row over libr4d's moe_gemm_w4a8 (RUM26 S3c): priority one above the base's, any M (launch() takes the band per call)

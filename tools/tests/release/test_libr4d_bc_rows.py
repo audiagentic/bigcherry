@@ -39,7 +39,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["targets"], ["gfx1201"])   # one card per library: a library is masked by card as a whole
         # gfx1100 gets the same IQR rows from libr3d-bc, compiled from these sources.
         fragment = (COMP.parent / "kernel-shared" / "iqr" / "iqr.cmake").read_text()
-        for source in ("iqr_rows.cpp", "bc_8a8_host.cpp", "bc_iqr_gemm.hip", "bc_iqr_gemm_p3.hip"):
+        for source in ("iqr_rows.cpp", "bc_8a8_host.cpp", "bc_iqr_gemm.hip"):
             self.assertIn("${bc_iqr}/" + source, fragment)
         self.assertEqual(spec["outputs"], ["kernels/libr4d-bc.so"])
         self.assertLessEqual({"libr4d/r4d_quant_act_fp8.hip", "libr4d/r4d_shapes.cpp"}, set(spec["coupling"]["upstream-source-globs"]))
@@ -99,12 +99,12 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
         spec = tomllib.loads((comp / "component.toml").read_text())
         self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
-        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "had_quant_act_fp8.hip", "mxfp4.cmake", "mxfp4_rows.h", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp"])
         cmake = (comp / "CMakeLists.txt").read_text()
         self.assertIn("../kernel-shared/host/registry.cpp", cmake)
         self.assertIn("${r4d}/r4d_shapes.cpp", cmake)
         self.assertNotIn("${shared}/had_quant_act_fp8.hip", cmake)
-        self.assertIn(" had_quant_act_fp8.hip ", cmake)
+        self.assertIn(" ${tile}/had_quant_act_fp8.hip ", cmake)
         self.assertIn("-include;r3_compat.h", cmake)
         self.assertIn('BC_PLUGIN_NAME="libr2d-bc" BC_PLUGIN_ARCH="gfx1030"', cmake)
 
@@ -118,12 +118,12 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 5)   # the quantiser row, the three IQR rows of extra_rows.cpp, then the owned W4 Gemv row
-        self.assertEqual(lib.rad_kernel_schema_count(), 1)   # moe_gemm_q, the Gemv row's op
+        self.assertEqual(lib.rad_kernel_count(), 5)   # the quantiser row, two IQR rows, W4 Gemv and IQ8R
+        self.assertEqual(lib.rad_kernel_schema_count(), 2)   # had_quant_act_fp8 and moe_gemm_q
         self.assertFalse(lib.rad_kernel_at(-1))
         self.assertFalse(lib.rad_kernel_at(5))
         self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 5)],
-                         [b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc"])
+                         [b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc", b"gemm_iq8r_nt_m16_bc"])
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"had_quant_act_fp8_bc", b"had_quant_act_fp8", b"quant"))

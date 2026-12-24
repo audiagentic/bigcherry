@@ -1,0 +1,37 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_015318_reduce-kernel-library-size-for_9832",
+  "files": [
+    "docs/evidence/2026-12-24-ksr11-iqr/README.md",
+    "engines/radiance/components/kernel-shared/iqr/bc_iqr_forms.h",
+    "engines/radiance/components/kernel-shared/iqr/bc_iqr_gemm.hip",
+    "engines/radiance/components/kernel-shared/iqr/bc_iqr_gemm_p1.hip",
+    "engines/radiance/components/kernel-shared/iqr/bc_iqr_gemm_p2.hip",
+    "engines/radiance/components/kernel-shared/iqr/bc_iqr_gemm_p3.hip",
+    "engines/radiance/components/kernel-shared/iqr/iqr.cmake",
+    "engines/radiance/components/kernel-shared/iqr/iqr_rows.cpp",
+    "engines/radiance/components/libr3d-bc/README.md",
+    "engines/radiance/components/libr4d-bc/README.md",
+    "engines/radiance/components/libr4d-bc/origins.toml",
+    "engines/radiance/engine.toml",
+    "engines/radiance/reference/shadows.toml",
+    "tools/lab/radiance/unit_families.toml",
+    "tools/lab/radiance/unit_harness.py",
+    "tools/tests/lab/test_unit_harness.py",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_kernel_needs.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py",
+    "tools/tests/release/test_libr4d_bc_built_rows.py",
+    "tools/tests/release/test_libr4d_bc_iqr_host_hooks.py",
+    "tools/tests/release/test_libr4d_bc_iqr_rows.py",
+    "tools/tests/release/test_libr4d_bc_rows.py"
+  ],
+  "plan-item-ids": [
+    "KSR11",
+    "KSR09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove the gated dense IQR row and restrict both GPU plugins to the two required dense forms at selection and launch. Preserve expert rows and retained machine code.",
+  "timestamp-utc": "2026-12-24T01:53:18.631642Z",
+  "user-summary-candidate": "Reduce kernel library size for the RX 7900 XTX and R9700 by dropping unused dense IQR variants."
+}

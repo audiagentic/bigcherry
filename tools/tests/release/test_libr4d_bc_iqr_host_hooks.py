@@ -6,7 +6,7 @@ from bigcherry.core import paths
 
 COMP = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr4d-bc"
 SHARED = COMP.parent / "kernel-shared" / "iqr"
-HOOKS = ("r4d_rad_layout_iqr", "r4d_rad_relayout_iqr", "r4d_rad_unrelayout_iqr", "r4d_fuse_gemm_nt_q_gated_iqr")
+HOOKS = ("r4d_rad_layout_iqr", "r4d_rad_relayout_iqr", "r4d_rad_unrelayout_iqr")
 
 
 class Libr4dBcIqrHostHooks(unittest.TestCase):
@@ -14,6 +14,7 @@ class Libr4dBcIqrHostHooks(unittest.TestCase):
         text = (SHARED / "iqr_rows.cpp").read_text(encoding="utf-8")
         looked_up = set(re.findall(r'dlsym\([^,]+,\s*"([^"]+)"', text))
         self.assertFalse(looked_up & set(HOOKS), sorted(looked_up & set(HOOKS)))
+        self.assertNotIn("r4d_fuse_gemm_nt_q_gated_iqr", text)
         for hook in HOOKS:
             self.assertRegex(text, r"\b" + hook + r"\b", hook)
 

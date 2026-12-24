@@ -1,0 +1,40 @@
+// KSR11: the experimental RDNA2 plugin. The rows (mxfp4_rows.h) serve NemoChonk's expert format on a gfx1030 remote-MoE helper.
+#include "rad_abi.h"
+#include "rad_abi_layout.h"
+#include "rad_op_schemas.h"
+#include "r4d_plugin.h"
+#include "mxfp4_rows.h"
+
+#include <vector>
+
+// The included upstream r4d_emit.h expects these optional dispatch log slots; nothing records into them here.
+__attribute__((visibility("hidden"))) const void** r4d_dispatch_log = nullptr;
+__attribute__((visibility("hidden"))) int r4d_dispatch_cap = 0;
+__attribute__((visibility("hidden"))) int r4d_dispatch_n = 0;
+
+#pragma GCC visibility push(default)
+extern "C" uint32_t rad_plugin_abi_version(void) { return RAD_ABI_VERSION; }
+RAD_PLUGIN_ABI_LAYOUT_EXPORT
+extern "C" const RadPluginInfo* rad_plugin_info(void) {
+    static const RadPluginInfo info = {
+        RAD_PLUGIN_KERNEL, "libr2d-exp", "0.0.1",
+        "Experimental RDNA2 kernels", "gfx1030",
+    };
+    return &info;
+}
+static const RadKernelSchemaSubset& schemas() {
+    static const RadKernelSchemaSubset sub = [] {
+        std::vector<RadKernelInfo> named(mx_rows::rows, mx_rows::rows + mx_rows::count);
+        return rad_build_kernel_schema_subset(named.data(), static_cast<int>(named.size()));
+    }();
+    return sub;
+}
+extern "C" int rad_kernel_schema_count(void) { return schemas().count; }
+extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < schemas().count ? schemas().items[i] : nullptr; }
+extern "C" int rad_kernel_count(void) { return mx_rows::count; }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i >= 0 && i < mx_rows::count ? &mx_rows::rows[i] : nullptr; }
+// Off the concurrent and chained paths during qualification (mxfp4_rows.h).
+extern "C" int rad_kernel_concurrent(int) { return 0; }
+extern "C" int rad_kernel_collective(int) { return 0; }
+extern "C" int rad_kernel_chain(int) { return 0; }
+#pragma GCC visibility pop

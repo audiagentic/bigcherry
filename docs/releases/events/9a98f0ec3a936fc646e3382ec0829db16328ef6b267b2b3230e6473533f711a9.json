@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_025713_keep-experimental-libraries-ou_7918",
+  "files": [
+    "tools/bigcherry/release/engine_fork_build.py",
+    "tools/tests/release/test_engine_fork_build.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Filter experimental components before ordering standalone fork builds and reject dependencies on omitted components.",
+  "timestamp-utc": "2026-12-24T02:57:13.748441Z",
+  "user-summary-candidate": "Keep experimental libraries out of the standalone release build."
+}
