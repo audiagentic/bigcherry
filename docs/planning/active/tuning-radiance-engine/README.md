@@ -10,6 +10,6 @@ See the [27 configurations, historical baselines and test criteria](../../../evi
 | 2 | Qwen27B long eviction and restore under pressure with [RSC31](../../completed/run-serving-configuration/RSC31.md) | Flash-Next adaptive draft and [ENG21](ENG21.md) helper wait attribution |
 | 3 | Flash-Next equal-slot i8 vs BF16/I8 | Glimmer and Qwen4 DFlash2 policy only where live acceptance warrants it |
 
-NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. [ENG01](ENG01.md) owns critical-path attribution with unprofiled controls. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.
+NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. Critical-path attribution moved from ENG01 to ENG21, VTP36 and GLM15. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.
 
 ENG18 absorbed ENG02 speculation work. Keep deferred ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.

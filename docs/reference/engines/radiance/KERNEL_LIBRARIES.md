@@ -34,5 +34,7 @@ current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boun
     rank's declared graph; `experimental-home check --row NAME` refuses the run when
     anything but that row changed. Time nothing before the check passes. The check reads engine ranks only; for a helper
     card (`--helper-card`), the kernel trace shows which row ran.
+    The engine-wide selection table at the end of a listing names whichever rank asked first, so it can differ between
+    two runs of the same layout; `check` compares the per-rank graphs.
 
 Also in force: no legacy paths, aliases or fallback shims; retired patches are archived unchanged; no hand-picked constants.

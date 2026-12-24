@@ -1,5 +1,15 @@
 # Experimental RX 7900 XTX kernels
 
+## Summary
+
+Isolates 18 experimental RX 7900 XTX kernel rows, including DeepSeek, GGML and wide IQ8R projections.
+
+## Outcome
+
+Not shipped. The component test checks row membership and descriptors; no production layout depends on this library.
+
+## Detail
+
 The build stages this plugin in `experimental_home/kernels`. Release packaging excludes it.
 Use it only in a test home ahead of `libr3d-bc`. No production layout depends on it.
 

@@ -1,4 +1,6 @@
-"""Check the compiled XTX experiment against its release identity and row inventory."""
+"""Check a compiled experimental kernel library against its release identity and row inventory (KSR11).
+
+``python -m tools.tests.release.experimental_rows <component directory> <built .so>``"""
 import ctypes
 import json
 import sys
@@ -12,8 +14,8 @@ class PluginInfo(ctypes.Structure):
     _fields_ = [("kind", ctypes.c_uint32), ("name", ctypes.c_char_p)]
 
 
-def check(path: str) -> None:
-    root = Path(__file__).resolve().parent
+def check(directory: str, path: str) -> None:
+    root = Path(directory).resolve()
     component = tomllib.loads((root / "component.toml").read_text())
     plugin = ctypes.CDLL(path)
     plugin.rad_plugin_info.restype = ctypes.POINTER(PluginInfo)
@@ -34,4 +36,4 @@ def check(path: str) -> None:
 
 
 if __name__ == "__main__":
-    check(sys.argv[1])
+    check(sys.argv[1], sys.argv[2])

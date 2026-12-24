@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_063808_the-feature-page-now-describes_7555",
+  "files": [
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/bigcherry/analysis/feature_page.py",
+    "tools/bigcherry/analysis/feature_run.py",
+    "tools/bigcherry/analysis/radiance_features.py",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "docs/reference/engines/radiance/feature-proofs.json"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Feature page gains helper prequeue, live moves and card power entries with their limits; feature-report --run reads helper logs and says whether prequeue and combine acted; a test fails on any accepted setting without an entry or a reason.",
+  "timestamp-utc": "2026-12-24T06:38:08.656127Z",
+  "user-summary-candidate": "The feature page now describes helper prequeue and its limits."
+}

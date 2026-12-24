@@ -194,7 +194,7 @@ def _blocker(fid, cfg, meta):
 
 
 _OFF_SWITCH = {"pipelined_prefill": "pipelined-prefill", "speculation": "num-speculative-tokens",
-               "helper_combine": "x.helper.combine", "suffix": "draft-suffix",
+               "helper_combine": "x.helper.combine", "helper_prequeue": "x.handoff.prequeue", "live_moves": "x.handoff.live-moves", "suffix": "draft-suffix",
                "kv_host_tier": "x.memory.host-kv-mib", "sparse_streaming": "kv-resident"}
 
 
@@ -203,6 +203,7 @@ def _unclassified(config):
     # Connection details and provenance are not optimisation controls.
     known.update(("model", "server.host", "server.port", "x.schema", "x.description",
                   "x.recommended", "x.variant-of", "x.differs"))
+    known.discard("x.power")   # the feature page lists the section; a non-stock profile still needs a look in a report
 
     def unknown_keys(node, prefix):
         for key, value in node.items():
