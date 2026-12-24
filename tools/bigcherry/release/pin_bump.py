@@ -989,6 +989,28 @@ def _component_tree_ids(engine: str) -> list[str]:
     return ids
 
 
+def _radiance_build_inputs(root: Path) -> str:
+    """Include shared headers, recipes, patch sources and the CI build toolchain."""
+    from .ci_bundle import BUILD_INPUTS
+
+    base = f"engines/{engines.RADIANCE}"
+    inputs = [*BUILD_INPUTS, *(f"{base}/{part}" for part in (
+        "components", "patches", "rewrite", "shim", "recipes.toml", "engine.toml",
+    ))]
+    listing = _git(root, "ls-tree", "-rz", "HEAD", "--", *inputs)
+    digest = hashlib.sha256()
+    for entry in listing.split("\0"):
+        if not entry:
+            continue
+        path = entry.split("\t", 1)[1]
+        if path.endswith(".md") or path.startswith(f"{base}/patches/archive/"):
+            continue
+        if path.startswith(f"{base}/patches/") and "/evidence/" in path:
+            continue
+        digest.update(entry.encode() + b"\0")
+    return digest.hexdigest()
+
+
 def _compile_tree_oid(engine: str, vendor_root: Path, patch_ids: Sequence[str]) -> str:
     """Exact effective source identity used to invalidate compile resume: the patched vendor tree and every built
     component's committed tree."""
@@ -1012,6 +1034,10 @@ def _compile_tree_oid(engine: str, vendor_root: Path, patch_ids: Sequence[str]) 
                 "rerun bigcherry --engine <engine> pin-bump --resume",
             ],
         ) from exc
+    if engine == engines.RADIANCE:
+        inputs = _radiance_build_inputs(paths.REPO_ROOT)
+        pin = _git(vendor_root, "rev-parse", "HEAD")
+        return hashlib.sha1(f"{pin}\n{vendor}\n{inputs}".encode()).hexdigest()
     components = _component_tree_ids(engine)
     if not components:
         return vendor
@@ -1714,7 +1740,7 @@ def _rewind_compile_if_tree_changed(
 ) -> bool:
     """Invalidate compile and later phases when a checked source tree changed."""
 
-    if "compile" not in state.completed_phases or not state.compile_tree_oid:
+    if not state.compile_tree_oid or ("compile" not in state.completed_phases and state.lane_build_status != "built"):
         return False
     live_oid = _compile_tree_oid(engine, vendor_root, state.selector_patch_ids)
     if live_oid == state.compile_tree_oid:
@@ -1820,7 +1846,7 @@ def _rewind_compile_resume_if_inputs_changed(
         return False
     try:
         report = patch_rebase.load_report(recipe_report_path)
-        patch_rebase._require_fresh(engine, report, vendor_root)
+        patch_rebase._require_fresh(engine, report, vendor_root, already_applied=True)
         return False
     except patch_rebase.StaleRebaseReportError:
         try:
@@ -1846,10 +1872,31 @@ def _rewind_compile_resume_if_inputs_changed(
         return True
 
 
-def _lane_run_id(state: PinBumpState, repo_root: Path) -> str:
-    """The lane build's artifact run id. Its artifacts are immutable, so each controller commit gets its own: a resume
-    after a fix builds beside the failed attempt instead of colliding with it."""
-    return f"pin-bump-{state.run_id[:12]}-{_git(repo_root, 'rev-parse', 'HEAD')[:12]}"
+def _lane_run_id(state: PinBumpState) -> str:
+    """Immutable attempt directory. Even same-source retries need distinct ids."""
+    return f"pin-bump-{state.run_id[:12]}-{uuid.uuid4().hex[:12]}"
+
+
+def _saved_lane(state: PinBumpState, engine: str, lane: str) -> LaneBuildOutcome | None:
+    """Called after the resume source check, before retrying interrupted compile checks."""
+    if (state.lane_build_status != "built" or not state.compile_tree_oid
+            or state.lane_build_lane != lane or not state.lane_build_plan_id):
+        return None
+    directory = Path(state.lane_build_dir)
+    binary = directory / engines.load(paths.REPO_ROOT, engine).serve.binary
+    from .runtime_assets import BundleError, candidate_payload_sha256
+    try:
+        if not binary.is_file() or _sha256_file(binary) != state.lane_build_binary_sha256:
+            return None
+        if engine == engines.RADIANCE and (
+            not state.lane_build_payload_sha256
+            or candidate_payload_sha256(directory, paths.REPO_ROOT) != state.lane_build_payload_sha256
+        ):
+            return None
+    except (OSError, BundleError):
+        return None
+    return LaneBuildOutcome(state.lane_build_plan_id, directory,
+                            state.lane_build_binary_sha256, state.lane_build_payload_sha256)
 
 
 @contextlib.contextmanager
@@ -2431,10 +2478,22 @@ def _run_phases(
             def build_for_compile() -> Path:
                 nonlocal canonical_outcome
                 if canonical_outcome is None:
+                    canonical_outcome = _saved_lane(state, engine, canonical_lane)
+                if canonical_outcome is None:
                     _commit_release_records(repo_root=repo_root, target_ref=target_ref)
                     canonical_outcome = run_phase_lane_build(
-                        engine=engine, lane=canonical_lane, run_id=_lane_run_id(state, repo_root),
+                        engine=engine, lane=canonical_lane, run_id=_lane_run_id(state),
                         target_ref=target_ref)
+                    # Preserve the expensive lane even if a subsequent check stops.
+                    state.compile_tree_oid = _compile_tree_oid(engine, vendor_root, state.selector_patch_ids)
+                    state.lane_build_status = "built"
+                    state.lane_build_name = build_name or ""
+                    state.lane_build_lane = canonical_lane
+                    state.lane_build_plan_id = canonical_outcome.build_plan_id
+                    state.lane_build_dir = str(canonical_outcome.build_dir)
+                    state.lane_build_binary_sha256 = canonical_outcome.binary_sha256
+                    state.lane_build_payload_sha256 = canonical_outcome.payload_sha256
+                    state.save(report_dir)
                 return canonical_outcome.build_dir
 
             if skip_compile:
@@ -2458,12 +2517,6 @@ def _run_phases(
                 state.compile_status = "passed"
                 if canonical_outcome is not None:
                     state.lane_build_status = "passed"
-                    state.lane_build_name = build_name or ""
-                    state.lane_build_lane = canonical_lane
-                    state.lane_build_plan_id = canonical_outcome.build_plan_id
-                    state.lane_build_dir = str(canonical_outcome.build_dir)
-                    state.lane_build_binary_sha256 = canonical_outcome.binary_sha256
-                    state.lane_build_payload_sha256 = canonical_outcome.payload_sha256
             state.compile_platform = platform_name or ""
             state.compile_tree_oid = compile_tree_oid
             state.advance(report_dir, "compile", "evidence")
@@ -2506,7 +2559,7 @@ def _run_phases(
                                                state.lane_build_binary_sha256, state.lane_build_payload_sha256)
                 else:
                     outcome = run_phase_lane_build(
-                        engine=engine, lane=lane, run_id=_lane_run_id(state, repo_root), target_ref=target_ref)
+                        engine=engine, lane=lane, run_id=_lane_run_id(state), target_ref=target_ref)
                 state.lane_build_status = "passed"
                 state.lane_build_lane = lane
                 state.lane_build_plan_id = outcome.build_plan_id

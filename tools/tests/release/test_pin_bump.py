@@ -1156,11 +1156,9 @@ class CheaperBumpRoundTests(unittest.TestCase):
         self.assertEqual([f["check"] for f in stopped.exception.evidence["also_failed"]], ["tests"])
         self.assertEqual(stopped.exception.evidence["not_run"], ["abi"])
 
-    def test_lane_run_id_changes_with_the_controller_commit(self):
+    def test_failed_lane_attempts_do_not_collide_on_the_same_commit(self):
         state = SimpleNamespace(run_id="f" * 32)
-        with patch.object(pin_bump, "_git", side_effect=["a" * 40, "b" * 40]):
-            first, second = (pin_bump._lane_run_id(state, Path(".")) for _ in range(2))
-        self.assertNotEqual(first, second)
+        self.assertNotEqual(pin_bump._lane_run_id(state), pin_bump._lane_run_id(state))
 
     def test_a_stop_commits_the_runs_release_records(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1816,18 +1814,43 @@ class SourceCompilePhaseTests(unittest.TestCase):
         """A component fix (same vendor tree) must change the compile identity, so a passed compile and lane build
         are rebuilt on --resume rather than reused."""
         with (
+            patch.object(pin_bump, "_git", return_value="pin"),
             patch.object(pin_bump.source_identity, "git_tree_oid", return_value="vendor-oid"),
             patch.object(pin_bump, "_selected_file_patches", return_value=[]),
             patch.object(pin_bump.patch_rebase, "_overlay_texts", return_value={}),
         ):
-            with patch.object(pin_bump, "_component_tree_ids", return_value=["libr3=aaa", "moe-remote=bbb"]):
+            with patch.object(pin_bump, "_radiance_build_inputs", return_value="bbb"):
                 before = pin_bump._compile_tree_oid("radiance", Path("/vendor"), ())
-            with patch.object(pin_bump, "_component_tree_ids", return_value=["libr3=aaa", "moe-remote=ccc"]):
+            with patch.object(pin_bump, "_radiance_build_inputs", return_value="ccc"):
                 after = pin_bump._compile_tree_oid("radiance", Path("/vendor"), ())
             with patch.object(pin_bump, "_component_tree_ids", return_value=[]):
                 vendor_only = pin_bump._compile_tree_oid("llamacpp", Path("/vendor"), ())
         self.assertNotEqual(before, after)
         self.assertEqual(vendor_only, "vendor-oid")
+
+    def test_build_inputs_follow_content_across_controller_commits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _init_repo(root)
+
+            def commit(relative):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("input")
+                _git(root, "add", relative)
+                _git(root, "commit", "-m", relative)
+                return pin_bump._radiance_build_inputs(root)
+
+            before = commit("engines/radiance/components/example/main.cpp")
+            for other in ("releases/v2.json", "engines/radiance/components/example/README.md",
+                          "docs/notes.md", "unrelated.py"):
+                self.assertEqual(commit(other), before, other)
+            for source in ("engines/radiance/components/kernel-shared/data.h",
+                           "engines/radiance/patches/example/patch.py",
+                           "tools/bigcherry/campaign/build.py"):
+                after = commit(source)
+                self.assertNotEqual(after, before, source)
+                before = after
 
     def test_component_tree_ids_name_every_radiance_component(self):
         ids = pin_bump._component_tree_ids("radiance")
@@ -2029,6 +2052,49 @@ class LaneBuildPhaseTests(unittest.TestCase):
         self.assertEqual(result.state.lane_build_status, "passed")
         self.assertEqual(result.state.lane_build_payload_sha256, "a" * 64)
         self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).lane_build_payload_sha256, "a" * 64)
+
+    def test_resume_reuses_verified_build_but_retries_failed_checks(self):
+        self._retry_checks("a" * 64, 1)
+
+    def test_resume_rebuilds_changed_payload(self):
+        self._retry_checks("b" * 64, 2)
+
+    def _retry_checks(self, current_payload, expected_builds):
+        import hashlib
+        from bigcherry.core import engines, paths
+        directory = self.root.parent / "candidate"
+        binary = directory / engines.load(paths.REPO_ROOT, "radiance").serve.binary
+        binary.parent.mkdir(parents=True)
+        binary.write_bytes(b"launcher")
+        original = self._fake_lane
+
+        def build(**kwargs):
+            original(**kwargs)
+            return pin_bump.LaneBuildOutcome("plan", directory, hashlib.sha256(binary.read_bytes()).hexdigest(), "a" * 64)
+
+        self._fake_lane = build
+        def checks(**kwargs):
+            self.assertEqual(kwargs["canonical_build"](), directory)
+            self.order.append("checks")
+            if self.order.count("checks") == 1:
+                raise pin_bump.PinBumpStop("compile", "SOURCE_COMPILE_FAILED", "interrupted")
+            return "compiled-tree-oid"
+
+        args = dict(engine="radiance", source_name="radiance", compile_phase=checks)
+        with self.assertRaises(pin_bump.PinBumpStop):
+            self._run(**args)
+        self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).lane_build_status, "built")
+        with (
+            patch.object(pin_bump.patch_rebase, "load_report"),
+            patch.object(pin_bump.patch_rebase, "_require_fresh") as fresh,
+            patch("bigcherry.release.runtime_assets.candidate_payload_sha256", return_value=current_payload),
+            patch.object(pin_bump, "run_phase_hardware_checks"),
+        ):
+            result = self._run(resume=True, **args)
+        self.assertTrue(fresh.call_args.kwargs["already_applied"])
+        self.assertEqual(len(self.lane_calls), expected_builds)
+        self.assertEqual(self.order.count("checks"), 2)
+        self.assertEqual(result.state.lane_build_status, "passed")
 
     def test_phase_order_puts_lane_build_between_compile_and_cpu_smoke(self):
         phases = pin_bump.PHASES
