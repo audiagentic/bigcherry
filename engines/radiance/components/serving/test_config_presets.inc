@@ -267,7 +267,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 8192;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("tuning.p2p=\"off\"");
         p.sets.push_back("tuning.pipelined_prefill=\"off\"");
         p.sets.push_back("tuning.tp_ownership=\"kv=0,0,1;kvfirst=0,0,0;q=0,0,16;lk=10,10,4;lv=10,10,4;ffn=6144,6144,0;shx=1536,1536,1024\"");

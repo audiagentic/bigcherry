@@ -856,6 +856,8 @@ void host_ledger_plan() {
     const auto standard = bc::serving::Calibration::standard();
     assert(standard.get("calibration.checkpoint_share", {"m", "flashnext-4gpu", "latency"}).value ==
            "tier_first");
+    assert(standard.get("calibration.checkpoint_share", {"m", "nemochonk-tp3-xtx", "latency"}).value ==
+           "resumable");
     assert(standard.integer("calibration.host_kv_tier.target_mib", {"m", "flashnext-4gpu", "latency"}) ==
            12288);
 
