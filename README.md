@@ -22,22 +22,22 @@ Availability depends on the model, hardware and selected build. See the [patch a
 
 | Model | Precision | Context per session (tokens) | Configured sessions | Deployment topology |
 | --- | --- | ---: | ---: | --- |
-| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | IQ8R | 819,200 | 8 | 3 engine GPUs (TP3): R9700 + 2 × RX 7900 XTX; no remote helpers |
+| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | IQ8R | 930,752 | 8 | 3 engine GPUs (TP3): R9700 + 2 × RX 7900 XTX; no remote helpers |
 | [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | FP8 / IQ4R MoE | 262,144 | 8 | 1 engine GPU (TP1): R9700; 3 remote expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
-| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ4R-V4 | 65,536 | 4 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
+| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ4R-V4 | 1,048,576 | 4 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
 | [Qwen4-35B-A3B (dual XTX, IQ8R)](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ8R | 262,144 | 4 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
 | [Qwen4-35B-A3B (single GPU)](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md) | IQ4R-V4 | 393,216 | 4 | 1 engine GPU (TP1): Radeon AI PRO R9700; no remote helpers |
-| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | IQ8R | 262,144 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
-| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | IQ8R trunk / INT8 head / MXFP4 experts | 262,144 | 4 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700; no remote helpers |
+| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | IQ8R | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
+| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 4 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700; no remote helpers |
 
 For all models, native and extended lengths and what was tested, see
 [Radiance models](docs/reference/engines/radiance/models/README.md).
 
-These are shipped configuration limits, not measured simultaneous full-context capacity. Actual capacity depends on available GPU and host memory.
+These are shipped configuration limits or previously resolved limits for automatic sizing, not measured simultaneous full-context capacity. Sessions share the cache; actual capacity depends on available GPU and host memory.
 
 ### Current-release measurements
 
-Published bundle [2120.9.1](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2120.9.1), 23 December 2026; upstream Radiance 2.12.0 (`45bdf760b6269c60f172a84ff5cad84107717569`). The [release test log](docs/evidence/2026-11-24-gate-e-runs/README.md) records Gate E through 2120.8.3; results from that bundle and earlier releases are retained as evidence, not carried forward. Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence and are not current-release comparisons.
+Published bundle [2121.3.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2121.3.0), 24 December 2026; upstream Radiance 2.12.1 (`60883f8843138c6ba481adb0039cfbe724a920be`). The [release test log](docs/evidence/2026-11-24-gate-e-runs/README.md) records Gate E through 2121.2.0. Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence.
 
 ## Get started
 
