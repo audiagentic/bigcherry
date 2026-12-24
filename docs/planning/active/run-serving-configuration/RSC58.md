@@ -38,6 +38,18 @@ Known (KSR12 step 3, qwen4-r9700-iq4r at 1,048,576 tokens, overflow 2,048 MiB): 
 4. Replay of recorded Flash-Next routes with 5,700 and 9,200 experts on the R9700 (S3).
 5. Owner sees the results of 1 to 4 and decides on S3. S2 is small and can go ahead after step 1 confirms the publish cost.
 
+
+
+**Step 2 changed, 25 December** (see section 8). A full cache at 1,048,576 tokens tests prompts only. For replies the cache must be larger, so that experts are really off the card:
+
+| Cache tokens | Overflow | Off the R9700 in decode, cache full | Use |
+|---:|---:|---:|---|
+| 1,048,576 | 1.9 GiB | 0 | 32K prompt only |
+| 1,600,000 | about 7.6 GiB | about 5.3 GiB | replies and prompt |
+| 2,000,000 | about 11.7 GiB | about 9.5 GiB | replies and prompt |
+
+Fill the cache first with finished long conversations, then measure with short requests. Leave as much room as the measured requests need. Both arms get the same settings; the helper's budget is the overflow. This also covers the size sweep of item 4.
+
 ## Detailed Solution & Technical Design
 
 Analyse before any code.
@@ -129,6 +141,20 @@ Risks: a route computed twice or lost (needs a test that counts every route once
 
 To check before building: whether the engine's expert mover can take units that the planner today marks as never read here.
 
+
+
+#### 8. Correction, 25 December: working memory is lent as well
+
+Sections 1, 4 and 5 count only the cache as lender. The engine also lends its working memory (the activation arena) while steps are small. On qwen4-r9700-iq4r the log gives 2.25 GiB for steps of up to 256 tokens. That is more than the whole overflow of 1.94 GiB, **whether the cache is full or not**. This replaces the statement that the loan shrinks above 80 % cache use.
+
+What follows:
+
+- At this size replies never need an expert from host memory. A full cache at 1,048,576 tokens would show no copying in decode. Only prompts take the working memory back.
+- The sizes in section 5 are experts really off the R9700. The overflow in the plan must be 2.25 GiB larger for the same effect: a helper should start to win in decode at about 7 GiB of overflow with a full cache, not 5 (*estimate*).
+- S3 gains more than stated. flashnext-4gpu could lend 1.46 GiB of working memory in decode, also with a full cache, and is held to 77 MiB for the same reason as with the cache.
+
+**No setting turns lending off** (searched in 2.13.0). A finished conversation counts as holding its cache only while the RAM cache is off. This layout has it off ("kv tiers: off" in the log), and entries then stay until the space is needed.
+
 ## Code Samples & Guidance
 
 
@@ -165,3 +191,4 @@ KSR12 step 3 (docs/evidence/2026-12-24-ksr12-step3-arms) states that the helper 
 - 2026-12-24T18:59:55.181520+00:00 (created-by): Created by agent
 - 2026-12-24T19:00:06.097265+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-24T19:04:27.245854+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
+- 2026-12-24T19:07:23.569206+00:00 (updated-by): Updated: section:steps, section:detailed_solution
