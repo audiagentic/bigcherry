@@ -59,3 +59,16 @@ The per-format evidence comes from the unit runs.
 
 The device results precede the main-branch merge. That merge changed unrelated
 XTX rows and left the shared IQR source unchanged. The 67 host tests passed again.
+
+## XTX rounding follow-up (#3677)
+
+The original exact comparison flagged ten cases on the rotated 4-bit table.
+For 17–64 rows the aligned gfx1100 kernel sums 16-token slices in a different
+order. The rerun used the existing BF16 error bound for that path. For each
+output, the allowed absolute difference is the absolute reference value
+divided by 128 plus the reference RMS divided by 256.
+
+The RX 7900 XTX selftest exited 0 with 144 passes and no skips. All ten
+previously flagged cases were within the bound. All 144 output hashes
+matched both the baseline and the pruned library from #3673. The change
+affects only the test comparison. It leaves the kernel and output bytes unchanged.

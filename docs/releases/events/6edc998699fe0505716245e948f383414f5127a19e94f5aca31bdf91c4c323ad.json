@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_103212_a-helper-card-with-handoffpre_4280",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/native_prequeue_contract.h",
+    "engines/radiance/components/moe-remote/native_prequeue_contract_test.cpp",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/component.toml",
+    "docs/planning/active/run-serving-configuration/RSC54.md"
+  ],
+  "plan-item-ids": [
+    "RSC54"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC54: a refused weight-table claim (or any step before it) leaves the helper lane on the stock path with a logged reason instead of faulting the engine; only a failure after a claim is a fault.",
+  "timestamp-utc": "2026-12-23T10:32:12.833738Z",
+  "user-summary-candidate": "A helper card with handoff.prequeue auto no longer stops the engine from starting when the prequeue cannot be set up; it serves without it and says why."
+}

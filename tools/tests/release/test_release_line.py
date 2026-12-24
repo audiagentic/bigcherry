@@ -135,6 +135,9 @@ class ReleaseLineTests(unittest.TestCase):
 
         def git(root, *args, **kw):
             commits.append(args)
+            if args[0] == "show":
+                self.assertEqual(args[1], "b" * 40 + ":abi/rad_abi.h")
+                return "#define RAD_ABI_VERSION 123"
             return "a" * 40
 
         engine = mock.Mock(version_source="pinned-version")
@@ -154,6 +157,7 @@ class ReleaseLineTests(unittest.TestCase):
             pin_bump.run_phase_declare(repo_root=self.root, engine="radiance", vendor_root=self.root, target_ref="v2.2.0")
         # a version-beside-the-pin engine pins the commit, not the tag it was asked for
         self.assertEqual(repin.call_args.args[0], "b" * 40)
+        self.assertEqual(repin_components.call_args.kwargs["abi"], 123)
         self.assertEqual(repin_components.call_args.args[2], "b" * 40)
         self.assertEqual(self.release_as(), "2020.0.0")
         added = next(args for args in commits if args and args[0] == "add")

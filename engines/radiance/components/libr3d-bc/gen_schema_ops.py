@@ -60,7 +60,9 @@ def main() -> int:
     ap.add_argument("--source", required=True, type=Path, help="the radiance source tree")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
-    cmd = [a.compiler, "-x", "hip", "--cuda-host-only", "-E", "-P", "-std=c++17",
+    # Preserve the full upstream schema set after the GGML launchers move
+    # to the experimental plugin. Graph selection checks schema availability.
+    cmd = [a.compiler, "-DR4D_HAVE_GGML=1", "-x", "hip", "--cuda-host-only", "-E", "-P", "-std=c++17",
            *(f"-I{a.source / d}" for d in ("abi", "kernelcommon", "libr4d")), str(a.source / "libr4d" / "r4d_rows.cpp")]
     done = subprocess.run(cmd, capture_output=True, text=True)
     if done.returncode:

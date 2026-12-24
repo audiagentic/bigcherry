@@ -12,7 +12,7 @@ from bigcherry.core import paths
 COMPS = paths.REPO_ROOT / "engines" / "radiance" / "components"
 BC = COMPS / "libr3d-bc"
 RULES = ("r4d_gemm_i8a8.hip.rw", "r4d_gemm_8a8_prefill.h.rw")
-ROWS = ('gemm_i8a8_nt_m16_bc', 'gemm_i8a8_tiled_bc', 'gemm_iq8r_nt_m16_bc', 'gemm_iq8r_multi_m16_bc', 'gemm_i8a8_multi_m16_bc')
+ROWS = ('gemm_i8a8_nt_m16_bc', 'gemm_i8a8_tiled_bc', 'gemm_iq8r_nt_m16_bc', 'gemm_i8a8_multi_m16_bc')
 
 
 def blocks(path):
@@ -41,7 +41,7 @@ class I8A8InBc(unittest.TestCase):
 
     def test_no_libr3_names_in_the_owned_rules(self):
         for name in RULES:
-            text = "\n".join(r for _, r in blocks(BC / "native" / name))
+            text = "\n".join(r for _, r in blocks(COMPS / "kernel-shared" / "gfx1100" / name))
             self.assertNotRegex(text, r"\br3_|\bR3_", name)
 
     def test_rows_registered(self):

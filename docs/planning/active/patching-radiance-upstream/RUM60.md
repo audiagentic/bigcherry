@@ -74,10 +74,10 @@ Patches repaired counts existing `patch.py` files changed in the bump PR, which 
 | 1 | `pin-bump` keys the lane build and its checks on the content that is built (pin, patches, components, build tools), not on the controller commit. A record commit, a docs change or an unrelated merge of main then reuses the finished phases. Merge main once, before the run | Most repeats of `pin-bump` | M | codex-rum64-212 |
 | 2 | Compare kernels and speed before tuning (steps 1 to 5 above), and keep the launch-rule patches (rad0112, 0114, 0115) on the retire list | The long tail of 2.11 and 2.12.0 | M | bigcherry-4 |
 | 3 | `pin-triage --compose`: apply every source to a copy of the target, compile the touched units syntax-only, compare plugin ABI, and list new rows that shadow ours. `pin-bump` also writes `abi-version`, as it already writes `built-against` | Stops found one at a time; eight hand edits | M | codex-nck13 |
-| 4 | KV cache patches on hooks: one owned observer that the scheduler and tier call in a few places (admitted, reclaimed, step finished, choose victim), with the logic in the component. First slice: rad0082's `kvtier.cpp` edits | The three patches repaired most often in the scheduler area | L | bigcherry-2, design by bigcherry-3 |
+| 4 | KV cache patches: our code moves into the component, short hooks stay in upstream's files. Design and steps: [RUM74](RUM74.md) | The three patches repaired most often in the scheduler area | L | bigcherry-2, design by bigcherry-3 |
 | 5 | Patch rules in `patch-lint`: anchor on the shortest unique text; add fields at the end of a struct by its closing line; no edit that only tidies upstream code. Report anchors over 400 bytes, then shorten them when a patch is next touched | rad0048 on every added field, part of rad0082 | S | codex-nck13 |
 | 6 | Stored kernel records are checked in the PR that changes a kernel, not in the next bump | One stop and one card session | S | bigcherry-2 |
-| 7 | rad0002 (46 anchors in 14 files): one owned header with all calls, one line at each site | A patch repaired in six of eight bumps | L | after 4 |
+| 7 | rad0002: our five files move into the component, four edits in `ctx` go. Most edits are already one line. Steps: [RUM75](RUM75.md) | Little per bump; ends patching our own files | S | codex-rum64-212, after RUM73 |
 | 8 | Drop what upstream now has: expert window in rad0126 | Small, in RUM73 | S | codex-rum64-212 |
 | 9 | A scheduled job runs `pin-triage --compose` when upstream tags a release and attaches the report to an issue | A half day of waiting per bump | S, after 3 | codex-nck13 |
 
@@ -149,6 +149,17 @@ Merged from RUM61 (2026-12-22 (AEDT)): the 2.11 decode losses still open on 2.12
 7. Upstream MTP group count matches rad0117: acceptance needs live runs.
 Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-effect, as in RUM61's validation.
 
+2026-12-24 — Reductions 3 and 5. The optional `pin-triage TAG --compose` pass uses one fresh target copy per patched source, with the existing gfx1100 and gfx1201 syntax gates. It reports ABI differences and possible new row shadows from source literals. Conditional or generated names still require the built-plugin check. The declaration phase reads the target commit's ABI before checkout. Patch lint flagged 51 long anchors and five possible closing-line replacements on the initial tree. Review each at its next functional edit. The 126 bump and triage tests and 66 patch and repair tests passed, with some shared tests.
+
+2026-12-24 (AEDT), bigcherry-3: where our changes to upstream files stand in bc-radiance 2121.3.0, counted from the generated fork (v2.12.1 against our 50 patches, without `bigcherry/`). Outside tests, existing files gain 5,058 lines and lose 666; the patches also add whole files.
+
+| Patch | Lines added, tests included | What could leave the patch |
+|---|---:|---|
+| rad0056 | 2,854 | 1,926 lines are three new kernel headers under `libr4d/`, also used by libr3d-bc (`bc_b16_prefill_impl.h`, `bc_b16_decode_impl.h`, `bc_kv_rows.h`). They are candidates for our own libraries (KSR05, cluster C6) |
+| rad0082 | 1,947 | the largest edit of an upstream file: `core/mem/prefix.cpp` gains 901 lines and loses 190 in this patch alone. Reduction 4 must start from this file, not only from `kvtier.cpp` |
+| rad0002 | 1,040 | reduction 7 |
+| rad0016, rad0017 | 1,464 | mostly new `core/plugin/bc_*` files; the edits themselves are small |
+
 ## Change Log
 
 - 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
@@ -158,3 +169,5 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 - 2026-12-22T02:20:47.140257+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-22T05:42:54.700849+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T03:35:24.447631+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-24T04:04:38.803679+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:57.129136+00:00 (updated-by): Updated: section:notes

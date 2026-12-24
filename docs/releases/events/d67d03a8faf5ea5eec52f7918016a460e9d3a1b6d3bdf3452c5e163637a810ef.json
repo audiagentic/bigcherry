@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_034355_flash-next-layouts-with-yarn-f_5786",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The serving contract accepts yarn:2 for engine.rope_scaling, which the Flash-Next layouts now state.",
+  "timestamp-utc": "2026-12-24T03:43:55.891245Z",
+  "user-summary-candidate": "Flash-Next layouts with YaRN factor 2 are accepted by the launcher's settings check."
+}

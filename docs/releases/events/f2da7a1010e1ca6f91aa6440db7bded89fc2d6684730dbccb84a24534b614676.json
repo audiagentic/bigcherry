@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261224_081010_no-user-visible-change_3714",
+  "files": [
+    "tools/bigcherry/analysis/upstream_speed_scan.py",
+    "tools/tests/release/test_upstream_speed_scan.py",
+    "docs/evidence/2026-12-24-rum60-speed-scan-2130/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A scanner lists the speed-relevant lines of an upstream diff (waves per EU, load hints, launch occupancy and order, new kernels, routing numbers); run on 2.12.1 to 2.13.0.",
+  "timestamp-utc": "2026-12-24T08:10:10.936457Z",
+  "user-summary-candidate": "No user-visible change."
+}

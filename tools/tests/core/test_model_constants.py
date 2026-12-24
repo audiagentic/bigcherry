@@ -30,11 +30,11 @@ class RealTree(unittest.TestCase):
     def test_every_model_shaped_literal_is_classified_and_owned(self):
         self.assertEqual(guard.check(ROOT), [])
 
-    def test_no_execution_path_entry_is_unowned(self):
+    def test_no_execution_path_exemptions_remain(self):
         config = guard.load(ROOT)
         owned = [e for e in config["allow"] if e["category"] in guard.OWNED]
-        self.assertTrue(owned, "the audit's execution-path findings are listed, not hidden")
-        self.assertTrue(all(e.get("owner") for e in owned))
+        self.assertEqual(owned, [])
+        self.assertTrue({"kTopK", "kExperts"} <= set(config["scope"]["symbols"]))
 
 
 class Synthetic(unittest.TestCase):

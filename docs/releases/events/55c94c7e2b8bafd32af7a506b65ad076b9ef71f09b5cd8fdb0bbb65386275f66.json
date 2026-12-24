@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261223_203413_added-an-exact-card-test-for-t_6507",
+  "files": [
+    "tools/lab/radiance/nck25_test_k.cpp"
+  ],
+  "plan-item-ids": [
+    "NCK25"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK25 test K: packed 16/8 sparse reader against the BF16 reader on the same rounded values, and the GPU packed store against the stated rounding rule.",
+  "timestamp-utc": "2026-12-23T20:34:13.582985Z",
+  "user-summary-candidate": "Added an exact card test for the NemoChonk 16/8 kernels."
+}

@@ -38,7 +38,7 @@ Proposed owner: bigcherry-2, who owns libr2d-exp (KSR11 step 4). The card compar
 2. **Kernel check on the card.** Run the existing worker test on real experts. One short `gpu3` lease. S.
 3. **Compare the arms.** Host memory against the RX 6900 XT helper, with a test copy of `archs.yaml`. S.
 4. **Merge the format entry** with the tests and the evidence, if steps 1 and 2 pass. It merges even if step 3 is slow: it makes the layout possible, and no layout uses it by itself. S.
-5. **Decide on an own kernel** from step 3's trace. Only then, write it in libr2d-exp. M.
+5. **Decide on a fix** from step 3's trace. The kernel time comes from empty workgroups, so a fix is a smaller launch grid, not a new decode (see "Why the RX 6900 XT helper is slow"). S.
 
 ## Detailed Solution & Technical Design
 
@@ -69,7 +69,7 @@ If upstream's row refuses the down shape, the own row of step 5 is needed for ca
 
 `r3_native_iqr_worker_test` takes the library list as an argument, so it needs no change of `archs.yaml`. It loads real experts through the helper's own loader and compares with a host decode. Use the experts of the earlier check (0/0, 12/100, 39/255), 1, 2, 3, 17, 64 and 300 rows, both shapes. Bound the run in time: a hung kernel on one card can stop runs on the others.
 
-The bound of that test catches a wrong expert or scale, but not one wrong weight. So also compare with the RX 7900 XTX output on the same inputs. By their sources both kernels do the same arithmetic in the same order, so expect equal bytes. If they differ, explain the difference before going on.
+The bound of that test catches a wrong expert or scale, but not one wrong weight. So also compare with the RX 7900 XTX output on the same inputs. Do not expect equal bytes: `libr2d` adds the 128-wide blocks in order, while the RX 7900 XTX row adds per-wave partial sums, so the last bit can differ ([evidence](../../../evidence/2026-12-24-ksr12-gfx1030-iqr/README.md)). A difference above one bf16 step needs an explanation before going on.
 
 Measure the kernel time at 1, 8, 64 and 512 rows, with other weights read in between, so that they are not in the card's cache.
 
@@ -92,6 +92,41 @@ Take the traced step and set the kernel time to zero. What remains is the hand-o
 The XTX result makes the first case likely, because that hand-over is over a faster link.
 
 If it is written: upstream's kernel lets each lane group read a whole block of 16 weight rows but use one, so the same data is read 16 times from the cache. An own row decodes the block once for each wave, serves its 16 output columns and adds the lanes up at the end. It uses the card's native `v_dot4_i32_i8` in 32-lane waves. It goes into libr2d-exp with an entry in `rows.toml`, takes the same stored form as upstream's row, and must give the same bytes. It may not use the imitation headers. KSR11's promotion checks apply.
+
+### Why the RX 6900 XT helper is slow (step 3)
+
+Same layout and size as the table above, 2026-12-24, one build. "Prequeue" means helper prequeue and combine are both on.
+
+| Overflow experts in | Step, 1 client | Tokens a second, 8 clients | Time to first token, 32K prompt |
+|---|---:|---:|---:|
+| Host memory (2 runs) | 11.42 and 11.35 ms | 881 and 868 | 365 and 370 ms |
+| RX 7900 XTX helper, prequeue (2 runs) | about 14 ms | 655 and 652 | 522 and 521 ms |
+| RX 6900 XT helper, prequeue (2 runs) | about 180 ms | 86 and 85 | 2,088 and 2,088 ms |
+| RX 6900 XT helper, no prequeue (1 run) | about 189 ms | 89 | 1,989 ms |
+
+**The cause is the kernel's launch grid, not the arithmetic or the hand-over.** `r2d_moe_gemm_q_iqr` starts this many workgroups:
+
+```
+(ceil(rows * top_k / segment) + n_expert + 1) * ceil(N / 32)
+```
+
+`n_expert` is 256, because the kernel allows for one part-filled segment in every expert. A request with one row therefore starts 8,480 groups for gate and up, and 16,960 for down. Almost all of them find no work, but each first walks the list of up to 256 experts to learn that (`moe_tile_of`).
+
+The kernel times of step 2 follow the group count and nothing else. For 1 to 17 rows, in both shapes, every case is 138 to 146 ns a group. Down has half the weights of gate and up, twice the groups, and takes twice as long.
+
+This accounts for the whole loss: at 8 rows the two launches take 4.3 ms, and 40 layers make 171 ms. The step grew by about 168 ms. Prequeue changes little for the same reason.
+
+**A fix, with the same output bytes:**
+
+1. Bound the grid by the runs that can exist: `min(n_expert, rows * top_k)` in place of `n_expert`, and exactly `rows * top_k` when the segment is one row.
+2. Leave at once when the group index is at or above the number of rows. A segment holds at least one row, so there is no work.
+3. With a segment of one row, find the expert by binary search in the offsets: 8 reads in place of up to 256.
+
+At 8 rows, point 1 alone takes 30,816 groups down to 6,144. At today's cost a group that is about 0.9 ms a layer, or 35 ms a step: far better, and still three times host memory. Points 2 and 3 make a group cheaper; by how much is not known without a run.
+
+**Do not write the kernel described in step 5 for this.** It makes the decode cheaper, and the decode is not what costs time here. Whether the fix above is worth making for Qwen4 depends on the trace: the RX 7900 XTX helper is also slower than host memory, with a kernel that takes about 0.1 ms. No other layout uses this row: Flash-Next and IQ8R experts take rows of `libr2d-bc`.
+
+**The slow start is a separate matter.** Preparing the 1.9 GB of experts takes about 55 s on this helper and 1 s on the RX 7900 XTX. Upstream builds the layout code of `libr2d` without the vector and threaded path. The same code with that path is already compiled into `libr2d-bc`, so an own row can use it.
 
 ### What this does not do
 

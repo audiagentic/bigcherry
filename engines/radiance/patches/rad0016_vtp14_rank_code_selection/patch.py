@@ -461,6 +461,14 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 N
 # ---------------------------------------------------------------- core/engine_bringup.cpp
 ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description="VTP14 N1 engine start", edits=(
     _edit(
+        "n1-engine-dump-every-rank",
+        "    Program& p = ranks_[0]->program;\n    fputs(dump_graph_str(p, nullptr).c_str(), stdout);\n",
+        "    /* BC_VTP14_N1_DUMP_RANKS: --debug-graph lists every rank; upstream prints rank 0 only. */\n"
+        "    for (auto& r : ranks_) fputs(dump_graph_str(r->program, nullptr).c_str(), stdout);\n",
+        guard="BC_VTP14_N1_DUMP_RANKS",
+        max_span=3,
+    ),
+    _edit(
         "n1-engine-include",
         "#include \"build/startup.h\"\n",
         "#include \"build/startup.h\"\n"

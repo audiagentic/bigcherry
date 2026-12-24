@@ -165,6 +165,28 @@ class CiBundleTests(unittest.TestCase):
         with self.assertRaises(cb.CiBundleError):
             cb.image_rocm_version(self.root)
 
+    @unittest.skipUnless(shutil.which("cc") and shutil.which("objcopy"), "needs cc and GNU objcopy")
+    def test_pack_ignores_dwarf_paths_but_refuses_renamed_experimental_plugins(self):
+        engine = self.root / "engines/radiance"
+        component = engine / "components/libr3d-exp"
+        component.mkdir()
+        (component / "component.toml").write_text('experimental = true\n')
+        with (engine / "engine.toml").open("a") as manifest:
+            manifest.write('libr3d-exp = "engines/radiance/components/libr3d-exp"\n')
+        plugin = self.work / "builds/src-01" / PLAN / "radiance_home/kernels/libr3moe.so"
+
+        def compile_plugin(name):
+            subprocess.run(["cc", "-shared", "-fPIC", "-g", "-x", "c", "-", "-o", str(plugin)],
+                           input=f'const char *plugin_name(void) {{ return "{name}"; }}',
+                           cwd=component, text=True, check=True)
+            self.assertIn(b"libr3d-exp\0", plugin.read_bytes())
+
+        compile_plugin("libr3moe")
+        cb.pack_and_verify(TAG, root=self.root, work_root=self.work, sdk=self.sdk)
+        compile_plugin("libr3d-exp")
+        with self.assertRaisesRegex(assets.BundleError, "experimental kernel library libr3d-exp"):
+            cb.pack_and_verify(TAG, root=self.root, work_root=self.work, sdk=self.sdk)
+
     def test_pack_and_verify_writes_archive_checksum_and_receipt(self):
         receipt = cb.pack_and_verify(TAG, root=self.root, work_root=self.work, sdk=self.sdk)
         out = self.work / "release-assets" / TAG

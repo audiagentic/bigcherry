@@ -1,0 +1,48 @@
+== qwen4-tp2-xtx-iq8r:openspeed start_s=25
+stream-bench:  1 streams     138.54 tok/s aggregate  ttft max   1994.4 ms  event gap p95   12.43 ms  step  11.28 ms   2.88 tok/step
+stream-bench:  4 streams     569.86 tok/s aggregate  ttft max    342.1 ms  event gap p95   16.61 ms
+stream-bench:  4 streams     569.28 tok/s aggregate  ttft max    341.5 ms  event gap p95   16.79 ms
+stream-bench:  1 streams     225.53 tok/s aggregate  ttft max    103.4 ms  event gap p95   11.27 ms  step  10.95 ms   2.74 tok/step
+all_done_s=2.878 8kx1 prompt=7473 ttft_s=1.719 decode_toks=186.0
+all_done_s=7.298 32kx1 prompt=31662 ttft_s=5.731 decode_toks=181.2
+all_done_s=8.462 8kx4 prompt=7757 ttft_s=6.912 decode_toks=432.1
+== qwen4-tp2-xtx-iq8r-r9700-helper:openspeed start_s=75
+stream-bench:  1 streams     126.95 tok/s aggregate  ttft max    154.0 ms  event gap p95   21.17 ms  step  20.46 ms   2.82 tok/step
+stream-bench:  4 streams     304.19 tok/s aggregate  ttft max    476.5 ms  event gap p95   31.59 ms
+stream-bench:  4 streams     291.21 tok/s aggregate  ttft max    479.8 ms  event gap p95   31.49 ms
+stream-bench:  1 streams     127.16 tok/s aggregate  ttft max    151.1 ms  event gap p95   21.09 ms  step  20.45 ms   2.82 tok/step
+all_done_s=4.911 8kx1 prompt=7473 ttft_s=2.385 decode_toks=97.7
+all_done_s=10.219 32kx1 prompt=31662 ttft_s=7.803 decode_toks=106.4
+all_done_s=13.491 8kx4 prompt=7757 ttft_s=9.640 decode_toks=206.3
+== qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers:openspeed start_s=80
+stream-bench:  1 streams     125.99 tok/s aggregate  ttft max    161.3 ms  event gap p95   21.31 ms  step  20.55 ms   2.82 tok/step
+stream-bench:  4 streams     305.59 tok/s aggregate  ttft max    489.8 ms  event gap p95   31.46 ms
+stream-bench:  4 streams     308.37 tok/s aggregate  ttft max    491.6 ms  event gap p95   31.39 ms
+stream-bench:  1 streams     126.28 tok/s aggregate  ttft max    157.4 ms  event gap p95   21.20 ms  step  20.55 ms   2.82 tok/step
+all_done_s=4.454 8kx1 prompt=7473 ttft_s=2.438 decode_toks=106.5
+all_done_s=10.412 32kx1 prompt=31662 ttft_s=7.960 decode_toks=104.0
+all_done_s=12.895 8kx4 prompt=7757 ttft_s=9.928 decode_toks=234.5
+== qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers:openspeed start_s=75
+stream-bench:  1 streams     119.37 tok/s aggregate  ttft max    197.4 ms  event gap p95   23.76 ms
+stream-bench:  4 streams     310.21 tok/s aggregate  ttft max    495.2 ms  event gap p95   31.37 ms
+stream-bench:  4 streams     318.29 tok/s aggregate  ttft max    494.2 ms  event gap p95   31.21 ms
+stream-bench:  1 streams     125.94 tok/s aggregate  ttft max    158.1 ms  event gap p95   21.32 ms  step  20.59 ms   2.82 tok/step
+all_done_s=4.644 8kx1 prompt=7473 ttft_s=2.430 decode_toks=109.4
+all_done_s=10.448 32kx1 prompt=31662 ttft_s=7.952 decode_toks=102.0
+all_done_s=13.494 8kx4 prompt=7757 ttft_s=10.072 decode_toks=220.4
+== qwen4-tp2-xtx-iq8r-r9700-helper:openspeed start_s=81
+stream-bench:  1 streams     126.61 tok/s aggregate  ttft max    154.8 ms  event gap p95   21.20 ms  step  20.51 ms   2.82 tok/step
+stream-bench:  4 streams     309.99 tok/s aggregate  ttft max    475.4 ms  event gap p95   31.02 ms
+stream-bench:  4 streams     323.71 tok/s aggregate  ttft max    478.6 ms  event gap p95   30.92 ms
+stream-bench:  1 streams     126.85 tok/s aggregate  ttft max    150.8 ms  event gap p95   21.16 ms  step  20.51 ms   2.82 tok/step
+all_done_s=4.630 8kx1 prompt=7473 ttft_s=2.391 decode_toks=111.8
+all_done_s=10.327 32kx1 prompt=31662 ttft_s=7.822 decode_toks=107.9
+all_done_s=13.331 8kx4 prompt=7757 ttft_s=9.662 decode_toks=227.3
+== qwen4-tp2-xtx-iq8r:openspeed start_s=30
+stream-bench:  1 streams     173.41 tok/s aggregate  ttft max    579.3 ms  event gap p95   12.39 ms
+stream-bench:  4 streams     570.45 tok/s aggregate  ttft max    335.8 ms  event gap p95   16.78 ms
+stream-bench:  4 streams     581.55 tok/s aggregate  ttft max    332.5 ms  event gap p95   16.53 ms
+stream-bench:  1 streams     226.03 tok/s aggregate  ttft max    103.0 ms  event gap p95   11.23 ms  step  10.93 ms   2.74 tok/step
+all_done_s=2.888 8kx1 prompt=7473 ttft_s=1.717 decode_toks=186.1
+all_done_s=7.275 32kx1 prompt=31662 ttft_s=5.699 decode_toks=189.1
+all_done_s=8.707 8kx4 prompt=7757 ttft_s=6.857 decode_toks=388.5

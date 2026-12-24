@@ -9,8 +9,9 @@ models:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad
     tp: 2
     tp-wire: exact
-    max-model-len: 262144
-    max-num-seqs: 4
+    max-num-seqs: 8
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
+    kv-cache-tokens: 1048576   # one full-length session over all sessions; the rest of the VRAM goes to the experts
     placement: expert_tiered
     kv-cache-dtype: i8
     num-speculative-tokens: 3
@@ -25,7 +26,7 @@ models:
     expert-split: "128,128"
 x-bigcherry:
   schema: 1
-  description: "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 262,144 tokens (1,048,712 tokens of KV in all). Measured on 2090.26.0: 13.56 ms a decode step, about 144 tok/s one stream, about 299 tok/s at four streams, cold 8K prompt 1.43 s, 27K 4.89 s; the same at 65,536-token sessions to within noise, since the displaced experts stream about 1 MB a step. A helper card makes it slower: R9700 at 1 GiB 13.71 ms, 16 GiB 15.39 ms; draft depth 4 does not plan"
+  description: "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. A helper card makes it slower; draft depth 4 does not plan"
   ranks:
     - {arch: "gfx1100", count: 2}
   memory: {host-kv-mib: 0}

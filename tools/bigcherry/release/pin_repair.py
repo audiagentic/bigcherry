@@ -479,33 +479,6 @@ def _verify_rewrites(rw, rules_file: Path, native_dir: Path | None, new_source: 
 # ------------------------------------------------------------------------------------------- patch adapter
 
 
-def literal(pattern: str) -> str | None:
-    """The text an anchor regex matches when it is a plain escaped literal, else None."""
-    out: list[str] = []
-    escapes = {"n": "\n", "t": "\t"}
-    index = 0
-    while index < len(pattern):
-        char = pattern[index]
-        if char == "\\":
-            if index + 1 >= len(pattern):
-                return None
-            following = pattern[index + 1]
-            if following.isalnum():
-                if following not in escapes:
-                    return None
-                out.append(escapes[following])
-            else:
-                out.append(following)
-            index += 2
-            continue
-        if char in ".^$*+?{}[]|()":
-            return None
-        out.append(char)
-        index += 1
-    text = "".join(out)
-    return text if re.fullmatch(pattern, text) else None
-
-
 def _text_before(fp: patcher.FilePatch, edits: Sequence[patcher.Edit], root: Path, texts: dict[str, str]) -> str:
     """The file's text once ``edits`` have been applied in order, by the patcher itself."""
     view = dict(texts)
@@ -611,7 +584,7 @@ def _repair_edit(patch_id: str, fp: patcher.FilePatch, edits: list[patcher.Edit]
     except patcher.PatchError as exc:
         return manual(f"its anchor cannot be placed at the current pin: {exc}")
     start, end = match.span()
-    found = literal(edit.anchor)
+    found = patcher.literal(edit.anchor)
     if found is None:
         return manual("", _manual(f"fails at the target ({detail}); a regex anchor is repaired by hand",
                                   old_stripped, new_stripped, start, end))

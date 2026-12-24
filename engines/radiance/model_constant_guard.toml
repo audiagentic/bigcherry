@@ -5,7 +5,7 @@
 roots = ["engines/radiance/components", "engines/radiance/patches", "tools/lab/radiance"]
 extensions = [".h", ".hip", ".cpp", ".cc", ".py", ".sh", ".rw", ".txt", ".toml"]
 literals = [2560, 640, 384, 160, 49]
-symbols = ["kActivationBf16Bytes", "kActivationQBytes", "kExpertWidth", "kRankWidth", "kHidden", "kMaxRoutes"]
+symbols = ["kActivationBf16Bytes", "kActivationQBytes", "kExpertWidth", "kRankWidth", "kHidden", "kMaxRoutes", "kTopK", "kExperts"]
 test_patterns = ["session_fake_engine\\.cpp$", "_test\\.cpp$", "/test_[^/]*$", "/tests/", "_fixture\\.h$", "replay"]
 
 # The names half: no code path names a model or a serving config. The tokens are model-name stems; the stem of every
@@ -21,81 +21,10 @@ patch_roots = ["engines/radiance/patches"]
 architecture_key = "architectures"
 
 [[allow]]
-path = "engines/radiance/components/moe-remote/moe_lane_common.h"
-anchor = "constexpr int64_t kExpertWidth = 640;"
-category = "C"
-reason = "lane widths fixed at expert width 640 and rank width 384 (audit MC-013)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/moe-remote/moe_lane_common.h"
-anchor = "constexpr int64_t kGateUpWidth = 2 * kExpertWidth;"
-category = "C"
-reason = "lane widths fixed at expert width 640 and rank width 384 (audit MC-013)"
-owner = "RCS12"
-
-
-[[allow]]
 path = "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
 anchor = "x.shape = \"decode rows, hidden=2560, top_k=10\";"
 category = "E"
 reason = "descriptive shape string of a declared op"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "constexpr uint32_t kHidden = 2560, kTopK = 10, kExperts = 512;"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "constexpr uint32_t kMaxRoutes = kMaxRows * kTopK;"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "constexpr uint32_t kActivationBf16Bytes = kMaxRows * kHidden * sizeof(uint16_t);"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "constexpr uint32_t kActivationQBytes = kMaxRows * kHidden;"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "kMaxRows * (kHidden / kActGroup) * sizeof(float);"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "constexpr uint32_t route_slot_bytes() { return kMaxRoutes * sizeof(Route); }"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "constexpr uint32_t activation_slot_bytes() { return kActivationBf16Bytes + kActivationQBytes + kActi"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
-
-[[allow]]
-path = "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
-anchor = "constexpr uint32_t result_slot_bytes() { return kMaxRows * kHidden * sizeof(uint16_t); }"
-category = "C"
-reason = "v26 model fixture dimensions; topology counts are validated from the segment (audit MC-001..011)"
-owner = "RCS12"
 
 [[allow]]
 path = "engines/radiance/components/moe-remote/r3_moe_worker.cpp"
@@ -140,20 +69,6 @@ category = "B"
 reason = "lab diagnostic tool, not an execution path of the product"
 
 [[allow]]
-path = "tools/lab/radiance/heat-placement/balance_score.py"
-anchor = "python3 balance_score.py HEAT.raw [--layers 49] [--per-helper 9320] [--tokens 2048] [--top-k 10]"
-category = "D"
-reason = "default layer count of Flash-Next belongs in the container metadata"
-owner = "RCS12"
-
-[[allow]]
-path = "tools/lab/radiance/heat-placement/balance_score.py"
-anchor = "ap.add_argument('--layers', type=int, default=49)"
-category = "D"
-reason = "default layer count of Flash-Next belongs in the container metadata"
-owner = "RCS12"
-
-[[allow]]
 path = "tools/lab/radiance/helper-combine-bench.hip"
 anchor = "constexpr uint32_t kHidden = 2560;"
 category = "B"
@@ -170,13 +85,6 @@ path = "tools/lab/radiance/idle-gap-bench.hip"
 anchor = "hipLaunchKernelGGL(stream_read, dim3(384), dim3(256), 0, s, w + (i % sets) * n, n, st + 2 * i, sink)"
 category = "B"
 reason = "lab diagnostic tool, not an execution path of the product"
-
-[[allow]]
-path = "tools/lab/radiance/rad32-perf.sh"
-anchor = "MODEL=${MODEL_27B:-${BC_MODEL_ROOT}/radiance/StillDeadcode/qwen3.8-27b-mxfp4/qwen3.8-27b-mxfp4.rad}"
-category = "D"
-reason = "hard-coded container path belongs in the layout's model entry"
-owner = "RCS12"
 
 [[allow]]
 path = "tools/lab/radiance/xtx27_quant_plan.py"
@@ -509,3 +417,9 @@ path = "tools/lab/radiance/nck13_paired.py"
 anchor = 'Path(q.meta["model"]).name != "nemochonk-nano-iq8r-head.rad"'
 category = "B"
 reason = "The offline NCK07 gate rejects recordings of the earlier incompatible head."
+
+[[name_allow]]
+path = "tools/bigcherry/analysis/radiance_catalog.py"
+match = 'flashnext-4gpu a step'
+category = "E"
+reason = "feature page text: names the layout a quoted measurement was taken on"

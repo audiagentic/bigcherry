@@ -291,7 +291,78 @@ def origin_drift(engine: str, mirror: Path, to_sha: str, *, root: Path | None = 
     return out
 
 
-def run(*, engine: str, target_ref: str, context: ProjectContext | None = None, repair: bool = True) -> dict[str, Any]:
+def _shadow_candidates(current: Path, target: Path, root: Path) -> dict[str, list[str]]:
+    """Screen row literals, including macro arguments. The built shadow gate confirms active rows."""
+    import re
+
+    def literals(files):
+        return {name for path in files for name in re.findall(
+            r'"([a-zA-Z_][a-zA-Z_0-9]*)"', path.read_text(encoding="utf-8", errors="replace"))}
+
+    def base(name):
+        return name.removeprefix("bc_").removesuffix("_bc")
+
+    listed = tomllib.loads((root / "reference/shadows.toml").read_text())["shadow"]
+    def upstream_rows(tree, library):
+        return {base(name) for source in ("libgeneric", library.removesuffix("-bc"))
+                for name in literals((tree / source).glob("*rows*.*"))}
+
+
+    candidates = {}
+    for library in ("libr2d-bc", "libr3d-bc", "libr4d-bc"):
+        added = upstream_rows(target, library) - upstream_rows(current, library)
+        component = root / "components" / library
+        ours = literals(path for path in component.rglob("*") if path.suffix in {".cpp", ".h", ".inc", ".hip"})
+        known = {entry["row"] for entry in listed if entry["library"] == library}
+        hits = sorted(name for name in ours - known if base(name) in added)
+        if hits:
+            candidates[library] = hits
+    return candidates
+
+
+def _compose(context: ProjectContext, current_sha: str, sha: str, abi: int | None) -> dict[str, Any]:
+    from ..core import config
+    from ..patch import compose_check
+
+    engine = context.engine
+    declared = components.load_all(paths.REPO_ROOT, engine)
+    mismatch = {name: component.coupling["abi-version"] for name, component in declared.items()
+                if component.coupling and component.coupling["abi-version"] != abi}
+    sources = {}
+    with tempfile.TemporaryDirectory(prefix="pin-compose-", dir=context.work_root) as work:
+        target = _archive(context.upstream_repo, sha, Path(work) / "target")
+        current = _archive(context.upstream_repo, current_sha, Path(work) / "current")
+        shadows = _shadow_candidates(current, target, paths.REPO_ROOT / "engines" / engine)
+        for name in sorted(config.load(context.config_path).sources):
+            ids = compose_check.production_ids(engine, name)
+            cell = sources[name] = {"patches": len(ids), "errors": [], "checked": 0}
+            if not ids:
+                continue
+            with tempfile.TemporaryDirectory(dir=work) as scratch:
+                tree = shutil.copytree(target, Path(scratch) / "src", symlinks=True)
+                try:
+                    touched = compose_check.apply_to_tree(engine, ids, tree)
+                    files = sorted({path for group in touched.values() for path in group})
+                    arches = list(radiance_bump.COMPOSITION_ARCHES)
+                    report = compose_check.run(engine, tree=tree, touched=files, arches=arches, mode="syntax")
+                except compose_check.ComposeError as exc:
+                    cell["errors"].append(str(exc))
+                    continue
+                cell["checked"] = len(report.checked)
+                cell["errors"].extend(f"{file}: {error}" for file, errors in report.gate1.items() for error in errors)
+                cell["errors"].extend(report.compile_failures)
+                if report.skipped:
+                    cell["errors"].append(report.skipped)
+                if not cell["errors"]:
+                    for arch in arches:
+                        if not any(label.startswith(arch + " ") and " pass, " in label for label in report.checked):
+                            cell["errors"].append(f"{arch}: no compile pass")
+    return {"sources": sources, "abi_mismatch": mismatch, "shadow_candidates": shadows,
+            "ok": abi is not None and not shadows and not any(s["errors"] for s in sources.values())}
+
+
+def run(*, engine: str, target_ref: str, context: ProjectContext | None = None, repair: bool = True,
+        compose: bool = False) -> dict[str, Any]:
     context = context or ProjectContext.resolve(engine=engine)
     mirror = context.upstream_repo
     if not (mirror / "HEAD").is_file():
@@ -337,7 +408,11 @@ def run(*, engine: str, target_ref: str, context: ProjectContext | None = None, 
                "drift-only" if drift_count else
                "coupling-affected" if couplings else
                "origin-affected" if origin_open else "clean")
+    composition = _compose(context, from_sha, to_sha, abi) if compose else None
+    if composition and not composition["ok"]:
+        verdict = "composition-affected"
     return {
+        **({"composition": composition} if composition else {}),
         "engine": engine, "current_pin": current, "target": target_ref,
         "current_sha": from_sha, "target_sha": to_sha,
         "commit_count": int(commits), "diff_stat": stat, "changed_files": changed,
@@ -430,6 +505,13 @@ def format_report(report: dict[str, Any]) -> str:
         for item in report["origin_drift"]:
             lines.append(f"    {item['component']}/{item['unit']}: {item['state']}" + (f" ({item['reason']})" if item["reason"] else ""))
             lines.extend(f"      {c}" for c in item["commits"][:10])
+    if composition := report.get("composition"):
+        lines.append(f"  target plugin ABI {report['upstream_abi']}, pin-bump updates {composition['abi_mismatch']}")
+        for library, names in composition["shadow_candidates"].items():
+            lines.append(f"  {library} possible new shadows (verify in built library): {', '.join(names)}")
+        for source, cell in composition["sources"].items():
+            lines.append(f"  {source}: {cell['patches']} patches, {cell['checked']} checks")
+            lines.extend(f"    {error}" for error in cell["errors"])
     counts = report["counts"]
     lines.append(
         f"  verdict: {report['verdict']} (rewrite anchors {counts['rewrite_anchor_files']}, "

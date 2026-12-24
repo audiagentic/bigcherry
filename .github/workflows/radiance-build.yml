@@ -58,6 +58,8 @@ on:
       - 'tools/bigcherry/patch/validation_policy.py'
       - 'tools/bigcherry/release/notes.py'
       - 'tools/bigcherry/release/pin_status.py'
+      - 'tools/bigcherry/release/ci_bundle.py'
+      - 'tools/bigcherry/release/runtime_assets.py'
       - 'config/recipes.toml'
       - 'config/release.toml'
       - 'tools/lab/radiance/ci_ccache.py'
@@ -265,7 +267,7 @@ jobs:
       fail-fast: true
       matrix:
         # the engine (with its plugins) and the components; the small components share one runner
-        stage: ["engine", "component:libr3d-bc", "component:libr2d-bc,libr2d", "component:libr4d-bc", "component:libr3d,libgeneric-gfx11", "component:moe-remote,serving"]
+        stage: ["engine", "component:libr3d-bc", "component:libr3d-exp,libr2d-exp", "component:libr2d-bc,libr2d", "component:libr4d-bc", "component:libr3d,libgeneric-gfx11", "component:moe-remote,serving"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -553,19 +555,22 @@ jobs:
           fetch-depth: 0  # final gate reads refs/tags/<selected engine tag>
           path: tooling
 
+      # PRs prove the exact lane can pack and restore with the proposed tooling.
+      # The throwaway tag is local. Only a release hands assets to the upload steps.
       - name: Pack and verify the runtime bundle
-        if: inputs.bundle_tag != ''
+        if: inputs.bundle_tag != '' || github.event_name == 'pull_request'
         env:
-          BUNDLE_TAG: ${{ inputs.bundle_tag }}
+          BUNDLE_TAG: ${{ inputs.bundle_tag || 'bc-radiance-0.0.0' }}
+          BUNDLE_TOOLS: ${{ inputs.bundle_tag != '' && '/src/tooling/tools' || '/src/tools' }}
         run: |
           # /src/tooling is its own checkout, owned by the runner user, not the container's: git refuses it unless it is listed
           # too, and the tooling resolves its work root through git (bc-radiance r16-r25 built but attached no bundle).
-          docker run --rm -e BUNDLE_TAG -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
+          docker run --rm -e BUNDLE_TAG -e BUNDLE_TOOLS -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
             git config --global --add safe.directory /src
             git config --global --add safe.directory /src/tooling
             plan=$(grep -oE "ok build_plan_id=[0-9a-f]+" work/lane-build.log | tail -1 | cut -d= -f2)
             test -n "$plan"
-            PYTHONPATH=/src/tooling/tools python3 -m bigcherry --engine radiance release-bundle "$BUNDLE_TAG" \
+            PYTHONPATH="$BUNDLE_TOOLS" python3 -m bigcherry --engine radiance release-bundle "$BUNDLE_TAG" \
               --root /src --work /src/work --sdk /opt/rocm-7.2.4 --plan-id "$plan"
           '
 

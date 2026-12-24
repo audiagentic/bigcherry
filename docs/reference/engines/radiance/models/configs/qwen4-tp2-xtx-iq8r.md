@@ -1,6 +1,6 @@
 # qwen4-tp2-xtx-iq8r
 
-Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 262,144 tokens (1,048,712 tokens of KV in all). Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml`](../../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml).
+Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. A helper card makes it slower; draft depth 4 does not plan. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml`](../../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml).
 
 ![qwen4-tp2-xtx-iq8r: which GPU does what, and what lives in host memory](../images/qwen4-tp2-xtx-iq8r.svg)
 
@@ -25,8 +25,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen4-35b-a3b-iq8r-df2.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |
-| `max-model-len` | `262144` |
-| `max-num-seqs` | `4` |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
+| `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `1048576` |
 | `placement` | `expert_tiered` |
 | `kv-cache-dtype` | `i8` |
 | `num-speculative-tokens` | `3` |

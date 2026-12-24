@@ -17,9 +17,8 @@ models:
     vision-tower-placement: ram
     kv-cache-dtype: bf16
     rope-scaling: none
-    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
-    kv-cache-tokens: 1048576   # the cache in tokens over all sessions; any one session may use all of it up to the model's maximum
-    max-num-seqs: 4
+    max-num-seqs: 8
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
     max-num-batched-tokens: 2048
     num-speculative-tokens: 3
     draft-window: adaptive
@@ -30,7 +29,7 @@ models:
 x-bigcherry:
   schema: 1
   power: {profile: stock}
-  description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a 1,048,576-token BF16 cache shared by 4 sessions, one may use all of it, with adaptive MTP up to depth 3"
+  description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a BF16 cache shared by all sessions, with adaptive MTP up to depth 3"
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
