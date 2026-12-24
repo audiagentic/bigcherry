@@ -1,10 +1,10 @@
 # qwen4-tp2-xtx-iq4r
 
-Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions share 1,048,576 tokens and one may use all of it. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml`](../../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml).
+Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml`](../../../../../../engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml).
 
 ![qwen4-tp2-xtx-iq4r: which GPU does what, and what lives in host memory](../images/qwen4-tp2-xtx-iq4r.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 4 sessions x 65,536 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 4 sessions x 65,536 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): not used. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; n-gram embedding table in host RAM (ngram-placement ram); Host pool derived from the measured plan: 0 MiB in the 2090.27.5 managed start; Experts that do not fit VRAM would be served from the host pool (placement expert_tiered); Host KV tier off (host-kv-mib 0). No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 8 sessions, max 1,048,576 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 2; Even share of every layer's attention and dense weights; Routed experts (IQ4R) width-sharded across both ranks; whole plane resident, 7.62 GiB a card in the 2090.27.5 managed plan; KV cache in VRAM: int8; 8 sessions, max 1,048,576 tokens; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): not used. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; n-gram embedding table in host RAM (ngram-placement ram); Host pool derived from the measured plan: 0 MiB in the 2090.27.5 managed start; Experts that do not fit VRAM would be served from the host pool (placement expert_tiered); Host KV tier off (host-kv-mib 0). No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
@@ -25,9 +25,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen4-35b-a3b-iq4r-v4-df2.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `kv-cache-tokens` | `1048576` |
-| `max-num-seqs` | `4` |
+| `max-num-seqs` | `8` |
 | `placement` | `expert_tiered` |
 | `kv-cache-dtype` | `i8` |
 | `num-speculative-tokens` | `3` |

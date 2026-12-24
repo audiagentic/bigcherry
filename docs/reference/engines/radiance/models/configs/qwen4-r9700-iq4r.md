@@ -1,10 +1,10 @@
 # qwen4-r9700-iq4r
 
-Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7; 4 sessions of up to 393,216 tokens. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-r9700-iq4r.yaml`](../../../../../../engines/radiance/configs/qwen4-r9700-iq4r.yaml).
+Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-r9700-iq4r.yaml`](../../../../../../engines/radiance/configs/qwen4-r9700-iq4r.yaml).
 
 ![qwen4-r9700-iq4r: which GPU does what, and what lives in host memory](../images/qwen4-r9700-iq4r.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Every layer on this card; Routed experts (IQ4R): whole plane resident, 15.21 GiB in the 2090.27.5 managed plan; KV cache in VRAM: int8, about 11.3 GiB; 4 sessions x 393,216 tokens; DFlash2 drafter in the container: block of 7, adaptive draft window. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: n-gram embedding table in host RAM (ngram-placement ram); Host pool derived from the measured plan: 0 MiB in the 2090.27.5 managed start; Experts that do not fit VRAM would be served from the host pool (placement expert_tiered); Host KV tier off (host-kv-mib 0). Single card: no cross-card traffic. The host link carries the n-gram rows and any expert the card does not keep.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): not used. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Every layer on this card; Routed experts (IQ4R): whole plane resident, 15.21 GiB in the 2090.27.5 managed plan; KV cache in VRAM: int8, about 11.3 GiB; 8 sessions, max 1,048,576 tokens; DFlash2 drafter in the container: block of 7, adaptive draft window. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: n-gram embedding table in host RAM (ngram-placement ram); Host pool derived from the measured plan: 0 MiB in the 2090.27.5 managed start; Experts that do not fit VRAM would be served from the host pool (placement expert_tiered); Host KV tier off (host-kv-mib 0). Single card: no cross-card traffic. The host link carries the n-gram rows and any expert the card does not keep.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
@@ -24,8 +24,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d,libref` |
 | `model` | `qwen4-35b-a3b-iq4r-v4-df2.rad` |
 | `tp` | `1` |
-| `max-model-len` | `393216` |
-| `max-num-seqs` | `4` |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
+| `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `1048576` |
 | `placement` | `expert_tiered` |
 | `num-speculative-tokens` | `7` |
 | `draft-window` | `adaptive` |

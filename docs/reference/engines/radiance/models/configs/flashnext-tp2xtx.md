@@ -1,10 +1,10 @@
 # flashnext-tp2xtx
 
-Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine; 8 sessions of up to 131,072 tokens. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-tp2xtx.yaml`](../../../../../../engines/radiance/configs/flashnext-tp2xtx.yaml).
+Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-tp2xtx.yaml`](../../../../../../engines/radiance/configs/flashnext-tp2xtx.yaml).
 
 ![flashnext-tp2xtx: which GPU does what, and what lives in host memory](../images/flashnext-tp2xtx.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 2; Even share of every layer's trunk (48 layers); KV cache in VRAM: i8; 8 sessions x 131,072 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 2; Even share of every layer's trunk (48 layers); KV cache in VRAM: i8; 8 sessions x 131,072 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · tail group (coldest experts); r3_moe_worker process: owns whole experts and computes their rows; Coldest experts; full derived budget (no tail calibration record for this layout); Routed-expert W4 rows from libr2d-bc; Helper-row combine on. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; All-reduce through pinned host memory: p2p off, tp-wire exact; Engine host pool: experts no card holds (placement expert_tiered); Host pool authored: 2,048 MiB (x-bigcherry.memory); Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe. Container qwen3.8-next-flash-hcbf16: W4NL64 experts with E4M3 activations and an int8 trunk.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 2; Even share of every layer's trunk (48 layers); KV cache in VRAM: i8; 8 sessions, max 524,288 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 2; Even share of every layer's trunk (48 layers); KV cache in VRAM: i8; 8 sessions, max 524,288 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking flashnext-mixed.hot-first; Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config; Helper-row combine on. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · tail group (coldest experts); r3_moe_worker process: owns whole experts and computes their rows; Coldest experts; full derived budget (no tail calibration record for this layout); Routed-expert W4 rows from libr2d-bc; Helper-row combine on. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; All-reduce through pinned host memory: p2p off, tp-wire exact; Engine host pool: experts no card holds (placement expert_tiered); Host pool authored: 2,048 MiB (x-bigcherry.memory); Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe. Container qwen3.8-next-flash-hcbf16: W4NL64 experts with E4M3 activations and an int8 trunk.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
@@ -16,7 +16,7 @@ No peer-to-peer path between cards: each layer's routed rows go to the helpers, 
 
 Container qwen3.8-next-flash-hcbf16: W4NL64 experts with E4M3 activations and an int8 trunk.
 
-This is a variant of [flashnext-tp2xtx-r9700](flashnext-tp2xtx-r9700.md); it differs in `models.flashnext.max-model-len`, `models.flashnext.max-num-seqs`, `x-bigcherry.helper.combine`, `x-bigcherry.helpers`, `x-bigcherry.memory.host-pool-mib`.
+This is a variant of [flashnext-tp2xtx-r9700](flashnext-tp2xtx-r9700.md); it differs in `x-bigcherry.helper.combine`, `x-bigcherry.helpers`, `x-bigcherry.memory.host-pool-mib`.
 
 ## Settings
 
@@ -29,8 +29,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen3.8-next-flash-hcbf16.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |
-| `max-model-len` | `131072` |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `524288` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -38,7 +39,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `num-speculative-tokens` | `3` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:2` |
 | `p2p` | `off` |
 | `x-bigcherry.ranks` | `gfx1100 x 2` |
 | `x-bigcherry.helpers` | `gfx1201 x 1 (head); gfx1030 x 1 (tail)` |
@@ -46,7 +47,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `x-bigcherry.helper` | `combine true` |
 | `x-bigcherry.memory` | `host-pool-mib 2048` |
 | `x-bigcherry.variant-of` | `flashnext-tp2xtx-r9700` |
-| `x-bigcherry.differs` | `models.flashnext.max-model-len, models.flashnext.max-num-seqs, x-bigcherry.helper.combine, x-bigcherry.helpers, x-bigcherry.memory.host-pool-mib` |
+| `x-bigcherry.differs` | `x-bigcherry.helper.combine, x-bigcherry.helpers, x-bigcherry.memory.host-pool-mib` |
 
 ## Stock and BigCherry parts
 

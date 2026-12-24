@@ -30,7 +30,7 @@ class NativeKldJobTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp) / "arm.yaml"
                 module.write_arm(BASE, out, ["models.qwen27b.tp-wire=exact", "models.qwen27b.max-model-len=8192",
-                                             "models.qwen27b.max-num-seqs=1",
+                                             "models.qwen27b.max-num-seqs=1", "models.qwen27b.rope-scaling=none",
                                              f"x-bigcherry.kernels.attn-native={native}",
                                              "x-bigcherry.kernels.moe-native=false"])
                 self.assertEqual(committed.read_text(), out.read_text())

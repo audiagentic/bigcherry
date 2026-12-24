@@ -1,6 +1,6 @@
 # EXPERIMENTAL local lab config, not shipped (it lives in examples/, not configs/; no release bundles it).
 #
-# Two sessions of 450,560 tokens each on the qwen27b-tp3-q8 layout (cards 0, 1, 2), with static YaRN x4 (rope-scaling yarn:4).
+# Two sessions of 450,560 tokens each on the qwen27b-tp3-long-q8 cards (cards 0, 1, 2), with static YaRN x4 (rope-scaling yarn:4).
 #   - The model is trained to 262,144 tokens. Quality beyond that was checked ONLY by the long-context recall fixture
 #     (tools/lab/radiance/recall2.py, needles at 10/50/90 %, decoys, a not-in-text control) up to about 412,700 prompt tokens:
 #     18 of 18 requests correct. That is one fixture; it says nothing about general long-context quality or about two
@@ -77,8 +77,6 @@ x-bigcherry:
   schema: 1
   description: "two sessions of 450,560 tokens each (static YaRN x4; the model is trained to 262,144), the long-q8 layout otherwise; local lab config"
   recommended: true
-  variant-of: "qwen27b-tp3-q8"
-  differs: ["models.qwen27b.max-model-len", "models.qwen27b.max-num-seqs", "models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

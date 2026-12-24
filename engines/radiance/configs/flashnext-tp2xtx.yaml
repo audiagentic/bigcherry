@@ -8,8 +8,9 @@ models:
     model: radiance/bigcherry/qwen3.8-next-flash-hcbf16/qwen3.8-next-flash-hcbf16.rad
     tp: 2
     tp-wire: exact
-    max-model-len: 131072
     max-num-seqs: 8
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
+    kv-cache-tokens: 524288   # one full-length session (yarn:2) over all sessions; the rest of the VRAM goes to the experts
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
     placement: expert_tiered
@@ -19,14 +20,14 @@ models:
     reasoning-effort-map: high=xhigh,max=xhigh
     num-speculative-tokens: 3
     prefix-resume: nearest
-    rope-scaling: none
+    rope-scaling: yarn:2
     # The ranks exchange through host memory: this host has no peer-to-peer path.
     p2p: "off"
 x-bigcherry:
   schema: 1
-  description: "Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine; 8 sessions of up to 131,072 tokens"
+  description: "Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine"
   variant-of: "flashnext-tp2xtx-r9700"
-  differs: ["models.flashnext.max-model-len", "models.flashnext.max-num-seqs", "x-bigcherry.helper.combine", "x-bigcherry.helpers", "x-bigcherry.memory.host-pool-mib"]
+  differs: ["x-bigcherry.helper.combine", "x-bigcherry.helpers", "x-bigcherry.memory.host-pool-mib"]
   ranks:
     - {arch: "gfx1100", count: 2}
   helpers:

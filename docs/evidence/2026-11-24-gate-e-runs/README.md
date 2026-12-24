@@ -7,6 +7,9 @@ The canary is a temperature-0 completion of "The capital of France is" for eight
 all of it: the archive checksum matched, `bc-release install` and `bc-release verify` both reported `verified`, both layouts reached running, both
 canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 
+Later rows' 27B figures come from `qwen27b-tp3-long-q8` (the short `qwen27b-tp3-q8` layout was retired on 2026-12-23): its start time,
+decode rate and prefill rate are not comparable with the 27B figures of earlier rows.
+
 | Release | Archive id | flashnext-4gpu to running | qwen27b-tp3 to running | Contents (kernel and engine changes) |
 |---|---|---:|---:|---|
 | 2020.8.1 | 98d7b6cf | 207 s | 24 s | IQ8R K-parallel spill fix |
