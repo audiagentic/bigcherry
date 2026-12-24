@@ -37,7 +37,18 @@ These are shipped configuration limits or previously resolved limits for automat
 
 ### Current-release measurements
 
-Published bundle [2121.3.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2121.3.0), 24 December 2026; upstream Radiance 2.12.1 (`60883f8843138c6ba481adb0039cfbe724a920be`). The [release test log](docs/evidence/2026-11-24-gate-e-runs/README.md) records Gate E through 2121.2.0. Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence.
+Published bundle [2121.3.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2121.3.0), 24 December 2026; upstream Radiance 2.12.1 (`60883f8843138c6ba481adb0039cfbe724a920be`). The [exact-release Gate E evidence](docs/evidence/2026-12-24-radiance-2121.3.0/README.md) passed on all six presets.
+
+| Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| qwen27b-tp3-q8 | 220.1 | 2613 | 159.7 | 533.5 | 66.7 |
+| flashnext-4gpu | 149.9 | 3911 | 136.4 | 203.0 | 25.4 |
+| qwen4-tp2-xtx-iq8r | 291.9 | 5802 | 227.9 | 560.2 | 70.0 |
+| glimmer15-tp2-xtx-iq8r | 271.6 | 2737 | 120.2 | 385.0 | 48.1 |
+| glimmer15-tp3-iq8r | 287.0 | 2279 | 130.6 | 297.4 | 37.2 |
+| nemochonk-tp3-xtx | 197.9 | 3586 | 196.2 | 424.7 | 53.1 |
+
+* Aggregate divided by eight submitted requests, not individually measured stream rates; four-slot layouts queue excess requests. Decode and prefill are client wall-time samples, not engine-only rates. Real load uses different prompts from the short samples. KLD, top-1 agreement, draft acceptance and long-context capacity remain unqualified.
 
 ## Get started
 

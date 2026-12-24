@@ -10,9 +10,13 @@ Use a matching 2.12 build. Set `CFG` to the full path of the native YAML file. I
 
 ## Performance and context
 
-Published bundle [2121.3.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2121.3.0), 24 December 2026; upstream Radiance 2.12.1 (`60883f8843138c6ba481adb0039cfbe724a920be`). [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) records releases through 2121.2.0, not the current bundle.
+Published bundle [2121.3.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2121.3.0), 24 December 2026; upstream Radiance 2.12.1 (`60883f8843138c6ba481adb0039cfbe724a920be`). [Gate E](../../../../evidence/2026-12-24-radiance-2121.3.0/README.md) passed.
 
-Exact-release throughput, latency, KLD, top-1 agreement, draft acceptance and long-context capacity have not been verified. Earlier measurements remain in the linked evidence.
+| Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| nemochonk-tp3-xtx | 197.9 | 3586 | 196.2 | 424.7 | 53.1 |
+
+* Aggregate divided by eight submitted requests, not individually measured stream rates; four-slot layouts queue excess requests. Decode and prefill are client wall-time samples, not engine-only rates. Real load uses different prompts from the short samples. See the evidence for easy-prompt throughput, engine step counters, mixed-load TTFT and repeatability. KLD, top-1 agreement, draft acceptance and long-context capacity remain unqualified.
 
 The [development measurements](../../../../evidence/2026-12-22-nemochonk/README.md) and [adaptive window study](../../../../evidence/2026-12-22-nemochonk/adaptive.md) cover earlier drafting, concurrency and retrieval trials. Greedy continuations may differ near a tie; compare log probabilities and final answers. The shipped four-slot preset uses adaptive MTP up to depth 3, BF16 cache and `prefill-interleave: "auto:1"`. One request can use up to 1,048,576 tokens, prompt and reply together; the four slots share 1,048,656.
 
