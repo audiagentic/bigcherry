@@ -452,6 +452,5 @@ In the source, for measurements and trials. They are not ordinary features.
 - **Partial draft replay** (experiment): Replays rejected draft positions.
 - **Expert route replay** (diagnostic): Replays a recorded expert route to compare two settings.
 - **Step timing trace** (diagnostic): Times the phases of each step.
-- **Partial weight loading** (experiment): Loads only selected weights for a measurement.
 - **Video model layers** (diagnostic): Checks the video model's linear layers.
 - **Comparison with other servers** (experiment): A harness that compares with another inference server.
