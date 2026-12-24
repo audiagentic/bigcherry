@@ -14,6 +14,7 @@ from bigcherry.campaign import build, source
 from bigcherry.core import config, engines
 from bigcherry.core.context import ProjectContext
 from bigcherry.patch import apply, patchset, registry
+from bigcherry.release import engine_fork_build
 from bigcherry.release.runtime_assets import CI_ARCHIVE
 from bigcherry.source.identity import source_slice_id
 
@@ -181,7 +182,7 @@ def product_tree(repo, root, release, patched, fork, generated):
             "update-index",
             "--add",
             "--cacheinfo",
-            "100644",
+            "100755" if name == "build.sh" else "100644",
             blob,
             f"{prefix}/{name}",
         )
@@ -268,7 +269,14 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
             git(root, "show", f"{release}:{engine_dir}/{name}.toml").decode()
         )
 
-    fork = settings(read("engine"))
+    declaration = read("engine")
+    fork = settings(declaration)
+    components = {
+        name: tomllib.loads(
+            git(root, "show", f"{release}:{path}/component.toml").decode()
+        )
+        for name, path in declaration["components"].items()
+    }
     upstream_tag = "v" + read("recipes")["pinned-version"]
     branch = fork["branch"].format(tag=upstream_tag)
     git(root, "check-ref-format", f"refs/heads/{branch}")
@@ -366,7 +374,18 @@ Submit changes to BigCherry. A later release replaces this generated tree.
 
 BigCherry modified the upstream files listed below. The patch commits
 describe each change. The bigcherry directory contains additional sources.
-This branch does not yet include a standalone build script.
+Build with Bash, CMake, Ninja, C++20, Python 3, FFmpeg development libraries
+and the ROCm SDK. From the root of this clone run
+
+```sh
+bigcherry/build.sh --rocm "$ROCM_PATH" --out ../build
+export RADIANCE_HOME="$(realpath ../build/radiance_home)"
+```
+
+The engine is in ../build/bin and bc-serve is in $RADIANCE_HOME/bin.
+Use CMAKE_BUILD_PARALLEL_LEVEL to limit parallel compilation. The optional
+--targets argument sets the upstream GPU targets. Each component builds
+for the devices specified in its own declaration.
 
 [Source at this tag]({url})
 
@@ -379,6 +398,7 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
 
 {changed}
 """,
+            "build.sh": engine_fork_build.render(declaration, components),
             "publication.json": json.dumps(info, indent=2, sort_keys=True) + "\n",
         }
         tree = product_tree(repo, root, release, patched, fork, generated)
