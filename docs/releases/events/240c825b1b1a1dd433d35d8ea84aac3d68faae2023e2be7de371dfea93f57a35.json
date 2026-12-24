@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261223_204212_generate-a-reproducible-local_1854",
+  "files": [
+    "engines/radiance/engine.toml",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/cli/engine_scope.py",
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/tests/release/test_engine_fork_generate.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Generate a local Radiance release branch and annotated tag from the production patch plan, verify source and component trees and scan publication content before writing refs.",
+  "timestamp-utc": "2026-12-23T20:42:12.977976Z",
+  "user-summary-candidate": "Generate a reproducible local copy of the BC Radiance release source with its patch history."
+}

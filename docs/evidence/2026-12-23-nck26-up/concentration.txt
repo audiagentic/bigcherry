@@ -1,0 +1,14 @@
+K 768 N 4096 experts 164 origin 0 limit 16
+experts 104 rows 104 arm 0 median_ms 0.33429 unequal 0 nonzero 231663
+experts 104 rows 104 arm 1 median_ms 0.49793 unequal 0 nonzero 231663
+experts 40 rows 104 arm 0 median_ms 0.32097 unequal 0 nonzero 232141
+experts 40 rows 104 arm 1 median_ms 0.20428 unequal 1 nonzero 232141
+experts 13 rows 104 arm 0 median_ms 0.31613 unequal 0 nonzero 231964
+experts 13 rows 104 arm 1 median_ms 0.08652 unequal 1 nonzero 231964
+experts 1 rows 104 arm 0 median_ms 0.31189 unequal 0 nonzero 231786
+experts 1 rows 104 arm 1 median_ms 0.05360 unequal 0 nonzero 231786
+K 4096 N 768 experts 164 origin 0 limit 16
+experts 104 rows 104 arm 0 median_ms 0.29685 unequal 0 nonzero 159412
+experts 40 rows 104 arm 0 median_ms 0.25785 unequal 0 nonzero 159412
+experts 13 rows 104 arm 0 median_ms 0.26193 unequal 0 nonzero 159441
+experts 1 rows 104 arm 0 median_ms 0.26205 unequal 0 nonzero 159448

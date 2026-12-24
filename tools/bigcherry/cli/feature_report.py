@@ -20,6 +20,7 @@ def register(sub):
     parser.add_argument("--snapshot", type=Path, help="show an independent MRC03 admission snapshot")
     parser.add_argument("--inventory", action="store_true", help="list BC patch and component providers")
     parser.add_argument("--run-dir", type=Path, help="read paired, verified native /diagnostics receipts")
+    parser.add_argument("--page", action="store_true", help="write the generated feature page")
     parser.set_defaults(func=run)
 
 
@@ -130,8 +131,20 @@ def render(data):
             print("  " + ", ".join(gap["profiles"]))
 
 
+def write_page(args):
+    from ..analysis import feature_page
+
+    root = engines.load(paths.REPO_ROOT, args.engine).recipes_path(paths.REPO_ROOT).parent
+    text = feature_page.render(root / "configs", feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS))
+    (paths.REPO_ROOT / feature_page.PAGE).write_text(text, encoding="utf-8")
+    print(feature_page.PAGE)
+    return 0
+
+
 def run(args):
     try:
+        if args.page:
+            return write_page(args)
         data = collect(args)
         if args.json:
             print(json.dumps(data, indent=2, sort_keys=True))

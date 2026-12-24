@@ -185,6 +185,8 @@ static void production_layout_parity() {
     check(stride == 2534400 &&
           uint64_t(bc::experts::laid_out_bytes(f, true, 0, 0)) == stride,
           "real model's padded slot equals main's expert bytes");
+    // The standalone source fork has no production layouts to compare.
+    if (!std::filesystem::exists(R3_CONFIGS_DIR)) return;
     // Helper groups come from the shipped flashnext YAML configs: each file's
     // `helpers:` list is one production layout (flow-style entries).
     std::map<std::string,std::vector<HelperConfig>> layouts;

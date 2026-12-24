@@ -96,7 +96,8 @@ set_target_properties(bc-release PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CU
 install(TARGETS bc-release RUNTIME DESTINATION radiance_home/bin)
 
 include(CTest)
-if(BUILD_TESTING)
+# The source fork omits the layouts used by this integration suite.
+if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../configs")
   add_executable(bc_release_install_test EXCLUDE_FROM_ALL release_install_test.cpp)
   target_link_libraries(bc_release_install_test PRIVATE bc_release_core)
   target_compile_definitions(bc_release_install_test PRIVATE

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2121.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.1.1...bc-radiance-2121.2.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** size the snapshot store with the cache it serves (checkpoint_share resumable) ([#3625](https://github.com/audiagentic/bigcherry/issues/3625)) ([5d064ea](https://github.com/audiagentic/bigcherry/commit/5d064eaecb5af8ad372f0a33205b7f1ba8e3b206))
+
 ## [2121.1.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.1.0...bc-radiance-2121.1.1) (2026-12-23)
 
 

@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_214801_nemochonk-reuses-input-values_7385",
+  "files": [
+    "engines/radiance/components/libr3d-bc/bc_nck_dot.h",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "tools/tests/patch/fixtures/nck03_dot.hip",
+    "tools/lab/radiance/nck24_gate.cpp"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compute eight columns per lane in the gfx1100 short routed up projection, retain the dot reduction order and replay recorded routes against the scalar kernel.",
+  "timestamp-utc": "2026-12-23T21:48:01.158614Z",
+  "user-summary-candidate": "NemoChonk reuses input values across eight expert outputs on Radeon RX 7900 XTX cards."
+}

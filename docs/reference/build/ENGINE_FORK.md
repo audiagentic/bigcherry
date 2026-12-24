@@ -4,9 +4,63 @@ BigCherry's patches and components are the source of BC Radiance. The fork is a 
 release: upstream Radiance plus everything we add, as ordinary Git history that anyone can read, compare and build.
 Nobody edits it, and once the publisher runs, nobody publishes it by hand.
 
-**Status.** The publisher is planned in [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) and not built
-yet. Until then the fork holds only `main` and the upstream tags, moved [by hand](#until-the-publisher-runs). BigCherry
-does not read the fork: the pin and the pin bump ([PIN_BUMP.md](PIN_BUMP.md)) fetch upstream Radiance.
+**Status.** [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) provides source generation and
+one-pass Git reconciliation and a standalone build. Asset transfer and the service are separate steps.
+The [pin bump](PIN_BUMP.md) still uses upstream Radiance.
+
+## Standalone build
+
+From a new generated fork checkout, run `bigcherry/build.sh --rocm "$ROCM_PATH" --out ../build`.
+Use the release build image for the matching compiler, SDK and FFmpeg headers. Set
+`CC=gcc-14`, `CXX=g++-14` and optionally `CMAKE_BUILD_PARALLEL_LEVEL`. Use a fresh
+output directory per release. The default upstream target is gfx1201. The
+`--targets` option overrides it. Each component retains its declared devices.
+
+The engine lives in `../build/bin`. Set `RADIANCE_HOME` to the absolute path of
+`../build/radiance_home`, which includes the worker, libraries and serving tools.
+Supply local layouts and heat files. Run integration tests in BigCherry.
+
+After publication, dispatch the **Radiance fork build** workflow with the
+`bc-radiance-X.Y.Z` tag. It requires a publication with a bundle checksum.
+The compiler sees only the fork and a fresh output directory. The comparison
+step checks programs and libraries against the release archive and compares
+device code with `kernel_code_compare.py`. Successful checks are cached by the SHA-256 checksums
+of the bundle and generated build script. Earlier tags remain immutable.
+
+## Source reconciliation
+
+Use a clean BigCherry checkout of main with all release tags fetched, the project Python environment,
+an authenticated GitHub CLI, and a full local Radiance clone with the upstream tags.
+Set `BC_FORK_ROOT` to a scratch directory. Set `BC_FORK_GITHUB` to the public HTTPS fork URL.
+Leave `BC_FORK_CODEBERG` empty until access is configured. The report lists unconfigured hosts.
+Use credential-free URLs and configure authentication outside the command. The publisher needs
+`BIGCHERRY_FORBIDDEN_TERMS` when the checkout has no local terms list.
+
+```sh
+python3 -m bigcherry engine-fork status --upstream "$UPSTREAM"
+python3 -m bigcherry engine-fork reconcile --upstream "$UPSTREAM" --dry-run
+```
+
+The preview path in the JSON report contains the local bare repository. Inspect the named
+branch and annotated tag. Omitting `--dry-run` writes to the configured hosts. The first public
+write requires review of the exact generated release commit. Use `--github OWNER/REPO` to
+override the repository linked by the source tag. The generated README and tag point at
+source even when there is no binary release page.
+
+The source fork omits operational layouts and heat files, including generated presets,
+layout snapshots and the install test archive. Supply your own configs. Run the layout
+integration tests in BigCherry, where those fixtures are available.
+
+Exit 0 means success or another pass already holds the lock. Status exits 2 for missing refs.
+A failed check or host error exits 1. The tool runs once. It never waits for another pass.
+An eligible release awaiting its bundle holds later releases until its bundle arrives or it
+reaches 24 hours. Drafts and releases without fork settings do not hold the queue.
+A generation check failure reports its reason and exits 1 on that pass. Once a later release
+records the skipped tag, subsequent runs list it under `skipped` without changing the exit code.
+
+If a host joins later it copies existing release objects, including annotated tags.
+Codeberg SSH key selection and pinned known_hosts configuration remain open in RUM70.
+Leave that host disabled until those settings are in place.
 
 ## Repositories
 
@@ -45,8 +99,8 @@ host holds.
 
 ## Binaries
 
-They are files of the GitHub release, never in Git. The README of the `bc/` branch and the text of each release tag give the
-address and the SHA-256, so they can be found from Codeberg too.
+Binaries belong on GitHub releases. The source publisher records the bundle name and SHA-256
+when a receipt is available. It does not create a release page.
 
 Codeberg reports a limit of 512 MB for one file and grants 1.5 GiB for release files, packages and attachments together
 (checked 2026-12-24). A bundle is 271 MiB, so it could hold the newest few. That needs an access token, which does not

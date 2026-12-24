@@ -689,6 +689,30 @@ g++ -std=c++17 -O2 -D__HIP_PLATFORM_AMD__ -I"$HEADERS" -I"$ROCM_PATH/include" \
 "$OUT/gate" "$OLD" "$NEW" pointer
 ```
 
+For NCK26 short steps, append a route-list filename to either gate command.
+Use [the extended replay](../../../docs/evidence/2026-12-23-nck26-up/replay.txt),
+[the six replay batches](../../../docs/evidence/2026-12-23-nck26-up/routes.txt)
+or one line per batch with a token count (1–64) followed by ten integer expert
+IDs per token. IDs are global, from 0 through 511. The first XTX owns IDs
+0 through 163. This mode checks all codes and scales including the inactive
+tail and times 101 launches after ten warm-ups. It replays expert assignments
+with synthetic weights and activations. The default prefill mode is unchanged.
+
+After the recorded batches the probe generates eleven seeded batch sizes and
+one stress case with an offset of 17, sentinel IDs and extreme scale codes.
+For cold weights, use the HIP compiler under the build lease. The probe then
+touches 192 MiB before each recorded and generated launch, outside the timed
+interval. The host-only compiler above leaves the weights warm.
+
+```sh
+"$ROCM_PATH/bin/hipcc" --offload-arch=gfx1100 -std=c++17 -O2 -I"$HEADERS" \
+  tools/lab/radiance/nck24_gate.cpp -ldl -o "$OUT/gatecold"
+# Run inside the XTX lease.
+for layout in pointer strided; do
+  "$OUT/gatecold" "$OLD" "$NEW" "$layout" docs/evidence/2026-12-23-nck26-up/routes.txt
+done
+```
+
 The 65-token control stays below the wide dispatch threshold. At 66 tokens ten routes per token cross the four-routes-per-expert threshold for 164 experts. Other adjacent sizes cross the tile changes at 8, 24 and 64 routes per expert. The pointer case spans a broader exponent range so that adjacent columns need different scale handling.
 
 ## Compare time between exchanges

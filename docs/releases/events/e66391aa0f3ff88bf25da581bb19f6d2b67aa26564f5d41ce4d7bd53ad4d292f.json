@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261223_233645_the-release-generator-uses-the_7777",
+  "files": [
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/tests/core/test_engine_literals.py",
+    "tools/tests/release/test_engine_fork_generate.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use ProjectContext for engine identity in the fork generator and remove its engine literal exception.",
+  "timestamp-utc": "2026-12-23T23:36:45.874231Z",
+  "user-summary-candidate": "The release generator uses the configured engine to select patch inputs."
+}
