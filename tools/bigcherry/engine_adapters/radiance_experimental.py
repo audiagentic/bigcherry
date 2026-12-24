@@ -109,8 +109,33 @@ def read_graphs(text: str) -> list[Graph]:
     return [read_graph("\n".join(lines[i:j])) for i, j in zip(starts, [*starts[1:], len(lines)])]
 
 
-def write_configs(layout: Path, library: str, model_root: Path, out: Path) -> dict[str, Path]:
-    """``before.yaml`` and ``after.yaml``: the layout itself with ``debug-graph`` on, the second with the library first."""
+def engine_cards(build: Path, layout: Path, model_root: Path) -> list[str]:
+    """The PCI addresses of the layout's engine cards in rank order, as ``bc-serve explain`` admits them (no card is used).
+
+    The engine drops ``cards:`` when it only lists its graph, and the listing has no remote experts, so a layout with
+    helpers is refused.
+    """
+    from . import radiance_inventory
+
+    explained = radiance_inventory._run(build / "radiance_home" / "bin" / "bc-serve", [
+        "explain", layout.stem, "--native-config", str(layout), "--model-root", str(model_root),
+        "--engine-binary", str(build / "bin" / "radiance"), "--json"])
+    try:
+        cards, helpers = explained["values"]["layout"]["engine_cards"], explained["values"]["layout"]["helper_cards"]
+    except (KeyError, TypeError) as exc:
+        raise ExperimentError(f"bc-serve explain lacks the structured field {exc}") from exc
+    if helpers:
+        raise ExperimentError(f"{layout.name} has helper cards: the engine alone would list a graph without remote "
+                              "experts, which is not what the layout runs")
+    if not cards:
+        raise ExperimentError(f"bc-serve explain names no engine card for {layout.name}")
+    return list(cards)
+
+
+def write_configs(layout: Path, library: str, model_root: Path, out: Path,
+                  cards: list[str]) -> tuple[dict[str, Path], dict[str, str]]:
+    """``before.yaml`` and ``after.yaml``, the layout with ``debug-graph`` on and its cards by address, the second with
+    the library first; and the environment a managed start would give the engine for this layout."""
     import yaml
 
     library = Path(library).name.removesuffix(".so")
@@ -118,16 +143,18 @@ def write_configs(layout: Path, library: str, model_root: Path, out: Path) -> di
     kernels = data["server"]["kernels"]
     for model in data["models"].values():
         model["debug-graph"] = True
+        model["rank-devices"] = ",".join(cards)
         for key, value in model.items():
             if isinstance(value, str) and value.endswith(".rad"):
                 model[key] = str(model_root.resolve() / value)
+    pin = ((data.get("x-bigcherry") or {}).get("tuning") or {}).get("tune-pin")
     out.mkdir(parents=True, exist_ok=True)
     result = {}
     for arm, listed in (("before", kernels), ("after", f"{library},{kernels}")):
         data["server"]["kernels"] = listed
         result[arm] = out / f"{arm}.yaml"
         result[arm].write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
-    return result
+    return result, {"RADIANCE_TUNE": pin} if pin else {}
 
 
 def _owners(bands: tuple[Band, ...]) -> dict[str, list[Band]]:
@@ -245,9 +272,11 @@ def describe(arm: str, home: Path) -> str:
     return f"{arm}: RADIANCE_HOME={home / 'radiance_home'}  engine={home / 'bin' / 'radiance'}"
 
 
-def listing_command(home: Path, config: Path, listing: Path) -> str:
-    words = [f"RADIANCE_HOME={home / 'radiance_home'}", str(home / "bin" / "radiance"), "--config", str(config)]
-    return " ".join(shlex.quote(word) for word in words) + f" > {shlex.quote(str(listing))}"
+def listing_command(home: Path, config: Path, listing: Path, environment: dict[str, str]) -> str:
+    settings = {**environment, "RADIANCE_HOME": str(home / "radiance_home")}
+    words = [f"{name}={shlex.quote(value)}" for name, value in settings.items()]
+    words += [shlex.quote(word) for word in (str(home / "bin" / "radiance"), "--config", str(config))]
+    return " ".join(words) + f" > {shlex.quote(str(listing))}"
 
 
 def _mirror(source: Path, target: Path, copy: set[Path]) -> None:

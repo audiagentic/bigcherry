@@ -27,10 +27,11 @@ def register(sub):
 def listing_commands(args, homes):
     if not args.model_root:
         raise experimental.ExperimentError("--layout needs --model-root")
-    configs = experimental.write_configs(args.layout, args.library, args.model_root, args.out)
-    lines = ["# run both under a lease of the layout's cards; the engine declares every rank and loads nothing"]
+    cards = experimental.engine_cards(args.build.resolve(), args.layout, args.model_root)
+    configs, environment = experimental.write_configs(args.layout, args.library, args.model_root, args.out, cards)
+    lines = [f"# run both under a lease of {', '.join(cards)}; the engine declares every rank and loads nothing"]
     for arm, config in configs.items():
-        lines.append(experimental.listing_command(homes.get(arm, homes.get("both")), config, args.out / f"{arm}.txt"))
+        lines.append(experimental.listing_command(homes.get(arm, homes.get("both")), config, args.out / f"{arm}.txt", environment))
     return lines
 
 

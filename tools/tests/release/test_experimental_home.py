@@ -2,11 +2,12 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 import yaml
 
 from bigcherry.engine_adapters.radiance_experimental import (
-    ExperimentError, compare, prepare, read_graph, read_graphs, require_selected, write_configs,
+    ExperimentError, compare, engine_cards, listing_command, prepare, read_graph, read_graphs, require_selected, write_configs,
 )
 
 
@@ -149,14 +150,27 @@ class TestHomeTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             layout = Path(tmp) / "layout.yaml"
             layout.write_text("server: {kernels: 'libr3d,libref'}\nmodels: {a: {model: m/a.rad, tp: 3, kv-cache-dtype: bf16_i8}}\n"
-                              "x-bigcherry: {schema: 1}\n")
-            configs = write_configs(layout, "libr3d-exp.so", Path(tmp) / "models", Path(tmp) / "out")
+                              "x-bigcherry: {schema: 1, tuning: {tune-pin: 'all_reduce:nblocks=4,ts_once=1'}}\n")
+            cards = ["0000:03:00.0", "0000:06:00.0", "0000:09:00.0"]
+            configs, environment = write_configs(layout, "libr3d-exp.so", Path(tmp) / "models", Path(tmp) / "out", cards)
+            self.assertEqual(environment, {"RADIANCE_TUNE": "all_reduce:nblocks=4,ts_once=1"})
+            self.assertIn("RADIANCE_TUNE=all_reduce:nblocks=4,ts_once=1 ",
+                          listing_command(Path("/h"), configs["before"], Path("/h/before.txt"), environment))
             before, after = (yaml.safe_load(configs[arm].read_text()) for arm in ("before", "after"))
             self.assertEqual((before["server"]["kernels"], after["server"]["kernels"]),
                              ("libr3d,libref", "libr3d-exp,libr3d,libref"))
             self.assertEqual(before["models"], after["models"])
             self.assertEqual(before["models"]["a"], {"model": str(Path(tmp).resolve() / "models/m/a.rad"), "tp": 3,
-                                                     "kv-cache-dtype": "bf16_i8", "debug-graph": True})
+                                                     "kv-cache-dtype": "bf16_i8", "debug-graph": True,
+                                                     "rank-devices": ",".join(cards)})
+
+    def test_cards_come_from_explain_and_helpers_are_refused(self):
+        layout = {"engine_cards": ["0000:03:00.0", "0000:06:00.0"], "helper_cards": []}
+        with mock.patch("bigcherry.engine_adapters.radiance_inventory._run", lambda *a: {"values": {"layout": layout}}):
+            self.assertEqual(engine_cards(Path("/b"), Path("/l/x.yaml"), Path("/m")), layout["engine_cards"])
+            layout["helper_cards"] = ["0000:0c:00.0"]
+            with self.assertRaisesRegex(ExperimentError, "helper cards"):
+                engine_cards(Path("/b"), Path("/l/x.yaml"), Path("/m"))
 
     def test_refusals(self):
         with TemporaryDirectory() as tmp:
