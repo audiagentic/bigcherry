@@ -666,10 +666,10 @@ int main(int argc, char** argv) {
                 "configuration":[
                     {"option":"--max-num-seqs","source":"models.fixture","value":"3"},
                     {"option":"--api-key","source":"server.api-key","value":"sensitive"},
-                    {"option":"--api-key-file","source":"server.api-key-file","value":"sensitive"},
-                    {"option":"--prompt","source":"default","value":"sensitive"},
-                    {"option":"--home","source":"environment NAME","value":"sensitive","why":"sensitive"},
-                    {"option":"--mode","source":"unknown-source","value":"training"}],
+                    {"option":"api-key-file","source":"server.api-key-file","value":"sensitive"},
+                    {"option":"prompt","source":"default","value":"sensitive"},
+                    {"option":"--radiance-home","source":"environment NAME","value":"sensitive","why":"sensitive"},
+                    {"option":"--tp-wire","source":"unknown-source","value":"training"}],
                 "derived":[{"topic":"kv cache","value":"2 GiB a card: 1991792 tokens, 1.9 sessions at 1048576","why":"budget"}],
                 "environment":{"NAME":"sensitive"}, "hardware":{"run":{"version":"fixture","host_weight_bytes":135}}
             })");
