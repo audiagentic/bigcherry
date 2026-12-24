@@ -65,6 +65,14 @@ tokens, all inside the 262,144 trained positions): mean KL 0.29, 0.92, 0.21 and 
 this routed model also reads about 0.04 for any change of arithmetic. By position (bins of 4,096 tokens) no long document
 has a step: KL follows the loss of the text. A retrieval test has to decide the quality question.
 
+### qwen27b-2xtx result: limit missed
+
+The same release, corpus and positions, on a dense model: mean KL 0.0133 (limit 0.003), p99.9 0.568 (0.08), top-1
+agreement 97.00 % (at least 97 %), perplexity ratio (yarn / none) 1.0026. The 16 short documents: mean KL 0.0055 to 0.0138,
+top-1 94.0 to 98.2 %, ratio 0.999 to 1.011. The four long documents: mean KL 0.0171, 0.0127, 0.0135 and 0.0152. This
+model has no expert noise, so the difference is `yarn:4` itself: it changes output at all lengths and leaves perplexity
+0.3 % higher.
+
 ## Depth check at the new limit
 
 `flashnext-4gpu` on bc-radiance 2121.1.1, one prompt of 1,027,274 tokens (98 % of the 1,048,576 served) with five keys at
