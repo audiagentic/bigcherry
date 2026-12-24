@@ -207,8 +207,8 @@ def build_runtime(
     # Unproven kernels (KSR11) go beside the runtime home, which packaging reads whole. A full build starts that home empty,
     # so a removed library does not linger there.
     experiments = build_dir / EXPERIMENTAL_HOME
-    if only is None:
-        shutil.rmtree(experiments, ignore_errors=True)
+    if only is None and experiments.exists():
+        shutil.rmtree(experiments)
     destinations: dict[str, str] = {}
     for name, component in sorted(declared.items()):
         for output in component.outputs:

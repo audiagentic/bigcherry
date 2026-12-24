@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_023948_experimental-gpu-kernels-can-b_6100",
+  "files": [
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "tools/bigcherry/core/components.py",
+    "tools/bigcherry/engine_adapters/radiance_bump.py",
+    "tools/bigcherry/release/runtime_assets.py",
+    "tools/bigcherry/release/runtime_inputs.py",
+    "tools/tests/campaign/test_experimental_components.py",
+    "tools/tests/release/test_bu01_runtime_assets.py"
+  ],
+  "plan-item-ids": [
+    "KSR11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Stage experimental kernel components in a separate build home and exclude them from release identity and packaging. Exercise pack and restore and reject a renamed experimental plugin.",
+  "timestamp-utc": "2026-12-24T02:39:48.312520Z",
+  "user-summary-candidate": "Experimental GPU kernels can be built for testing without being included in Radiance releases."
+}

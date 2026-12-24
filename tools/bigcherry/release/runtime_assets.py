@@ -501,13 +501,21 @@ def experimental_components(root: Path) -> tuple[str, ...]:
 
 def check_no_experimental(files: dict[str, Path], experimental: tuple[str, ...]) -> None:
     """Refuse a kernel library that carries an experimental component's plugin name, whatever its file is called."""
+    import mmap
+
+    if not experimental:
+        return
     for member, path in sorted(files.items()):
-        if not member.startswith("radiance_home/kernels/") or not experimental:
+        if not member.startswith("radiance_home/kernels/"):
             continue
-        content = path.read_bytes()
-        for name in experimental:
-            if name.encode() + b"\0" in content:
-                raise BundleError(f"experimental kernel library {name} in the release payload: {member}")
+        # Scan the embedded name without copying a whole multi-architecture library into RAM.
+        with path.open("rb") as source:
+            if not path.stat().st_size:
+                continue
+            with mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ) as content:
+                for name in experimental:
+                    if content.find(name.encode() + b"\0") >= 0:
+                        raise BundleError(f"experimental kernel library {name} in the release payload: {member}")
 
 
 def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
