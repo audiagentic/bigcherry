@@ -4,7 +4,20 @@ Date: 2026-12-24 (UTC). Layout `qwen4-r9700-iq4r` at 1,048,576 cache tokens, Rad
 `d45f7ef48` (helper prequeue allowed for IQR experts; that commit was a work-in-progress branch), all cards at stock
 power. Test copies of the runtime configuration; the installed release was not edited.
 
-The helper holds only the overflow experts, the least used first, within a 2,048 MiB budget. In the helper arms
+**Correction, 2026-12-25 (UTC): the arms do not compare a helper with copying experts from host memory (RSC58).**
+The measured times stand; what they compare was wrong here.
+
+- Host-memory arm: the cache was nearly empty, and the engine lends unused cache memory to experts. Its log gives 1,312
+  lendable places (1.94 GiB, the whole overflow) and 1,321 distinct experts promoted. During the measurement the
+  overflow experts were on the R9700, not copied from host memory at each step.
+- Helper arms: the helper was not given the least used experts. The list inverted a count file of rank 0 of a two-card
+  layout, which has no counts for experts 128 to 255 of any layer, so those looked unused. In the trace the helper got
+  about 48 % of the expert calls.
+
+The step 5 conclusion below rests on these arms and does not stand. RSC58 and KSR12 rerun the comparison with counts
+recorded on this layout and with a full cache.
+
+The helper holds only the overflow experts, within a 2,048 MiB budget (meant to be the least used; see the correction). In the helper arms
 48.42 MiB of experts a rank stay in host memory; in the host-memory arm 1.94 GiB do.
 
 Load: `bigcherry.bench.stream_bench`, seed 11, `--no-calibrate`, 3 repetitions. 256 prompt and 256 output tokens at
