@@ -1,8 +1,8 @@
 // The engine's open barrier for the helpers (RUM06): every helper has published its identity and the watcher holds a
 // validated pidfd for it. Split out of open_mailbox so the real wait is tested on the host with fake helpers.
 // The bound is the helper STARTUP protocol's deadline (kStartupWaitSeconds, the one the helpers themselves use for
-// segment attach and the bootstrap seal), not the placement readiness deadline (r3::epoch::Deadlines), which bounds
-// placement phases. A miss, a helper fault or a wait error raises the sticky helper fault.
+// segment attach, layer map consumption and the bootstrap seal), not the placement readiness deadline
+// (r3::epoch::Deadlines), which bounds placement phases. A miss, a helper fault or a wait error raises the sticky helper fault.
 #pragma once
 #include "layer_map_wait.h"
 #include "moe_helper_watch.h"

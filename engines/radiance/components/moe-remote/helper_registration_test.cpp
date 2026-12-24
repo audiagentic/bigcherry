@@ -48,7 +48,7 @@ static pid_t fake_helper() {
 int main() {
     // The deadline sources: registration is the startup protocol's, and is not the placement readiness bound.
     check(registration_bound() == std::chrono::seconds(kStartupWaitSeconds), "registration bound is the startup deadline");
-    check(registration_bound() != layer_map_bound(), "registration bound is not the placement readiness deadline");
+    check(registration_bound() == layer_map_bound(), "registration and layer maps share the startup deadline");
 
     {   // delayed but valid: the helper publishes its identity after the engine started waiting
         Seg s; HelperWatch w; check(w.start(s.h()), "watch");

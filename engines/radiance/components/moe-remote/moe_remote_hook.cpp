@@ -366,7 +366,7 @@ bool helper_drained(HookState& g, uint64_t closure) {
     return true;
 }
 
-/* The wait for the helpers to consume every published layer map, bounded by the helper protocol's readiness deadline
+/* The wait for the helpers to consume every published layer map, bounded by the helper startup deadline
  * (layer_map_wait.h). The plugin ABI of the callbacks has no error return; a helper that is alive but never consumes
  * raises the sticky helper fault, so the engine's first remote MoE wait fails and teardown is not blocked. Takes no
  * hook lock: it is called before the bootstrap lock order of r3_moe_mailbox_device. */
