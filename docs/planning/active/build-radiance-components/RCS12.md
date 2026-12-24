@@ -21,7 +21,7 @@ The audit of 2026-11-04 found 55 places that broke this. A re-check against the 
 
 ## Steps
 
-One PR, no card needed.
+One PR, no card needed. Implementer: codex-nck13, after the NCK24 bound. The lead agreed to remove the balance policy (step 2).
 
 - [ ] 1. **No default top-k.** A container without `n_expert_used` is refused with a message that names the key. Today it is taken as 10 in `moe_remote_gpu.h` (`init`), `worker_shape.h` (`segment_shape`) and `serving.cpp` (helper budgets), and as 1 in `serving/experts.cpp` (`backend_accepts`). Do it once, in `container_shape`, and delete the four fallbacks. All MoE containers in the model store carry the key, so no layout changes.
 - [ ] 2. **Remove the balance policy** (`placement.balance`, `balance_speeds_milli`) from `serving/experts.cpp`, `owner_map.cpp`, the manifest, `helper_profile.yaml` and `component.toml`. It costs experts with six fixed numbers measured on one model and with top-k 10 for every model. No layout sets it and its default is off.
