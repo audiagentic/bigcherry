@@ -79,13 +79,13 @@ The sums start from 15.1 ms a layer (2,800 tok/s) for text that suits the rankin
 |---|---|---:|---:|---|---|
 | P1 | Profile and helper trace | 17.9 on that text | 2,400 | Done, 25 December | bigcherry-4 |
 | P2 | Keep the RX 6900 XT from setting the pace: give it the experts that stay cold on every kind of text, with a limit for each layer | 15.1 on any text | 2,800 | Recorded routes of several kinds of text; owner planner | bigcherry-4 records, bigcherry-2 builds |
-| P3 | Send the R9700 its rows in pieces, so its transfers run beside its compute | about 14 | 3,000 | Kernel test on the R9700, then one patch | bigcherry-3 designs, bigcherry-2 builds |
-| P4 | Exchange in four pieces, both directions at once (section 5) | 13.3 to 13.7 | 3,100 to 3,200 | Tuning run | bigcherry-4 |
-| P5 | Two pieces of a prompt at once (section 6) | 10.5 to 11.5 | 3,700 to 4,050 | One patch, after RUM73 | codex-rum64-212 |
+| P3 | Split a request to the R9700 in two halves, so its transfers run beside its compute | - | - | **Dropped, 25 December: measured, gains at most 0.4 ms (section 14)** | - |
+| P4 | Exchange in four pieces, both directions at once (section 5) | 14.4 to 14.8 | 2,850 to 2,950 | Tuning run | bigcherry-4 |
+| P5 | Two pieces of a prompt at once (section 6), with separate copy queues in the helper (section 14) | 10.5 to 11.5 | 3,700 to 4,050 | One patch and one helper change, after RUM73 | codex-rum64-212 |
 | P6 | Faster `hc_read` and dense matrix work on the XTX | 1 ms less for each 22 % taken off the two | 4,100 to 4,500 | A bound for each kernel first | codex-nck13, proposed |
 | P7 | More expert work on the R9700 (section 3) | about 1 ms less, only after P5 | up to 5,300 with P5 and P6 | Owner planner | bigcherry-2 |
 
-flashnext-4gpu reads 3,560 tok/s. **Only P5 passes it.** So P5 is the step that decides whether two XTX can take the place on prompts, and it comes as soon as RUM73 is in, before P4 if need be.
+flashnext-4gpu reads 3,560 tok/s, and 3,380 on the P1 text (one run). **Only P5 passes it.** So P5 is the step that decides whether two XTX can take the place on prompts, and it comes as soon as RUM73 is in, before P4 if need be.
 
 Dropped as a prompt step for now: whole experts on each XTX. The pair's experts take 2.6 ms and finish while the helpers still work, so a faster form gains nothing before P5.
 
@@ -339,6 +339,22 @@ The fit in section 13 (1.3 ms + 0.1 us a route) shows that much of the compute d
 **Also for flashnext-4gpu?** There the helpers are XTX and the RX 6900 XT. The XTX link is twice as fast, so less can be hidden. The switch is a helper setting, off by default, and each layout is measured.
 
 
+**Result, 25 December: the split is not built.** One trace start with 1,024-row steps, same prompt, 1,408 requests to the R9700:
+
+| R9700, mean | 2,048 rows | 1,024 rows |
+|---|---:|---:|
+| Copy in | 0.80 ms | 0.41 ms |
+| Expert work | 2.35 ms | 1.57 ms (median 1.56) |
+| Write back | 1.52 ms | 0.77 ms |
+| Sum | 4.68 ms | 2.75 ms |
+
+- The expert work is above the limit of 1.35 ms. Two halves would take 0.41 + 1.57 + 1.57 + 0.77 = 4.3 ms against 4.7: at best 0.4 ms of 17.9, with twice the launches.
+- Half the rows cost 67 % of the time, because much of the work belongs to the experts touched.
+- The separate copy queues (points 1, 2 and 4 of the change) stay, as part of P5. Points 3 and 5 are not needed.
+
+The same prompt on flashnext-4gpu: 9.70 s, 3,380 tok/s, one run, with compilers seen on the host at its end. That is about 5 % below its 3,560 tok/s on the other text, so it suffers much less from this text than two XTX do.
+
+
 ## Code Samples & Guidance
 
 ```text
@@ -405,7 +421,6 @@ fault, stop, drain: no new part; wait for the three streams; then today's path
 chunk rule: a half must be a whole number of combine chunks, else run unsplit
 ```
 
-
 ## Files
 
 - engines/radiance/configs/flashnext-tp2xtx.yaml, flashnext-tp2xtx-r9700.yaml (after RSC52 step 1: the test layouts folder outside the release)
@@ -451,7 +466,6 @@ Prompt steps, numbered as in the table of 25 December: P2 as in section 13; P3 i
 
 
 P3 (section 14): (0) c measured with 1,024-row steps; the decision and the figure go into the evidence. (1) Without a server: recorded requests through the split and the unsplit lane on the R9700, all returned rows equal bit by bit, also with rows that have no route, 2,047 and 1,025 rows (unsplit) and one expert in both halves. (2) CPU tests: chunk marks and finished word in the right order, a stop between the halves, the memory count. (3) One start: trace window of the R9700 at most 3.8 ms, both prompts faster than the spread, decode unchanged, replies identical with one client.
-
 
 ## Effort & Risk
 
@@ -533,6 +547,9 @@ Sources of the figures, for whoever repeats them:
 2026-12-25: P3 designed (section 14). It was meant to be sent in pieces by the engine; reading the helper showed that this is not needed and that the split may not pay. A run with 1,024-row steps decides.
 
 
+2026-12-25: P3's split dropped after the measurement (section 14). Copy queues move to P5. P4's figures no longer count a gain from P3.
+
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -542,3 +559,5 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T13:34:15.145166+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-24T13:34:47.834897+00:00 (updated-by): Updated: section:description
 - 2026-12-24T13:37:36.323600+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-12-24T13:51:40.768540+00:00 (updated-by): Updated: section:steps
+- 2026-12-24T13:51:40.872589+00:00 (updated-by): Updated: section:detailed_solution, section:notes
