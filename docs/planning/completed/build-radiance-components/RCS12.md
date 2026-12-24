@@ -2,7 +2,7 @@
 id: RCS12
 order: 0
 plan: build-radiance-components
-state: pending
+state: completed
 created-at: '2026-11-04T08:38:41.932631+00:00'
 breadth: ''
 skill: advanced
@@ -21,14 +21,12 @@ The audit of 2026-11-04 found 55 places that broke this. A re-check against the 
 
 ## Steps
 
-One PR, no card needed. Implementer: codex-nck13, after the NCK24 bound. The lead agreed to remove the balance policy (step 2).
-
-- [ ] 1. **No default top-k.** A container without `n_expert_used` is refused with a message that names the key. Today it is taken as 10 in `moe_remote_gpu.h` (`init`), `worker_shape.h` (`segment_shape`) and `serving.cpp` (helper budgets), and as 1 in `serving/experts.cpp` (`backend_accepts`). Do it once, in `container_shape`, and delete the four fallbacks. All MoE containers in the model store carry the key, so no layout changes.
-- [ ] 2. **Remove the balance policy** (`placement.balance`, `balance_speeds_milli`) from `serving/experts.cpp`, `owner_map.cpp`, the manifest, `helper_profile.yaml` and `component.toml`. It costs experts with six fixed numbers measured on one model and with top-k 10 for every model. No layout sets it and its default is off.
-- [ ] 3. **Delete dead definitions:** `kExpertWidth`, `kGateUpWidth` in `moe_lane_common.h`.
-- [ ] 4. **Move test dimensions to a test header:** `kHidden`, `kTopK`, `kExperts`, `kMaxRoutes`, the three `kActivation*Bytes` and the three `*_slot_bytes()` functions without arguments leave `moe_remote_shm.h`. Name them as a fixture. Their only users after steps 1 and 2 are tests.
-- [ ] 5. **Lab scripts:** delete `rad32-perf.sh`; `balance_score.py` goes with step 2.
-- [ ] 6. **Guard:** delete the 13 C and D entries, and add `kTopK` and `kExperts` to its symbols. `kTopK` was missing there, which is why the fallbacks in step 1 were never listed.
+- [x] Validate n_expert_used in container_shape before helper startup, backend selection, helper budgeting and P1 planning.
+- [x] Remove the balance policy, settings, profile entries and lab scorer. Refresh both example manifests and their keys.
+- [x] Remove the unused lane widths.
+- [x] Move mailbox dimensions and fixed-size slot helpers into the test fixture.
+- [x] Remove the obsolete RAD32 runner.
+- [x] Guard kTopK and kExperts and remove all 13 execution-path exceptions.
 
 ## Detailed Solution & Technical Design
 
@@ -40,9 +38,9 @@ Re-check of the audit's findings, by reading the code at 6b4da3847:
 | MC-004, 005 | GEMV returned early above K = 2560 | Fixed. `libr2d-bc` picks the GEMV only when its workgroup memory fits the K, and the GEMM otherwise |
 | MC-006, 007 | Route capacity as rows times 10 | Fixed. `layout_for` uses the real top-k |
 | MC-008, 009 | Histogram for 512 experts | Fixed. The old observer patch is archived. The helper's fast sort is limited to 512 experts and is chosen only within that limit |
-| MC-010, 011 | Top-k 10 when the container does not say | **Open**, step 1 |
+| MC-010, 011 | Top-k 10 when the container does not say | Completed in step 1 |
 | MC-012 to 014 | Fixed 640 and 384 slice widths | Fixed. Full-width experts; two dead constants remain (step 3) |
-| MC-015, 024, 025 | Placement cost with fixed numbers | **Open**, step 2 |
+| MC-015, 024, 025 | Placement cost with fixed numbers | Completed in step 2 |
 | MC-016 to 019 | Layout names, cards and plugins in `serving.cpp` | Fixed by the typed manifest |
 | MC-020, 021 | N-gram helper sizes | Gone. The n-gram helper is archived |
 | MC-022, 023, 026 to 040 | Settings through environment variables, all-reduce cutover | Not read again one by one. No `getenv("R3_...")` is left in non-test component or patch code |
@@ -76,9 +74,9 @@ Callers that already stop on `false` need no change. Check that each one does.
 
 ## Validation
 
-- A synthetic container with experts and without `n_expert_used` is refused by the helper start, the budget calculation and `backend_accepts`. A dense container without it still opens.
-- Component tests and `test_model_constants.py` pass. Putting one fallback back makes the guard fail.
-- `bc-serve explain` prints the same helper budgets and owner map for every shipped layout before and after.
+- Compared 159d7f344 and the change on the same 21 shipped YAML files and model store. All helper budgets and process_helpers from bc-serve explain matched. On the synthetic four-card host the two owner-plan dumps for 22 helpers matched byte for byte (SHA-256 9d3f21af8984f91486ef488d06d34472da8b07d70f6aa20afb9a3839987e694e).
+- The missing-key case fails the shared worker shape check, backend acceptance and budget discovery. Budget discovery names n_expert_used. A synthetic top-k of three survives and a dense engine-only fixture still loads.
+- Stock build 3fbd7c709419c982312cd63943ef8377 compiled. All 53 serving tests, 60 helper tests, 30 model constant checks and 15 component declaration tests passed. The helper wire test rejects both removed settings by name.
 
 ## Effort & Risk
 
@@ -121,6 +119,8 @@ RUM19 extends existing guard to forbid new custom helper expert format switches,
 
 2026-12-22 (AEDT): the 2026-11-12 generic-configuration audit (findings C01-C24, plan P0-P4) moved from the dense 27B plan folder to docs/archive/planning/generic-configuration-audit-20261112.md. Its status table was not re-verified; model constants it lists that are still in code belong to this item's allow-list.
 
+The P1 producer had a fifth fallback. It now uses the shared shape check for routed models. Private helper manifests must remove the obsolete placement object. The handoff placement strategy, heat, shares and mailbox protocol are unchanged.
+
 ## Execution staging (2026-11-13)
 
 Historical 2026-11-13 order superseded by delivered v26 and RHP02 deprecation. Current order (2026-11-30): retain remaining RCS13 GEMV and RCS14 topology acceptance already transferred into RCS12; reuse existing card-free tests and representative affected hardware parity. RHP01 independently owns engine routing coverage and admitted-pass tail/MTP parity (including former RHP08); reuse rad0010 diagnostics and actual helper histogram without creating a new observer or replacing the live source. RHP16 owns policy eligibility. Do not schedule abandoned RHP02 slices A-D. Keep actual shared protocol/geometry dependencies and standard affected-path decode/prefill and KLD gates; no new v27 or duplicate collection.
@@ -158,3 +158,5 @@ Historical 2026-11-13 order superseded by delivered v26 and RHP02 deprecation. C
 - 2026-12-02T05:08:28.331852+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T12:14:20.950709+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:35:37.194478+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T09:04:13.163120+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:notes
+- 2026-12-24T09:04:29.687706+00:00 (state-transition): State: pending → completed
