@@ -509,3 +509,9 @@ path = "tools/lab/radiance/nck13_paired.py"
 anchor = 'Path(q.meta["model"]).name != "nemochonk-nano-iq8r-head.rad"'
 category = "B"
 reason = "The offline NCK07 gate rejects recordings of the earlier incompatible head."
+
+[[name_allow]]
+path = "tools/bigcherry/analysis/radiance_catalog.py"
+match = 'flashnext-4gpu a step'
+category = "E"
+reason = "feature page text: names the layout a quoted measurement was taken on"
