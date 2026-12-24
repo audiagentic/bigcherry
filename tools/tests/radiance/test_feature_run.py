@@ -1,0 +1,42 @@
+"""One answer per kind, from small fixture logs and counters."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from bigcherry.analysis import feature_run
+
+LOG = ("I req a done from 127.0.0.1:1 finish=stop prompt=900 (cache 512) gen=4\n"
+       "I mover: 601 dispatches, 0 promotions, 0 demotions, 0 staged\n")
+METRICS = ('# TYPE radiance:draft_tokens_total counter\nradiance:draft_tokens_total{model="m"} 40\n'
+           'radiance:draft_tokens_total{model="n"} 2\nradiance:engine_steps_mixed_total 0\n')
+
+
+class FeatureRunTests(unittest.TestCase):
+    def test_answers(self):
+        config = {"tp": 1, "num-speculative-tokens": 0, "x": {}}
+        rows = feature_run.answers(LOG, feature_run.read_counters(METRICS), config)
+        self.assertEqual(rows["prefix_cache"]["answer"], "acted")
+        self.assertEqual(rows["speculation"], {"answer": "acted", "reason": "count 42"})  # the run outranks the config
+        self.assertEqual(rows["mixed_prefill"]["answer"], "idle")
+        self.assertEqual(rows["live_policy"]["answer"], "does_not_apply")
+        self.assertEqual(rows["tensor_parallel"]["answer"], "does_not_apply")
+        self.assertEqual(rows["kv_host_tier"]["answer"], "unknown")
+
+    def test_without_saved_counters_nothing_counter_based_is_claimed(self):
+        rows = feature_run.answers("", None, {"num-speculative-tokens": 0, "x": {}})
+        self.assertEqual(rows["mixed_prefill"]["answer"], "unknown")
+        self.assertEqual(rows["speculation"]["answer"], "off")
+
+    def test_records_and_run_folder(self):
+        rows = {"a": {"answer": "acted", "reason": "count 1"}, "b": {"answer": "unknown", "reason": "x"}}
+        self.assertEqual(feature_run.records(rows, "m", "r1"),
+                         [{"feature_id": "a", "model": "m", "release": "r1", "answer": "acted", "reason": "count 1"}])
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertRaises(ValueError, feature_run.read_run, Path(folder))
+            (Path(folder) / "engine-measuring-1.log").write_text("no")
+            (Path(folder) / "engine-1.log").write_text(LOG)
+            self.assertEqual(feature_run.read_run(Path(folder)), (LOG, None))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_025304_a-tool-reports-which-features_8349",
+  "files": [
+    "tools/bigcherry/analysis/feature_run.py",
+    "tools/bigcherry/cli/feature_report.py",
+    "tools/tests/radiance/test_feature_run.py"
+  ],
+  "plan-item-ids": [
+    "RSC49",
+    "RUM72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "feature-report --run DIR reads a run's engine log and a saved metrics.prom and answers acted, idle, off, does_not_apply or unknown per feature; --record adds acted and does_not_apply answers to feature-proofs.json. Covers prefix reuse, drafting, suffix drafting, mixed steps and expert moves; the rest read unknown. 'ignored' is not yet derived.",
+  "timestamp-utc": "2026-12-24T02:53:04.711202Z",
+  "user-summary-candidate": "A tool reports which features really acted in a serving run."
+}
