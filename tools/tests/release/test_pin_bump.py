@@ -1156,11 +1156,9 @@ class CheaperBumpRoundTests(unittest.TestCase):
         self.assertEqual([f["check"] for f in stopped.exception.evidence["also_failed"]], ["tests"])
         self.assertEqual(stopped.exception.evidence["not_run"], ["abi"])
 
-    def test_lane_run_id_changes_with_the_controller_commit(self):
+    def test_failed_lane_attempts_do_not_collide_on_the_same_commit(self):
         state = SimpleNamespace(run_id="f" * 32)
-        with patch.object(pin_bump, "_git", side_effect=["a" * 40, "b" * 40]):
-            first, second = (pin_bump._lane_run_id(state, Path(".")) for _ in range(2))
-        self.assertNotEqual(first, second)
+        self.assertNotEqual(pin_bump._lane_run_id(state), pin_bump._lane_run_id(state))
 
     def test_a_stop_commits_the_runs_release_records(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1816,18 +1814,45 @@ class SourceCompilePhaseTests(unittest.TestCase):
         """A component fix (same vendor tree) must change the compile identity, so a passed compile and lane build
         are rebuilt on --resume rather than reused."""
         with (
+            patch.object(pin_bump, "_git", return_value="pin"),
             patch.object(pin_bump.source_identity, "git_tree_oid", return_value="vendor-oid"),
             patch.object(pin_bump, "_selected_file_patches", return_value=[]),
             patch.object(pin_bump.patch_rebase, "_overlay_texts", return_value={}),
         ):
-            with patch.object(pin_bump, "_component_tree_ids", return_value=["libr3=aaa", "moe-remote=bbb"]):
+            with patch.object(pin_bump, "_radiance_build_inputs", return_value="bbb"):
                 before = pin_bump._compile_tree_oid("radiance", Path("/vendor"), ())
-            with patch.object(pin_bump, "_component_tree_ids", return_value=["libr3=aaa", "moe-remote=ccc"]):
+            with patch.object(pin_bump, "_radiance_build_inputs", return_value="ccc"):
                 after = pin_bump._compile_tree_oid("radiance", Path("/vendor"), ())
             with patch.object(pin_bump, "_component_tree_ids", return_value=[]):
                 vendor_only = pin_bump._compile_tree_oid("llamacpp", Path("/vendor"), ())
         self.assertNotEqual(before, after)
         self.assertEqual(vendor_only, "vendor-oid")
+
+    def test_build_inputs_follow_content_across_controller_commits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _init_repo(root)
+
+            def commit(relative):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("input")
+                _git(root, "add", relative)
+                _git(root, "commit", "-m", relative)
+                return pin_bump._radiance_build_inputs(root)
+
+            from bigcherry.release.runtime_assets import SHIPPED_DATA
+            before = commit("engines/radiance/components/example/main.cpp")
+            for other in ("releases/v2.json", "engines/radiance/components/example/README.md",
+                          "docs/notes.md", "unrelated.py"):
+                self.assertEqual(commit(other), before, other)
+            for source in (*(f"engines/radiance/{name}" for name in SHIPPED_DATA),
+                           "engines/radiance/components/kernel-shared/data.h",
+                           "engines/radiance/patches/example/patch.py",
+                           "tools/bigcherry/campaign/build.py"):
+                after = commit(source)
+                self.assertNotEqual(after, before, source)
+                before = after
 
     def test_component_tree_ids_name_every_radiance_component(self):
         ids = pin_bump._component_tree_ids("radiance")
@@ -1944,7 +1969,7 @@ class LaneBuildPhaseTests(unittest.TestCase):
         return pin_bump.LaneBuildOutcome(
             build_plan_id="plan-123", build_dir=Path("/builds/slice/plan-123"), binary_sha256="f" * 64)
 
-    def _run(self, *, cpu_phase=None, compile_phase=None, **kwargs):
+    def _run(self, *, cpu_phase=None, compile_phase=None, tree=None, **kwargs):
         clean_report = {"checks": [], "summary": {}, "patches": []}
         known_good = pin_bump.patch_rebase.ApplyKnownGoodResult(
             ok=True, selected_patch_ids=(), known_good_patch_ids=(), partial=False)
@@ -1979,7 +2004,7 @@ class LaneBuildPhaseTests(unittest.TestCase):
                 patch.object(pin_bump, "_write_release_doc_best_effort"),
                 patch.object(pin_bump, "_commit_release_records", side_effect=self._commit_mark),
                 patch.object(pin_bump, "run_phase_compile", return_value="compiled-tree-oid", side_effect=compile_phase),
-                patch.object(pin_bump, "_compile_tree_oid", return_value="compiled-tree-oid"),
+                patch.object(pin_bump, "_compile_tree_oid", return_value="compiled-tree-oid", side_effect=tree),
                 patch.object(pin_bump, "execute_lane_build", side_effect=self._fake_lane),
                 patch.object(pin_bump, "run_phase_cpu_smoke", side_effect=cpu_phase or default_cpu_phase),
             ):
@@ -2020,7 +2045,11 @@ class LaneBuildPhaseTests(unittest.TestCase):
         def hardware_checks(**kwargs):   # RUM46: radiance declares hardware checks; a bump runs them on this build
             self.order.append("hardware-checks")
             self.assertEqual(kwargs["state"].lane_build_dir, str(build_dir))
-        with patch.object(pin_bump, "run_phase_hardware_checks", side_effect=hardware_checks):
+        with (
+            patch.object(pin_bump, "run_phase_hardware_checks", side_effect=hardware_checks),
+            patch.object(pin_bump, "require_clean_controller_checkout"),
+            patch("bigcherry.release.runtime_assets.candidate_payload_sha256", return_value="a" * 64),
+        ):
             result = self._run(engine="radiance", source_name="radiance", compile_phase=compile)
         self.assertEqual(self.order, ["lane-build", "component-checks", "cpu-smoke", "hardware-checks"])
         self.assertEqual(result.state.hardware_checks_status, "passed")
@@ -2029,6 +2058,84 @@ class LaneBuildPhaseTests(unittest.TestCase):
         self.assertEqual(result.state.lane_build_status, "passed")
         self.assertEqual(result.state.lane_build_payload_sha256, "a" * 64)
         self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).lane_build_payload_sha256, "a" * 64)
+
+    def test_resume_reuses_verified_build_but_retries_failed_checks(self):
+        self._retry_checks("a" * 64, 1)
+
+    def test_resume_rebuilds_changed_payload(self):
+        self._retry_checks("b" * 64, 2)
+
+    def test_changed_after_compile_rechecks_replacement(self):
+        self._retry_checks("a" * 64, 2, corrupt_at=1)
+
+    def test_changed_before_smoke_rechecks_replacement(self):
+        self._retry_checks("a" * 64, 2, corrupt_at=2)
+
+    def test_dirty_checkout_refuses_saved_build(self):
+        self._retry_checks("a" * 64, 1, dirty=True)
+
+    def test_inputs_moving_during_build_leave_no_checkpoint(self):
+        with self.assertRaisesRegex(pin_bump.PinBumpStop, "inputs changed"):
+            self._run(tree=["before", "after"])
+        saved = pin_bump.PinBumpState.load(self.report_dir)
+        self.assertFalse(saved.lane_build_status)
+        self.assertFalse(saved.lane_build_dir)
+
+    def test_identity_change_during_checks_preserves_old_checkpoint_and_rebuilds(self):
+        self._retry_checks("a" * 64, 2, drift=True)
+
+    def _retry_checks(self, current_payload, expected_builds, corrupt_at=None, dirty=False, drift=False):
+        import hashlib
+        from bigcherry.core import engines, paths
+        directory = self.root.parent / "candidate"
+        binary = directory / engines.load(paths.REPO_ROOT, "radiance").serve.binary
+        binary.parent.mkdir(parents=True)
+        binary.write_bytes(b"launcher")
+        original = self._fake_lane
+
+        def build(**kwargs):
+            original(**kwargs)
+            return pin_bump.LaneBuildOutcome("plan", directory, hashlib.sha256(binary.read_bytes()).hexdigest(), "a" * 64)
+
+        self._fake_lane = build
+        def checks(**kwargs):
+            self.assertEqual(kwargs["canonical_build"](), directory)
+            self.order.append("checks")
+            if not drift and self.order.count("checks") == 1:
+                raise pin_bump.PinBumpStop("compile", "SOURCE_COMPILE_FAILED", "interrupted")
+            return "compiled-tree-oid"
+
+        args = dict(engine="radiance", source_name="radiance", compile_phase=checks)
+        if drift:
+            with self.assertRaisesRegex(pin_bump.PinBumpStop, "changed during component checks"):
+                self._run(tree=["old", "old"], **args)
+            self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).compile_tree_oid, "old")
+        else:
+            with self.assertRaises(pin_bump.PinBumpStop):
+                self._run(**args)
+        self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).lane_build_status, "built")
+        hashes = [current_payload] + ["a" * 64] * 5
+        if corrupt_at:
+            hashes[corrupt_at] = "b" * 64
+        with (
+            patch.object(pin_bump, "require_clean_controller_checkout") as clean,
+            patch.object(pin_bump.patch_rebase, "load_report"),
+            patch.object(pin_bump.patch_rebase, "_require_fresh") as fresh,
+            patch("bigcherry.release.runtime_assets.candidate_payload_sha256", side_effect=hashes),
+            patch.object(pin_bump, "run_phase_hardware_checks"),
+        ):
+            if dirty:
+                clean.side_effect = pin_bump.PinBumpStop("preflight", "CONTROLLER_DIRTY", "dirty")
+                with self.assertRaisesRegex(pin_bump.PinBumpStop, "dirty"):
+                    self._run(resume=True, **args)
+                self.assertEqual(self.commit_marks[-1], 1)
+                self.assertEqual(self.order.count("checks"), 1)
+                return
+            result = self._run(resume=True, **args)
+        self.assertTrue(fresh.call_args.kwargs["already_applied"])
+        self.assertEqual(len(self.lane_calls), expected_builds)
+        self.assertEqual(self.order.count("checks"), 3 if corrupt_at else 2)
+        self.assertEqual(result.state.lane_build_status, "passed")
 
     def test_phase_order_puts_lane_build_between_compile_and_cpu_smoke(self):
         phases = pin_bump.PHASES

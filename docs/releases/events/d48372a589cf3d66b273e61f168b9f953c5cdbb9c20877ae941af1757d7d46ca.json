@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_034453_radiance-pin-bumps-can-retry-i_8041",
+  "files": [
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/bigcherry/patch/rebase.py",
+    "tools/tests/release/test_pin_bump.py",
+    "tools/tests/patch/test_patch_rebase.py"
+  ],
+  "plan-item-ids": [
+    "RUM60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Checkpoint the canonical lane before component checks, validate source inputs and saved runtime on resume, and retain strict controller revision checks before patch application.",
+  "timestamp-utc": "2026-12-24T03:44:53.888753Z",
+  "user-summary-candidate": "Radiance pin bumps can retry interrupted checks without rebuilding an unchanged runtime after record or documentation commits."
+}

@@ -999,6 +999,31 @@ def _component_tree_ids(engine: str) -> list[str]:
     return ids
 
 
+def _radiance_build_inputs(root: Path) -> str:
+    """Include shared headers, recipes, patch sources and the CI build toolchain."""
+    from .ci_bundle import BUILD_INPUTS
+    from .runtime_assets import SHIPPED_DATA, SHIPPED_HEAT_SEEDS
+
+    base = f"engines/{engines.RADIANCE}"
+    inputs = [*BUILD_INPUTS, *(f"{base}/{part}" for part in (
+        "components", "patches", "rewrite", "shim", "recipes.toml", "engine.toml",
+    ))]
+    inputs.extend(f"{base}/{name}" for name in SHIPPED_DATA)
+    inputs.extend(f"tools/lab/radiance/heat/{name}" for name in SHIPPED_HEAT_SEEDS)
+    listing = _git(root, "ls-tree", "-rz", "HEAD", "--", *inputs)
+    digest = hashlib.sha256()
+    for entry in listing.split("\0"):
+        if not entry:
+            continue
+        path = entry.split("\t", 1)[1]
+        if path.endswith(".md") or path.startswith(f"{base}/patches/archive/"):
+            continue
+        if path.startswith(f"{base}/patches/") and "/evidence/" in path:
+            continue
+        digest.update(entry.encode() + b"\0")
+    return digest.hexdigest()
+
+
 def _compile_tree_oid(engine: str, vendor_root: Path, patch_ids: Sequence[str]) -> str:
     """Exact effective source identity used to invalidate compile resume: the patched vendor tree and every built
     component's committed tree."""
@@ -1022,6 +1047,10 @@ def _compile_tree_oid(engine: str, vendor_root: Path, patch_ids: Sequence[str]) 
                 "rerun bigcherry --engine <engine> pin-bump --resume",
             ],
         ) from exc
+    if engine == engines.RADIANCE:
+        inputs = _radiance_build_inputs(paths.REPO_ROOT)
+        pin = _git(vendor_root, "rev-parse", "HEAD")
+        return hashlib.sha1(f"{pin}\n{vendor}\n{inputs}".encode()).hexdigest()
     components = _component_tree_ids(engine)
     if not components:
         return vendor
@@ -1724,11 +1753,16 @@ def _rewind_compile_if_tree_changed(
 ) -> bool:
     """Invalidate compile and later phases when a checked source tree changed."""
 
-    if "compile" not in state.completed_phases or not state.compile_tree_oid:
+    if not state.compile_tree_oid or ("compile" not in state.completed_phases and state.lane_build_status != "built"):
         return False
     live_oid = _compile_tree_oid(engine, vendor_root, state.selector_patch_ids)
     if live_oid == state.compile_tree_oid:
         return False
+    _invalidate_compile(state)
+    return True
+
+
+def _invalidate_compile(state: PinBumpState) -> None:
     state.completed_phases = [
         phase
         for phase in state.completed_phases
@@ -1747,7 +1781,6 @@ def _rewind_compile_if_tree_changed(
     state.cpu_smoke_status = ""
     state.accept_status = ""
     state.hardware_checks_status = ""
-    return True
 
 
 
@@ -1830,7 +1863,7 @@ def _rewind_compile_resume_if_inputs_changed(
         return False
     try:
         report = patch_rebase.load_report(recipe_report_path)
-        patch_rebase._require_fresh(engine, report, vendor_root)
+        patch_rebase._require_fresh(engine, report, vendor_root, already_applied=True)
         return False
     except patch_rebase.StaleRebaseReportError:
         try:
@@ -1856,10 +1889,31 @@ def _rewind_compile_resume_if_inputs_changed(
         return True
 
 
-def _lane_run_id(state: PinBumpState, repo_root: Path) -> str:
-    """The lane build's artifact run id. Its artifacts are immutable, so each controller commit gets its own: a resume
-    after a fix builds beside the failed attempt instead of colliding with it."""
-    return f"pin-bump-{state.run_id[:12]}-{_git(repo_root, 'rev-parse', 'HEAD')[:12]}"
+def _lane_run_id(state: PinBumpState) -> str:
+    """Immutable attempt directory. Even same-source retries need distinct ids."""
+    return f"pin-bump-{state.run_id[:12]}-{uuid.uuid4().hex[:12]}"
+
+
+def _saved_lane(state: PinBumpState, engine: str, lane: str) -> LaneBuildOutcome | None:
+    """Validate a checkpoint before any consumer reuses its runtime."""
+    if (state.lane_build_status not in {"built", "passed"} or not state.compile_tree_oid
+            or state.lane_build_lane != lane or not state.lane_build_plan_id):
+        return None
+    directory = Path(state.lane_build_dir)
+    binary = directory / engines.load(paths.REPO_ROOT, engine).serve.binary
+    from .runtime_assets import BundleError, candidate_payload_sha256
+    try:
+        if not binary.is_file() or _sha256_file(binary) != state.lane_build_binary_sha256:
+            return None
+        if engine == engines.RADIANCE and (
+            not state.lane_build_payload_sha256
+            or candidate_payload_sha256(directory, paths.REPO_ROOT) != state.lane_build_payload_sha256
+        ):
+            return None
+    except (OSError, BundleError):
+        return None
+    return LaneBuildOutcome(state.lane_build_plan_id, directory,
+                            state.lane_build_binary_sha256, state.lane_build_payload_sha256)
 
 
 @contextlib.contextmanager
@@ -2434,102 +2488,133 @@ def _run_phases(
                 )
             state.advance(report_dir, "apply", "compile")
 
-        if state.next_phase == "compile":
-            canonical_outcome: LaneBuildOutcome | None = None
-            canonical_lane = f"{selector_name}:{build_name}:{platform_name}"
+        def prepare_reuse() -> None:
+            _commit_release_records(repo_root=repo_root, target_ref=target_ref)
+            require_clean_controller_checkout(repo_root)
 
-            def build_for_compile() -> Path:
-                nonlocal canonical_outcome
-                if canonical_outcome is None:
-                    _commit_release_records(repo_root=repo_root, target_ref=target_ref)
-                    canonical_outcome = run_phase_lane_build(
-                        engine=engine, lane=canonical_lane, run_id=_lane_run_id(state, repo_root),
-                        target_ref=target_ref)
-                return canonical_outcome.build_dir
+        def checked_build(lane: str) -> LaneBuildOutcome:
+            _commit_release_records(repo_root=repo_root, target_ref=target_ref)
+            before = _compile_tree_oid(engine, vendor_root, state.selector_patch_ids)
+            outcome = run_phase_lane_build(
+                engine=engine, lane=lane, run_id=_lane_run_id(state), target_ref=target_ref)
+            if before != _compile_tree_oid(engine, vendor_root, state.selector_patch_ids):
+                raise PinBumpStop("lane-build", "LANE_BUILD_FAILED",
+                                  "build inputs changed during the lane build")
+            state.compile_tree_oid = before
+            return outcome
 
-            if skip_compile:
-                compile_tree_oid = _compile_tree_oid(
-                    engine, vendor_root, state.selector_patch_ids
-                )
-                _record_compile_skip(vendor_root)
-                state.compile_status = "skipped"
-            else:
-                compile_tree_oid = run_phase_compile(
-                    engine=engine,
-                    vendor_root=vendor_root,
-                    workdir=repo_root / "work" / "source-compile-check",
-                    recipe_report_path=recipe_report_path,
-                    target_ref=target_ref,
-                    platform_name=platform_name,
-                    **({"canonical_build": build_for_compile}
-                       if not skip_cpu_smoke
-                       and cpu_smoke_build is None and build_name and platform_name else {}),
-                )
-                state.compile_status = "passed"
-                if canonical_outcome is not None:
-                    state.lane_build_status = "passed"
-                    state.lane_build_name = build_name or ""
-                    state.lane_build_lane = canonical_lane
-                    state.lane_build_plan_id = canonical_outcome.build_plan_id
-                    state.lane_build_dir = str(canonical_outcome.build_dir)
-                    state.lane_build_binary_sha256 = canonical_outcome.binary_sha256
-                    state.lane_build_payload_sha256 = canonical_outcome.payload_sha256
-            state.compile_platform = platform_name or ""
-            state.compile_tree_oid = compile_tree_oid
-            state.advance(report_dir, "compile", "evidence")
+        def prepare_runtime() -> bool:
+            """False means a previously checked runtime disappeared or changed."""
+            if state.next_phase == "compile":
+                canonical_outcome: LaneBuildOutcome | None = None
+                canonical_lane = f"{selector_name}:{build_name}:{platform_name}"
 
-        if state.next_phase == "evidence":
-            state.evidence_gate = run_phase_evidence(
-                engine=engine, source_name=selector_name, target_ref=target_ref,
-                to_sha=state.to_sha, repo_root=repo_root,
-                vendor_root=vendor_root, report_dir=report_dir,
-            )
-            state.advance(report_dir, "evidence", "lane-build")
+                def build_for_compile() -> Path:
+                    nonlocal canonical_outcome
+                    if canonical_outcome is None and state.lane_build_status == "built":
+                        prepare_reuse()
+                        canonical_outcome = _saved_lane(state, engine, canonical_lane)
+                    if canonical_outcome is None:
+                        canonical_outcome = checked_build(canonical_lane)
+                        state.lane_build_status = "built"
+                        state.lane_build_name = build_name or ""
+                        state.lane_build_lane = canonical_lane
+                        state.lane_build_plan_id = canonical_outcome.build_plan_id
+                        state.lane_build_dir = str(canonical_outcome.build_dir)
+                        state.lane_build_binary_sha256 = canonical_outcome.binary_sha256
+                        state.lane_build_payload_sha256 = canonical_outcome.payload_sha256
+                        state.save(report_dir)
+                    return canonical_outcome.build_dir
 
-        if state.next_phase == "lane-build":
-            # MEN16: build the bumped engine through its canonical lane so the cpu-smoke phase (and the release record)
-            # speak of one build the bump itself made. An explicit --cpu-smoke-build replaces it and is recorded as such.
-            if skip_cpu_smoke:
-                state.lane_build_status = "skipped"
-            elif cpu_smoke_build is not None:
-                state.cpu_smoke_build_override = str(cpu_smoke_build)
-                state.lane_build_status = "skipped-by-override"
-                state.lane_build_dir = str(cpu_smoke_build)
-                _record_release_note(
-                    vendor_root, f"pin-bump cpu-smoke build: override {cpu_smoke_build} (no lane build)", phase="lane-build")
-            else:
-                state.lane_build_name = build_name or ""
-                lane = f"{selector_name}:{build_name}:{platform_name}"
-                # The lane build refuses a dirty controller tree and the records written so far are this run's own:
-                # commit exactly those (idempotent) before it, not only at the end.
-                _commit_release_records(repo_root=repo_root, target_ref=target_ref)
-                if state.lane_build_status == "passed":
-                    # The compile gates already checked this exact canonical build.
-                    binary = Path(state.lane_build_dir) / engines.load(paths.REPO_ROOT, engine).serve.binary
-                    if (state.lane_build_lane != lane or not state.lane_build_plan_id
-                            or not binary.is_file()
-                            or _sha256_file(binary) != state.lane_build_binary_sha256):
-                        raise PinBumpStop("lane-build", "LANE_BUILD_FAILED",
-                                          "the canonical build checked during compile is missing or changed",
-                                          recommended_actions=["restore the checked build or start a fresh bump"])
-                    outcome = LaneBuildOutcome(state.lane_build_plan_id, Path(state.lane_build_dir),
-                                               state.lane_build_binary_sha256, state.lane_build_payload_sha256)
+                if skip_compile:
+                    compile_tree_oid = _compile_tree_oid(
+                        engine, vendor_root, state.selector_patch_ids
+                    )
+                    _record_compile_skip(vendor_root)
+                    state.compile_status = "skipped"
                 else:
-                    outcome = run_phase_lane_build(
-                        engine=engine, lane=lane, run_id=_lane_run_id(state, repo_root), target_ref=target_ref)
-                state.lane_build_status = "passed"
-                state.lane_build_lane = lane
-                state.lane_build_plan_id = outcome.build_plan_id
-                state.lane_build_dir = str(outcome.build_dir)
-                state.lane_build_binary_sha256 = outcome.binary_sha256
-                state.lane_build_payload_sha256 = outcome.payload_sha256
-                _record_release_note(
-                    vendor_root,
-                    f"pin-bump lane build: {lane} build_plan_id={outcome.build_plan_id} "
-                    f"binary_sha256={outcome.binary_sha256}",  # the plan id names the build; the release record never carries a local path
-                    phase="lane-build",
+                    compile_tree_oid = run_phase_compile(
+                        engine=engine,
+                        vendor_root=vendor_root,
+                        workdir=repo_root / "work" / "source-compile-check",
+                        recipe_report_path=recipe_report_path,
+                        target_ref=target_ref,
+                        platform_name=platform_name,
+                        **({"canonical_build": build_for_compile}
+                           if not skip_cpu_smoke
+                           and cpu_smoke_build is None and build_name and platform_name else {}),
+                    )
+                    if canonical_outcome is not None and compile_tree_oid != state.compile_tree_oid:
+                        raise PinBumpStop("compile", "SOURCE_COMPILE_FAILED",
+                                          "build inputs changed during component checks")
+                    state.compile_status = "passed"
+                    if canonical_outcome is not None:
+                        state.lane_build_status = "passed"
+                state.compile_platform = platform_name or ""
+                state.compile_tree_oid = compile_tree_oid
+                state.advance(report_dir, "compile", "evidence")
+
+            if state.next_phase == "evidence":
+                state.evidence_gate = run_phase_evidence(
+                    engine=engine, source_name=selector_name, target_ref=target_ref,
+                    to_sha=state.to_sha, repo_root=repo_root,
+                    vendor_root=vendor_root, report_dir=report_dir,
                 )
-            state.advance(report_dir, "lane-build", "cpu-smoke")
+                state.advance(report_dir, "evidence", "lane-build")
+
+            if state.next_phase == "lane-build":
+                # MEN16: build the bumped engine through its canonical lane so the cpu-smoke phase (and the release record)
+                # speak of one build the bump itself made. An explicit --cpu-smoke-build replaces it and is recorded as such.
+                if skip_cpu_smoke:
+                    state.lane_build_status = "skipped"
+                elif cpu_smoke_build is not None:
+                    state.cpu_smoke_build_override = str(cpu_smoke_build)
+                    state.lane_build_status = "skipped-by-override"
+                    state.lane_build_dir = str(cpu_smoke_build)
+                    _record_release_note(
+                        vendor_root, f"pin-bump cpu-smoke build: override {cpu_smoke_build} (no lane build)", phase="lane-build")
+                else:
+                    state.lane_build_name = build_name or ""
+                    lane = f"{selector_name}:{build_name}:{platform_name}"
+                    # The lane build refuses a dirty controller tree and the records written so far are this run's own:
+                    # commit exactly those (idempotent) before it, not only at the end.
+                    if state.lane_build_status == "passed":
+                        prepare_reuse()
+                        outcome = _saved_lane(state, engine, lane)
+                        if outcome is None:
+                            return False
+                    else:
+                        outcome = checked_build(lane)
+                    state.lane_build_status = "passed"
+                    state.lane_build_lane = lane
+                    state.lane_build_plan_id = outcome.build_plan_id
+                    state.lane_build_dir = str(outcome.build_dir)
+                    state.lane_build_binary_sha256 = outcome.binary_sha256
+                    state.lane_build_payload_sha256 = outcome.payload_sha256
+                    _record_release_note(
+                        vendor_root,
+                        f"pin-bump lane build: {lane} build_plan_id={outcome.build_plan_id} "
+                        f"binary_sha256={outcome.binary_sha256}",  # the plan id names the build; the release record never carries a local path
+                        phase="lane-build",
+                    )
+                state.advance(report_dir, "lane-build", "cpu-smoke")
+
+            if (state.next_phase == "cpu-smoke" and engine == engines.RADIANCE
+                    and state.lane_build_status == "passed"):
+                prepare_reuse()
+                lane = f"{selector_name}:{build_name}:{platform_name}"
+                return _saved_lane(state, engine, lane) is not None
+            return True
+
+        if not prepare_runtime():
+            # All checks must apply to the replacement. Retry once, then fail closed.
+            _invalidate_compile(state)
+            state.save(report_dir)
+            if not prepare_runtime():
+                _invalidate_compile(state)
+                state.save(report_dir)
+                raise PinBumpStop("lane-build", "LANE_BUILD_FAILED",
+                                  "replacement runtime changed before smoke")
 
         if state.next_phase == "cpu-smoke":
             # MEN15: the first smoke of the bumped engine, before any GPU smoke. It needs no GPU, so a busy host
