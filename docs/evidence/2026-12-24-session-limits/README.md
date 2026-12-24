@@ -91,6 +91,43 @@ The removed layout had tuned its prompt step for eight clients. bc-radiance-2121
 
 The two settings do not differ beyond the spread of the 4,096 starts. The shipped 2,048 stays.
 
+## Starts at 524,288 with yarn:2
+
+bc-radiance-2121.2.0, one start of each engine shape, one short request, clean stop. All four started. The other six
+Flash-Next layouts differ from these only in their helpers and were not started.
+
+| Layout | Cache tokens | KV cache per card | Experts on an engine card | Host pool budget |
+|---|---|---|---|---|
+| flashnext-4gpu | 524,288 | 8.68 GiB | 13.43 GiB | 12.94 GiB |
+| flashnext-4gpu-bf16i8 | 524,288 | 12.08 GiB | 11.34 GiB | 14.65 GiB |
+| flashnext-r9700 | 524,288 | 8.68 GiB | 13.50 GiB | 62.58 GiB |
+| flashnext-tp2xtx | 524,408 | 4.54 GiB | 12.32 GiB | 12.97 GiB |
+
+## Speed against the previous layout
+
+bc-radiance-2121.2.0, order A B B A, one start each.
+
+`flashnext-4gpu`, main's file (no cache limit, 1,429,204 tokens, no YaRN) against this branch's (524,288, yarn:2).
+"Filled" is after three prompts of about 99,400 tokens. 256 prompt and 256 output tokens.
+
+| Cache, clients | tok/s main | tok/s new | ms/step main | ms/step new | draft acceptance main / new |
+|---|---|---|---|---|---|
+| empty, 1 | 143.7, 135.9 | 127.9, 127.4 | 19.39, 19.75 | 19.44, 19.50 | 0.70 / 0.57 |
+| empty, 8 | 292.7, 294.6 | 274.9, 278.4 | 63.9, 64.2 | 65.7, 63.3 | 0.75 / 0.65 |
+| filled, 1 | 130.4, 130.7 | 165.7, 164.9 | 19.40, 19.36 | 19.27, 19.29 | 0.60 / 0.88 |
+| filled, 8 | 333.0, 332.9 | 290.3, 284.2 | 60.7, 60.7 | 62.9, 63.2 | 0.87 / 0.73 |
+
+- One client: the step time is the same. tok/s goes both ways and follows draft acceptance.
+- Eight clients, empty: the step time is within the spread; tok/s is 6% lower, with lower acceptance.
+- Eight clients, filled: tok/s is 14% lower and the step 2.4 ms (4%) longer, in both pairs.
+- YaRN changes the text the model writes, so acceptance differs between the arms. These runs do not separate that from a
+  cost of the settings. They do not show "no decode regression" for eight clients.
+- The filling prompts took 29.1 to 29.9 s each on main's file and 28.1 to 28.3 s on the new one.
+
+`flashnext-r9700`, `none` against `yarn:2`, both at 262,144, one client, 8 repetitions: 59.5 and 60.0 tok/s without,
+58.0 and 60.6 with. No difference. The step read 27.6 and 27.3 ms without, 31.3 and 29.0 ms with, at acceptance 0.58
+and 0.64. The single cold request after a start ran at 3.2 tok/s; repeated requests did not.
+
 ## Depth check at the new limit
 
 `flashnext-4gpu` on bc-radiance 2121.1.1, one prompt of 1,027,274 tokens (98 % of the 1,048,576 served) with five keys at
