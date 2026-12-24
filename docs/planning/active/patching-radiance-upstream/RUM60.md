@@ -149,6 +149,8 @@ Merged from RUM61 (2026-12-22 (AEDT)): the 2.11 decode losses still open on 2.12
 7. Upstream MTP group count matches rad0117: acceptance needs live runs.
 Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-effect, as in RUM61's validation.
 
+2026-12-24 — Reductions 3 and 5. The optional `pin-triage TAG --compose` pass uses one fresh target copy per patched source, with the existing gfx1100 and gfx1201 syntax gates. It reports ABI differences and possible new row shadows from source literals. Conditional or generated names still require the built-plugin check. The declaration phase reads the target commit's ABI before checkout. Patch lint flagged 51 long anchors and five possible closing-line replacements on the initial tree. Review each at its next functional edit. The 126 bump and triage tests and 66 patch and repair tests passed, with some shared tests.
+
 ## Change Log
 
 - 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
@@ -158,3 +160,4 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 - 2026-12-22T02:20:47.140257+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-22T05:42:54.700849+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T03:35:24.447631+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-24T04:04:38.803679+00:00 (updated-by): Updated: section:notes

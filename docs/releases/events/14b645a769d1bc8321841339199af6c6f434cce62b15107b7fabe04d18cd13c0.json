@@ -1,0 +1,27 @@
+{
+  "change-class": "workflow",
+  "event-id": "chg_20261224_040414_radiance-upgrade-checks-can-no_7015",
+  "files": [
+    "docs/reference/engines/radiance/BUMP_COUPLING.md",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/core/components.py",
+    "tools/bigcherry/patch/apply.py",
+    "tools/bigcherry/patch/compose_check.py",
+    "tools/bigcherry/patch/gates.py",
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/bigcherry/release/pin_repair.py",
+    "tools/bigcherry/release/pin_triage.py",
+    "tools/tests/core/test_components_repin.py",
+    "tools/tests/patch/test_anchor_advice.py",
+    "tools/tests/release/test_pin_repair.py",
+    "tools/tests/release/test_pin_triage.py",
+    "tools/tests/release/test_release_line.py"
+  ],
+  "plan-item-ids": [
+    "RUM60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compose named sources in private target copies during pin triage, run the GPU syntax gates, screen ABI and row changes, move declared ABI with the pin and flag brittle Radiance patch anchors.",
+  "timestamp-utc": "2026-12-24T04:04:14.649297Z",
+  "user-summary-candidate": "Radiance upgrade checks can now flag integration problems before changing the checkout."
+}
