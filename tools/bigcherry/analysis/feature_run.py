@@ -6,6 +6,7 @@ keep: save them into it as metrics.prom before stopping the server.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -63,7 +64,23 @@ def _not_applicable(feature, config: dict) -> str:
     return ""
 
 
-def answers(log: str, counters: dict[str, float] | None, config: dict | None = None) -> dict[str, dict]:
+def answers_for_run(run_dir: Path, config: dict | None = None) -> dict[str, dict]:
+    """Use the owner's startup observation when available, retaining counts for activity."""
+    states = {}
+    try:
+        doc = json.loads((run_dir / "effective.v1.json").read_text(encoding="utf-8"))
+        if isinstance(doc, dict) and doc.get("version") == 1 and isinstance(doc.get("features"), dict):
+            for key in ("expert_workers", "helper_prequeue", "speculation", "kv_host_tier"):
+                row = doc["features"].get(key)
+                if isinstance(row, dict) and row.get("state") in ("on", "off", "does not apply", "not acting"):
+                    states[key] = row["state"]
+    except (OSError, ValueError):
+        pass
+    return answers(*read_run(run_dir), config, states=states)
+
+
+def answers(log: str, counters: dict[str, float] | None, config: dict | None = None,
+            *, states: dict[str, str] | None = None) -> dict[str, dict]:
     """feature ID -> {answer, reason}. acted and idle come from the run; off and does_not_apply need the config."""
     rows = {}
     for feature in CATALOG:
@@ -75,9 +92,18 @@ def answers(log: str, counters: dict[str, float] | None, config: dict | None = N
         counted = sum(counters.get(name, 0.0) for name in names) if counters is not None and names else None
         readable = bool(counts) or counted is not None
         blocker = _not_applicable(feature, config) if config else ""
-        ready = fid in READY and re.search(READY[fid], log)
+        state = (states or {}).get(fid)
+        ready = fid in READY and (state == "on" if state else re.search(READY[fid], log))
         # one lane may be refused while another is on: a helper that reported it on wins
-        if fid in REFUSED and not ready and re.search(REFUSED[fid], log):
+        if sum(counts) > 0 or (counted or 0) > 0:
+            answer, reason = "acted", f"count {int(max(sum(counts), counted or 0))}"
+        elif state == "not acting":
+            answer, reason = "ignored", "not acting at startup"
+        elif state in ("off", "does not apply"):
+            answer, reason = state.replace(" ", "_"), "reported by the session owner"
+        elif state == "on" and not ready:
+            answer, reason = ("idle" if readable else "unknown"), "ready at startup, no recorded activity"
+        elif fid in REFUSED and not ready and re.search(REFUSED[fid], log):
             answer, reason = "ignored", "a helper was refused"
         elif fid in RULED_OUT and not ready and re.search(RULED_OUT[fid], log):
             answer, reason = "ignored", "other settings of this layout rule it out"
@@ -85,8 +111,6 @@ def answers(log: str, counters: dict[str, float] | None, config: dict | None = N
             answer, reason = "acted", "a helper reported it on and the run made tokens"
         elif ready:
             answer, reason = "idle", "ready, but no request made tokens"
-        elif sum(counts) > 0 or (counted or 0) > 0:
-            answer, reason = "acted", f"count {int(max(sum(counts), counted or 0))}"
         elif blocker:
             answer, reason = "does_not_apply", blocker
         elif config and config.get(_OFF_SWITCH.get(fid)) in _OFF:

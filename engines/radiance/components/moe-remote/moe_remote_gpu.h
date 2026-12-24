@@ -44,7 +44,7 @@ public:
 #endif
     }
 #if R3MOE_NATIVE_PREQUEUE
-    r3::native_prequeue::Prepared prepare_prequeue(void *map, const std::vector<bool> &served) {
+    r3::native_prequeue::Prepared prepare_prequeue(void *map, const std::vector<bool> &served, uint32_t &lanes_on) {
         using r3::native_prequeue::Prepared;
         using namespace r3::moe_shm;
         const auto say = [](const char *step) { std::fprintf(stderr, "r3_moe_worker: native prequeue: %s\n", step); };
@@ -58,7 +58,7 @@ public:
         if (!inert)
             return none("no live expert");
         size_t bytes = 0;
-        uint32_t lanes_on = 0;
+
         for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
             if (!served[lane] || !lane_is_small(lane, lane_shape_.slots))
                 continue;

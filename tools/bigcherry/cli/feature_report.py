@@ -149,7 +149,7 @@ def report_run(args):
     if len(args.configs) > 1:
         raise ValueError("--run takes at most one config")
     config = features.read_config(args.configs[0]) if args.configs else None
-    rows = feature_run.answers(*feature_run.read_run(args.run), config)
+    rows = feature_run.answers_for_run(args.run, config)
     for fid, row in rows.items():
         print(f"{fid:24} {row['answer']:14} {row['reason']}")
     if args.record:
