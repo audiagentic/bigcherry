@@ -2081,7 +2081,10 @@ class LaneBuildPhaseTests(unittest.TestCase):
         self.assertFalse(saved.lane_build_status)
         self.assertFalse(saved.lane_build_dir)
 
-    def _retry_checks(self, current_payload, expected_builds, corrupt_at=None, dirty=False):
+    def test_identity_change_during_checks_preserves_old_checkpoint_and_rebuilds(self):
+        self._retry_checks("a" * 64, 2, drift=True)
+
+    def _retry_checks(self, current_payload, expected_builds, corrupt_at=None, dirty=False, drift=False):
         import hashlib
         from bigcherry.core import engines, paths
         directory = self.root.parent / "candidate"
@@ -2098,13 +2101,18 @@ class LaneBuildPhaseTests(unittest.TestCase):
         def checks(**kwargs):
             self.assertEqual(kwargs["canonical_build"](), directory)
             self.order.append("checks")
-            if self.order.count("checks") == 1:
+            if not drift and self.order.count("checks") == 1:
                 raise pin_bump.PinBumpStop("compile", "SOURCE_COMPILE_FAILED", "interrupted")
             return "compiled-tree-oid"
 
         args = dict(engine="radiance", source_name="radiance", compile_phase=checks)
-        with self.assertRaises(pin_bump.PinBumpStop):
-            self._run(**args)
+        if drift:
+            with self.assertRaisesRegex(pin_bump.PinBumpStop, "changed during component checks"):
+                self._run(tree=["old", "old"], **args)
+            self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).compile_tree_oid, "old")
+        else:
+            with self.assertRaises(pin_bump.PinBumpStop):
+                self._run(**args)
         self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).lane_build_status, "built")
         hashes = [current_payload] + ["a" * 64] * 5
         if corrupt_at:

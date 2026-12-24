@@ -2534,6 +2534,9 @@ def _run_phases(
                            if not skip_cpu_smoke
                            and cpu_smoke_build is None and build_name and platform_name else {}),
                     )
+                    if canonical_outcome is not None and compile_tree_oid != state.compile_tree_oid:
+                        raise PinBumpStop("compile", "SOURCE_COMPILE_FAILED",
+                                          "build inputs changed during component checks")
                     state.compile_status = "passed"
                     if canonical_outcome is not None:
                         state.lane_build_status = "passed"
