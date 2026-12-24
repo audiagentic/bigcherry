@@ -141,6 +141,9 @@ Eight clients after the fill, repetitions 2 and 3 (tok/s / ms a step / draft acc
 - C did not write the same text as main at the same rope setting (acceptance 0.82 against 0.87; with one client and an
   empty cache 0.77 against 0.70). So C against main does not isolate the cost of the smaller cache. C's step was not
   longer than main's.
+- One client, repetitions 2 to 4, where every step drafts exactly 3 tokens, so the step time does not depend on the
+  text: filled, C 19.30 to 19.32 ms against main 19.32 to 19.48; empty, C 19.21 to 19.52 against 19.25 to 19.46
+  (without one disturbed main repetition, 21.33).
 - N repeats the new layout's two earlier starts.
 
 C against N, repetition 2 of the new prompt sets (same memory, so the difference is `yarn:2`):
