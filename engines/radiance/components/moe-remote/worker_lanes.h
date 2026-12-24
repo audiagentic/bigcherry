@@ -13,8 +13,10 @@
 // stay blocked on a futex or a drain.
 #include "worker_policy_effect.h"
 #include "worker_service_stats.h"
+#include "lane_stall.h"
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -58,7 +60,8 @@ public:
     Lanes(r3::moe_shm::Header* h, void* map, void* dev_map, r3_moe_gpu::Runner& gpu, const SmallClasses& classes,
           const WorkerConfig& cfg, const std::vector<bool>& served, Combine& combine)
         : h_(h), map_(map), dev_map_(dev_map), gpu_(gpu), classes_(classes), cfg_(cfg), served_(served),
-          combine_(combine), threads_(h->counts.lanes), stats_(h->counts.lanes),
+          combine_(combine), threads_(h->counts.lanes), stats_(h->counts.lanes), watch_(h->counts.lanes),
+          large_(h->counts.lanes),
           service_(h->counts.lanes, h->slot_count, r3::moe_shm::kSmallClasses) {}
     Lanes(const Lanes&) = delete;
     Lanes& operator=(const Lanes&) = delete;
@@ -71,6 +74,9 @@ public:
 
     /* One thread per served lane. A thread that cannot start stops and joins the ones that did. */
     bool start() {
+        /* Fixed before any thread starts: the lanes whose thread waits for the engine's rows. */
+        for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane)
+            large_[lane] = served_[lane] && !is_small_loop(lane);
         try {
             for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane)
                 if (served_[lane]) threads_[lane] = std::thread([this, lane] { run(lane); });
@@ -127,13 +133,37 @@ public:
 private:
     struct Stats { uint64_t req = 0, rows = 0, routes = 0, samples = 0; double sample_us = 0.0; };
 
+    bool is_small_loop(uint32_t lane) const {
+        return gpu_.native_prequeue(lane) && r3::moe_shm::lane_is_small(lane, h_->slot_count);
+    }
+    /* RSC57: from a small lane's idle spin, at most every 100 ms. A large lane's thread that has not taken or not
+     * finished the engine's request for 2 s is named once, with its stage and (helper 0) the combine words. */
+    void watch_large(std::chrono::steady_clock::time_point* next_look) {
+        using namespace r3::moe_shm;
+        const auto now = std::chrono::steady_clock::now();
+        if (now < *next_look) return;
+        *next_look = now + std::chrono::milliseconds(100);
+        const uint64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+        for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane) {
+            r3::lane_stall::Seen s;
+            if (!large_[lane] || !watch_[lane].poll(load(&h_->lane[lane].request_sequence), ms, &s)) continue;
+            std::fprintf(stderr, "r3_moe_worker: large lane %u stalled for 2 s: engine asked %u, thread took %u (%s), "
+                         "stage %s, burst word %u\n", lane, s.asked, s.taken, s.asked != s.taken ? "not taken" : "not finished",
+                         r3::lane_stall::stage_name(s.stage), load(&h_->burst));
+            if (combine_.on && cfg_.helper_index == 0)
+                for (uint32_t c = 0; c < h_->rank_count; ++c)
+                    std::fprintf(stderr, "r3_moe_worker: combine of consumer %u: request %u, done %u\n", c,
+                                 load(&h_->combine[c].request), load(&h_->combine[c].done));
+        }
+    }
+
     void join() {
         for (auto& t : threads_) if (t.joinable()) t.join();
     }
     /* A lane thread's entry: nothing escapes it; any failure stops the helper. */
     void run(uint32_t lane) noexcept {
         try {
-            (gpu_.native_prequeue(lane) && r3::moe_shm::lane_is_small(lane, h_->slot_count)) ? run_small(lane) : run_large(lane);
+            is_small_loop(lane) ? run_small(lane) : run_large(lane);
         } catch (const std::exception& e) {
             std::fprintf(stderr, "r3_moe_worker: lane %u: %s\n", lane, e.what());
             request_stop();
@@ -210,6 +240,8 @@ private:
                 std::this_thread::yield();
                 continue;
             }
+            auto& watch = watch_[lane];
+            watch.take(next);
             const Request* q = lane_request(map_, lane, next);
             const uint32_t rows = load(&q->rows);
             capture_request(map_, q, lane, next);
@@ -221,9 +253,11 @@ private:
                 request_stop();
                 break;
             }
+            watch.set(r3::lane_stall::Stage::Launched);
             /* R3_MOE_WORKER_COMBINE (RAD42): helper 0 combines chunk by chunk while its own GPU and the others still write. */
             if (combine_.on && cfg_.helper_index == 0 && !lane_is_small(lane, h_->slot_count) &&
                 ![&] {
+                    watch.set(r3::lane_stall::Stage::Combining);
                     std::lock_guard<std::mutex> lock(combine_.mu);
                     return combine_step(map_, q, cfg_.helper_count, combine_.pool.get(), &combine_.mask, &combine_.stats,
                                         [&] {
@@ -236,7 +270,11 @@ private:
                 request_stop();
                 break;
             }
-            if (!gpu_.sync_lane(lane) || !collect(lane, next)) { request_stop(); break; }
+            watch.set(r3::lane_stall::Stage::Draining);
+            if (!gpu_.sync_lane(lane)) { request_stop(); break; }
+            watch.set(r3::lane_stall::Stage::Collecting);
+            if (!collect(lane, next)) { request_stop(); break; }
+            watch.set(r3::lane_stall::Stage::Waiting);
             if (++next == 0) {
                 std::fprintf(stderr, "r3_moe_worker: large lane %u sequence space exhausted\n", lane);
                 request_stop();
@@ -274,6 +312,7 @@ private:
         };
         uint32_t* park = &h_->lane[lane].park;
         bool armed = false;
+        std::chrono::steady_clock::time_point next_look{};
         while (wait_burst(h_, lane)) {
             /* The burst word is held even during a drain, so wait_burst returned for the request. */
             if (const uint64_t closure = drain_requested(lane)) {
@@ -293,6 +332,7 @@ private:
                 const uint32_t done = load(&h_->lane[lane].done_sequence);
                 if (!seq_after(done, done_seen)) {
                     if (!(load(&h_->burst) & 1u)) break;   /* the burst ended */
+                    watch_large(&next_look);
                     std::this_thread::yield();
                     continue;
                 }
@@ -357,5 +397,7 @@ private:
     Combine& combine_;
     std::vector<std::thread> threads_;
     std::vector<Stats> stats_;
+    std::vector<r3::lane_stall::Watch> watch_;
+    std::vector<uint8_t> large_;
     r3::service::Stats service_;
 };
