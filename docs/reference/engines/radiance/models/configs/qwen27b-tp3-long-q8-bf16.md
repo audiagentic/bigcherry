@@ -1,6 +1,6 @@
 # qwen27b-tp3-long-q8-bf16
 
-qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: about 624,000 tokens, no cache rounding. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml).
+qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache rounding. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml`](../../../../../../engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml).
 
 ![qwen27b-tp3-long-q8-bf16: which GPU does what, and what lives in host memory](../images/qwen27b-tp3-long-q8-bf16.svg)
 
@@ -27,7 +27,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `model` | `qwen3.8-27b-iq8r-dflash.rad` |
 | `tp` | `3` |
 | `tp-wire` | `exact` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
@@ -38,7 +38,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `num-speculative-tokens` | `3` |
 | `checkpoint-draft-window` | `true` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:4` |
 | `p2p` | `off` |
 | `pipelined-prefill` | `on` |
 | `pipelined-prefill-min-rows` | `256` |

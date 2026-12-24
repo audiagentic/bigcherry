@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_031052_flash-next-layouts-offer-sessi_3352",
+  "files": [
+    "engines/radiance/configs/flashnext-4gpu.yaml",
+    "engines/radiance/configs/flashnext-4gpu-bf16i8.yaml",
+    "engines/radiance/configs/flashnext-2xtx.yaml",
+    "engines/radiance/configs/flashnext-2xtx-combine.yaml",
+    "engines/radiance/configs/flashnext-2xtx-rdna2-head.yaml",
+    "engines/radiance/configs/flashnext-2xtx-rdna2-tail.yaml",
+    "engines/radiance/configs/flashnext-2xtx-rdna2-tail-combine.yaml",
+    "engines/radiance/configs/flashnext-r9700.yaml",
+    "engines/radiance/configs/flashnext-tp2xtx.yaml",
+    "engines/radiance/configs/flashnext-tp2xtx-r9700.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Owner decision: every Flash-Next layout holds 524,288 cache tokens with rope-scaling yarn:2 (was 1,048,576 with yarn:4 on this branch).",
+  "timestamp-utc": "2026-12-24T03:10:52.328668Z",
+  "user-summary-candidate": "Flash-Next layouts offer sessions up to 524,288 tokens with YaRN factor 2."
+}

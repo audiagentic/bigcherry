@@ -8,8 +8,8 @@ models:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
     tp: 2
     tp-wire: "exact"
-    # max-model-len is left out: the engine serves the model's own maximum, lowered only to what the cache holds (RSC47).
     max-num-seqs: 1
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
     # VTP59 (2026-11-28, 2030.0.0, docs/evidence/2026-11-28-vtp59-post-bump-concurrency): a 4096-token step with the pipelined
     # prefill below ends the four-stream inversion: 4x4K/128 58.2 against 43.4 t/s, TTFT max 7.6 against 10.7 s, p95 event
     # gap 29.4 against 34.7 ms; 2/6 streams, 4K/512 and 512/128 better or level; KL mean 0.00197 against 0.00198. Interleave and
@@ -40,7 +40,7 @@ models:
     # request with the same head adopts them before the first one ends. Enabled at the owner's direction without an on-card A/B.
     prefix-cache-early-publish: true
     prefix-resume: nearest
-    rope-scaling: none
+    rope-scaling: "none"
     p2p: "off"
     # VTP59: on, as in the three-card layout; the narrowest pipelined step.
     pipelined-prefill: "on"
