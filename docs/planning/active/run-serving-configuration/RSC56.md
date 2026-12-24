@@ -67,7 +67,6 @@ The limits, in order:
 1. **The expert ranking does not fit all traffic.** The heat file was recorded on flashnext-4gpu with code and documents. It matters for prompts as well, as shown above.
 2. **Only one client gets the fast hand-off.** The pre-queued lane takes at most 4 rows: one sequence with three drafts. Four clients send 16 rows and eight send 32, and both take the slow path. For one client on flashnext-4gpu, pre-queueing cut a step from 42 to 19.5 ms.
 
-
 ## Steps
 
 Each step is its own run or PR and keeps the best setting so far. Gains are estimates until measured.
@@ -302,6 +301,44 @@ flashnext-4gpu uses the same card as a helper and may have the same weakness on 
 
 **The pair's experts.** They serve 42 % of the routes on this text in 2.6 ms. The rate of an XTX helper would give 1.6 ms. This matters only once P5 is in; the kernel test of section 12 a then decides.
 
+
+### 14. Design of P3: the R9700's transfers beside its compute
+
+This replaces section 12 b, which wanted the engine to send its request in pieces. That is not needed: the engine publishes a whole request in about 0.1 ms, so the pieces can be made inside the helper. No protocol, engine or manifest contract changes.
+
+**What sets the 4.3 ms.** Copy in moves 5.4 MB in 0.7 to 0.8 ms and write back 10.5 MB in 1.4 to 1.5 ms. Both run at the link's speed (about 7 GB/s), so faster copy kernels gain nothing. Letting the last kernel write straight to host memory gains nothing either: that kernel is a short gather, and the expert work before it is already over. Only overlap helps, and for that the expert work must be split by tokens.
+
+**Two halves of 1,024 rows.** With c the compute time of one half:
+
+- in A 0.4, compute A beside in B, compute B beside out A, out B 0.7
+- window = 0.4 + max(c, 0.4) + max(c, 0.7) + 0.7
+
+| c for 1,024 rows | Window | Gain a layer |
+|---:|---:|---:|
+| 1.1 ms (half of today's 2.2) | 3.3 | 1.0 |
+| 1.35 ms | 3.8 | 0.5 |
+| 1.6 ms | 4.3 | none |
+
+The fit in section 13 (1.3 ms + 0.1 us a route) shows that much of the compute does not depend on routes. If that part belongs to the experts touched and not to the rows, c is near 1.6 ms and the split is worthless. **So the first step is a measurement, not code:** one start with `max-num-batched-tokens: 1024` and the helper trace, same prompt. `gemm_us` of the R9700 at 1,024 rows is c.
+
+- c up to 1.35 ms: build the two halves.
+- c above that: do not split. Build only the separate copy queues below, as part of P5.
+
+**P5 needs the same mechanism.** With two pieces of a prompt in flight, the helper gets the second request while it computes the first. If copies and compute share one stream, as today, the second request waits for the first to be written out. With separate queues it is copied in beside the compute, and no split of the expert work is needed. So the queues are built once, for both.
+
+**The change** (moe_remote_gpu.h, large lane only; small lanes and pre-queued requests stay as they are):
+
+1. A second stream for copy in and one for copy out. Events order them against the lane's stream. The clean-up on fault, stop and drain waits for all three.
+2. Two sets of input, row mask and result buffers for the large lane. Cost on the R9700 at 2,048 rows: about 16 MB, to be counted in worker_footprint.h, or the memory plan is wrong.
+3. For the halves: ids and weights are filled for all rows first, so a refused request does no work. The program then runs twice with 1,024 rows at an offset. The chunk marks count per half; helper 0's combine already takes rows chunk by chunk and needs no change.
+4. The finished word is written after both halves are out, by the last stream.
+5. The per-expert counts of a request are the sum of both halves. Live placement reads them.
+
+**Result.** Each token's sum is made by one gather over its own routes, so a split by tokens leaves every row's inputs and order as they are. The expert kernel must give the same bits for a row whatever other rows it runs with. That is the test, not an assumption.
+
+**Also for flashnext-4gpu?** There the helpers are XTX and the RX 6900 XT. The XTX link is twice as fast, so less can be hidden. The switch is a helper setting, off by default, and each layout is measured.
+
+
 ## Code Samples & Guidance
 
 ```text
@@ -351,6 +388,24 @@ lane entry e = piece index mod 2; the second request may be posted before the fi
 merge order on the engine stays piece 0, then piece 1; the result of a piece never depends on the other
 ```
 
+
+```text
+# P3, large lane of one helper, replaces the pieces sent by the engine
+enqueue_large(q):
+    fill ids, weights for all rows; validate every route          # refuse before any work
+    parts = halves(q.rows) if split_on and q.rows >= 2048 else [all rows]
+    for p in parts:
+        copy_in  stream: codes, scales, ids, weights of p -> input[p]     ; event in[p]
+        compute  stream: wait in[p]; run_step(rows of p, input[p] -> result[p]); event ready[p]
+        copy_out stream: wait ready[p]; routed rows of result[p] -> host, chunk marks; event out[p]
+    copy_out stream: wait all out; add up per-expert counts; publish done(sequence)
+next request may start its copy_in once input[] of that index is free (P5)
+fault, stop, drain: no new part; wait for the three streams; then today's path
+
+chunk rule: a half must be a whole number of combine chunks, else run unsplit
+```
+
+
 ## Files
 
 - engines/radiance/configs/flashnext-tp2xtx.yaml, flashnext-tp2xtx-r9700.yaml (after RSC52 step 1: the test layouts folder outside the release)
@@ -393,6 +448,10 @@ Prompt steps:
 
 
 Prompt steps, numbered as in the table of 25 December: P2 as in section 13; P3 is the former P3 b; P4 the former P2; P5 the former P4; P7 the former P5. P6: a kernel test with identical output, then one start; no op slower elsewhere.
+
+
+P3 (section 14): (0) c measured with 1,024-row steps; the decision and the figure go into the evidence. (1) Without a server: recorded requests through the split and the unsplit lane on the R9700, all returned rows equal bit by bit, also with rows that have no route, 2,047 and 1,025 rows (unsplit) and one expert in both halves. (2) CPU tests: chunk marks and finished word in the right order, a stop between the halves, the memory count. (3) One start: trace window of the R9700 at most 3.8 ms, both prompts faster than the spread, decode unchanged, replies identical with one client.
+
 
 ## Effort & Risk
 
@@ -470,6 +529,10 @@ Sources of the figures, for whoever repeats them:
 
 2026-12-25 (AEDT): comparison series and P1 by bigcherry-4. bigcherry-3 read the profile again by layer and moved about 4.8 ms a layer from "exchange" to "waiting for helpers". The earlier limit of 6,900 tok/s is withdrawn.
 
+
+2026-12-25: P3 designed (section 14). It was meant to be sent in pieces by the engine; reading the helper showed that this is not needed and that the split may not pay. A run with 1,024-row steps decides.
+
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -478,3 +541,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T12:19:15.944635+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T13:34:15.145166+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-24T13:34:47.834897+00:00 (updated-by): Updated: section:description
+- 2026-12-24T13:37:36.323600+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
