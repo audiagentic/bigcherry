@@ -46,6 +46,8 @@ void run(const std::string& dir, const char* arch, const std::vector<std::string
          const std::string& iq8r_row) {
     rad::Registry registry;
     registry.set_code_device(-1);
+    // libr2d and libr2d-bc open only on a machine with their card; the question here is what the built libraries select.
+    registry.set_skip_open(true);
     check(registry.load_dirs({dir}, libraries) == RAD_OK, std::string(arch) + ": the kernel libraries load");
     const RowShape iqr{kShape, 128, "i8a8h", true};
     const uint32_t rows = r3::moe_shm::kMaxRows;

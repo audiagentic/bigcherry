@@ -41,6 +41,8 @@ RadEncoding iqr_encoding() {
 void run(const std::string& dir, const char* arch, const std::vector<std::string>& libraries, const std::string& want_row) {
     rad::Registry registry;
     registry.set_code_device(-1);
+    // libr2d and libr2d-bc open only on a machine with their card; the question here is what the built libraries select.
+    registry.set_skip_open(true);
     check(registry.load_dirs({dir}, libraries) == RAD_OK, std::string(arch) + ": the kernel library loads");
     rad::arch::Geom g{};
     g.n_layer = 1; g.n_embd = kHidden; g.n_ff = g.n_ff_all = kMid;
