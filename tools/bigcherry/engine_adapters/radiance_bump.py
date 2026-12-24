@@ -219,7 +219,7 @@ class ComponentGate:
         if not plugins:
             searched = ", ".join(str(self.home / directory) for directory in PLUGIN_DIRS)
             raise BumpCheckError(f"no plugin libraries in {searched}")
-        for output in (o for component in self.declared.values() for o in component.outputs):
+        for output in (o for component in self.declared.values() if not component.experimental for o in component.outputs):
             if output.split("/", 1)[0] in PLUGIN_DIRS and not (self.home / output).is_file():
                 raise BumpCheckError(f"declared plugin {output} is missing from {self.home}")
         reference = self.home / "kernels" / REFERENCE_PLUGIN

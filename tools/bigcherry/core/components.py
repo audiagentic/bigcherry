@@ -62,6 +62,8 @@ class Component:
     test_targets: tuple[str, ...] = ()
     #: Immutable Radiance upstream/header/ABI coupling declarations.
     coupling: dict[str, tuple[str, ...] | str | int] = field(default_factory=dict)
+    #: unproven kernels (KSR11): built beside the shipped home, never packed into a release
+    experimental: bool = False
 
     def content_digest(self) -> str:
         """sha256 over every file of the component (path and bytes), the identity a build binds."""
@@ -94,7 +96,7 @@ def load(root: Path, engine: str) -> Component:
         raise ComponentError(f"{path}: name {name!r} must match its directory {root.name!r}")
     if data.get("engine") != engine:
         raise ComponentError(f"{path}: engine {data.get('engine')!r} is not {engine!r}, the engine listing it")
-    unknown = sorted(set(data) - {"schema", "name", "engine", "targets", "built-against", "outputs", "setting", "build", "test", "coupling"})
+    unknown = sorted(set(data) - {"schema", "name", "engine", "targets", "built-against", "outputs", "setting", "build", "test", "coupling", "experimental"})
     if unknown:
         raise ComponentError(f"{path}: unknown key(s): {', '.join(unknown)}")
     built_against = data.get("built-against")
@@ -167,13 +169,20 @@ def load(root: Path, engine: str) -> Component:
     after = build_table.get("after", [])
     if not isinstance(after, list) or not all(isinstance(v, str) and v and v != name for v in after) or len(set(after)) != len(after):
         raise ComponentError(f"{path}: build.after must be distinct names of other components")
+    experimental = data.get("experimental", False)
+    if not isinstance(experimental, bool):
+        raise ComponentError(f"{path}: experimental must be true or false")
+    outputs = _strings(data.get("outputs"), f"{path}: outputs")
+    if experimental and any(not re.fullmatch(r"kernels/[A-Za-z0-9_-]+\.so", output) for output in outputs):
+        raise ComponentError(f"{path}: an experimental component's outputs must be kernels/<name>.so")
     return Component(
+        experimental=experimental,
         name=name,
         engine=engine,
         root=root,
         targets=_strings(data.get("targets"), f"{path}: targets"),
         built_against=built_against,
-        outputs=_strings(data.get("outputs"), f"{path}: outputs"),
+        outputs=outputs,
         settings=settings,
         test_targets=test_targets,
         coupling=coupling,
