@@ -1,9 +1,11 @@
-// KSR11: the experimental RDNA2 plugin. The rows (mxfp4_rows.h) serve NemoChonk's expert format on a gfx1030 remote-MoE helper.
+// KSR11: the experimental RDNA2 plugin. The rows of mxfp4_rows.h serve NemoChonk's expert format on a gfx1030 remote-MoE helper;
+// the row of moe_iqr_bounded.h serves IQR experts there (KSR12).
 #include "rad_abi.h"
 #include "rad_abi_layout.h"
 #include "rad_op_schemas.h"
 #include "r4d_plugin.h"
 #include "mxfp4_rows.h"
+#include "moe_iqr_bounded.h"
 
 #include <vector>
 
@@ -22,18 +24,23 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
     };
     return &info;
 }
-static const RadKernelSchemaSubset& schemas() {
-    static const RadKernelSchemaSubset sub = [] {
-        std::vector<RadKernelInfo> named(mx_rows::rows, mx_rows::rows + mx_rows::count);
-        return rad_build_kernel_schema_subset(named.data(), static_cast<int>(named.size()));
+static const std::vector<RadKernelInfo>& all_rows() {
+    static const std::vector<RadKernelInfo> rows = [] {
+        std::vector<RadKernelInfo> v(mx_rows::rows, mx_rows::rows + mx_rows::count);
+        v.insert(v.end(), iqr_rows::rows, iqr_rows::rows + iqr_rows::count);
+        return v;
     }();
+    return rows;
+}
+static const RadKernelSchemaSubset& schemas() {
+    static const RadKernelSchemaSubset sub = rad_build_kernel_schema_subset(all_rows().data(), static_cast<int>(all_rows().size()));
     return sub;
 }
 extern "C" int rad_kernel_schema_count(void) { return schemas().count; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < schemas().count ? schemas().items[i] : nullptr; }
-extern "C" int rad_kernel_count(void) { return mx_rows::count; }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i >= 0 && i < mx_rows::count ? &mx_rows::rows[i] : nullptr; }
-// Off the concurrent and chained paths during qualification (mxfp4_rows.h).
+extern "C" int rad_kernel_count(void) { return static_cast<int>(all_rows().size()); }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i >= 0 && i < rad_kernel_count() ? &all_rows()[i] : nullptr; }
+// Off the concurrent and chained paths during qualification.
 extern "C" int rad_kernel_concurrent(int) { return 0; }
 extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int) { return 0; }

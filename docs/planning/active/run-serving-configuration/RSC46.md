@@ -262,6 +262,10 @@ Flash-Next on two XTX, in this order:
 5. Kernel time against int8 at 8K, 64K and 256K tokens, cold caches. 16/8 reads 1.52 times the bytes; anything slower than that is explained before the merge. No spills.
 6. One start: the engine's list of issued rows names all five, a correct short reply, then the speed and cache figures against 8/8.
 
+
+
+Correction to step 5 of the Flash-Next list, 2026-12-25: "No spills" does not apply to the prefill row. Avoiding 79 spilled registers made it 1.38 to 1.45 times slower than int8. With them it takes 1.00 to 1.02 times int8's time, and the int8 row itself spills 78. Judge that row by time and output.
+
 ## Effort & Risk
 
 Step 1 is measurement only. Step 2 is one small patch change with three rows. Step 3 is rows and one more compile unit. GLM09 is the largest part, because of the window kernel on the R9700.
@@ -317,3 +321,4 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-23T04:56:40.396993+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T06:01:23.308575+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T12:19:16.044743+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-12-24T21:12:39.470983+00:00 (updated-by): Updated: section:validation

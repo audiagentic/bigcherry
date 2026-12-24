@@ -5,6 +5,18 @@ advises the tier on writeback and reclaim. Compare the existing
 [copy-all](copy_all.cpp) and [overlap](overlap.cpp) policies before
 registering a new one in [the method registry](registry.cpp).
 
+The members the patches add to the engine's prefix cache and host tier are
+defined here too, in [engine/](engine): `prefix_bc.cpp` and `tier_bc.cpp`
+hold the definitions, `prefix_members.inc`, `prefix_entry.inc` and
+`tier_members.inc` the declarations. `core/mem/prefix.h` and
+`core/mem/kvtier.h` include each `.inc` as the last line of its class or
+struct, so these are ordinary members with the classes' private access.
+The cursors that upstream's edited functions still construct are in
+`prefix_walks.inc` and `tier_walks.inc`, which `core/mem/prefix.cpp` and
+`core/mem/kvtier.cpp` include.
+Patches `rad0082` and `rad0083` keep only the edits inside upstream's own
+functions and declarations, and the two are composed together.
+
 Use the [feature report](../../../../docs/guides/RADIANCE_EXTENSIONS.md#trace-a-feature-from-implementation-to-run)
 to distinguish cache encoding, host capacity and prefix reuse. Test
 eviction, cancellation and correct resume with fixed model and placement.

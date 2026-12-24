@@ -163,6 +163,20 @@ for each 128-wide block of the expert:
 output = bf16(acc[row] * row_scale[row])                          # same order of rounding as upstream
 ```
 
+```text
+# the grid fix, as built: moe_gemm_iqr_bounded_bc in libr2d-exp (moe_iqr_bounded.hip)
+# upstream's kernel unit is included unchanged; moe_tile_of is replaced, the launcher is our own
+T = rows * top_k; MT = upstream's segment height (1 while T <= n_expert)
+grid.x = T                                        if MT == 1     # each row is one tile
+       = ceil(T / MT) + min(n_expert, T) + 1      otherwise      # one part-filled segment per non-empty run, tail
+tile_of(j):
+    if MT != 1: return upstream_walk(j)                          # unchanged, no added scalar spills
+    lo = clamp(off[0], 0, T); if j >= T - lo: return none        # point 2
+    i = lo + j; e = first e with off[e + 1] > i (binary search)  # point 3
+    return (e or tail, first row i, end min(off[e + 1], T))
+# layout hooks: libr4d's vector and threaded ones (same bytes), refused outside r2d_iqr::moe_built
+```
+
 ## Files
 
 - engines/radiance/archs.yaml
@@ -171,6 +185,9 @@ output = bf16(acc[row] * row_scale[row])                          # same order o
 - engines/radiance/components/libr2d (upstream's library, built unchanged)
 - engines/radiance/components/libr2d-exp (step 5 only)
 - docs/evidence: kernel check and arm comparison
+
+- engines/radiance/components/libr2d-exp/moe_iqr_bounded.hip, moe_iqr_bounded.h, moe_iqr_bounded_layout.cpp, registry.cpp, rows.toml, row_answers.json, CMakeLists.txt, component.toml
+- tools/tests/release/test_kernel_library_boundaries.py (libr2d-exp may include libr2d by path, as libr2d-bc)
 
 ## Validation
 
@@ -209,3 +226,4 @@ Risks:
 
 - 2026-12-24T01:46:02.112366+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T01:46:44.226797+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-24T19:19:39.601597+00:00 (updated-by): Updated: section:code_samples, section:files

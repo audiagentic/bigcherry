@@ -1,7 +1,7 @@
 # rad0130_context_defaults
 
 **Status:** validated
-**Plan item:** RSC42
+**Plan item:** RSC42/RSC55
 
 ## Summary
 

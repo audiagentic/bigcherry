@@ -2,7 +2,7 @@
 id: RUM74
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-24T08:16:20.821352+00:00'
 breadth: ''
 skill: advanced
@@ -36,7 +36,7 @@ RUM60 proposed one observer object called by the scheduler and the tier. That is
 Start after RUM73 (2.13.0) has merged, since both change rad0082. One PR per step; each one passes the validation before the next starts.
 
 - [x] 1. **Fix `import_entries` first**, on its own. rad0082 missed this upstream function, which takes in entries from another server (prefill and decode on separate servers). It adds entries without parent link, depth or publication number, so prefix closure does not hold for them. None of our layouts uses that mode. Add `bc_new_entry` (code below), use it in `insert` and `import_entries`, and add a test that imports a chain, removes its first entry and expects the whole chain to go.
-- [ ] 2. **Move our own functions** out of `prefix.cpp` and `kvtier.cpp`, with their nested walk classes, text unchanged. Declarations move to `.inc` files included by one line inside the class.
+- [x] 2. **Move our own functions** out of `prefix.cpp` and `kvtier.cpp`, with their nested walk classes, text unchanged. Declarations move to `.inc` files included by one line inside the class.
 - [ ] 3. **Replace whole policies by one line.** For the functions where we replace the policy (list below), our version becomes a `bc_` member in the component and upstream's function starts with a return to it. Upstream's body stays in the file, compiled and unused.
 - [ ] 4. **Watch what we replaced.** Extend `origins.toml` and `pin-triage` so that a bump reports each replaced upstream function whose text changed. Must be in the same PR as step 3 or before it: without it an upstream fix in a replaced function would be missed in silence.
 - [ ] 5. **Shorten the remaining edits** in upstream's functions to calls (list below), and move `next_step_held` and `any_decoding_locked` to the component.
@@ -219,6 +219,17 @@ About 5 PRs. Steps 2 and 3 are the large ones; 1, 4 and 6 are small.
 
 rad0056 (helper rows) and rad0002 are separate: KSR11 step 5 and RUM60 reduction 7.
 
+2026-12-25, bigcherry-1, step 2 (on 2.13.0, host-only builds, no card):
+
+- Text: the composed `prefix.cpp` had 122 definitions; now 70 in the file and 52 in `engine/prefix_bc.cpp` and `engine/prefix_walks.inc`, the same set with the same text. `kvtier.cpp`: 58, now 46 and 12, same. The headers lose no line; they gain only the hook lines, access labels and the `.inc` header comments. Every other composed file is byte-identical.
+- The walk classes went to `engine/prefix_walks.inc` and `engine/tier_walks.inc`, included by `prefix.cpp` and `kvtier.cpp`, because upstream functions edited by rad0082 still construct them (step 3 moves those users, and the walks with them).
+- rad0133 (experiment kv-conversation) edited the moved code. Its changes there are now under `#ifdef BC_KV_RANKED_CUTS` in `engine/prefix_bc.cpp` (the patch defines it); its declarations and `ranked_leaf` anchor on the hook lines. The experiment composition, with the branch taken, has the same definitions as before (one comment reflowed); its contract test runs 5,453 checks, 0 failed, before and after.
+- Behaviour: `mem_test` 292 cases and `sched_test` 374 cases ok, the same cases as before; `bc_kv_cache_trace_test` OK with the golden files unchanged; `bc_kv_cache_contract_test` 5,252 checks, 0 failed; before and after.
+- Cost (`bc_kv_cache_cost_bench`, alternating, three each): copy-all and every overlap phase except the tier tick are inside the old spread. The overlap tier tick is about 6% higher (68.2 against 62.0-64.7 us, one core). Compiling the component's files inside upstream's translation units does not remove it (66.5 us), so it is not the calls between files; with step 3 it is inside the spread again (62.8 us). Merge step 3 right after this step.
+- Patch checks: `patch-lint` passes with fewer warnings (660 against 665); a second application of the composition reports every rad0080-0083 edit already applied; the fork preview (`engine-fork generate` to a local bare repository) composes `core/mem/{prefix,kvtier}.{cpp,h}` byte-identical to the composition and carries the seven component files.
+
 ## Change Log
 
 - 2026-12-24T08:16:20.821352+00:00 (created-by): Created by bigcherry-3
+- 2026-12-24T20:36:06.080618+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-24T20:36:06.199690+00:00 (state-transition): State: pending → in_progress
