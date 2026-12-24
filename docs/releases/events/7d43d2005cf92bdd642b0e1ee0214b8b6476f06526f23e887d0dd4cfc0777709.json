@@ -1,0 +1,28 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_175704_adds-a-flash-next-test-layout_6885",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/attn_decode_rows.cpp",
+    "engines/radiance/components/libr3d-bc/kv_store_rows.cpp",
+    "engines/radiance/components/libr3d-bc/native/packed/decode.inc",
+    "engines/radiance/components/libr3d-bc/native/packed/decode.rw",
+    "engines/radiance/components/libr3d-bc/native/packed/generate.py",
+    "engines/radiance/components/libr3d-bc/native/packed/layout.rw",
+    "engines/radiance/components/libr3d-bc/native/packed/prefill.inc",
+    "engines/radiance/components/libr3d-bc/native/packed/prefill.rw",
+    "engines/radiance/configs/candidates/flashnext-tp2xtx-bf16i8.yaml",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/fixtures/libr4d_kv_store_rows.json",
+    "tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_kv_store_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add native gfx1100 packed KV store and H256 GQA12 page-4 attention rows and a Flash-Next test layout. Generate attention from upstream XTX templates with paired prefill waves and grouped signed value scales.",
+  "timestamp-utc": "2026-12-24T17:57:04.321384Z",
+  "user-summary-candidate": "Adds a Flash-Next test layout with BF16 keys and INT8 values on two XTX cards."
+}
