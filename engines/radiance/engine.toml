@@ -196,7 +196,7 @@ own = [
     "engines/radiance/components", "engines/radiance/shim", "engines/radiance/rewrite",
     "engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",
     "engines/radiance/helper_profile.yaml",
-    "docs/design/serving-manifest-v2", "tools/tests/fixtures/calibration",
+    "docs/design/serving-manifest-v2",
 ]
 # Test snapshots and a release archive embed layouts or heat records.
 exclude = [
@@ -205,6 +205,8 @@ exclude = [
     "engines/radiance/components/serving/test_config_presets.inc",
     "engines/radiance/components/serving/gen_fixture_presets.py",
     "engines/radiance/components/serving/golden/layout_manifests.txt",
+    "engines/radiance/components/serving/golden/live_policy_derive.golden",
+    "engines/radiance/components/serving/golden/live_policy_derive.golden",
     "engines/radiance/components/serving/golden/rsc02_resource_parity.json",
     "engines/radiance/components/serving/release_testdata",
 ]
