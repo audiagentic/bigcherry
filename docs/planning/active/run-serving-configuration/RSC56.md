@@ -396,6 +396,22 @@ The hand-off has been rewritten since, so this is measured again first.
 
 **Memory.** A lane of 16 rows takes 1.6 MiB for its program and one of 32 takes 3.2, for each engine card, plus small buffers. The planner does not count the programs. On flashnext-tp2xtx the RX 6900 XT is so full that a start with 16 rows failed for want of 1.4 MB (25 December). The planner must count them, taken from the size the program reports, before any layout gets four lanes. This is a fault of its own: a start must not fail over 1.4 MB.
 
+**Result of step A, 25 December.** Lists of 4 and 32, and of 4, 8, 16 and 32, are as fast as 32 rows at 4 and 8 clients. One client is 1 to 3 % slower than today, so step B is needed. The list with four sizes gains nothing over 4 and 32, and one of its two starts hung (RSC57). So the list to build is 4 and 32, not the four sizes named above.
+
+**Where one client loses it.** From the traced runs of today's setting and of 4 and 32 (one start each, no compiler running). Median time of a helper's kernels for one request in the 4-row lane, us:
+
+| Helper | Rows | 4 armed | 4 and 32 armed | More |
+|---|---|---:|---:|---:|
+| XTX (two cards) | 1 | 39 to 41 | 59 to 60 | about 20 |
+| XTX | 2 to 4 | 87 to 88 | 90 to 93 | 3 to 5 |
+| RX 6900 XT | 1 | 58 | 102 | 44 |
+| RX 6900 XT | 2 to 4 | 64 | 110 | 46 |
+
+An earlier traced pair, with a compiler running in part of it, shows the same differences. The start delay in this lane did not grow. The engine's wait on the first helper grew by about 0.2 ms a step. The measured loss was 0.2 (code) and 0.4 (words).
+
+So the second armed lane costs time **on the card**, in the kernels of the lane that is working. It is not the host threads and not a late start. The RX 6900 XT suffers most. Which part of the card is shared, the packet processor or the wave slots, is not known and does not matter for step B.
+
+**What this changes in step B.** Rule 2 is the one that counts: only one lane may have work queued ahead. Rule 1, one thread for all lanes, is not needed for speed; build it only if it makes the release simpler. For rule 5 the gain on late starts is not shown: large requests start equally late with one and two lanes armed, and a run without any armed lane was not made. For one client the 32-row lane served about 40 of 28,000 requests, so it need not be armed there.
 
 ## Code Samples & Guidance
 
@@ -487,7 +503,6 @@ release(L):                       # inside a burst; request_sequence is never wr
     L.next = fin + 1
 ```
 
-
 ## Files
 
 - engines/radiance/configs/flashnext-tp2xtx.yaml, flashnext-tp2xtx-r9700.yaml (after RSC52 step 1: the test layouts folder outside the release)
@@ -541,7 +556,6 @@ Decode step 2 (section 15):
 - A, if one client is slower: the same list with the trace on one start, to see whether the helper's kernel time or the start of the call grew.
 - B: CPU test with a fake lane for: a request arriving at every point of release(), a change of load, a rare lane, prompt between decode steps, stop and drain at each point; no request lost or served twice. Then arms today, 32 and B as above, with 1 to 8 to 1 clients in one run, and a 32K prompt no slower.
 - Memory: a start of flashnext-tp2xtx with 16 rows, which fails today, must succeed.
-
 
 ## Effort & Risk
 
@@ -628,7 +642,6 @@ Sources of the figures, for whoever repeats them:
 
 2026-12-25: bigcherry-4 measured small-rows 32 on flashnext-4gpu: four and eight clients gain 20 to 38 % ms a step, one client loses 5 to 8 %. Section 15 explains it and designs both. The owner rejects a loss at one client, so 32 rows alone does not ship.
 
-
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -641,3 +654,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T13:51:40.768540+00:00 (updated-by): Updated: section:steps
 - 2026-12-24T13:51:40.872589+00:00 (updated-by): Updated: section:detailed_solution, section:notes
 - 2026-12-24T16:33:57.702861+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-12-24T18:36:16.424872+00:00 (updated-by): Updated: section:detailed_solution
