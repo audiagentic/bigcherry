@@ -258,6 +258,30 @@ void feature_state_start_status_and_warning() {
     assert(active.dump().find("unknown-source") != std::string::npos);
     assert(active.dump().find("training") != std::string::npos);
     assert(bc::serving::effective::summary(active).find("max-num-seqs") != std::string::npos);
+    namespace eff = bc::serving::effective;
+    assert(eff::summary(active).find("1991792 tokens") != std::string::npos);
+    assert(eff::summary(active).find("135 bytes") != std::string::npos);
+    for (const std::string src : {"schema_default", "profile", "cli", "calibrated", "detected", "derived"}) {
+        Json fixture;
+        fixture["spec"]["intent"]["service"]["max_sessions"] = 8;
+        fixture["spec"]["resources"]["host"] = {{"pool_mib", 18336}, {"kv_mib", 100}};
+        fixture["provenance"]["/spec/intent/service/max_sessions"] =
+            {{"origin", src}, {"source", "sealed Radiance YAML (matched native parser)"}};
+        fixture["provenance"]["/spec/resources/host/pool_mib"] = {{"origin", "cli"}};
+        Json selection = {{"requested_memory", {{"host-pool-mib", 8192}}}};
+        auto doc = eff::launcher(fixture, selection, "");
+        auto& rows = doc.at("rows");
+        assert(eff::find(rows, "max-num-seqs")->at("source") ==
+               (src == "schema_default" ? "default" : src == "derived" || src == "calibrated" ? "derived" : "config"));
+        assert(eff::find(rows, "host-pool-per-rank-mib")->at("source") == "derived");
+        assert(eff::find(rows, "prefix-cache-mib")->at("source") == "derived");
+        auto admitted = eff::collect(doc, Json::parse(R"({"configuration":[
+            {"option":"--host-pool-mib","value":"55008","source":"engine admission"}],"derived":[]})"));
+        assert(eff::find(admitted.at("rows"), "host-pool-mib")->at("source") == "derived");
+        selection["requested_memory"]["host-pool-mib"] = 18336;
+        doc = eff::launcher(fixture, selection, "");
+        assert(eff::find(doc.at("rows"), "host-pool-per-rank-mib")->at("source") == "config");
+    }
     const Json features = reply->at("feature_states");
     assert(features.is_array() && features.size() == 7);
     assert(Json::parse(text(c.run / "feature-states.v1.json")) == features);
@@ -278,11 +302,17 @@ void feature_state_start_status_and_warning() {
         f.session.publish_feature_states = true;
         f.behaviour["diagnostics"] = mode;
         std::ofstream(f.run / "effective.v1.json") << "previous";
+        if (mode == "broken") {
+            f.prepare();
+            f.prepared.summary = nullptr;
+        }
         const auto pid = f.owner();
         f.wait_state({"running"}, 15s);
         assert(text(f.run / "effective.previous.json") == "previous");
         const auto doc = Json::parse(text(f.run / "effective.v1.json"));
-        assert(doc.contains("unavailable") && !doc.at("rows").empty());
+        assert(doc.contains("unavailable"));
+        if (mode == "broken") assert(doc.contains("launcher_unavailable"));
+        else assert(!doc.at("rows").empty());
         assert(doc.dump().find("sensitive") == std::string::npos);
         assert(ss::control(f.run, "stop", 10s));
         assert(exit_code(pid) == 0);

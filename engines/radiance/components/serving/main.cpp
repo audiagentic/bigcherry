@@ -401,7 +401,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         std::cout << "state    " << reply->value("state", std::string()) << '\n'
                   << "owner    pid " << reply->value("owner_pid", 0) << ", since "
                   << reply->value("started_at", std::string()) << '\n';
-        if (reply->contains("selection")) {
+        if (reply->contains("selection") && reply->at("selection").is_object()) {
             const Json& s = reply->at("selection");
             std::cout << "config   " << s.value("config", std::string()) << " ("
                       << s.value("source", std::string()) << ")\n"

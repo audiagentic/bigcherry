@@ -670,8 +670,8 @@ int main(int argc, char** argv) {
                     {"option":"--prompt","source":"default","value":"sensitive"},
                     {"option":"--home","source":"environment NAME","value":"sensitive","why":"sensitive"},
                     {"option":"--mode","source":"unknown-source","value":"training"}],
-                "derived":[{"topic":"--host-pool-mib","value":"42","why":"budget"}],
-                "environment":{"NAME":"sensitive"}, "hardware":{"run":{"version":"fixture"}}
+                "derived":[{"topic":"kv cache","value":"2 GiB a card: 1991792 tokens, 1.9 sessions at 1048576","why":"budget"}],
+                "environment":{"NAME":"sensitive"}, "hardware":{"run":{"version":"fixture","host_weight_bytes":135}}
             })");
         } else if (req.rfind("GET /v1/models", 0) == 0) {
             reply(fd, 200, json({{"object", "list"}, {"data", json::array({{{"id", served_model}}})}}).dump());

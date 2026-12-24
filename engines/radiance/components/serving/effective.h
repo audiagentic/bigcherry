@@ -11,7 +11,7 @@ using Json = nlohmann::json;
 
 inline std::string origin(std::string s) {
     if (s.starts_with("models.") || s.starts_with("server.") || s == "profile" || s == "cli") return "config";
-    if (s == "schema-default") return "default";
+    if (s == "schema_default" || s == "schema-default") return "default";
     if (s == "auto" || s == "calibrated" || s == "detected") return "derived";
     return s;
 }
@@ -27,8 +27,16 @@ inline Json launcher(const Json& manifest, const Json& selection, const std::str
         Json row = {{"option", option}, {"value", value}, {"source", "derived"}, {"why", "by bc-serve"}};
         if (manifest.contains("provenance") && manifest.at("provenance").contains(path)) {
             const auto& p = manifest.at("provenance").at(path);
-            row["source"] = origin(p.value("origin", "derived"));
+            const auto src = p.value("origin", "derived");
+            row["source"] = origin(src);
             row["why"] = p.value("source", "by bc-serve");
+            if (src == "detected" && p.value("source", "").starts_with("sealed Radiance YAML"))
+                row["source"] = "config";
+        }
+        // Admission may tag a computed pool override as CLI. Only an equal authored value is config.
+        if (!request.empty()) {
+            row["source"] = "derived";
+            row["why"] = "memory plan";
         }
         if (asked.contains(request)) {
             row["asked_for"] = asked.at(request);
@@ -87,8 +95,12 @@ inline Json collect(Json doc, const Json& engine) {
             else rows.push_back(row);
         }
     }
-    if (engine.contains("hardware") && engine.at("hardware").contains("run"))
-        doc["engine_version"] = engine.at("hardware").at("run").value("version", "");
+    if (engine.contains("hardware") && engine.at("hardware").contains("run")) {
+        const auto& run = engine.at("hardware").at("run");
+        doc["engine_version"] = run.value("version", "");
+        if (run.contains("host_weight_bytes") && run.at("host_weight_bytes").is_number_integer())
+            doc["host_weight_bytes"] = run.at("host_weight_bytes");
+    }
     return doc;
 }
 
@@ -97,7 +109,7 @@ inline std::string summary(const Json& doc) {
     out << "Effective settings for " << doc.at("config").get<std::string>();
     if (doc.contains("engine_version")) out << " (radiance " << doc.at("engine_version").get<std::string>() << ")";
     out << '\n';
-    for (auto key : {"max-num-seqs", "max-model-len", "kv-cache-tokens", "kv-cache-dtype", "host-pool-mib",
+    for (auto key : {"max-num-seqs", "max-model-len", "kv-cache-tokens", "kv cache", "kv-cache-dtype", "host-pool-mib",
                      "host-pool-per-rank-mib", "prefix-cache-mib", "checkpoint-slots", "num-speculative-tokens",
                      "draft-window", "draft-verify", "prefix-resume", "prefill-interleave", "pipelined-prefill"}) {
         for (const auto& row : doc.at("rows")) {
@@ -112,6 +124,9 @@ inline std::string summary(const Json& doc) {
             break;
         }
     }
+    if (doc.contains("host_weight_bytes"))
+        out << "  experts in RAM, fullest card  " << doc.at("host_weight_bytes") << " bytes  engine\n";
+    if (doc.contains("launcher_unavailable")) out << "launcher settings not available\n";
     out << "  Full settings in bc-serve status --run-dir DIR --json\n";
     if (doc.contains("unavailable")) out << "engine values not available: " << doc.at("unavailable").get<std::string>() << '\n';
     return out.str();

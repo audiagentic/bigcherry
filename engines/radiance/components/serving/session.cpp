@@ -1421,7 +1421,12 @@ class Owner {
                 // reopen a replaceable stored-manifest pathname for this snapshot.
                 const fs::path admitted = plan_.pinned_manifest ? plan_.pinned_manifest->path() : plan_.manifest;
                 const Json document = Json::parse(read_file(admitted));
-                effective_ = effective::launcher(document, plan_.summary, utc_now());
+                try {
+                    effective_ = effective::launcher(document, plan_.summary, utc_now());
+                } catch (const std::exception&) {
+                    effective_ = effective::launcher(Json::object(), Json::object(), utc_now());
+                    effective_["launcher_unavailable"] = true;
+                }
                 const auto observed = feature_state::from_manifest(document, utc_now());
                 write_atomic(s_.run_dir / feature_state::kFileName, observed.entries.dump(2) + "\n");
                 record_["feature_states"] = observed.entries;
