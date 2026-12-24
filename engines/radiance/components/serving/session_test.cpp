@@ -302,6 +302,39 @@ void feature_state_start_status_and_warning() {
     namespace eff = bc::serving::effective;
     assert(eff::summary(active).find("1991792 tokens") != std::string::npos);
     assert(eff::summary(active).find("135 bytes") != std::string::npos);
+    Json run = Json::parse(R"({"max_model_len":200,"kv_cache_tokens":300,"host_kv_mib":0,"checkpoint_slots":8,
+        "ranks":[{"card":"0000:03:00.0","experts_resident":4,"experts_owned":6,"kv_bytes":777,
+        "host_weight_bytes":33,"spill_bytes":33,"host_pool_bytes":1000,"other":"secret"}],"avoidable_spill":true})");
+    auto projected = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(projected, run);
+    assert(projected.at("warnings").size() == 1 && projected.at("checkpoint_slots") == 8);
+    assert(projected.at("warnings").dump().find("0000:03:00.0 keeps 4 of 6") != std::string::npos);
+    assert(projected.at("warnings").dump().find("kv-cache-tokens: 200") != std::string::npos);
+    run["stated_tokens"] = true;
+    auto single = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(single, run);
+    assert(single.at("warnings").dump().find("split between cards") == std::string::npos);
+    assert(single.at("warnings").dump().find("VRAM available") != std::string::npos);
+    Json reserved = run["ranks"][0];
+    reserved["card"] = "0000:04:00.0";
+    reserved["spills"] = false;
+    run["ranks"].push_back(reserved);
+    auto split = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(split, run);
+    assert(split.at("warnings").size() == 1);
+    assert(split.at("warnings").dump().find("split between cards") != std::string::npos);
+    assert(projected.dump().find("secret") == std::string::npos);
+    assert(eff::summary(projected).find("4 of 6") != std::string::npos);
+    run["avoidable_spill"] = false;
+    run["stated_cache_spill"] = true;
+    auto stated = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(stated, run);
+    assert(!stated.contains("warnings"));
+    assert(eff::summary(stated).find("because of kv-cache-tokens") != std::string::npos);
+    run["ranks"][0]["card"] = "bad/path";
+    Json invalid_rank;
+    eff::collect_ranks(invalid_rank, run);
+    assert(!invalid_rank.contains("ranks"));
     for (const std::string src : {"schema_default", "profile", "cli", "calibrated", "detected", "derived"}) {
         Json fixture;
         fixture["spec"]["intent"]["service"]["max_sessions"] = 8;

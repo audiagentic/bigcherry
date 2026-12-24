@@ -24,3 +24,15 @@ Mechanics: tools/tests/patch/test_radiance_rad0074.py; patch-lint adds nothing; 
 Activation: docs/evidence/2026-11-29-rsc17-large-sessions/README.md: the candidate printed one kv capacity line per rank and the pool line at max-model-len 1048576, 1400000 and 2097152, and bc-serve repeated them at running.
 Identity: start-up log lines only: no step, kernel, allocation or sampling code changes.
 A/B: not run for this patch: it adds start-up log lines and no per-step work.
+
+RSC55 adds a startup snapshot to hardware.run. Expert counts and bytes come
+from each rank's placement units before serving begins. The host pool is the
+rank's actual pinned allocation, and KV bytes are summed over carved groups.
+The most any rank streams remains a separate engine figure.
+
+rad0130 supplies two KV prices after resolving the session length. Each uses
+that rank's paged planner with fixed groups included. A missing price cannot
+prove a fit. The weights cost includes mover spares and rounds up to whole
+MiB. Only a spill that can be eliminated on every rank while preserving the
+requested pool raises the experts-from-host warning. A larger stated shared
+cache that prevents this is reported separately.
