@@ -4,7 +4,9 @@
 `rad0127_nck04_sparse_i8` composed.
 
 **Result: 145 cases, 0 failed.** For each case the stores are exact and the outputs read from the packed INT8 cache equal
-those read from BF16 rows; libref agrees within the format's error.
+those read from BF16 rows. On cases of up to 65,536 rows times selected entries the CPU reference (libref) is also run:
+its packed and BF16 results must be identical, which they are. The gap between libref and the card is only printed, not
+judged: at most 128 (two range-limit cases, where the format's own error is 23,400 and 37,200) and 8 (two outlier cases).
 
 ## The test catches the faults it is for
 
