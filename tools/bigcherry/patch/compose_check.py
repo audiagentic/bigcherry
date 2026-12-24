@@ -72,12 +72,19 @@ def materialize_tree(engine: str, patch_ids: list[str], out: Path, *,
                      vendor_root: Path | None = None) -> dict[str, list[str]]:
     """Write the pristine pinned source plus the patches, in dependency order, into ``out``. Returns, per patch id, the
     files it edits or creates (relative to the source root)."""
-    from . import patchset, pinned_source
-    from . import registry as patch_registry
-    from . import apply as patcher
+    from . import pinned_source
 
     pristine = pinned_source.pinned_checkout(engine, vendor_root=vendor_root)
     shutil.copytree(pristine, out, symlinks=True, dirs_exist_ok=True)
+    return apply_to_tree(engine, patch_ids, out)
+
+
+def apply_to_tree(engine: str, patch_ids: list[str], out: Path) -> dict[str, list[str]]:
+    """Compose a private copy of a source tree, including an unpinned triage target."""
+    from . import patchset
+    from . import registry as patch_registry
+    from . import apply as patcher
+
     from ..core.context import ProjectContext
     patches_root = ProjectContext.resolve(engine=engine).patches_root
     selection = patchset.resolve_exact(engine, patch_ids, directory=patches_root, required_state=None)

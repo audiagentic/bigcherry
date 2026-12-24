@@ -40,7 +40,20 @@ inventory snapshot or a semantic acceptance certificate. Read
    `RAD_ABI_VERSION`; compare the exported layout fingerprint, CMake
    sources, plugin signatures and registered kernels on the same SDK.
    `pin-triage --json` is advisory. A missing ABI, broken coupling
-   declaration or native rewrite is a refusal, not a clean result.
+   declaration or native rewrite is a refusal.
+   For a preflight before changing the checkout, run
+   `python3 -m bigcherry --engine radiance pin-triage TAG --compose --json`
+   under the build lease with the ROCm toolchain available. Each named
+   source gets a fresh copy of the target. Sources with no patches have
+   no touched units. The other sources must apply, pass the rewrite
+   check and syntax-check affected GPU units on both architectures.
+   A failure in one source leaves the others available for inspection.
+   A nonzero composition result includes ABI differences and possible
+   new kernel shadows. The screen compares literal names in upstream row
+   sources with our component sources. Conditional rows can appear,
+   and generated names can be missed. Confirm with the built shadow test.
+   `pin-bump` updates declared plugin ABI numbers from the target commit
+   alongside `built-against`. Built plugin checks remain required.
 2. **Exact attachment proof:** apply `patch-rebase-check --source NAME`
    separately for each current `[source.*]` (especially the production
    `radiance` composition and diagnostic variants), then
