@@ -84,10 +84,10 @@ class Generator(unittest.TestCase):
             tree,
             self.base,
             {"own": ["tool", "link"], "prefix": "bigcherry"},
-            {},
+            {"build.sh": "#!/bin/bash\n"},
         )
         modes = fork.git(self.repo, "ls-tree", result + ":bigcherry")
-        self.assertIn(b"100755", modes)
+        self.assertRegex(modes, rb"100755 blob [0-9a-f]+\tbuild.sh")
         self.assertIn(b"120000", modes)
 
     def test_private_content_and_missing_list(self):
@@ -109,6 +109,46 @@ class Generator(unittest.TestCase):
         declaration["components"]["extra"] = "other/code"
         with self.assertRaises(ValueError):
             fork.settings(declaration)
+
+    def test_public_tree_omits_layouts_and_heat(self):
+        root = Path(__file__).resolve().parents[3]
+        declaration = tomllib.loads((root / "engines/radiance/engine.toml").read_text())
+        tree = fork.product_tree(
+            self.repo, root, "HEAD", self.base, fork.settings(declaration), {}
+        )
+        names = (
+            fork.git(self.repo, "ls-tree", "-rz", "--name-only", tree + ":bigcherry")
+            .decode()
+            .split("\0")
+        )
+        self.assertIn("engines/radiance/components/serving/config_loader.cpp", names)
+        self.assertIn(
+            "engines/radiance/components/serving/contract/serving.toml", names
+        )
+        for name in names:
+            self.assertFalse(name.startswith("tools/tests/fixtures/calibration/"), name)
+            self.assertFalse(
+                {"configs", "heat", "release_testdata"}.intersection(Path(name).parts),
+                name,
+            )
+            self.assertFalse(
+                name.endswith(
+                    (
+                        ".heat",
+                        ".hot-first",
+                        ".tar.gz",
+                        "test_config_presets.inc",
+                        "layout_manifests.txt",
+                        "live_policy_derive.golden",
+                        "rsc02_resource_parity.json",
+                        "example.flashnext-4gpu.json",
+                        "example.lab-experiment.json",
+                    )
+                ),
+                name,
+            )
+            if name.endswith((".yaml", ".yml")):
+                self.assertIn(name, declaration["build"]["repo-inputs"])
 
     def test_source_must_match_build_and_receipt(self):
         receipt = {

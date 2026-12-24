@@ -359,7 +359,10 @@ Medium to large: six small PRs. The build code already applies the patches and n
 - Implementer: codex-rum64-212 (lead, 2026-12-24). Step 7: agentbox. bigcherry-3 reviews every step.
 - Links from component documents to other BigCherry documents do not work in the fork. The README there links to BigCherry instead.
 
+Step 6 starts the Radiance fork build workflow for each published tag with a runtime bundle. Pass the tag as the workflow input. Reuse a successful check only for the same bundle and generated build script. Keep this check outside the release path.
+
 ## Change Log
 
 - 2026-12-23T04:52:03.102805+00:00 (created-by): Created by claude
 - 2026-12-23T04:52:47.656185+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-24T02:33:32.616850+00:00 (updated-by): Updated: section:notes
