@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_105645_add-a-release-archive-check-fo_1393",
+  "files": [
+    "tools/bigcherry/release/runtime_assets.py",
+    "tools/tests/release/test_bu01_runtime_assets.py"
+  ],
+  "plan-item-ids": [
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Share archive path and size checks between extraction and the RSC52 prepublication check for layouts and heat files. Leave installation of previous bundles unchanged.",
+  "timestamp-utc": "2026-12-24T10:56:45.627783Z",
+  "user-summary-candidate": "Add a release archive check for unwanted layout and heat files."
+}
