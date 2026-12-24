@@ -302,6 +302,8 @@ def built_from(root: Path) -> dict:
             comp = tomllib.loads((root / relative / "component.toml").read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError) as exc:
             raise BundleError(f"missing or invalid build identity for {name}: {exc}") from exc
+        if comp.get("experimental"):
+            continue   # never in a release (KSR11)
         against = comp.get("built-against")
         if against != pinned:
             raise BundleError(f"{name} built-against {against!r} differs from Radiance pin {pinned!r}")
@@ -483,6 +485,39 @@ def split_elf_debug(files: dict[str, Path], scratch: Path
     return selected, debug
 
 
+def experimental_components(root: Path) -> tuple[str, ...]:
+    """Components declared ``experimental``: their libraries are never released (KSR11)."""
+    import tomllib
+
+    try:
+        declared = tomllib.loads((root / "engines/radiance/engine.toml").read_text(encoding="utf-8")).get("components", {})
+        # A missing declaration is built_from's refusal to make, not a statement that the component is experimental.
+        return tuple(sorted(name for name, relative in declared.items()
+                            if (root / relative / "component.toml").is_file()
+                            and tomllib.loads((root / relative / "component.toml").read_text(encoding="utf-8")).get("experimental")))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise BundleError(f"cannot read Radiance component declarations: {exc}") from exc
+
+
+def check_no_experimental(files: dict[str, Path], experimental: tuple[str, ...]) -> None:
+    """Refuse a kernel library that carries an experimental component's plugin name, whatever its file is called."""
+    import mmap
+
+    if not experimental:
+        return
+    for member, path in sorted(files.items()):
+        if not member.startswith("radiance_home/kernels/"):
+            continue
+        # Scan the embedded name without copying a whole multi-architecture library into RAM.
+        with path.open("rb") as source:
+            if not path.stat().st_size:
+                continue
+            with mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ) as content:
+                for name in experimental:
+                    if content.find(name.encode() + b"\0") >= 0:
+                        raise BundleError(f"experimental kernel library {name} in the release payload: {member}")
+
+
 def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
          *, native_profiles: tuple[str, ...] = (), target: ReleaseTarget | None = None) -> dict:
     if not re.fullmatch(r"bc-radiance-[0-9]+\.[0-9]+\.[0-9]+", tag):
@@ -491,6 +526,7 @@ def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
     build, plan_id, binary_sha = select_build(record, work_root, target.lane)
     native_profiles = target.select_profiles(native_profiles)
     files = runtime_files(build, root, native_profiles=native_profiles)
+    check_no_experimental(files, experimental_components(root))
     verify_serving_build(build, root, target)
     identity = stock_identity(root)
     version = sdk_version(sdk)

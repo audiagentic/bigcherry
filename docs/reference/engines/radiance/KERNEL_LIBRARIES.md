@@ -21,7 +21,8 @@ current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boun
 7. **No model in selection or naming.** Rows are chosen by operation, geometry, data type and card. Files and rows are named for what
    they compute, not for the model that first needed it.
 8. **Nothing unreachable.** A row that no production, test or local serving layout and no helper uses leaves the shipped libraries: to the
-   experimental library of its card (rule 11) if it is likely to be used, otherwise it is deleted with its restore point recorded.
+   experimental library of its card (rule 11) if it is likely to be used, otherwise record its restore point
+   in [Removed kernels](REMOVED_KERNELS.md) in the PR that deletes it.
 9. **No regression.** Output byte-identical, or error against an exact reference no larger than before; no added spill, private or
    group-segment use; no slower on any serving row (unit harness); the kernel chosen per operation and rank unchanged except as the
    change states, for every shipped and served config.

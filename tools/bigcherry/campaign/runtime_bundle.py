@@ -27,6 +27,8 @@ from .build import cmake_build_args, resolve_launcher, rocm_configure_options
 Runner = Callable[[list[str], Path], None]
 #: (component build tree, cwd) -> every CTest test registered there, by name, with its labels
 TestLister = Callable[[Path, Path], dict[str, list[str]]]
+#: where experimental kernel libraries are staged, under the build directory
+EXPERIMENTAL_HOME = "experimental_home"
 #: the CTest label a test that needs a GPU carries; such a test is registered but never declared card-free
 GPU_LABEL = "gpu"
 
@@ -202,6 +204,11 @@ def build_runtime(
     if not layout.runtime_home:
         raise RuntimeBundleError(f"engine {engine!r} declares components but no build.runtime-home")
     home = build_dir / layout.runtime_home
+    # Unproven kernels (KSR11) go beside the runtime home, which packaging reads whole. A full build starts that home empty,
+    # so a removed library does not linger there.
+    experiments = build_dir / EXPERIMENTAL_HOME
+    if only is None and experiments.exists():
+        shutil.rmtree(experiments)
     destinations: dict[str, str] = {}
     for name, component in sorted(declared.items()):
         for output in component.outputs:
@@ -261,7 +268,9 @@ def build_runtime(
             if len(produced) != 1:
                 raise RuntimeBundleError(f"component {name} produced ambiguous outputs for {output}: "
                                          + ", ".join(str(path) for path in produced))
-            target = home / output
+            target = (experiments if component.experimental else home) / output
+            if component.experimental and (home / output).exists():
+                raise RuntimeBundleError(f"experimental component {name}'s {output} is in the runtime home {home}")
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(produced[0], target)
         built[name] = component.content_digest()

@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261224_031536_check-sliced-xtx-iqr-projectio_8871",
+  "files": [
+    "tools/lab/radiance/unit_harness.py",
+    "tools/tests/lab/test_unit_harness.py"
+  ],
+  "plan-item-ids": [
+    "KSR11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Apply the existing BF16 selftest rounding bound only for the aligned gfx1100 rotated B4 table slice route at 17 through 64 rows. Exercise the injected predicate at dispatch boundaries.",
+  "timestamp-utc": "2026-12-24T03:15:36.823505Z",
+  "user-summary-candidate": "Check sliced XTX IQR projections against the existing rounding limit."
+}

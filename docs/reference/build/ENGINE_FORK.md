@@ -5,8 +5,27 @@ release: upstream Radiance plus everything we add, as ordinary Git history that 
 Nobody edits it, and once the publisher runs, nobody publishes it by hand.
 
 **Status.** [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) provides source generation and
-one-pass Git reconciliation. Asset transfer, the standalone build and the service are separate steps.
+one-pass Git reconciliation and a standalone build. Asset transfer and the service are separate steps.
 The [pin bump](PIN_BUMP.md) still uses upstream Radiance.
+
+## Standalone build
+
+From a new generated fork checkout, run `bigcherry/build.sh --rocm "$ROCM_PATH" --out ../build`.
+Use the release build image for the matching compiler, SDK and FFmpeg headers. Set
+`CC=gcc-14`, `CXX=g++-14` and optionally `CMAKE_BUILD_PARALLEL_LEVEL`. Use a fresh
+output directory per release. The default upstream target is gfx1201. The
+`--targets` option overrides it. Each component retains its declared devices.
+
+The engine lives in `../build/bin`. Set `RADIANCE_HOME` to the absolute path of
+`../build/radiance_home`, which includes the worker, libraries and serving tools.
+Supply local layouts and heat files. Run integration tests in BigCherry.
+
+After publication, dispatch the **Radiance fork build** workflow with the
+`bc-radiance-X.Y.Z` tag. It requires a publication with a bundle checksum.
+The compiler sees only the fork and a fresh output directory. The comparison
+step checks programs and libraries against the release archive and compares
+device code with `kernel_code_compare.py`. Successful checks are cached by the SHA-256 checksums
+of the bundle and generated build script. Earlier tags remain immutable.
 
 ## Source reconciliation
 

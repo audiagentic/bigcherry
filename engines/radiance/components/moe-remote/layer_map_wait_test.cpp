@@ -124,7 +124,8 @@ int main() {
     const timespec d = deadline_after(milliseconds(1500));
     const int64_t delta_ms = (int64_t(d.tv_sec) - now.tv_sec) * 1000 + (d.tv_nsec - now.tv_nsec) / 1000000;
     check(delta_ms >= 1490 && delta_ms <= 1600 && d.tv_nsec >= 0 && d.tv_nsec < 1000000000, "absolute deadline after a bound");
-    check(layer_map_bound() == std::chrono::nanoseconds(r3::epoch::Deadlines{}.ready_ns), "bound is the protocol readiness deadline");
+    check(layer_map_bound() == std::chrono::seconds(kStartupWaitSeconds), "bound is the helper startup deadline");
+    check(layer_map_bound() > std::chrono::nanoseconds(r3::epoch::Deadlines{}.ready_ns), "a layer load may outlast a placement phase");
 
     // The engine's wait total and max per layer (MapWaitStats), with a fake helper that consumes each layer late.
     // A fresh segment: the fault above is sticky.
