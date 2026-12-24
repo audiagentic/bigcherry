@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_015325_build-the-engine-and-component_9566",
+  "files": [
+    ".github/workflows/radiance-fork-build.yml",
+    "docs/reference/build/ENGINE_FORK.md",
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/bigcherry/release/engine_fork_build.py",
+    "tools/lab/radiance/fork_build_check.py",
+    "tools/tests/release/test_engine_fork_build.py",
+    "tools/tests/release/test_engine_fork_generate.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Render an executable standalone build from tagged component declarations and add an isolated fork build workflow comparing release programs and HIP code.",
+  "timestamp-utc": "2026-12-24T01:53:25.642474Z",
+  "user-summary-candidate": "Build the engine and components from a published source checkout with one command."
+}

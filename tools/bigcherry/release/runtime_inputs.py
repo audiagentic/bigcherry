@@ -160,6 +160,7 @@ def engine_entries(root: Path) -> dict[str, str]:
     engine_dir = root / ENGINE_DIR
     engine = _toml(engine_dir / "engine.toml")
     components = tuple(value.rstrip("/") + "/" for value in engine.get("components", {}).values())
+    experimental = tuple(f"{ENGINE_DIR}/components/{name}/" for name in ra.experimental_components(root))
     declared = set(engine.get("build", {}).get("repo-inputs", engine.get("repo-inputs", [])))
     picked: list[str] = []
     for path in sorted(engine_dir.rglob("*")):
@@ -175,6 +176,8 @@ def engine_entries(root: Path) -> dict[str, str]:
                 picked.append(rel)
             continue
         if top == "components":
+            if rel.startswith(experimental):
+                continue   # never in a release, so no part of its identity (KSR11)
             if rel.startswith(components) or rel in declared:
                 if _is_payload(rel):
                     picked.append(rel)
