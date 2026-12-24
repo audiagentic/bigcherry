@@ -35,11 +35,11 @@ Keep the order of the existing trunk operations. A shortcut block reads mixer an
 
 First record the serial exchange sequence for each block, including conditional gathers inside the quantised expert path, any sparse attention exchange, dense FFN and the final write. Make every cross-card operation a separate stage boundary. Split a fused call only at a boundary the serial path already exposes. An unclassified collective makes the step ineligible. Keep the same rank ownership for a given token's route computation in both pieces. Preserve the route IDs, coefficients and their order, including padding. If the old routing partition cannot be represented by a slice, route the whole batch once from the two saved input spans before either expert body. Charge that barrier to the measured bound. Never substitute per-rank local routing on the strength of the decode check.
 
-Lane 0 does the local work. Lane 1 performs the current exact collective and its dependent junction work. Issue each stage in A then B order on every rank, including ranks with empty local projections. Join A's producer before sending A, compute B beside that transfer, queue B's exchange, and consume A beside B's transfer. Do not issue a global wait after each piece. Disable the existing nested dual-lane shortcut schedule for the split path. A wait must refer to an already recorded event. When only a lane join is available, enqueue the wait for A before queuing B on lane 1 so that it cannot accidentally wait for B too.
+Lane 0 runs local work. Lane 1 issues every collective, including the embedding sum, the first junction in enter_streams and the final tail. The all-reduce slot number follows launch order. Disable the nested dual-lane shortcut inside this schedule. rad_lane_join(from, to) waits for everything issued so far on the source lane. After local A, join the prior exchange to compute before handing A to lane 1. Local B can run beside A's transfer because the wait on lane 0 was issued before that transfer. After local B, join A to compute before handing B to lane 1. At the next stage A can run beside B's transfer. Drain both pieces before any full-batch route barrier.
 
 ### Legal cuts and memory
 
-Start with a single text sequence in pure prefill. Choose the aligned midpoint from the engine's pipe_rows helper. Both pieces need at least 64 rows. Pass absolute positions and slot IDs, with a local view of row tensors. At each GDP layer A consumes the original start state, including a restored checkpoint. B continues from A's updated convolution and recurrent state. Never reset B at the cut. For sparse attention, store and select A before B writes, and allow B to see A through its ordinary causal mask. Keep the original request length and offset for rotary and sparse index calculations. Commit the sequence cursor once after the complete step.
+Start with a single text sequence in pure prefill. Choose the aligned midpoint from the engine's pipe_rows helper. Both pieces need at least 64 rows. Pass absolute positions and slot IDs, with a local view of row tensors. At each GDP layer A consumes the original start state, including a restored checkpoint. B continues from A's updated convolution and recurrent state. GdpQ::step passes batch->ctx_lens as the initialisation table. Zero means start cold. For a continuation of the same sequence, pass B its own context length equal to the original length plus the cut R. Reusing A's zero would silently restart B. A new sequence in B keeps its original context. For sparse attention, store and select A before B writes, and allow B to see A through its ordinary causal mask. Keep the original request length and offset for rotary and sparse index calculations. Commit the sequence cursor once after the complete step.
 
 Before enabling several sequences, cut at a legal boundary between sequences. Rebase the local row offsets and retain each sequence's own start entry. Use serial execution when no valid boundary exists. Keep mixed decode and prefill, draft verification, image rows, internal checkpoints, streamed KV, calibration, helpers, nonresident experts and inexact wire serial. Derive eligibility from common batch metadata and the intersection of rank capabilities before mutating any state. Log a reason once per fallback kind. Refuse explicit on at startup where a model or layout has no implementation, naming the unsupported setting and the off option. Auto stays off for this architecture until qualification.
 
@@ -47,32 +47,41 @@ Use disjoint row spans for the residual streams, router inputs, normalised input
 
 ## Code Samples & Guidance
 
-The recording builder emits the same ordered boundary list on all ranks. Each local segment ends immediately before the next collective. A ready event marks completion of a piece's local segment. A done event marks completion of the corresponding exchange. The first segment has no dependency on a prior exchange.
+The recording builder and the overlap estimate use the same whole-lane operations. Each stage ends immediately before a collective. Include the embedding sum, entry junctions and the pending tail in this list. A stage with several exchanges emits each boundary in serial order on lane 1.
 
     def prefill(batch):
         plan = common_plan_before_state_changes(batch, layout)
         if not plan.eligible:
             return serial_step(batch, plan.reason)
         A, B = plan.pieces
-        enter_streams(batch)
+        if B.continues(A):
+            B.ctx_lens = [A.ctx_lens[0] + A.rows]
+        lane(0)
         for stage in plan.stages:
             if stage.needs_full_route:
-                join_both_inputs()
-                route_once_in_serial_order(A, B)
+                join(1, 0)
+                prepare_full_route_inputs()
+                lane(1)
+                join(0, 1)
+                gather_routes_once_in_serial_order()
+                lane(0)
+                join(1, 0)
             for p in (A, B):
-                wait_if_present(compute, done[p])
-                local_segment(stage, p, compute)
-                ready[p] = record(compute)
-                wait(exchange, ready[p])
-                exact_boundary(stage, p, exchange)
-                done[p] = record(exchange)
-        for p in (A, B):
-            wait_if_present(compute, done[p])
-            finish_piece_including_pending_tail_once(p)
-        join_lanes()
+                local_segment(stage, p)
+                join(1, 0)
+                lane(1)
+                join(0, 1)
+                exact_boundary(stage, p)
+                lane(0)
+        finish_local(A)
+        join(1, 0)
+        finish_local(B)
         readout_head_and_draft_once(batch)
 
-For an expert block the local segments cover the mixer, route selection, local expert up and down, shared expert and latent output projection. Respect the serial dependencies around the mixer junction, route gathers, latent reduction and next wide write. A dense block uses its own FFN reduction. A mixer-only block advances directly to its pending write. The boundary list must include any tail collective so finish_piece contains only local work.
+    def simulate_join(source, destination):
+        clock[destination] = max(clock[destination], clock[source])
+
+Charge each segment to its lane, including all route barriers. Apply simulate_join at every join above and use the final maximum clock. For an expert block preserve the mixer junction, route gathers, latent reduction and next wide write. A dense block uses its own FFN reduction. A mixer-only block advances directly to its pending write. The two finish calls are local only. Mixed decode and prefill steps stay serial.
 
 ## Files
 
@@ -83,10 +92,10 @@ For an expert block the local segments cover the mixer, route selection, local e
 
 ## Validation
 
-- First disproof on the target build. Run unsplit cold text at 128, 512 and 2,048 rows. Require zero cross-rank mismatches for each committed residual and each gathered route ID and coefficient, including the last block. Record the first layer and tensor on failure. Do not compare intentionally different partial projections.
+- Build 4255b2b92384ee82ba29d0d526e50244 already passed 120 of 120 split residual comparisons. Repeat the unsplit residual check only if the pin changed. Check gathered routes on cold text at 128, 512 and 2,048 rows. Require zero cross-rank mismatches for each committed residual and each gathered route ID and coefficient, including the last block. Record the first layer and tensor on failure. Do not compare intentionally different partial projections.
 - Record local and exchange times for two sequential pieces at 2,048 rows and the unchanged serial control. Simulate the event list with measured stage durations and no contention. Include non-overlappable work and the full-route barrier. Stop before overlap implementation if the optimistic 32K saving is below 10%.
-- Without cards, compare rank-by-rank operation order, lengths, offsets, scratch live ranges and event dependencies. Check empty projections, cancellation at each boundary and each fallback reason. Reject cycles and reads before completion.
-- With both pieces forced serial, compare to unsplit execution. Then compare real overlap to the forced-serial pieces byte for byte. A split-only difference requires isolating the changed kernel shape and passing NCK07. Any cross-rank drift or overlap-only difference stops the trial.
+- Without cards, compare rank-by-rank operation order, lengths, offsets, scratch live ranges and whole-lane dependencies. Check empty projections, cancellation at each boundary and each fallback reason. Reject cycles and reads before completion.
+- For a fresh prompt with both pieces forced serial, require the final GDP convolution and recurrent states to equal unsplit execution. Repeat with an existing prefix. Then compare real overlap to the forced-serial pieces byte for byte. A split-only difference requires isolating the changed kernel shape and passing NCK07. Any cross-rank drift or overlap-only difference stops the trial.
 - Exercise 127, 128, 192, 2,047 and 2,048 rows, restored prefixes, two and four sequences, checkpoints, cancellation, mixed traffic and the final tail. Check the next continuation after resume.
 - Run three ABBA blocks on cold 32K, 128K and 250K with planted facts, then decode at 1, 2, 4 and 8 clients. Record overlap on all cards, memory use, resident experts and cache size. Attribute wall time from unprofiled runs only.
 
@@ -158,3 +167,8 @@ Making the shared expert whole also disabled the column split of the routed outp
 - 2026-12-23T18:52:13.809541+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-23T20:26:12.726768+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T08:11:48.593837+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+
+## Reviews
+
+- RV9875
+- 2026-12-24T08:14:55.727542+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
