@@ -529,12 +529,19 @@ int main(int argc, char** argv) {
         const bool qualifies = cfg.power_save && !cfg.policy.enabled && !cfg.force_enabled;
         if (!qualifies) {
             std::fprintf(stderr, "r3_moe_worker: native prequeue not used (needs no placement policy or forced moves, and dedicated small lanes)\n");
-        } else if (!gpu->prepare_prequeue(map, lanes_served)) {
-            std::fprintf(stderr, "r3_moe_worker: native prequeue refused on a qualifying helper\n");
-            raise_fault(h);
-            return 1;
         } else {
-            std::fprintf(stderr, "r3_moe_worker: native prequeue on\n");
+            switch (gpu->prepare_prequeue(map, lanes_served)) {
+            case r3::native_prequeue::Prepared::On:
+                std::fprintf(stderr, "r3_moe_worker: native prequeue on\n");
+                break;
+            case r3::native_prequeue::Prepared::NotUsed:
+                std::fprintf(stderr, "r3_moe_worker: native prequeue not used (the preparation was refused, see above); stock path\n");
+                break;
+            case r3::native_prequeue::Prepared::Fault:
+                std::fprintf(stderr, "r3_moe_worker: native prequeue failed after a weight table claim\n");
+                raise_fault(h);
+                return 1;
+            }
         }
     }
 #endif
