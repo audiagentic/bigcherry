@@ -36,11 +36,19 @@ CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable
                 return no("a weight operand that is no table");
     }
     // A table no op has issued is claimable too: a block may declare two forms of one projection and issue only one
-    // (the unfused gate/up beside the fused one). The caller writes every entry of every claimed table.
-    for (const auto& t : wtabs_) {
+    // (the unfused gate/up beside the fused one). The caller writes every entry of every claimed table. An unissued
+    // table skips the first issue's same-shape check; here the issued form checks the same experts.
+    for (const auto& [key, slot] : wtab_of_) {
+        const auto& t = wtabs_[slot];
         const bool unissued = !t.checked && t.cur.empty();
         if (t.n <= 0 || !t.dev || !t.carved || t.full || !t.pend.empty() ||
-            (!unissued && (!t.checked || t.cur.size() != (size_t)t.n))) return no("a table that is not settled");
+            (!unissued && (!t.checked || t.cur.size() != (size_t)t.n))) {
+            std::fprintf(stderr, "weight table claim: op %u '%s' operand %u: checked %d, n %lld, mirror %zu, carved %d, "
+                         "full %d, pending %zu\\n", (unsigned)(key >> 32), program_->ops[(size_t)(key >> 32)].op.c_str(),
+                         (unsigned)(key & 0xffffffffu), (int)t.checked, (long long)t.n, t.cur.size(), (int)!!t.carved,
+                         (int)!!t.full, t.pend.size());
+            return no("a table that is not settled");
+        }
     }
     const int rc = quiesce();
     if (rc < 0) return rc;

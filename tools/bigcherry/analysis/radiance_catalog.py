@@ -163,9 +163,10 @@ TEXT = {
 # What a user must know before relying on a feature: feature ID -> its limits.
 LIMITS = {
     "helper_prequeue": "Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's "
-                       "weight tables cannot be claimed (seen on the IQ8R two-card tensor-parallel layouts with a helper) "
-                       "the start goes on without it and the helper log says why. Not used with the placement policy or "
-                       "forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).",
+                       "weight tables cannot be claimed the start goes on without it and the helper log says why. On the "
+                       "IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms "
+                       "a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many "
+                       "clients. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).",
     "helper_combine": "Acts on steps of `combine-min-rows` rows or more (256 by default), that is while prompts are read, "
                       "not on the few rows of a reply step.",
     "live_moves": "Off by default: not yet shown to be as fast as a fixed placement, and prequeue is not used with it.",
