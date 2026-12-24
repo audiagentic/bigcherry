@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_134749_the-engine-moves-to-radiance-2_8595",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "tools/tests/release/fixtures/libr3d_bc_own_rows_expected.json"
+  ],
+  "plan-item-ids": [
+    "RUM73"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Port Radiance from 2.12.1 to v2.13.0 (ABI 53): patches and owned kernels reconciled, release records updated, the stale Flash-Next case of the libr3d-bc own-row compare removed.",
+  "timestamp-utc": "2026-12-24T13:47:49.081696Z",
+  "user-summary-candidate": "The engine moves to Radiance 2.13.0."
+}
