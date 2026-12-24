@@ -88,3 +88,19 @@ or wire literal is checked. It does not establish end-to-end safety,
 model format support, replay equivalence or performance. RUM plans own
 remaining semantic acceptance; preserve prior-pin evidence as immutable
 history and record newly qualified facts under the new build identity.
+
+
+## Keeping patches small across bumps
+
+Use the shortest anchor that picks exactly the intended site in the composed
+source. When appending fields to a structure, use its closing line alone
+when unique. If the closing line is shared, include just enough preceding
+text to disambiguate it. Keep upstream whitespace and leave formatting
+cleanup out of functional edits.
+
+`patch-lint --json` reports Radiance anchors over 400 UTF-8 bytes, possible
+formatting-only replacements and opportunities to use a closing line.
+Literal anchors are measured after decoding regex escapes. For patterns,
+the size is the regex itself. These are review hints. Shorten an existing
+anchor when its patch next changes, then run the composition checks to
+prove the attachment on each source.
