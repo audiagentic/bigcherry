@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "cbd4b6158cb6a4cab2841a4955304300c7e1971e",
+  "bigcherry_revision": "25f32f678c5138ee3028d2da40e75a03869749be",
   "evidence_gate": {
     "message": "",
     "pin": "v2.13.0",
@@ -675,5 +675,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-24T12:25:18.912749+00:00"
+  "updated_at": "2026-12-24T13:02:20.273107+00:00"
 }
