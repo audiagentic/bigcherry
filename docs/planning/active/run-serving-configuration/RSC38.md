@@ -218,6 +218,8 @@ It lives with the cache method patch (rad0082), upstream writes the file unchang
 
 Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, overlap, host tier 2048 MiB, two conversations of 23.6k tokens). Before: the most recently used conversation came back with 0 tokens cached. After: 23,552 of 23,827 (pass line 23,296); the older one 16,384 (was 23,296: it now gives up its tail instead). Conversation text identical with and without the swap (136,625 bytes). With room for everything: 23,680 cached, as before. copy-all unchanged (16,384 / 16,384). Stop 2.0-5.2 s, save about 1.6 s for 4.2 GiB; the file is in /dev/shm and is gone after each load. Ordering is CacheMethod::saved_before (newest first, a conversation from its start). Not done: a log line naming what was kept and dropped. The draft's first selection (drop only host-only entries) did nothing on this case, because both conversations were still in VRAM.
 
+2026-12-24 (AEDT): the front is also how the public image serves several models (RUM72, owner's direction of the same day). One addition to step 3: the front checks the API key itself before the model list, a swap or a relay, because the engine behind it is not reachable from outside. Without a key it listens on the loopback address only. Test: a request without the key gets 401 and stops nothing.
+
 ## Change Log
 
 - 2026-12-21T11:01:44.067970+00:00 (created-by): Created by bigcherry-1
@@ -230,3 +232,4 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 - 2026-12-22T20:22:27.078198+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T20:32:45.281829+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T00:37:43.637317+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T00:12:31.847244+00:00 (updated-by): Updated: section:notes
