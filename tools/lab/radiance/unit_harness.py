@@ -186,6 +186,17 @@ def write_prefix(tree: Path, arch: str, prefix: Path) -> None:
 
 # The selftest is driven by environment variables the harness sets; the two edits below add what the shipped selftest
 # does not have: the hash of every IQR case's output, and extra IQR cases "N:K:M" from UH_HASH_CASES.
+# The gfx1100 rotated B4 row sums 16-token slices in a different order.
+# Use the selftest's existing BF16 bound only for that dispatch. DEVICE_CHECK
+# verifies the actual card whenever UH_EXPECT_BDF is present.
+IQR_EXACT_ANCHOR = "    const bool exact = M > (tiles ? 64 : 16) && !f.rowf;\n"
+IQR_SLICE_CHECK = """    const char* uh_arch = std::getenv("UH_EXPECT_ARCH");
+    const bool uh_slices = M > 16 && M <= 64 && f.kind == 3 && f.B == 4 && f.rot &&
+        !f.two && !f.rowf && std::strcmp(r->name, "bc_gemm_iqr_nt_m64") == 0 &&
+        std::getenv("UH_EXPECT_BDF") && uh_arch && std::strcmp(uh_arch, "gfx1100") == 0 &&
+        (reinterpret_cast<uintptr_t>(d_y) & 15u) == 0;
+    const bool exact = M > (tiles ? 64 : 16) && !f.rowf && !uh_slices;
+"""
 HASH_ANCHOR = ("    dget_into(d_y, y); dget_into(d_yr, yr);\n"
                "    /* M <= 16 is the GEMV or the 16-token tile, which sum per wave before summing across waves:\n")
 HASH_PRINT = ('    {\n'
@@ -698,10 +709,11 @@ def inject_selftest(text: str) -> str:
     if text.count(SYM_ANCHOR) != 1:
         raise HarnessError("the selftest changed: the dlsym check is not found exactly once")
     text = text.replace(SYM_ANCHOR, SYM_TOLERANT + SYM_ANCHOR, 1)
-    for anchor in (HASH_ANCHOR, CASES_ANCHOR):
+    for anchor in (HASH_ANCHOR, CASES_ANCHOR, IQR_EXACT_ANCHOR):
         if text.count(anchor) != 1:
             raise HarnessError("the selftest changed: the harness's edit anchor is not found exactly once "
                                f"({anchor.splitlines()[0].strip()!r})")
+    text = text.replace(IQR_EXACT_ANCHOR, IQR_SLICE_CHECK, 1)
     text = text.replace(HASH_ANCHOR, HASH_ANCHOR.splitlines(keepends=True)[0] + HASH_PRINT + HASH_ANCHOR.splitlines(keepends=True)[1], 1)
     text = text.replace(CASES_ANCHOR, "                {\n" + CASES_ANCHOR + CASES_BLOCK + "                }\n", 1)   # the shape loop is a one-line body: braces keep f in scope
     for anchor in (OWNED_GEMM_ANCHOR, OWNED_GATED_ANCHOR, GATED_HASH_ANCHOR, GATED_CASES_ANCHOR):
