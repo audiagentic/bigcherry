@@ -18,6 +18,7 @@ priority: P2
 Owner, 2026-12-24:
 
 - "I want it to eventually match radiance deployment so we can just mimic what it does."
+- "We shouldn't publish our layouts but we should use them as examples in the docs."
 - "We can add all our own launching and config if needed - but we should provide similar mechanisms to upstream, not exactly the same is ok. We want all our features available and documented."
 
 So our fork (RUM70) offers the same kinds of mechanism as upstream. Our launcher and our config sections are part of it, not an extra.
@@ -25,7 +26,7 @@ So our fork (RUM70) offers the same kinds of mechanism as upstream. Our launcher
 | Upstream 2.12.1 | Our fork |
 |---|---|
 | Image `stilldeadcode/radiance`, built by `docker/build.sh` from the `Dockerfile` | Our image, from the same two files with small edits. It starts our launcher; `radiance` is in it too |
-| `deploy/compose`: one compose file and one `radiance.yaml` for 1, 2 or 4 cards | One compose file for each card setup, with a folder of configs, one for each model |
+| `deploy/compose`: one compose file and one `radiance.yaml` for 1, 2 or 4 cards | One compose file for each card setup. It reads the user's own folder of configs; the docs show an example for each model |
 | Several models behind one port, loaded on request | The same through `bc-serve front` (RSC38), each model with its own cards, helpers, memory sizes and power profile |
 | `./build.sh` from source | The same command builds the engine, our kernel libraries, the helper worker and bc-serve |
 | Quick start in the README, one page for each topic | The same, plus a feature page made from our catalogue |
@@ -45,7 +46,7 @@ Owners are proposals. Nothing starts before the owner's decisions below and RUM7
 2. **bc-serve in a container**, by hand in the trial image: Flash-Next with helpers, then Glimmer, on the cards. This is the riskiest part, so it comes before the rest. bigcherry-2. M.
 3. **Packaging edits in the generator**, with check C extended. codex-rum64-212. M.
 4. **`bc-serve front`**: RSC38 step 3, with the access rule below. Owner as in RSC38. L, not counted here.
-5. **Compose files and examples** for the three card setups. codex-nck13, after RSC52 step 1. M.
+5. **Compose files, and the page with example configs**, for the three card setups. It includes Flash-Next starting without a heat file (see Examples). codex-nck13, after RSC52 step 1. M.
 6. **Feature page** and its checks. bigcherry-4, with RSC49's report. M. It needs no image and can start now.
 7. **Build and publish in CI** for each release. codex-rum64-212. M.
 8. **Clean-machine test**, then the quick start goes into the public README. bigcherry-4, one card session. S.
@@ -66,7 +67,7 @@ The generator (RUM70) adds one more commit, "BigCherry packaging", between our p
 | `build.sh` | Calls `bigcherry/build.sh` after the engine is built |
 | `README.md` | A block at the top: what this fork is, that it is not upstream's product, the quick start, the link to the feature page. Upstream's text stays below |
 | `deploy/compose/` | Our files beside upstream's |
-| `docs/BIGCHERRY_FEATURES.md` | New, generated |
+| `docs/BIGCHERRY_FEATURES.md`, `docs/BIGCHERRY_EXAMPLES.md` | New, generated |
 
 Each edit names the exact text it replaces and must apply once. If upstream changes that text, the pin bump fails there and not at a user. These edits are not patches of the engine: they do not change the source identity of a build and cause no release. RUM70's check C then allows exactly these paths beside `bigcherry/`.
 
@@ -133,26 +134,44 @@ The image brings its own ROCm libraries. The host needs only a driver that works
 
 ### Compose files
 
-| File | Cards | Example configs |
+| File | Cards | Models with an example in the docs |
 |---|---|---|
 | `bc-2xtx.yaml` | two XTX | Glimmer, Qwen4 |
 | `bc-2xtx-r9700.yaml` | two XTX, R9700 | 27B, NemoChonk, Glimmer, Qwen4 |
 | `bc-4gpu.yaml` | two XTX, R9700, RX 6900 XT | all five, Flash-Next with helpers |
 | `bc-power.yaml` | added to any of them | power profiles |
 
-They follow upstream's service definition: loopback address, API key, no extra rights, read-only models folder, health check, the same names in `.env`. The configs are the production layouts. The front picks the cards by type, so a two-card model gets the two XTX in every file.
+They follow upstream's service definition: loopback address, API key, no extra rights, read-only models folder, health check, the same names in `.env`. They mount an empty `configs` folder that the user fills. The front picks the cards by type, so a two-card model gets the two XTX in every file.
 
-### Examples although releases carry no layouts
+### Example configs are documentation, not files
 
-Upstream's examples are files in the repository, not in the image. We do the same.
+Owner, 2026-12-24: our layouts are not published, but the docs use them as examples.
 
-- The image and the runtime bundle hold no layout.
-- The examples under `deploy/compose` are written by the generator from the production layouts in BigCherry at the release commit. They are not kept by hand.
-- The user copies them and owns the copy. `bc-serve init` can still write a starting config for another model.
-- A changed layout makes no release. The examples follow with the next release.
-- Flash-Next's expert heat file goes beside its example.
+- The fork, its runtime bundle and the image hold no layout and no heat file.
+- One page, `docs/BIGCHERRY_EXAMPLES.md`, shows a complete config for each production model as a text block, with a line on what each setting is for. The user copies the block into the `configs` folder and owns it from then on.
+- The generator writes the blocks from the production layouts at the release commit, so they are never typed twice. Comments about our own runs and machines are left out.
+- A changed layout makes no release. The page follows with the next release.
+- `bc-serve init` picks from shipped configs. Without any, it has to point to the page instead of failing without a reason.
 
-RUM70's `[fork]` list names the old layout and heat folders. RSC52 step 1 has to take them out.
+**Flash-Next needs one change first.** Today bc-serve refuses helpers without a heat file, which says which experts are used most. Users will not have ours. So with `learned-placement` on and no heat file, the first start must place the experts in plain order and record their use, and the next start uses that record. The recording and the ranking exist; only the first start is missing. The first session is slower. Step 5 measures by how much, and the page says so.
+
+**Calibration rows go by layout name.** Four rows of `calibration.yaml` apply only to a config named `flashnext-4gpu`: cache floor, RAM cache size and tail size. Under another name the same config gets other sizes. The rows must match the cards and their roles instead of a name. Until then the page tells the user to keep that name.
+
+### What stays out of the fork
+
+| Left out | Why |
+|---|---|
+| `engines/radiance/configs`, `tools/lab/radiance/heat` | layouts and heat files |
+| `serving/test_config_presets.inc` and its generator | a copy of every layout |
+| `serving/release_testdata` | the test archive holds copies of two layouts |
+| `serving/golden/layout_manifests.txt`, `rsc02_resource_parity.json`, `live_policy_derive.golden` | results computed from our layouts |
+| `tools/tests/fixtures/calibration` | measurements of our four-card layout |
+
+The tests that read these files stay in the source but are not run in the fork; `bigcherry/build.sh` names them. They still run in BigCherry for every release. `calibration.yaml`, `archs.yaml` and `helper_profile.yaml` stay: the launcher needs them, and they hold no layout. Layout names in comments, test sources and patch notes stay too.
+
+A check refuses the publication if a file in the tree is a layout, wherever it lies: a YAML with both `models` and `cards` or `x-bigcherry`, a heat file, or an archive holding either. The example page is the only exception.
+
+**No release page before the bundle is clean.** Today's bundle carries configs and heat files. The fork gets no release page and no image until RSC52 has taken them out. The first published README and tag must therefore not promise a download.
 
 ### Feature page
 
@@ -253,8 +272,16 @@ services:
 generate(release):                       # RUM70, two steps added
     P  = upstream tag + our patches
     P' = commit(P + packaging edits)     # each edit applies exactly once, or fail
-    B  = commit(P' + bigcherry/ + production layouts as examples + feature page)
+    B  = commit(P' + bigcherry/ + feature page + example page)
     check C: B differs from P only in bigcherry/ and in the listed packaging paths
+    check D: no layout, heat file or archive with one in B, except the text of the example page
+
+example_page(production layouts):
+    for each: strip comments, validate with the config reader, write as one YAML block
+
+first start with helpers:                # new, in bc-serve
+    if no heat file and learned-placement is on: seed = plain expert order; record use
+    if no heat file and it is off: refuse, naming both ways out
 
 feature_page(catalogue, contract, layouts, proofs):
     for f in catalogue where f is not proposal:
@@ -278,7 +305,7 @@ front, before the model list, a swap or a relay:
 ## Files
 
 - engines/radiance/fork (new): packaging edits, README block, compose templates
-- tools/bigcherry/release/engine_fork.py: packaging commit, examples, feature page, check C
+- tools/bigcherry/release/engine_fork.py: packaging commit, example page, feature page, checks C and D
 - tools/bigcherry/release/engine_fork_build.py (RUM70 step 5): `--components-only`
 - tools/bigcherry/analysis/radiance_catalog.py: title, summary, example
 - tools/bigcherry/analysis/feature_page.py (new) and its tests
@@ -302,7 +329,7 @@ Then:
 3. Speed with 1 and 8 clients is within the repeat spread of the installed release.
 4. The front: a request without the key gets 401 and stops nothing.
 5. Power: with `bc-power.yaml` the profile is applied, and is back to stock after `docker compose down`. Without it the config runs at stock and says so.
-6. **Clean-machine test, the pass condition.** A script runs the README's commands and nothing else: pull without a login, clone the public fork, copy the compose folder, fill in `.env`, start, wait for health, ask every model of that card setup, stop. The machine has the driver and Docker, but no ROCm and no BigCherry. After a restart of the container the models answer again.
+6. **Clean-machine test, the pass condition.** A script runs the README's commands and nothing else: pull without a login, clone the public fork, copy the compose folder, fill in `.env`, save the example configs from the page, start, wait for health, ask every model of that card setup, stop. The machine has the driver and Docker, but no ROCm and no BigCherry. After a restart of the container the models answer again.
 7. **Features in the same test.** RSC49's report runs on the logs of that session. Every feature the examples turn on must read `acted`, or `idle` where nothing called for it; none may read `ignored`. For features no example uses, the page's YAML example is added to a config and started once.
 8. From source: `./build.sh` in a fresh clone gives the same set of libraries and programs as the bundle.
 
@@ -334,7 +361,8 @@ Risks:
 - The clean-machine test passes with the published image and the public README, Flash-Next with helpers included on a four-card machine.
 - The mechanisms upstream users know work in the fork: `docker/build.sh`, `./build.sh`, `docker compose -f FILE up -d`, several models behind one port, `radiance --config`.
 - The image's kernels equal those of the release with the same version.
-- Each production model has an example that starts, or the README says why not.
+- Each production model has an example in the docs that starts as printed, or the page says why not.
+- The fork, the bundle and the image hold no layout and no heat file.
 - Every feature of the production recipe is on the feature page with how to turn it on, its models and its proof. Adding a patch or a key without an entry fails in CI.
 - A new release publishes its image and its feature page without manual steps.
 - A pin bump that breaks a packaging edit fails in CI and names the edit.
@@ -346,6 +374,8 @@ Risks:
 2026-12-24 (AEDT): created on the owner's direction, as a follow-on of RUM70. Read for it: upstream v2.12.1 `Dockerfile`, `docker/build.sh`, `build.sh`, `docs/DOCKER.md`, `docs/MULTIMODEL.md` and `deploy/compose`. Image tags and sizes from Docker Hub the same day; upstream's own image is 0.52 GB compressed, our runtime bundle 0.28 GB. GitHub's registry allows [10 GB a layer and 10 minutes for an upload](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry). Nothing was built or started.
 
 2026-12-24, later: rewritten after the owner's second direction. The first version started plain `radiance` and left bc-serve to the four-card layout. Now the launcher is the default and RSC38's front gives several models behind one port. Corrected: power profiles do work in a container when the cards' settings folders are mounted writable, as in our agent container; the first version said they do not.
+
+2026-12-24, third direction: layouts are examples in the docs only. The compose folder no longer carries configs, the list of what stays out was made from the planned tree at e977c0a14, and there is no release page or image until the bundle carries no layouts. BigCherry's own repository and its past release bundles are public and do contain the layouts; that is outside this item.
 
 ## Change Log
 
