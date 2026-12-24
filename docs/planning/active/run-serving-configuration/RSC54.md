@@ -73,3 +73,7 @@ Recorded first as RSC49; renumbered because another item holds that ID. (Built a
 
 - 2026-12-24T01:15:59.607083+00:00 (created-by): Created by bigcherry-4
 - 2026-12-24T01:16:06.996122+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
+
+2026-12-24: the unissued table is the unfused gate/up projection; it may now be claimed and TP2 IQ8R prequeues. Open:
+with 32-row steps (large lanes, not pre-queued) the large lanes start about 250 us late while the small lanes are armed,
+and eight clients are slower than with prequeue off (docs/evidence/2026-12-24-qwen4-helper-prequeue).
