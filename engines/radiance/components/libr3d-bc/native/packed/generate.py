@@ -20,6 +20,7 @@ def unit(root, stage):
     body = source[:source.index('#define A_HEAD_DIM')]
     if stage == "decode":
         body += between(source, "enum { AP_GQ_G", "\n") + "\n"
+        body += between(source, "[[maybe_unused]] static long long gq_row_pitch", "\n}\n") + "\n}\n"
         body += between(source, "[[maybe_unused]] static int gate_quant_args", "\n}\n") + "\n}\n"
     for rules in ("layout", stage):
         for count, old, new, _ in blocks(here / (rules + ".rw")):
