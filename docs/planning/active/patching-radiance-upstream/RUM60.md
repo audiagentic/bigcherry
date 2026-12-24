@@ -151,6 +151,15 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 
 2026-12-24 — Reductions 3 and 5. The optional `pin-triage TAG --compose` pass uses one fresh target copy per patched source, with the existing gfx1100 and gfx1201 syntax gates. It reports ABI differences and possible new row shadows from source literals. Conditional or generated names still require the built-plugin check. The declaration phase reads the target commit's ABI before checkout. Patch lint flagged 51 long anchors and five possible closing-line replacements on the initial tree. Review each at its next functional edit. The 126 bump and triage tests and 66 patch and repair tests passed, with some shared tests.
 
+2026-12-24 (AEDT), bigcherry-3: where our changes to upstream files stand in bc-radiance 2121.3.0, counted from the generated fork (v2.12.1 against our 50 patches, without `bigcherry/`). Outside tests, existing files gain 5,058 lines and lose 666; the patches also add whole files.
+
+| Patch | Lines added, tests included | What could leave the patch |
+|---|---:|---|
+| rad0056 | 2,854 | 1,926 lines are three new kernel headers under `libr4d/`, also used by libr3d-bc (`bc_b16_prefill_impl.h`, `bc_b16_decode_impl.h`, `bc_kv_rows.h`). They are candidates for our own libraries (KSR05, cluster C6) |
+| rad0082 | 1,947 | the largest edit of an upstream file: `core/mem/prefix.cpp` gains 901 lines and loses 190 in this patch alone. Reduction 4 must start from this file, not only from `kvtier.cpp` |
+| rad0002 | 1,040 | reduction 7 |
+| rad0016, rad0017 | 1,464 | mostly new `core/plugin/bc_*` files; the edits themselves are small |
+
 ## Change Log
 
 - 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
@@ -161,3 +170,4 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 - 2026-12-22T05:42:54.700849+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T03:35:24.447631+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-24T04:04:38.803679+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:57.129136+00:00 (updated-by): Updated: section:notes

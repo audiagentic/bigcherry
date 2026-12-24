@@ -2,7 +2,7 @@
 id: RUM69
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-23T03:41:03.866148+00:00'
 breadth: ''
 skill: ''
@@ -121,8 +121,12 @@ The 2.12.0 release stays installed until 2.12.1 passes Gate E.
 
 Port findings, 2026-12-23. Two serving patches required changes. rad0002 completes the host handoff once after draft completion, before step_synced selects immediate or deferred GPU throughput accounting. rad0083 preserves the new step_finished signature and publishes after both branches reclaim events, before tier_tick. The INT8 unit is the same Git blob on both tags. rad0112 supplies the text used by its native rewrite. Check managed edits on a scratch copy before diagnosing native drift. No INT8 rewrite changed. The serving chain applied to a private v2.12.1 archive, both ported patches applied idempotently, and 25 triage and drift tests passed. This does not establish build or hardware acceptance. The tier-offload experiment also required a rad0086 update to the step_finished definition. Its anchor and replacement now retain both parameters. The complete rad0084–rad0086 sequence applied twice on top of the serving patches. Use elapsed wall time for prefill comparisons because the new throughput gauge credits GPU completion.
 
+2026-12-24 (AEDT) closed by bigcherry-3 from the records. Merged in #3601. Checks against 2.12.0 are in docs/evidence/2026-12-23-rum69-radiance-2121: `pin-bump` PASS, 27B KLD identical, 27B and Flash-Next decode and cold prefill level, 120 of 120 answers in the ten-minute run. Released as bc-radiance 2121.0.0; Gate E on the installed release passed (docs/evidence/2026-11-24-gate-e-runs). The R9700 Flash-Next start (validation step 5) is covered by the later starts on 2120.10.0 to 2121.1.1, not by a run of this item. The changed `moe_iqr` kernels have a served proof only, no unit replay. Open 2.12 speed questions are in RUM60 and RUM66.
+
 ## Change Log
 
 - 2026-12-23T03:41:03.866148+00:00 (created-by): Created by claude
 - 2026-12-23T03:47:21.068445+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T03:47:56.740765+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:05.945900+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:48.667780+00:00 (state-transition): State: pending → completed
