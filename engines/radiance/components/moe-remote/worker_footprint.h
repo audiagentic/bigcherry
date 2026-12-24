@@ -89,9 +89,9 @@ constexpr uint64_t chunk_counter_bytes(uint64_t rows) {
  * staged activation, its stats, publish limit and, on the large lane, the chunk counters) for `rows` rows. The native pass's own
  * routing, gate/up, middle and down buffers belong to its program and are counted by the plugin scratch, not here. */
 inline uint64_t lane_bytes(const Shape& s, uint64_t rows, bool large) {
-    const uint64_t H = s.hidden, E = s.experts;
+    const uint64_t H = s.hidden;
     uint64_t n = 0;
-    n += E * 4 + rows;                            /* counts, row mask */
+    n += rows;                                    /* row mask */
     n += rows * H * 2;                            /* bf16 activations */
     n += rows * H + rows * (H / s.act_group) * 4; /* exact E4M3 activations and their scales */
     n += 3 * sizeof(uint64_t) + sizeof(uint32_t); /* stats, publish limit */
@@ -104,7 +104,8 @@ inline uint64_t lane_bytes(const Shape& s, uint64_t rows, bool large) {
 template <typename Work>
 inline bool ensure_lane_buffers(Work& w, const Shape& s, uint64_t rows, bool large) {
     const uint64_t E = s.experts, H = s.hidden, G = s.act_group;
-    return w.d_counts.ensure(E * sizeof(uint32_t)) &&
+    return w.h_counts.ensure(E * sizeof(uint32_t)) &&   /* host memory: not in lane_bytes */
+           w.h_stats.ensure(3 * sizeof(uint64_t)) &&
            w.d_rowmask.ensure(rows) &&
            w.d_act.ensure(rows * H * sizeof(uint16_t)) &&
            w.d_aq.ensure(rows * H) &&
