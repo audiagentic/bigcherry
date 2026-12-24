@@ -81,7 +81,7 @@ void wire_tests() {
     const HelperSettings s = populated();
     // The size is a tripwire: a member added to HelperSettings changes it, and this test then asks for the wire
     // (helper_settings_to_json / helper_settings_from_json) and for populated() above to learn the new member.
-    static_assert(sizeof(HelperSettings) == 1008, "HelperSettings changed: extend the wire and populated()");
+    static_assert(sizeof(HelperSettings) == 984, "HelperSettings changed: extend the wire and populated()");
     const Json j = bc::serving::helper_settings_to_json(s);
     const auto back = bc::serving::helper_settings_from_json(j);
     if (!back) std::cerr << bc::serving::v2::render_human("wire", back.error());
@@ -89,6 +89,11 @@ void wire_tests() {
     assert(bc::serving::helper_settings_to_json(back.value()) == j);   // nothing dropped, nothing invented
     assert(back.value().measuring && back.value().live_calibration && back.value().forced && back.value().live_policy);
 
+    for (const char* key : {"balance", "balance_speeds_milli"}) {
+        Json retired = j;
+        retired[key] = false;
+        expect_refused(retired, ConfigErrorCode::unknown_field, key);
+    }
     Json unknown = j; unknown["surprise"] = 1;
     expect_refused(unknown, ConfigErrorCode::unknown_field, "surprise");
     Json inner = j; inner["handoff"]["extra"] = true;
