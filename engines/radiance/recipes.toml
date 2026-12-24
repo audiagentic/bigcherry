@@ -246,10 +246,6 @@ options = { RAD_BUILD_TESTS = "OFF", RAD_WITH_FFMPEG = "ON", CMAKE_C_COMPILER_LA
 c-compiler = "${RADIANCE_HOST_CC}"
 cxx-compiler = "${RADIANCE_HOST_CXX}"
 
-[experiment.selected-load]
-description = "RUM14 F2 selected host loader seam; experimental only."
-patches = ["rad0092_selected_load"]
-
 [experiment.allow-mixed-arch]
 description = "RUM38 --allow-mixed-arch: the planner may build a tensor-parallel group across GPU architectures; experimental until promoted."
 patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch", "rad0099_allow_mixed_arch"]
@@ -257,11 +253,6 @@ patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch", "r
 [experiment.f1c-iq8r-host]
 description = "RUM19 F1C first cell: experimental native IQ8R quantised routed host test."
 patches = ["rad0094_f1c_iq8r_host_test"]
-
-[experiment.stream-keepalive]
-description = "PING01: admitted-stream queue/prefill keepalives; pending campaign qualification and review."
-patches = ["rad0095_stream_keepalive"]
-
 
 [experiment.qwen4-candidate-recall]
 description = "ENG14: opt-in matched-prefix DFlash2 candidate recall; no production use."

@@ -32,7 +32,7 @@ def test_stock_core_keeps_prequeue_unarmed():
     assert "if (native_prequeue(lane)) return enqueue_prequeue(" in gpu
     worker = (MOE / "r3_moe_worker.cpp").read_text()
     assert "#if R3MOE_NATIVE_PREQUEUE" in worker
-    assert "prepare_prequeue(map, lanes_served)" in worker
+    assert "prepare_prequeue(map, lanes_served, prequeued, wanted)" in worker
 
 
 def test_ctest_registration_is_declared_in_component_manifest():

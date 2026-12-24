@@ -518,6 +518,8 @@ int main(int argc, char** argv) {
     }
     boot_timer.record_seal(r3::bootstrap_timing::now_ns() - seal_start);
     std::fprintf(stderr, "%s\n", boot_timer.line(helper_index).c_str());
+    uint32_t prequeued = 0, wanted = 0;
+    const char* reason = cpu ? "cpu" : !cfg.prequeue_auto ? "disabled" : "unavailable";
     const auto lanes_served = served_lanes(helper_count, helper_index, engine_ranks, lane_classes.count);
 #if R3MOE_NATIVE_PREQUEUE
     // A claimed Ctx table has no host rebinding: a committed placement epoch retargets each claim (Runner::retarget_bank,
@@ -527,20 +529,25 @@ int main(int argc, char** argv) {
     // pre-queued, so several helpers and the large-lane combine do not enter into it.
     const bool prequeue_format = gpu && (gpu->weight_format() == MOE_FMT_IQ8R || gpu->weight_format() == MOE_FMT_IQR ||
                                          gpu->weight_format() == MOE_FMT_W4NL64);
-    if (gpu && cfg.prequeue_auto && !prequeue_format)
+    if (gpu && cfg.prequeue_auto && !prequeue_format) {
+        reason = "format";
         std::fprintf(stderr, "r3_moe_worker: native prequeue not used (expert format %u has no prequeue); stock path\n",
                      uint32_t(gpu->weight_format()));
+    }
     if (gpu && !cfg.prequeue_auto) std::fprintf(stderr, "r3_moe_worker: native prequeue off (runtime/prequeue)\n");
     if (prequeue_format && cfg.prequeue_auto) {
         const bool qualifies = cfg.power_save && !cfg.policy.enabled && !cfg.force_enabled;
         if (!qualifies) {
+            reason = cfg.policy.enabled ? "placement" : cfg.force_enabled ? "forced-moves" : "shared-lanes";
             std::fprintf(stderr, "r3_moe_worker: native prequeue not used (needs no placement policy or forced moves, and dedicated small lanes)\n");
         } else {
-            switch (gpu->prepare_prequeue(map, lanes_served)) {
+            switch (gpu->prepare_prequeue(map, lanes_served, prequeued, wanted)) {
             case r3::native_prequeue::Prepared::On:
+                reason = "ready";
                 std::fprintf(stderr, "r3_moe_worker: native prequeue on\n");
                 break;
             case r3::native_prequeue::Prepared::NotUsed:
+                reason = "refused";
                 std::fprintf(stderr, "r3_moe_worker: native prequeue not used (the preparation was refused, see above); stock path\n");
                 break;
             case r3::native_prequeue::Prepared::Fault:
@@ -551,6 +558,8 @@ int main(int argc, char** argv) {
         }
     }
 #endif
+    std::fprintf(stderr, "r3_moe_worker: state prequeue=%s lanes=%u wanted=%u reason=%s experts=%zu bytes=%llu\n",
+                 prequeued ? "on" : "off", prequeued, wanted, reason, owned.expert.size(), (unsigned long long)owned.bytes);
     std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_POWER_SAVE %s\n", cfg.power_save ? "on" : "off");
     if (gpu) (void)posix_fadvise(model.fd, 0, 0, POSIX_FADV_DONTNEED);
     std::fprintf(stderr, "r3_moe_worker: runtime map owns %zu experts, %.3f GiB\n",

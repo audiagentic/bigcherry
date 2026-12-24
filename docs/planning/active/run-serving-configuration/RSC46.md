@@ -162,6 +162,35 @@ For the helper layout this means: state 1,048,576, then check in the log that th
 
 GLM09 lists gqa 8 rows as the only thing left. The R9700 rank also has none: it holds 16 query heads on one cache head, and the packed gqa 16 rows are compiled for the XTX only. libr4d has no packed row at head size 128. The window form for that rank must come from the text in libr3d-bc/native, since upstream's window unit has no packed form. After that, the model's own check (gqa 16 only) must allow gqa 8.
 
+### Step 3, Flash-Next on two XTX
+
+A start of flashnext-tp2xtx with `bf16_i8` on 2026-12-24 was refused: 52 device bands without a kernel on both ranks. That is 13 attention layers times 4 operations, all at head size 256, 12 queries a cache head, page size 4. Designer and reviewer bigcherry-3, implementer codex-nck13 (proposed to the lead).
+
+| Row | State | Work |
+|---|---|---|
+| `kv_store_b16i8_bc` | written, proven on one XTX | take from branch node/rsc46-xtx |
+| `qk_norm_rope_gate_kv_store_b16i8_bc` | written, proven on one XTX | same |
+| prefill (`attn_paged`, any number of rows, causal) | missing | write |
+| decode (`attn_paged`, up to 5 rows) | missing | write |
+| decode with gated output (`attn_paged_gate_quant`, up to 5 rows, group 128, sigmoid) | missing | write |
+
+The rotated gated form is not needed: Flash-Next does not use it.
+
+**The three Qwen4 attention rows on that branch are not merged.** They serve 8 queries a cache head, and they compile the R9700's text through the headers that imitate its instructions. KERNEL_LIBRARIES.md rule 2 no longer allows new units of that kind. Glimmer's 16/8 prefill took twice as long in that form (20.3 against 9.8 ms).
+
+**Native design.** Upstream's XTX library has both halves already, in the same templates (`r3d_attn_prefill_h256.hip`, `r3d_attn_decode_h256.hip`):
+- the bf16 cache reads bf16 keys;
+- the int8 cache reads int8 values and widens them with one scale;
+- the older E4M3 and int4 form has one value scale for each 32 dimensions, which is what 16/8 stores.
+
+The new layout joins them: keys as in the bf16 cache, value codes as in the int8 cache, scales by group of 32. It goes in as a build-time rewrite in libr3d-bc (`native/*.rw`), like the existing ones, with the rows compiled from upstream's own source for this card. A rewrite whose text is not found stops the build, so a version bump cannot drop it silently. The number of queries a cache head is a template argument: the same body then gives Qwen4 its three rows at 8, in a second PR.
+
+A row of the cache is 784 bytes: 512 of keys, 256 of values, 16 of scales. The R9700's reader for this layout (`bc_b16_prefill_impl.h`, `bc_b16_decode_impl.h`) is the reference for the offsets.
+
+**Where the rows go.** Straight into libr3d-bc, in one PR with a test layout `flashnext-tp2xtx-bf16i8`. They replace nothing, so there is no row to compare against in the engine, and the test-home check does not accept layouts with helpers. The proof is the unit harness, before the merge. KSR11's note that these rows go to the experimental library applied while no layout used them.
+
+**Memory.** About 1.8 GiB more cache a card at 524,288 shared tokens (estimate, scaled from flashnext-4gpu). About 1,500 experts then move to helpers. The R9700 is full; the 6900 XT has room for about 2,900, but its share slows prompts. The timing against 8/8 must therefore use the same total cache, and state each card's experts.
+
 ## Code Samples & Guidance
 
 ```text
@@ -187,6 +216,23 @@ attn_gqa8_bs4_rows:  the three rows of 2c over the unit already built
 new gqa-12 page-4 unit, wrapped like the gqa-8 one: prefill, decode, gated decode
 ```
 
+```text
+# step 3, Flash-Next on two XTX: the native 16/8 layout in upstream's XTX templates
+B16I8 = new option bit; only with bf16 query, head 256, page 4
+ROWB  = 2*H + H + 2*(H/32)              # 784 at H = 256
+K     = bf16 path (as KVP = 1), offset 0, no scale
+VOFF  = 2*H                             # int8 codes, staged as the int8 cache does
+VSOFF = 3*H                             # one f16 scale for each 32 dims: scale(d) = s[d / 32]
+fetchV: two code words a key and the group's scale; widen (code * scale) as for int8
+static_assert the other layout bits are off; other instantiations unchanged
+
+rows (libr3d-bc), base = window 0, head_dim 256, gqa 12, block_size 4, q_dtype bf16, kv_dtype bf16_i8
+  attn_prefill_h256_gqa12_b16i8_bc     base + causal == 1; same split capability as the int8 row
+  attn_decode_h256_gqa12_b16i8_bc      base + causal >= 0, q_len <= 5; chained like the int8 row
+  attn_decode_gq_h256_gqa12_b16i8_bc   the decode limits + group == 128, act sigmoid; fusion hook
+priorities, tunables and shape hooks: copy from upstream's int8 rows of the same geometry
+```
+
 ## Files
 
 - engines/radiance/patches/rad0056_b16i8_kv (steps 2a to 2c), rad0120_glm03_kvfirst or the owning Glimmer patch if the private drafter context is removed
@@ -206,6 +252,15 @@ Smallest disproving tests first, before any card time:
 4. One start of each changed layout, the engine's own list of issued rows, and a short coherent reply.
 
 Then the acceptance measurements.
+
+Flash-Next on two XTX, in this order:
+
+1. Declare the layout without a card. Before: 52 missing bands. After: 0 on both ranks, and every attention and store band names one of the five rows. The graph of every other layout is unchanged.
+2. `kernel_code_compare`: no existing kernel of libr3d-bc changed.
+3. One XTX, unit harness: int8 and 16/8 on the same queries with keys and values that both formats hold exactly. Error against a double-precision reference no larger than int8's. Query lengths 1, 4, 5 and 2,048; two sequences, partly filled last pages, reversed page order, selected blocks (the sparse path) as well as full ones. Then random values against the 16/8 cache's own reference.
+4. Mutation checks: a wrong value scale group and a wrong key offset must each fail the test.
+5. Kernel time against int8 at 8K, 64K and 256K tokens, cold caches. 16/8 reads 1.52 times the bytes; anything slower than that is explained before the merge. No spills.
+6. One start: the engine's list of issued rows names all five, a correct short reply, then the speed and cache figures against 8/8.
 
 ## Effort & Risk
 
@@ -252,6 +307,8 @@ Step 2 on 2.12.0 passed 33 host tests and both arch_test and museglimmer_test. T
 
 RSC46 step 2. The R9700 packed store preserved every key and kept all values within half a code. The three packed attention rows and the INT8 controls stayed below 0.002 relative L2 against a double reference on 24 cases. On provisional 2.12.1 both formats started with adaptive drafting and answered a greedy request. The same 11.32 GiB held 710892 tokens with packed keys or 1058552 with INT8. Four slots remain configured. No default change. See docs/evidence/2026-12-23-rsc46-r9700.
 
+2026-12-24 (AEDT): step 3 designed for Flash-Next after the refused start. Branch node/rsc46-xtx (two commits, never opened as a PR) holds the two store rows and the evidence for them.
+
 ## Change Log
 
 - 2026-12-23T03:21:43.232620+00:00 (created-by): Created by agent
@@ -259,3 +316,4 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-23T04:56:08.964285+00:00 (state-transition): State: pending → in_progress
 - 2026-12-23T04:56:40.396993+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T06:01:23.308575+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T12:19:16.044743+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
