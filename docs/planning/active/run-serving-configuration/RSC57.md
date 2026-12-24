@@ -59,6 +59,8 @@ This separates A from B: in A the engine's number is ahead and the stage is coll
 
 **Limits for lanes.** Until step 3 passes, no list with more than one small lane in a shipped layout.
 
+**What can be saved from a hang.** Stacks of another process cannot be taken on the test machine, so the report must be enough by itself: the stage word names the step the thread is in, and entering `collect_lane_timing` is its own stage. The test runner now saves the shared memory segment. It already tells A from B without any new code: for the large lane, `request_sequence` ahead of `done_sequence` means the helper never answered the request (A); equal numbers mean that the engine card missed a finished result (B). The report is still needed to show where the helper's thread waits.
+
 ## Code Samples & Guidance
 
 ```text
@@ -110,3 +112,4 @@ Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a 
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T18:05:15.788368+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-24T18:05:54.298375+00:00 (updated-by): Updated: section:detailed_solution
