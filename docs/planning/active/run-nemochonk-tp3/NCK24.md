@@ -230,6 +230,43 @@ The NemoChonk layout has no pin. The setting is designed to give the same bits. 
 3. Time the largest local kernels beside that exchange on lane 1, on an XTX and on the R9700.
 4. Repeat the simulation against the pinned serial run with the measured slowdown. Write the overlap code only if it still saves 10%. With an exchange 25% faster it would add about 12.6% at 10% slower local work and 8.8% at 20%.
 
+### Overlap parked, 2026-12-24 (AEDT)
+
+codex-nck13 ran the steps above. The exchange setting with four pieces took 15.6% off cold 32K and 15.9% off cold 128K, with no mean decode rate below the default. It ships first. The overlap is **parked, not closed**.
+
+| Result with the setting | Value |
+|---|---:|
+| Cold 32K, profiled, whole step / two serial pieces | 8,307 / 9,198 ms |
+| Overlap, no slowdown beside the exchange | saves 15.9% |
+| Overlap, measured slowdown (XTX 1.13 and 1.19, R9700 2.13) | saves 4.5% |
+
+bigcherry-3 repeated the projection and read the probe's per-kernel times without its first four steps. The slowdown is not general contention. It has three separate causes:
+
+| Card | Extra time a step | Where it comes from |
+|---|---:|---|
+| XTX | 38 and 54 ms | about two thirds is one kernel, `gdp_chunk`, which takes twice as long; the other kernels lose 5 to 10% |
+| R9700 | 165 ms | 47 ms lies between kernels, where the probe's own timer packets sit; a normal run has none |
+| R9700 | (part of the same) | 52 ms is a fixed 330 to 440 us, nearly always on the first kernel of a segment (`wres_write`, `gemm_nt_q`), whatever its length |
+| R9700 | (part of the same) | 66 ms is a median of 35 us a launch, on short and long kernels alike |
+
+So the R9700 figure is an upper estimate. Its extra time is mostly a fixed delay a launch, not slower arithmetic. The cause of the delays is not known. Switching between the two queues and waiting for the exchange's writes to host memory both fit.
+
+| Case, projected from the same run | Saving at cold 32K |
+|---|---:|
+| R9700 without the time between kernels (1.83) | 6.5% |
+| the same, and no first-kernel delay (1.47) | 8.7% |
+| the same, and `gdp_chunk` not slowed on the XTXs | 11.6% |
+
+**What would revive it**, in this order:
+
+1. Repeat the probe with one timer a segment and none a kernel. This shows the real R9700 slowdown. It needs one short lease.
+2. In the same lease, replace the exchange on lane 1 by a kernel that only waits, with no transfer. If the delays stay, the cause is the second queue. If they go, it is the traffic to host memory.
+3. Remove the cause found, for example with fewer or chained launches on the R9700, or by starting the exchange after the first kernel of a segment.
+4. Find why `gdp_chunk` takes twice as long beside the exchange. A fix helps both XTXs.
+5. Cut the cost of splitting: two pieces of 1,024 rows need 14 to 18% more local time than one of 2,048, and 9% more exchange time.
+
+Write the overlap code when a repeated projection saves 10% again. A faster single-queue exchange (GLM14) reduces what is left to gain, so project against the exchange in use at that time.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
