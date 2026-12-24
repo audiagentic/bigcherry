@@ -211,13 +211,6 @@ status = "unmeasured"
 
 [[shadow]]
 library = "libr4d-bc"
-row = "bc_gemm_iqr_gated"
-upstream = "libr4d"
-slice = 1
-status = "unmeasured"
-
-[[shadow]]
-library = "libr4d-bc"
 row = "bc_gemm_iqr_tiled"
 upstream = "libr4d"
 slice = 1
