@@ -182,8 +182,9 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
             v[(size_t)t * kD + d] = value(gen, c.data, d);
         }
     }
-    Table t168(pages, c.paged ? 32 : 0, kPackedRow, 1, 0xa7);
-    Device<uint8_t> d168(t168.bytes);
+    // The store row writes a contiguous table only; a paged case spreads the stored pages out afterwards.
+    Table s168(pages, 0, kPackedRow, 1, 0xa7), t168(pages, c.paged ? 32 : 0, kPackedRow, 1, 0xa7);
+    Device<uint8_t> d168(s168.bytes);
     Device<int32_t> dslots(store_slots);
     auto store = [&] {
         const long pitch = c.plane ? kPlane : 2 * kD, key = c.plane ? kQ : 0;
@@ -196,7 +197,7 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
         RadTensor t[4] = {{dkv.p + key, RAD_BF16, 2, {tokens, kD}, {pitch, 1}},
                           {dkv.p + key + kD, RAD_BF16, 2, {tokens, kD}, {pitch, 1}},
                           {dslots.p, RAD_I32, 1, {tokens}, {1}},
-                          t168.tensor(d168.p, RAD_U8)};
+                          s168.tensor(d168.p, RAD_U8)};
         const RadParam p[] = {RAD_INT("head_dim", kD), RAD_INT("block_size", kPage), RAD_INT("n_head_kv", 1),
                               RAD_STR("kv_dtype", "bf16_i8")};
         RadArgs a{};
@@ -212,7 +213,7 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
     // The expected bytes, the same values as BF16 (exp), and the unrounded ones (orig).
     Table exp(pages, c.paged ? 16 : 0, kBf16Row, 2, 0x3c), orig = exp;
     for (int t = 0; t < tokens; ++t) {
-        uint8_t *packed = &t168.bytes[t168.at(store_slots[t])];
+        uint8_t *packed = &s168.bytes[s168.at(store_slots[t])];
         memcpy(packed, &k[(size_t)t * kD], 2 * kD);
         pack_values(&v[(size_t)t * kD], packed);
         uint16_t rounded[kD];
@@ -223,7 +224,11 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
         memcpy(&orig.bytes[e], &k[(size_t)t * kD], 2 * kD);
         memcpy(&orig.bytes[e + 2 * kD], &v[(size_t)t * kD], 2 * kD);
     }
-    const bool stored_exactly = d168.get() == t168.bytes;
+    const std::vector<uint8_t> stored = d168.get();
+    const bool stored_exactly = stored == s168.bytes;
+    for (int page = 0; page < pages; ++page)
+        memcpy(&t168.bytes[t168.at(page * kPage)], &stored[s168.at(page * kPage)], (size_t)kPage * kPackedRow);
+    Device<uint8_t> dpaged(t168.bytes);
 
     // Selected slots: sorted, with gaps when the cache holds more than the selection.
     std::vector<int32_t> slots((size_t)c.M * c.sel, -1), len(c.M);
@@ -267,6 +272,7 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
     // Buffers start with a NaN output and, per arm, different code and scale bytes: an unwritten value cannot pass.
     auto blank = [&](uint8_t fill) {
         Out o;
+        if (!c.group) fill = 0;  // no fused output: the unused buffers must not differ between the arms
         o.x.assign(out_n, 0x7fc1);
         o.codes.assign(c.group ? out_n : 1, (int8_t)fill);
         o.scale.assign(c.group ? (size_t)c.M * scales : 1, 0.0f);
@@ -299,7 +305,7 @@ int run(const Rows &r, const Case &c, uint32_t seed) {
         return o;
     };
     Device<uint8_t> dexp(exp.bytes), dorig(orig.bytes);
-    const Out A = gpu(r.packed, t168, d168.p, RAD_U8, p, 0x5a);
+    const Out A = gpu(r.packed, t168, dpaged.p, RAD_U8, p, 0x5a);
     const Out B = gpu(r.bf16, exp, dexp.p, RAD_BF16, pb, 0xa5);
     const Out D = gpu(r.bf16, orig, dorig.p, RAD_BF16, pb, 0x33);
 
