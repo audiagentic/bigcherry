@@ -190,6 +190,10 @@ def load_all(repo_root: Path, engine: str) -> dict[str, Component]:
         missing = [after for after in component.build_after if after not in declared]
         if missing:
             raise ComponentError(f"component {name}: build.after names unknown component(s) {', '.join(missing)}")
+        if not component.experimental:
+            for dependency in component.build_after:
+                if declared[dependency].experimental:
+                    raise ComponentError(f"component {name}: build.after names experimental component {dependency}")
     build_order(declared)   # a cycle fails here, at load, not in the middle of a build
     return declared
 

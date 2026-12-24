@@ -44,7 +44,7 @@ if(NOT schema_rc EQUAL 0)
 endif()
 message(STATUS "libr3d-bc: ${schema_out}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gen_schema_ops.py)
-file(GLOB bc_native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw)
+file(GLOB bc_native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/*.rw)
 file(GLOB r4d_inputs CONFIGURE_DEPENDS ${r4d}/*.hip ${r4d}/*.h ${r4d}/*.cpp ${r4d}/*.inc)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules} ${r4d_inputs}
   ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt)
@@ -146,23 +146,6 @@ foreach(n ${hc_p_names})
 endforeach()
 string(APPEND hc_p_content "#include <r4d-src/r4d_hc_bf16.hip>\n")
 file(GENERATE OUTPUT ${hc_pristine_wrapper} CONTENT "${hc_p_content}")
-# DeepSeek-V4.1's element and sparse-attention units (RUM22): libr4d's r4d_ds41_elem.hip and r4d_ds41_sparse.hip, no rewrite of either, through the compat header alone;
-# their rows are ds41_rows.cpp.
-set(ds41_wrappers)
-foreach(u r4d_ds41_elem r4d_ds41_sparse)
-  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${u}.hip)
-  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"../r4d-src/${u}.hip\"\n")
-  list(APPEND ds41_wrappers ${w})
-endforeach()
-# The native-block GEMM units of the same table (RUM22 family 1): r4d_ds41_ggml, its multi-row decode form r4d_ds41_ggml_mr and the WMMA form r4d_ggml_wmma, again unchanged.
-# The one accepted exception: ds41_ggml issues s_prefetch_data (a gfx12 instruction, gfx11 has none), so the builtin is defined away before the include, in the wrapper; nothing
-# of the unit's text is edited. The layout (planes -> llama.cpp's blocks) is libr4d's r4d_ds41_ggml_layout.cpp over libquant's blocks, compiled as they are.
-foreach(u r4d_ds41_ggml r4d_ds41_ggml_mr r4d_ggml_wmma)
-  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${u}.hip)
-  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#define __builtin_amdgcn_s_prefetch_data(p, n) ((void)(p), (void)(n))\n#include \"../r4d-src/${u}.hip\"\n")
-  list(APPEND ds41_wrappers ${w})
-endforeach()
-set(ds41_ggml_layout "${r4d}/r4d_ds41_ggml_layout.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_planes.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_dequant.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_tables.cpp")
 set(fused_quant_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/fused_quant.hip)
 file(GENERATE OUTPUT ${fused_quant_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_fused_quant.hip\"\n")
 # libr4d's all-reduce units behind the host-mailbox collective rows (RCS29 collectives): the entry (rendezvous, inits, fini), the two-rank gather, exact and WHT6 all-reduce units, the fused rmsnorm / Hadamard / int8 quantiser and the
@@ -181,7 +164,8 @@ file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#includ
 # libr4d's int8 lm_head unit (RUM45), no rewrite of it, through the same shim headers as the fp8 units.
 set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
 file(GENERATE OUTPUT ${moe_iqr_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_moe_iqr.hip\"\n")
-file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/bc_i8a8_multi_wide.h\"\n")
+include(../kernel-shared/gfx1100/i8a8.cmake)
+bc_i8a8_unit("")
 
 # Build grouped rows only when the architecture declares uneven ownership.
 set(grouped_arch "${RADIANCE_SRC}/arch/mistrallarge5/mistrallarge5.cpp")
@@ -216,10 +200,10 @@ rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_quant_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/dense_gdn_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/ds41_rows.cpp" ${ds41_ggml_layout} "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${grouped_wrappers}
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${ds41_wrappers} ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
               "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_prefill.hip" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_decode.hip"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo

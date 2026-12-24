@@ -30,7 +30,7 @@ EXPECTED_ROWS = frozenset({
     "router_sigmoid_gemm_topk_scatter_top10_bc", "wres_read_had_quant_i8g_dual_bc", "wres_read_had_quant_i8g_bc",
     "wres_read_bc", "wres_write_bc",
     "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "kv_store_page16_h128_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc", "attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
-    "gemm_iq8r_nt_m16_bc", "gemm_iq8r_multi_m16_bc", "gemm_i8a8_multi_m16_bc",
+    "gemm_iq8r_nt_m16_bc", "gemm_i8a8_multi_m16_bc",
     "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "moe_gemm_w4a8_gemv_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_bf16kv_bc",
     "attn_prefill_h256_gqa8_bs4_i8_bc", 
@@ -49,17 +49,8 @@ EXPECTED_ROWS = frozenset({
     "hc_read_bf16_bc", "hc_read_e4m3_general_bc", "hc_write_read_e4m3_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
     "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_m16_bc", "gemm_w2a8_nt_bc", "prefetch_bc",
-    # RUM22: libr4d's DeepSeek rows that libr3d lacks (ds41_rows.cpp), under their "_bc" names.
-    "ds41_attn_sparse_sink_d512_bf16_bc",
-    "embed_lookup_ggml_qk256_bc", "embed_lookup_ggml_qk32_bc",
-    "gemm_nt_ggml_qk256_gemv_bc", "gemm_nt_ggml_qk256_tiled_bc", "gemm_nt_ggml_qk32_gemv_bc",
-    "gemm_nt_ggml_qk32_tiled_bc", "logits_gemm_ggml_qk256_gemv_bc", "logits_gemm_ggml_qk256_tiled_bc", "logits_gemm_ggml_qk32_gemv_bc", "logits_gemm_ggml_qk32_tiled_bc",
-    "moe_gemm_ggml_qk256_gemv_bc",
-    "moe_gemm_ggml_qk256_tiled_bc", "moe_gemm_ggml_qk32_gemv_bc", "moe_gemm_ggml_qk32_tiled_bc",
-    "rmsnorm_rope_roundtrip_fp4_bf16_bc", "rmsnorm_rope_roundtrip_fp8_bf16_bc",
-   
 })
-NO_TWIN = {"gemm_iq8r_multi_m16_bc"}
+NO_TWIN = set()
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
 TWIN_OF = {"hc_read_e4m3_general_bc": "hc_read_e4m3"}
 

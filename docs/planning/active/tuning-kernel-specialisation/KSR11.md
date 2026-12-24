@@ -2,7 +2,7 @@
 id: KSR11
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: in_progress
 created-at: '2026-12-23T22:42:42.320513+00:00'
 breadth: ''
 skill: advanced
@@ -314,3 +314,4 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 - 2026-12-23T22:42:42.320513+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T22:43:40.799743+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-24T02:36:01.287165+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-24T02:49:25.650688+00:00 (state-transition): State: pending → in_progress

@@ -40,6 +40,9 @@ repo-paths = { BC_SCHEDULING_CMAKE = "engines/radiance/components/scheduling/CMa
 # when it places the cache itself; a cache directory named by the environment (CI) is left alone.
 ccache-max-size = "20G"
 repo-inputs = ["engines/radiance/components/scheduling/CMakeLists.txt",
+    "engines/radiance/components/kernel-shared/gfx1100/i8a8.cmake",
+    "engines/radiance/components/kernel-shared/gfx1100/r4d_gemm_8a8_prefill.h.rw",
+    "engines/radiance/components/kernel-shared/gfx1100/r4d_gemm_i8a8.hip.rw",
     "engines/radiance/components/kernel-shared/mailbox/consumption_ring.h",
     "engines/radiance/components/kernel-shared/mailbox/mailbox_completion.h",
     "engines/radiance/components/kernel-shared/mailbox/mailbox_device.h",
@@ -144,6 +147,7 @@ libr4d-bc = "engines/radiance/components/libr4d-bc"
 libr2d-bc = "engines/radiance/components/libr2d-bc"
 libr2d = "engines/radiance/components/libr2d"
 libr3d-bc = "engines/radiance/components/libr3d-bc"
+libr3d-exp = "engines/radiance/components/libr3d-exp"
 libr3d = "engines/radiance/components/libr3d"
 serving = "engines/radiance/components/serving"
 

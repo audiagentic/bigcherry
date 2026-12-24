@@ -1,4 +1,4 @@
-"""RUM22: DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows are served on gfx1100 by libr3d-bc from libr4d's own row text.
+"""RUM22: DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows are served on gfx1100 by libr3d-exp from libr4d's own row text.
 
 ds41_rows.cpp does not copy descriptors: it includes libr4d's r4d_ds41_elem.inc and r4d_ds41_sparse.inc inside its own table, so every field is libr4d's by
 construction. Pinned here: that structure, the "_bc" names of the served copy, that the two units are built through the compat header alone, that the rows are registered
@@ -10,7 +10,7 @@ import unittest
 from bigcherry.core import paths
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
-BC = ENGINE / "components" / "libr3d-bc"
+BC = ENGINE / "components" / "libr3d-exp"
 SRC = paths.REPO_ROOT / "vendor" / "radiance" / "libr4d"
 UNITS = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ggml_wmma")
 ROW_FILES = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml")

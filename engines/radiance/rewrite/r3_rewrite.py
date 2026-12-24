@@ -120,7 +120,22 @@ def rewrite(source: Path, rule_file: Path, native: Path | None) -> tuple[dict[st
 
     Returns (rewritten text by file name, failures by file name, report lines). A failure names the rule file and the
     block, so one run lists everything that no longer matches."""
-    native_rules = {p.name[:-3]: blocks(p) for p in sorted(native.glob("*.rw"))} if native else {}
+    # A component and its experimental sibling share the native blocks for
+    # common translation units. Apply them in both configure and bump checks.
+    directories = [native] if native else []
+    for line in rule_file.read_text(encoding="utf-8").splitlines():
+        if line.startswith("# shared-native: "):
+            name = line.split(": ", 1)[1]
+            shared = rule_file.parent.parent / "kernel-shared" / name
+            if not name.isalnum() or not shared.is_dir():
+                raise ValueError(f"{rule_file}: invalid shared native directory {name}")
+            directories.append(shared)
+    native_rules = {}
+    for directory in directories:
+        for path in sorted(directory.glob("*.rw")):
+            if path.stem in native_rules:
+                raise ValueError(f"duplicate native rules for {path.stem}")
+            native_rules[path.stem] = blocks(path)
     failures: dict[str, list[str]] = {}
     for name in native_rules:
         if not (source / name).is_file():
