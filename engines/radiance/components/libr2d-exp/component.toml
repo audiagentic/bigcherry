@@ -1,4 +1,4 @@
-# KSR11: experimental gfx1030 rows. Built into experimental_home, which packaging never reads.
+# KSR11: experimental gfx1030 rows. Built into experimental_home, which packaging never reads. KSR12 adds a row over upstream's libr2d IQR unit.
 schema = 1
 experimental = true
 name = "libr2d-exp"
@@ -12,8 +12,8 @@ configure = { RADIANCE_SRC = "{engine_source}" }
 
 [coupling]
 upstream-headers = ["rad_abi_layout.h", "rad_op_schemas.h", "rad_abi.h", "r4d_plugin.h", "rad_row_macros.h"]
-upstream-files = ["abi/rad_abi_layout.h", "abi/rad_op_schemas.h", "abi/rad_abi.h", "abi/rad_plugin.h", "kernelcommon/rad_row_macros.h", "libr4d/r4d_chain.h", "libr4d/r4d_emit.h", "libr4d/r4d_quant_args.h", "libr4d/r4d_moe_mxfp4.hip", "libr4d/r4d_nemochonk_elem_bf16.hip", "libr4d/r4d_rows.cpp", "arch/mistrallarge5/rad_block_latent_moe.h", "libr4d/r4d_layout.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_iqr_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp", "libr4d/r4d_shapes.cpp", "libr4d/r4d_plugin.h", "cmake/RadSimdLevels.cmake"]
-upstream-source-globs = ["libr4d/r4d_moe_mxfp4.hip", "libr4d/r4d_nemochonk_elem_bf16.hip", "libr4d/r4d_rows.cpp", "arch/mistrallarge5/rad_block_latent_moe.h", "libr4d/r4d_layout.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_iqr_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp", "libr4d/r4d_shapes.cpp"]
+upstream-files = ["abi/rad_abi_layout.h", "abi/rad_op_schemas.h", "abi/rad_abi.h", "abi/rad_plugin.h", "kernelcommon/rad_row_macros.h", "libr4d/r4d_chain.h", "libr4d/r4d_emit.h", "libr4d/r4d_quant_args.h", "libr4d/r4d_moe_mxfp4.hip", "libr4d/r4d_nemochonk_elem_bf16.hip", "libr4d/r4d_rows.cpp", "arch/mistrallarge5/rad_block_latent_moe.h", "libr4d/r4d_layout.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_iqr_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp", "libr4d/r4d_shapes.cpp", "libr4d/r4d_plugin.h", "cmake/RadSimdLevels.cmake", "libr2d/r2d_moe_iqr.hip", "libr2d/r2d_moe.h", "libr2d/r2d_args.h", "libr2d/r2d_common.h", "libr2d/r2d_codecs.h", "libr2d/r2d_i8.h", "libr2d/r2d_iqr.h", "libr2d/r2d_iqr_dec.h", "libr2d/r2d_plugin.h", "kernelcommon/rad_gpu_iqr.h"]
+upstream-source-globs = ["libr4d/r4d_moe_mxfp4.hip", "libr4d/r4d_nemochonk_elem_bf16.hip", "libr4d/r4d_rows.cpp", "arch/mistrallarge5/rad_block_latent_moe.h", "libr4d/r4d_layout.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_iqr_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp", "libr4d/r4d_shapes.cpp", "libr2d/r2d_moe_iqr.hip", "libr2d/r2d_moe.h", "libr2d/r2d_iqr*.h"]
 patch-provided-files = []
 protocol-flags = []
 owned-flags = []

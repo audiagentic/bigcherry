@@ -17,7 +17,7 @@ KNOWN_MULTI = {"libr3moe.so": {"gfx1030", "gfx1100", "gfx1201"}}
 
 # The upstream directory each -bc library may include from: its own card's (library rule 3). The include must name
 # the directory ("libr3d/x.hip"), so the guard decides from the text; a bare name stays a listed crossing.
-OWN_UPSTREAM = {"libr2d-bc": "libr2d", "libr3d-bc": "libr3d", "libr4d-bc": "libr4d"}
+OWN_UPSTREAM = {"libr2d-bc": "libr2d", "libr2d-exp": "libr2d", "libr3d-bc": "libr3d", "libr4d-bc": "libr4d"}
 
 # Remove entries as the shared W4 code, helper settings and compatibility wrappers move.
 # Count occurrences too: another generated wrapper can add the same edge in the same file.
