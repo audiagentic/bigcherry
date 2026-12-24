@@ -16,6 +16,8 @@ RAM; C and B put 2,048 MiB of experts on an RX 7900 XTX and an RX 6900 XT helper
 - IQR prequeue works: the helper claims its tables, and the one-client replies and the 32K-prompt replies hash the same
   with prequeue on and off (XTX four starts, 6900 XT four starts). Eight-client replies differ between starts of the
   same arm, so they say nothing here.
+- On the 6900 XT, eight clients read 85 to 86 tok/s with prequeue on against 89 to 91 off, although a one-client step got
+  shorter. No shipped layout runs IQR helpers.
 - Host RAM is still faster on this layout, where little overflows.
 
 ## Where the hand-off time goes

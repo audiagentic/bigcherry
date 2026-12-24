@@ -67,7 +67,7 @@ prequeue on auto, both lanes on the stock path). The -16 is "a table that is not
 device 1, carved 1`, a table no op had issued by the end of the warm step. Open: which op owns it and why it does not run
 there. IQR helpers now prequeue (docs/evidence/2026-12-24-qwen4-helper-prequeue).
 
-Recorded first as RSC49; renumbered because another item holds that ID. The code is written but not built or run.
+Recorded first as RSC49; renumbered because another item holds that ID. (Built and run since; see below.)
 
 ## Change Log
 

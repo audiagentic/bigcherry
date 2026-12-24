@@ -45,6 +45,13 @@ class FeatureRunTests(unittest.TestCase):
         self.assertEqual([r["feature_id"] for r in feature_run.records(refused, "m", "r")].count("helper_prequeue"), 1)
         self.assertNotIn("helper_prequeue", [r["feature_id"] for r in feature_run.records(ruled_out, "m", "r")])
 
+    def test_one_lane_refused_and_one_on_counts_as_acted(self):
+        config = {"tp": 1, "x": {"helpers": [{}], "handoff": {}}}
+        log = ("I req a done from 127.0.0.1:1 finish=stop prompt=9 gen=4\n"
+               "r3_moe_worker: native prequeue not used on lane 0: weight table claim; it takes the stock path\n"
+               "weight table claim refused: a table that is not settled\nr3_moe_worker: native prequeue on\n")
+        self.assertEqual(feature_run.answers(log, None, config)["helper_prequeue"]["answer"], "acted")
+
     def test_helpers_of_an_earlier_start_are_left_out(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, text in (("engine-1-10.log", "old\n"), ("helper0-1-10.log", "old helper\n"),

@@ -35,20 +35,13 @@ CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable
                 op.schema->operands[operand].role != RAD_OPD_WTAB)
                 return no("a weight operand that is no table");
     }
-    for (const auto& t : wtabs_)
-        if (!t.checked || t.n <= 0 || t.cur.size() != (size_t)t.n ||
-            !t.dev || !t.carved || t.full || !t.pend.empty()) {
-            for (const auto& [key, slot] : wtab_of_) {
-                const auto& u = wtabs_[slot];
-                std::fprintf(stderr, "weight table claim: op %u '%s' operand %u on %s: checked %d, n %lld, mirror %zu, "
-                             "carved %d, full %d, pending %zu\\n", (unsigned)(key >> 32),
-                             program_->ops[(size_t)(key >> 32)].op.c_str(), (unsigned)(key & 0xffffffffu),
-                             op_domain_[(size_t)(key >> 32)].load() == RAD_DOMAIN_HOST ? "host" : "device",
-                             (int)u.checked, (long long)u.n, u.cur.size(), (int)!!u.carved, (int)!!u.full,
-                             u.pend.size());
-            }
-            return no("a table that is not settled");
-        }
+    // A table no op has issued is claimable too: a block may declare two forms of one projection and issue only one
+    // (the unfused gate/up beside the fused one). The caller writes every entry of every claimed table.
+    for (const auto& t : wtabs_) {
+        const bool unissued = !t.checked && t.cur.empty();
+        if (t.n <= 0 || !t.dev || !t.carved || t.full || !t.pend.empty() ||
+            (!unissued && (!t.checked || t.cur.size() != (size_t)t.n))) return no("a table that is not settled");
+    }
     const int rc = quiesce();
     if (rc < 0) return rc;
     out.reserve(wtabs_.size());
@@ -56,7 +49,8 @@ CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable
         out.push_back({t.first, t.n, static_cast<void**>(t.dev)});
     // Relinquish the host mirror and residency provider in one transition.
     // This context is now device-owned until shutdown.
-    for (auto& t : wtabs_) t.cur.clear();
+    // Marked checked so that a later issue of an unissued one takes the claimed array as it is.
+    for (auto& t : wtabs_) { t.cur.clear(); t.checked = true; }
     residency_ = nullptr;
     return RAD_OK;
 }
