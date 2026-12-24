@@ -15,10 +15,12 @@ identity and qualification.
 [rad0092_selected_load](../../../engines/radiance/patches/archive/rad0092_selected_load/SUMMARY.md)
 had implementation digest `492ed0692e57ae3778a755639eea08f8535b0e299d48294fbf950e34ee0618d2`.
 Only the `selected-load` experiment enabled it. RUM26 excludes selected
-weight materialization. No active code imports its `core/selected_load.h`.
-The Qwen4 native expert contract defines its own `selected_load` function
-in `tools/lab/radiance/qwen4-native-expert-contract/contract.cpp`.
-It does not need this package. The rad0094 CMake anchor accepted an
+weight materialization. The completed RUM19 Qwen4 native expert
+contract was the one remaining lab consumer. Its local `selected_load`
+includes `selected_load.h` and calls `materialize_selected_container`.
+[Preserve the probe with the experiment](../../../engines/radiance/patches/archive/rad0092_selected_load/tests/qwen4-native-expert-contract/README.md).
+Its results remain in [RUM19](../../planning/completed/patching-radiance-upstream/RUM19.md).
+No production caller uses it. The rad0094 CMake anchor accepted an
 optional F2 test target. Remove that alternative and retain the independent
 F1 target and unknown-target rejection. Keep rad0102 device-table claims.
 
@@ -26,7 +28,7 @@ F1 target and unknown-target rejection. Keep rad0102 device-table claims.
 
 [rad0095_stream_keepalive](../../../engines/radiance/patches/archive/rad0095_stream_keepalive/SUMMARY.md)
 had implementation digest `f77d3f5c348f281dfc97ef2d17c26ba0821b13bdd51cea0bb3e0ca2c72a41f7a`.
-Only the `stream-keepalive` experiment enabled it. The source path is:
+Only the `stream-keepalive` experiment enabled it. Line numbers use the upstream Git tag before composition. The source path follows.
 
 1. rad0070 inserts `bc_serving_managed_bind(&fleet)` before the check branch
    in `core/main.cpp`. It binds a single model and returns control to the
