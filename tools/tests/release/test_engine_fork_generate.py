@@ -84,10 +84,10 @@ class Generator(unittest.TestCase):
             tree,
             self.base,
             {"own": ["tool", "link"], "prefix": "bigcherry"},
-            {},
+            {"build.sh": "#!/bin/bash\n"},
         )
         modes = fork.git(self.repo, "ls-tree", result + ":bigcherry")
-        self.assertIn(b"100755", modes)
+        self.assertRegex(modes, rb"100755 blob [0-9a-f]+\tbuild.sh")
         self.assertIn(b"120000", modes)
 
     def test_private_content_and_missing_list(self):

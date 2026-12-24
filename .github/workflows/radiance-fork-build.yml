@@ -1,0 +1,83 @@
+name: Radiance fork build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published BC Radiance tag with a runtime bundle
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: ./.github/workflows/radiance-build-image.yml
+
+  verify:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ inputs.tag }}
+      IMAGE: ${{ needs.image.outputs.image }}
+    steps:
+      - name: Select the immutable release
+        run: |
+          [[ "$TAG" =~ ^bc-radiance-[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git clone --depth=1 --branch "$TAG" https://github.com/audiagentic/bigcherry-radiance.git fork
+          meta=fork/bigcherry/publication.json
+          test "$(jq -r .release "$meta")" = "$TAG"
+          archive=$(jq -r .bundle_name "$meta")
+          sha=$(jq -r .bundle_sha256 "$meta")
+          [[ "$archive" =~ ^bigcherryrad-[a-f0-9]{32}\.tar\.gz$ ]]
+          [[ "$sha" =~ ^[a-f0-9]{64}$ ]]
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Reuse a successful check of this runtime
+        id: seen
+        uses: actions/cache@v4
+        with:
+          path: passed
+          key: fork-build-${{ env.SHA }}
+
+      - name: Fetch the reference runtime
+        if: steps.seen.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ARCHIVE"
+          echo "$SHA  $ARCHIVE" | sha256sum --check
+          mkdir reference
+          tar -xzf "$ARCHIVE" -C reference
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+
+      - name: Build with only the fork mounted
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: |
+          mkdir dist
+          docker run --rm --network none -v "$PWD/fork:/src:ro" -v "$PWD/dist:/out" \
+            -e CC=gcc-14 -e CXX=g++-14 -e CMAKE_BUILD_PARALLEL_LEVEL=4 \
+            "$IMAGE" bash -ec '/src/bigcherry/build.sh --rocm "$ROCM_PATH" --out /out'
+
+      - uses: actions/checkout@v4
+        if: steps.seen.outputs.cache-hit != 'true'
+        with:
+          path: verifier
+          persist-credentials: false
+          sparse-checkout: tools/lab/radiance
+
+      - name: Check the programs, libraries and device code
+        if: steps.seen.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm --network none -v "$PWD/dist:/out:ro" -v "$PWD/reference:/reference:ro" \
+            -v "$PWD/verifier/tools/lab/radiance:/tools:ro" "$IMAGE" \
+            bash -ec 'python3 /tools/fork_build_check.py /reference /out --sdk "$ROCM_PATH"'
+          echo "$SHA" > passed
