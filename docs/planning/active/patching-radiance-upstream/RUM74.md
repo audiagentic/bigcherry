@@ -219,10 +219,6 @@ About 5 PRs. Steps 2 and 3 are the large ones; 1, 4 and 6 are small.
 
 rad0056 (helper rows) and rad0002 are separate: KSR11 step 5 and RUM60 reduction 7.
 
-2026-12-24 (AEDT), bigcherry-3: design from the 2.12.1 fork preview; nothing was built. Upstream did not change `prefix.cpp`, `kvtier.cpp` or their headers between 2.12.1 and 2.13.0. The two edits that broke in 2.13.0 only tidied `Scheduler::step`, and the RUM73 port has already dropped them. So the gain is in releases that do touch the cache, and in reading and changing our own code as normal source.
-
-rad0056 (helper rows) and rad0002 are separate: KSR11 step 5 and RUM60 reduction 7.
-
 2026-12-25, bigcherry-1, step 2 (on 2.13.0, host-only builds, no card):
 
 - Text: the composed `prefix.cpp` had 122 definitions; now 70 in the file and 52 in `engine/prefix_bc.cpp` and `engine/prefix_walks.inc`, the same set with the same text. `kvtier.cpp`: 58, now 46 and 12, same. The headers lose no line; they gain only the hook lines, access labels and the `.inc` header comments. Every other composed file is byte-identical.
@@ -235,5 +231,5 @@ rad0056 (helper rows) and rad0002 are separate: KSR11 step 5 and RUM60 reduction
 ## Change Log
 
 - 2026-12-24T08:16:20.821352+00:00 (created-by): Created by bigcherry-3
-- 2026-12-24T20:18:47.582977+00:00 (updated-by): Updated: section:steps, section:notes
-- 2026-12-24T20:18:51.993469+00:00 (state-transition): State: pending → in_progress
+- 2026-12-24T20:36:06.080618+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-24T20:36:06.199690+00:00 (state-transition): State: pending → in_progress
