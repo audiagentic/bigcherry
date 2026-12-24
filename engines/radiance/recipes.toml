@@ -4,8 +4,8 @@
 version = 2
 engine = "radiance"
 # Radiance 2.4.1: upstream ABI46; composed plugin ABI47.
-pinned = "60883f8843138c6ba481adb0039cfbe724a920be"
-pinned-version = "2.12.1"
+pinned = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
+pinned-version = "2.13.0"
 
 # Validated serving patches, including the production remote-MoE hand-off.
 [patch-set.serving-core]
@@ -158,11 +158,10 @@ description = "RSC21: the KV tiers resolve their copy kernels for each rank's ca
 patches = []
 
 [experiment.tier-offload]
-description = "RSC26: mixed-card RAM offload work: rad0076 tier kernels per rank, rad0078 /sessions age and fresh reads, rad0079 lost rebinds cut and counted, rad0080 host-restored tokens per request, rad0081 restore verify option, rad0082 cache-method seam (RSC30), rad0083 early prefix publication, off unless asked (RSC30), rad0084 step-time histogram (RSC30), rad0085 recorder (MRC09), rad0086 tier tail attribution counters (RSC30)."
+description = "RSC26: mixed-card RAM offload work: rad0076 tier kernels per rank, rad0078 /sessions age and fresh reads, rad0079 lost rebinds cut and counted, rad0080 host-restored tokens per request, rad0081 restore verify option, rad0082 cache-method seam (RSC30), rad0083 early prefix publication, off unless asked (RSC30), rad0084 step-time histogram (RSC30), rad0085 recorder (MRC09)."
 patches = [
   "rad0084_step_time_histogram",
   "rad0085_recorder",
-  "rad0086_tier_tail_attribution",
 ]
 
 [experiment.tier-karg-shadow]

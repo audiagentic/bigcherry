@@ -109,6 +109,12 @@ Cards, old release against the new build, A B B A, same session:
 
 Gate E on the installed release.
 
+Additional checks from the port review of `c026029ea` for the leased card window
+
+- On NemoChonk TP3, compare an image request, generated output and wall-clock tokens/s with the 2.12.1 control using the same input and expert split.
+- On Flash-Next four-card, compare matched long prompts on both builds. Record whether the engine logs `prefill ring: skipped` for either arm, along with prefill wall time and output.
+- On Glimmer TP3, compare the same image request across builds. Record output and memory use.
+
 ## Effort & Risk
 
 Port small. The risk is in what applies without error but behaves differently (step 2) and in repeated `pin-bump` runs; see RUM60, "Reducing the cost of a bump".
@@ -132,3 +138,4 @@ Triage output and the trial application were made on 2026-12-24 with main at ebb
 
 - 2026-12-24T03:34:40.482681+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T03:35:24.304388+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-24T06:37:27.427099+00:00 (updated-by): Updated: section:validation

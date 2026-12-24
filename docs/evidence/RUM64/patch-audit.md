@@ -100,7 +100,7 @@ Replay cold and warm requests across host spill and promotion. Check missing blo
 | [`rad0081_tier_verify`](../../../engines/radiance/patches/rad0081_tier_verify/patch.py) | `core/config.cpp` | `tier-verify-config-1` | 76, 79, 80 |
 | [`rad0082_kv_cache_method`](../../../engines/radiance/patches/rad0082_kv_cache_method/patch.py) | `core/CMakeLists.txt` | `kv-cache-cmakelists-txt-1` | 70, 79, 80, 81 |
 | [`rad0083_prefix_early_publish`](../../../engines/radiance/patches/rad0083_prefix_early_publish/patch.py) | `core/rad_core.h` | `early-publish-rad-core-h-1` | 82 |
-| [`rad0086_tier_tail_attribution`](../../../engines/radiance/patches/rad0086_tier_tail_attribution/patch.py) | `core/mem/kvtier.h` | `tail-0-0` | 85 |
+| [`rad0086_tier_tail_attribution`](../../../engines/radiance/patches/archive/rad0086_tier_tail_attribution/patch.py) | `core/mem/kvtier.h` | `tail-0-0` | 85 |
 
 ## Diagnostics
 
