@@ -210,6 +210,17 @@ class PinTriageTests(unittest.TestCase):
         self.assertEqual((self.vendor / "do-not-edit").read_text(), "untouched")
         self.assertFalse(list(self.root.glob("pin-compose-*")))
 
+    def test_abi_move_is_advisory_but_a_missing_abi_fails_composition(self):
+        from bigcherry.core import config
+
+        self.context.work_root = self.root
+        self.context.config_path = self.root / "config"
+        with patch.object(config, "load", return_value=SimpleNamespace(sources={})):
+            changed = pin_triage._compose(self.context, "v1", "v2", 8)
+            self.assertEqual(changed["abi_mismatch"], {"libfix": 7})
+            self.assertTrue(changed["ok"])
+            self.assertFalse(pin_triage._compose(self.context, "v1", "v2", None)["ok"])
+
     def test_shadow_screen_only_reports_new_names_on_the_same_card(self):
         current = self.root / "before"
         target = self.root / "after"

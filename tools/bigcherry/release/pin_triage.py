@@ -335,7 +335,7 @@ def _compose(context: ProjectContext, current_sha: str, sha: str, abi: int | Non
         shadows = _shadow_candidates(current, target, paths.REPO_ROOT / "engines" / engine)
         for name in sorted(config.load(context.config_path).sources):
             ids = compose_check.production_ids(engine, name)
-            cell = sources[name] = {"patches": len(ids), "errors": [], "checked": []}
+            cell = sources[name] = {"patches": len(ids), "errors": [], "checked": 0}
             if not ids:
                 continue
             with tempfile.TemporaryDirectory(dir=work) as scratch:
@@ -348,7 +348,7 @@ def _compose(context: ProjectContext, current_sha: str, sha: str, abi: int | Non
                 except compose_check.ComposeError as exc:
                     cell["errors"].append(str(exc))
                     continue
-                cell["checked"] = report.checked
+                cell["checked"] = len(report.checked)
                 cell["errors"].extend(f"{file}: {error}" for file, errors in report.gate1.items() for error in errors)
                 cell["errors"].extend(report.compile_failures)
                 if report.skipped:
@@ -358,7 +358,7 @@ def _compose(context: ProjectContext, current_sha: str, sha: str, abi: int | Non
                         if not any(label.startswith(arch + " ") and " pass, " in label for label in report.checked):
                             cell["errors"].append(f"{arch}: no compile pass")
     return {"sources": sources, "abi_mismatch": mismatch, "shadow_candidates": shadows,
-            "ok": abi is not None and not mismatch and not shadows and not any(s["errors"] for s in sources.values())}
+            "ok": abi is not None and not shadows and not any(s["errors"] for s in sources.values())}
 
 
 def run(*, engine: str, target_ref: str, context: ProjectContext | None = None, repair: bool = True,
@@ -506,11 +506,11 @@ def format_report(report: dict[str, Any]) -> str:
             lines.append(f"    {item['component']}/{item['unit']}: {item['state']}" + (f" ({item['reason']})" if item["reason"] else ""))
             lines.extend(f"      {c}" for c in item["commits"][:10])
     if composition := report.get("composition"):
-        lines.append(f"  target plugin ABI {report['upstream_abi']}, differing declarations {composition['abi_mismatch']}")
+        lines.append(f"  target plugin ABI {report['upstream_abi']}, pin-bump updates {composition['abi_mismatch']}")
         for library, names in composition["shadow_candidates"].items():
             lines.append(f"  {library} possible new shadows (verify in built library): {', '.join(names)}")
         for source, cell in composition["sources"].items():
-            lines.append(f"  {source}: {cell['patches']} patches, {len(cell['checked'])} checks")
+            lines.append(f"  {source}: {cell['patches']} patches, {cell['checked']} checks")
             lines.extend(f"    {error}" for error in cell["errors"])
     counts = report["counts"]
     lines.append(

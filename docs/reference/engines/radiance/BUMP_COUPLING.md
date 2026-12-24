@@ -48,8 +48,8 @@ inventory snapshot or a semantic acceptance certificate. Read
    no touched units. The other sources must apply, pass the rewrite
    check and syntax-check affected GPU units on both architectures.
    A failure in one source leaves the others available for inspection.
-   A nonzero composition result includes ABI differences and possible
-   new kernel shadows. The screen compares literal names in upstream row
+   A missing ABI or a possible new shadow fails composition.
+   A numeric ABI change alone is advisory. The screen compares literal names in upstream row
    sources with our component sources. Conditional rows can appear,
    and generated names can be missed. Confirm with the built shadow test.
    `pin-bump` updates declared plugin ABI numbers from the target commit
