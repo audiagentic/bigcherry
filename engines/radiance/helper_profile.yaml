@@ -94,4 +94,4 @@ row:
   - leaf: "kernels/sparse_act"
     setting: "R3_MOE_WORKER_SPARSE_ACT"
     value: true
-    basis: "unset_means"
+    basis: "component_default"
