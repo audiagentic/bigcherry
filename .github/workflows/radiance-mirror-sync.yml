@@ -1,0 +1,72 @@
+name: Radiance mirror sync
+
+# Copies upstream Radiance into the `upstream` branch of the mirror our builds fetch from, with its version tags.
+# Nothing is ever forced: rewritten upstream history or a moved tag fails the run and leaves the mirror as it was.
+# Needs two repository secrets:
+#   CODEBERG_TOKEN              read access to the original repository (it needs a login)
+#   RADIANCE_MIRROR_SSH_KEY     private key with write access to the mirror
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: radiance-mirror-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SOURCE_URL: https://codeberg.org/StillDeadcode/radiance.git
+      MIRROR_URL: ssh://codeberg.org/audumla/bigcherry-radiance.git
+      CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+      MIRROR_SSH_KEY: ${{ secrets.RADIANCE_MIRROR_SSH_KEY }}
+      GIT_TERMINAL_PROMPT: "0"
+    steps:
+      - name: Sync upstream branch and version tags
+        id: sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$CODEBERG_TOKEN" ] || [ -z "$MIRROR_SSH_KEY" ]; then
+            echo "::warning::CODEBERG_TOKEN and RADIANCE_MIRROR_SSH_KEY are not both set; nothing synced"
+            exit 0
+          fi
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s\n' "$MIRROR_SSH_KEY" > "$dir/key"
+          echo 'codeberg.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVIC02vnjFyL+I4RHfvIGNtOgJMe769VTF1VR4EB3ZB' > "$dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -l git -i $dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$dir/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes"
+
+          git init -q --bare "$dir/repo"
+          cd "$dir/repo"
+          # the token is read from the environment by the helper, so it is in no URL, file or command line
+          git -c credential.helper= \
+              -c credential.helper='!f() { echo username=token; echo "password=$CODEBERG_TOKEN"; }; f' \
+              fetch -q "$SOURCE_URL" '+HEAD:refs/heads/upstream' '+refs/tags/v*:refs/tags/v*'
+
+          git ls-remote --tags --refs "$MIRROR_URL" 'v*' | awk '{sub("refs/tags/", "", $2); print $2}' | sort > "$dir/mirrored"
+          git tag --list 'v*' | sort > "$dir/source"
+          new="$(comm -13 "$dir/mirrored" "$dir/source" | sort -V | tr '\n' ' ')"
+
+          # no leading "+": a rewritten branch or a moved tag is rejected here; --atomic then changes nothing
+          git push --atomic "$MIRROR_URL" 'refs/heads/upstream:refs/heads/upstream' 'refs/tags/v*:refs/tags/v*'
+          echo "new_tags=${new% }" >> "$GITHUB_OUTPUT"
+          echo "upstream is $(git rev-parse upstream); new tags: ${new:-none}"
+
+      - name: Report new version tags
+        if: steps.sync.outputs.new_tags != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_TAGS: ${{ steps.sync.outputs.new_tags }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "New Radiance tags: $NEW_TAGS" \
+            --body "The mirror now holds these upstream tags: $NEW_TAGS. Triage with the bump-radiance skill."
