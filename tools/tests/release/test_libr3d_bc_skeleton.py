@@ -124,7 +124,7 @@ class SharedObjectTests(unittest.TestCase):
         self.assertTrue(lib.rad_kernel_at(count - 1))
         self.assertFalse(lib.rad_kernel_at(count))
         lib.rad_plugin_abi_version.restype = ctypes.c_uint32
-        self.assertEqual(lib.rad_plugin_abi_version(), 52)
+        self.assertEqual(lib.rad_plugin_abi_version(), 53)
 
 
 if __name__ == "__main__":

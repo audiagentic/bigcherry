@@ -26,7 +26,7 @@ BC_BUILD = Path(os.environ["BC_LIBR3D_BC_BUILD"]) if os.environ.get("BC_LIBR3D_B
 HAVE_SRC = (lr.SRC / "libr4d" / "r4d_hc_bf16.hip").is_file()
 EXTERNS = ("r4d_hc_rcp_check", "r4d_rad_hc_cast_add", "r4d_rad_hc_cast_route", "r4d_rad_hc_cast_tgate_add", "r4d_rad_hc_token_gate_add",
            "r4d_rad_hc_token_gate_eval", "r4d_rad_hc_token_gate_pid",
-           "r4d_hc_read_pin_decode", "r4d_hc_read_pin_prefill", "r4d_rad_hc_enter", "r4d_rad_hc_project", "r4d_rad_hc_read", "r4d_rad_hc_read_scratch",
+           "r4d_hc_read_pin_decode", "r4d_hc_read_pin_prefill", "r4d_rad_hc_enter", "r4d_rad_hc_project", "r4d_rad_hc_project_mean", "r4d_rad_hc_read", "r4d_rad_hc_read_scratch",
            "r4d_rad_hc_write", "r4d_rad_hc_write_read", "r4d_rad_mtp_enter", "r4d_rad_mtp_enter_scratch")
 
 

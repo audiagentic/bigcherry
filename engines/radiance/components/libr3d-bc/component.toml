@@ -3,7 +3,7 @@ schema = 1
 name = "libr3d-bc"
 engine = "radiance"
 targets = ["gfx1100"]
-built-against = "60883f8843138c6ba481adb0039cfbe724a920be"
+built-against = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
 outputs = ["kernels/libr3d-bc.so"]
 
 [build]
@@ -54,4 +54,4 @@ patch-provided-files = ["libr4d/bc_b16_prefill_impl.h", "libr4d/bc_b16_decode_im
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 52
+abi-version = 53
