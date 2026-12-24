@@ -60,13 +60,24 @@ jobs:
           echo "new_tags=${new% }" >> "$GITHUB_OUTPUT"
           echo "upstream is $(git rev-parse upstream); new tags: ${new:-none}"
 
-      - name: Report new version tags
+      - name: Open a bump issue for each new version tag
         if: steps.sync.outputs.new_tags != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           NEW_TAGS: ${{ steps.sync.outputs.new_tags }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "New Radiance tags: $NEW_TAGS" \
-            --body "The mirror now holds these upstream tags: $NEW_TAGS. Triage with the bump-radiance skill."
+          set -euo pipefail
+          for tag in $NEW_TAGS; do
+            printf '%s\n' \
+              "The mirror now holds upstream Radiance $tag. Steps are in the bump-radiance skill; designs, results" \
+              "and reviews stay in the planning items, linked from here. The bump pull request closes this issue." \
+              "" \
+              "- [ ] Triage" \
+              "- [ ] Port patches and move the pin (pin-bump passes)" \
+              "- [ ] Card-free test suite" \
+              "- [ ] Card tests against the installed release" \
+              "- [ ] Merge and release" \
+              "- [ ] Install and Gate E" \
+              | gh issue create --repo "$GITHUB_REPOSITORY" --title "Bump Radiance to $tag" --body-file -
+          done
