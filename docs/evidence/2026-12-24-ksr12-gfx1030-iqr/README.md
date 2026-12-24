@@ -4,7 +4,7 @@ Date: 2026-12-24. Radiance 2.12.1, `main` of that day plus this change. Model: Q
 
 ## Step 1, host
 
-`native_helper_iqr_select_test` and `native_helper_iqr_declare_test` pass with the gfx1030 list (`libr2d-bc`, `libr2d`): an IQR expert takes `r2d_moe_gemm_q_iqr` for both shapes, and an IQ8R expert still takes `moe_gemm_i8a8_bc`. `native_helper_iqr_executor_test` passes unchanged.
+`native_helper_iqr_select_test` and `native_helper_iqr_declare_test` pass with the gfx1030 list (`libr2d-bc`, `libr2d`): an IQR expert takes `r2d_moe_gemm_q_iqr` for both shapes, and an IQ8R expert still takes `moe_gemm_i8a8_bc`. `native_helper_executor_iqr_test` passes unchanged.
 
 The host check of the worker test with `--like libr3d-bc.so` gives the same stored bytes on both cards, for experts 0/0, 12/100 and 39/255: 1,049,088 + 4,352 for gate and up, 524,800 + 8,448 for down.
 
