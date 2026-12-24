@@ -1769,16 +1769,16 @@ class Owner {
     fs::path history_path_;
     Json baseline_;
 
-    void compare_start() {
+    void compare_start(Json& report) {
         if (s_.effective_store_root.empty()) return;
         try {
-            const auto name = effective_.at("config").get<std::string>();
+            const auto name = report.at("config").get<std::string>();
             if (name.empty()) return;
             const auto index = named_store_index(s_.effective_store_root, name);
             const auto path = index.parent_path() / "effective" / index.filename();
-            baseline_ = effective::snapshot(effective_);
+            baseline_ = effective::snapshot(report);
             const auto previous = Json::parse(read_file(path), nullptr, false);
-            effective_["changes"] = effective::changes(previous, baseline_);
+            report["changes"] = effective::changes(previous, baseline_);
             history_path_ = path;
         } catch (const std::exception&) {
             std::cerr << "bc-serve: cannot compare previous settings\n";
@@ -1884,11 +1884,12 @@ class Owner {
         } catch (const std::exception&) {
             effective_["unavailable"] = "invalid diagnostics response";
         }
-        compare_start();
         record_["effective"] = effective_;
-        std::cout << effective::summary(effective_) << std::flush;
+        auto& report = record_.at("effective");
+        compare_start(report);
+        std::cout << effective::summary(report) << std::flush;
         try {
-            write_atomic(s_.run_dir / "effective.v1.json", effective_.dump(2) + "\n");
+            write_atomic(s_.run_dir / "effective.v1.json", report.dump(2) + "\n");
         } catch (const std::exception&) {
             std::cerr << "bc-serve: cannot save effective settings\n";
         }
