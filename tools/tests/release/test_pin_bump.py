@@ -1841,11 +1841,13 @@ class SourceCompilePhaseTests(unittest.TestCase):
                 _git(root, "commit", "-m", relative)
                 return pin_bump._radiance_build_inputs(root)
 
+            from bigcherry.release.runtime_assets import SHIPPED_DATA
             before = commit("engines/radiance/components/example/main.cpp")
             for other in ("releases/v2.json", "engines/radiance/components/example/README.md",
                           "docs/notes.md", "unrelated.py"):
                 self.assertEqual(commit(other), before, other)
-            for source in ("engines/radiance/components/kernel-shared/data.h",
+            for source in (*(f"engines/radiance/{name}" for name in SHIPPED_DATA),
+                           "engines/radiance/components/kernel-shared/data.h",
                            "engines/radiance/patches/example/patch.py",
                            "tools/bigcherry/campaign/build.py"):
                 after = commit(source)
@@ -1967,7 +1969,7 @@ class LaneBuildPhaseTests(unittest.TestCase):
         return pin_bump.LaneBuildOutcome(
             build_plan_id="plan-123", build_dir=Path("/builds/slice/plan-123"), binary_sha256="f" * 64)
 
-    def _run(self, *, cpu_phase=None, compile_phase=None, **kwargs):
+    def _run(self, *, cpu_phase=None, compile_phase=None, tree=None, **kwargs):
         clean_report = {"checks": [], "summary": {}, "patches": []}
         known_good = pin_bump.patch_rebase.ApplyKnownGoodResult(
             ok=True, selected_patch_ids=(), known_good_patch_ids=(), partial=False)
@@ -2002,7 +2004,7 @@ class LaneBuildPhaseTests(unittest.TestCase):
                 patch.object(pin_bump, "_write_release_doc_best_effort"),
                 patch.object(pin_bump, "_commit_release_records", side_effect=self._commit_mark),
                 patch.object(pin_bump, "run_phase_compile", return_value="compiled-tree-oid", side_effect=compile_phase),
-                patch.object(pin_bump, "_compile_tree_oid", return_value="compiled-tree-oid"),
+                patch.object(pin_bump, "_compile_tree_oid", return_value="compiled-tree-oid", side_effect=tree),
                 patch.object(pin_bump, "execute_lane_build", side_effect=self._fake_lane),
                 patch.object(pin_bump, "run_phase_cpu_smoke", side_effect=cpu_phase or default_cpu_phase),
             ):
@@ -2043,7 +2045,11 @@ class LaneBuildPhaseTests(unittest.TestCase):
         def hardware_checks(**kwargs):   # RUM46: radiance declares hardware checks; a bump runs them on this build
             self.order.append("hardware-checks")
             self.assertEqual(kwargs["state"].lane_build_dir, str(build_dir))
-        with patch.object(pin_bump, "run_phase_hardware_checks", side_effect=hardware_checks):
+        with (
+            patch.object(pin_bump, "run_phase_hardware_checks", side_effect=hardware_checks),
+            patch.object(pin_bump, "require_clean_controller_checkout"),
+            patch("bigcherry.release.runtime_assets.candidate_payload_sha256", return_value="a" * 64),
+        ):
             result = self._run(engine="radiance", source_name="radiance", compile_phase=compile)
         self.assertEqual(self.order, ["lane-build", "component-checks", "cpu-smoke", "hardware-checks"])
         self.assertEqual(result.state.hardware_checks_status, "passed")
@@ -2059,7 +2065,23 @@ class LaneBuildPhaseTests(unittest.TestCase):
     def test_resume_rebuilds_changed_payload(self):
         self._retry_checks("b" * 64, 2)
 
-    def _retry_checks(self, current_payload, expected_builds):
+    def test_changed_after_compile_rechecks_replacement(self):
+        self._retry_checks("a" * 64, 2, corrupt_at=1)
+
+    def test_changed_before_smoke_rechecks_replacement(self):
+        self._retry_checks("a" * 64, 2, corrupt_at=2)
+
+    def test_dirty_checkout_refuses_saved_build(self):
+        self._retry_checks("a" * 64, 1, dirty=True)
+
+    def test_inputs_moving_during_build_leave_no_checkpoint(self):
+        with self.assertRaisesRegex(pin_bump.PinBumpStop, "inputs changed"):
+            self._run(tree=["before", "after"])
+        saved = pin_bump.PinBumpState.load(self.report_dir)
+        self.assertFalse(saved.lane_build_status)
+        self.assertFalse(saved.lane_build_dir)
+
+    def _retry_checks(self, current_payload, expected_builds, corrupt_at=None, dirty=False):
         import hashlib
         from bigcherry.core import engines, paths
         directory = self.root.parent / "candidate"
@@ -2084,16 +2106,27 @@ class LaneBuildPhaseTests(unittest.TestCase):
         with self.assertRaises(pin_bump.PinBumpStop):
             self._run(**args)
         self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).lane_build_status, "built")
+        hashes = [current_payload] + ["a" * 64] * 5
+        if corrupt_at:
+            hashes[corrupt_at] = "b" * 64
         with (
+            patch.object(pin_bump, "require_clean_controller_checkout") as clean,
             patch.object(pin_bump.patch_rebase, "load_report"),
             patch.object(pin_bump.patch_rebase, "_require_fresh") as fresh,
-            patch("bigcherry.release.runtime_assets.candidate_payload_sha256", return_value=current_payload),
+            patch("bigcherry.release.runtime_assets.candidate_payload_sha256", side_effect=hashes),
             patch.object(pin_bump, "run_phase_hardware_checks"),
         ):
+            if dirty:
+                clean.side_effect = pin_bump.PinBumpStop("preflight", "CONTROLLER_DIRTY", "dirty")
+                with self.assertRaisesRegex(pin_bump.PinBumpStop, "dirty"):
+                    self._run(resume=True, **args)
+                self.assertEqual(self.commit_marks[-1], 1)
+                self.assertEqual(self.order.count("checks"), 1)
+                return
             result = self._run(resume=True, **args)
         self.assertTrue(fresh.call_args.kwargs["already_applied"])
         self.assertEqual(len(self.lane_calls), expected_builds)
-        self.assertEqual(self.order.count("checks"), 2)
+        self.assertEqual(self.order.count("checks"), 3 if corrupt_at else 2)
         self.assertEqual(result.state.lane_build_status, "passed")
 
     def test_phase_order_puts_lane_build_between_compile_and_cpu_smoke(self):
