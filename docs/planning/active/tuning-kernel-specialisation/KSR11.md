@@ -77,6 +77,8 @@ One PR each. Steps 1 to 3 in order; 4 to 7 in any order after 3. Proposed owner 
 7. **Lab clean-up**: delete the programs named above and repair links. S. Suitable for a local model.
 8. **Gate**: extend the row test so that a row no layout or helper uses fails in a shipped library. Last, when the inventory is clean. S.
 
+9. **Index of removed kernels**, and a step in the new-model guide that reads it first. Proposed owner codex-rum64-212, after #3664; it also owns step 6, the largest single removal. One docs PR, independent of steps 1 to 8. S.
+
 ## Detailed Solution & Technical Design
 
 ### Libraries
@@ -157,6 +159,51 @@ A pass moves the row to the shipped library in one PR, which removes it from the
 
 A failure deletes the row. The plan item keeps the figures and the restore point. "Not yet" is allowed only with an open plan item that names the next test.
 
+### Index of removed kernels
+
+Owner, 2026-12-24: there is no library for deprecated kernels. Deleted kernels stay in Git, and one page says what existed, so that nobody writes a kernel twice.
+
+The page is `docs/reference/engines/radiance/REMOVED_KERNELS.md`, one table, written by hand. One line stands for a group that was removed together for one reason. The 6,300 generated variants of step 6 are therefore a few lines: one for each card and family of weight formats.
+
+| Column | Content |
+|---|---|
+| What it did | operation, and the row names so that a search finds them |
+| Format and sizes | weight, activation and cache format; head size, group or other limits |
+| Card | gfx1030, gfx1100 or gfx1201 |
+| Why removed | not used, upstream is as fast, slower (with the figure), or wrong output |
+| Restore point | pull request, last commit that has it, and path |
+
+What goes where, so that nothing is listed twice:
+
+- **Deleted from our libraries:** a line in the index.
+- **Moved to an experimental library:** not in the index. Its `rows.toml` lists it, and the page links there.
+- **Kernels that lived in an archived patch:** one line that names the patch. The reason and evidence stay in the patch archive's own table.
+- **Lab programs:** not in the index.
+
+First entries, from the history:
+
+| Source | Content |
+|---|---|
+| #2272, #2754 | MXFP4 kernel forms and rows |
+| #2708, #2709, and `docs/design/radiance-libr3-row-disposition.md` | rows that no graph reached |
+| #2696, #3241, #3477 | packed and FP8 cache formats |
+| #3062, #3183, #3194 | the helper's private kernels |
+| #3390 | IQR embedding and vocabulary head on the R9700 |
+| #3547, #3624 | rows of libr3d-bc: unused, or upstream as fast |
+| Patch archive | only the patches that held kernels, for example rad0007, rad0051 to rad0054, rad0065, rad0110 and rad0123 |
+| Steps 5 and 6 of this item | the seven rows to delete, and the variants of KSR09 |
+
+From then on, a PR that deletes a kernel adds its line in the same PR. Rule 8 of KERNEL_LIBRARIES.md already asks for a recorded restore point; it now names this page as the place.
+
+**The step for a new model** goes into `docs/guides/RADIANCE_EXTENSIONS.md`, where an unfamiliar container is inspected. When an operation or format has no kernel, look in this order and stop at the first hit:
+
+1. the shipped libraries, ours and upstream's, including limits in our own lists such as `archs.yaml` (KSR12 was such a case);
+2. the `rows.toml` of the experimental libraries;
+3. the index of removed kernels;
+4. only then plan a new kernel.
+
+A restored kernel starts in the experimental library, follows today's rules and is measured again. Old figures are a hint, not proof. A kernel that used the imitation headers is a source of ideas only: new rows may not use them.
+
 ## Code Samples & Guidance
 
 ```text
@@ -193,6 +240,16 @@ refuse if the operations of the two graphs differ, unless the candidate is a new
 rows = all rows; if BC_EXP_ROWS is set: keep only those names; unknown name -> configure error
 ```
 
+```text
+# REMOVED_KERNELS.md, form of one line (example from #3624)
+| decode attention on the paged cache: attn_decode_h256_gqa6_bf16kv_bc, ... | BF16 cache, head 256, 6 queries a key | gfx1100 | upstream's rows are as fast | #3624; 19a2b2540^:<file> |
+
+# last commit that has it: the parent of the commit that removed it
+git log --diff-filter=D --format=%H -1 -- PATH      # a deleted file
+git log -S'"ROW_NAME"' --format=%H -1 -- PATH       # a row deleted from a file that stays
+git show COMMIT^:PATH | grep ROW_NAME               # must find it
+```
+
 ## Files
 
 - tools/bigcherry/core/components.py, campaign/runtime_bundle.py, release/runtime_assets.py, a new CLI command for the test home
@@ -204,6 +261,8 @@ rows = all rows; if BC_EXP_ROWS is set: keep only those names; unknown name -> c
 - .github/workflows/radiance-build.yml: one stage for the experimental libraries
 - tools/tests/release: boundaries, shadows, rows file, bundle exclusion
 - docs/reference/engines/radiance/KERNEL_LIBRARIES.md (rules 8 and 11, changed with this plan)
+
+- docs/reference/engines/radiance/REMOVED_KERNELS.md (new), KERNEL_LIBRARIES.md (rule 8 names it), docs/guides/RADIANCE_EXTENSIONS.md (order of the search) (step 9)
 
 ## Validation
 
@@ -220,6 +279,8 @@ Step 3: a test run with a copy of a shipped row under a new name. The row check 
 No timing run is needed for a move while kernels and selection are unchanged. Declarations on a card need a short lease.
 
 Stop rules: a layout's selection changes; a moved row turns out to be used, in which case it stays and the inventory is corrected; a release contains any experimental file.
+
+Step 9: for every line, the command under Code Samples finds the row at its restore point. The author runs it once and gives the result in the PR; no test in CI, because CI has no full history. Then try it with one real case: search the page for the FP8 cache of Flash-Next and restore the file from the line alone.
 
 ## Effort & Risk
 
@@ -241,11 +302,15 @@ Stop rules: a layout's selection changes; a moved row turns out to be used, in w
 - No kernel's code changed by a move, and no layout's selection changed.
 - KSR10 is closed as superseded.
 
+- Every kernel removed since 2026-11-20 that is not in an experimental library has a line in REMOVED_KERNELS.md, and its restore point works.
+- The new-model guide says to look there before a kernel is planned.
+
 ## Notes
 
-
+2026-12-24 (AEDT): step 9 added on the owner's decision, passed on by the lead: an index, not a library of deprecated kernels.
 
 ## Change Log
 
 - 2026-12-23T22:42:42.320513+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T22:43:40.799743+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-24T02:36:01.287165+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria, section:notes
