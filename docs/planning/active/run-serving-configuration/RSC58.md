@@ -155,6 +155,32 @@ What follows:
 
 **No setting turns lending off** (searched in 2.13.0). A finished conversation counts as holding its cache only while the RAM cache is off. This layout has it off ("kv tiers: off" in the log), and entries then stay until the space is needed.
 
+
+
+#### 9. Correction, 25 December: every helper arm so far held the busiest experts
+
+Step 1 was repeated with counts of this layout. The XTX helper still took 13.2 to 13.5 ms a step at one client, not the predicted 12.0 or less, and served 3.2 of the 8 expert calls of each row.
+
+**Cause.** The owner map first reserves the busiest experts for the engine, 9,019 here (`engine_resident_units`), and the helper gets the rest. So a plain count file already gives the helper the least used ones. The file was inverted, as this item advised, and the rest was then the busiest. The missing counts named in section 1 made it worse but were not the main cause.
+
+**Proof.** The 1,221 experts in the owner map of the new XTX arm take 32 % of the calls in the new count file. The least used 1,221 take 0.5 %.
+
+**What it changes**
+
+- S1 is untested. Give the helper the plain count file, form `counts`, and check its share of calls in the owner map before measuring: about 0.5 %. The prediction stays at 12.0 ms or less.
+- All helper arms of KSR12 step 3 and of the first repeat here are void as a comparison. The host-memory arms stand.
+- **Section 5 is too favourable to copying.** Its counts missed half of the experts and one kind of text. With all experts counted over code, documents, chat and random words, calls are spread more evenly:
+
+| Least used experts | Share of calls, section 5 | Share of calls, new counts |
+|---|---:|---:|
+| 12.5 % (the overflow of this layout) | about 0 | 0.5 % |
+| 30 % | 0.07 % | 4.3 % |
+| 35 % | 0.2 % | 6.1 % |
+| 40 % | 0.4 % | 8.2 % |
+| 50 % | 1.4 % | 13.9 % |
+
+The engine moves experts to follow the text, which this table does not show, so no new crossover is given here. The full-cache arms decide it.
+
 ## Code Samples & Guidance
 
 
@@ -192,3 +218,4 @@ KSR12 step 3 (docs/evidence/2026-12-24-ksr12-step3-arms) states that the helper 
 - 2026-12-24T19:00:06.097265+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-24T19:04:27.245854+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
 - 2026-12-24T19:07:23.569206+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-24T21:43:52.984866+00:00 (updated-by): Updated: section:detailed_solution
