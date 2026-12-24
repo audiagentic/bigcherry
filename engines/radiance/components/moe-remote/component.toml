@@ -159,7 +159,7 @@ manifest = "/spec/processes/helper_common/runtime/power_save"
 [setting.R3_MOE_WORKER_PREQUEUE]
 default = "auto"
 status = "experimental"
-summary = "Native helper prequeue (ENG11): auto uses the device-side mailbox front and finish where the helper qualifies (a core built with the rad0102 device weight-table ownership patch, IQ8R or W4NL64 helpers with power save, no forced moves or placement policy); off never. A lane whose weight table claim is refused stays on the stock path with the reason logged (RSC54). RUM47 step B checked greedy tokens and cancellation on one static Qwen4 layout; managed DFlash2 throughput and live placement are outside that result."
+summary = "Native helper prequeue (ENG11): auto uses the device-side mailbox front and finish where the helper qualifies (a core built with the rad0102 device weight-table ownership patch, IQ8R, IQR or W4NL64 helpers with power save, no forced moves or placement policy); off never. A lane whose weight table claim is refused stays on the stock path with the reason logged (RSC54). RUM47 step B checked greedy tokens and cancellation on one static Qwen4 layout; managed DFlash2 throughput and live placement are outside that result."
 activation = "r3_moe_worker: native prequeue"
 manifest = "/spec/processes/helper_common/runtime/prequeue"
 
