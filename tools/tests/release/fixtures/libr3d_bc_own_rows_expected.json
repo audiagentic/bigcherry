@@ -8,14 +8,6 @@
   }
  },
  "containers": {
-  "flashnext": {
-   "extra": [],
-   "kv": "bf16",
-   "model": "radiance/bigcherry/qwen3.8-next-flash-hcbf16/qwen3.8-next-flash-hcbf16.rad",
-   "ops": [
-    "logits_gemm"
-   ]
-  },
   "qwen27b-iq8r": {
    "extra": [],
    "kv": "i8",
