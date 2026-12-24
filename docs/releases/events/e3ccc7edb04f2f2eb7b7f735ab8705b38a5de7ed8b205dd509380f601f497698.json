@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_180515_planning-only-why-a-start-wit_4939",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC57.md"
+  ],
+  "plan-item-ids": [
+    "RSC57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC57: analysis of the helper hang with four armed small lanes, likely cause (runtime copy after each large request), fix and test.",
+  "timestamp-utc": "2026-12-24T18:05:15.849361Z",
+  "user-summary-candidate": "Planning only: why a start with four helper row sizes hung, and the planned fix."
+}
