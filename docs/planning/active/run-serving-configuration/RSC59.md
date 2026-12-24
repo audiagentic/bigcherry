@@ -29,16 +29,18 @@ Owner, 2026-12-25: are our features mostly model specific; if so, plan what can 
 
 Proposed owners; the lead assigns.
 
+**Rule for every row of the flip table:** a flip that changes the effective behaviour of a main layout needs the owner's order as well as a passed gate. This includes the RAM cache size on Flash-Next. Until then the main layout states its present value, so the new default does not reach it.
+
 1. [x] Feature table and classes, checked against start logs: bigcherry-3.
-2. [ ] Review of this design by the lead. The owner sees the list of defaults that would change.
-3. [ ] Card trials 1 to 12 of the evidence page, in that order, with test layouts: bigcherry-4. Trial 1 is RSC49 row 1; agree with bigcherry-2 who runs it.
+2. [x] Review of this design by the lead, 2026-12-25. The owner still has to see the list of defaults that would change.
+3. [ ] Card trials 1 to 12 of the evidence page, in that order, with test layouts: bigcherry-4, after its present queue. Trial 1 is RSC49 row 1; agree with bigcherry-2 who runs it.
 4. [ ] Start report: one line for each feature, with the reason when it is off (RSC55). No behaviour changes. S to M.
 5. [ ] `feature-defaults` with no rule enabled. Proof: nothing changes for any shipped layout. M.
-6. [ ] One rule for each PR, in the order of the flip table, each after its trial and gate. S each.
-7. [ ] Shared pipelining driver, slices 1 and 2; then the bound for slice 3. M each.
+6. [ ] One rule for each PR, in the order of the flip table: trial, gate, the owner's order for main layouts, then the flip. S each.
+7. [ ] Shared pipelining driver. NCK24 goes first if it is ready, otherwise slices 1 and 2. Then the bound for slice 3. M each.
 8. [ ] `bigcherry onboard`. Try it on one present model with its layout emptied, then on the next new model. M.
 
-Steps 3 and 4 can start now and do not depend on each other. Step 5 needs step 4. Step 7 needs only the review.
+Steps 3 and 4 can start now and do not depend on each other. Step 5 needs step 4.
 
 ## Detailed Solution & Technical Design
 
@@ -274,6 +276,7 @@ Large in total; each flip is small. Risks:
 - [ ] Defaults come from capability; no layout needs to name a generic feature to get it
 - [ ] A start states what is on, what is off and why, the exchange tuning included
 - [ ] Each default flipped has a per-model record with no regression
+- [ ] No main layout changed its effective behaviour without the owner's order
 - [ ] A new model gets the generic features with no layout edits, shown on one model
 - [ ] The pipelining schedule exists once, and 27B and Glimmer use it with unchanged launches
 
@@ -286,3 +289,4 @@ Large in total; each flip is small. Risks:
 - 2026-12-24T20:43:14.192463+00:00 (created-by): Created by agent
 - 2026-12-24T20:43:25.366711+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-24T21:12:33.358285+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-24T21:14:00.825737+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
