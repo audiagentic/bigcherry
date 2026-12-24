@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_090044_expert-helpers-for-iq4r-contai_9544",
+  "files": [
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/patches/rad0102_native_device_weight_tables/patch.py",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RSC54"
+  ],
+  "status": "unreleased",
+  "technical-summary": "IQR helpers may prequeue; a skipped prequeue and a refused weight-table claim say why; a refused claim leaves the lane on the stock path instead of faulting the helper.",
+  "timestamp-utc": "2026-12-24T09:00:44.994304Z",
+  "user-summary-candidate": "Expert helpers for IQ4R containers now use prequeue, and a helper that cannot prequeue no longer stops the start."
+}
