@@ -22,7 +22,12 @@ COUNTERS = {
 # feature ID -> patterns in an engine log; the group is a count
 LOG_COUNTS = {
     "prefix_cache": (r" done from .*\(cache (\d+)\)",),
-    "live_policy": (r" mover: \d+ dispatches, (\d+) promotions",),
+    "helper_prequeue": (r"native prequeue lane \d+ rows (\d+)",),
+    "helper_combine": (r"combine steps (\d+),",),
+}
+# feature ID -> a line saying the engine or a helper turned the setting down
+IGNORED = {
+    "helper_prequeue": r"native prequeue (?:not used|refused)",
 }
 _OFF = (False, "off", "0")
 
@@ -41,8 +46,9 @@ def read_run(run_dir: Path) -> tuple[str, dict[str, float] | None]:
     logs = sorted(p for p in run_dir.glob("engine*.log") if "measuring" not in p.name)
     if not logs:
         raise ValueError(f"{run_dir}: no engine log")
+    helpers = sorted(p for p in run_dir.glob("helper*.log") if "measuring" not in p.name)
     saved = run_dir / "metrics.prom"
-    return (logs[-1].read_text(encoding="utf-8", errors="replace"),
+    return ("".join(p.read_text(encoding="utf-8", errors="replace") for p in [logs[-1], *helpers]),
             read_counters(saved.read_text(encoding="utf-8")) if saved.exists() else None)
 
 
@@ -73,6 +79,8 @@ def answers(log: str, counters: dict[str, float] | None, config: dict | None = N
             answer, reason = "does_not_apply", blocker
         elif config and config.get(_OFF_SWITCH.get(fid)) in _OFF:
             answer, reason = "off", "switched off in the config"
+        elif fid in IGNORED and re.search(IGNORED[fid], log):
+            answer, reason = "ignored", "the log says it was not used"
         elif readable:
             answer, reason = "idle", "nothing in this run called for it"
         elif names:
@@ -84,6 +92,7 @@ def answers(log: str, counters: dict[str, float] | None, config: dict | None = N
 
 
 def records(rows: dict[str, dict], model: str, release: str) -> list[dict]:
-    """The proof records a run adds: only answers that say something about the feature."""
+    """The proof records a run adds: only answers that say something about the feature on the model. What one layout
+    cannot use (one card, no helpers) says nothing about the model's other layouts."""
     return [{"feature_id": fid, "model": model, "release": release, **row}
-            for fid, row in rows.items() if row["answer"] in ("acted", "does_not_apply")]
+            for fid, row in rows.items() if row["answer"] in ("acted", "ignored")]

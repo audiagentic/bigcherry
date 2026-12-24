@@ -27,6 +27,16 @@ class FeatureRunTests(unittest.TestCase):
         self.assertEqual(rows["mixed_prefill"]["answer"], "unknown")
         self.assertEqual(rows["speculation"]["answer"], "off")
 
+    def test_helper_lines(self):
+        config = {"tp": 1, "x": {"helpers": [{}], "handoff": {}}}
+        on = feature_run.answers("r3_moe_worker: native prequeue lane 0 rows 4 entries 2048 epoch 1\n"
+                                 "r3_moe_worker: combine steps 0, CPU 0.0 ms\n", None, config)
+        self.assertEqual(on["helper_prequeue"]["answer"], "acted")
+        self.assertEqual(on["helper_combine"]["answer"], "idle")
+        self.assertEqual(on["live_moves"]["answer"], "unknown")
+        off = feature_run.answers("r3_moe_worker: native prequeue not used (stock path)\n", None, config)
+        self.assertEqual(off["helper_prequeue"]["answer"], "ignored")
+
     def test_records_and_run_folder(self):
         rows = {"a": {"answer": "acted", "reason": "count 1"}, "b": {"answer": "unknown", "reason": "x"}}
         self.assertEqual(feature_run.records(rows, "m", "r1"),
