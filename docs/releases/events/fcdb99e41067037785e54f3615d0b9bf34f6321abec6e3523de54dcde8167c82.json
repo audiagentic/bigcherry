@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_031434_a-start-with-expert-helper-car_7657",
+  "files": [
+    "engines/radiance/components/moe-remote/layer_map_wait.h",
+    "engines/radiance/components/moe-remote/layer_map_wait_test.cpp",
+    "engines/radiance/components/moe-remote/helper_registration_test.cpp",
+    "engines/radiance/components/moe-remote/helper_registration_wait.h",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The engine's startup wait for a helper to consume a layer map used the 30 s placement phase bound. A helper that took longer than that to load one layer from a busy disk stopped the start. It now uses the 1800 s helper startup deadline; a helper fault still ends the wait at once.",
+  "timestamp-utc": "2026-12-24T03:14:34.404130Z",
+  "user-summary-candidate": "A start with expert helper cards no longer fails when the disk is slow."
+}

@@ -1,7 +1,8 @@
 // The engine's wait for a helper to consume a published layer map (RUM06). Split out of the hook so it is tested on
-// the host. It is bounded by the helper protocol's own readiness deadline (r3::epoch::Deadlines::ready_ns, the phase
-// bound the coordinator gives helpers to become ready), not by a literal of its own: a helper that is alive but never
-// consumes ends the wait with the sticky helper fault, which unblocks every other wait and lets teardown proceed.
+// the host. It runs only at startup, while a helper loads its experts from disk layer by layer, so it is bounded by the
+// helper startup deadline (kStartupWaitSeconds), not by the 30 s placement phase bound: a 6900 XT helper on a busy disk
+// took 32 s for one layer and stopped the start. A helper that faults ends the wait at once; one that is alive but never
+// consumes ends it at the deadline with the sticky helper fault, which lets teardown proceed.
 #pragma once
 #include "moe_remote_shm.h"
 #include "worker_epoch.h"
@@ -79,10 +80,10 @@ inline MapWait await_layer_consumed(r3::moe_shm::Header* h, int layer, std::chro
     }
 }
 
-/* The bound the engine gives a helper to register, be watched, or consume a layer map: the protocol's readiness
- * deadline (the phase bound helpers have to become ready). */
+/* The bound the engine gives a helper to consume a layer map: the helper startup deadline, the one for segment attach,
+ * registration and the bootstrap seal. */
 inline std::chrono::nanoseconds layer_map_bound() {
-    return std::chrono::nanoseconds(r3::epoch::Deadlines{}.ready_ns);
+    return std::chrono::seconds(r3::moe_shm::kStartupWaitSeconds);
 }
 
 /* Startup-only record of how long the engine waited, per layer, for helpers to consume published maps. The waits happen
