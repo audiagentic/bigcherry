@@ -157,6 +157,29 @@ Both XTXs agreed on every whole-mode probe. In that mode the R9700 first differe
 
 Making the shared expert whole also disabled the column split of the routed output projection. This trial therefore cannot attribute drift to shared arithmetic alone. Keep the split and its reduction. Before revisiting replication, isolate the latent normalization and quantization on identical inputs, then require identical residuals with the proposed reduction removed. The 64-pass decode check does not certify prefill. A contiguous row alias could cover the shared up projection, but a column slice of the down projection cannot use the same alias.
 
+### Step 4 prefill screen, 2026-12-24
+
+Build `1091e75649c0236e09e6569ee2dfc1fa`, TP3 164/164/184, exact wire, 262,144 shared BF16 cache tokens and eight slots. A private architecture probe compared the live BF16 residual after the pending write, the sorted-input router IDs and the F32 coefficients before expert issue across all three ranks. Each request started with token 629, then 1000 + 17j + T for j from zero through T−2, and requested one greedy token. The second set added the zero-based request ordinal to each generated input ID. All prompts were cold.
+
+| Input rows | Residuals equal | ID arrays equal | Coefficient arrays equal |
+|---|---:|---:|---:|
+| 128 and 512 | 80/80 | 56/56 | 0/56 |
+| 2,048 | 40/40 | 28/28 | 28/28 |
+| 1,024 twice and 2,048 again | 120/120 | 84/84 | 84/84 |
+
+The XTX pair always agreed. The R9700 differed on the locally computed weights at 128 and 512. GlmRouter::step_rows uses a minimum of max(kRowSplitMin, 64 × world), here 1,024, and rejects a nonzero first or output offset. Below it there is no gather to share the coefficients. The test identifies the path where the disagreement occurs. It does not isolate the floating-point operation responsible. Keep those sizes serial. Limit the first trial to 2,048 → 1,024 + 1,024 on one sequence, route the full step once and slice its gathered results. The two standalone 1,024 tests establish rank agreement only. A true continuation still needs the GDP and split-versus-unsplit checks.
+
+**Measured inputs to the bound.** Run the same 32,768 cold tokens with a 2,048 and a 1,024 batch limit, one output token, adaptive MTP3 and per-operation timing. After 629, use 1000 + ((317j + 32768) mod 30000). The two profiled requests took 9,528.9 and 10,083.8 ms over 16 and 32 dispatches. No expert promotions, demotions or staging on any rank.
+
+Read each rank's final cumulative device times in declaration order, grouping local work up to each collective. The three trunk lists matched in kind and count at 101 reductions and 56 route gathers. Model each exchange with the minimum elapsed across ranks to discount early arrivals. Synchronise the three communication clocks at each exchange. For the control wait for every exchange before the next local stage. For the trial divide the measured 1,024 totals equally between A and B and apply both whole-lane joins above. At the 56 route boundaries drain both pieces and use the original 2,048 local segment and gather once. Charge 135.9 ms of readout and draft work serially in both models. Carry the 717.0 ms gap between the control model and its measured duration unchanged.
+
+| Cold 32K | Modelled work, ms | Including residual overhead, ms |
+|---|---:|---:|
+| Serial | 8,811.9 | 9,528.9 |
+| Optimistic overlap | 7,053.6 | 7,770.6 |
+
+The **18.45% optimistic saving** clears the 10% screen. It assumes balanced halves, the declared stage order and no contention. It is not a measured speedup. Next validate the recording builder and serial split, including every collective and the second piece's warm start. Keep mixed steps serial. No production change.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
@@ -172,3 +195,4 @@ Making the shared expert whole also disabled the column split of the routed outp
 
 - RV9875
 - 2026-12-24T08:14:55.727542+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-24T08:31:19.274619+00:00 (updated-by): Updated: section:notes
