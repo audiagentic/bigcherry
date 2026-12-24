@@ -261,6 +261,24 @@ void feature_state_start_status_and_warning() {
     namespace eff = bc::serving::effective;
     assert(eff::summary(active).find("1991792 tokens") != std::string::npos);
     assert(eff::summary(active).find("135 bytes") != std::string::npos);
+    Json run = Json::parse(R"({"max_model_len":200,"kv_cache_tokens":300,"host_kv_mib":0,"checkpoint_slots":8,
+        "ranks":[{"card":"0000:03:00.0","experts_resident":4,"experts_owned":6,"kv_bytes":777,
+        "host_weight_bytes":33,"host_pool_bytes":1000,"other":"secret"}],"avoidable_spill":true})");
+    auto projected = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(projected, run);
+    assert(projected.at("warnings").size() == 1 && projected.at("checkpoint_slots") == 8);
+    assert(projected.dump().find("secret") == std::string::npos);
+    assert(eff::summary(projected).find("4 of 6") != std::string::npos);
+    run["avoidable_spill"] = false;
+    run["stated_cache_spill"] = true;
+    auto stated = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(stated, run);
+    assert(!stated.contains("warnings"));
+    assert(eff::summary(stated).find("because of kv-cache-tokens") != std::string::npos);
+    run["ranks"][0]["card"] = "bad/path";
+    Json invalid_rank;
+    eff::collect_ranks(invalid_rank, run);
+    assert(!invalid_rank.contains("ranks"));
     for (const std::string src : {"schema_default", "profile", "cli", "calibrated", "detected", "derived"}) {
         Json fixture;
         fixture["spec"]["intent"]["service"]["max_sessions"] = 8;

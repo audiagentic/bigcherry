@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -42,7 +43,7 @@ class KvCapacityReportTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_applies_once_idempotent_and_fails_closed_on_an_unknown_source(self):
-        self.assertEqual({f.path for f in self.files}, {TARGET})
+        self.assertEqual({f.path for f in self.files}, {TARGET, "core/engine_priv.h", "core/diag/diag.h", "core/engine_diag.cpp", "core/diag/checks.cpp", "core/diag/report.cpp"})
         self.assertTrue(all(r.ok for r in apply_all(self.files, self.root)))
         self.assertEqual((self.root / TARGET).read_text(), self.after)
         bare = Path(self.tmp.name) / "bare"
@@ -59,6 +60,42 @@ class KvCapacityReportTests(unittest.TestCase):
                      '"kv capacity: one session can hold up to %lld tokens (prompt plus reply), "',
                      '"kv capacity: %lld tokens in all, %.2f sessions of --max-model-len %lld; "'):
             self.assertIn(line, block)
+
+    def test_spill_requires_room_on_every_card(self):
+        exe = Path(self.tmp.name) / "rank_test"
+        subprocess.run(["g++", "-std=c++17", "-I", str(self.root), "-x", "c++", "-", "-o", str(exe)],
+                       text=True, check=True, input=r"""
+#include "core/diag/diag.h"
+#include <cassert>
+int main() {
+    rad::diag::RunFacts run;
+    run.rank_memory.resize(3);
+    for (auto& card : run.rank_memory) {
+        card.experts_owned = card.experts_resident = 10;
+        card.claimable = 1000;
+        card.all_weights = 800;
+        card.requested_kv = card.session_kv = 200;
+    }
+    run.classify_spill();
+    assert(!run.avoidable_spill && !run.stated_cache_spill);
+    auto& spilled = run.rank_memory[2];
+    spilled.experts_resident = 9;
+    spilled.host_weight_bytes = 77;
+    run.classify_spill();
+    assert(run.avoidable_spill);
+    run.rank_memory[0].claimable--;
+    run.classify_spill();
+    assert(!run.avoidable_spill && !run.stated_cache_spill);
+    run.rank_memory[0].claimable++;
+    spilled.requested_kv++;
+    run.classify_spill();
+    assert(!run.avoidable_spill && run.stated_cache_spill);
+    spilled.session_kv = spilled.requested_kv = -1;
+    run.classify_spill();
+    assert(!run.avoidable_spill && !run.stated_cache_spill);
+}
+""")
+        subprocess.run([str(exe)], check=True)
 
     def test_bc_serve_repeats_the_lines_the_engine_prints(self):
         session = (REPO / "engines/radiance/components/serving/session.cpp").read_text()
