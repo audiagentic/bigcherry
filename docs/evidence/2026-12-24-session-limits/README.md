@@ -55,6 +55,16 @@ to 750,000 characters from the upstream Radiance tree; a long one is scored on i
 NCK04: mean KL at most 0.003, p99.9 at most 0.08, top-1 agreement at least 97 %. A miss does not change the owner's
 rule; it goes to the owner with the numbers.
 
+### flashnext-4gpu result: limit missed, limit not suited to this change
+
+bc-radiance-2121.2.0, 181,846 positions: mean KL 0.256, p99.9 15.95, top-1 agreement 90.0 %, perplexity ratio (yarn / none)
+0.967. The 16 short documents: mean KL 0.024 to 0.066, ratio 0.99 to 1.02. The four long documents (9,194 to 64,093
+tokens, all inside the 262,144 trained positions): mean KL 0.29, 0.92, 0.21 and 0.065, ratio 0.94, 0.81, 1.01 and 1.01.
+
+`yarn:4` changes the positions the model sees, so its output is meant to differ; KL says different, not worse. Plain KL on
+this routed model also reads about 0.04 for any change of arithmetic. By position (bins of 4,096 tokens) no long document
+has a step: KL follows the loss of the text. A retrieval test has to decide the quality question.
+
 ## Depth check at the new limit
 
 `flashnext-4gpu` on bc-radiance 2121.1.1, one prompt of 1,027,274 tokens (98 % of the 1,048,576 served) with five keys at
