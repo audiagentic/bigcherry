@@ -28,6 +28,16 @@ def _declare(root: Path, name: str, output: str, extra: str = "") -> Path:
 
 
 class DeclarationTests(unittest.TestCase):
+    def test_production_cannot_depend_on_an_experiment(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _declare(root, "exp", "kernels/exp.so", "experimental = true")
+            _declare(root, "prod", "kernels/prod.so", '[build]\nafter = ["exp"]')
+            layout = mock.Mock(components=(("exp", "exp"), ("prod", "prod")))
+            with mock.patch.object(components.engines, "load", return_value=layout):
+                with self.assertRaisesRegex(components.ComponentError, "prod: build.after names experimental component exp"):
+                    components.load_all(root, "radiance")
+
     def test_experimental_outputs_are_kernel_libraries_only(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ok = components.load(_declare(Path(tmp), "lib-exp", "kernels/lib-exp.so", "experimental = true"), "radiance")

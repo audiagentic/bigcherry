@@ -47,7 +47,7 @@ def inventory(engine, recipe):
                    "built_against": c.built_against,
                    "settings": {key: {"status": s.status, "summary": s.summary, "manifest": s.manifest}
                                 for key, s in c.settings.items()}}
-            for name, c in owners.items()
+            for name, c in owners.items() if not c.experimental
         },
         "unresolved_patch_references": sorted(
             token for token in links if re.fullmatch(r"rad[0-9]+", token)

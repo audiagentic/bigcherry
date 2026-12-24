@@ -1,0 +1,42 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_030253_the-shipped-rx-7900-xtx-librar_3593",
+  "files": [
+    ".github/workflows/radiance-build.yml",
+    "engines/radiance/components/kernel-shared/gfx1100/i8a8.cmake",
+    "engines/radiance/components/kernel-shared/gfx1100/r4d_gemm_8a8_prefill.h.rw",
+    "engines/radiance/components/kernel-shared/gfx1100/r4d_gemm_i8a8.hip.rw",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/i8a8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/libr3d-bc/rewrites.txt",
+    "engines/radiance/components/libr3d-exp/CMakeLists.txt",
+    "engines/radiance/components/libr3d-exp/README.md",
+    "engines/radiance/components/libr3d-exp/bc_i8a8_multi_wide.h",
+    "engines/radiance/components/libr3d-exp/check_rows.py",
+    "engines/radiance/components/libr3d-exp/component.toml",
+    "engines/radiance/components/libr3d-exp/ds41_rows.cpp",
+    "engines/radiance/components/libr3d-exp/exports.map",
+    "engines/radiance/components/libr3d-exp/registry.cpp",
+    "engines/radiance/components/libr3d-exp/rewrites.txt",
+    "engines/radiance/components/libr3d-exp/row_answers.json",
+    "engines/radiance/components/libr3d-exp/rows.toml",
+    "engines/radiance/engine.toml",
+    "engines/radiance/rewrite/r3_rewrite.py",
+    "tools/bigcherry/core/components.py",
+    "tools/tests/campaign/test_experimental_components.py",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_ds41_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_i8a8_unit_in_libr3d_bc.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py"
+  ],
+  "plan-item-ids": [
+    "KSR11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move 17 DeepSeek and GGML rows and one experimental IQ8R multi-projection row from libr3d-bc to libr3d-exp. Check plugin identity, inventory and production dependencies.",
+  "timestamp-utc": "2026-12-24T03:02:53.798554Z",
+  "user-summary-candidate": "The shipped RX 7900 XTX library omits 18 unused kernel rows. They remain available for experiments."
+}

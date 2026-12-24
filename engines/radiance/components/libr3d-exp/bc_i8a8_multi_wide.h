@@ -1,6 +1,6 @@
 // gemm_nt_q_multi at IQ8R's scale group (RAD-IQ8R multi): libr4d's r4d_rad_gemm_i8a8_multi runs only the 128-wide group. The K-parallel body
 // is already instantiated at SB = 256 by the single-linear entry (R4D_I8K_KW(256u)); this entry is the multi entry with the scale block as a
-// template argument, so each slice's bytes are the single linear's own at group 256. Included into libr3d-bc's i8a8 unit after
+// template argument, so each slice's bytes are the single linear's own at group 256. Included into libr3d-exp's i8a8 unit after
 // r4d_gemm_i8a8.hip, whose file-local kernels, slice struct and operand check it uses.
 extern "C" int bc_rad_gemm_iq8r_multi(const RadArgs* a, RadStream stream) {
     static const char* const kN[kI8MultiMax]   = { "N0", "N1", "N2", "N3", "N4" };

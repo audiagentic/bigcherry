@@ -2,7 +2,7 @@
 id: KSR10
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: superseded
 created-at: '2026-12-23T01:19:50.189490+00:00'
 breadth: ''
 skill: ''
@@ -98,3 +98,4 @@ Stop rule: if a served row turns out to need a moved unit, that unit stays in li
 
 - 2026-12-23T01:19:50.189490+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T01:21:27.098239+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:acceptance_criteria
+- 2026-12-24T02:49:30.061897+00:00 (state-transition): State: pending → superseded
