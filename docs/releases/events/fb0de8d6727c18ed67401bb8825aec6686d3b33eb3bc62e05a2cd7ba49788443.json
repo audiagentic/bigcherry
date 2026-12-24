@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261223_203413_the-nemochonk-168-experiment_7927",
+  "files": [
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/patch.py",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK25"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0127's packed dispatch passed chain_main, which the sparse reader launcher no longer declares on the current pin; it passes chain_req. The offline test refuses an undeclared chain flag.",
+  "timestamp-utc": "2026-12-23T20:34:13.567502Z",
+  "user-summary-candidate": "The NemoChonk 16/8 experiment builds against the current Radiance pin again."
+}

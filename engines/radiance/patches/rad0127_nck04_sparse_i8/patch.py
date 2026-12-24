@@ -257,7 +257,7 @@ __device__ __forceinline__ void mqa_sparse_h256_bf16_body()""",
         "dispatch",
         "const int rc = fp8",
         """const int rc = mixed
-        ? emit_mqa_main<false, false, true>(s, chain_main, grid, m)
+        ? emit_mqa_main<false, false, true>(s, chain_req, grid, m)
         : fp8""",
     ),
 )

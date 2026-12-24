@@ -22,7 +22,7 @@ Design and review: bigcherry-3. Implementation: bigcherry-4.
 ## Steps
 
 1. [ ] Rebuild experiment nck04-sparse-i8 on the current pin and confirm which rows the graph names. No card.
-2. [ ] Test K: compare the packed GPU rows with the BF16 rows bit for bit, and with libref, over the case table.
+2. [x] Test K: compare the packed GPU rows with the BF16 rows bit for bit, and with libref, over the case table.
 3. [ ] Test M: compare a 16/8 run with a BF16 run whose values were rounded the same way, on the whole model.
 4. [ ] Fix every mismatch and repeat 2 and 3 until both are exact.
 5. [ ] Test F: measure the rounding error per layer on real cache pages and score the alternative scalings on the CPU.
