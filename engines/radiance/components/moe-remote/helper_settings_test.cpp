@@ -50,11 +50,10 @@ HelperSettings populated() {
     s.budgets_mib = {1, 2, 3, 4};
     s.shares = {4, 3, 2, 1};
     s.budget_mib = 2;
-    s.balance_speeds = {0.5, 2.25};
     s.small_lanes = {3, 6};
     s.moe_form = 3;
     s.vecio = false; s.sparse_act = false;
-    s.native = false; s.fp16 = false; s.ahalf = false; s.balance = true;
+    s.native = false; s.fp16 = false; s.ahalf = false;
     s.capture = "/c"; s.poison = "one"; s.test_stop_at = "stop";
     s.capture_every = 5; s.capture_max = 6; s.trace = 7; s.moe_probe = 8;
     s.sweep_fast = true;
@@ -153,7 +152,7 @@ int main() {
         assert(h0.plugins == "libr3d-bc.so" && h0.formats == "w4nl64,iq2_xxs" && h0.plugin.empty());
         assert((h0.budgets_mib == std::vector<uint64_t>{22528, 22528, 14336}) && h0.budget_mib == 22528);
         assert((h0.shares == std::vector<uint64_t>{1, 1, 0}));
-        assert(!h0.balance && h0.small_lanes.empty());
+        assert(h0.small_lanes.empty());
         assert(h0.native && h0.fp16 && h0.ahalf && h0.vecio && h0.sparse_act);
         // a production manifest carries no diagnostics: all off
         assert(h0.capture.empty() && h0.poison == "0" && h0.test_stop_at.empty() && h0.trace == 0 && h0.moe_probe == 0);

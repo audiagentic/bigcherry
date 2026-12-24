@@ -311,6 +311,11 @@ void unknown_keys(Fixture& t) {
 void type_range_required(Fixture& t) {
     // (engine.model is no longer a missing-key case: a config's YAML always names its model.)
     Options opts = t.standard();
+    const auto missing = t.root / "no-experts-per-token.rad";
+    bc::test::write_rad(missing, 4, 16, 128, 128, {}, 0, 0, false, {}, 0);
+    opts.sets = {"engine.model=" + missing.string()};
+    fail(opts, t.facts, "n_expert_used");
+    opts.sets.clear();
     opts.profile = t.file("type.toml", "[service]\nmax_sessions = \"many\"\n");
     fail(opts, t.facts, "service.max_sessions: expected non-negative integer");
     opts.profile = t.file("range.toml", "[helper]\ncombine_threads = 0\n");
@@ -1720,7 +1725,7 @@ void session_engine_plan(Fixture& t) {
     namespace ss = bc::serving::session;
     const fs::path configs = fs::path(BC_CONFIGS_DIR);
     const auto model = t.root / "session-model.rad";
-    bc::test::write_rad(model, 0, 0, 128, 128, {});
+    bc::test::write_rad(model, 0, 0, 128, 128, {}, 0, 0, false, {}, 0);
     const fs::path home = t.root / "session-build" / "radiance_home";
     fs::create_directories(home);
     std::string site_text = "[engine]\nmodel = \"" + model.string() +
@@ -2711,23 +2716,8 @@ void helper_vram_owner_graph(Fixture& t) {
     namespace ss = bc::serving::session;
     const fs::path configs = fs::path(BC_CONFIGS_DIR);
     const fs::path home = t.root / "session-build" / "radiance_home";
-    // The normal lightweight RAD fixture omits name strings. The real
-    // resource ledger requires an actual bounded name table in its directory.
     const fs::path model = t.root / "helper-vram-model.rad";
     bc::test::write_rad(model, 4, 16, 128, 128, {});
-    {
-        std::fstream rad(model, std::ios::in | std::ios::out | std::ios::binary);
-        RadFileHeader header{};
-        rad.read(reinterpret_cast<char*>(&header), sizeof header);
-        header.str_off = header.file_bytes;
-        header.str_bytes = 7;
-        header.file_bytes += header.str_bytes;
-        rad.seekp(static_cast<std::streamoff>(header.str_off));
-        rad.write("weight", 7);
-        rad.seekp(0);
-        rad.write(reinterpret_cast<const char*>(&header), sizeof header);
-        assert(rad);
-    }
     std::string site_text = "[engine]\nmodel = \"" + model.string() +
                             "\"\nradiance_home = \"" + home.string() + "\"\n";
     const int port = select_free_port();

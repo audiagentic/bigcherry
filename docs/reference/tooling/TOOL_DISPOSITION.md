@@ -469,7 +469,6 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/lab/prbe20-rd26-bisect/bisect_ubatch.py` | **TRANSITIONAL** | `prbe20-rd26-bisect` lab topic file (see `tools/lab/prbe20-rd26-bisect/README.md`); experiment-only, disposed per that README. |
 | `tools/lab/radiance/ar-ts-timeline.py` | **ARCHIVED** | Historical offline reader of the archived rad0031 two-shot timeline ring (VTP36); no composed serving producer. Retained for existing recordings only. |
 | `tools/lab/radiance/heat-placement/record_heat_series.py` | **TRANSITIONAL** | `radiance` lab topic file; copies the live route-count file to a numbered series while a server runs, so the placement policy can be replayed offline with the component's r3_policy_replay (RHP16). |
-| `tools/lab/radiance/heat-placement/balance_score.py` | **TRANSITIONAL** | `radiance` lab topic file; offline, GPU-free scorer for the predicted helper balance of the alternation against a per-layer cost split (RAD06/RHP). |
 | `tools/lab/radiance/heat-placement/trace_report.py` | **TRANSITIONAL** | `radiance` lab topic file; reads the helpers' TRACE lines and reports local work, exposed helper wait and helper time per lane (RAD06/RHP). |
 | `tools/lab/radiance/heat/perf51.rank0.heat` | **TRANSITIONAL** | `radiance` lab data file (see `tools/lab/radiance/heat/README.md`); raw rank-0 expert routing counts recorded by run perf51. |
 | `tools/lab/radiance/heat/perf51.rank0.hot-first` | **TRANSITIONAL** | `radiance` lab data file; hot-first expert ranking read by `helper-ab.json` through `R3_MOE_WORKER_HEAT`. |
@@ -518,7 +517,6 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/lab/radiance/rad26-wake-bench.cpp` | **TRANSITIONAL** | `radiance` lab topic file; RAD26 harness: GPU-published request waking a CPU thread by yield spin vs hipLaunchHostFunc + futex, round trip on the GPU clock, and the engine-stream cost of a host callback. |
 | `tools/lab/radiance/rad26-wake-bench.sh` | **TRANSITIONAL** | `radiance` lab topic file; runner for rad26-wake-bench.cpp on the gfx1201 card from the device inventory. |
 | `tools/lab/radiance/rad32-build.sh` | **TRANSITIONAL** | `radiance` lab topic file; RAD32 runner: builds the checkout's radiance pin with the helper hand-off on the lab host. |
-| `tools/lab/radiance/rad32-perf.sh` | **TRANSITIONAL** | `radiance` lab topic file; RAD32 runner: 27B two-XTX (engine-bench) and Flash-Next (pwr01-baseline) rates on the checkout's radiance pin, against the recorded v1.9.0 numbers. |
 | `tools/lab/radiance/rad32-wmma-exact.hip` | **TRANSITIONAL** | `radiance` lab topic file; RAD32 probe: exactness of the gfx11 bf16 WMMA sum of small E4M3 x E2M1 products. |
 | `tools/lab/radiance/rad32-wmma-exact.sh` | **TRANSITIONAL** | `radiance` lab topic file; builds and runs the exactness probe on a gfx1100 card. |
 | `tools/lab/radiance/rad29-compact-test.sh` | **TRANSITIONAL** | `radiance` lab topic file; RAD29 runner: builds route_compact_test and runs equivalence + timing on one GPU per architecture from the device inventory. |
