@@ -237,6 +237,7 @@ void history_comparison() {
     doc["ranks"] = Json::parse(R"([{"card":"0000:03:00.0","experts_resident":5,"experts_owned":6},
                                     {"card":"0000:04:00.0","experts_resident":3,"host_pool_bytes":900}])");
     doc["features"]["speculation"] = {{"state","off"},{"reason","secret"}};
+    doc["features"]["pipelined_prefill"] = {{"state","not acting"},{"reason","fused"}};
     doc["environment"] = "secret";
     const auto prior = eff::snapshot(doc);
     assert(prior.dump().find("secret") == std::string::npos);
@@ -250,15 +251,17 @@ void history_comparison() {
     doc["kv_cache_tokens"] = 200;
     doc["ranks"][1]["experts_resident"] = 4;
     doc["features"]["speculation"]["state"] = "on";
+    doc["features"]["pipelined_prefill"]["state"] = "on";
     assert(eff::complete_start(doc));
     doc["changes"] = eff::changes(retained, eff::snapshot(doc));
-    assert(doc["changes"].size() == 3);
+    assert(doc["changes"].size() == 4);
     assert(eff::summary(doc).find("0000:03:00.0 experts_resident 5 -> 4") != std::string::npos);
     assert(eff::summary(doc).find("kv-cache-tokens 100 -> 200") != std::string::npos);
     assert(eff::summary(doc).find("speculation off -> on") != std::string::npos);
+    assert(eff::summary(doc).find("pipelined_prefill not acting -> on") != std::string::npos);
     auto corrupt = prior;
     corrupt["values"]["speculation"] = "secret";
-    assert(eff::changes(corrupt, eff::snapshot(doc)).size() == 2);
+    assert(eff::changes(corrupt, eff::snapshot(doc)).size() == 3);
     assert(eff::snapshot(doc).dump().find("changes") == std::string::npos);
     doc["config"] = "other";
     assert(eff::changes(prior, eff::snapshot(doc)).empty());
