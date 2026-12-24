@@ -10,7 +10,7 @@ models:
     max-num-seqs: 8
     # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
     kv-cache-tokens: 1048576   # one full-length session over all sessions; the rest of the VRAM goes to the experts
-    max-num-batched-tokens: 64
+    max-num-batched-tokens: 2048   # 64 admitted one request at a time (docs/evidence/2026-12-24-session-limits)
     checkpoint-interval: 4096
     placement: expert_tiered
     kv-cache-dtype: i8

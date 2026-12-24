@@ -159,7 +159,7 @@
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-kv-mib"] = 0;
         p.sets.push_back("service.max_sessions=8");
-        p.sets.push_back("engine.max_num_batched_tokens=64");
+        p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");

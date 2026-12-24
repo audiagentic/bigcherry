@@ -60,3 +60,19 @@ rule; it goes to the owner with the numbers.
 `flashnext-4gpu` on bc-radiance 2121.1.1, one prompt of 1,027,274 tokens (98 % of the 1,048,576 served) with five keys at
 5, 25, 50, 75 and 95 % ([depth.py](../2026-12-23-max-context-card-checks/depth.py)): 5 of 5 found, 472 s for the
 request, clean stop. One prompt: it shows the depth is reachable, not that reasoning holds there.
+
+## flashnext-r9700: prompt step 64 to 2048
+
+At `max-num-batched-tokens: 64`, the smallest prompt piece, only one request ran at a time with eight clients. One start per
+arm on bc-radiance-2121.2.0, 3 repetitions (the first is a warm-up), 256 prompt and 256 output tokens. Every arm ran 8
+requests at once.
+
+| Cache tokens | rope-scaling | 1 client tok/s | 8 clients tok/s | ms/step, 1 client (reps 2, 3) | Experts on card GiB | KV GiB | TTFT max, 8 clients s |
+|---|---|---|---|---|---|---|---|
+| 262,144 | none | 47.9 | 65.9 | 37.9, 28.7 | 17.72 | 5.20 | 15.4 |
+| 1,048,576 (this layout) | yarn:4 | 38.0 | 61.6 | 50.1, 36.0 | 5.07 | 15.64 | 16.1 |
+| 262,144 | yarn:4 | 39.9 | 62.8 | 46.8, 36.0 | 15.93 | 5.20 | 16.0 |
+
+This table supports the step size only. It does not show what a larger cache or `yarn:4` costs: the engine lends unused
+cache and arena memory to experts, so with an empty cache the two `yarn:4` arms had the same 9,910 expert slots (10,083
+without it), and each arm has one start.
