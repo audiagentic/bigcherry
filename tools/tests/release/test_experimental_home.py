@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from bigcherry.engine_adapters.radiance_experimental import (
-    ExperimentError, compare, prepare, read_graph, require_selected,
+    ExperimentError, compare, prepare, read_graph, read_graphs, require_selected, write_configs,
 )
 
 
@@ -104,6 +104,13 @@ class RowCheckTests(unittest.TestCase):
             read_graph(listing().split("---- weights")[0])
 
 
+class ReadGraphsTests(unittest.TestCase):
+    def test_one_output_splits_into_its_ranks(self):
+        second = listing().replace("rank 0/1", "rank 1/2")
+        graphs = read_graphs("log line\n" + listing().replace("rank 0/1", "rank 0/2") + "\n---- buffers: 1\n" + second)
+        self.assertEqual([(g.rank, g.world, len(g.instances)) for g in graphs], [(0, 2, 2), (1, 2, 2)])
+
+
 class TestHomeTests(unittest.TestCase):
     def build(self, root: Path) -> Path:
         build = root / "build"
@@ -137,6 +144,19 @@ class TestHomeTests(unittest.TestCase):
                        for arm, home in homes.items()}
             self.assertEqual(plugins, {"before": ["libr2d.so"], "after": ["libr2d-exp.so", "libr2d.so"]})
             self.assertEqual((build / "radiance_home/data/archs.yaml").read_text(), original)
+
+    def test_the_configs_are_the_layout_with_debug_graph_and_differ_in_the_kernel_list(self):
+        with TemporaryDirectory() as tmp:
+            layout = Path(tmp) / "layout.yaml"
+            layout.write_text("server: {kernels: 'libr3d,libref'}\nmodels: {a: {model: m/a.rad, tp: 3, kv-cache-dtype: bf16_i8}}\n"
+                              "x-bigcherry: {schema: 1}\n")
+            configs = write_configs(layout, "libr3d-exp.so", Path(tmp) / "models", Path(tmp) / "out")
+            before, after = (yaml.safe_load(configs[arm].read_text()) for arm in ("before", "after"))
+            self.assertEqual((before["server"]["kernels"], after["server"]["kernels"]),
+                             ("libr3d,libref", "libr3d-exp,libr3d,libref"))
+            self.assertEqual(before["models"], after["models"])
+            self.assertEqual(before["models"]["a"], {"model": str(Path(tmp).resolve() / "models/m/a.rad"), "tp": 3,
+                                                     "kv-cache-dtype": "bf16_i8", "debug-graph": True})
 
     def test_refusals(self):
         with TemporaryDirectory() as tmp:

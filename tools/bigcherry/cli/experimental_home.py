@@ -1,10 +1,8 @@
 """Test home and row check for an experimental Radiance kernel library (KSR11)."""
-import shlex
 import sys
 from pathlib import Path
 
 from ..engine_adapters import radiance_experimental as experimental
-from ..engine_adapters.radiance_kernel_reach import read_layout
 
 
 def register(sub):
@@ -15,32 +13,24 @@ def register(sub):
     prepare.add_argument("--library", required=True, help="for example libr3d-exp")
     prepare.add_argument("--out", type=Path, required=True, help="empty directory outside the build")
     prepare.add_argument("--helper-card", help="the library serves a helper: also write one archs.yaml per arm")
-    prepare.add_argument("--layout", type=Path, help="print each arm's kernel list and listing commands for this layout")
+    prepare.add_argument("--layout", type=Path, help="write before.yaml and after.yaml from this layout and print the commands that list them")
     prepare.add_argument("--model-root", type=Path, help="with --layout")
     check = commands.add_parser("check", help="Refuse a test run in which anything but the named rows changed")
     check.add_argument("--library", required=True)
     check.add_argument("--row", action="append", required=True)
-    check.add_argument("--before", type=Path, action="append", required=True, help="listing per rank, production list")
-    check.add_argument("--after", type=Path, action="append", required=True, help="listing per rank, library in front")
+    check.add_argument("--before", type=Path, action="append", required=True, help="listing(s) with the production list")
+    check.add_argument("--after", type=Path, action="append", required=True, help="listing(s) with the library in front")
     check.add_argument("--new-operation", action="append", default=[], help="an operation only the library declares")
     parser.set_defaults(func=run)
 
 
 def listing_commands(args, homes):
-    layout = read_layout(args.layout, "local")
-    library = args.library.removesuffix(".so")
-    model = layout.model["model"]
-    if args.model_root:
-        model = str(args.model_root / model)
-    lines = []
-    for arm, kernels in (("before", layout.kernels), ("after", f"{library},{layout.kernels}")):
-        home = homes.get(arm, homes.get("both")) / "radiance_home"
-        lines.append(f"# {arm}: kernels: {kernels}")
-        for rank, card in enumerate(layout.ranks):
-            command = [f"RADIANCE_HOME={home}", str(args.build.resolve() / "bin" / "rad-kbench"), "-m", model,
-                       "--kernels", kernels, "--world", str(len(layout.ranks)), "--rank", str(rank),
-                       "--graph", f"{arm}-rank{rank}.txt"]
-            lines.append(f"# rank {rank} on a {card}, under its lease\n" + " ".join(shlex.quote(c) for c in command))
+    if not args.model_root:
+        raise experimental.ExperimentError("--layout needs --model-root")
+    configs = experimental.write_configs(args.layout, args.library, args.model_root, args.out)
+    lines = ["# run both under a lease of the layout's cards; the engine declares every rank and loads nothing"]
+    for arm, config in configs.items():
+        lines.append(experimental.listing_command(homes.get(arm, homes.get("both")), config, args.out / f"{arm}.txt"))
     return lines
 
 
@@ -48,10 +38,10 @@ def check(args):
     def graphs(paths):
         result = {}
         for path in paths:
-            graph = experimental.read_graph(path.read_text(encoding="utf-8", errors="replace"))
-            if graph.rank in result:
-                raise experimental.ExperimentError(f"two listings of rank {graph.rank}")
-            result[graph.rank] = graph
+            for graph in experimental.read_graphs(path.read_text(encoding="utf-8", errors="replace")):
+                if graph.rank in result:
+                    raise experimental.ExperimentError(f"two listings of rank {graph.rank}")
+                result[graph.rank] = graph
         return result
 
     before, after = graphs(args.before), graphs(args.after)

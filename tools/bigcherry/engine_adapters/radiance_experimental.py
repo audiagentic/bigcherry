@@ -10,6 +10,7 @@ from __future__ import annotations
 import difflib
 import os
 import re
+import shlex
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -97,6 +98,36 @@ def read_graph(text: str) -> Graph:
             raise ExperimentError(f"unknown weight line: {line}")
         forms[row[1]] = row[2]
     return Graph(rank, world, tuple(instances), forms)
+
+
+def read_graphs(text: str) -> list[Graph]:
+    """Every declared graph in a listing: ``radiance`` prints one per rank, ``rad-kbench --graph`` one."""
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if _HEADER.match(line)]
+    if not starts:
+        raise ExperimentError("no declared graph in the listing")
+    return [read_graph("\n".join(lines[i:j])) for i, j in zip(starts, [*starts[1:], len(lines)])]
+
+
+def write_configs(layout: Path, library: str, model_root: Path, out: Path) -> dict[str, Path]:
+    """``before.yaml`` and ``after.yaml``: the layout itself with ``debug-graph`` on, the second with the library first."""
+    import yaml
+
+    library = Path(library).name.removesuffix(".so")
+    data = yaml.safe_load(layout.read_text(encoding="utf-8"))
+    kernels = data["server"]["kernels"]
+    for model in data["models"].values():
+        model["debug-graph"] = True
+        for key, value in model.items():
+            if isinstance(value, str) and value.endswith(".rad"):
+                model[key] = str(model_root.resolve() / value)
+    out.mkdir(parents=True, exist_ok=True)
+    result = {}
+    for arm, listed in (("before", kernels), ("after", f"{library},{kernels}")):
+        data["server"]["kernels"] = listed
+        result[arm] = out / f"{arm}.yaml"
+        result[arm].write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return result
 
 
 def _owners(bands: tuple[Band, ...]) -> dict[str, list[Band]]:
@@ -212,6 +243,11 @@ def prepare(build: Path, library: str, out: Path, helper_card: str | None = None
 
 def describe(arm: str, home: Path) -> str:
     return f"{arm}: RADIANCE_HOME={home / 'radiance_home'}  engine={home / 'bin' / 'radiance'}"
+
+
+def listing_command(home: Path, config: Path, listing: Path) -> str:
+    words = [f"RADIANCE_HOME={home / 'radiance_home'}", str(home / "bin" / "radiance"), "--config", str(config)]
+    return " ".join(shlex.quote(word) for word in words) + f" > {shlex.quote(str(listing))}"
 
 
 def _mirror(source: Path, target: Path, copy: set[Path]) -> None:
