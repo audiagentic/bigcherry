@@ -1,0 +1,15 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261224_100706_nemochonk-keeps-all-experts-on_4162",
+  "files": [
+    "engines/radiance/configs/nemochonk-tp3-xtx.yaml",
+    "docs/planning/active/run-nemochonk-tp3/NCK27.md"
+  ],
+  "plan-item-ids": [
+    "NCK27"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Restore the 1048576-token shared cache budget for Nano TP3 while the launcher overestimates host expert demand. Keep all eight sequences and the model context.",
+  "timestamp-utc": "2026-12-24T10:07:06.810748Z",
+  "user-summary-candidate": "NemoChonk keeps all experts on the cards again. Cold 32K time fell from 44.69 to 9.34 seconds."
+}

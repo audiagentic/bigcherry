@@ -35,14 +35,21 @@ CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable
                 op.schema->operands[operand].role != RAD_OPD_WTAB)
                 return no("a weight operand that is no table");
     }
-    for (const auto& t : wtabs_)
-        if (!t.checked || t.n <= 0 || t.cur.size() != (size_t)t.n ||
-            !t.dev || !t.carved || t.full || !t.pend.empty()) {
-            std::fprintf(stderr, "weight table claim: checked %d, n %lld, mirror %zu, device %d, carved %d, full %d, "
-                         "pending %zu\\n", (int)t.checked, (long long)t.n, t.cur.size(), t.dev ? 1 : 0, (int)!!t.carved,
+    // A table no op has issued is claimable too: a block may declare two forms of one projection and issue only one
+    // (the unfused gate/up beside the fused one). The caller writes every entry of every claimed table. An unissued
+    // table skips the first issue's same-shape check; here the issued form checks the same experts.
+    for (const auto& [key, slot] : wtab_of_) {
+        const auto& t = wtabs_[slot];
+        const bool unissued = !t.checked && t.cur.empty();
+        if (t.n <= 0 || !t.dev || !t.carved || t.full || !t.pend.empty() ||
+            (!unissued && (!t.checked || t.cur.size() != (size_t)t.n))) {
+            std::fprintf(stderr, "weight table claim: op %u '%s' operand %u: checked %d, n %lld, mirror %zu, carved %d, "
+                         "full %d, pending %zu\\n", (unsigned)(key >> 32), program_->ops[(size_t)(key >> 32)].op.c_str(),
+                         (unsigned)(key & 0xffffffffu), (int)t.checked, (long long)t.n, t.cur.size(), (int)!!t.carved,
                          (int)!!t.full, t.pend.size());
             return no("a table that is not settled");
         }
+    }
     const int rc = quiesce();
     if (rc < 0) return rc;
     out.reserve(wtabs_.size());
@@ -50,7 +57,8 @@ CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable
         out.push_back({t.first, t.n, static_cast<void**>(t.dev)});
     // Relinquish the host mirror and residency provider in one transition.
     // This context is now device-owned until shutdown.
-    for (auto& t : wtabs_) t.cur.clear();
+    // Marked checked so that a later issue of an unissued one takes the claimed array as it is.
+    for (auto& t : wtabs_) { t.cur.clear(); t.checked = true; }
     residency_ = nullptr;
     return RAD_OK;
 }

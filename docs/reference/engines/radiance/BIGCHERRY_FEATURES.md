@@ -191,7 +191,7 @@ x-bigcherry:
 
 A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default.
 
-Limits: Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's weight tables cannot be claimed (seen on the IQ8R two-card tensor-parallel layouts with a helper) the start goes on without it and the helper log says why. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).
+Limits: Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's weight tables cannot be claimed the start goes on without it and the helper log says why. On the IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many clients. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).
 
 Keys: `x-bigcherry.handoff.prequeue`. Works with **bc-serve**.
 
@@ -272,6 +272,7 @@ Keys: `x-bigcherry.memory.host-kv-mib`, `x-bigcherry.memory.kv-tier-verify`, `kv
 | Model | Set in a shipped layout | Status |
 |---|---|---|
 | glimmer | yes | not proven |
+| nemochonk | yes | not proven |
 | qwen27b | yes | not proven |
 
 ```yaml

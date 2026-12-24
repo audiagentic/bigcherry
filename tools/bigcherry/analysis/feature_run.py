@@ -76,9 +76,10 @@ def answers(log: str, counters: dict[str, float] | None, config: dict | None = N
         readable = bool(counts) or counted is not None
         blocker = _not_applicable(feature, config) if config else ""
         ready = fid in READY and re.search(READY[fid], log)
-        if fid in REFUSED and re.search(REFUSED[fid], log):
+        # one lane may be refused while another is on: a helper that reported it on wins
+        if fid in REFUSED and not ready and re.search(REFUSED[fid], log):
             answer, reason = "ignored", "a helper was refused"
-        elif fid in RULED_OUT and re.search(RULED_OUT[fid], log):
+        elif fid in RULED_OUT and not ready and re.search(RULED_OUT[fid], log):
             answer, reason = "ignored", "other settings of this layout rule it out"
         elif ready and re.search(GENERATED, log):
             answer, reason = "acted", "a helper reported it on and the run made tokens"

@@ -4,7 +4,7 @@
 
 namespace r3::native_prequeue {
 
-/* What a helper's preparation came to (RSC49). Until a lane's claim is taken nothing is owned, so a refused step leaves that
+/* What a helper's preparation came to (RSC54). Until a lane's claim is taken nothing is owned, so a refused step leaves that
  * lane on the stock path, which rebinds its weights every step. A claim cannot be given back: a failure after one is a
  * fault of the helper. */
 enum class Prepared { On, NotUsed, Fault };

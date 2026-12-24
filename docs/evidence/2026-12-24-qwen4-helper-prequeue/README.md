@@ -16,6 +16,8 @@ RAM; C and B put 2,048 MiB of experts on an RX 7900 XTX and an RX 6900 XT helper
 - IQR prequeue works: the helper claims its tables, and the one-client replies and the 32K-prompt replies hash the same
   with prequeue on and off (XTX four starts, 6900 XT four starts). Eight-client replies differ between starts of the
   same arm, so they say nothing here.
+- On the 6900 XT, eight clients read 85 to 86 tok/s with prequeue on against 89 to 91 off, although a one-client step got
+  shorter. No shipped layout runs IQR helpers.
 - Host RAM is still faster on this layout, where little overflows.
 
 ## Where the hand-off time goes
@@ -47,3 +49,25 @@ say so and take the original path. The refusing check is "a table that is not se
 
 A table of 128 entries is carved on the card but was never checked or filled: no op had issued it when the warm step
 ended. Why that op does not run in the warm step on this layout is not yet known; it is RSC54's open point.
+
+## TP2 IQ8R with a helper, after the claim fix
+
+The claim was refused because a block declares the unfused gate/up projection beside the fused one and issues only the
+fused one, so one of its weight tables was never issued. A never-issued table may now be claimed. Layout
+qwen4-tp2-xtx-iq8r-r9700-helper, one build, order on, off, off, on; medians of 3 repeats.
+
+| Case | prequeue on | prequeue off |
+|---|---|---|
+| 1 client, ms/step (256-token prompt) | 15.5 | 20.05 |
+| 1 client, ms/step (32K prompt) | 16.5 to 17.1 | 21.0 to 21.1 |
+| 8 clients, tok/s | 334 to 342 | 444 to 445 |
+
+One-client replies are identical on and off. Eight-client replies differ between runs of the same arm, so they are not
+compared.
+
+Eight clients are slower with prequeue on. Only the small lanes (8 rows or fewer on this layout) are pre-queued; with
+drafting, eight clients send about 32 rows a step to the large lanes, which take the stock path in both arms. In a
+traced run the large lanes' calls wait 751 to 756 us with prequeue on against 468 us off, while the helper's GPU time is
+about the same (492 and 453 us): the calls start about 250 us late while the small lanes hold pre-queued chains. The
+start delay is bimodal (about one call in ten starts on time). Eight hardware queues instead of the default change
+nothing. What holds the large lane back is not yet known. The candidate layout keeps prequeue off.
