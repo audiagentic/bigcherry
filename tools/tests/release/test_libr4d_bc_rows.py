@@ -39,7 +39,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["targets"], ["gfx1201"])   # one card per library: a library is masked by card as a whole
         # gfx1100 gets the same IQR rows from libr3d-bc, compiled from these sources.
         fragment = (COMP.parent / "kernel-shared" / "iqr" / "iqr.cmake").read_text()
-        for source in ("iqr_rows.cpp", "bc_8a8_host.cpp", "bc_iqr_gemm.hip", "bc_iqr_gemm_p3.hip"):
+        for source in ("iqr_rows.cpp", "bc_8a8_host.cpp", "bc_iqr_gemm.hip"):
             self.assertIn("${bc_iqr}/" + source, fragment)
         self.assertEqual(spec["outputs"], ["kernels/libr4d-bc.so"])
         self.assertLessEqual({"libr4d/r4d_quant_act_fp8.hip", "libr4d/r4d_shapes.cpp"}, set(spec["coupling"]["upstream-source-globs"]))
@@ -118,12 +118,12 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 5)   # the quantiser row, the three IQR rows of extra_rows.cpp, then the owned W4 Gemv row
-        self.assertEqual(lib.rad_kernel_schema_count(), 1)   # moe_gemm_q, the Gemv row's op
+        self.assertEqual(lib.rad_kernel_count(), 5)   # the quantiser row, two IQR rows, W4 Gemv and IQ8R
+        self.assertEqual(lib.rad_kernel_schema_count(), 2)   # had_quant_act_fp8 and moe_gemm_q
         self.assertFalse(lib.rad_kernel_at(-1))
         self.assertFalse(lib.rad_kernel_at(5))
         self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 5)],
-                         [b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc"])
+                         [b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc", b"gemm_iq8r_nt_m16_bc"])
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"had_quant_act_fp8_bc", b"had_quant_act_fp8", b"quant"))

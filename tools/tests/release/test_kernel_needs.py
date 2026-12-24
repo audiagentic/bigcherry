@@ -121,7 +121,7 @@ class HelperNeedsTests(unittest.TestCase):
         self.assertTrue({"moe_gemm_q", "moe_gemm_ggml", "had_quant_act_fp8",
                          "had_quant_act_i8g", "gated_had_quant_fp8"} <= operations)
         dense = set(re.findall(r'\{\s*"bc_gemm_iqr_[^"]+",\s*"([^"]+)"', rows))
-        self.assertEqual(dense, {"gemm_nt_q", "gemm_nt_q_gated"})
+        self.assertEqual(dense, {"gemm_nt_q"})
         self.assertFalse(operations & dense)
 
 

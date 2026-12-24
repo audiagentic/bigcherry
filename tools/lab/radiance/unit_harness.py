@@ -210,7 +210,7 @@ HASH_PRINT = ('    {\n'
               '        }\n'
               '    }\n')
 CASES_ANCHOR = "                for (const auto& s : kIqrShapes) iqr_gemm_case(pl, f, s[0], s[1], s[2]);\n"
-CASES_BLOCK = ('                if (const char* uh_cases = std::getenv("UH_HASH_CASES"); uh_cases && f.kind == 6 && (f.B == 6 || f.B == 7))\n'
+CASES_BLOCK = ('                if (const char* uh_cases = std::getenv("UH_HASH_CASES"); uh_cases && (std::getenv("UH_IQR_OWNED") || (f.kind == 6 && (f.B == 6 || f.B == 7))))\n'
                '                    for (const char* s = uh_cases; *s;) {\n'
                '                        long long un = 0, uk = 0, um = 0; int used = 0;\n'
                '                        if (std::sscanf(s, "%lld:%lld:%lld%n", &un, &uk, &um, &used) < 3) break;\n'
@@ -566,16 +566,13 @@ DEVICE_CHECK = r"""#ifdef RAD_HAVE_HIP
 """
 
 
-# The owned IQR forms (libr4d-bc serves the V4 trunk: the computed trellis, 6 and 7-bit codes). With UH_IQR_OWNED set the
-# selftest's `gemm_iqr` case runs only those forms through its GEMM rows and its gated row, so an overlay that owns them is
-# compared on what it serves rather than reported missing on every other form; the gated row hashes its three outputs and
-# takes extra "M:n:K" cases from UH_GATED_CASES (each at both owned widths).
+# Owned dense rows only. Keep upstream's full matrix for non-overlay runs.
 OWNED_GEMM_ANCHOR = ('    if (!sel(row) && !sel("gemm_iqr")) return;\n'
                      '    static const char* kKind[] = { "", "signed", "zero", "table", "grid", "trellis", "trellis-mad" };\n')
-OWNED_GEMM_SKIP = '    if (std::getenv("UH_IQR_OWNED") && !(f.kind == 6 && (f.B == 6 || f.B == 7))) return;\n'
+OWNED_GEMM_SKIP = '    if (std::getenv("UH_IQR_OWNED") && !((f.kind == 3 && f.B == 4 && !f.two) || (f.kind == 6 && f.B == 5 && f.L == 16 && f.rb == 1 && f.rowf))) return;\n'
 OWNED_GATED_ANCHOR = ('    if (!sel("gemm_iqr_gated") && !sel("gemm_iqr")) return;\n'
                       '    const int64_t N = 2 * n, nkb = K / 128;\n')
-OWNED_GATED_SKIP = '    if (std::getenv("UH_IQR_OWNED") && B != 6 && B != 7) return;\n'
+OWNED_GATED_SKIP = '    if (std::getenv("UH_IQR_OWNED")) return;\n'
 GATED_HASH_ANCHOR = '    ok(nm, dq == 0 && ds == 0 && dy == 0, fmt("%zu codes, %zu scales, %zu products differ", dq, ds, dy));\n'
 GATED_HASH_PRINT = ('    {\n'
                     '        uint64_t uh = 1469598103934665603ull;\n'

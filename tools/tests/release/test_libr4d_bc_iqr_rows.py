@@ -131,11 +131,12 @@ class PreviousOverlayTests(unittest.TestCase):
     def test_the_iqr_rows_match_the_previous_overlay_field_for_field(self):
         old = rows(Path(_need("BC_PREVIOUS_OVERLAY_SO")))
         new = [r for r in rows(Path(_need("BC_OVERLAY_TEST_DIR")) / "libr4d-bc.so") if r["name"].startswith("bc_")]
-        self.assertEqual(len(old), 5)
+        old = [r for r in old if r["name"] in {"bc_gemm_iqr_nt_m64", "bc_gemm_iqr_tiled"}]
+        self.assertEqual(len(old), 2)
         strip = lambda r: {k: v for k, v in r.items() if k != "order"}   # order: the quantiser row now comes first
         self.assertEqual([strip(r) for r in old], [strip(r) for r in new])
         self.assertEqual([r["name"] for r in old], [r["name"] for r in new])
-        self.assertEqual([r["priority"] for r in new], [60, 70, 90, 80, 70])
+        self.assertEqual([r["priority"] for r in new], [90, 70])
         for r in new:   # scratch, layout, relayout, unrelayout, shape and fuse pointers: present exactly where they were
             self.assertEqual(r["hooks"], next(o for o in old if o["name"] == r["name"])["hooks"])
 

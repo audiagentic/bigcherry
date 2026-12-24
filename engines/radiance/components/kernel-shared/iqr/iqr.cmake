@@ -2,6 +2,6 @@
 get_filename_component(bc_iqr ${CMAKE_CURRENT_LIST_DIR} ABSOLUTE)
 function(bc_add_iqr_rows target)
   target_sources(${target} PRIVATE ${bc_iqr}/iqr_rows.cpp ${bc_iqr}/bc_8a8_host.cpp
-    ${bc_iqr}/bc_iqr_gemm.hip ${bc_iqr}/bc_iqr_gemm_p1.hip ${bc_iqr}/bc_iqr_gemm_p2.hip ${bc_iqr}/bc_iqr_gemm_p3.hip)
+    ${bc_iqr}/bc_iqr_gemm.hip)
   target_include_directories(${target} PRIVATE ${bc_iqr})
 endfunction()

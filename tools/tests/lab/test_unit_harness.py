@@ -248,7 +248,9 @@ int main() {
         tiled = uh.overlays()["iqr_gemm"]
         self.assertEqual((tiled["replay-iters"], tiled["replay-max-windows"]), (255, 32))
         owned = uh.overlays()["iqr_gemm_m64"]
-        self.assertTrue({"r4d_fused_quant", "r4d_quant_act_fp8"} <= set(owned["base-units"]))   # the gated chain's quantiser
+        for overlay in (tiled, owned):
+            self.assertEqual(overlay["env"], {"UH_IQR_OWNED": "1"})
+        self.assertEqual(tiled["replay-bits"], [5])
         owned_cases = set(uh.hash_cases(owned["hash"]).split(","))
         self.assertTrue({"13312:5120:64", "3072:3072:6", "4096:3072:6"} <= owned_cases)
         self.assertNotIn("4096:2560:16", owned_cases)  # already in libr4d kIqrShapes

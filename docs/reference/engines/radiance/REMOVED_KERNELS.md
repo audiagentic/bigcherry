@@ -18,6 +18,12 @@ The group-32 FP8 quantiser remains active alongside the removal of the group-128
 
 | Operation and row names | Format and sizes | Card | Reason | Restore point |
 | --- | --- | --- | --- | --- |
+| `bc_gemm_iqr_gated` | Fused gated IQR projection | gfx1100 | No layout used it. Upstream still provides it | #3673 · `2494a627e:kernel-shared/iqr/iqr_rows.cpp` |
+| `R4D_IQR_FORMS` | Dense IQR table and other non-trellis formats except 4-bit tables with BF16 scales | gfx1100 | No declared dense weight needs these formats | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
+| `R4D_IQR_FORMS` | Dense IQR trellises except 5-bit computed codes with FP32 row scales | gfx1100 | Expert formats have separate launchers | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
+| `bc_gemm_iqr_gated` | Fused gated IQR projection | gfx1201 | No layout used it. Upstream still provides it | #3673 · `2494a627e:kernel-shared/iqr/iqr_rows.cpp` |
+| `R4D_IQR_FORMS` | Dense IQR table and other non-trellis formats except 4-bit tables with BF16 scales | gfx1201 | No declared dense weight needs these formats | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
+| `R4D_IQR_FORMS` | Dense IQR trellises except 5-bit computed codes with FP32 row scales | gfx1201 | Expert formats have separate launchers | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
 | `attn_decode_h128_gqa4_bf16kv_bc`, `attn_decode_h128_gqa8w_i8_bc`, `attn_decode_h256_gqa6_bf16kv_bc` | H128_GQA4_BF16KV · H128_GQA8W_I8 · H256_GQA6_BF16KV | gfx1100 | Upstream matched or beat these rows | #3624 · `5d064eaec:libr3d-bc/attn_decode_rows.cpp` |
 | `attn_decode_h256_gqa8_bs4_i8_bc` | H256_GQA8_BS4_I8 | gfx1100 | Upstream matched or beat these rows | #3624 · `5d064eaec:libr3d-bc/attn_gqa8_bs4_rows.cpp` |
 | `embed_attn_bc` | Noncausal vision attention, BF16 H128 | gfx1100 | Upstream matched or beat these rows | #3624 · `5d064eaec:libr3d-bc/grouped_quant_and_gdp_rows.h` |

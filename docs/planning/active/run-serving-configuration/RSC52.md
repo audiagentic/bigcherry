@@ -36,7 +36,7 @@ One PR each. Owners are proposals.
 
 1. **Move the files.** bigcherry-4, after #3632. `layouts/radiance/` as below, all readers in the repository changed, heat marker renamed. The packer still packs from the new place, so nothing changes for users yet. M.
 2. **Engine tests stop depending on committed copies of layouts.** bigcherry-4, in the same PR if it stays readable. S.
-3. **bc-model and image** (dashboard repository). codex-nck13; this replaces its earlier task, a start command in this repository. bc-model reads the layouts folder, starts any layout by name, checks the minimum release and updates the folder. Works with the current release too. M.
+3. **bc-model and image** (dashboard repository). Agentbox owns the dashboard changes. The installation and handoff checks are in Notes. bc-model reads the layouts folder, starts any layout by name, checks the minimum release and updates the folder. Works with the current release too. M.
 4. **Release without layouts.** codex-rum64-212. Packer, archive check, installer, release key and bc-serve's lookup. M.
 5. **CI and Gate E** check the production layouts against each release, and each layout change against the latest release. codex-rum64-212. M.
 6. **First release without layouts**, merged by hand after step 3 is in the running image. Lead.
@@ -214,7 +214,33 @@ Risks:
 
 2026-12-24, later: the public fork (RUM70) leaves the layouts out, so two conditions now depend on the old folder being there. `serving/CMakeLists.txt` builds the whole serving test suite only if `configs` exists, and `worker_slot_pool_test.cpp` skips its layout part without it. Step 1 has to change both paths in the same PR, and must show that these tests still ran. Otherwise they stop without notice.
 
+### Dashboard image handoff, 24 December 2026
+
+Agentbox owns the image and the copy of `bc-model` in the dashboard repository. The Dockerfile pins the release tag, archive and digest. Its update tool must keep the three in sync and obtain the matching published receipt. The installer needs the target SDK mounted. Run it in an installation root that survives a container restart. With the verified archive extracted in a private staging directory, use the following sequence.
+
+```sh
+"$stage/radiance_home/bin/bc-release" install --tag "$tag" --record "$receipt" --archive "$archive" --root "$root" --sdk "$sdk"
+export BC_PREFIX="$root/releases/$tag"
+"$BC_PREFIX/radiance_home/bin/bc-release" verify --root "$root" --sdk "$sdk"
+bc-model layouts update
+bc-model list --json
+```
+
+The installer creates `index.json`, stamps, and `releases/TAG/install.json`. If the image uses a `current` symlink it must set that link after verification. A plain extract in a top-level tag directory broke data discovery on the 2110.3.0 image.
+
+Before enabling a release without layouts, confirm the new image runs with the existing release, the layouts snapshot survives restart, update refuses an invalid production layout without switching, and `bc-model layouts back` restores its predecessor. A saved launch and a test layout must resolve by name without network access. The same GPU lease covers either launch. Experimental plugins require a separate test home.
+
+Offline proof with the 2121.3.0 candidate used a private installation root. Install and verify succeeded. All 21 production layouts from that candidate passed offline admission after moving them to the new folder structure and resolving heat files. Rechecking Flash-Next with the verified install returned `native admission preflight: PASS` with this command.
+
+```sh
+"$BC_PREFIX/radiance_home/bin/bc-serve" explain flashnext-4gpu --configs "$sealed" --native-config "$sealed/flashnext-4gpu.yaml" --model-root "$models"
+```
+
+Here `$sealed` contains the resolved copy for the installed version. This proves the release-side commands. The dashboard rebuild and live launch remain separate checks.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.567095+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:00:46.801118+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-24T03:25:57.879584+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T03:26:17.303489+00:00 (updated-by): Updated: section:steps
