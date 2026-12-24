@@ -73,6 +73,7 @@ class PinTriageTests(unittest.TestCase):
         self.patches = [
             patch.object(pin_triage, "recipes_path", return_value=self.recipes),
             patch.object(pin_triage.components, "load_all", return_value={"libfix": self.component}),
+            patch.object(pin_triage, "_origin_roots", return_value={"libfix": self.component_root}),
             patch.object(pin_triage.patch_registry, "load_registry", return_value=SimpleNamespace(descriptors=[self.descriptor])),
             patch.object(pin_triage.patch_registry, "load_implementation", return_value=[SimpleNamespace(path="core/engine.cpp")]),
             patch.object(pin_triage, "_patch_sequence", return_value=[]),
