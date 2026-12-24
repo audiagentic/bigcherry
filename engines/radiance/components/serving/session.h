@@ -31,6 +31,7 @@
 #include <nlohmann/json.hpp>
 
 #include "callback_boundary.h"
+#include "session_control.h"
 #include "helper_vram.h"
 #include "lab_experiment.h"
 #include "serving.h"
@@ -335,13 +336,6 @@ int serve(const Session& session);
  * (1). */
 int start_detached(const std::vector<std::string>& self_argv, const std::filesystem::path& run_dir,
                    std::chrono::milliseconds timeout);
-
-/* The control socket client: "status" or "stop". The owner's reply (JSON), or nothing when no owner answers. */
-std::optional<nlohmann::json> control(const std::filesystem::path& run_dir, const std::string& command,
-                                      std::chrono::milliseconds timeout);
-
-/* The last session record in the run directory, if any. */
-std::optional<nlohmann::json> read_record(const std::filesystem::path& run_dir);
 
 /* --- the engine-only plan step
  * ------------------------------------------------------------------------------------ */

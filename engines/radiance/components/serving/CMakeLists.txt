@@ -73,7 +73,12 @@ target_compile_features(bc_serving_v2_p1 PUBLIC cxx_std_20)
 # The P1 producer (v2/p1_producer.cpp) is part of bc_serving: the session owner writes its manifests in-process.
 target_link_libraries(bc_serving PUBLIC bc_serving_v2_p1)
 
-add_executable(bc-serve main.cpp release_runtime.cpp)
+# Use the same HTTP implementation as the engine, from its pinned source.
+add_library(bc_front_http STATIC "${RADIANCE_SRC}/vendor/cpp-httplib/httplib.cpp")
+target_include_directories(bc_front_http SYSTEM PUBLIC "${RADIANCE_SRC}/vendor/cpp-httplib")
+target_compile_features(bc_front_http PRIVATE cxx_std_20)
+add_executable(bc-serve main.cpp release_runtime.cpp front.cpp)
+target_link_libraries(bc-serve PRIVATE bc_front_http)
 target_link_libraries(bc-serve PRIVATE bc_serving)
 set_target_properties(bc-serve PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
 install(TARGETS bc-serve RUNTIME DESTINATION radiance_home/bin)
@@ -189,6 +194,14 @@ if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../configs")
   target_link_libraries(bc_power_transaction_test PRIVATE bc_serving)
   add_test(NAME bc_power_transaction_test COMMAND bc_power_transaction_test)
   # Step 3: independently built card-free guards and real v2 power bridge.
+  add_executable(bc_front_queue_test EXCLUDE_FROM_ALL front_queue_test.cpp)
+  target_compile_features(bc_front_queue_test PRIVATE cxx_std_20)
+  target_link_libraries(bc_front_queue_test PRIVATE bc_serving)
+  add_test(NAME bc_front_queue_test COMMAND bc_front_queue_test)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_custom_target(bc_front_http_test DEPENDS bc-serve)
+  add_test(NAME bc_front_http_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/front_test.py" "$<TARGET_FILE:bc-serve>")
+  set_tests_properties(bc_front_http_test PROPERTIES TIMEOUT 45)
   add_executable(bc_session_guards_test EXCLUDE_FROM_ALL session_guards_test.cpp)
   target_link_libraries(bc_session_guards_test PRIVATE bc_serving)
   # The declared build target runs all four heat producer contract cases by

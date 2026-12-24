@@ -1,0 +1,154 @@
+"""Card-free bc-serve front integration test with an owner behind --hold."""
+
+import http.client
+import http.server
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+
+
+def fake_owner():
+    assert "FRONT_TEST_KEY" not in os.environ
+    name = sys.argv[4]
+    root = Path(sys.argv[sys.argv.index("--run-dir") + 1])
+    port = int(os.environ["FRONT_TEST_PORT"])
+
+    def publish(state):
+        doc = dict(owner_pid=os.getpid(), state=state, port=port, errors=[])
+        tmp = root / "record.tmp"
+        tmp.write_text(json.dumps(doc))
+        tmp.replace(root / "session.json")
+        with (root / "events").open("a") as f:
+            print(name, state, file=f)
+        return doc
+
+    if name == "refused":
+        print("resource held by test", file=sys.stderr)
+        return 1
+    if name == "bad":
+        publish("failed")
+        return 97
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            assert "Authorization" not in self.headers
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if body.get("stall"):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b"data: started\n\n")
+                self.connection.settimeout(10)
+                assert self.connection.recv(1) == b""
+                return
+            self.send_response(200)
+            if body.get("stream"):
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                self.wfile.write(b"data: hello\n\ndata: [DONE]\n\n")
+            else:
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(body).encode())
+
+    with socket.socket(socket.AF_UNIX) as ctl, http.server.HTTPServer(("127.0.0.1", port), Handler) as httpd:
+        path = root / "session.sock"
+        path.unlink(missing_ok=True)
+        ctl.bind(str(path))
+        ctl.listen()
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        doc = publish("running")
+        while True:
+            conn, _ = ctl.accept()
+            with conn:
+                cmd = conn.makefile("rb").readline().strip()
+                if cmd == b"stop":
+                    doc = publish("stopped")
+                conn.sendall(json.dumps(doc).encode() + b"\n")
+                if cmd == b"stop":
+                    return 0
+
+
+def main(exe, root):
+    with socket.socket() as public, socket.socket() as private:
+        public.bind(("127.0.0.1", 0))
+        private.bind(("127.0.0.1", 0))
+        port, child = public.getsockname()[1], private.getsockname()[1]
+    (root / "file.rad").touch()
+    for name in ("first", "second", "bad", "refused"):
+        (root / f"{name}.yaml").write_text(
+            f"server: {{host: 127.0.0.1, port: {child}}}\nmodels: {{shared: {{model: file.rad}}}}\n"
+        )
+    cmd = [exe, "front", "--hold", f"{sys.executable} {__file__} fake", "--run-dir", root,
+           "--work-root", root, "--configs", root, "--model-root", root, "--port", str(port),
+           "--api-key-env", "FRONT_TEST_KEY", "--swap-wait", "5s"]
+    env = dict(os.environ, FRONT_TEST_PORT=str(child), FRONT_TEST_KEY="secret")
+    proc = subprocess.Popen(cmd, env=env, stderr=subprocess.PIPE, text=True)
+
+    def request(model=None, auth=True, stream=False):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        headers = {"Authorization": "Bearer secret"} if auth else {}
+        try:
+            if model:
+                body = json.dumps(dict(model=model, stream=stream))
+                conn.request("POST", "/v1/chat/completions", body, headers)
+            else:
+                conn.request("GET", "/v1/models", headers=headers)
+            res = conn.getresponse()
+            return res.status, res.read(), res.headers
+        finally:
+            conn.close()
+
+    try:
+        line = proc.stderr.readline()
+        assert "front listening" in line, line
+        assert request(auth=False)[0] == 401
+        assert request("shared")[0] == 404
+        assert not (root / "events").exists()
+        assert len(json.loads(request()[1])["data"]) == 4
+        code, body, _ = request("first")
+        assert code == 200 and json.loads(body)["model"] == "shared", (code, body)
+        assert request("second", auth=False)[0] == 401
+        assert (root / "events").read_text() == "first running\n"
+        # Keep a real upstream connection open. A swap must expire without
+        # interrupting this generation. Disconnecting releases it for a retry.
+        running = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        running.request("POST", "/v1/chat/completions",
+                        json.dumps(dict(model="first", stream=True, stall=True)),
+                        {"Authorization": "Bearer secret"})
+        stream = running.getresponse()
+        assert stream.readline() == b"data: started\n"
+        waiting = request("second", stream=True)
+        assert b": waiting" in waiting[1] and b"event: error" in waiting[1], waiting
+        assert (root / "events").read_text() == "first running\n"
+        stream.close()
+        running.close()
+        assert request("second", stream=True)[1].endswith(b"data: hello\n\ndata: [DONE]\n\n")
+        code, body, headers = request("bad")
+        assert code == 503 and headers["Retry-After"], (code, body)
+        code, body, _ = request("refused")
+        assert code == 503 and b"resource held by test" in body, body
+        assert request("first")[0] == 200
+        proc.send_signal(signal.SIGTERM)
+        assert proc.wait(10) == 0
+        assert (root / "events").read_text().splitlines() == [
+            "first running", "first stopped", "second running", "second stopped",
+            "bad failed", "first running", "first stopped",
+        ]
+    finally:
+        if proc.returncode is None:
+            proc.terminate()
+        print(proc.communicate(timeout=10)[1], file=sys.stderr)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "fake":
+        sys.exit(fake_owner())
+    with tempfile.TemporaryDirectory() as directory:
+        main(sys.argv[1], Path(directory))

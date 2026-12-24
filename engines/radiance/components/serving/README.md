@@ -459,3 +459,37 @@ measurement itself (plan cache entries, owner receipts, the static key) is not t
 leaves the static inputs, so the next start finds the stored plan `carried` (sealed again without a card measurement). A second
 `--apply` changes nothing. A manifest that fails for another reason (for example one written before `heat_form` became required)
 is reported and left as it is. The live-policy stores need no conversion: `measured_under` is provenance, never matched.
+
+## One listener for several managed configurations
+
+Run the front with a dedicated run directory. This example listens on
+127.0.0.1 port 8080. The named environment variable must contain a nonempty
+Bearer token. The front removes it from the environment before starting a child.
+
+```sh
+bc-serve front --configs CONFIG_DIR --work-root WORK_DIR --model-root MODEL_DIR \
+  --run-dir RUN_DIR --api-key-env FRONT_KEY --idle-stop 30m
+```
+
+Without a key the front accepts only a loopback bind. Use a TLS terminator
+for network access. The child must bind 127.0.0.1 on a different port.
+Use a trusted config directory and restart the front after editing its files.
+Local configs override bundled files of the same name. Only configs with a
+single model file under the model root appear in `GET /v1/models`.
+
+Use a config name in the request's `model` field. A unique engine model key
+also works. For shared keys, select a config with `--default KEY=CONFIG`.
+The front accepts JSON POST requests to `/v1/chat/completions`,
+`/v1/completions`, `/v1/responses` and `/v1/embeddings`. The selected
+engine must support the endpoint. A different config waits until current
+generations finish and the owner stops. Later requests cannot bypass the swap.
+Waiting streams receive SSE comments and failures arrive as error events.
+Other waiting requests get HTTP 503 with Retry-After on timeout or start failure.
+
+`--swap-wait` defaults to the session health timeout. It bounds queue time only.
+`--idle-stop` is off by default. Supply positive seconds or use s, m or h.
+`--hold 'COMMAND ARG ... --'` prefixes the managed child with a command,
+split on whitespace without shell expansion. The prefix must keep the child
+in its process group and wait for its exit. A prefix refusal may expose the
+first diagnostic line to the requesting client. Keep secrets out of diagnostics.
+Power changes still require explicit `--allow-power-apply`.
