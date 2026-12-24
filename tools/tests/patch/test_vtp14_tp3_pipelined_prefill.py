@@ -57,6 +57,10 @@ class Tp3PipelinedPrefillTests(unittest.TestCase):
         if checkout is None:
             self.skipTest("no pinned radiance checkout; set RADIANCE_SRC")
         with patched_pinned_source(checkout, PKG.name) as root:
+            exp = (root / "arch/qwen4exp_fp8/qwen4exp_fp8.cpp").read_text()
+            self.assertIn("ctx->pipelined_prefill == BC_PIPE_ON && g.rank == 0", exp)
+            self.assertIn('ar_exact_write_rows(g) >= g.max_tok ? "fused" : "no-span"', exp)
+            self.assertEqual(exp.count("bc: pipelined-prefill requested:"), 1)
             qwen = (root / "arch/qwen35_fp8/qwen35_fp8.cpp").read_text()
             for guard in ("BC_VTP14_PIPE_MODE", "BC_VTP14_PIPE_READY", "BC_VTP14_PIPE_NOTE_ROWS"):
                 self.assertIn(guard, qwen)

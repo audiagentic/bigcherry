@@ -164,6 +164,16 @@ inline std::string summary(const Json& doc) {
             break;
         }
     }
+    if (doc.contains("changes") && !doc.at("changes").empty()) {
+        auto show = [](const Json& value) { return value.is_string() ? value.get<std::string>() : value.dump(); };
+        out << "  changed since the last good start";
+        const char* separator = "  ";
+        for (const auto& change : doc.at("changes")) {
+            out << separator << show(change.at("field")) << " " << show(change.at("before")) << " -> " << show(change.at("after"));
+            separator = "; ";
+        }
+        out << '\n';
+    }
     if (doc.contains("host_weight_bytes"))
         out << "  experts in RAM, fullest card  " << doc.at("host_weight_bytes") << " bytes  engine\n";
     if (doc.contains("ranks")) {
@@ -180,6 +190,13 @@ inline std::string summary(const Json& doc) {
             out << "  experts in RAM because of kv-cache-tokens\n";
     }
     if (doc.contains("launcher_unavailable")) out << "launcher settings not available\n";
+    if (doc.contains("features")) {
+        for (const auto& [name, row] : doc.at("features").items())
+            out << "  " << std::left << std::setw(26) << name << std::setw(18) << row.at("state").get<std::string>()
+                << " " << row.at("reason").get<std::string>() << '\n';
+    }
+    if (doc.contains("warnings"))
+        for (const auto& warning : doc.at("warnings")) out << "  warning: " << warning.get<std::string>() << '\n';
     out << "  Full settings in bc-serve status --run-dir DIR --json\n";
     if (doc.contains("unavailable")) out << "engine values not available: " << doc.at("unavailable").get<std::string>() << '\n';
     return out.str();

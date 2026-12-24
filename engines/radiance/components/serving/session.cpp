@@ -1,5 +1,6 @@
 #include "session.h"
 #include "effective.h"
+#include "effective_features.h"
 #include "learned_placement.h"
 #include "power_transaction.h"
 
@@ -22,6 +23,7 @@
 #include "sha256.h"
 #include "stored_manifest.h"
 #include "stored_manifest_cache.h"
+#include "effective_history.h"
 #include "power_profile_file.h"
 #include "v2/document_bytes.h"
 #include "v2/s8_rules.h"
@@ -1546,11 +1548,13 @@ class Owner {
                                      "runtime replay/heat/policy guard");
                     event("runtime_guard_ready");
                 }
-                report_kv_capacity();
-                if (s_.publish_feature_states) report_effective();
+                {
+                    const auto engine_start = report_kv_capacity();
+                    if (s_.publish_feature_states) report_effective(engine_start);
+                }
                 recorder_ready_ = true;
                 record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
-                event("running"); // One atomic journal write, even across owner death.
+                if (event("running")) remember_start();
                 start_calibration_watch();
                 while (service(timing_.poll)) {
                     poll_calibration_watch();
@@ -1765,6 +1769,36 @@ class Owner {
     std::optional<EngineInputs> quality_inputs_;
     Json record_;
     Json effective_;
+    fs::path history_path_;
+    Json baseline_;
+
+    void compare_start(Json& report) {
+        if (s_.effective_store_root.empty() || !effective::complete_start(report)) return;
+        try {
+            const auto name = report.at("config").get<std::string>();
+            if (name.empty()) return;
+            const auto index = named_store_index(s_.effective_store_root, name);
+            const auto path = index.parent_path() / "effective" / index.filename();
+            baseline_ = effective::snapshot(report);
+            const auto previous = Json::parse(read_file(path), nullptr, false);
+            report["changes"] = effective::changes(previous, baseline_);
+            history_path_ = path;
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: cannot compare previous settings\n";
+        }
+    }
+
+    void remember_start() const {
+        if (history_path_.empty()) return;
+        try {
+            fs::create_directories(history_path_.parent_path());
+            const auto unique = history_path_.string() + "." + std::to_string(::getpid());
+            write_atomic(unique, baseline_.dump() + "\n");
+            fs::rename(unique, history_path_);
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: cannot save settings for the next start\n";
+        }
+    }
 
     // Require the PID/start-tick pair this owner registered, not merely any
     // process that happens to answer on its port after an unclean exit.
@@ -1844,7 +1878,7 @@ class Owner {
 
     // The engine's start-up report of what its KV cache really holds (rad0074), repeated where the owner starts the
     // session and kept in the record for `start` and `status`.
-    void report_effective() {
+    void report_effective(const std::string& engine_start) {
         try {
             const auto reply = http(plan_.port, "GET", "/diagnostics", "", 5s);
             if (!reply) effective_["unavailable"] = "no response within five seconds";
@@ -1853,16 +1887,25 @@ class Owner {
         } catch (const std::exception&) {
             effective_["unavailable"] = "invalid diagnostics response";
         }
-        record_["effective"] = effective_;
-        std::cout << effective::summary(effective_) << std::flush;
         try {
-            write_atomic(s_.run_dir / "effective.v1.json", effective_.dump(2) + "\n");
+            std::vector<std::string> logs;
+            for (const auto& path : helper_logs_) logs.push_back(read_file(path));
+            effective::report_features(effective_, engine_start, logs);
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: feature state unavailable\n";
+        }
+        record_["effective"] = effective_;
+        auto& report = record_.at("effective");
+        compare_start(report);
+        std::cout << effective::summary(report) << std::flush;
+        try {
+            write_atomic(s_.run_dir / "effective.v1.json", report.dump(2) + "\n");
         } catch (const std::exception&) {
             std::cerr << "bc-serve: cannot save effective settings\n";
         }
     }
 
-    void report_kv_capacity() {
+    std::string report_kv_capacity() {
         Json lines = Json::array();
         std::istringstream log(read_file(engine_log_));
         for (std::string line; std::getline(log, line);)
@@ -1872,6 +1915,7 @@ class Owner {
             }
         if (!lines.empty())
             record_["kv_capacity"] = std::move(lines);
+        return std::move(log).str();
     }
 
     // A record that cannot be written is reported, never a reason to skip stopping a child (but no process is
