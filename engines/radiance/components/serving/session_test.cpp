@@ -308,8 +308,17 @@ void feature_state_start_status_and_warning() {
     assert(projected.at("warnings").dump().find("0000:03:00.0 keeps 4 of 6") != std::string::npos);
     assert(projected.at("warnings").dump().find("kv-cache-tokens: 200") != std::string::npos);
     run["stated_tokens"] = true;
+    auto single = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(single, run);
+    assert(single.at("warnings").dump().find("split between cards") == std::string::npos);
+    assert(single.at("warnings").dump().find("VRAM available") != std::string::npos);
+    Json reserved = run["ranks"][0];
+    reserved["card"] = "0000:04:00.0";
+    reserved["spills"] = false;
+    run["ranks"].push_back(reserved);
     auto split = eff::launcher(Json::object(), Json::object(), "");
     eff::collect_ranks(split, run);
+    assert(split.at("warnings").size() == 1);
     assert(split.at("warnings").dump().find("split between cards") != std::string::npos);
     assert(projected.dump().find("secret") == std::string::npos);
     assert(eff::summary(projected).find("4 of 6") != std::string::npos);

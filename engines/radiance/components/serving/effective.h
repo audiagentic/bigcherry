@@ -83,12 +83,18 @@ inline void collect_ranks(Json& doc, const Json& run) {
         for (auto key : {"claimable_bytes", "all_weights_bytes", "session_kv_bytes", "requested_kv_bytes"})
             if (source.contains(key) && source.at(key).is_number_integer() && source.at(key) >= 0)
                 rank[key] = source.at(key);
+        if (source.contains("spills") && source.at("spills").is_boolean()) rank["spills"] = source.at("spills");
         ranks.push_back(std::move(rank));
     }
     doc["ranks"] = std::move(ranks);
     if (run.contains("avoidable_spill") && run.at("avoidable_spill") == true) {
         const bool stated = run.contains("stated_tokens") && run.at("stated_tokens") == true;
-        for (const auto& rank : doc.at("ranks")) {
+        const auto& cards = doc.at("ranks");
+        const auto owners = std::count_if(cards.begin(), cards.end(), [](const Json& r) {
+            return r.at("experts_owned") > 0;
+        });
+        for (const auto& rank : cards) {
+            if (!rank.value("spills", true)) continue;
             if (rank.at("spill_bytes") == 0 || rank.at("experts_resident") == rank.at("experts_owned")) continue;
             std::string message = "experts-from-host: card " + rank.at("card").get<std::string>() +
                 " keeps " + rank.at("experts_resident").dump() + " of " + rank.at("experts_owned").dump() +
@@ -96,7 +102,7 @@ inline void collect_ranks(Json& doc, const Json& run) {
             if (!stated && doc.contains("max_model_len") && doc.at("max_model_len") > 0)
                 message += "Set kv-cache-tokens: " + doc.at("max_model_len").dump() + " for one session.";
             else
-                message += "Check the split between cards.";
+                message += owners > 1 ? "Check the split between cards." : "Check the VRAM available for experts.";
             doc["warnings"].push_back(message);
         }
     } else if (run.contains("stated_cache_spill") && run.at("stated_cache_spill") == true)
@@ -178,13 +184,17 @@ inline std::string summary(const Json& doc) {
         out << "  experts in RAM, fullest card  " << doc.at("host_weight_bytes") << " bytes  engine\n";
     if (doc.contains("ranks")) {
         for (const auto& rank : doc.at("ranks")) {
-            out << "  " << rank.at("card").get<std::string>() << "  experts ";
-            if (rank.at("experts_owned") == 0) out << "none";
-            else if (rank.at("experts_resident") == rank.at("experts_owned")) out << "all";
-            else out << rank.at("experts_resident") << " of " << rank.at("experts_owned");
-            out << "  weights in RAM " << rank.at("host_weight_bytes") << " bytes"
-                << "  host pool " << rank.at("host_pool_bytes") << " bytes"
-                << "  KV " << rank.at("kv_bytes") << " bytes\n";
+            out << "  " << rank.at("card").get<std::string>();
+            if (rank.contains("experts_owned") && rank.contains("experts_resident")) {
+                out << "  experts ";
+                if (rank.at("experts_owned") == 0) out << "none";
+                else if (rank.at("experts_resident") == rank.at("experts_owned")) out << "all";
+                else out << rank.at("experts_resident") << " of " << rank.at("experts_owned");
+            }
+            if (rank.contains("host_weight_bytes")) out << "  weights in RAM " << rank.at("host_weight_bytes") << " bytes";
+            if (rank.contains("host_pool_bytes")) out << "  host pool " << rank.at("host_pool_bytes") << " bytes";
+            if (rank.contains("kv_bytes")) out << "  KV " << rank.at("kv_bytes") << " bytes";
+            out << '\n';
         }
         if (doc.value("stated_cache_spill", false))
             out << "  experts in RAM because of kv-cache-tokens\n";

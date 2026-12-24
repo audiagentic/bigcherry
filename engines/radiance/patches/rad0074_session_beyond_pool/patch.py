@@ -12,13 +12,18 @@ _REPORT = """
         for (const auto& rank : ranks_) {
             auto& m = rank->bc_memory;
             m.experts_owned = m.experts_resident = m.host_weight_bytes = m.spill_bytes = 0;
+            m.shadow_slots = rank->mover.bc_shadow_slots();
+            m.host_experts = 0;
             for (const auto& u : rank->plan.units) {
                 if (u.expert < 0 || u.bytes <= 0 || u.tier == Tier::Mapped) continue;
                 ++m.experts_owned;
                 if (u.tier == Tier::VRAM) ++m.experts_resident;
                 if (u.tier == Tier::HostPinned || u.tier == Tier::HostPageable) {
                     m.host_weight_bytes += u.bytes;
-                    if (!u.host_forced) m.spill_bytes += u.bytes;
+                    if (!u.host_forced) {
+                        ++m.host_experts;
+                        m.spill_bytes += u.bytes;
+                    }
                 }
             }
         }
@@ -59,12 +64,21 @@ def _insert(path, name, anchor, text):
 
 
 PATCHES = (
+    _insert("place/mover.h", "shadow-accessor", r"^    int64_t flex_capacity\(\) const;$", """
+    int64_t bc_shadow_slots() const { return bc_shadow_slots_; }
+private:
+    int64_t bc_shadow_slots_ = 0;
+public:""".strip("\n")),
+    _insert("place/mover.cpp", "shadow-count", r"^    const int64_t n_records = std::max<int64_t>.*total_shadow.*;$",
+            "    bc_shadow_slots_ = total_shadow;"),
     _insert("diag/diag.h", "rank-facts", r"^struct RunFacts \{$", """
         struct RankMemory {
             std::string card;
             int64_t experts_owned = 0, experts_resident = 0;
             int64_t host_weight_bytes = 0, spill_bytes = 0, host_pool_bytes = 0, kv_bytes = 0;
             int64_t claimable = -1, all_weights = -1, session_kv = -1, requested_kv = -1;
+            int64_t host_experts = 0, shadow_slots = 0;
+            bool spills() const { return host_experts > shadow_slots; }
             bool stated = false;
             bool fits(int64_t kv) const {
                 return kv >= 0 && all_weights >= 0 && all_weights <= claimable && kv <= claimable - all_weights;
@@ -73,11 +87,14 @@ PATCHES = (
         std::vector<RankMemory> rank_memory;
         int64_t kv_cache_tokens = 0, max_model_len = 0, host_kv_mib = 0, checkpoint_slots = 0;
         bool avoidable_spill = false, stated_cache_spill = false, stated_tokens = false;
+        int expert_cards = 0;
         void classify_spill() {
+            expert_cards = 0;
             bool spill = false, session = true, requested = true;
             for (const auto& m : rank_memory) {
                 stated_tokens = m.stated;
-                spill |= m.spill_bytes > 0;
+                expert_cards += m.experts_owned > 0;
+                spill |= m.spills();
                 session &= m.fits(m.session_kv);
                 requested &= m.fits(m.requested_kv);
             }
@@ -111,7 +128,7 @@ PATCHES = (
     for (const auto& m : r.rank_memory)
         run["ranks"].push_back({{"card", m.card}, {"experts_owned", m.experts_owned},
             {"experts_resident", m.experts_resident}, {"host_weight_bytes", m.host_weight_bytes},
-            {"spill_bytes", m.spill_bytes}, {"host_pool_bytes", m.host_pool_bytes}, {"kv_bytes", m.kv_bytes},
+            {"spill_bytes", m.spill_bytes}, {"spills", m.spills()}, {"host_pool_bytes", m.host_pool_bytes}, {"kv_bytes", m.kv_bytes},
             {"claimable_bytes", m.claimable}, {"all_weights_bytes", m.all_weights},
             {"session_kv_bytes", m.session_kv}, {"requested_kv_bytes", m.requested_kv}});
     run["kv_cache_tokens"] = r.kv_cache_tokens;
@@ -128,11 +145,12 @@ PATCHES = (
              rationale="A larger stated pool or an unavoidable spill is informational"),
         Edit(id="spill-advice", anchor=r'^            "more VRAM for the experts: a shorter --max-model-len or fewer --max-num-seqs, "$',
              mode="insert_before", text="""            r.avoidable_spill
-                ? (r.stated_tokens ? std::string("kv-cache-tokens is already set. Check the split between cards.")
+                ? (r.stated_tokens ? std::string(r.expert_cards > 1 ? "Check the split between cards."
+                                                               : "Check the VRAM available for experts.")
                                    : fmt("Set kv-cache-tokens: %lld to reserve one session.",
                                          (long long)r.max_model_len))
                 :
-""", guard=r"kv-cache-tokens is already set", expect_matches=1, max_span_lines=1,
+""", guard=r"Check the VRAM available for experts", expect_matches=1, max_span_lines=1,
              rationale="The one-session price is known to fit. Do not recommend lowering an already stated pool."),
     )),
     FilePatch(path="core/engine_bringup.cpp", language="none",
