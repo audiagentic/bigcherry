@@ -21,46 +21,52 @@ The layout exists as a test layout: `flashnext-tp2xtx` (XTX pair as engine, R970
 
 ### Where it stands
 
-Same build of main, same day, one start each. Compilers were running during these starts, so they are being repeated. They replace the older prompt figure of 1,620 tok/s, which came from a build of 9 December.
+Main of 24 December, two starts each in the order A B C C B A, mean of the two. Compilers ran for a while during both starts of the two XTX with both helpers and during the first with the R9700 only. The repeats agree within 3 % on prompts and mostly within 5 % on decode; the widest is 13 % (two XTX with both helpers, code, 4 clients).
 
-| Measure | flashnext-4gpu | two XTX and both helpers |
-|---|---:|---:|
-| 1 client, ms a step (words / code) | 19.3 / 19.3 | 20.9 / 20.1 |
-| 4 clients | 43.7 / 48.4 | 46.3 / 52.1 |
-| 8 clients | 56.3 / 68.4 | 58.6 / 61.3 |
-| Cold prompt, 26,279 tokens | 7.44 s, 3,533 tok/s | 9.39 s, 2,800 tok/s |
-| Cold prompt, 222,548 tokens | 63.4 s, 3,513 tok/s | 82.8 s, 2,687 tok/s |
+| Measure | flashnext-4gpu | two XTX, both helpers | two XTX, R9700 only |
+|---|---:|---:|---:|
+| 1 client, ms a step (words / code) | 19.4 / 19.4 | 21.3 / 20.4 | 20.0 / 19.7 |
+| 4 clients | 44.1 / 49.6 | 45.8 / 49.7 | 45.2 / 48.8 |
+| 8 clients | 55.5 / 68.4 | 54.8 / 61.5 | 52.9 / 58.8 |
+| Cold prompt, 26,279 tokens | 3,560 tok/s | 2,790 | 2,740 |
+| Cold prompt, 222,548 tokens | 3,530 tok/s | 2,700 | 2,530 |
 
-The three-card form (two XTX, R9700 helper) is still to be measured in the same series.
+Decode is about level at one and four clients and better on two XTX at eight. Prompts are what is missing.
 
-### What limits prompt reading
+### What limits prompt reading (measured, step P1)
 
-A prompt is read 2,048 tokens at a time through 48 layers. Today that is about 15.2 ms a layer on two XTX and 11.9 ms on flashnext-4gpu. 2,600 tok/s was the result of an old profile with two things removed, not a limit, and the layout is already past it.
+One cold prompt of 32,815 tokens took 13.6 s, 2,410 tok/s, or 17.9 ms a layer for each 2,048 tokens. That is slower than in the table because this text used other experts. The profile accounts for all of it:
 
-| Where the 15.2 ms go (estimate) | ms a layer | Basis |
+| Part, ms a layer | Mean of both ranks | Note |
 |---|---:|---|
-| Attention, recurrent and dense work on the pair | about 4 | 18.5 % of November's profile at 21.9 ms a layer |
-| Two exchanges between the XTX | 3.4 to 4.2 | 1.7 ms each measured alone, about 97 a step |
-| Expert work, until the last card's rows are back | about 7 | the rest |
+| Waiting for the helpers | about 4.8 | booked under `all_reduce` and `moe_mailbox_add` |
+| of which: RX 6900 XT later than the R9700 | 2.2 | in 28 of 48 layers |
+| Exchange between the XTX | about 3.6 | 1.4 to 1.8 separate, 2.0 to 2.2 inside the fused write |
+| Reading and mixing the hidden state (`hc_read`) | 2.7 | |
+| Dense matrix work (`gemm_nt_q`, `gemm_nt`) | 1.9 | |
+| The pair's own experts | 2.6 | |
+| Attention and the rest | 1.9 | |
 
-The expert part should take about 2.2 ms if every card worked at the rate the XTX reaches as a helper. **So about 5 of the 15 ms are expert time we cannot yet explain.** That is the largest gain on offer, and one profile shows where it is.
+**The exchange is not the largest item; waiting for the RX 6900 XT and the R9700 is.** The two ops that look like exchange take 5.9 ms a layer in the 48 layers, but only 2.2 ms in the four layers without a helper. Across the layers their time follows the RX 6900 XT's (correlation 0.96). The rank that waits in one op makes the other rank wait in the next.
+
+**Text decides how slow the RX 6900 XT is.** In the comparison runs it served 1.6 % of the expert work. For this prompt it served 6 %, up to 5,000 routes in one layer, and took up to 14 ms there. Without that the prompt would run at about 15.7 ms a layer, close to the 15.1 of the comparison runs.
 
 The limits, in order:
 
 | Limit | ms a layer | tok/s |
 |---|---:|---:|
-| Today | 15.2 | 2,800 |
-| Pair's own kernels, everything else hidden behind them, today's expert split | 6.2 | 6,900 |
-| The same with expert work moved to the R9700 until both finish together | 5.3 | 8,000 |
+| Text that suits the expert ranking | 15.1 | 2,800 |
+| Text that does not | 17.9 | 2,400 |
+| All waiting and exchange hidden, present kernels and split | 9.1 | 4,700 |
+| The same with more expert work on the R9700 | about 8 | 5,300 |
 
-Below about 5 ms a layer only faster kernels help. The exchange itself could go down to about 1.6 ms a layer on these links, so it does not set the limit once it runs beside other work.
-
-The estimates mix figures from several builds. The first step below replaces them.
+**This replaces the limit of 6,900 tok/s stated on 24 December.** That figure took 4 ms for the pair's other work from an old profile. It is 6.5 ms. Past 5,300 tok/s only faster kernels help, `hc_read` and the dense matrix work first.
 
 ### Two findings that set the order for decode
 
-1. **The expert ranking does not fit the traffic we measure with.** The heat file was recorded on flashnext-4gpu with code and documents. In the new run the pair served 64 % of the expert work, the R9700 34 % and the 6900 XT 1.6 %.
+1. **The expert ranking does not fit all traffic.** The heat file was recorded on flashnext-4gpu with code and documents. It matters for prompts as well, as shown above.
 2. **Only one client gets the fast hand-off.** The pre-queued lane takes at most 4 rows: one sequence with three drafts. Four clients send 16 rows and eight send 32, and both take the slow path. For one client on flashnext-4gpu, pre-queueing cut a step from 42 to 19.5 ms.
+
 
 ## Steps
 
@@ -68,25 +74,29 @@ Each step is its own run or PR and keeps the best setting so far. Gains are esti
 
 ### Prompts
 
-The sums start from 15.2 ms a layer (2,800 tok/s). Section 12 of the design has the arithmetic.
+The sums start from 15.1 ms a layer (2,800 tok/s) for text that suits the ranking. Section 13 of the design has the arithmetic from the profile; where it differs from section 12, section 13 holds.
 
 | # | Step | ms a layer after it | tok/s | Needs | Owner |
 |---|---|---:|---:|---|---|
-| P1 | Profile one 32K prompt on the pair and trace the helpers | 15.2 | 2,800 | One start, after the timed runs | bigcherry-4 |
-| P2 | Exchange in four pieces, both directions at once (section 5) | 13.7 to 14.5 | 2,950 to 3,100 | Tuning run, one `tune-pin` line | bigcherry-4 |
-| P3 | Bring the expert part from about 7 to about 3.5 ms: whole experts on each XTX, or a faster kernel, and the R9700's transfers beside its compute | 10 to 11 | 3,900 to 4,250 | Decided by P1; whole experts may need only a setting | bigcherry-3 designs from P1, bigcherry-2 builds |
-| P4 | Two pieces of a prompt at once: while one waits for the exchange or a helper, the other computes (section 6) | 7.5 to 9 | 4,700 to 5,700 | One patch, after RUM73 | codex-rum64-212 |
-| P5 | Expert split by time, for a pipelined pair (section 3) | down to 5.3 | up to 8,000 | Owner planner | bigcherry-2 |
+| P1 | Profile and helper trace | 17.9 on that text | 2,400 | Done, 25 December | bigcherry-4 |
+| P2 | Keep the RX 6900 XT from setting the pace: give it the experts that stay cold on every kind of text, with a limit for each layer | 15.1 on any text | 2,800 | Recorded routes of several kinds of text; owner planner | bigcherry-4 records, bigcherry-2 builds |
+| P3 | Send the R9700 its rows in pieces, so its transfers run beside its compute | about 14 | 3,000 | Kernel test on the R9700, then one patch | bigcherry-3 designs, bigcherry-2 builds |
+| P4 | Exchange in four pieces, both directions at once (section 5) | 13.3 to 13.7 | 3,100 to 3,200 | Tuning run | bigcherry-4 |
+| P5 | Two pieces of a prompt at once (section 6) | 10.5 to 11.5 | 3,700 to 4,050 | One patch, after RUM73 | codex-rum64-212 |
+| P6 | Faster `hc_read` and dense matrix work on the XTX | 1 ms less for each 22 % taken off the two | 4,100 to 4,500 | A bound for each kernel first | codex-nck13, proposed |
+| P7 | More expert work on the R9700 (section 3) | about 1 ms less, only after P5 | up to 5,300 with P5 and P6 | Owner planner | bigcherry-2 |
 
-flashnext-4gpu reads 3,500 tok/s. P2 alone does not pass it; P3 should.
+flashnext-4gpu reads 3,560 tok/s. **Only P5 passes it.** So P5 is the step that decides whether two XTX can take the place on prompts, and it comes as soon as RUM73 is in, before P4 if need be.
+
+Dropped as a prompt step for now: whole experts on each XTX. The pair's experts take 2.6 ms and finish while the helpers still work, so a faster form gains nothing before P5.
 
 ### Decode, cache and the rest
 
 | # | Step | Expected gain | Needs | Owner |
 |---|---|---|---|---|
-| 1 | Baseline: flashnext-4gpu, two XTX with both helpers, two XTX with the R9700 only | Decides what follows | Settings only | bigcherry-4, running |
+| 1 | Baseline: three layouts, two starts each | - | Done, 25 December; evidence to be written | bigcherry-4 |
 | 2 | Hand-off at 4 and 8 clients: pre-queue 16 and 32 rows | Largest for decode | A lane setting now, then one new config key and RSC54's delay fix | bigcherry-4 |
-| 3 | Expert ranking recorded for this layout | Decode, and the input for P5 | Recording | bigcherry-4 |
+| 3 | Expert ranking recorded for this layout | Decode, and the input for P2 and P7 | Recording | bigcherry-4 |
 | 4 | Wider prompt steps | Small: fixed costs only, about 3 %. flashnext-4gpu gained nothing from 4,096 | Settings only | bigcherry-4, last |
 | 7 | Drafting: adaptive depth, depth 4, block verification | 0 to 10 % tok/s, by load | Settings; ENG22's rules | bigcherry-4 |
 | 8 | RAM cache: prove a conversation returns from RAM | A returning chat in about a second in place of a full re-read | One run | bigcherry-4 |
@@ -94,7 +104,7 @@ flashnext-4gpu reads 3,500 tok/s. P2 alone does not pass it; P3 should.
 | 10 | 16/8 cache | Owner's default format; costs some speed at most | RSC46 step 3: two rows to merge, three to write | codex-nck13, proposed |
 | 11 | Final comparison and the owner's decision | - | Steps kept from above | bigcherry-4, bigcherry-1 |
 
-**When to stop.** There is no speed at which prompt work stops. A step is dropped when its own bound fails: P3 if the profile shows no expert time above 3.5 ms a layer, P4 if the profile shows less than 10 % that can be hidden. After P3 the owner sees the figures again, next to flashnext-4gpu with the gains that also apply there.
+**When to stop.** There is no speed at which prompt work stops. A step is dropped when its own bound fails. After P5 the owner sees the figures again, next to flashnext-4gpu with the gains that also apply there.
 
 ## Detailed Solution & Technical Design
 
@@ -257,6 +267,41 @@ Smallest test, one XTX, no server: the shipped expert kernel on recorded routes,
 
 **flashnext-4gpu gains as well.** It has no exchange. With b its 11.9 ms a layer could fall to about 8 ms (5,400 tok/s), and with the same two-piece method further. The two XTX therefore win on prompts only with P4, or if P1 finds a fault of their own. The owner should see both layouts after P3.
 
+
+### 13. What P1 showed, and the steps that follow from it
+
+Source: op profile and helper trace of one prompt of 32,815 tokens, 25 December, two starts (13.69 and 13.49 s). The op times of a rank add up to 13.8 s, so nothing is missing. The figures include about 2 % decode.
+
+**How waiting was separated from exchange.** Layers alternate: the publishing rank waits in `moe_mailbox_add`, then both meet in `all_reduce`, where the other rank has been waiting. So the sum of both ops was taken for each layer and set against the helper trace of the same layer:
+
+| Layers | Count | Sum of both ops, ms |
+|---|---:|---:|
+| No helper experts | 4 | 2.2 |
+| RX 6900 XT done no later than the R9700 | 16 | 3.8 |
+| RX 6900 XT later | 28 | 7.6 |
+
+If the 28 layers behaved like the 16, the mean would fall from 5.9 to 3.7 ms. The trace field `wait_us` (5 to 9 us) does not show this wait and must not be used for it; the trace's `local_us` (6.2 ms from publish to wait) contains it.
+
+**Helper rates, fitted over 704 calls each.** RX 6900 XT: 2.0 ms + 3.6 us a route for the whole request, of which compute 1.4 ms + 2.6 us a route. R9700: compute 1.3 ms + 0.1 us a route, plus 0.7 ms copy in and 1.4 ms write back that hardly depend on routes. So a route costs almost nothing on the R9700 and a great deal on the RX 6900 XT.
+
+**P2, the RX 6900 XT.** Today it owns the 2,966 experts at the cold end of one recorded ranking. Which experts are cold depends on the text. Rule for the planner:
+
+- Input: routes for each expert and layer from at least four kinds of text (code, documents, chat, random words), one kind kept back for the test.
+- For each layer, the RX 6900 XT may own experts only while 2.0 ms + 3.6 us x routes stays below the R9700's 4.3 ms on every kind of text: about 640 routes in 2,048 rows, 3 % of a layer. Experts are ranked by their worst share over the texts, not by the mean.
+- Layers may give it different numbers of experts. The total must still leave no expert in host memory.
+- Test: the kept-back text must stay below the limit in at least 44 of 48 layers. On cards: this prompt and the comparison prompt within 5 % of each other; decode no slower.
+- If no such split exists, the choice is the R9700-only form with fewer experts in host memory, or a smaller cache; say so with figures.
+
+flashnext-4gpu uses the same card as a helper and may have the same weakness on such text. Run this prompt there too; the 3,560 tok/s comes from one kind of text.
+
+**P3, the R9700 in pieces** (section 12 b). It is the pace of 16 layers today and of all after P2. Its window is 4.3 ms: 0.7 in, 2.2 compute, 1.4 out. With pieces about 3 ms. The wait that can go is the 1.6 ms between 3.8 and 2.2.
+
+**P5, two pieces at once.** Compute of the pair is 6.5 + 2.6 = 9.1 ms. Beside an exchange it runs 13 to 19 % slower, so 10.3 to 10.8 ms, plus what stays visible. Exchange and waiting are more than 5 ms after P2 to P4, well above the 10 % bound in Validation, so the bound is met.
+
+**P6, kernels.** `hc_read` runs twice a layer at 1.3 ms, in full on both XTX. `gemm_nt_q` takes 1.7 ms. Before any code: count the arithmetic and the bytes each moves for 2,048 rows and compare with what the card reaches in its best matrix kernel. Work on a kernel only if it runs below half of that. The gain counts fully only after P5; before that part of it only lengthens the wait.
+
+**The pair's experts.** They serve 42 % of the routes on this text in 2.6 ms. The rate of an XTX helper would give 1.6 ms. This matters only once P5 is in; the kernel test of section 12 a then decides.
+
 ## Code Samples & Guidance
 
 ```text
@@ -346,6 +391,9 @@ Prompt steps:
 - P4: the tests listed for step 6. Bound from P1: at least 10 % of the step can be hidden.
 - P5: simulated first, with decode included.
 
+
+Prompt steps, numbered as in the table of 25 December: P2 as in section 13; P3 is the former P3 b; P4 the former P2; P5 the former P4; P7 the former P5. P6: a kernel test with identical output, then one start; no op slower elsewhere.
+
 ## Effort & Risk
 
 Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are small to medium code, step 6 one patch, step 10 kernel rows.
@@ -392,6 +440,20 @@ Prompt figures, replacing the row for cold prompts above:
 
 The rule that 2,600 tok/s ends the prompt work is withdrawn. Every result states which of the parts in the description now sets the speed.
 
+
+Aims after the profile of 25 December, replacing the prompt table above:
+
+| Point | tok/s, 32K prompt |
+|---|---:|
+| Today, text that suits the ranking / other text | 2,800 / 2,400 |
+| Needed to take the place | no slower than flashnext-4gpu in the same block, on two kinds of text (3,560 on the first) |
+| Aim after P2 | 2,800 on both |
+| Aim after P5 | 3,900 |
+| Aim after P6 | 4,300 |
+| Limit of the present kernels | 4,700; about 5,300 with P7 |
+
+Every prompt figure is given for two kinds of text from now on.
+
 ## Notes
 
 Sources of the figures, for whoever repeats them:
@@ -405,9 +467,14 @@ Sources of the figures, for whoever repeats them:
 
 2026-12-24 (AEDT), revised after the owner asked for more than 2,600 tok/s. New baseline: bigcherry-4's first start of each layout on main, with compilers active; to be replaced by the A B C C B A series. Helper routes: 46,294,462 over 13,434,950 rows on the R9700 and 2,164,178 over 13,148,549 on the 6900 XT, at ten routes a row.
 
+
+2026-12-25 (AEDT): comparison series and P1 by bigcherry-4. bigcherry-3 read the profile again by layer and moved about 4.8 ms a layer from "exchange" to "waiting for helpers". The earlier limit of 6,900 tok/s is withdrawn.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T11:35:16.761598+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T12:19:15.837858+00:00 (updated-by): Updated: section:description, section:steps
 - 2026-12-24T12:19:15.944635+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-24T13:34:15.145166+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-24T13:34:47.834897+00:00 (updated-by): Updated: section:description

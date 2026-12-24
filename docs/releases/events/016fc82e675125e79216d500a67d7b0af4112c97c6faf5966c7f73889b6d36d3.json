@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_133415_planning-only-what-the-profil_1587",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC56.md"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC56: replace the estimated prompt time model with the measured profile; helper waiting, not the exchange, is the largest part; prompt steps reordered and the limit corrected to 4,700 tok/s.",
+  "timestamp-utc": "2026-12-24T13:34:15.230343Z",
+  "user-summary-candidate": "Planning only: what the profile of Flash-Next on two XTX cards showed and which steps follow."
+}
