@@ -1,6 +1,6 @@
 # NemoChonk Nano 95B-A7B
 
-Use [nemochonk-tp3-xtx](../../../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) at stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 164/164/184 per layer and the 6900 XT stays free.
+Use [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml) at stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 164/164/184 per layer and the 6900 XT stays free.
 
 ## Container and startup
 
@@ -20,11 +20,11 @@ Published bundle [2121.3.0](https://github.com/audiagentic/bigcherry/releases/ta
 
 The [development measurements](../../../../evidence/2026-12-22-nemochonk/README.md) and [adaptive window study](../../../../evidence/2026-12-22-nemochonk/adaptive.md) cover earlier drafting, concurrency and retrieval trials. Greedy continuations may differ near a tie; compare log probabilities and final answers. The shipped preset allows eight sessions and uses adaptive MTP up to depth 3, BF16 cache and `prefill-interleave: "auto:1"`. One request can use up to 1,048,576 tokens, prompt and reply together; all sessions share the cache, which takes what the cards hold (about 1,243,000 tokens).
 
-The [context table](README.md) distinguishes the aggregate BF16 pool from the per-request limit. For two simultaneous million-token requests the [capacity experiment](../../../../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml) uses a different expert split and disables speculation. Keep BF16 for long requests. Mixed cache saved memory but missed the quality target.
+The [context table](README.md) distinguishes the aggregate BF16 pool from the per-request limit. For two simultaneous million-token requests the [capacity experiment](../../../../../layouts/radiance/test/nemochonk-tp3-pair-2x1m.yaml) uses a different expert split and disables speculation. Keep BF16 for long requests. Mixed cache saved memory but missed the quality target.
 
 Prefix reuse is enabled in VRAM. Leave `host-kv-mib: 0` on this build. In the [reuse check](../../../../evidence/2026-12-22-nemochonk/README.md#prefix-reuse-and-ram-admission), a 34304-token prompt reused 32768 tokens even after six other chats. Automatic RAM sizing advertised 5805 MiB while the engine disabled transfers on this layout. Check the startup tier report before relying on host copies.
 
-To roll back, stop the serving owner, verify that its processes have released the cards and restore the previous release and profile. For isolation, use the [single R9700 control](../../../../../engines/radiance/configs/candidates/nemochonk-r9700.yaml) via `--native-config` with only the R9700 visible. See the [deployment guide](../../../../guides/RADIANCE_EXTENSIONS.md#nano-95b-a7b-deployment-trial).
+To roll back, stop the serving owner, verify that its processes have released the cards and restore the previous release and profile. For isolation, use the [single R9700 control](../../../../../layouts/radiance/test/nemochonk-r9700.yaml) via `--native-config` with only the R9700 visible. See the [deployment guide](../../../../guides/RADIANCE_EXTENSIONS.md#nano-95b-a7b-deployment-trial).
 
 ### Short-batch expert decode
 

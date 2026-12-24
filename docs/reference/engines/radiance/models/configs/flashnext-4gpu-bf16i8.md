@@ -1,6 +1,6 @@
 # flashnext-4gpu-bf16i8
 
-flashnext-4gpu with a bf16_i8 cache, which holds under one full-length session (not the default: i8 is). Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-4gpu-bf16i8.yaml`](../../../../../../engines/radiance/configs/flashnext-4gpu-bf16i8.yaml).
+flashnext-4gpu with a bf16_i8 cache, which holds under one full-length session (not the default: i8 is). Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`layouts/radiance/test/flashnext-4gpu-bf16i8.yaml`](../../../../../../layouts/radiance/test/flashnext-4gpu-bf16i8.yaml).
 
 ![flashnext-4gpu-bf16i8: which GPU does what, and what lives in host memory](../images/flashnext-4gpu-bf16i8.svg)
 
@@ -51,7 +51,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Part | Origin | Reference |
 | --- | --- | --- |
 | Managed start: sealed admission, derived host sizes and rank devices (`bc-serve`) | BigCherry addition | [rad0070](../../../../../../engines/radiance/patches/rad0070_managed_native_entry/SUMMARY.md), [serving](../../../../../../engines/radiance/components/serving/README.md), [Simplified setup](../../FEATURES.md#simplified-setup) |
-| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../engines/radiance/configs/README.md#power-profile) |
+| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../layouts/radiance/README.md#power-profile) |
 | `libr4d-bc` override rows (IQR kernels, FP8 activation quantiser) | BigCherry addition | [libr4d-bc](../../../../../../engines/radiance/components/libr4d-bc/README.md), [Model compression](../../FEATURES.md#model-compression) |
 | bf16-key / int8-value KV cache (`bf16_i8`) | BigCherry addition | [rad0056](../../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md), [Memory management](../../FEATURES.md#memory-management) |
 | Remote MoE expert hand-off to helper processes (`r3_moe_worker`, pinned-host mailbox) | BigCherry addition | [rad0002](../../../../../../engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md), [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md), [Distributed inference](../../FEATURES.md#distributed-inference) |

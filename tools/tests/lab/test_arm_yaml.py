@@ -4,6 +4,8 @@ from __future__ import annotations
 import difflib
 import json
 import os
+import shutil
+import tempfile
 import subprocess
 import sys
 from pathlib import Path
@@ -12,7 +14,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 TOOL = ROOT / "tools/lab/radiance/arm_yaml.py"
-CONFIGS = ROOT / "engines/radiance/configs"
+# copies without the heat folder beside them, so a run leaves the heat reference as written
+CONFIGS = Path(tempfile.mkdtemp()) / "configs"
+shutil.copytree(ROOT / "layouts/radiance/production", CONFIGS)
 BASE = CONFIGS / "flashnext-4gpu.yaml"
 QWEN = CONFIGS / "qwen27b-tp3-long-q8.yaml"
 
@@ -128,5 +132,5 @@ def test_a_release_configs_bundle_seed_is_spelled_out_for_a_copy_elsewhere(tmp_p
     result, out = run(tmp_path, base=base)
     assert result.returncode == 0, result.stderr
     assert f'heat: "{seed}"' in out.read_text() or f"heat: {seed}" in out.read_text()
-    assert "@bundle/heat/flashnext-mixed.hot-first" not in "\n".join(
+    assert "@layouts/heat/flashnext-mixed.hot-first" not in "\n".join(
         line for line in out.read_text().split("\n") if "handoff:" in line)

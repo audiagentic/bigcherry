@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).resolve().parent
-CONFIGS = HERE.parents[2] / "engines/radiance/configs"
+CONFIGS = HERE.parents[2] / "layouts/radiance/production"
 PORT = 18416
 
 

@@ -1,6 +1,6 @@
 # qwen27b-2xtx
 
-Qwen3.8-27B IQ8R, two RDNA3 engine ranks with host-memory wht6 all-reduce. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`engines/radiance/configs/qwen27b-2xtx.yaml`](../../../../../../engines/radiance/configs/qwen27b-2xtx.yaml).
+Qwen3.8-27B IQ8R, two RDNA3 engine ranks with host-memory wht6 all-reduce. Model: [Qwen3.8-27B](../qwen3.8-27b.md). Source: [`layouts/radiance/test/qwen27b-2xtx.yaml`](../../../../../../layouts/radiance/test/qwen27b-2xtx.yaml).
 
 ![qwen27b-2xtx: which GPU does what, and what lives in host memory](../images/qwen27b-2xtx.svg)
 
@@ -53,11 +53,11 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `libr4d-bc` override rows (IQR kernels, FP8 activation quantiser) | BigCherry addition | [libr4d-bc](../../../../../../engines/radiance/components/libr4d-bc/README.md), [Model compression](../../FEATURES.md#model-compression) |
 | `libr3d-bc` override rows for gfx1100 | BigCherry addition | [libr3d-bc](../../../../../../engines/radiance/components/libr3d-bc/README.md) |
 | Every rank verifies rank 0's draft tokens | BigCherry addition | [rad0028](../../../../../../engines/radiance/patches/rad0028_rank_consistent_block_drafts/SUMMARY.md), [Speculative decoding](../../FEATURES.md#speculative-decoding) |
-| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../engines/radiance/configs/README.md#power-profile) |
+| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../layouts/radiance/README.md#power-profile) |
 | bf16-key / int8-value KV cache (`bf16_i8`) | BigCherry addition | [rad0056](../../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md), [Memory management](../../FEATURES.md#memory-management) |
 | Pipelined prefill on an int8 trunk from 256 rows (upstream fixes two ranks at 1024 rows; the options are ours) | BigCherry addition | [rad0020](../../../../../../engines/radiance/patches/rad0020_vtp14_tp3_pipelined_prefill/SUMMARY.md), [rad0030](../../../../../../engines/radiance/patches/rad0030_int8_pipelined_prefill/SUMMARY.md), [Prompt processing](../../FEATURES.md#prompt-processing) |
-| Host KV tier size derived by bc-serve (`host-kv-mib: auto`, 1.5 x the VRAM KV) | BigCherry addition | [serving](../../../../../../engines/radiance/components/serving/README.md), [Automatic host KV tier](../../../../../../engines/radiance/configs/README.md#automatic-host-kv-tier) |
-| Host pool or KV tier authored in `x-bigcherry.memory` | BigCherry addition | [config schema](../../../../../../engines/radiance/configs/README.md) |
+| Host KV tier size derived by bc-serve (`host-kv-mib: auto`, 1.5 x the VRAM KV) | BigCherry addition | [serving](../../../../../../engines/radiance/components/serving/README.md), [Automatic host KV tier](../../../../../../layouts/radiance/README.md#automatic-host-kv-tier) |
+| Host pool or KV tier authored in `x-bigcherry.memory` | BigCherry addition | [config schema](../../../../../../layouts/radiance/README.md) |
 | Host KV tier cache method `overlap` (`kv-cache-method`) | BigCherry addition | [rad0082](../../../../../../engines/radiance/patches/rad0082_kv_cache_method/SUMMARY.md) |
 | Early prefix publication (`prefix-cache-early-publish`) | BigCherry addition | [rad0083](../../../../../../engines/radiance/patches/rad0083_prefix_early_publish/SUMMARY.md) |
 | Upstream kernel libraries used unchanged: `libgeneric_gfx11`, `libgeneric`, `libr3d`, `libref` (`libgeneric_gfx11` is `libgeneric` built unchanged for gfx1100) | Stock | [libr3d](../../../../../../engines/radiance/components/libr3d/README.md), [libgeneric-gfx11](../../../../../../engines/radiance/components/libgeneric-gfx11/README.md) |

@@ -1,16 +1,26 @@
 # Radiance serving configs
 
-A serving config is **one native Radiance YAML file**, `engines/radiance/configs/NAME.yaml`; the file name is the config name
-(`bc-serve start NAME`). There is no other catalogue: the RSC12 TOML files and the layout files are gone. Plan: RUM04, design:
-[radiance-native-config-x-bigcherry.md](../../../docs/design/radiance-native-config-x-bigcherry.md).
+| Path | What |
+|---|---|
+| `production/` | one layout for each model, the ones the owner ordered |
+| `test/` | every other layout ([notes](test/README.md)) |
+| `index.toml` | who holds each production place, and why each test layout exists |
+| `heat/` | the expert heat files layouts name as `@layouts/heat/NAME` |
+| `graphs.json` | the kernels each recorded layout selects |
 
-Start with [the offline feature report](../../../docs/guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
+`bc-serve` reads the folders it is given: set `BIGCHERRY_CONFIGS` to `production` and `test`, or pass `--configs`.
+
+A serving config is **one native Radiance YAML file**, `layouts/radiance/test/NAME.yaml`; the file name is the config name
+(`bc-serve start NAME`). There is no other catalogue: the RSC12 TOML files and the layout files are gone. Plan: RUM04, design:
+[radiance-native-config-x-bigcherry.md](../../docs/design/radiance-native-config-x-bigcherry.md).
+
+Start with [the offline feature report](../../docs/guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
 for a new container or to compare two candidate files.
-See [Deploying a Radiance model](../../../docs/guides/RADIANCE_EXTENSIONS.md) for kernel selection,
+See [Deploying a Radiance model](../../docs/guides/RADIANCE_EXTENSIONS.md) for kernel selection,
 ownership, cache, helpers and the Nano deployment. Check the selected rows on each rank.
 
 The example is a dense 27B layout with engine ranks only. For a layout with
-MoE helpers, see [Flash-Next on four GPUs](flashnext-4gpu.yaml).
+MoE helpers, see [Flash-Next on four GPUs](production/flashnext-4gpu.yaml).
 
 ```yaml
 cards: [0, 1, 2]                    # Radiance: rank visibility order (a managed start requires [0..tp-1])

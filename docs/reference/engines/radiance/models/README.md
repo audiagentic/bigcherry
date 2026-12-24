@@ -21,12 +21,12 @@ mean the model stays accurate. Retrieval checks show that planted facts were fou
 Where experts and cache share a card, the longer limit leaves fewer experts on the card; the figures for each layout are
 in [14].
 
-The [candidate configs](../../../../../engines/radiance/configs/candidates/) are not shipped and are not listed here.
+The [candidate configs](../../../../../layouts/radiance/test/) are not shipped and are not listed here.
 
 ## Sources
 
 1. `max_position_embeddings` in the model's published `config.json` and in the served `.rad` header.
-2. The shipped [configs](../../../../../engines/radiance/configs/README.md) (`max-model-len`, `max-num-seqs`, `rope-scaling`).
+2. The shipped [configs](../../../../../layouts/radiance/README.md) (`max-model-len`, `max-num-seqs`, `rope-scaling`).
 3. [819,200-token sessions](../../../../evidence/2026-12-20-long-context-800k/README.md).
 4. [Long-context retrieval, 27B](../../../../evidence/2026-12-03-long-context-retrieval/README.md).
 5. The publisher's Flash-Next model card ("Context Length" and "Processing Ultra-Long Texts").

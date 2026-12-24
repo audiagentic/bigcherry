@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
+from .. import serving_layouts
 
 
 @dataclass(frozen=True)
@@ -53,10 +54,14 @@ def read_layout(path: Path, source: str) -> Layout:
 
 
 def layouts(directory: Path, extra: Iterable[Path] = ()) -> list[Layout]:
-    result = []
-    for root, source in ((directory, "shipped"), (directory / "candidates", "candidate")):
-        for path in sorted(root.glob("*.yaml")):
-            result.append(read_layout(path, source))
+    """A checkout's layouts/radiance folder (production and test; what a release packs is "shipped"), or one folder of YAML."""
+    if (directory / "production").is_dir():
+        packed = set(serving_layouts.packed_files(directory.parents[1]))
+        found = serving_layouts.layout_files(directory.parents[1])
+        shipped, others = [p for p in found if p in packed], [p for p in found if p not in packed]
+    else:
+        shipped, others = sorted(directory.glob("*.yaml")), []
+    result = [read_layout(path, "shipped") for path in shipped] + [read_layout(path, "candidate") for path in others]
     if not any(layout.source == "shipped" for layout in result):
         raise ValueError(f"{directory}: no shipped layouts")
     result.extend(read_layout(path, "local") for path in extra)

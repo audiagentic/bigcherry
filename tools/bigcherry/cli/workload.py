@@ -10,6 +10,7 @@ import sys
 import uuid
 from pathlib import Path
 
+from .. import serving_layouts
 from ..bench import reuse, served_run, workloads
 from ..core import paths
 from ..core.context import resolve_work_root
@@ -96,7 +97,7 @@ def _measure_served(args: argparse.Namespace, cfg: dict) -> int:
         return code
     arm = served_run.Arm(
         build=args.build.resolve(), config=args.config, native_config=args.native_config.resolve(),
-        configs=(args.configs or args.repo_root / "engines/radiance/configs").resolve(),
+        configs=(args.configs or serving_layouts.layout_path(args.repo_root, args.config).parent).resolve(),
         model_root=args.model_root.resolve(), work_root=(args.serve_work_root or args.work_root).resolve(),
         allow_power_apply=args.allow_power_apply)
     run = _run_folder(args).resolve()

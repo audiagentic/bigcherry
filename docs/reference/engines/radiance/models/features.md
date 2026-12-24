@@ -2,7 +2,7 @@
 
 One table of the features our releases offer over upstream Radiance. It was written on 2026-12-22 (AEDT) from the
 release patch set (`serving-core` in [recipes.toml](../../../../../engines/radiance/recipes.toml)), the shipped
-[configs](../../../../../engines/radiance/configs/README.md) and existing records. Nothing was run for it.
+[configs](../../../../../layouts/radiance/README.md) and existing records. Nothing was run for it.
 
 The table compares the Radiance 2.11.0 releases with upstream 2.12. See the [RUM64 evidence](../../../../evidence/RUM64/README.md) for the changes selected for 2.12.
 

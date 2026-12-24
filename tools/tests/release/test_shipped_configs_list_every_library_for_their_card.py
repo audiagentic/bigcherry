@@ -9,10 +9,10 @@ import re
 import tomllib
 import unittest
 
+from bigcherry import serving_layouts
 from bigcherry.core import paths
 
 ROOT = paths.REPO_ROOT / "engines" / "radiance"
-CONFIG_DIRS = (ROOT / "configs", ROOT / "examples")
 
 
 def family_libraries():
@@ -27,12 +27,11 @@ def family_libraries():
 
 
 def kernels_lists():
-    for directory in CONFIG_DIRS:
-        for path in sorted(directory.glob("*.yaml")):
-            for line in path.read_text(encoding="utf-8").splitlines():
-                match = re.match(r"\s*kernels:\s*(\S+)\s*$", line)
-                if match:
-                    yield path, match.group(1).split(",")
+    for path in (*serving_layouts.packed_files(paths.REPO_ROOT), *sorted((ROOT / "examples").glob("*.yaml"))):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            match = re.match(r"\s*kernels:\s*(\S+)\s*$", line)
+            if match:
+                yield path, match.group(1).split(",")
 
 
 class ShippedConfigs(unittest.TestCase):

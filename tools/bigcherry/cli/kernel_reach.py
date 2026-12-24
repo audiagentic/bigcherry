@@ -10,6 +10,7 @@ from ..engine_adapters import radiance_kernel_reach as reach
 
 ROOT = REPO_ROOT / "engines/radiance"
 NEEDS = ROOT / "reference/kernel_needs.json"
+LAYOUTS = REPO_ROOT / "layouts/radiance"
 
 
 def register(sub):
@@ -54,7 +55,7 @@ def check_library(args):
     from lab.radiance.kernel_code_compare import load
 
     needs = json.loads(args.needs.read_text())
-    if needs["declarations"] != reach.declaration_digest(reach.layouts(ROOT / "configs")):
+    if needs["declarations"] != reach.declaration_digest(reach.layouts(LAYOUTS)):
         raise ValueError("configured layouts changed, run kernel-reach collect")
     library = args.library.name
     groups = needs["engines"][args.card][library.removesuffix(".so")]
@@ -67,7 +68,7 @@ def check_library(args):
 def run(args):
     try:
         if args.action == "collect":
-            inputs = reach.layouts(ROOT / "configs", args.extra_config)
+            inputs = reach.layouts(LAYOUTS, args.extra_config)
             result = reach.collect_needs(inputs, args.info, args.model_root)
             args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         elif args.action == "trace":
