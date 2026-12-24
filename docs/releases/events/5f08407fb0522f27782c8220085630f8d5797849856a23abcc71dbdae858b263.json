@@ -1,0 +1,28 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_120126_archive-the-unused-stream-keep_1944",
+  "files": [
+    "docs/evidence/2026-12-24-rum26-eng18/README.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "engines/radiance/components/serving/native_fleet_config_test.cpp",
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/patches/archive/rad0095_stream_keepalive/README.md",
+    "engines/radiance/patches/archive/rad0095_stream_keepalive/SUMMARY.md",
+    "engines/radiance/patches/archive/rad0095_stream_keepalive/patch.py",
+    "engines/radiance/patches/archive/rad0095_stream_keepalive/patch.toml",
+    "engines/radiance/patches/archive/rad0095_stream_keepalive/stream_keepalive_test.cpp.src",
+    "engines/radiance/patches/archive/rad0095_stream_keepalive/tests/test_rad0095_stream_keepalive.py",
+    "engines/radiance/patches/rad0094_f1c_iq8r_host_test/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/tests/patch/test_rad0094_f1c_iq8r_host_test.py"
+  ],
+  "plan-item-ids": [
+    "ENG18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0095_stream_keepalive active untested to archived untested at lead direction. Upstream fleet sends SSE comments on managed requests. Named Anthropic pings never shipped. Remove experiment stream-keepalive. No requires, conflicts, dependents, external status, validation digest or qualifying campaign. Evidence not-required. Radiance v2.12.1 60883f8843138c6ba481adb0039cfbe724a920be. Implementation f77d3f5c348f281dfc97ef2d17c26ba0821b13bdd51cea0bb3e0ca2c72a41f7a. Future work requires new identity and qualification. See docs/evidence/2026-12-24-rum26-eng18/README.md.",
+  "timestamp-utc": "2026-12-24T12:01:26.475064Z",
+  "user-summary-candidate": "Archive the unused stream-keepalive experiment. Production recipes are unchanged."
+}
