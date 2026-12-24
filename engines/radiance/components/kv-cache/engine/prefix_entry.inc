@@ -14,6 +14,7 @@
         uint64_t gen = 0;               /* which publication of this key; a removed and republished key differs */
         bool dropped = false;           /* in orphans_ */
         uint64_t host_left = 0;         /* its key in host_leaves_ or host_inner_; 0: in neither */
+        uint64_t clear_epoch = 0;       /* no protected descendants in this reclaim epoch */
         uint64_t prot_epoch = 0;        /* protected during the reclaim of this epoch (descendant_protected's memo) */
         uint64_t lru_seq = 0;           /* when it last went to the LRU's back: larger is later in the list */
         uint64_t early_from = 0;        /* the request that published it early (append_prompt), or 0 */
