@@ -37,7 +37,12 @@ CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable
     }
     for (const auto& t : wtabs_)
         if (!t.checked || t.n <= 0 || t.cur.size() != (size_t)t.n ||
-            !t.dev || !t.carved || t.full || !t.pend.empty()) return no("a table that is not settled");
+            !t.dev || !t.carved || t.full || !t.pend.empty()) {
+            std::fprintf(stderr, "weight table claim: checked %d, n %lld, mirror %zu, device %d, carved %d, full %d, "
+                         "pending %zu\\n", (int)t.checked, (long long)t.n, t.cur.size(), t.dev ? 1 : 0, (int)!!t.carved,
+                         (int)!!t.full, t.pend.size());
+            return no("a table that is not settled");
+        }
     const int rc = quiesce();
     if (rc < 0) return rc;
     out.reserve(wtabs_.size());
