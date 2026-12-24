@@ -212,6 +212,8 @@ Risks:
 
 2026-12-24 (AEDT): created on the owner's direction. It replaces RSC50's earlier plan that Gate E starts every layout in the release, and its separate start command.
 
+2026-12-24, later: the public fork (RUM70) leaves the layouts out, so two conditions now depend on the old folder being there. `serving/CMakeLists.txt` builds the whole serving test suite only if `configs` exists, and `worker_slot_pool_test.cpp` skips its layout part without it. Step 1 has to change both paths in the same PR, and must show that these tests still ran. Otherwise they stop without notice.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.567095+00:00 (created-by): Created by bigcherry-3
