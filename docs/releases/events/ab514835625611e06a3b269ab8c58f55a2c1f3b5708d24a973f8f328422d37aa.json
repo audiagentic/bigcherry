@@ -11,7 +11,7 @@
     "RUM72"
   ],
   "status": "unreleased",
-  "technical-summary": "feature-report --run DIR reads a run's engine log and a saved metrics.prom and answers acted, idle, off, does_not_apply or unknown per feature; --record adds acted and does_not_apply answers to feature-proofs.json. Covers prefix reuse, drafting, suffix drafting, mixed steps and expert moves; the rest read unknown. 'ignored' is not yet derived.",
+  "technical-summary": "feature-report --run DIR reads one start's engine log, the helper logs of the same process and a saved metrics.prom, and answers acted, idle, off, ignored, does_not_apply or unknown per feature; --record stores acted and refused answers in feature-proofs.json, one per feature, model and release. Covers prefix reuse, drafting, suffix drafting, mixed steps, helper prequeue and helper combine; the rest read unknown.",
   "timestamp-utc": "2026-12-24T02:53:04.711202Z",
   "user-summary-candidate": "A tool reports which features really acted in a serving run."
 }

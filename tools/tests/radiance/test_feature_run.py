@@ -29,13 +29,28 @@ class FeatureRunTests(unittest.TestCase):
 
     def test_helper_lines(self):
         config = {"tp": 1, "x": {"helpers": [{}], "handoff": {}}}
-        on = feature_run.answers("r3_moe_worker: native prequeue lane 0 rows 4 entries 2048 epoch 1\n"
-                                 "r3_moe_worker: combine steps 0, CPU 0.0 ms\n", None, config)
+        done = "I req a done from 127.0.0.1:1 finish=stop prompt=9 gen=4\n"
+        ready = ("r3_moe_worker: native prequeue lane 0 rows 4 entries 2048 epoch 1\n"
+                 "r3_moe_worker: native prequeue on\nr3_moe_worker: combine steps 0, CPU 0.0 ms\n")
+        on = feature_run.answers(done + ready, None, config)
         self.assertEqual(on["helper_prequeue"]["answer"], "acted")
         self.assertEqual(on["helper_combine"]["answer"], "idle")
         self.assertEqual(on["live_moves"]["answer"], "unknown")
-        off = feature_run.answers("r3_moe_worker: native prequeue not used (stock path)\n", None, config)
-        self.assertEqual(off["helper_prequeue"]["answer"], "ignored")
+        self.assertEqual(feature_run.answers(ready, None, config)["helper_prequeue"]["answer"], "idle")
+        refused = feature_run.answers(done + "native prequeue lane 0 rows 4 entries 2048 epoch 1\n"
+                                      "r3_moe_worker: native prequeue refused on a qualifying helper\n", None, config)
+        self.assertEqual(refused["helper_prequeue"]["answer"], "ignored")
+        ruled_out = feature_run.answers(done + "native prequeue not used (needs no placement policy)\n", None, config)
+        self.assertEqual(ruled_out["helper_prequeue"]["answer"], "ignored")
+        self.assertEqual([r["feature_id"] for r in feature_run.records(refused, "m", "r")].count("helper_prequeue"), 1)
+        self.assertNotIn("helper_prequeue", [r["feature_id"] for r in feature_run.records(ruled_out, "m", "r")])
+
+    def test_helpers_of_an_earlier_start_are_left_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in (("engine-1-10.log", "old\n"), ("helper0-1-10.log", "old helper\n"),
+                               ("engine-2-20.log", "new\n"), ("helper0-2-20.log", "new helper\n")):
+                (Path(folder) / name).write_text(text)
+            self.assertEqual(feature_run.read_run(Path(folder))[0], "new\nnew helper\n")
 
     def test_records_and_run_folder(self):
         rows = {"a": {"answer": "acted", "reason": "count 1"}, "b": {"answer": "unknown", "reason": "x"}}

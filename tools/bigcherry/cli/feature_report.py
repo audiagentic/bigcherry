@@ -160,7 +160,10 @@ def report_run(args):
         model = next(iter(yaml.safe_load(args.configs[0].read_text(encoding="utf-8"))["models"]))
         path = paths.REPO_ROOT / feature_page.PROOFS
         old = feature_page.read_proofs(path)
-        path.write_text(json.dumps(old + feature_run.records(rows, model, args.record), indent=1) + "\n",
+        new = feature_run.records(rows, model, args.record)
+        same = {(p["feature_id"], p["model"], p["release"]) for p in new}
+        old = [p for p in old if (p["feature_id"], p["model"], p["release"]) not in same]
+        path.write_text(json.dumps(old + new, indent=1) + "\n",
                         encoding="utf-8")
         print("recorded in", feature_page.PROOFS, "- regenerate the page with --page")
     return 0

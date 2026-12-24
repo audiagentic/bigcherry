@@ -22,13 +22,14 @@ COUNTERS = {
 # feature ID -> patterns in an engine log; the group is a count
 LOG_COUNTS = {
     "prefix_cache": (r" done from .*\(cache (\d+)\)",),
-    "helper_prequeue": (r"native prequeue lane \d+ rows (\d+)",),
     "helper_combine": (r"combine steps (\d+),",),
 }
-# feature ID -> a line saying the engine or a helper turned the setting down
-IGNORED = {
-    "helper_prequeue": r"native prequeue (?:not used|refused)",
-}
+# A helper says it is ready before any request, so ready counts as acted only when the same start also made tokens.
+READY = {"helper_prequeue": r"native prequeue on\b"}
+GENERATED = r" done from .*\bgen=([1-9]\d*)"
+# feature ID -> a line saying a helper was refused, and one saying other settings of this layout rule the feature out
+REFUSED = {"helper_prequeue": r"native prequeue.*refused"}
+RULED_OUT = {"helper_prequeue": r"native prequeue not used"}
 _OFF = (False, "off", "0")
 
 
@@ -46,7 +47,8 @@ def read_run(run_dir: Path) -> tuple[str, dict[str, float] | None]:
     logs = sorted(p for p in run_dir.glob("engine*.log") if "measuring" not in p.name)
     if not logs:
         raise ValueError(f"{run_dir}: no engine log")
-    helpers = sorted(p for p in run_dir.glob("helper*.log") if "measuring" not in p.name)
+    start = logs[-1].stem.rsplit("-", 1)[-1]   # the process id that ends the engine's and its helpers' log names
+    helpers = sorted(p for p in run_dir.glob(f"helper*-{start}.log") if "measuring" not in p.name)
     saved = run_dir / "metrics.prom"
     return ("".join(p.read_text(encoding="utf-8", errors="replace") for p in [logs[-1], *helpers]),
             read_counters(saved.read_text(encoding="utf-8")) if saved.exists() else None)
@@ -73,14 +75,21 @@ def answers(log: str, counters: dict[str, float] | None, config: dict | None = N
         counted = sum(counters.get(name, 0.0) for name in names) if counters is not None and names else None
         readable = bool(counts) or counted is not None
         blocker = _not_applicable(feature, config) if config else ""
-        if sum(counts) > 0 or (counted or 0) > 0:
+        ready = fid in READY and re.search(READY[fid], log)
+        if fid in REFUSED and re.search(REFUSED[fid], log):
+            answer, reason = "ignored", "a helper was refused"
+        elif fid in RULED_OUT and re.search(RULED_OUT[fid], log):
+            answer, reason = "ignored", "other settings of this layout rule it out"
+        elif ready and re.search(GENERATED, log):
+            answer, reason = "acted", "a helper reported it on and the run made tokens"
+        elif ready:
+            answer, reason = "idle", "ready, but no request made tokens"
+        elif sum(counts) > 0 or (counted or 0) > 0:
             answer, reason = "acted", f"count {int(max(sum(counts), counted or 0))}"
         elif blocker:
             answer, reason = "does_not_apply", blocker
         elif config and config.get(_OFF_SWITCH.get(fid)) in _OFF:
             answer, reason = "off", "switched off in the config"
-        elif fid in IGNORED and re.search(IGNORED[fid], log):
-            answer, reason = "ignored", "the log says it was not used"
         elif readable:
             answer, reason = "idle", "nothing in this run called for it"
         elif names:
@@ -95,4 +104,4 @@ def records(rows: dict[str, dict], model: str, release: str) -> list[dict]:
     """The proof records a run adds: only answers that say something about the feature on the model. What one layout
     cannot use (one card, no helpers) says nothing about the model's other layouts."""
     return [{"feature_id": fid, "model": model, "release": release, **row}
-            for fid, row in rows.items() if row["answer"] in ("acted", "ignored")]
+            for fid, row in rows.items() if row["answer"] == "acted" or (row["answer"], row["reason"]) == ("ignored", "a helper was refused")]

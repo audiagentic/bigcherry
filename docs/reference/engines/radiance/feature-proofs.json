@@ -4,13 +4,13 @@
   "model": "flashnext",
   "release": "bc-radiance-2121.2.0",
   "answer": "acted",
-  "reason": "count 8756"
+  "reason": "count 7524"
  },
  {
   "feature_id": "helper_prequeue",
   "model": "flashnext",
   "release": "bc-radiance-2121.2.0",
   "answer": "acted",
-  "reason": "count 12"
+  "reason": "a helper reported it on and the run made tokens"
  }
 ]

@@ -191,7 +191,7 @@ x-bigcherry:
 
 A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default.
 
-Limits: Works for helpers whose experts are in IQ8R or W4NL64. IQR (IQ4R container) helpers do not prequeue. On the IQ8R two-card tensor-parallel layouts with a helper the weight-table claim is refused and the start fails, so those layouts set `off` (RSC54). Not used with the placement policy or forced moves. In one measured layout a step took 19.8 ms with it and 38.8 ms without (RUM57, 2026-12-22).
+Limits: Works for helpers whose experts are in IQ8R or W4NL64. IQR (IQ4R container) helpers do not prequeue. On the IQ8R two-card tensor-parallel layouts with a helper the weight-table claim is refused and the start fails: set `prequeue: off` there. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).
 
 Keys: `x-bigcherry.handoff.prequeue`. Works with **bc-serve**.
 
