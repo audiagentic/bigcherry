@@ -113,6 +113,11 @@ class HelperNeedsTests(unittest.TestCase):
                                                  for source in sorted({x.source for x in inputs
                                                                        if x.helpers_for(card)})])
 
+    def test_native_w4_lane_survives_removal_of_direct_gate_lookup(self):
+        ops = helper_operations('select_row("had_quant_act_fp8", aq)')
+        self.assertEqual(ops, ["gated_had_quant_fp8", "had_quant_act_fp8", "moe_gather",
+                               "moe_gemm_q", "moe_scatter"])
+
     def test_dense_iqr_rows_are_not_worker_lookups(self):
         components = CONFIGS.parent / "components"
         worker = (components / "moe-remote/moe_remote_gpu.h").read_text(encoding="utf-8")
