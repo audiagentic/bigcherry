@@ -36,7 +36,7 @@ Found while reviewing the session limits (RSC48). It does not come from that cha
 3. [ ] Use them in the launcher's pool calculation.
 4. [ ] Card run: start, one long prompt, one image, 1 and 8 clients, against the same release without the change.
 
-Not assigned yet. bigcherry-3 reviews.
+codex-nck13 implements after RUM73. bigcherry-3 reviews.
 
 ## Detailed Solution & Technical Design
 
@@ -48,39 +48,55 @@ The engine never says so for this layout:
 2. Only later does the engine give each rank its own pools: first upstream's step for uneven ranks, then `nano_resident` (patch rad0126). After it, every rank holds all its experts.
 3. `p1_producer.cpp` calculates `unowned_expert_resident_bytes` from the plan of step 1, so it finds that they do not fit.
 
-**Change.** The plan carries one more number for each card, `engine_expert_resident`: the experts its final weights pool holds beside static weights and the mover's spare slots. The producer uses it where it is present.
+**Change.** Report both the local payload and its guaranteed resident bytes from the final rank split.
 
 - Compute it with the same function that sets the pools, called from both places. No second formula, and no model name in the launcher.
 - All ranks resident: pool 0, as on other layouts whose experts all fit. The engine adds what the token table and the vision tower need.
-- Some ranks not resident: the pool is one number for all ranks, so it must cover the rank with the most experts off its card.
+- Follow-up for partial residency: the pool is one number for all ranks, so it must cover the rank with the most experts off its card.
 - The number is missing (older engine): today's calculation.
 
-**Open points for the implementer.**
+### First implementation after RUM73
 
-- Whether the measuring start reaches the per-rank step before it writes its result. If not, the calculation has to move, not the report.
-- Why the engine reports 21.52 GiB a rank when 18,336 MiB were requested. The difference is 3.61 GiB, the weights placed in host memory, so it is probably added on top. Confirm it.
-- The config asks for `host-pool-mib: 8192`. Check that this value cannot win over the derived 0.
+The first uncapped 8,192 MiB measuring start reached the final rank split. Its R9700 log reports 18,385 MiB of weights and 12,413 MiB of KV with a 1,243,772-token target. The launcher then requested 18,336 MiB of host pool per rank. The second measurement left the R9700 only 1,756 MiB of weights. The larger common KV floor T prevents nano_resident from fitting all expert weights beside that cache. This answers the question about whether measurement reaches the split. Keep the explicit budget until the uncapped launcher passes the same checks.
+
+Land the all-resident case first. In rad0011 preserve each rank's WeightFootprint expert payload and the cost to hold all experts computed by expert_vram_floor(wf, 0), alongside g_rank_expert_unit_bytes. At bc_plan_memory_note_ranks use the final rank weights pool and that rank's statics. Keep expert_plane_bytes unchanged. It expresses possible ownership, which can exceed the amount actually allocated.
+
+Use a pair of optional fields on each GPU record, engine_expert_bytes and engine_expert_resident_bytes. In the first implementation the latter is a conservative lower bound. Report the full payload only when the complete allocation including spare slots fits, otherwise zero. This avoids estimating partial ownership from heterogeneous units. Values must be nonnegative ordered integers, with resident no larger than payload and payload no larger than the rank's measured demand when fully held. Require the pair on all ranks or none, reject partial pairs, check byte arithmetic for overflow and retain ordered PCI address validation. When all fields are absent read the previous record as before. Change the measurement identity with the engine and check replay of a new receipt.
+
+### Sealing and serving
+
+The authored pool is the initial measuring value. An engaged optional containing zero is a valid result and triggers remeasurement. The engine budgets pinned host tables separately, so zero means zero for expert overflow. Each round must use its own authenticated rank receipt. Bind it to the measured layout, ordered devices, cache request and plan identity. Do not carry the first round's full-residency decision into the second. The existing round bound still applies.
+
+In manifest_writer.cpp the common expert floor check (currently near line 1033) would refuse the zero-pool plan. Allow the common shortfall only if the same final receipt proves complete residency for every rank, no helpers and the required shared cache. Missing facts, a short rank or a different receipt never qualify. Keep the existing refusal for those cases. Retain the proof in the sealed record for replay. A cache request is satisfied only when the final common paged capacity covers the explicit kv-cache-tokens value, or one full model session if absent. Use the minimum capacity across participating ranks, excluding unbounded ranks. Check again at serving after the actual per-rank split, before any weights load. If a routed engine-only layout with a zero expert pool misses complete residency or the cache requirement, refuse startup with the rank, required and available bytes or tokens and advice to remeasure. Recheck the corresponding sites on the merged RUM73 source before coding.
 
 ## Code Samples & Guidance
 
-```
-# engine, after the per-rank pools are final
-resident[i] = min(experts[i], max(0, weights_pool[i] - statics[i] - mover_spares[i]))
+```text
+for each rank in the measured BDF order:
+    payload = footprint.experts
+    need = checked_add(rank.statics, expert_vram_floor(footprint, 0))
+    held = payload if checked_mib(rank.weights_mib) >= need else 0
+    write(payload, held)
 
-# launcher, p1_producer.cpp
-if every card has engine_expert_resident:
-    resident   = sum(resident[i])
-    beyond_max = max(experts[i] - resident[i])
+if receipt has no new fields or helpers present or dense:
+    use existing calculation
+else if every rank has positive payload and held == payload:
+    unowned_expert_resident_bytes = unowned_expert_bytes
 else:
-    today's calculation
+    keep conservative partial-ownership calculation
 
-# launcher, s8_rules.cpp, derived_host_pool_mib
-if no helpers and resident >= experts: 0
-elif beyond_max known:                 tables + beyond_max + staging + margin
-else:                                  tables + experts / ranks + staging + margin
+apply existing pool derivation
+remeasure if the requested pool changed, including a change to zero
+required_tokens = stated_cache_tokens if present else full_session_tokens
+proof = current_receipt_matches and no_helpers and routed and all_ranks_hold_all
+if common_expert_bytes < expert_floor and not (proof and usable_tokens >= required_tokens):
+    refuse_seal()
+if routed and no_helpers and expert_pool == 0:
+    require(proof and usable_tokens >= required_tokens)
+    at_serve_after_split_before_load:
+        require(all_live_ranks_hold_all and live_usable_tokens >= required_tokens)
+seal only if the last receipt still supports the selected pool
 ```
-
-Refuse a plan where `resident[i]` is negative or larger than `experts[i]`.
 
 ## Files
 
@@ -91,6 +107,12 @@ Refuse a plan where `resident[i]` is negative or larger than `experts[i]`.
 Tests without a card: this layout's numbers give 0; one rank short gives the pool of that rank; the number missing gives today's result; layouts with equal ranks and with helpers keep their pools; wrong values are refused.
 
 On the cards: the numbers of the table above before and after, equal greedy output, decode and prompt speed, a prompt near the full length, and an image request, because the vision tower is read from host memory.
+
+The launcher counts canonical container bytes. Never subtract the aligned GPU payload from that count. A complete local fit on every participating rank justifies the all-held result. Keep partial-rank deficits as a separate step requiring exact unit accounting and a comparison with the previous pool. Do not change helper assignment, host-only tables, disk streaming or zero-copy placement in this step. Validate first on an old receipt, the measured uneven fit, one rank a byte short, incomplete pairs, bad BDF order, overflows and a helper layout. A short rank must never trigger a newly derived zero pool. Check whether an authored positive pool can be replaced by zero and whether host-only tables are added exactly once. If not, fix that transition before live testing.
+
+Repeat through bc-serve with the explicit budget and without it on the same pin. Record both measurement rounds, final pools, actual slot counts, pinned host memory, cold and returning 32K, greedy outputs, decode at 1/4/8, near-limit retrieval and an image request. Stop on a remeasurement loop, a short pool, any unexpected transfer, quality mismatch or repeatable decode loss.
+
+Exercise the writer with the observed 10.3 GiB common expert allocation against a 16.61 GiB floor. A matching full receipt at zero pool passes. A short rank, partial proof, stale first-round proof or helper must fail the same seal. Cover a positive authored pool becoming zero, no loop, the explicit and implied full-session cases at the exact token boundary and one page short, and a changed final serving split that would spill. The combined #3680 calibration with the #3710 budget and four-piece pin on build 1091e756 used a 15,608 MiB RAM tier, 526 checkpoint slots (15.51 GiB) and 95.92 GiB pinned by the process. The host pool was 21.52 GiB per rank including tables. The potential saving is 55,008 MiB (53.72 GiB), before reallocating any freed memory. Record the same counters after the fix.
 
 ## Effort & Risk
 
@@ -121,7 +143,12 @@ Counters cover the full starts. Main also served an immediate repeat with 30,720
 
 Of the 22 surviving layouts from #3632 all passed native explain. The six dense layouts have no expert spill. The ten Flash-Next layouts state 524,288 shared tokens and five Qwen4 layouts including two candidates state 1,048,576. Only NemoChonk lost its explicit budget. The [session limits inventory](../../../evidence/2026-12-24-session-limits/README.md) records partial residency for several Flash-Next and Qwen4 layouts. Those records cover different builds and cache sizes. This screen does not establish fresh GPU residency on every layout. Keep NCK27 open for the per-rank pool correction.
 
+The first implementation is limited to proving full residency for all ranks of an engine-only layout. The per-rank partial overflow rule remains a follow-up. RUM73 lands first. The release uses the explicit budget from #3710.
+
 ## Change Log
 
 - 2026-12-23T20:18:45.761730+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T10:06:58.731443+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T10:22:46.661792+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-12-24T10:23:12.777766+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-24T10:26:19.138106+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
