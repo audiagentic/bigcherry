@@ -174,7 +174,7 @@ x-bigcherry:
 
 Keeps the most used experts on the faster cards, from a record of earlier use.
 
-Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.handoff.histogram-period-s`. Works with **bc-serve**.
+Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.handoff.histogram-period-s`, `x-bigcherry.handoff.prequeue`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
@@ -220,7 +220,7 @@ Keys: `max-model-len`, `kv-cache-tokens`, `max-num-seqs`, `max-num-batched-token
 
 ```yaml
 models:
-  flashnext: {max-model-len: 65536, max-num-seqs: 6, max-num-batched-tokens: 2048, rope-scaling: none}
+  flashnext: {kv-cache-tokens: 524288, max-num-seqs: 8, max-num-batched-tokens: 2048, rope-scaling: 'yarn:2'}
 x-bigcherry:
   memory: {host-pool-mib: 4096}
 ```

@@ -10,7 +10,7 @@ models:
     tp-wire: exact
     max-num-seqs: 8
     # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
-    kv-cache-tokens: 1048576   # one full-length session over all sessions; the rest of the VRAM goes to the experts
+    kv-cache-tokens: 524288   # one full-length session (yarn:2) over all sessions; the rest of the VRAM goes to the experts
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
     placement: expert_tiered
@@ -20,7 +20,7 @@ models:
     reasoning-effort-map: high=xhigh,max=xhigh
     num-speculative-tokens: 3
     prefix-resume: nearest
-    rope-scaling: yarn:4
+    rope-scaling: yarn:2
     # The ranks exchange through host memory: this host has no peer-to-peer path.
     p2p: "off"
 x-bigcherry:

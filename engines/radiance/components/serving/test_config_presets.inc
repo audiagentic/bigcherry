@@ -17,7 +17,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         return p;
     }
     if (name == "flashnext-2xtx-rdna2-head") {
@@ -38,7 +38,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         return p;
     }
     if (name == "flashnext-2xtx-rdna2-tail-combine") {
@@ -60,7 +60,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         p.sets.push_back("tuning.prefill_interleave=0");
         return p;
     }
@@ -82,7 +82,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         return p;
     }
     if (name == "flashnext-2xtx") {
@@ -102,13 +102,13 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         return p;
     }
     if (name == "flashnext-4gpu-bf16i8") {
         Preset p;
         p.name = "flashnext-4gpu-bf16i8";
-        p.description = "flashnext-4gpu with a bf16_i8 cache, which holds under one full-length session (not the default: i8 is)";
+        p.description = "flashnext-4gpu with a bf16_i8 cache (not the default: i8 is)";
         p.model = "radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad";
         p.ranks.push_back({"gfx1201", 1});
         p.helpers.push_back({"gfx1100", -1, "head", std::nullopt, std::nullopt});
@@ -124,7 +124,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         p.sets.push_back("tuning.prefill_interleave=0");
         return p;
     }
@@ -147,7 +147,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         p.sets.push_back("tuning.prefill_interleave=0");
         return p;
     }
@@ -166,7 +166,7 @@
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         return p;
     }
     if (name == "flashnext-tp2xtx-r9700") {
@@ -188,7 +188,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         p.sets.push_back("tuning.p2p=\"off\"");
         return p;
     }
@@ -213,7 +213,7 @@
         p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:4\"");
+        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         p.sets.push_back("tuning.p2p=\"off\"");
         return p;
     }

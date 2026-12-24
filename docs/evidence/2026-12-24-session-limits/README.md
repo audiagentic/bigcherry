@@ -73,6 +73,12 @@ top-1 94.0 to 98.2 %, ratio 0.999 to 1.011. The four long documents: mean KL 0.0
 model has no expert noise, so the difference is `yarn:4` itself: it changes output at all lengths and leaves perplexity
 0.3 % higher.
 
+## Owner decision, 2026-12-24: Flash-Next at 524,288 with yarn:2
+
+After the KL results above, the owner set every Flash-Next layout to `kv-cache-tokens: 524288` and `rope-scaling: yarn:2`.
+The table of limits and the depth check of Flash-Next in this record were made at 1,048,576 with `yarn:4` and do not
+describe the shipped layouts. `qwen27b` and Qwen4 are unchanged.
+
 ## Depth check at the new limit
 
 `flashnext-4gpu` on bc-radiance 2121.1.1, one prompt of 1,027,274 tokens (98 % of the 1,048,576 served) with five keys at
