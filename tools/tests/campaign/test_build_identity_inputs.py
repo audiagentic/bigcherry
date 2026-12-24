@@ -56,7 +56,7 @@ class BuildIdentityInputsTests(unittest.TestCase):
                 and "__pycache__" not in p.parts and p.suffix != ".pyc"
             }
 
-        sources = component_inputs("kv-cache")
+        sources = component_inputs("kv-cache") | component_inputs("kv-cache", "engine/*")   # engine/: rad_core sources
         recorder_sources = component_inputs("recorder", "**/*")
         scheduling_sources = component_inputs("scheduling")
         kernel_shared_sources = component_inputs("kernel-shared", "**/*")   # shared kernel source, no component of its own
