@@ -50,3 +50,8 @@ Tested without cards; not qualified on them. One start check on cards passed for
 At a graceful stop with `--prefix-cache-save`, an exclusive method ranks every cached entry
 (`CacheMethod::saved_before`), keeps as many as the host has places, releases the other host copies and copies the
 missing ones. Card-free: `save_drain` in `components/kv-cache/tests/contract_test.cpp`.
+
+Where the code lives (RUM74): the members this patch and rad0083 add to `PrefixCache` and `IdleTiers` are defined in
+`components/kv-cache/engine/prefix_bc.cpp` and `tier_bc.cpp` and declared in that directory's `.inc` files, which
+`core/mem/prefix.h` and `core/mem/kvtier.h` include as their classes' last lines. The patch keeps the hook lines and the
+edits inside upstream's own functions and declarations.

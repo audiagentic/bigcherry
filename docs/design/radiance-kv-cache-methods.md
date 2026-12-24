@@ -197,6 +197,13 @@ component (`engines/radiance/components/kv-cache/`); a small managed patch adds 
 compiles the component's files through `BC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`), and they are part of the
 build identity.
 
+**Where the code lives (RUM74).** The `PrefixCache` and `IdleTiers` members the patches add, and the cursors the
+methods walk, are defined in the component's `engine/prefix_bc.cpp` and `engine/tier_bc.cpp` and declared in
+`engine/prefix_members.inc`, `engine/prefix_entry.inc` and `engine/tier_members.inc`, which `core/mem/prefix.h` and
+`core/mem/kvtier.h` include as the last line of the class (or of `PrefixCache::Entry`); the cursors upstream's edited
+functions construct are in `engine/prefix_walks.inc` and `engine/tier_walks.inc`. The patches `rad0082` and
+`rad0083` hold the edits inside upstream's own functions and declarations, and the hook lines.
+
 **Placement.** The seam is patch `rad0082` in `[experiment.tier-offload]`, after `rad0081`; it is promoted with the
 tier patches once slice 2's qualification passes. Until then a production binary has no seam: a configuration that
 does not set `engine.kv_cache_method` passes nothing and runs as before, and one that sets it on such a binary is
