@@ -26,16 +26,20 @@ inline Json helper_state(const std::string& log) {
         {"refused", {"not acting", "preparation refused"}},
     };
     char enabled[4]{}, code[24]{};
-    unsigned lanes{};
+    unsigned lanes{}, wanted{};
     unsigned long long experts{}, bytes{};
     const auto pos = log.rfind("r3_moe_worker: state prequeue=");
     if (pos != std::string::npos &&
         std::sscanf(log.c_str() + pos,
-                    "r3_moe_worker: state prequeue=%3s lanes=%u reason=%23s experts=%llu bytes=%llu",
-                    enabled, &lanes, code, &experts, &bytes) == 5 && reasons.contains(code)) {
+                    "r3_moe_worker: state prequeue=%3s lanes=%u wanted=%u reason=%23s experts=%llu bytes=%llu",
+                    enabled, &lanes, &wanted, code, &experts, &bytes) == 6 && reasons.contains(code)) {
         const auto& [state, reason] = reasons.at(code);
-        if ((lanes > 0) == (state == "on") && std::string_view(enabled) == (lanes ? "on" : "off"))
-            return {{"state", state}, {"reason", reason}, {"lanes", lanes}, {"experts", experts}, {"bytes", bytes}};
+        if (lanes <= wanted && (lanes > 0) == (state == "on") && std::string_view(enabled) == (lanes ? "on" : "off")) {
+            const bool partial = lanes < wanted;
+            const auto detail = std::to_string(lanes) + " of " + std::to_string(wanted) + " lanes prepared";
+            return {{"state", partial ? "not acting" : state}, {"reason", partial ? detail : reason},
+                    {"lanes", lanes}, {"wanted", wanted}, {"experts", experts}, {"bytes", bytes}};
+        }
     }
     return {{"state", "not acting"}, {"reason", "missing helper state"}};
 }
@@ -94,7 +98,7 @@ inline void report_features(Json& doc, std::string_view engine, const std::vecto
     const auto pos = engine.rfind("speculation: '");
     const auto line = pos == engine.npos ? std::string_view{} : engine.substr(pos, engine.find('\n', pos) - pos);
     const bool block = line.find("in ONE block pass") != line.npos;
-    if (line.find("proposes a tree") != line.npos) add("speculation", "on", "tree");
+    if (engine.find("proposes a tree of ") != engine.npos) add("speculation", "on", "tree");
     else if (block || line.find("serial pass(es)") != line.npos)
         add("speculation", "on", std::string(block ? "block" : "serial") + (adaptive ? ", adaptive" : ", fixed"));
     else if (engine.find("speculation: prompt lookup only") != engine.npos)
@@ -104,12 +108,14 @@ inline void report_features(Json& doc, std::string_view engine, const std::vecto
         add("speculation", "does not apply", "no draft head");
     else if (positive(depth) && !engine.empty()) add("speculation", "not acting", "num-speculative-tokens set but no drafter reported");
     const auto size = setting(doc, "prefix-cache-mib");
-    if (engine.find("kv tiers: cache method ") != engine.npos ||
-        engine.find("kv tiers: a finished conversation's KV is copied to host memory") != engine.npos)
-        add("kv_host_tier", "on", "host tier started");
-    else if (size == "0" || engine.find("kv tiers: off (no --prefix-cache-mib)") != engine.npos) add("kv_host_tier", "off", "zero RAM cache budget");
-    else if (engine.find("kv tiers: off (unified memory") != engine.npos)
+    const bool off = engine.find("kv tiers: off (no --prefix-cache-mib)") != engine.npos;
+    const bool started = engine.find("kv tiers: cache method ") != engine.npos ||
+        engine.find("kv tiers: a finished conversation's KV is copied to host memory") != engine.npos;
+    if (engine.find("kv tiers: off (unified memory") != engine.npos)
         add("kv_host_tier", "does not apply", "unified memory");
-    else if (positive(size) && !engine.empty()) add("kv_host_tier", "not acting", "prefix-cache-mib set but no host tier reported");
+    else if (positive(size) && (off || !started))
+        add("kv_host_tier", "not acting", "prefix-cache-mib set but host tier did not start on all ranks");
+    else if (started) add("kv_host_tier", "on", "host tier started");
+    else if (size == "0" || off) add("kv_host_tier", "off", "zero RAM cache budget");
 }
 } // namespace bc::serving::effective

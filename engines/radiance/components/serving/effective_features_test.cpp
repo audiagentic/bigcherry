@@ -9,8 +9,8 @@ static void check(bool ok) {
 
 int main() {
     auto doc = launcher(Json::object(), Json::object(), "");
-    const std::string ready = "r3_moe_worker: state prequeue=on lanes=2 reason=ready experts=35 bytes=6000000000\n";
-    const std::string off = "r3_moe_worker: state prequeue=off lanes=0 reason=";
+    const std::string ready = "r3_moe_worker: state prequeue=on lanes=2 wanted=2 reason=ready experts=35 bytes=6000000000\n";
+    const std::string off = "r3_moe_worker: state prequeue=off lanes=0 wanted=0 reason=";
     const std::string end = " experts=10 bytes=100\n";
     auto active = doc;
     active["rows"].push_back({{"option","draft-depth"},{"value","adaptive"},{"source","config"}});
@@ -34,6 +34,16 @@ int main() {
     check(helper_state(off+"SECRET"+end).dump().find("SECRET") == std::string::npos);
     doc["rows"].push_back({{"option","num-speculative-tokens"},{"value",3}});
     doc["rows"].push_back({{"option","prefix-cache-mib"},{"value","100"}});
+    auto partial = doc;
+    report_features(partial, "speculation: 'x' proposes a tree of 7 node(s)\nspeculation: 'x' proposes 7 token(s) in ONE block pass\nkv tiers: cache method x",
+                    {"r3_moe_worker: state prequeue=on lanes=1 wanted=2 reason=ready" + end});
+    check(partial["features"]["speculation"]["reason"] == "tree");
+    check(partial["warnings"].size() == 1 && partial.dump().find("1 of 2 lanes prepared") != std::string::npos);
+    for (std::string failure : {"host tier was asked for but is OFF", "the host tier is off", "kv tiers: cache method x"}) {
+        auto failed = doc;
+        report_features(failed, failure + "\nkv tiers: off (no --prefix-cache-mib)", {});
+        check(failed["features"]["kv_host_tier"]["state"] == "not acting");
+    }
     report_features(doc, "engine ready", {});
     check(doc["warnings"].size() == 2);
 }

@@ -44,10 +44,12 @@ public:
 #endif
     }
 #if R3MOE_NATIVE_PREQUEUE
-    r3::native_prequeue::Prepared prepare_prequeue(void *map, const std::vector<bool> &served, uint32_t &lanes_on) {
+    r3::native_prequeue::Prepared prepare_prequeue(void *map, const std::vector<bool> &served, uint32_t &lanes_on, uint32_t &wanted) {
         using r3::native_prequeue::Prepared;
         using namespace r3::moe_shm;
         const auto say = [](const char *step) { std::fprintf(stderr, "r3_moe_worker: native prequeue: %s\n", step); };
+        for (uint32_t lane = 0; lane < lane_.size(); ++lane)
+            if (served[lane] && lane_is_small(lane, lane_shape_.slots)) ++wanted;
         /* Before the first claim: nothing is owned, every lane stays on the stock path. */
         const auto none = [&](const char *step) { say(step); return Prepared::NotUsed; };
         PlacementControl c{};
