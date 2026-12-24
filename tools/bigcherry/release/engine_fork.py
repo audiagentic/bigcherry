@@ -118,26 +118,98 @@ def series(context, repo, plan, upstream):
     return head
 
 
-def settings(declaration):
+def release_components(root, release, declaration):
+    return {
+        name: tomllib.loads(
+            git(root, "show", f"{release}:{path}/component.toml").decode()
+        )
+        for name, path in declaration["components"].items()
+    }
+
+
+def settings(declaration, components):
     if "fork" not in declaration:
         raise PublicationError("release has no fork settings")
     fork = declaration["fork"]
     own = fork["own"]
     if fork["prefix"] != "bigcherry" or fork["branch"] != "bc/{tag}":
         raise PublicationError("invalid fork namespace")
-    excluded = fork.get("exclude", [])
+    experimental = [
+        path
+        for name, path in declaration["components"].items()
+        if components[name].get("experimental", False)
+    ]
+    excluded = [*fork.get("exclude", []), *experimental]
     for path in [*own, *excluded]:
         if Path(path).is_absolute() or set(path.split("/")) & {"", ".", "..", ".git"}:
             raise PublicationError("unsafe publication path")
     for path in [
-        *declaration["components"].values(),
+        *(
+            path
+            for name, path in declaration["components"].items()
+            if not components[name].get("experimental", False)
+        ),
         *declaration["build"]["repo-inputs"],
     ]:
         if not any(Path(path).is_relative_to(base) for base in own) or any(
             Path(path).is_relative_to(base) for base in excluded
         ):
             raise PublicationError(f"missing build input: {path}")
-    return fork
+    return {**fork, "exclude": excluded}
+
+
+def publication_entries(root, release, fork):
+    excluded = tuple(p.encode() for p in fork.get("exclude", []))
+    entries = git(root, "ls-tree", "-rz", release, "--", *fork["own"])
+    for entry in entries.split(b"\0")[:-1]:
+        meta, name = entry.split(b"\t", 1)
+        if not any(name == p or name.startswith(p + b"/") for p in excluded):
+            yield meta, name
+
+
+def licence_notes(root, release, fork):
+    notes = [
+        "## Licensing",
+        "",
+        "BigCherry's files under `bigcherry/` are licensed under the "
+        "[Apache License 2.0](../LICENSE).",
+    ]
+    licences = [
+        name.decode()
+        for _, name in publication_entries(root, release, fork)
+        if Path(name.decode()).name.startswith(("LICENSE", "COPYING", "LICENCE"))
+    ]
+    if licences:
+        notes.extend(["", "Third-party code retains the licences listed here.", ""])
+        notes.extend(f"- [`{path}`]({path})" for path in licences)
+    return "\n".join(notes)
+
+
+def patch_file_lists(repo, upstream, patched):
+    fields = git(
+        repo,
+        "diff",
+        "--no-color",
+        "--no-renames",
+        "--name-status",
+        "-z",
+        upstream,
+        patched,
+    ).split(b"\0")[:-1]
+    groups = {"M": [], "A": [], "D": []}
+    for status, path in zip(fields[::2], fields[1::2], strict=True):
+        # A change in file type also modifies an existing path.
+        groups["M" if status == b"T" else status.decode()].append(path.decode())
+    sections = []
+    for status, title in (
+        ("M", "Modified upstream files"),
+        ("A", "Files added by the patches"),
+        ("D", "Removed upstream files"),
+    ):
+        if groups[status]:
+            files = "\n".join(f"- `{path}`" for path in groups[status])
+            sections.append(f"## {title}\n\n{files}")
+    return "\n\n".join(sections)
 
 
 def product_tree(repo, root, release, patched, fork, generated):
@@ -147,18 +219,13 @@ def product_tree(repo, root, release, patched, fork, generated):
         raise PublicationError("upstream already contains the publication prefix")
     # Transfer only the selected trees and blobs. No BigCherry commit or parent
     # is imported into the public history, even in the local dry run.
-    entries = git(root, "ls-tree", "-rz", release, "--", *fork["own"]).split(b"\0")[:-1]
-    excluded = tuple(p.encode() for p in fork.get("exclude", []))
     expected = {}
     objects = set()
     rows = []
-    for entry in entries:
-        meta, name = entry.split(b"\t", 1)
+    for meta, name in publication_entries(root, release, fork):
         mode, kind, blob = meta.split()
         if kind != b"blob":
             raise PublicationError("unexpected submodule")
-        if any(name == p or name.startswith(p + b"/") for p in excluded):
-            continue
         expected[name] = meta
         objects.add(blob)
         rows.append(mode + b" " + blob + b"\t" + prefix.encode() + b"/" + name + b"\0")
@@ -270,13 +337,8 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
         )
 
     declaration = read("engine")
-    fork = settings(declaration)
-    components = {
-        name: tomllib.loads(
-            git(root, "show", f"{release}:{path}/component.toml").decode()
-        )
-        for name, path in declaration["components"].items()
-    }
+    components = release_components(root, release, declaration)
+    fork = settings(declaration, components)
     upstream_tag = "v" + read("recipes")["pinned-version"]
     branch = fork["branch"].format(tag=upstream_tag)
     git(root, "check-ref-format", f"refs/heads/{branch}")
@@ -359,12 +421,6 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
         }
         if skipped:
             info["skipped"] = list(skipped)
-        paths = git(
-            repo, "diff", "--no-renames", "--name-only", "-z", upstream, patched
-        )
-        changed = "\n".join(
-            f"- `{path.decode()}`" for path in paths.split(b"\0") if path
-        )
         generated = {
             "README.md": f"""# {title}
 
@@ -372,8 +428,8 @@ BigCherry generates this branch from Radiance {upstream_tag} and the
 [BigCherry release source](https://github.com/audiagentic/bigcherry/tree/{release}).
 Submit changes to BigCherry. A later release replaces this generated tree.
 
-BigCherry modified the upstream files listed below. The patch commits
-describe each change. The bigcherry directory contains additional sources.
+The patch commits describe the changes listed below. The `bigcherry/`
+directory contains additional sources.
 Build with Bash, CMake, Ninja, C++20, Python 3, FFmpeg development libraries
 and the ROCm SDK. From the root of this clone run
 
@@ -394,9 +450,9 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
 
 {checksum}
 
-## Modified upstream files
+{licence_notes(root, release, fork)}
 
-{changed}
+{patch_file_lists(repo, upstream, patched)}
 """,
             "build.sh": engine_fork_build.render(declaration, components),
             "publication.json": json.dumps(info, indent=2, sort_keys=True) + "\n",
