@@ -1,4 +1,5 @@
-# KSR11: experimental gfx1030 rows. Unchanged libr4d units compiled through the compatibility header, as they were in libr2d-bc.
+# KSR11: experimental gfx1030 rows. Unchanged libr4d units compiled through the compatibility header, as they were in libr2d-bc;
+# KSR12: upstream's RDNA2 IQR expert unit, included natively (no compatibility header).
 cmake_minimum_required(VERSION 3.21)
 project(libr2d_exp LANGUAGES CXX HIP)
 find_package(radiance REQUIRED)
@@ -31,9 +32,11 @@ set_source_files_properties(registry.cpp ${tile}/had_quant_act_fp8.hip PROPERTIE
 
 include(${RADIANCE_SRC}/cmake/RadSimdLevels.cmake)
 rad_simd_level_objects(r4d_hsimd ${r4d}/r4d_hsimd_kernels.cpp r4d_simd_objects DEFINE R4D_HSIMD_LEVEL INCLUDES ${r4d})
+# KSR12: the bounded IQR expert GEMM includes upstream's RDNA2 unit and headers by their libr2d/ path.
+set_source_files_properties(moe_iqr_bounded.hip moe_iqr_bounded_layout.cpp PROPERTIES INCLUDE_DIRECTORIES "${RADIANCE_SRC}")
 rad_add_plugin(libr2d-exp kernels
-  SOURCES     registry.cpp ${r4d}/r4d_shapes.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
-  HIP_SOURCES ${mxfp4_units} ${tile}/had_quant_act_fp8.hip
+  SOURCES     registry.cpp moe_iqr_bounded_layout.cpp ${r4d}/r4d_shapes.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
+  HIP_SOURCES ${mxfp4_units} ${tile}/had_quant_act_fp8.hip moe_iqr_bounded.hip
   GPU_TARGETS gfx1030
   INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/libquant ${tile} ${compat})
 target_compile_definitions(libr2d-exp PRIVATE R2_EXPERIMENTAL_I8=1)
