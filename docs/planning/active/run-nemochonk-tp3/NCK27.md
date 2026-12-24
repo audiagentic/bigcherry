@@ -67,7 +67,9 @@ Use a pair of optional fields on each GPU record, engine_expert_bytes and engine
 
 The authored pool is the initial measuring value. An engaged optional containing zero is a valid result and triggers remeasurement. The engine budgets pinned host tables separately, so zero means zero for expert overflow. Each round must use its own authenticated rank receipt. Bind it to the measured layout, ordered devices, cache request and plan identity. Do not carry the first round's full-residency decision into the second. The existing round bound still applies.
 
-In manifest_writer.cpp the common expert floor check (currently near line 1033) would refuse the zero-pool plan. Allow the common shortfall only if the same final receipt proves complete residency for every rank, no helpers and the required shared cache. Missing facts, a short rank or a different receipt never qualify. Keep the existing refusal for those cases. Retain the proof in the sealed record for replay. A cache request is satisfied only when the final common paged capacity covers the explicit kv-cache-tokens value, or one full model session if absent. Use the minimum capacity across participating ranks, excluding unbounded ranks. Check again at serving after the actual per-rank split, before any weights load. If a rank no longer fits its experts at serve time, report the shortfall to the launcher before loading. Discard the stale zero-pool result. Measure once more with the normal nonzero host pool and no all-resident shortcut. Start from that fresh plan and warn with the rank, shortfall and actual host allocation. Never fail a start solely because residency changed. Retain the ordinary capacity and safety checks. Recheck the corresponding sites on the merged RUM73 source before coding.
+In manifest_writer.cpp allow the common expert allocation below the floor only with the same final receipt proving full residency on every rank, no helpers and usable tokens covering the stated cache or, when absent, one full session. Retain that proof for replay. At seal or live startup, missing or invalid proof for the zero expert pool triggers today's larger pool calculation and one new measurement. Keep the larger pool for the rest of this start. Warn with the card, required and available bytes or tokens, and replacement pool. Stop only if the ordinary pool cannot run either.
+
+After the final live split and before loading weights, the engine stops that attempt with a named zero_pool_proof_failed reason and the shortfall. In session.cpp extend the stored-plan retry near lines 1511–1516 and 1680 to fresh plans. Both paths share the same one-retry budget with sealing. Invalidate the zero-pool receipt, disable the residency shortcut and restart bc-serve's engine child with the newly measured plan. Recheck these locations after RUM73.
 
 ## Code Samples & Guidance
 
@@ -89,19 +91,21 @@ apply existing pool derivation
 remeasure if the requested pool changed, including a change to zero
 required_tokens = stated_cache_tokens if present else full_session_tokens
 proof = current_receipt_matches and no_helpers and routed and all_ranks_hold_all
-if common_expert_bytes < expert_floor and not (proof and usable_tokens >= required_tokens):
-    refuse_seal()
-if routed and no_helpers and expert_pool == 0:
-    require(proof and usable_tokens >= required_tokens)
-    at_serve_after_split_before_load:
-        if any live rank is short:
-            invalidate_zero_pool_result()
-            plan = measure_once_with_host_pool(disable_resident_shortcut=true)
-            warn(rank, shortfall, plan.host_pool)
-            start_with(plan)
-        else:
-            require(live_usable_tokens >= required_tokens)
-seal only if the last receipt still supports the selected pool
+for check in [seal, live_split_before_weights]:
+    if routed and no_helpers and expert_pool == 0:
+        if not proof_at(check) or usable_tokens_at(check) < required_tokens:
+            signal zero_pool_proof_failed(card, bytes_or_tokens)
+    else:
+        apply ordinary floor and placement checks
+
+on zero_pool_proof_failed:
+    if retry_used: stop_with_shortfall()
+    retry_used = true
+    invalidate_zero_pool_receipt()
+    disable_resident_shortcut_for_this_start()
+    plan = measure_once_with_ordinary_host_pool()
+    warn(card, bytes_or_tokens, plan.host_pool)
+    seal_and_start_with_ordinary_checks(plan)
 ```
 
 ## Files
@@ -110,15 +114,13 @@ seal only if the last receipt still supports the selected pool
 
 ## Validation
 
-Tests without a card: this layout's numbers give 0; one rank short gives the pool of that rank; the number missing gives today's result; layouts with equal ranks and with helpers keep their pools; wrong values are refused.
+Check old records, partial field pairs, invalid byte ranges, overflow, ordered PCI addresses, helper layouts and equal splits. Missing data retains today's calculation. Use the measured 10.3 GiB common allocation and 16.61 GiB floor. A complete matching receipt permits zero including a positive authored pool becoming zero. Check host-only tables are added once. Test explicit and implied token budgets at the boundary and one page short.
 
-On the cards: the numbers of the table above before and after, equal greedy output, decode and prompt speed, a prompt near the full length, and an image request, because the vision tower is read from host memory.
-
-The launcher counts canonical container bytes. Never subtract the aligned GPU payload from that count. A complete local fit on every participating rank justifies the all-held result. Keep partial-rank deficits as a separate step requiring exact unit accounting and a comparison with the previous pool. Do not change helper assignment, host-only tables, disk streaming or zero-copy placement in this step. Validate first on an old receipt, the measured uneven fit, one rank a byte short, incomplete pairs, bad BDF order, overflows and a helper layout. A short rank must never trigger a newly derived zero pool. Check whether an authored positive pool can be replaced by zero and whether host-only tables are added exactly once. If not, fix that transition before live testing.
+Inject a short rank separately at seal and at live startup, on fresh and stored plans. Also inject a missing proof and stale first-round proof. Each must produce one new measurement with the larger pool, one warning naming the card and bytes or tokens, and a successful start. Assert no return to zero, no reuse of the invalid receipt and no weight load on the failed live attempt. A second failure stops.
 
 Repeat through bc-serve with the explicit budget and without it on the same pin. Record both measurement rounds, final pools, actual slot counts, pinned host memory, cold and returning 32K, greedy outputs, decode at 1/4/8, near-limit retrieval and an image request. Stop on a remeasurement loop, a short pool, any unexpected transfer, quality mismatch or repeatable decode loss.
 
-Exercise the writer with the observed 10.3 GiB common expert allocation against a 16.61 GiB floor. A matching full receipt at zero pool passes. A short rank, partial proof, stale first-round proof or helper must fail the same seal. Cover a positive authored pool becoming zero, no loop, the explicit and implied full-session cases at the exact token boundary and one page short, and a changed final serving split that would spill. In the last case require one fresh host-pool measurement, a warning and a successful start. Assert no second retry and no reuse of the invalidated receipt. The combined #3680 calibration with the #3710 budget and four-piece pin on build 1091e756 used a 15,608 MiB RAM tier, 526 checkpoint slots (15.51 GiB) and 95.92 GiB pinned by the process. The host pool was 21.52 GiB per rank including tables. The potential saving is 55,008 MiB (53.72 GiB), before reallocating any freed memory. Record the same counters after the fix.
+The combined #3680 calibration with the #3710 budget and four-piece pin on build 1091e756 used a 15,608 MiB RAM tier, 526 checkpoint slots (15.51 GiB) and 95.92 GiB pinned by the process. The host pool was 21.52 GiB per rank including tables. The potential saving is 55,008 MiB (53.72 GiB), before reallocating any freed memory. Record the same counters after the fix.
 
 ## Effort & Risk
 
@@ -130,7 +132,7 @@ Medium. The risk is a pool that is too small: an expert that does not fit then h
 
 ## Acceptance Criteria
 
-- `nemochonk-tp3-xtx` pins no more than its host tables, staging and checkpoints need. The expected gain is about 60 GiB.
+- `nemochonk-tp3-xtx` pins no more than its host tables, staging and checkpoints need. The expected gain is about 54 GiB.
 - Output is identical and speed is unchanged.
 - No other shipped layout gets a different pool, unless its ranks are uneven and the reason is recorded here.
 
@@ -159,3 +161,4 @@ The first implementation is limited to proving full residency for all ranks of a
 - 2026-12-24T10:23:12.777766+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-24T10:26:19.138106+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-24T10:47:50.529177+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-24T10:51:15.149755+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
