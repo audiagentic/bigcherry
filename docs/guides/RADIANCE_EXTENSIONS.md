@@ -50,6 +50,23 @@ and its legacy `mtp` field records speculative depth only. Confirm actual
 dispatch with device evidence and measure the [qualification checks](#what-to-reuse)
 before recommending a default.
 
+### Find a kernel for an unfamiliar format
+
+When a container needs an operation or format you cannot find, search in this order.
+Stop at the first match and check its limits against the model on every rank.
+
+1. Check the shipped BigCherry and upstream rows. Check the device and format limits
+   in [archs.yaml](../../engines/radiance/archs.yaml) before concluding a kernel is missing.
+2. Check the experimental library's `rows.toml` for that card under
+   [components](../../engines/radiance/components/).
+3. Search [Removed kernels](../reference/engines/radiance/REMOVED_KERNELS.md)
+   by row name, format and head size. Read the removal reason before restoring code.
+4. If none matches, plan a new kernel.
+
+Start restored work in the experimental library. Follow the current
+[kernel library rules](../reference/engines/radiance/KERNEL_LIBRARIES.md) and measure
+again on the target card. Do not bring back imitation headers.
+
 ### Trace a feature from implementation to run
 
 Use `--inventory` to see the checkout's registered patches, production recipe
