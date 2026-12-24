@@ -110,6 +110,8 @@ The cause is shown by the report, not assumed. 20 starts with four lanes run wit
 
 Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a and lanes4-b, code of the release on 2.13.0. Related: RSC54 (late start), RSC56 section 15 (lanes) and P5, which needs the large lanes to answer without delay. The runs with four lanes otherwise read as well as one lane of 32 rows at 4 and 8 clients.
 
+**Built, 25 December (bigcherry-2).** The stall report (`lane_stall.h`) also names a request that was taken and not finished for 2 s. The counters of a large lane now go to pinned host memory on the lane's own stream, and so does the read of a pre-queued lane's totals at the end. Pre-queued small lanes never made the sampled copy: only the native path records a sample. Still plain runtime copies while lanes may be armed, on the mover thread and not reachable from a large lane's loop: the upload of a layer table and of the slot map (`build_layer_table`); expert moves go to the private copy stream. If the report ever shows the large lane waiting and the engine waiting on a move, look there.
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3

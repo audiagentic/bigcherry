@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_205351_moe-helpers-removed-a-runtime_2195",
+  "files": [
+    "engines/radiance/components/moe-remote/lane_stall.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/moe_lane_host.h",
+    "engines/radiance/components/moe-remote/worker_footprint.h"
+  ],
+  "plan-item-ids": [
+    "RSC57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The MoE helper no longer makes a plain HIP runtime copy between two large requests: a lane's row counters and end totals go to pinned host memory on the lane's own stream. A small lane's thread reports a large request not taken or not finished for 2 s, with the large lane thread's stage and the combine words.",
+  "timestamp-utc": "2026-12-24T20:53:51.323543Z",
+  "user-summary-candidate": "MoE helpers: removed a runtime copy that could stall a helper with several lanes armed, and added a report of where a helper is when a request is not served. Not yet proven on cards to end the hang."
+}
