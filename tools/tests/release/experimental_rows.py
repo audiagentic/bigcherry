@@ -30,8 +30,7 @@ def check(directory: str, path: str) -> None:
     for name, row in rows.items():
         if not row.get("hold") and not any(plans.glob(f"*/{row['plan']}.md")):
             raise ValueError(f"{name} needs an active plan or a reason to hold")
-    recorded = root / "row_answers.json"
-    for name, answer in (json.loads(recorded.read_text()) if recorded.is_file() else {}).items():
+    for name, answer in json.loads((root / "row_answers.json").read_text()).items():
         if built[name] != answer:
             raise ValueError(f"changed descriptor for {name}: {built[name]}")
 
