@@ -91,6 +91,22 @@ fi
         for item in self.parts.values():
             self.assertTrue((self.out / "runroot" / item["outputs"][0]).is_file())
 
+    def test_experimental_component_is_not_built_or_staged(self):
+        self.parts["second"]["experimental"] = True
+        run = self.invoke()
+        self.assertEqual(run.returncode, 0, run.stderr)
+        script = self.script.read_text()
+        self.assertNotIn("comp/b", script)
+        self.assertNotIn("bin/helper", script)
+        self.assertTrue((self.out / "runroot/kernels/x.so").is_file())
+
+    def test_production_dependency_cannot_pull_in_experiment(self):
+        self.parts["first"]["experimental"] = True
+        with self.assertRaisesRegex(
+            ValueError, "second requires unavailable component first"
+        ):
+            render(self.engine, self.parts)
+
     def test_missing_output_and_unknown_argument(self):
         self.assertEqual(self.invoke("--bogus").returncode, 2)
         self.parts["first"]["outputs"] = ["kernels/absent.so"]
@@ -112,8 +128,9 @@ fi
             )
         self.assertIn("targets=" + ";".join(platform["targets"]), script.splitlines())
         subprocess.run(["bash", "-n"], input=script, text=True, check=True)
-        self.assertEqual(script.count("cmake -S "), len(parts))
-        for part in parts.values():
+        production = [part for part in parts.values() if not part.get("experimental")]
+        self.assertEqual(script.count("cmake -S "), len(production))
+        for part in production:
             for output in part["outputs"]:
                 self.assertIn(output, script)
         self.assertNotIn(str(root), script)

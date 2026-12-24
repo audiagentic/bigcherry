@@ -80,9 +80,18 @@ def render(engine, components):
         + " ".join(map(quote, build["runtime-targets"])),
         'cmake --install "$out" --prefix "$prefix"',
     ]
+    components = {
+        name: item
+        for name, item in components.items()
+        if not item.get("experimental", False)
+    }
     order = TopologicalSorter()
     for name, item in components.items():
-        order.add(name, *item.get("build", {}).get("after", []))
+        after = item.get("build", {}).get("after", [])
+        for dependency in after:
+            if dependency not in components:
+                raise ValueError(f"{name} requires unavailable component {dependency}")
+        order.add(name, *after)
     for name in order.static_order():
         item = components[name]
         if name == "moe-remote":
