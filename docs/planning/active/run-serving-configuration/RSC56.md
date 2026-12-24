@@ -355,6 +355,48 @@ The fit in section 13 (1.3 ms + 0.1 us a route) shows that much of the compute d
 The same prompt on flashnext-4gpu: 9.70 s, 3,380 tok/s, one run, with compilers seen on the host at its end. That is about 5 % below its 3,560 tok/s on the other text, so it suffers much less from this text than two XTX do.
 
 
+### 15. Decode step 2: fast hand-off at every load without slowing one client
+
+Replaces 2 b. Measured on flashnext-4gpu, 25 December (today's setting: two starts; 32 rows: one start), ms a step:
+
+| Clients | Small lane 4 rows (today) | Small lane 32 rows |
+|---|---:|---:|
+| 1, words / code | 19.4 / 19.35 | 21.0 / 20.4 |
+| 4, words / code | 44 / 50 | 29 / 31 |
+| 8, words / code | 55 / 68 | 42.5 / 44 |
+
+**Why one client slows.** Its steps have 4 rows in both cases, but the work is queued before the step is known, so every kernel in it has a fixed row count. With `small-rows: 32` a step of 4 rows runs a program made for 32: rows without routes are cleared, sorted and multiplied as well. That is 1.1 to 1.6 ms a step, 20 to 30 us for each of the 48 layers. The kernels also pick their form by row count: one client's replies changed with the 32-row lane, while today's setting repeats its own in nearly every round. RAD12 saw the same in October: a 4-row request took 23 to 30 % longer in a lane of 24.
+
+**What does not work: just adding lanes.** The helper can hold up to four row sizes, and the engine already sends a step to the smallest that fits, so the choice by load exists. But in October a list of 8 and 24 rows read 109.6 tok/s at one client against 122.8 with 8 alone, and lost to the best single size at every load. The step ran in the right lane; the other lane cost time by being armed. Two causes are possible and were never separated:
+
+- on the card: each armed lane keeps a wave polling four words in host memory over the link, and holds a hardware queue. RSC54 saw large-lane calls start 250 us late while small lanes were armed;
+- on the host: each lane has its own thread, which polls on four slow cores for as long as there is work.
+
+The hand-off has been rewritten since, so this is measured again first.
+
+**Step A, settings only.** Lists of 4 and 32, and of 4, 8, 16 and 32, against today's. If one client is as fast as today and eight are as fast as with 32 rows, only the derived list is built (2 b).
+
+**Step B, if A slows one client: arm only the lane in use.**
+
+1. One thread for all small lanes of a slot instead of one each.
+2. One lane is the main lane: the one that took most of the last two steps' requests. Only it has work queued ahead (depth 4, as today).
+3. The other lanes queue nothing ahead. When a request appears in one, the thread queues just that request. It costs the time to queue one program, about 0.15 ms, once for a rare request.
+4. When another lane has taken most requests over two steps, it becomes the main lane and the old one is released. A change of load costs one or two slower steps.
+5. While a prompt runs in the large lane no small lane is armed. This also removes RSC54's late start.
+
+**Releasing a lane while the engine works.** Today's parking runs only between bursts: it raises the lane's request number to free the waits, then puts it back. Within a burst the engine may write that number at the same moment, and a request would be lost. The release must therefore use the publish limit alone, which the waiting kernel already checks:
+
+- set the limit to the last finished request; the waits end without publishing;
+- wait for the stream; read the last finished number again, as one more request may have passed before the limit was seen;
+- open the limit again and leave the lane unarmed. A request that arrived meanwhile is still in the ring and is served by rule 3.
+
+**Same results.** One client uses the 4-row program as today, so its replies must equal today's. A request gives the same rows whether it was queued ahead or on arrival, since the program is the same.
+
+**The list.** Drafts + 1 times 1, 2, 4 and 8 sessions, up to max-num-seqs: 4, 8, 16, 32 here. No new key is needed for the layouts; `small-rows` stays as the override for one lane.
+
+**Memory.** A lane of 16 rows takes 1.6 MiB for its program and one of 32 takes 3.2, for each engine card, plus small buffers. The planner does not count the programs. On flashnext-tp2xtx the RX 6900 XT is so full that a start with 16 rows failed for want of 1.4 MB (25 December). The planner must count them, taken from the size the program reports, before any layout gets four lanes. This is a fault of its own: a start must not fail over 1.4 MB.
+
+
 ## Code Samples & Guidance
 
 ```text
@@ -421,6 +463,31 @@ fault, stop, drain: no new part; wait for the three streams; then today's path
 chunk rule: a half must be a whole number of combine chunks, else run unsplit
 ```
 
+
+```text
+# step 15 B: one thread per slot (world rank x helper), replaces run_small per lane
+lanes = small lanes of this slot, ascending; main = none; seen = ring of the last 2 * layers requests (lane of each)
+while burst open:
+    for L in lanes:
+        pub = load(L.request_sequence); fin = load(L.done_sequence)
+        ahead = 4 if L is main else 0
+        while L.next <= pub + ahead and L.next - fin <= 4: enqueue(L, L.next); L.next += 1
+        count each newly finished request of L in seen (large-lane requests count as 'large')
+    want = lane with more than half of seen, 'large' -> none
+    if want != main:
+        if main: release(main)
+        main = want
+    handle drain, fault and end of burst as today
+
+release(L):                       # inside a burst; request_sequence is never written here
+    claim.cancel(last finished of L); publish_limit = that number
+    sync stream
+    fin = load(L.done_sequence)   # may be one higher than the limit
+    claim.resume(); publish_limit = MAX
+    L.next = fin + 1
+```
+
+
 ## Files
 
 - engines/radiance/configs/flashnext-tp2xtx.yaml, flashnext-tp2xtx-r9700.yaml (after RSC52 step 1: the test layouts folder outside the release)
@@ -466,6 +533,15 @@ Prompt steps, numbered as in the table of 25 December: P2 as in section 13; P3 i
 
 
 P3 (section 14): (0) c measured with 1,024-row steps; the decision and the figure go into the evidence. (1) Without a server: recorded requests through the split and the unsplit lane on the R9700, all returned rows equal bit by bit, also with rows that have no route, 2,047 and 1,025 rows (unsplit) and one expert in both halves. (2) CPU tests: chunk marks and finished word in the right order, a stop between the halves, the memory count. (3) One start: trace window of the R9700 at most 3.8 ms, both prompts faster than the spread, decode unchanged, replies identical with one client.
+
+
+Decode step 2 (section 15):
+
+- A: arms today (4), 32, list 4+32, list 4+8+16+32; order forward and back, two starts each, flashnext-4gpu, 1, 2, 4 and 8 clients. Pass: one client within the spread of today's two starts and its replies identical to today's; four and eight clients no slower than the 32-row arm. The helper log must name the lanes and show the requests in the expected one.
+- A, if one client is slower: the same list with the trace on one start, to see whether the helper's kernel time or the start of the call grew.
+- B: CPU test with a fake lane for: a request arriving at every point of release(), a change of load, a rare lane, prompt between decode steps, stop and drain at each point; no request lost or served twice. Then arms today, 32 and B as above, with 1 to 8 to 1 clients in one run, and a 32K prompt no slower.
+- Memory: a start of flashnext-tp2xtx with 16 rows, which fails today, must succeed.
+
 
 ## Effort & Risk
 
@@ -550,6 +626,9 @@ Sources of the figures, for whoever repeats them:
 2026-12-25: P3's split dropped after the measurement (section 14). Copy queues move to P5. P4's figures no longer count a gain from P3.
 
 
+2026-12-25: bigcherry-4 measured small-rows 32 on flashnext-4gpu: four and eight clients gain 20 to 38 % ms a step, one client loses 5 to 8 %. Section 15 explains it and designs both. The owner rejects a loss at one client, so 32 rows alone does not ship.
+
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -561,3 +640,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T13:37:36.323600+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-24T13:51:40.768540+00:00 (updated-by): Updated: section:steps
 - 2026-12-24T13:51:40.872589+00:00 (updated-by): Updated: section:detailed_solution, section:notes
+- 2026-12-24T16:33:57.702861+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
