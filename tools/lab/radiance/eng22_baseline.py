@@ -105,7 +105,7 @@ def screen(positions, costs, width, control_depth):
             for k, v in rates.items()}
 
 
-def measure(url, model, clients, kind, seed, temperature, tokens):
+def measure(url, model, clients, kind, seed, temperature, tokens, draft_metrics=False):
     barrier = threading.Barrier(clients, timeout=15)
 
     def submit(i):
@@ -114,8 +114,13 @@ def measure(url, model, clients, kind, seed, temperature, tokens):
         return one_stream(url, model, i, prompt, tokens, temperature, 180, seed + i)
 
     before = snapshot(url)
+    if before["max_num_seqs"] < clients:
+        raise ValueError(f"only {before['max_num_seqs']} slots for {clients} clients")
     if before["model"] != model:
         raise ValueError("server model differs from benchmark request")
+    if draft_metrics:
+        from lab.radiance import nck18_mtp
+        start_metrics = nck18_mtp.metrics(url.rstrip("/"))
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as pool:
         streams = list(pool.map(submit, range(clients)))
     for result in streams:
@@ -123,6 +128,12 @@ def measure(url, model, clients, kind, seed, temperature, tokens):
             raise ValueError(f"stream {result.stream} failed: {result.error}")
     stats = counters(before, snapshot(url), clients)
     elapsed = max(r.t_end for r in streams) - min(r.t_start for r in streams)
+    if draft_metrics:
+        # Verified widths belong to the adaptive window. The confidence
+        # controller reports its decisions separately in the engine log.
+        evidence = nck18_mtp.summarize(start_metrics, nck18_mtp.metrics(url.rstrip("/")),
+                                       elapsed, [s.tokens for s in streams])
+        stats["draft_metrics"] = evidence
     keys = ("stream", "tokens", "prompt_tokens", "start_wall_ns", "first_wall_ns",
             "end_wall_ns", "text_sha256", "finish_reason", "gaps_ms")
     return {
@@ -141,13 +152,15 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--tokens", type=int, default=256)
     parser.add_argument("--seeds", type=int, nargs="+", default=[7, 41, 101])
+    parser.add_argument("--draft-metrics", action="store_true",
+                        help="capture per-round verification depth and hybrid proposal counters")
     args = parser.parse_args()
     cases = [(0, 0)] + [(0.8, s) for s in args.seeds]
     with args.output.open("x") as out:
         for clients in (4, 1, 8):
             for kind in PROMPTS:
                 for temperature, seed in cases:
-                    row = measure(args.url, args.model, clients, kind, seed, temperature, args.tokens)
+                    row = measure(args.url, args.model, clients, kind, seed, temperature, args.tokens, args.draft_metrics)
                     print(json.dumps(dict(row, arm=args.arm), allow_nan=False), file=out, flush=True)
 
 

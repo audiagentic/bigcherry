@@ -175,16 +175,18 @@ def write_arm(base: Path, out: Path, sets: list[str]) -> list[str]:
     return touched
 
 
-def resolve_bundle_seeds(base: Path, out: Path) -> None:
+def resolve_bundle_seeds(base: Path, out: Path, bundle_root: Path | None = None) -> None:
     """Spell out `@bundle/...` against the base config's release.
 
     The engine resolves it against the YAML it reads, so a run's copy outside the release would look beside itself. Only a
     file that exists beside the base is rewritten. Committed lab arms are written by write_arm and keep the reference.
     """
-    prefix = base.resolve().parent.parent
+    prefix = bundle_root.resolve(strict=True) if bundle_root else base.resolve().parent.parent
 
     def spell(match: re.Match) -> str:
         target = prefix / match["rel"]
+        if bundle_root and not target.is_file():
+            raise ArmError(f"missing release seed: {target}")
         return str(target) if target.is_file() else match[0]
 
     out.write_text(re.sub(r"@bundle/(?P<rel>heat/[A-Za-z0-9_.-]+)", spell, out.read_text(encoding="utf-8")),
@@ -194,12 +196,13 @@ def resolve_bundle_seeds(base: Path, out: Path) -> None:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", required=True, type=Path)
+    parser.add_argument("--bundle-root", type=Path, help="resolve heat against this release and require its files")
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--set", action="append", default=[], metavar="PATH=VALUE")
     args = parser.parse_args(argv)
     try:
         touched = write_arm(args.base, args.out, args.set)
-        resolve_bundle_seeds(args.base, args.out)
+        resolve_bundle_seeds(args.base, args.out, args.bundle_root)
     except ArmError as error:
         print(f"arm_yaml: {error}", file=sys.stderr)
         return 1
