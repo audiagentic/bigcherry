@@ -13,7 +13,7 @@ _REPORT = """
             auto& m = rank->bc_memory;
             m.experts_owned = m.experts_resident = m.host_weight_bytes = 0;
             for (const auto& u : rank->plan.units) {
-                if (u.expert < 0 || u.bytes <= 0) continue;
+                if (u.expert < 0 || u.bytes <= 0 || u.tier == Tier::Mapped) continue;
                 ++m.experts_owned;
                 if (u.tier == Tier::VRAM) ++m.experts_resident;
                 if (u.tier == Tier::HostPinned || u.tier == Tier::HostPageable)
@@ -63,16 +63,18 @@ PATCHES = (
             int64_t experts_owned = 0, experts_resident = 0;
             int64_t host_weight_bytes = 0, host_pool_bytes = 0, kv_bytes = 0;
             int64_t claimable = -1, all_weights = -1, session_kv = -1, requested_kv = -1;
+            bool stated = false;
             bool fits(int64_t kv) const {
                 return kv >= 0 && all_weights >= 0 && all_weights <= claimable && kv <= claimable - all_weights;
             }
         };
         std::vector<RankMemory> rank_memory;
         int64_t kv_cache_tokens = 0, max_model_len = 0, host_kv_mib = 0, checkpoint_slots = 0;
-        bool avoidable_spill = false, stated_cache_spill = false;
+        bool avoidable_spill = false, stated_cache_spill = false, stated_tokens = false;
         void classify_spill() {
             bool spill = false, session = true, requested = true;
             for (const auto& m : rank_memory) {
+                stated_tokens = m.stated;
                 spill |= m.experts_resident < m.experts_owned && m.host_weight_bytes > 0;
                 session &= m.fits(m.session_kv);
                 requested &= m.fits(m.requested_kv);
@@ -114,6 +116,7 @@ PATCHES = (
     run["max_model_len"] = r.max_model_len;
     run["checkpoint_slots"] = r.checkpoint_slots;
     run["host_kv_mib"] = r.host_kv_mib;
+    run["stated_tokens"] = r.stated_tokens;
     run["avoidable_spill"] = r.avoidable_spill;
     run["stated_cache_spill"] = r.stated_cache_spill;""".strip("\n")),
     FilePatch(path="core/diag/checks.cpp", language="none", description="Distinguish avoidable spill", edits=(
@@ -121,6 +124,14 @@ PATCHES = (
              mode="replace", text='        add(out, r.avoidable_spill ? Finding::Warn : Finding::Note, "experts-from-host",',
              guard=r"r\.avoidable_spill \? Finding::Warn", expect_matches=1, max_span_lines=1,
              rationale="A larger stated pool or an unavoidable spill is informational"),
+        Edit(id="spill-advice", anchor=r'^            "more VRAM for the experts: a shorter --max-model-len or fewer --max-num-seqs, "$',
+             mode="insert_before", text="""            r.avoidable_spill
+                ? (r.stated_tokens ? std::string("kv-cache-tokens is already set. Check the split between cards.")
+                                   : fmt("Set kv-cache-tokens: %lld to reserve one session.",
+                                         (long long)r.max_model_len))
+                :
+""", guard=r"kv-cache-tokens is already set", expect_matches=1, max_span_lines=1,
+             rationale="The one-session price is known to fit. Do not recommend lowering an already stated pool."),
     )),
     FilePatch(path="core/engine_bringup.cpp", language="none",
               description="report the KV capacity per rank and the largest session it holds", edits=(

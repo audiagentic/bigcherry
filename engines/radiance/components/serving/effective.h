@@ -86,10 +86,20 @@ inline void collect_ranks(Json& doc, const Json& run) {
         ranks.push_back(std::move(rank));
     }
     doc["ranks"] = std::move(ranks);
-    if (run.contains("avoidable_spill") && run.at("avoidable_spill") == true)
-        doc["warnings"].push_back("experts-from-host: all experts fit alongside the requested cache. "
-                                  "Check per-card weights and KV pool sizes before increasing host memory.");
-    else if (run.contains("stated_cache_spill") && run.at("stated_cache_spill") == true)
+    if (run.contains("avoidable_spill") && run.at("avoidable_spill") == true) {
+        const bool stated = run.contains("stated_tokens") && run.at("stated_tokens") == true;
+        for (const auto& rank : doc.at("ranks")) {
+            if (rank.at("host_weight_bytes") == 0 || rank.at("experts_resident") == rank.at("experts_owned")) continue;
+            std::string message = "experts-from-host: card " + rank.at("card").get<std::string>() +
+                " keeps " + rank.at("experts_resident").dump() + " of " + rank.at("experts_owned").dump() +
+                " experts resident. ";
+            if (!stated && doc.contains("max_model_len") && doc.at("max_model_len") > 0)
+                message += "Set kv-cache-tokens: " + doc.at("max_model_len").dump() + " for one session.";
+            else
+                message += "Check the split between cards.";
+            doc["warnings"].push_back(message);
+        }
+    } else if (run.contains("stated_cache_spill") && run.at("stated_cache_spill") == true)
         doc["stated_cache_spill"] = true;
 }
 

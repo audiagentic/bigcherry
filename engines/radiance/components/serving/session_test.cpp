@@ -267,6 +267,12 @@ void feature_state_start_status_and_warning() {
     auto projected = eff::launcher(Json::object(), Json::object(), "");
     eff::collect_ranks(projected, run);
     assert(projected.at("warnings").size() == 1 && projected.at("checkpoint_slots") == 8);
+    assert(projected.at("warnings").dump().find("0000:03:00.0 keeps 4 of 6") != std::string::npos);
+    assert(projected.at("warnings").dump().find("kv-cache-tokens: 200") != std::string::npos);
+    run["stated_tokens"] = true;
+    auto split = eff::launcher(Json::object(), Json::object(), "");
+    eff::collect_ranks(split, run);
+    assert(split.at("warnings").dump().find("split between cards") != std::string::npos);
     assert(projected.dump().find("secret") == std::string::npos);
     assert(eff::summary(projected).find("4 of 6") != std::string::npos);
     run["avoidable_spill"] = false;

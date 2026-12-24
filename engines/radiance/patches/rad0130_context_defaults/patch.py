@@ -102,7 +102,9 @@ _LIMIT = """        /* RSC42: the served length, from what the least rank's KV p
                     available = f.capacity - held - vb.drift - head - f.arena - f.staging -
                                 queues - f.prefetch - f.host_pinned;
                 }
-                m.claimable = available - vb.stage - rank_stage[i];
+                // All resident means no off-card experts and therefore no prefill staging ring.
+                m.claimable = available;
+                m.stated = cfg_.kv_cache_tokens > 0;
                 const int64_t weights = f.statics + expert_vram_floor(wfs[i], 0);
                 m.all_weights = ((weights + kMiB - 1) / kMiB) * kMiB;
                 const auto price = [&](int64_t tokens) -> int64_t {

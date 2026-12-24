@@ -63,11 +63,23 @@ class KvCapacityReportTests(unittest.TestCase):
 
     def test_spill_requires_room_on_every_card(self):
         exe = Path(self.tmp.name) / "rank_test"
+        start = self.after.index("        for (const auto& rank : ranks_) {", self.after.index("BC_RSC17_KV_CAPACITY"))
+        count_units = self.after[start:self.after.index("        if (bytes > 0 && tokens > 0)", start)]
         subprocess.run(["g++", "-std=c++17", "-I", str(self.root), "-x", "c++", "-", "-o", str(exe)],
                        text=True, check=True, input=r"""
 #include "core/diag/diag.h"
 #include <cassert>
 int main() {
+    enum class Tier { VRAM, HostPinned, HostPageable, Mapped };
+    struct Unit { int expert, bytes; Tier tier; };
+    struct Plan { std::vector<Unit> units; };
+    struct Rank { rad::diag::RunFacts::RankMemory bc_memory; Plan plan; } rank;
+    rank.plan.units = {{1, 10, Tier::VRAM}, {2, 50, Tier::Mapped}, {3, 17, Tier::HostPinned},
+                       {-1, 30, Tier::HostPinned}};
+    std::vector<Rank*> ranks_{&rank};
+""" + count_units + r"""
+    assert(rank.bc_memory.experts_owned == 2 && rank.bc_memory.experts_resident == 1);
+    assert(rank.bc_memory.host_weight_bytes == 17);
     rad::diag::RunFacts run;
     run.rank_memory.resize(3);
     for (auto& card : run.rank_memory) {
