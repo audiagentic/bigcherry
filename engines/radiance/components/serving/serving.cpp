@@ -200,7 +200,7 @@ const std::vector<Field>& schema_fields() {
             "startup-only", 1, UINT32_MAX, {}, true);
         add("engine.rope_scaling", "string", "none",
             "launcher ROPE=none; model trained context", "policy",
-            "startup-only", 0, 0, {"none", "yarn:4"});
+            "startup-only", 0, 0, {"none", "yarn:2", "yarn:4"});
         add("engine.prefix_resume", "string", "nearest",
             "launcher PREFIX_RESUME=nearest", "policy", "startup-only", 0, 0,
             {"nearest", "exact"});
