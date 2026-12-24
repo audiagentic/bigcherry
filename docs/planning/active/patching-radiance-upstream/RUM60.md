@@ -77,7 +77,7 @@ Patches repaired counts existing `patch.py` files changed in the bump PR, which 
 | 4 | KV cache patches: our code moves into the component, short hooks stay in upstream's files. Design and steps: [RUM74](RUM74.md) | The three patches repaired most often in the scheduler area | L | bigcherry-2, design by bigcherry-3 |
 | 5 | Patch rules in `patch-lint`: anchor on the shortest unique text; add fields at the end of a struct by its closing line; no edit that only tidies upstream code. Report anchors over 400 bytes, then shorten them when a patch is next touched | rad0048 on every added field, part of rad0082 | S | codex-nck13 |
 | 6 | Stored kernel records are checked in the PR that changes a kernel, not in the next bump | One stop and one card session | S | bigcherry-2 |
-| 7 | rad0002 (46 anchors in 14 files): one owned header with all calls, one line at each site | A patch repaired in six of eight bumps | L | after 4 |
+| 7 | rad0002: our five files move into the component, four edits in `ctx` go. Most edits are already one line. Steps: [RUM75](RUM75.md) | Little per bump; ends patching our own files | S | codex-rum64-212, after RUM73 |
 | 8 | Drop what upstream now has: expert window in rad0126 | Small, in RUM73 | S | codex-rum64-212 |
 | 9 | A scheduled job runs `pin-triage --compose` when upstream tags a release and attaches the report to an issue | A half day of waiting per bump | S, after 3 | codex-nck13 |
 
