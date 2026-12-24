@@ -24,10 +24,14 @@ def register(sub):
     parser.set_defaults(func=run)
 
 
-def listing_commands(args, homes):
+def layout_cards(args):
+    """Checked before the home is made, so a refused layout leaves the output folder untouched."""
     if not args.model_root:
         raise experimental.ExperimentError("--layout needs --model-root")
-    cards = experimental.engine_cards(args.build.resolve(), args.layout, args.model_root)
+    return experimental.engine_cards(args.build.resolve(), args.layout, args.model_root)
+
+
+def listing_commands(args, homes, cards):
     configs, environment = experimental.write_configs(args.layout, args.library, args.model_root, args.out, cards)
     lines = [f"# run both under a lease of {', '.join(cards)}; the engine declares every rank and loads nothing"]
     for arm, config in configs.items():
@@ -63,11 +67,12 @@ def check(args):
 def run(args):
     try:
         if args.action == "prepare":
+            cards = layout_cards(args) if args.layout else None
             homes = experimental.prepare(args.build, args.library, args.out, args.helper_card)
             for arm, home in homes.items():
                 print(experimental.describe(arm, home))
             if args.layout:
-                print("\n".join(listing_commands(args, homes)))
+                print("\n".join(listing_commands(args, homes, cards)))
         else:
             check(args)
     except (OSError, ValueError) as exc:
