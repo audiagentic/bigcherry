@@ -6,6 +6,10 @@
 namespace bc::serving::effective {
 using Json = nlohmann::json;
 
+inline bool complete_start(const Json& doc) {
+    return !doc.contains("unavailable") && !doc.contains("launcher_unavailable");
+}
+
 // The baseline is a projection, never the diagnostics response or the previous change list.
 inline Json snapshot(const Json& doc) {
     Json values = Json::object();

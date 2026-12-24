@@ -466,6 +466,7 @@ With a work root, a named production start compares its effective settings
 with the last start of the same config that reached `running`. The owner
 saves a small summary under `cache/named-configs/effective/` only after
 writing that journal event. Calibration, quality and lab runs leave it alone.
+If diagnostics fail, the last complete summary stays in place.
 A missing or unreadable summary never prevents a start.
 
 The `changes` array in `effective.v1.json` and status contains only fields

@@ -1770,7 +1770,7 @@ class Owner {
     Json baseline_;
 
     void compare_start(Json& report) {
-        if (s_.effective_store_root.empty()) return;
+        if (s_.effective_store_root.empty() || !effective::complete_start(report)) return;
         try {
             const auto name = report.at("config").get<std::string>();
             if (name.empty()) return;

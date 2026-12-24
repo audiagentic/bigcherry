@@ -243,10 +243,15 @@ void history_comparison() {
     assert(eff::changes(Json::parse("{", nullptr, false), prior).empty());
     std::swap(doc["ranks"][0], doc["ranks"][1]);
     assert(eff::changes(prior, eff::snapshot(doc)).empty());
+    auto retained = prior;
+    auto incomplete = eff::launcher(Json::object(), {{"config", "example"}}, "");
+    incomplete["unavailable"] = "timeout";
+    if (eff::complete_start(incomplete)) retained = eff::snapshot(incomplete);
     doc["kv_cache_tokens"] = 200;
     doc["ranks"][1]["experts_resident"] = 4;
     doc["features"]["speculation"]["state"] = "on";
-    doc["changes"] = eff::changes(prior, eff::snapshot(doc));
+    assert(eff::complete_start(doc));
+    doc["changes"] = eff::changes(retained, eff::snapshot(doc));
     assert(doc["changes"].size() == 3);
     assert(eff::summary(doc).find("0000:03:00.0 experts_resident 5 -> 4") != std::string::npos);
     assert(eff::summary(doc).find("kv-cache-tokens 100 -> 200") != std::string::npos);
@@ -333,10 +338,13 @@ void feature_state_start_status_and_warning() {
     const auto path = index.parent_path() / "effective" / index.filename();
     assert(Json::parse(text(path)) == eff::snapshot(active));
     assert(active.at("changes").empty());
+    if (active.contains("features"))
+        assert(Json::parse(text(path)).at("values").at("expert_workers") == "off");
 
     for (const std::string mode : {"missing", "broken", "timeout"}) {
         Case f("diagnostics-" + mode);
         f.session.publish_feature_states = true;
+        f.session.effective_store_root = c.session.effective_store_root;
         f.behaviour["diagnostics"] = mode;
         std::ofstream(f.run / "effective.v1.json") << "previous";
         if (mode == "broken") {
@@ -348,6 +356,7 @@ void feature_state_start_status_and_warning() {
         assert(text(f.run / "effective.previous.json") == "previous");
         const auto doc = Json::parse(text(f.run / "effective.v1.json"));
         assert(doc.contains("unavailable"));
+        assert(Json::parse(text(path)) == eff::snapshot(active));
         if (mode == "broken") assert(doc.contains("launcher_unavailable"));
         else assert(!doc.at("rows").empty());
         assert(doc.dump().find("sensitive") == std::string::npos);
