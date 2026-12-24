@@ -4,6 +4,8 @@
 schema = 1
 name = "radiance"
 upstream = "https://codeberg.org/StillDeadcode/radiance"
+# The original needs a login: the source is fetched from our mirror, which radiance-mirror-sync.yml keeps current.
+fetch-url = "https://codeberg.org/audumla/bigcherry-radiance"
 
 [layout]
 # Every patch ID starts with this before its order digits, so IDs never collide across engines.

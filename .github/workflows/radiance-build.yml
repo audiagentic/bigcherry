@@ -313,11 +313,12 @@ jobs:
             touch /src/work/.ccache-stage-marker
             if [ -d work/upstream/radiance.git ]; then
               git -C work/upstream/radiance.git worktree prune
+              git -C work/upstream/radiance.git remote set-url origin https://codeberg.org/audumla/bigcherry-radiance.git
               pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
               git -C work/upstream/radiance.git cat-file -e "$pin^{commit}" 2>/dev/null \
                 || git -C work/upstream/radiance.git fetch --prune origin "+refs/*:refs/*" || echo "::warning::upstream fetch failed"
             else
-              git clone --bare https://codeberg.org/StillDeadcode/radiance.git work/upstream/radiance.git
+              git clone --bare https://codeberg.org/audumla/bigcherry-radiance.git work/upstream/radiance.git
             fi
             python3 -m bigcherry build --lane radiance:stock:linux-radiance | tee work/lane-stage.log
             grep -q "lane stage $BC_LANE_STAGE complete" work/lane-stage.log
@@ -459,6 +460,7 @@ jobs:
             trap "ccache -s; echo ccache-touched-bytes=\$(ccache_touched); echo ccache-total-bytes=\$(du -sb \$CCACHE_DIR | cut -f1)" EXIT
             if [ -d work/upstream/radiance.git ]; then
               git -C work/upstream/radiance.git worktree prune
+              git -C work/upstream/radiance.git remote set-url origin https://codeberg.org/audumla/bigcherry-radiance.git
               # The restored clone is normally current: fetch (every ref, all tags) only when it lacks the pin, and
               # a failed fetch (upstream 503) is not fatal -- the build itself refuses a missing pin.
               pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
@@ -468,7 +470,7 @@ jobs:
                 git -C work/upstream/radiance.git fetch --prune origin "+refs/*:refs/*" || echo "::warning::upstream fetch failed; building from the cached clone"
               fi
             else
-              git clone --bare https://codeberg.org/StillDeadcode/radiance.git work/upstream/radiance.git
+              git clone --bare https://codeberg.org/audumla/bigcherry-radiance.git work/upstream/radiance.git
             fi
             case "$BUILD_LANE" in
               radiance:stock:linux-radiance) ;;
