@@ -194,6 +194,57 @@ class PatchResult:
         return not self.failed
 
 
+def literal(pattern: str) -> str | None:
+    """The text an anchor regex matches when it is a plain escaped literal, else None."""
+    out: list[str] = []
+    escapes = {"n": "\n", "t": "\t"}
+    index = 0
+    while index < len(pattern):
+        char = pattern[index]
+        if char == "\\":
+            if index + 1 >= len(pattern):
+                return None
+            following = pattern[index + 1]
+            if following.isalnum():
+                if following not in escapes:
+                    return None
+                out.append(escapes[following])
+            else:
+                out.append(following)
+            index += 2
+            continue
+        if char in ".^$*+?{}[]|()":
+            return None
+        out.append(char)
+        index += 1
+    text = "".join(out)
+    return text if re.fullmatch(pattern, text) else None
+
+
+def anchor_advice(edit: Edit) -> list[str]:
+    """Flag brittle edits without requiring an upstream checkout for patch-lint."""
+    before = literal(edit.anchor)
+    size = len((edit.anchor if before is None else before).encode("utf-8"))
+    advice = []
+    if size > 400:
+        advice.append(f"{size}-byte anchor exceeds 400 bytes, shorten to the shortest unique text on next edit")
+    if before is None or edit.mode != "replace":
+        return advice
+
+    # Preserve quoted text, operator boundaries and preprocessor line breaks.
+    # A lint hint cannot prove semantic equivalence.
+    if not any(marker in before + edit.text for marker in ('#', '//', '/*', '\\\n', 'R"')):
+        token = r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\w+|\+\+|--|->|<<|>>|&&|\|\||[!<>=+*/%&|^-]=|\S'''
+        if re.findall(token, before) == re.findall(token, edit.text):
+            advice.append("possible tidy-only replacement, leave upstream formatting unchanged")
+
+    close = re.search(r"(?m)^[ \t]*\}\s*(?:\w+\s*)?;[ \t]*\n?\Z", before)
+    if (close and close.start() and edit.text.startswith(before[:close.start()])
+            and edit.text.endswith(close.group()) and not edit.text.startswith(before)):
+        advice.append("appending fields, anchor only the closing line when unique")
+    return advice
+
+
 def _find_all_anchors(stripped: str, edit: Edit) -> list[re.Match[str]]:
     """Every match, for `replace_all`.
 
