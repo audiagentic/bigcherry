@@ -234,6 +234,7 @@ Keys: `x-bigcherry.memory.host-kv-mib`, `kv-cache-method`, `kv-host-tokens`. Wor
 | Model | Set in a shipped layout | Status |
 |---|---|---|
 | glimmer | yes | not proven |
+| nemochonk | yes | not proven |
 | qwen27b | yes | not proven |
 
 ```yaml
