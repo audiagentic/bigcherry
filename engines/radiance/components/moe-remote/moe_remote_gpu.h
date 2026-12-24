@@ -1318,7 +1318,7 @@ private:
     std::vector<uint8_t> layer_loaded_;
     std::vector<void*> persistent_;
     static uint64_t lane_bytes(const LaneWork& w) {
-        const Buffer* b[] = {&w.d_counts, &w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_stats,
+        const Buffer* b[] = {&w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_stats,
             &w.scratch, &w.d_chunk_cnt, &w.d_publish_limit};
         uint64_t n = 0;
         for (const Buffer* p : b) n += p->bytes;
