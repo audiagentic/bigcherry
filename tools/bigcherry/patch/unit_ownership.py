@@ -79,7 +79,8 @@ def architecture_problems(derived, declared) -> list[str]:
 
 
 def rewrite_files(engine: str) -> list[Path]:
-    return sorted((paths.REPO_ROOT / "engines" / engine / "components").glob("*/native/*.rw"))
+    root = paths.REPO_ROOT / "engines" / engine / "components"
+    return sorted([*root.glob("*/native/*.rw"), *root.glob("kernel-shared/*/*.rw")])
 
 
 def rewrite_units(engine: str) -> dict[str, list[str]]:
