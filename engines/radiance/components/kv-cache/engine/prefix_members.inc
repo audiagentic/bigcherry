@@ -202,3 +202,11 @@ private:
     std::vector<BlockHash> ck_orphans_;                    /* snapshots whose prefix went while they were in use */
     uint64_t gen_ = 0;
     bool retain_tables(const std::vector<const std::vector<int32_t>*>& tables, int64_t b, std::vector<int32_t>* out);
+    /* Our versions of the policies upstream's functions return to (prefix_bc.cpp, RUM74 step 3). */
+    int64_t bc_evict_lru(int64_t n);
+    int64_t bc_trim_sparing(int64_t n_entries, const std::unordered_set<BlockHash, BlockHashHash>* spare,
+                            bc::kv_cache::ReclaimReason reason);
+    int64_t bc_drop_clean(int64_t loan_goal);
+    int64_t bc_drop_stragglers(int64_t loan_goal, bool recheck);
+    void bc_clear();
+    void bc_drop_offdevice(const BlockHash& key);

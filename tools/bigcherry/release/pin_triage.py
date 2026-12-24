@@ -8,6 +8,7 @@ checked out, patched or written.
 from __future__ import annotations
 
 import difflib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -242,17 +243,102 @@ def _is_ancestor(mirror: Path, ancestor: str, descendant: str) -> bool:
     return subprocess.run(["git", "-C", str(mirror), "merge-base", "--is-ancestor", ancestor, descendant], capture_output=True).returncode == 0
 
 
+def function_text(source: str, name: str) -> list[str]:
+    """The text of every definition of ``name`` (``Class::member``) in a C++ source, in file order (overloads too).
+
+    A definition starts at a line in column 0 holding ``name(`` whose signature opens a body before any ``;`` (a declaration
+    is skipped); it ends at the next line starting with ``}``, or on its own line when the whole body is on it."""
+    lines = source.split("\n")
+    found: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line[:1].isspace() or f"{name}(" not in line or line.startswith(("//", "/*", " *", "#")):
+            i += 1
+            continue
+        head = line.split(f"{name}(", 1)[0]
+        if head and not head.endswith((" ", "*", "&", "~")):
+            i += 1                                   # another name ending in this one (Other_plan( for plan()
+            continue
+        j = i
+        while j < len(lines) and "{" not in lines[j] and not lines[j].rstrip().endswith(";"):
+            j += 1
+        if j >= len(lines) or "{" not in lines[j]:
+            i = j + 1                                # a declaration
+            continue
+        if lines[j].rstrip().endswith("}") and lines[j].count("{") == lines[j].count("}"):
+            end = j                                  # the whole body on one line
+        else:
+            end = j + 1
+            while end < len(lines) and not lines[end].startswith("}"):
+                end += 1
+        found.append("\n".join(lines[i:end + 1]))
+        i = end + 1
+    return found
+
+
+def defined_functions(source: str) -> list[str]:
+    """The ``Class::member`` names defined in column 0 of a C++ source, in file order, each once."""
+    names: list[str] = []
+    for match in re.finditer(r"^[A-Za-z_][^\n;{]*?\b((?:[A-Za-z_]\w*::)+~?[A-Za-z_]\w*)\(", source, re.M):
+        if match.group(1) not in names and function_text(source, match.group(1)):
+            names.append(match.group(1))
+    return names
+
+
+def _function_drift(mirror: Path, unit: dict[str, Any], to_sha: str) -> tuple[str, str]:
+    """The verdict of a unit that lists ``functions``: on the text of those functions only, not on the rest of the file.
+
+    With ``pattern`` (a regular expression), the unit also claims every function at the target whose text matches it:
+    one that does and is not listed (upstream added one, or started writing there) is a ``candidate`` too."""
+    old = _git(mirror, "show", f"{unit['last-integrated']}:{unit['upstream-path']}")
+    new = _git(mirror, "show", f"{to_sha}:{unit['upstream-path']}")
+    blocked, changed, added = [], [], []
+    if unit.get("pattern"):
+        pattern = re.compile(unit["pattern"])
+        added = [name for name in defined_functions(new) if name not in unit["functions"]
+                    and any(pattern.search(text) for text in function_text(new, name))]
+    for name in unit["functions"]:
+        before, after = function_text(old, name), function_text(new, name)
+        if not before or not after or len(before) != len(after):
+            blocked.append(f"{name} ({len(before)} definition(s) at the last integrated commit, {len(after)} at the target)")
+        elif before != after:
+            changed.append(name)
+    if blocked:
+        return "blocked", "not found as before: " + "; ".join(blocked)
+    if changed or added:
+        return "candidate", "; ".join(([f"upstream changed {', '.join(changed)}"] if changed else []) +
+                                      ([f"not listed but matching {unit['pattern']}: {', '.join(added)}"] if added else []))
+    return "clean", ""
+
+
+def _origin_roots(root: Path, engine: str) -> dict[str, Path]:
+    """Every directory that may hold an ``origins.toml``: the declared components, and the component directories whose
+    sources the engine compiles itself (named by a ``build.repo-paths`` file, as kv-cache is), which have no
+    ``component.toml`` because nothing builds them on their own."""
+    found = {name: component.root for name, component in components.load_all(root, engine).items()}
+    layout = engines.load(root, engine)
+    base = Path(layout.patches).parent / "components"
+    for _, relative in layout.repo_paths:
+        parts = Path(relative).relative_to(base).parts if Path(relative).is_relative_to(base) else ()
+        if len(parts) > 1:
+            found.setdefault(parts[0], root / base / parts[0])
+    return found
+
+
 def origin_drift(engine: str, mirror: Path, to_sha: str, *, root: Path | None = None) -> list[dict[str, Any]]:
-    """What upstream did, since the last integrated commit, to each unit a component owns whole (``origins.toml``).
+    """What upstream did, since the last integrated commit, to each unit a component owns (``origins.toml``).
 
     ``clean``: the origin path is unchanged between the last integrated commit and the target. ``candidate``: it changed, with
     the commits and a diff stat; the owned copy needs a three-way merge or a decision. ``blocked``: the declaration cannot be
     checked (a commit missing from the mirror, the path absent at the last integrated commit) or upstream renamed or removed the
-    path (the new name is reported when git sees a rename)."""
+    path (the new name is reported when git sees a rename). A unit that lists ``functions`` (upstream functions our code
+    replaces or edits) is judged on the text of those functions only: one that changed is a ``candidate``, one gone or
+    no longer found as many times as before is ``blocked``, and a change elsewhere in the file leaves it ``clean``."""
     root = root or paths.REPO_ROOT
     out: list[dict[str, Any]] = []
-    for name, component in sorted(components.load_all(root, engine).items()):
-        origins = component.root / "origins.toml"
+    for name, component_root in sorted(_origin_roots(root, engine).items()):
+        origins = component_root / "origins.toml"
         if not origins.is_file():
             continue
         try:
@@ -266,7 +352,7 @@ def origin_drift(engine: str, mirror: Path, to_sha: str, *, root: Path | None = 
             missing = [k for k in ("name", "upstream-path", "owned-source", "base-commit", "last-integrated", "strategy") if not unit.get(k)]
             if missing:
                 item.update(state="blocked", reason=f"origins.toml unit lacks {', '.join(missing)}")
-            elif not (component.root / unit["owned-source"]).is_file():
+            elif not (component_root / unit["owned-source"]).is_file():
                 item.update(state="blocked", reason=f"owned source {unit['owned-source']} does not exist")
             elif not _commit_exists(mirror, unit["base-commit"]) or not _commit_exists(mirror, unit["last-integrated"]):
                 item.update(state="blocked", reason="the base or last integrated commit is not in the upstream mirror")
@@ -280,6 +366,14 @@ def origin_drift(engine: str, mirror: Path, to_sha: str, *, root: Path | None = 
                 moved = next((r[2] for r in renamed if len(r) == 3 and r[1] == unit["upstream-path"]), None)
                 item.update(state="blocked", reason=(f"upstream renamed {unit['upstream-path']} to {moved}" if moved else
                                                      f"upstream removed {unit['upstream-path']} (or renamed it beyond git's similarity)"))
+            elif unit.get("functions") is not None and (not isinstance(unit["functions"], list) or not unit["functions"]):
+                item.update(state="blocked", reason="origins.toml unit's functions must be a non-empty list of names")
+            elif unit.get("functions"):
+                state, reason = _function_drift(mirror, unit, to_sha)
+                if state != "clean":
+                    item["commits"] = _git(mirror, "log", "--format=%h %s", f"{unit['last-integrated']}..{to_sha}", "--",
+                                           unit["upstream-path"]).splitlines()
+                item.update(state=state, reason=reason)
             else:
                 # The verdict is the file: a change that was reverted leaves nothing to merge. The commits are for the reader.
                 differs = subprocess.run(["git", "-C", str(mirror), "diff", "--quiet", unit["last-integrated"], to_sha, "--", unit["upstream-path"]],
