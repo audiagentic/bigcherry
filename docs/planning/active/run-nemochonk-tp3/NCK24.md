@@ -180,6 +180,32 @@ Read each rank's final cumulative device times in declaration order, grouping lo
 
 The **18.45% optimistic saving** clears the 10% screen. It assumes balanced halves, the declared stage order and no contention. It is not a measured speedup. Next validate the recording builder and serial split, including every collective and the second piece's warm start. Keep mixed steps serial. No production change.
 
+### Review of the bound, 2026-12-24 (AEDT)
+
+bigcherry-3 repeated the simulation from the two profiles and got the same 18.45%. The joins are those of the design: each piece waits for the exchange before it, both pieces drain at all 56 route gathers, and ranks meet at every exchange. The second pass adds no hidden overhead: the time the model does not explain is 717 ms with 16 dispatches and 721 ms with 32.
+
+**18.45% is the best case.** It takes the exchange as fast beside compute as alone. The result depends mostly on that:
+
+| Exchange time | Local work | Saving |
+|---|---|---:|
+| as measured alone | as measured alone | 18.5% |
+| as measured alone | 10% slower | 15.7% |
+| 19% slower | as measured alone | 10.0% |
+| 25% slower | as measured alone | 7.1% |
+| 25% slower | 10% slower | 4.7% |
+| 40% slower | as measured alone | 0% |
+
+Slower exchanges are likely. An exchange beside compute uses the narrow `overlap` form of the kernel, and the profiles timed the full-width form. On Glimmer with two cards, the widest GEMM also ran 16 to 31% slower beside an exchange (GLM10).
+
+The idea itself works on these three cards. Glimmer's two-piece prefill raised 32K from about 1,760 to 2,190 tokens a second, a fifth less time. At 128K it gained only 4 to 7%, so 32K alone does not decide.
+
+**Decision: go, in two parts.**
+
+1. Now: the recording builder and the two pieces run serially, with every check listed under Validation. This is needed in any case and overlaps nothing.
+2. Before the overlap code: in that serial build, select the `overlap` form for every exchange that would run on lane 1, and profile cold 32K again. Put those exchange times into the same simulation, with local work 10% slower. Go on only if the saving is still at least 10%, which allows exchanges about 13% slower than today's. Otherwise stop, or first find a faster narrow exchange.
+
+Judge the finished overlap by unprofiled wall time. The unprofiled control takes about 9.1 s at 32K, so 10% is 0.91 s.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
