@@ -28,7 +28,7 @@ class EngineDeclarations(unittest.TestCase):
         layouts = engines.load_all(_REPO)
         self.assertEqual(sorted(layouts), ["llamacpp", "radiance"])
         self.assertEqual(layouts["llamacpp"].upstream, "https://github.com/ggml-org/llama.cpp")
-        self.assertEqual(layouts["radiance"].upstream, "https://codeberg.org/audumla/bigcherry-radiance")
+        self.assertEqual(layouts["radiance"].upstream, "https://codeberg.org/StillDeadcode/radiance")
         # patch IDs never collide across engines: each declares its own prefix
         self.assertEqual(layouts["llamacpp"].patch_id_prefix, "")
         self.assertEqual(layouts["radiance"].patch_id_prefix, "rad")

@@ -73,7 +73,7 @@ class ProjectContext:
     @property
     def upstream_url(self) -> str:
         """Where the engine's source is published (the remote ``pull`` clones and release tags are read from)."""
-        return self.layout.upstream
+        return self.layout.source_url
 
     @classmethod
     def resolve(

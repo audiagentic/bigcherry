@@ -149,6 +149,8 @@ class EngineLayout:
     #: repository-relative registry of the external sources (forks, upstream PRs) this engine's patches are ported
     #: from; "" when the engine has none
     external_sources: str = ""
+    #: where the source is fetched from when the upstream itself cannot be (it needs a login)
+    fetch_url: str = ""
     #: where the major of a release version comes from: "build-tag" (the pin is a numbered upstream build, b<N>, and N
     #: is the major) or "pinned-version" (the recipes' pinned-version, 1.3.0, with its dots removed: 130)
     version_source: str = field(default="", kw_only=True)
@@ -165,6 +167,11 @@ class EngineLayout:
     #: [promotion] source-states: "enforced" when patch-lint checks every source's patch states against its class
     #: (PRQ05), "exempt" while the engine's sources have not been migrated to source classes
     promotion_source_states: str = field(default="", kw_only=True)
+
+    @property
+    def source_url(self) -> str:
+        """Where the source is fetched from: ``fetch-url`` when the declaration has one, else the upstream."""
+        return self.fetch_url or self.upstream
 
     @property
     def upstream_name(self) -> str:
@@ -440,6 +447,7 @@ def load(repo_root: Path, name: str) -> EngineLayout:
     return EngineLayout(
         name=name,
         upstream=upstream,
+        fetch_url=str(data.get("fetch-url", "")),
         patches=_relative(layout.get("patches"), "patches", name),
         patch_id_prefix=_patch_id_prefix(layout.get("patch-id-prefix"), name),
         overlay=_relative(layout.get("overlay"), "overlay", name),
