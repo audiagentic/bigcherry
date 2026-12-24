@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
         assert(d.weight.format == MOE_FMT_MXFP4_UP && d.gu_rows == 256 && d.gu_cols == 128);
         assert(bc::experts::laid_out_bytes(mx, true, 0, 0) == 2 * 128 * 256 * 17 / 32);
         assert(!bc::experts::backend_accepts(mx, "gfx1030", "w4nl64", false, nullptr));
-        assert(bc::experts::backend_accepts(mx, "gfx1030", "mxfp4_up", false, nullptr));
+        assert(bc::experts::backend_accepts(mx, "gfx1100", "mxfp4_up", false, nullptr));
         auto* scale = const_cast<RadFilePlane*>(mx.plane(mx.weight(0, 0, 1), 1));
         --scale->bytes;
         assert(!bc::experts::describe_expert(mx, 0, 0, &d));

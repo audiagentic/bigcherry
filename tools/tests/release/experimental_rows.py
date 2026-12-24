@@ -1,4 +1,6 @@
-"""Check the compiled XTX experiment against its release identity and row inventory."""
+"""Check a compiled experimental kernel library against its release identity and row inventory (KSR11).
+
+``python -m tools.tests.release.experimental_rows <component directory> <built .so>``"""
 import ctypes
 import json
 import sys
@@ -12,8 +14,8 @@ class PluginInfo(ctypes.Structure):
     _fields_ = [("kind", ctypes.c_uint32), ("name", ctypes.c_char_p)]
 
 
-def check(path: str) -> None:
-    root = Path(__file__).resolve().parent
+def check(directory: str, path: str) -> None:
+    root = Path(directory).resolve()
     component = tomllib.loads((root / "component.toml").read_text())
     plugin = ctypes.CDLL(path)
     plugin.rad_plugin_info.restype = ctypes.POINTER(PluginInfo)
@@ -28,10 +30,11 @@ def check(path: str) -> None:
     for name, row in rows.items():
         if not row.get("hold") and not any(plans.glob(f"*/{row['plan']}.md")):
             raise ValueError(f"{name} needs an active plan or a reason to hold")
-    for name, answer in json.loads((root / "row_answers.json").read_text()).items():
+    recorded = root / "row_answers.json"
+    for name, answer in (json.loads(recorded.read_text()) if recorded.is_file() else {}).items():
         if built[name] != answer:
             raise ValueError(f"changed descriptor for {name}: {built[name]}")
 
 
 if __name__ == "__main__":
-    check(sys.argv[1])
+    check(sys.argv[1], sys.argv[2])

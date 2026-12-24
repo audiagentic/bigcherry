@@ -84,6 +84,7 @@ if(BUILD_TESTING)
   get_filename_component(repo "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
   add_custom_target(libr3d_exp_rows DEPENDS libr3d-exp)
   add_test(NAME libr3d_exp_rows
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/check_rows.py $<TARGET_FILE:libr3d-exp>)
+    COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.experimental_rows ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_FILE:libr3d-exp>
+    WORKING_DIRECTORY ${repo})
   set_tests_properties(libr3d_exp_rows PROPERTIES ENVIRONMENT "PYTHONPATH=${repo}/tools:${repo}")
 endif()
