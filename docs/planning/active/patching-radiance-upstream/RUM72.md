@@ -155,7 +155,7 @@ Owner, 2026-12-24: our layouts are not published, but the docs use them as examp
 
 **Flash-Next needs one change first.** Today bc-serve refuses helpers without a heat file, which says which experts are used most. Users will not have ours. So with `learned-placement` on and no heat file, the first start must place the experts in plain order and record their use, and the next start uses that record. The recording and the ranking exist; only the first start is missing. The first session is slower. Step 5 measures by how much, and the page says so.
 
-**Calibration rows go by layout name.** Four rows of `calibration.yaml` apply only to a config named `flashnext-4gpu`: cache floor, RAM cache size and tail size. Under another name the same config gets other sizes. The rows must match the cards and their roles instead of a name. Until then the page tells the user to keep that name.
+**Calibration rows go by layout name.** Four rows of `calibration.yaml` apply only to a config named `flashnext-4gpu`: cache floor, RAM cache size and tail size. Under another name the same config gets other sizes. RSC52 step 1 moves the four values into the layout itself, so the example carries them. Until then the page tells the user to keep that name.
 
 ### What stays out of the fork
 
