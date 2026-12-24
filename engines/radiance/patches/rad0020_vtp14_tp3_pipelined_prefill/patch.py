@@ -184,4 +184,18 @@ QWEN = FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", descrip
     ),
 ))
 
-PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, QWEN)
+_PIPE_GATE = "        m.pipe_on = m.span_on && g.world > 1 && ar_exact_write_rows(g) < g.max_tok;\n"
+QWEN4 = FilePatch(
+    path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
+    description="RSC55: report the existing span and fused-write decision for an explicit pipeline request",
+    edits=(_edit(
+        "pipe-report-decision", _PIPE_GATE, _PIPE_GATE + """
+        if (ctx->pipelined_prefill == BC_PIPE_ON && g.rank == 0) {
+            const char* state = m.pipe_on ? "ready" : g.world <= 1 ? "single"
+                : ar_exact_write_rows(g) >= g.max_tok ? "fused" : "no-span";
+            std::fprintf(stderr, "bc: pipelined-prefill requested: %s\\n", state);
+        }
+""", guard="bc: pipelined-prefill requested:"),),
+)
+
+PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, QWEN, QWEN4)

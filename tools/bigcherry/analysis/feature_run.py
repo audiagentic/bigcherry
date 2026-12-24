@@ -70,7 +70,7 @@ def answers_for_run(run_dir: Path, config: dict | None = None) -> dict[str, dict
     try:
         doc = json.loads((run_dir / "effective.v1.json").read_text(encoding="utf-8"))
         if isinstance(doc, dict) and doc.get("version") == 1 and isinstance(doc.get("features"), dict):
-            for key in ("expert_workers", "helper_prequeue", "speculation", "kv_host_tier"):
+            for key in ("expert_workers", "helper_prequeue", "speculation", "kv_host_tier", "pipelined_prefill"):
                 row = doc["features"].get(key)
                 if isinstance(row, dict) and row.get("state") in ("on", "off", "does not apply", "not acting"):
                     states[key] = row["state"]

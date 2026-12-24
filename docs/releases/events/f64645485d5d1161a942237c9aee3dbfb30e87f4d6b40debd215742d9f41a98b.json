@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_123513_startup-explains-when-fused-ou_9204",
+  "files": [
+    "engines/radiance/components/serving/effective_features.h",
+    "engines/radiance/components/serving/effective_features_test.cpp",
+    "engines/radiance/patches/rad0020_vtp14_tp3_pipelined_prefill/patch.py",
+    "engines/radiance/patches/rad0020_vtp14_tp3_pipelined_prefill/patch.toml",
+    "tools/bigcherry/analysis/feature_run.py",
+    "tools/tests/patch/test_vtp14_tp3_pipelined_prefill.py"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Report the existing Qwen4 and Flash-Next prefill decision from the declaring plugin for explicit pipeline requests. Surface the fixed reason in effective settings.",
+  "timestamp-utc": "2026-12-24T12:35:13.055019Z",
+  "user-summary-candidate": "Startup explains when fused output writes prevent requested prefill overlap."
+}

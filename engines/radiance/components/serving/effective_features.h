@@ -93,6 +93,20 @@ inline void report_features(Json& doc, std::string_view engine, const std::vecto
         else add("helper_prequeue", "does not apply", helpers[0].at("reason"));
         features["helper_prequeue"]["helpers"] = std::move(helpers);
     }
+    // The declaring plugin knows whether the exchange is fused. A missing
+    // message alone is not proof that a model rejected the option.
+    const auto decision = engine.rfind("bc: pipelined-prefill requested: ");
+    if (decision != engine.npos) {
+        const auto note = engine.substr(decision);
+        if (note.starts_with("bc: pipelined-prefill requested: ready"))
+            add("pipelined_prefill", "on", "eligible for overlapping spans");
+        else if (note.starts_with("bc: pipelined-prefill requested: fused"))
+            add("pipelined_prefill", "not acting", "all exchanges are fused into the output write");
+        else if (note.starts_with("bc: pipelined-prefill requested: no-span"))
+            add("pipelined_prefill", "not acting", "prefill does not span multiple pieces");
+        else if (note.starts_with("bc: pipelined-prefill requested: single"))
+            add("pipelined_prefill", "does not apply", "one engine card");
+    }
     const auto depth = setting(doc, "num-speculative-tokens");
     const bool adaptive = setting(doc, "draft-window") == "adaptive" || setting(doc, "draft-depth") == "adaptive";
     const auto pos = engine.rfind("speculation: '");

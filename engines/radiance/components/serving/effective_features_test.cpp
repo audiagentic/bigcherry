@@ -12,10 +12,18 @@ int main() {
     const std::string ready = "r3_moe_worker: state prequeue=on lanes=2 wanted=2 reason=ready experts=35 bytes=6000000000\n";
     const std::string off = "r3_moe_worker: state prequeue=off lanes=0 wanted=0 reason=";
     const std::string end = " experts=10 bytes=100\n";
+    auto fused = doc;
+    report_features(fused, "bc: pipelined-prefill requested: fused", {});
+    check(fused["features"]["pipelined_prefill"]["state"] == "not acting");
+    check(fused["warnings"].size() == 1 && summary(fused).find("fused") != std::string::npos);
+    auto eligible = doc;
+    report_features(eligible, "bc: pipelined-prefill requested: ready", {});
+    check(eligible["features"]["pipelined_prefill"]["state"] == "on" && eligible["warnings"].empty());
     auto active = doc;
     active["rows"].push_back({{"option","draft-depth"},{"value","adaptive"},{"source","config"}});
     report_features(active, "speculation: 'secret' proposes 7 token(s) in ONE block pass\nkv tiers: cache method test",
                     {ready, off + "cpu" + end});
+    check(!active["features"].contains("pipelined_prefill"));
     check(active["warnings"].empty() && active.dump().find("secret") == std::string::npos);
     check(active["features"]["speculation"]["reason"] == "block, adaptive");
     check(active["features"]["kv_host_tier"]["state"] == "on");
