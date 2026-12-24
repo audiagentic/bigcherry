@@ -200,9 +200,14 @@ build identity.
 **Where the code lives (RUM74).** The `PrefixCache` and `IdleTiers` members the patches add, and the cursors the
 methods walk, are defined in the component's `engine/prefix_bc.cpp` and `engine/tier_bc.cpp` and declared in
 `engine/prefix_members.inc`, `engine/prefix_entry.inc` and `engine/tier_members.inc`, which `core/mem/prefix.h` and
-`core/mem/kvtier.h` include as the last line of the class (or of `PrefixCache::Entry`); the cursors upstream's edited
-functions construct are in `engine/prefix_walks.inc` and `engine/tier_walks.inc`. The patches `rad0082` and
+`core/mem/kvtier.h` include as the last line of the class (or of `PrefixCache::Entry`). The patches `rad0082` and
 `rad0083` hold the edits inside upstream's own functions and declarations, and the hook lines.
+
+The policies the cache method decides (`evict_lru`, `trim_sparing` with a spare set, `drop_clean`, `drop_stragglers`,
+`clear`, `drop_offdevice`, and the tier's `plan_writeback` and `plan`) are ours as `bc_` members in the same files;
+upstream's function keeps its signature and its body, compiled and unused, after a first line that returns to ours
+(RUM74 step 3). `origins.toml` names them, so `pin-triage` reports an upstream change to one of those bodies. The host
+tier's room list is ours too (`bc_room_`), and upstream's `room_` keeps its type.
 
 **Placement.** The seam is patch `rad0082` in `[experiment.tier-offload]`, after `rad0081`; it is promoted with the
 tier patches once slice 2's qualification passes. Until then a production binary has no seam: a configuration that
