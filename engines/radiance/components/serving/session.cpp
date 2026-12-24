@@ -1,4 +1,6 @@
 #include "session.h"
+#include "effective.h"
+#include "effective_features.h"
 #include "learned_placement.h"
 #include "power_transaction.h"
 
@@ -21,6 +23,7 @@
 #include "sha256.h"
 #include "stored_manifest.h"
 #include "stored_manifest_cache.h"
+#include "effective_history.h"
 #include "power_profile_file.h"
 #include "v2/document_bytes.h"
 #include "v2/s8_rules.h"
@@ -1243,6 +1246,10 @@ class Owner {
         if (fs::exists(s_.run_dir / "session.json"))
             fs::rename(s_.run_dir / "session.json", s_.run_dir / "session.previous.json", ec);
         if (s_.publish_feature_states) {
+            if (fs::exists(s_.run_dir / "effective.v1.json", ec)) {
+                fs::rename(s_.run_dir / "effective.v1.json", s_.run_dir / "effective.previous.json", ec);
+                if (ec) std::cerr << "bc-serve: cannot archive previous settings\n";
+            }
             const fs::path prior = s_.run_dir / feature_state::kFileName;
             if (fs::exists(prior)) {
                 ec.clear();
@@ -1416,6 +1423,12 @@ class Owner {
                 // reopen a replaceable stored-manifest pathname for this snapshot.
                 const fs::path admitted = plan_.pinned_manifest ? plan_.pinned_manifest->path() : plan_.manifest;
                 const Json document = Json::parse(read_file(admitted));
+                try {
+                    effective_ = effective::launcher(document, plan_.summary, utc_now());
+                } catch (const std::exception&) {
+                    effective_ = effective::launcher(Json::object(), Json::object(), utc_now());
+                    effective_["launcher_unavailable"] = true;
+                }
                 const auto observed = feature_state::from_manifest(document, utc_now());
                 write_atomic(s_.run_dir / feature_state::kFileName, observed.entries.dump(2) + "\n");
                 record_["feature_states"] = observed.entries;
@@ -1535,10 +1548,13 @@ class Owner {
                                      "runtime replay/heat/policy guard");
                     event("runtime_guard_ready");
                 }
-                report_kv_capacity();
+                {
+                    const auto engine_start = report_kv_capacity();
+                    if (s_.publish_feature_states) report_effective(engine_start);
+                }
                 recorder_ready_ = true;
                 record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
-                event("running"); // One atomic journal write, even across owner death.
+                if (event("running")) remember_start();
                 start_calibration_watch();
                 while (service(timing_.poll)) {
                     poll_calibration_watch();
@@ -1752,6 +1768,37 @@ class Owner {
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
     Json record_;
+    Json effective_;
+    fs::path history_path_;
+    Json baseline_;
+
+    void compare_start(Json& report) {
+        if (s_.effective_store_root.empty() || !effective::complete_start(report)) return;
+        try {
+            const auto name = report.at("config").get<std::string>();
+            if (name.empty()) return;
+            const auto index = named_store_index(s_.effective_store_root, name);
+            const auto path = index.parent_path() / "effective" / index.filename();
+            baseline_ = effective::snapshot(report);
+            const auto previous = Json::parse(read_file(path), nullptr, false);
+            report["changes"] = effective::changes(previous, baseline_);
+            history_path_ = path;
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: cannot compare previous settings\n";
+        }
+    }
+
+    void remember_start() const {
+        if (history_path_.empty()) return;
+        try {
+            fs::create_directories(history_path_.parent_path());
+            const auto unique = history_path_.string() + "." + std::to_string(::getpid());
+            write_atomic(unique, baseline_.dump() + "\n");
+            fs::rename(unique, history_path_);
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: cannot save settings for the next start\n";
+        }
+    }
 
     // Require the PID/start-tick pair this owner registered, not merely any
     // process that happens to answer on its port after an unclean exit.
@@ -1831,7 +1878,34 @@ class Owner {
 
     // The engine's start-up report of what its KV cache really holds (rad0074), repeated where the owner starts the
     // session and kept in the record for `start` and `status`.
-    void report_kv_capacity() {
+    void report_effective(const std::string& engine_start) {
+        try {
+            const auto reply = http(plan_.port, "GET", "/diagnostics", "", 5s);
+            if (!reply) effective_["unavailable"] = "no response within five seconds";
+            else if (reply->status != 200) effective_["unavailable"] = "HTTP " + std::to_string(reply->status);
+            else effective_ = effective::collect(effective_, Json::parse(reply->body));
+        } catch (const std::exception&) {
+            effective_["unavailable"] = "invalid diagnostics response";
+        }
+        try {
+            std::vector<std::string> logs;
+            for (const auto& path : helper_logs_) logs.push_back(read_file(path));
+            effective::report_features(effective_, engine_start, logs);
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: feature state unavailable\n";
+        }
+        record_["effective"] = effective_;
+        auto& report = record_.at("effective");
+        compare_start(report);
+        std::cout << effective::summary(report) << std::flush;
+        try {
+            write_atomic(s_.run_dir / "effective.v1.json", report.dump(2) + "\n");
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: cannot save effective settings\n";
+        }
+    }
+
+    std::string report_kv_capacity() {
         Json lines = Json::array();
         std::istringstream log(read_file(engine_log_));
         for (std::string line; std::getline(log, line);)
@@ -1841,6 +1915,7 @@ class Owner {
             }
         if (!lines.empty())
             record_["kv_capacity"] = std::move(lines);
+        return std::move(log).str();
     }
 
     // A record that cannot be written is reported, never a reason to skip stopping a child (but no process is
@@ -2546,6 +2621,7 @@ int start_detached(const std::vector<std::string>& self_argv, const fs::path& ru
                     return answer && answer->value("owner_pid", 0) == pid &&
                            answer->value("state", "") == "running";
                 }()) {
+                if (r->contains("effective")) std::cout << effective::summary(r->at("effective"));
                 std::cout << "running: owner pid " << pid << ", port " << r->value("port", 0) << ", manifest "
                           << r->value("manifest", "") << "\n";
                 for (const auto& line : r->value("kv_capacity", Json::array()))
@@ -3891,6 +3967,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     if (engine_identity(engine, frozen_runtime_home) != matched_engine_identity)
         throw PlanFailed("native v3 engine or runtime changed during YAML inspection");
     lap("runtime_identity");
+    for (auto key : {"host-pool-mib", "host-kv-mib", "checkpoint-slots", "host-reserve-mib"})
+        if (native_inspection.x_bigcherry.memory.contains(key))
+            out.summary["requested_memory"][key] = native_inspection.x_bigcherry.memory.at(key);
     out.summary["native_scheduler"] = {{"snapshot_sha256", native_inspection.snapshot_sha256},
                                        {"parsed", native_inspection.receipt.at("engine").at("scheduler")}};
     log_power_profile(native_inspection);
@@ -4909,6 +4988,9 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
                    {"helper_cards", source.at("spec").at("processes").at("helpers")},
                    {"manifest_digest", accepted.metadata.content_digest},
                    {"replay", true}};
+    for (auto key : {"host-pool-mib", "host-kv-mib", "checkpoint-slots", "host-reserve-mib"})
+        if (report.x_bigcherry.memory.contains(key))
+            out.summary["requested_memory"][key] = report.x_bigcherry.memory.at(key);
     out.summary["native_scheduler"] = {{"snapshot_sha256", report.snapshot_sha256},
                                        {"parsed", report.receipt.at("engine").at("scheduler")}};
     out.summary["plan_measurement_attempt"] = bound->native_measurement->attempt_id;

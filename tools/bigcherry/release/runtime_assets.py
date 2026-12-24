@@ -641,25 +641,47 @@ def verify_runtime_tree(target: Path, asset: dict, manifest: dict,
         check_no_interpreter(name, path)
 
 
+def _checked_members(tar: tarfile.TarFile, seen: set[str]):
+    total = 0
+    for member in tar:
+        rel = PurePosixPath(member.name)
+        if (rel.is_absolute() or ".." in rel.parts or str(rel) != member.name
+            or not member.isfile() or member.name in seen):
+            raise BundleError(f"unsafe runtime archive member: {member.name}")
+        seen.add(member.name)
+        if len(seen) > FILE_LIMIT + 1:
+            raise BundleError("too many runtime archive entries")
+        total += member.size
+        if total > BYTE_LIMIT:
+            raise BundleError("runtime release exceeds size limit")
+        yield member
+
+
+def check_layout_free_archive(archive: Path) -> None:
+    """Check actual packed members before release or fork publication, independently of the receipt."""
+    allowed_yaml = {f"data/{name}" for name in SHIPPED_DATA}
+    seen: set[str] = set()
+    with tarfile.open(archive, "r:gz") as tar:
+        for member in _checked_members(tar, seen):
+            name = member.name
+            if name in allowed_yaml:
+                continue
+            if ({"configs", "layouts", "heat"}.intersection(name.lower().split("/"))
+                    or name.lower().endswith((".yaml", ".yml", ".heat", ".hot-first"))):
+                raise BundleError(f"layout or heat file in release archive: {name}")
+    if "bundle.json" not in seen:
+        raise BundleError("runtime archive has no manifest")
+
+
 def checked_extract(archive: Path, asset: dict, target: Path) -> dict:
     if digest(archive) != asset["sha256"]:
         raise BundleError("runtime release archive SHA-256 does not match release record")
     target.mkdir(parents=True, exist_ok=True)
     seen: set[str] = set()
-    total = 0
     manifest = None
     with tarfile.open(archive, "r:gz") as tar:
-        for member in tar:
+        for member in _checked_members(tar, seen):
             rel = PurePosixPath(member.name)
-            if (rel.is_absolute() or ".." in rel.parts or str(rel) != member.name
-                or not member.isfile() or member.name in seen):
-                raise BundleError(f"unsafe runtime archive member: {member.name}")
-            seen.add(member.name)
-            if len(seen) > FILE_LIMIT + 1:
-                raise BundleError("too many runtime archive entries")
-            total += member.size
-            if total > BYTE_LIMIT:
-                raise BundleError("runtime release exceeds size limit")
             if member.name == "bundle.json":
                 if member.size > 2 * 1024 * 1024:
                     raise BundleError("runtime manifest is too large")

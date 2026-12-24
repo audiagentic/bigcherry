@@ -34,7 +34,7 @@ MAIN = plugin(
     edit(
         "header",
         '#include "rad_block_wide_resid.h"',
-        '#include <arch/rad_expert_split.h>\n#include "rad_block_wide_resid.h"',
+        '#include <rad_expert_split.h>\n#include "rad_block_wide_resid.h"',
     ),
     edit(
         "vocab",
@@ -47,7 +47,7 @@ MAIN = plugin(
     ),
     edit(
         "world",
-        "if (world != 1 && world != 2 && world != 4) {",
+        "if (world != 1 && world != 2 && world != 4 && world != 8) {",
         """const bool owned = world == 3 && ctx->tp_ownership && *ctx->tp_ownership;
     if (owned && (!ctx->expert_split || !*ctx->expert_split ||
                   rad_kv_cache_dtype(ctx, RAD_BF16) != RAD_BF16)) {
@@ -55,9 +55,8 @@ MAIN = plugin(
         return RAD_E_UNSUPPORTED;
     }
     g.tp_owned_ok = g.nck_owned_ok = owned;
-    if (!owned && world != 1 && world != 2 && world != 4) {""",
+    if (!owned && world != 1 && world != 2 && world != 4 && world != 8) {""",
     ),
-    edit("equal", "&& s.moe.experts % world", "&& !owned && s.moe.experts % world"),
     # A local KV table cannot drive a branch that changes collective sizes.
     edit(
         "mtp-prune",
@@ -102,8 +101,7 @@ MAIN = plugin(
     ),
     edit(
         "experts",
-        """if (s.n_moe || m.want_mtp)
-        RAD_ARCH_TRY(NemoChonkMoe::expert_window(s.moe, world, ctx->rank, &m.moe_cfg));""",
+        "if (world > 1 && m.moe_cfg.n_expert * world != s.moe.experts)",
         """if (owned) {
         // Both local MXFP4 launchers require top_k <= n_expert. Refuse
         // the entire layout on every rank before peers enter a collective.
@@ -116,17 +114,13 @@ MAIN = plugin(
                         (long long)s.moe.top_k);
                 return RAD_E_INVAL;
             }
-            if (peer == g.rank) {
-                m.moe_cfg.n_expert = count;
-                m.moe_cfg.expert_base = base;
-            }
         }
         fprintf(stderr, "Nano rank %d q=%lld gdp=%lld@%lld dense=%lld@%lld shared=%lld@%lld experts=%lld@%lld\\n",
                 g.rank, (long long)g.n_head, (long long)g.own_gdn_k, (long long)g.own_gdn_k_lo,
                 (long long)g.n_ff, (long long)g.own_ff_lo, (long long)g.own_shared,
                 (long long)g.own_shared_lo, (long long)m.moe_cfg.n_expert, (long long)m.moe_cfg.expert_base);
-    } else if (s.n_moe || m.want_mtp)
-        RAD_ARCH_TRY(NemoChonkMoe::expert_window(s.moe, world, ctx->rank, &m.moe_cfg));""",
+    }
+        if (world > 1 && m.moe_cfg.n_expert * world != s.moe.experts)""",
     ),
     edit(
         "group",

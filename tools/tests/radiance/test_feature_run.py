@@ -12,6 +12,25 @@ METRICS = ('# TYPE radiance:draft_tokens_total counter\nradiance:draft_tokens_to
 
 
 class FeatureRunTests(unittest.TestCase):
+    def test_saved_readiness_is_not_activity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "engine-3.log").write_text(LOG + "native prequeue on\n")
+            (root / "effective.v1.json").write_text(
+                '{"version":1,"features":{"helper_prequeue":{"state":"does not apply"},'
+                '"kv_host_tier":{"state":"on"},"expert_workers":{"state":"off"},'
+                '"speculation":{"state":"not acting","reason":"SECRET"}}}')
+            rows = feature_run.answers_for_run(root)
+            self.assertEqual(rows["helper_prequeue"]["answer"], "does_not_apply")
+            self.assertEqual(rows["kv_host_tier"]["answer"], "unknown")
+            self.assertEqual(rows["expert_workers"]["answer"], "off")
+            self.assertEqual(rows["speculation"]["answer"], "ignored")
+            self.assertNotIn("SECRET", str(rows))
+            (root / "metrics.prom").write_text(METRICS)
+            self.assertEqual(feature_run.answers_for_run(root)["speculation"]["answer"], "acted")
+            (root / "effective.v1.json").write_text("{")
+            self.assertEqual(feature_run.answers_for_run(root), feature_run.answers(*feature_run.read_run(root)))
+
     def test_answers(self):
         config = {"tp": 1, "num-speculative-tokens": 0, "x": {}}
         rows = feature_run.answers(LOG, feature_run.read_counters(METRICS), config)

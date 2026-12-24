@@ -1,0 +1,25 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_121339_startup-and-status-show-which_3611",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/component.toml",
+    "engines/radiance/components/serving/effective.h",
+    "engines/radiance/components/serving/effective_features.h",
+    "engines/radiance/components/serving/effective_features_test.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "tools/bigcherry/analysis/feature_run.py",
+    "tools/bigcherry/cli/feature_report.py",
+    "tools/tests/radiance/test_eng11_native_prequeue.py",
+    "tools/tests/radiance/test_feature_run.py"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Emit per-worker prequeue facts and project helper, speculation and host tier readiness into effective settings. Use saved states in run reports alongside activity counters.",
+  "timestamp-utc": "2026-12-24T12:13:39.294618Z",
+  "user-summary-candidate": "Startup and status show which features are ready and why a requested feature is not acting."
+}

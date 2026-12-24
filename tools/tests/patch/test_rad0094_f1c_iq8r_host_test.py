@@ -42,21 +42,18 @@ class F1PatchTest(unittest.TestCase):
         self.assertEqual(before, [p.read_bytes() for p in paths])
 
     def test_compose_with_existing_native_test_targets(self):
-        for suffix in (" f2_selected_load_test", " f1_native_routed_test",
-                       " f2_selected_load_test f1_native_routed_test"):
-            with self.subTest(suffix=suffix):
-                original = mod.BEFORE[:-1] + suffix + ")"
-                root = self.fixture(original)
-                first = apply_all(mod.PATCHES, root)
-                self.assertTrue(all(r.ok for r in first), first)
-                self.assertEqual((root / "tests/CMakeLists.txt").read_text(), original + mod.APPEND)
-                second = apply_all(mod.PATCHES, root)
-                self.assertTrue(all(r.ok for r in second), second)
-                self.assertTrue(all(e.status == "already-applied" for r in second for e in r.results))
-                self.assertEqual((root / "tests/CMakeLists.txt").read_text(), original + mod.APPEND)
+        original = mod.BEFORE[:-1] + " f1_native_routed_test)"
+        root = self.fixture(original)
+        first = apply_all(mod.PATCHES, root)
+        self.assertTrue(all(r.ok for r in first), first)
+        self.assertEqual((root / "tests/CMakeLists.txt").read_text(), original + mod.APPEND)
+        second = apply_all(mod.PATCHES, root)
+        self.assertTrue(all(r.ok for r in second), second)
+        self.assertTrue(all(e.status == "already-applied" for r in second for e in r.results))
+        self.assertEqual((root / "tests/CMakeLists.txt").read_text(), original + mod.APPEND)
 
     def test_missing_and_duplicate_anchor_are_atomic(self):
-        for text in ('set(RAD_TESTS_WHOLE_CORE changed)', mod.BEFORE + '\n' + mod.BEFORE):
+        for text in (mod.BEFORE[:-1] + ' unexpected_target)', 'set(RAD_TESTS_WHOLE_CORE changed)', mod.BEFORE + '\n' + mod.BEFORE):
             with self.subTest(text=text):
                 root = self.fixture(text)
                 result = apply_all(mod.PATCHES, root)

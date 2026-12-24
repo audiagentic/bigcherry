@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_133736_planning-only-how-the-r9700-c_6681",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC56.md"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC56 P3: design of copy queues and an optional two-half split in the large helper lane, gated by a measurement at 1,024 rows.",
+  "timestamp-utc": "2026-12-24T13:37:36.363249Z",
+  "user-summary-candidate": "Planning only: how the R9700 could move its data while it computes in Flash-Next on two XTX cards."
+}

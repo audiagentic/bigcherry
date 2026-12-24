@@ -4,7 +4,7 @@ experimental = true
 name = "libr2d-exp"
 engine = "radiance"
 targets = ["gfx1030"]
-built-against = "60883f8843138c6ba481adb0039cfbe724a920be"
+built-against = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
 outputs = ["kernels/libr2d-exp.so"]
 
 [build]
@@ -18,7 +18,7 @@ patch-provided-files = []
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 52
+abi-version = 53
 
 [test]
 targets = ["libr2d_exp_rows"]

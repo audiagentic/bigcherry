@@ -1,5 +1,29 @@
 # Changelog
 
+## [2121.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.3.0...bc-radiance-2121.4.0) (2026-12-24)
+
+
+### New and changed
+
+* **radiance:** let the RDNA2 helper hold IQR experts through upstream's row ([#3683](https://github.com/audiagentic/bigcherry/issues/3683)) ([0187c42](https://github.com/audiagentic/bigcherry/commit/0187c42557cdd08f0ea53ae4a24b163859b261af))
+* **radiance:** prepare a test home for an experimental kernel library and check which row it uses (KSR11) ([#3679](https://github.com/audiagentic/bigcherry/issues/3679)) ([0f61b58](https://github.com/audiagentic/bigcherry/commit/0f61b58469241d058f6fcdfc60c91ee9e0f41203))
+* **radiance:** serve NemoChonk with the host KV tier and a snapshot store sized with it ([#3680](https://github.com/audiagentic/bigcherry/issues/3680)) ([64ba7ef](https://github.com/audiagentic/bigcherry/commit/64ba7efa842e549e8ab6fbb8880130891f86c476))
+* **radiance:** serve the model's maximum or the whole cache on every shipped layout, 8 sessions ([#3632](https://github.com/audiagentic/bigcherry/issues/3632)) ([0401edd](https://github.com/audiagentic/bigcherry/commit/0401eddc9f61931d93bc8fae97c8755065b26940))
+* **radiance:** show effective settings at startup and in status ([#3716](https://github.com/audiagentic/bigcherry/issues/3716)) ([4b7807a](https://github.com/audiagentic/bigcherry/commit/4b7807a3d572acd210957a522176f428c23810be))
+
+
+### Fixes
+
+* **radiance:** a never-issued weight table no longer refuses a helper's prequeue (RSC54) ([#3711](https://github.com/audiagentic/bigcherry/issues/3711)) ([a98920b](https://github.com/audiagentic/bigcherry/commit/a98920b5e1f7eccdd3c88e38018316dcf23f9a85))
+* **radiance:** IQR helpers prequeue, and a refused prequeue no longer stops the start (RSC54) ([#3704](https://github.com/audiagentic/bigcherry/issues/3704)) ([0609ce9](https://github.com/audiagentic/bigcherry/commit/0609ce9a868dc7eb8c386bbb36d0624cf9587722))
+* **radiance:** keep NemoChonk experts resident with eight sessions ([#3710](https://github.com/audiagentic/bigcherry/issues/3710)) ([bcedc04](https://github.com/audiagentic/bigcherry/commit/bcedc046023425875e50b80c3920ab61b7f9736f))
+* **serving:** require expert counts and remove fixed helper costs ([#3702](https://github.com/audiagentic/bigcherry/issues/3702)) ([15273f1](https://github.com/audiagentic/bigcherry/commit/15273f14c8f45e6a1db83a15a5dfed3125fa59f4))
+
+
+### Performance
+
+* **radiance:** tune the NemoChonk three-card exchange for long prompts ([#3706](https://github.com/audiagentic/bigcherry/issues/3706)) ([642ea66](https://github.com/audiagentic/bigcherry/commit/642ea665d89e229f265fb4422f14519614e1cd66))
+
 ## [2121.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.2.0...bc-radiance-2121.3.0) (2026-12-24)
 
 
