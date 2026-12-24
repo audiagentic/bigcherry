@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_190427_planning-only-when-a-helper-c_2255",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC58.md"
+  ],
+  "plan-item-ids": [
+    "RSC58"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC58 analysis: the KSR12 host-memory arm ran from lent cache memory and the helper held busy experts; layer timeline, helper floor, predicted changes, crossover and a design for lending cache memory to helper-owned experts.",
+  "timestamp-utc": "2026-12-24T19:04:27.318650Z",
+  "user-summary-candidate": "Planning only: when a helper card can beat copying experts to the engine card, and what to change."
+}

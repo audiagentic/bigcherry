@@ -28,6 +28,16 @@ Known (KSR12 step 3, qwen4-r9700-iq4r at 1,048,576 tokens, overflow 2,048 MiB): 
 3. Implement the changes predicted to pay, smallest first; each with its own before and after.
 4. Compare again on the KSR12 layout and on one Flash-Next layout.
 
+
+
+**Order after the analysis of 25 December**
+
+1. bigcherry-4, settings only: record expert counts on this layout with all experts counted. Repeat the helper arm with the least used experts from them (S1).
+2. bigcherry-4: both arms with the cache at least 95 % full, one client, eight clients, and a 32K prompt. The engine log must show the loan taken back. This is the first real comparison of helper and copying.
+3. bigcherry-4: one traced run and one R9700 profile of each arm from step 2, with every request traced, for the missing half of the table in section 2.
+4. Replay of recorded Flash-Next routes with 5,700 and 9,200 experts on the R9700 (S3).
+5. Owner sees the results of 1 to 4 and decides on S3. S2 is small and can go ahead after step 1 confirms the publish cost.
+
 ## Detailed Solution & Technical Design
 
 Analyse before any code.
@@ -39,6 +49,85 @@ Analyse before any code.
 5. State whether the result carries to Flash-Next layouts, where helpers hold far more.
 
 Not in scope: peer-to-peer designs, new compute kernels (KSR12 owns the RX 6900 XT grid fix), production layout changes.
+
+### Analysis, 25 December (bigcherry-3)
+
+Source: the logs and traces of KSR12 step 3, and the code on Radiance 2.13.0. No new runs. Figures marked *estimate* are not measured.
+
+**Result in short.** The KSR12 comparison did not compare a helper with copying. In the host-memory arm nearly all overflow experts sat on the R9700, in cache memory that was not in use. And the helper was given busy experts in place of the least used. Both must be put right before anything can be said about which way is faster.
+
+#### 1. What the two arms really did
+
+**Host-memory arm: hardly any copying during replies.** The cache was nearly empty, and Radiance lends unused cache memory to experts. The log says that 1,312 places (1.94 GiB) can be lent, which is the whole overflow, and that 1,321 different experts were moved onto the card, once each apart from a few. So a step ran with nearly every expert on the R9700. By size the loan shrinks only when the cache is more than about 80 % full (*estimate*).
+
+**Helper arm: that memory stayed empty.** Experts owned by a helper are left out of the lending. The log says 48.5 MiB can be lent. The R9700 had about 1.9 GiB free for experts and still sent the work to the other card.
+
+**The helper held the wrong experts.** It was meant to hold the least used. Its list was made by inverting a count file of rank 0 of a two-card layout, and that file has no counts for experts 128 to 255 of any layer. They looked unused. In the trace the helper got 3.8 of the 8 expert calls of each row, 48 %, with 12 % of the experts. In that count file the least used 25 % of the counted experts get 0.02 % of the calls.
+
+#### 2. One layer, one client
+
+| us a layer | Host-memory arm | XTX helper, prequeue |
+|---|---:|---:|
+| Whole layer, step time / 40 | 285 | 343 |
+| Publish the request | - | 16 |
+| R9700's own work after that | not traced | 83 |
+| Wait for the helper | - | 52 |
+| Helper's kernel | - | 124 |
+| Hand-over outside the kernel | - | 12 |
+
+The wait and the publish make 2.7 ms a step. The arms differ by 2.3; the rest is work the R9700 no longer does. On the critical path are the publish and the part of the helper's kernel that outlasts the R9700's own work. The hand-over itself is small.
+
+There is no trace of the host-memory arm and none at 8 clients. The 8-client figures also differ in work: the helper arm drafted 31 to 36 tokens a step, the other 16 to 35.
+
+#### 3. Floor of the helper path, one client
+
+With a kernel that takes no time the wait goes to zero, since 12 us of hand-over fit inside 83 us of own work. The step is then about 11.6 ms against 11.4. **So with a call in every layer the helper cannot beat experts that are already on the R9700, whatever its kernel does.** It can only win against experts that must be copied, or by not being called.
+
+The publish is paid even when a layer has no work for the helper: the kernel copies the rows to host memory before it looks at the routes.
+
+#### 4. Changes and predicted results (all *estimates*)
+
+| # | Change | Predicted, one client | Size |
+|---|---|---|---|
+| S1 | Give the helper the experts that are really least used, from counts of this layout | 13.7 to at most 12.0 ms: nearly no calls, the publish remains | Settings |
+| S2 | Look at the routes first; copy rows only when a helper gets one | 12.0 to about 11.5 | Small, one kernel |
+| S3 | Let unused cache memory hold helper-owned experts too. The helper is called only for experts that are not on the R9700 | Same as the host-memory arm while the cache is not full, at any overflow size that fits in the loan | Large |
+| S4 | One lane queued ahead (RSC56 step B); RSC57's fix | No gain on this layout at one client | Planned elsewhere |
+
+Not proposed: hiding the wait behind the next layer, since the next layer needs this layer's sum. Splitting a request into more hand-overs costs a publish each.
+
+#### 5. Where a helper starts to win
+
+From the same counts, for a step of 8 rows, with the least used experts off the card. A copy is taken as 1.52 MiB over the R9700's x4 link, 0.23 ms, with nothing else running beside it. A helper call is taken as 57 us for each layer that needs one, plus up to 0.6 ms a step for publishing until S2.
+
+| Experts not on the R9700 | Share of calls | Copying, ms a step | Helper, ms a step without publishing |
+|---|---:|---:|---:|
+| 12.5 % (1.9 GiB, this layout) | about 0 | about 0 | about 0 |
+| 30 % (4.6 GiB) | 0.07 % | 0.4 | 0.1 |
+| 35 % (5.3 GiB) | 0.2 % | 1.2 | 0.3 |
+| 40 % (6.1 GiB) | 0.4 % | 2.6 | 0.5 |
+| 50 % (7.6 GiB) | 1.4 % | 8.5 | 1.4 |
+
+So at 1.94 GiB neither way costs anything in decode, and **no helper can beat the host-memory arm there; a tie is the best result.** From about 5 GiB off the card the helper should win, and clearly at 7 GiB. The counts cover half of the experts and one kind of text. Text that spreads its calls more evenly moves the point down. Prompts and 8 clients call more experts and also move it down; not estimated.
+
+#### 6. Flash-Next
+
+The hand-over figures carry over, the comparison does not: its experts do not fit on the R9700 with any cache.
+
+**S3 matters most there.** flashnext-4gpu keeps 8.68 GiB for the cache and can lend 77 MiB of it. While the cache is little used, the rest is idle. It would hold up to about 3,500 more experts beside the 5,700 on the card. With those on the R9700, fewer requests go to the helpers. The upper bound for one client is the whole time spent publishing and waiting, about 3 ms of a step of 19.4. The real saving needs a replay of recorded routes with 5,700 against 9,200 experts on the card. More work on the R9700 can also cost time, so the replay must count both sides.
+
+#### 7. Design of S3, for review after the replay
+
+1. A helper-owned expert stays in the helper for good. The engine may also hold a copy in lent memory. The helper is the fallback in place of host memory.
+2. For each expert one bit in card memory says whether the helper computes it: owned by a helper and not on the R9700. The publish step and the masking of the R9700's own work must read the same bit in the same step, or a route is computed twice or never.
+3. The bit changes only where Radiance already updates its expert addresses, in order on the card's queue: after the copy is complete when an expert arrives, before its memory is given back when it leaves.
+4. Giving memory back needs no copy, as the helper still has the expert.
+5. The copies come from host memory, so the engine keeps those experts there as well: up to 1.9 GiB of RAM for Qwen4, about 8.6 for Flash-Next. The start must count it.
+6. Which experts to borrow: the busiest by the engine's own live counts, as for other lent experts today.
+
+Risks: a route computed twice or lost (needs a test that counts every route once across a change); slightly different replies, since the same expert may run on either card; the loan must give way when the cache grows, which is where RUM76 found its fault.
+
+To check before building: whether the engine's expert mover can take units that the planner today marks as never read here.
 
 ## Code Samples & Guidance
 
@@ -69,9 +158,10 @@ Same build, settings and prompts in both arms, order host, helper, helper, host:
 
 ## Notes
 
-
+KSR12 step 3 (docs/evidence/2026-12-24-ksr12-step3-arms) states that the helper holds the least used experts and calls the other arm host memory. Both need a correction there; its measured times stand. The runs on qwen4-tp2-xtx-iq8r-r9700-helper with the same inverted list have the same fault.
 
 ## Change Log
 
 - 2026-12-24T18:59:55.181520+00:00 (created-by): Created by agent
 - 2026-12-24T19:00:06.097265+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-24T19:04:27.245854+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
