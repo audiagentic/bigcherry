@@ -272,6 +272,7 @@ Keys: `x-bigcherry.memory.host-kv-mib`, `x-bigcherry.memory.kv-tier-verify`, `kv
 | Model | Set in a shipped layout | Status |
 |---|---|---|
 | glimmer | yes | not proven |
+| nemochonk | yes | not proven |
 | qwen27b | yes | not proven |
 
 ```yaml

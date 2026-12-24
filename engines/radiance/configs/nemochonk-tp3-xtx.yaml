@@ -34,4 +34,4 @@ x-bigcherry:
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
-  memory: {host-pool-mib: 8192, host-kv-mib: 0}
+  memory: {host-pool-mib: 8192, host-kv-mib: auto}
