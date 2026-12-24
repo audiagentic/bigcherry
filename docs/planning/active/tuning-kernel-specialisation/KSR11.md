@@ -74,7 +74,7 @@ One PR each. Steps 1 to 3 in order; 4 to 7 in any order after 3. Owners, confirm
 4. **libr2d-exp**: the four NemoChonk helper rows. S.
 5. **libr4d-exp**: the three Qwen4 16/8 rows, taken out of rad0056; the five unused rows of rad0056 are deleted in the same PR. M.
 6. **Delete `bc_gemm_iqr_gated`** on both cards, together with KSR09 steps 3 and 4. Owner codex-rum64-212, who owns kernel-shared/iqr.
-7. **Lab clean-up**: delete the programs named above and repair links. S. Suitable for a local model.
+7. [x] **Lab clean-up**: delete the programs named above and repair links. S. Suitable for a local model. Done: programs deleted in #3660; the one link left to a deleted program repaired afterwards.
 8. **Gate**: extend the row test so that a row no layout or helper uses fails in a shipped library. Last, when the inventory is clean. S.
 
 9. **Index of removed kernels**, and a step in the new-model guide that reads it first. Owner codex-rum64-212, after #3664; it also owns step 6, the largest single removal. One docs PR, independent of steps 1 to 8. S.
@@ -315,3 +315,4 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 - 2026-12-23T22:43:40.799743+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-24T02:36:01.287165+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-24T02:49:25.650688+00:00 (state-transition): State: pending → in_progress
+- 2026-12-24T18:49:49.303195+00:00 (updated-by): Updated: section:steps

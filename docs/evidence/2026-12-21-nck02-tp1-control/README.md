@@ -54,7 +54,8 @@ equality with libref, worst relative L2 0.000117. Keep the experiment isolated.
 
 ## NCK03 packed integer decode probe
 
-Compile [nck03_dot4.hip](../../../tools/lab/radiance/nck03_dot4.hip) with hipcc -O3
+Compile nck03_dot4.hip (deleted in #3660; last in commit 2494a627e^,
+tools/lab/radiance/) with hipcc -O3
 -std=c++17, the pinned abi include directory and --offload-arch for gfx1030, gfx1100
 and gfx1201. Under the gpu lease pass the corrected RAD path, offset 2918436864
 and HIP device number. Recheck the offset in rad-info before changing files.
