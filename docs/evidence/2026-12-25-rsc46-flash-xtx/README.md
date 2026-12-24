@@ -34,3 +34,19 @@ hipcc -O2 -std=c++17 -I"$RADIANCE_SRC/abi" -I"$components/serving" -rdynamic \
 bash "$evidence/cases.sh" "$KERNELS" >results.txt 2>&1
 python3 "$evidence/compare.py" results.txt
 ```
+
+## Served comparison
+
+One fresh start per layout on build 19467248eab51d32d9601a19c7b1cd5e, stock first. Two XTX ranks served Flash-Next with R9700 and 6900 XT expert helpers. Both requested 524,288 shared tokens and eight slots. The engine listed all five packed rows in the candidate, including the fused store. Both short completions began with Paris. Greedy output text matched for all three requests.
+
+| Measurement | Stock 8/8 | Candidate 16/8 |
+|---|---:|---:|
+| KV per XTX | 4.54 GiB | 6.25 GiB |
+| Carved tokens per rank | 524,408 | 524,368 |
+| Experts per XTX, by weight | 12.32 GiB | 11.01 GiB |
+| Cold 32,768 tokens through one output token | 14.496 s | 12.709 s |
+| Cold prompt tokens per wall second | 2,260.6 | 2,578.4 |
+| 192 output tokens including the 23-token prompt and request overhead | 1.072 s | 1.091 s |
+| Output tokens per wall second | 179.1 | 176.0 |
+
+The cold prompts had zero cached tokens. The packed run processed the request faster despite slower isolated prefill kernels. The planner also placed fewer expert weights on each XTX. With one start per arm and different placements we cannot attribute the difference to attention or establish a repeatable speedup. Keep this layout as a candidate.
