@@ -12,7 +12,7 @@ from bigcherry.core import paths
 
 ARCHS = paths.REPO_ROOT / "engines" / "radiance" / "archs.yaml"
 HELPER = paths.REPO_ROOT / "engines" / "radiance" / "components" / "moe-remote" / "moe_remote_gpu.h"
-HELPER_OPS = ("moe_gemm_q", "had_quant_act_fp8", "gated_had_quant_fp8", "had_quant_act_i8g")
+HELPER_OPS = ("moe_gemm_q", "had_quant_act_fp8", "had_quant_act_i8g")
 
 
 def listed(arch):
@@ -66,7 +66,7 @@ class Gfx1030(unittest.TestCase):
                 served.setdefault(row.op.decode(), []).append((name, row.name.decode()))
         # the loader refuses a row whose op no loaded plugin declares a schema for: every listed row's op is declared by a listed library
         self.assertEqual(sorted(set(served) - declared), [], "ops with a row but no schema in the listed gfx1030 libraries")
-        for op in HELPER_OPS:
+        for op in (*HELPER_OPS, "moe_scatter", "moe_gather", "gated_had_quant_fp8"):
             self.assertIn(op, served, f"no listed gfx1030 library has a row for {op}")
         # the override library supplies the helper's quantiser and expert GEMM rows, ahead of anything upstream's library offers for them
         for op in ("moe_gemm_q", "had_quant_act_fp8", "gated_had_quant_fp8"):

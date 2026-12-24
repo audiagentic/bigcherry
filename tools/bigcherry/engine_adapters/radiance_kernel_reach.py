@@ -183,12 +183,18 @@ def device_bands(lines: Iterable[str], rank: int, world: int) -> list[Band]:
     raise ValueError("truncated declaration")
 
 
+# The native W4 lane declares these through MoeQ, outside the worker's
+# direct registry calls. Keep scatter even when small prequeued requests
+# supply sorted indices. See native_helper_w4_declare_test.cpp.
+W4_LANE_OPS = frozenset({"moe_gemm_q", "gated_had_quant_fp8", "moe_scatter", "moe_gather"})
+
+
 def helper_operations(source: str) -> list[str]:
-    """Extract the worker's literal row lookups, including its GGML layout query."""
+    """Combine direct lookups and GGML layout queries with declared lane operations."""
     calls = re.findall(r'\b(?:select_row\s*\(|first_layout_row\s*\(\s*[^,]+,)\s*"([^"]+)"', source)
     if not calls:
         raise ValueError("no helper row lookups found")
-    return sorted(set(calls))
+    return sorted(set(calls) | W4_LANE_OPS)
 
 
 def helper_needs(inputs: Iterable[Layout], encodings: dict[str, dict[str, dict[str, int]]]) -> dict:

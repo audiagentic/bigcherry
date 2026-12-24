@@ -15,6 +15,7 @@
 #include "worker_bootstrap_timing.h"
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <deque>
 #include "rad_abi_layout.h"
 #include "native_helper_executor.h"
@@ -1094,6 +1095,17 @@ private:
                 return RAD_OK;
             });
         for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
+        if (rc == RAD_OK && weight_format_ == MOE_FMT_W4NL64) {
+            for (const auto& op : n.executor->program().ops) {
+                if (op.op != "silu_mul") continue;
+                static std::once_flag warned;
+                std::call_once(warned, [] {
+                    std::fprintf(stderr, "r3_moe_worker: W4 lane uses separate silu_mul and quantization. "
+                                         "Load a provider for gated_had_quant_fp8 to fuse them.\n");
+                });
+                break;
+            }
+        }
 #if R3MOE_NATIVE_PREQUEUE
         n.executor->sort_launcher = [stream = w.stream](const int32_t* ids, const r3::NativeHelperExecutor::SortOutputs& out, uint32_t slots) {
             hipLaunchKernelGGL(native_sort_kernel, dim3(1), dim3(256), 0, stream, ids, out.sorted, out.offsets, out.counts, slots, out.experts);
@@ -1296,8 +1308,6 @@ private:
     uint32_t dn_code_dtype_ = 0, dn_scale_dtype_ = 0;
     const RadKernelInfo* moe_ = nullptr;
     const RadKernelInfo* had_quant_ = nullptr;
-    const RadKernelInfo* gated_quant_ = nullptr;
-    const RadKernelInfo* gated_had_ = nullptr;   // the rotated form, so the lane kernel knows which it replaces
     uint32_t weight_format_ = MOE_FMT_W4NL64;
     const char* dtype_ = kDtype;
     std::vector<Expert> experts_;
@@ -1392,14 +1402,11 @@ private:
         return row->info;
     }
 
-    /* The four rows a W4 helper launches, chosen at the shapes it serves: row capacity at the protocol's bound, the
-     * container's widths. The grouped GEMM must resolve to one row for the gate/up and the down shapes. */
+    /* Bootstrap the common weight layout and the comparison quantizer. The
+     * native lane declares its own gated operation at each execution band. */
     bool select_w4_rows() {
         const uint32_t rows = r3::moe_shm::kMaxRows;
-        const uint32_t routes = rows * shape_.top_k;
         const std::vector<RadParam> aq = { pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16") };
-        const std::vector<RadParam> gated = { pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
-                                              ps("dtype", "bf16"), ps("act", "silu") };
         const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
         const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
         if (gu != dn) {
@@ -1408,9 +1415,7 @@ private:
         }
         moe_ = gu;
         had_quant_ = select_row("had_quant_act_fp8", aq);
-        gated_quant_ = select_row("gated_had_quant_fp8", gated);
-        gated_had_ = gated_quant_;
-        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_) {
+        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_) {
             std::fprintf(stderr, "r3_moe_worker: the kernel library lacks required MoE/quant rows\n");
             return false;
         }
