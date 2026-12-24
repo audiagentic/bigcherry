@@ -8,10 +8,10 @@ breadth: ''
 skill: advanced
 created-by: agent
 work: M
-priority: P1
+priority: P0
 ---
 
-# Clear cached conversations only when a request needs the room
+# Clear cached conversations only when a request needs the room, and without a freeze
 
 ## Description
 
@@ -46,128 +46,175 @@ The free quarter has a second use: a mixture-of-experts layout lends free KV mem
 
 ## Steps
 
-1. Before any code: the RAM cache trial for the Qwen4 layouts (RSC59, trial of `host-kv-mib: auto`). It removes most of the loss without a change to the engine. Record the same scenario as above with it on.
-2. Part A, clearing ahead never loses data. Host tests first.
-3. Part B, one clearing for the whole prompt at admission. A and B ship together: A alone brings back clearing on every chunk.
-4. Part C, clear to a snapshot.
-5. Card runs in Validation, old and new build.
-6. Give the owner the table for the decisions in Notes, then the PR.
+Target: the 2.13 line only (owner).
+
+1. PR 1, the freeze. Two lines of logic in the `kv-cache` component. First, on its own, and before PR 2, which makes the slow scan run more often.
+2. PR 2, the rule. One condition in the scheduler.
+3. Without code, at any time: the RAM cache trial for the Qwen4 layouts (RSC59 trial 1) with the case above in it.
+4. Card runs in Validation, old and new build.
+5. The owner's decisions in Notes, with the numbers.
+6. PR 3, later and only if measured to matter: refused entries with a full RAM cache, and clearing to a snapshot.
+
+Implementer: codex. PRs 1 and 2 should go ahead of its queue: PR 1 repairs a freeze that is in the current line, and both are small. PR 3 waits its turn.
+
+Order against RUM76 (`rad0136`): independent. PR 1 is in other files. PR 2 changes `trim_prefix_cache`, RUM76 the admission block; the anchors do not overlap. Neither waits for the other. The RUM76 waves run on an almost empty cache, where PR 2 does nothing. Record in each card run which of the two the build has.
 
 ## Detailed Solution & Technical Design
 
-### Part A: clearing ahead never loses data
+Everything here was tried on the CPU against the composed 2.13.0 source ([evidence](../../../evidence/2026-12-25-rsc60-cache-clearing/README.md)). Nothing has run on a card.
 
-The scheduler keeps asking for a free quarter after each finished request, through a new call, `trim_ahead`, which only drops entries whose RAM copy has landed.
+### PR 1: the freeze
 
-- RAM cache on: as today while it has room. The free quarter stays, and with it the memory lent to experts.
-- RAM cache on and full: the second pass over refused entries is not run. They stay in VRAM until a request needs the room.
-- RAM cache off: nothing is cleared ahead.
+When a conversation loses its deepest snapshot, `sweep_root` collects the entries that nothing can reach any more. Before it removes any, it walks them from the end upwards and asks for each one whether something below it is in use (`descendant_protected`). Each question walks everything below again, so the time grows with the square of the tail. The question was added with RSC30 (`rad0082`); stock does not ask it.
 
-`trim` and `evict_lru` do not change: they serve real demand and may lose data. `note_reserve` does not change either. The `overlap` method uses that number to decide how many copies to keep ready in RAM, and a smaller one would make it copy later.
+| Unusable tail | Scan now | With the fix |
+|---|---:|---:|
+| 7,915 entries (32K tokens on Qwen4) | 1.7 to 1.8 s | under 20 ms |
+| 19,696 entries | 11.2 s | not hit |
+| 40,904 entries (164K tokens) | 59 to 61 s | 25 ms |
 
-### Part B: one clearing for the whole prompt
+It runs on the scheduler's thread, so every reply stops meanwhile. It fits the card runs: after the 54K request there are about 7.7 s that neither the request nor the bench explains, in both arms with time stamps, and no more than 0.2 s in a run without the loss. The tail there was 19,244 entries.
 
-Production admits a prompt one chunk at a time: `prefill_room_gate`, which looked at the whole prompt, is off and its option was removed. With a full pool every chunk would then clear its own room (2,048 tokens are 512 entries, two rounds of 256).
+Fix: remember the negative answer for the epoch, as the positive one already is. Within an epoch entries are only removed and nothing becomes protected, so the answer stays true. Every caller starts a new epoch first. The scan is then linear. Which entries are cleared does not change.
 
-At admission, after the prefix lookup, the scheduler works out the room for the whole remaining prompt plus one chunk and clears that once. The amount comes from the request, so no share of the pool is chosen by hand. It is not a gate: a prompt that still does not fit is admitted by the rules that apply today.
+It can happen on any layout with linear state or a drafter window in its snapshots. With the RAM cache on it has not been measured.
 
-- The request's own hit is held during the clearing, and so are held entries of waiting requests.
-- Lent memory counts as available, as in `available_blocks`. Clearing starts only beyond that, so experts give memory back before a conversation is lost.
-- With replies running, the clearing is spread: at most 256 rounds of 256 entries a step, the limit that exists. The rest is taken at the next chunk.
-- A running reply that grows still clears for itself (`ensure_from`). It asks for one chunk instead of 256 entries at a time, so that this is rare.
+### PR 2: the rule
 
-### Part C: clear to a snapshot
+With no RAM cache, or one that cannot hold the model's groups, nothing is cleared ahead. With the RAM cache on, nothing changes at all: the four main layouts that have it keep today's behaviour exactly.
 
-Only for models with linear state. Clearing takes a conversation from its end. Once it passes a snapshot, everything back to the snapshot before it is unusable, but it is collected only at a later step, so a second conversation can be cut for room the first has already given up.
+The scheduler asks the cache whether clearing ahead can keep a copy, and skips the call if not. `note_reserve` still runs, because the `overlap` method sizes its window from it.
 
-After each round, collect the unusable tail and count it before the next round. In the measured case that is 76,976 tokens. Conversations are still taken in today's order, and the choice of which snapshots to keep stays as RSC44 decided.
+The quarter was there so that admission does not pay for clearing at every chunk. Measured, that cost is small:
 
-### Where it lives
+| CPU test, pool of 1,047,552 tokens, with PR 1 | Today | New rule |
+|---|---:|---:|
+| Long conversation found again after a 54K request | 655,360 of 952,872 | 952,320 |
+| Scheduler time a chunk, 54K prompts on a full pool, median | 0.02 ms | 0.14 ms |
+| The same, 99th percentile | 0.03 ms | 0.2 ms |
+| Slowest step, 54K prompts | 0.04 ms | 9.6 ms |
+| Slowest step, 620K prompts | 26 ms | 12 ms |
 
-The rules go into the `kv-cache` component (`prefix_bc.cpp`), which already owns reclaim. The scheduler patch gets two calls. No new option: the comparison uses two builds.
+So the whole-prompt clearing of the first version of this item (its part B) is dropped. It was called necessary there; the measurement says it is not.
 
-### Predicted
+Without PR 1 the same test has steps of 1.7 s under the new rule and 60 s under today's.
 
-- The measured case with the RAM cache off: at least 950,000 of 952,872 tokens found again, first token under 3 s instead of 54 s.
-- Decode with the pool under 75 %: no change.
-- Decode with the pool between 75 and 100 %, RAM cache off, experts that overflow: slower by up to the gain of the loan. Not predicted in ms; it is what the speed check is for.
+### PR 3, later
+
+- RAM cache on and full: today a second pass clears entries the full cache refused, and they are lost. Leaving them until a request needs the room would mean that request may wait for copies to land (`flush_for`). Measure how often it happens first.
+- Linear state: count an unusable tail as room before a second conversation is cut. The conversation order and the choice of snapshots stay as RSC44 decided.
+
+### Predicted on the card, qwen4-r9700-iq4r, RAM cache off
+
+- At least 950,000 of 952,872 tokens found again; first token of that turn under 3 s instead of 54 s.
+- No unexplained seconds after the 54K request.
+- Decode with the pool under 75 %: no change. Between 75 and 100 %: slower by up to the gain of the memory lent to experts, which is why it is measured.
 
 ## Code Samples & Guidance
 
-```
-# scheduler, after a finished request is stored (replaces the trim call)
-trim_prefix_cache(spare):
-    reserve = total / 4
-    pc.note_reserve(group, reserve)              # unchanged: overlap's window
-    short = reserve - free_of_carve
-    if short > 0: pc.trim_ahead(spare, short)
+PR 1, `components/kv-cache/engine/prefix_entry.inc`, before `uint64_t prot_epoch = 0;`:
 
-# kv-cache component
-trim_ahead(spare, n):
-    if RAM cache off: return 0
-    walk = resident entries, oldest first, not spared, not shared with a running request
-    return reclaim(walk, n, may_evict = false)   # clean entries only, no pass over refused ones
-
-# scheduler, admission, after the prefix lookup and before ensure_admission
-if prompt tokens left > this chunk:
-    need  = blocks(prompt end + one chunk) - blocks held by the request
-    short = need - available_blocks()            # free plus lent
-    if short > 0: pc.make_room(request, short, round limit)
-
-# kv-cache component
-make_room(request, n, rounds):
-    hold the request's own chain
-    freed = 0
-    while freed < n and rounds-- > 0:
-        got = evict(min(n - freed, 256))         # RAM copies first, then loss, as today
-        if linear state: got += collect_unusable_tails()
-        if got == 0: break
-        freed += got
+```cpp
+uint64_t clear_epoch = 0;       /* nothing below it is protected, in this epoch */
 ```
 
-`collect_unusable_tails` is `sweep_dead_budget` returning the entries that left VRAM. It must keep its hash budget, because it runs on the scheduler's thread.
+`components/kv-cache/engine/prefix_bc.cpp`, `PrefixCache::descendant_protected`, three lines:
+
+```cpp
+    if (it->second.prot_epoch == prot_epoch_) return true;
+    if (it->second.clear_epoch == prot_epoch_) return false;            // new
+    ...
+        if (e.prot_epoch == prot_epoch_ || entry_protected(k, e)) { ... return true; }
+        if (e.clear_epoch == prot_epoch_) continue;                     // new: walked already
+        for (BlockHash c = e.first_child; ...) walk_.push_back(c);
+    }
+    it->second.clear_epoch = prot_epoch_;                               // new
+    return false;
+```
+
+PR 2, `core/sched/mem_iface.h` (in `rad0082`, beside its `note_reserve` edits):
+
+```cpp
+// IPrefixCache. The default keeps the scheduler's own tests as they are.
+virtual bool keeps_copies() const { return true; }
+// the bridge
+bool keeps_copies() const override { return m->bc_keeps_copies(); }
+```
+
+`prefix_members.inc`; `bc_trim_sparing` uses it for its `demotes`:
+
+```cpp
+bool bc_keeps_copies() const { return tiers_ && tiers_->host_on() && demotable_; }
+```
+
+`core/sched/scheduler.cpp`, end of `trim_prefix_cache`. Anchor, once in the file, both lines together:
+
+```cpp
+    if (short_by > 0) {
+        if (spare && spare_tokens > 0) (void)pc_->trim_sparing(*spare, spare_tokens, short_by);
+```
+
+replaced by:
+
+```cpp
+    /* BC_RSC60: ahead of need, clear only what keeps a copy in RAM. The rest goes when a request needs the room. */
+    if (short_by > 0 && pc_->keeps_copies()) {
+        if (spare && spare_tokens > 0) (void)pc_->trim_sparing(*spare, spare_tokens, short_by);
+```
+
+Do not put the condition into `trim` or `trim_sparing`: `evict` calls `trim` for real demand and must stay able to clear.
 
 ## Files
 
-- `engines/radiance/components/kv-cache/engine/prefix_bc.cpp`, `prefix_members.inc`: `trim_ahead`, `make_room`
-- `engines/radiance/patches/rad0082_kv_cache_method/patch.py`: the scheduler calls and the interface in `core/sched/mem_iface.h`
-- `engines/radiance/components/kv-cache/tests/`: new cases; recorded traces that contain a clearing ahead change and are recorded again with the reason
-- Engine files touched through the patch: `core/sched/scheduler.cpp` (`trim_prefix_cache`, admission, `ensure_from` loop)
+PR 1:
+- `engines/radiance/components/kv-cache/engine/prefix_bc.cpp`, `prefix_entry.inc`
+- `engines/radiance/components/kv-cache/tests/contract_test.cpp`
+
+PR 2:
+- `engines/radiance/patches/rad0082_kv_cache_method/patch.py`: `core/sched/mem_iface.h`, `core/sched/scheduler.cpp`
+- `engines/radiance/components/kv-cache/engine/prefix_bc.cpp`, `prefix_members.inc`
+- `engines/radiance/components/kv-cache/tests/`; recorded traces that change are recorded again with the reason
+
+The CPU program to start the tests from: `docs/evidence/2026-12-25-rsc60-cache-clearing/clearing_bench.cpp`.
 
 ## Validation
 
-Host tests, each shown to fail on the old rule or on a broken version:
+PR 1, host:
 
-1. RAM cache off, pool 91 % full, another request finishes: no entry is cleared.
-2. RAM cache on with room: the same entries leave VRAM as today.
-3. RAM cache on and full: refused entries stay until a request needs room.
-4. A prompt longer than the free room: cleared once at admission, by no more than the need plus one round; its own hit survives; no clearing at its later chunks.
-5. 200 distinct prompts of 60 % of the pool, and eight waiting at once: all finish, none fails, no more preemptions than with the old rule. This is the case the quarter protects.
-6. Linear state: room in an unusable tail is counted before a second conversation is touched.
-7. The overlap window (`note_reserve`) is unchanged.
+1. A chain of 40,000 entries that lost its snapshots, collected by one sweep. Count the entries visited, not the time: no more than four times the chain. The old code visits about 800 million.
+2. The same with an entry in use in the middle, at the end, and on a branch: what is kept equals the old code's result.
+3. The recorded traces stay byte-identical.
 
-Card runs, old and new build in the order old, new, new, old. One start each, 512 generated tokens, texts compared:
+PR 2, host:
 
-| Run | Layout | What it shows |
+1. RAM cache off, pool 91 % full, another request finishes: no entry is cleared, `note_reserve` was still called.
+2. RAM cache on, with room and full: the same entries as before leave, byte-identical traces.
+3. The case above: 952,872 tokens, then 54,148: at least 950,000 found again.
+4. 200 distinct prompts of 60 % of the pool, and eight waiting at once: all finish, none fails, no more preemptions than with the old rule. This is what the quarter protects.
+5. A group that cannot go to RAM, with the RAM cache on, counts as having no copy.
+
+Card, in the order old, new, new, old, 512 generated tokens, texts compared:
+
+| Run | Layout | Shows |
 |---|---|---|
-| The measured case | qwen4-r9700-iq4r, RAM cache off | Tokens found again and first token on the next turn |
+| The measured case | qwen4-r9700-iq4r, RAM cache off | Tokens found again, first token, and the seconds after the 54K request |
 | Decode at 50 % and 90 % of the pool | the same, no helper | The cost of lending less to experts |
-| Eight distinct 54K prompts on a full pool, one reply running | the same | First token, and the longest gap in the running reply |
+| Eight distinct 54K prompts on a full pool, one reply running | the same | First token, longest gap in the running reply |
 | The same three | qwen4-tp2-xtx-iq8r | The main layout |
-| Decode and first token, RAM cache on | flashnext-4gpu, qwen27b-tp3-long-q8 | No change expected |
+| One conversation longer than 250K tokens that loses its end, RAM cache on | flashnext-4gpu | Whether the freeze reaches layouts with a RAM cache |
 
-Report pool use before each measured request and the tokens it adds. Only the first request after a fill meets a full pool with the old build.
+PR 1 may merge on its host tests: it changes no result, only time. The first card run after it confirms that the 7.7 s are gone.
 
-Pass: the prediction for the measured case holds; no decode, first-token or gap figure is slower than the old build beyond the old build's own spread. The 90 % decode row is the exception: if it is slower, it goes to the owner (Notes) and nothing ships before the answer.
+PR 2 passes if the measured case holds and no decode, first-token or gap figure is slower than the old build beyond the old build's own spread. If the 90 % decode row is slower, it goes to the owner and PR 2 does not ship before the answer.
 
 ## Effort & Risk
 
-M. Main risks:
+S for each of PRs 1 and 2.
 
-- Distinct large prompts getting stuck, which the quarter prevents today. Host test 5 covers it, and part B is required for that reason.
-- Gaps in running replies from clearing on the scheduler's thread. The round limit stays, and the card run measures it.
-- Less memory lent to experts on layouts without a RAM cache.
-- RUM76 (`rad0136`) changes when lent memory comes back at admission, at the same place in the code. Whichever lands second is measured on top of the other.
+- PR 1: a wrong negative memo would clear an entry in use. Host test 2 covers it. The memo is only valid inside one epoch, so a new caller must start one, as all do now.
+- PR 2: less memory lent to experts on layouts without a RAM cache. Measured before it ships.
+- PR 2: many large prompts at once. Tried on the CPU only one after another; host test 4 covers several waiting.
+- The CPU test links scratch-built cache code against an existing engine library. The PR's own tests replace it.
 
 ## Standards
 
@@ -176,9 +223,10 @@ M. Main risks:
 
 ## Acceptance Criteria
 
+- No step waits on a scan that grows with the square of a conversation's length.
 - With the RAM cache off, a conversation is lost only when a request needs its room.
-- With it on, clearing ahead never loses an entry.
-- All host tests and card runs above pass, or the owner has decided the 90 % decode row.
+- With it on, behaviour is unchanged by PRs 1 and 2.
+- The host tests and card runs above pass, or the owner has decided the 90 % decode row.
 - No share of the pool, model name or new option is added.
 - `kv_dropped_tokens` still names every loss and its reason.
 
@@ -193,7 +241,17 @@ The layouts with the RAM cache on need no decision unless the check shows a chan
 
 Design only. No code has been written and no prediction has been tested. Related: RSC44 (cache design, snapshot order), RSC53 (largest cache without a speed cost), RSC58 (the runs), RSC59 (RAM cache size as a default).
 
+### What the owner must decide
+
+Nothing for PR 1.
+
+1. RAM cache on for qwen4-tp2-xtx-iq8r. It is a main layout, so it changes only on the owner's order, with the numbers from RSC59 trial 1. Recommended if decode is level: a cleared conversation then comes back from RAM.
+2. Only if decode at 90 % of the pool turns out slower: keep the conversations, or keep the quarter free for experts, on layouts without a RAM cache. Recommended: turn the RAM cache on there, which gives both.
+
+Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot order), RSC53 (largest cache without a speed cost), RSC58 (the runs), RSC59 (RAM cache size as a default), RUM76 (memory lent to experts at admission).
+
 ## Change Log
 
 - 2026-12-24T23:17:34.583105+00:00 (created-by): Created by agent
 - 2026-12-24T23:18:22.292694+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+- 2026-12-24T23:42:27.668270+00:00 (updated-by): Updated: section:title, priority='P0', section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
