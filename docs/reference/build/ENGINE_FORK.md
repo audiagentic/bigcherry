@@ -24,8 +24,8 @@ After publication, dispatch the **Radiance fork build** workflow with the
 `bc-radiance-X.Y.Z` tag. It requires a publication with a bundle checksum.
 The compiler sees only the fork and a fresh output directory. The comparison
 step checks programs and libraries against the release archive and compares
-device code with `kernel_code_compare.py`. Successful checks are cached by bundle
-checksum. Earlier tags remain immutable.
+device code with `kernel_code_compare.py`. Successful checks are cached by the SHA-256 checksums
+of the bundle and generated build script. Earlier tags remain immutable.
 
 ## Source reconciliation
 

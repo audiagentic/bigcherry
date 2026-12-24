@@ -104,6 +104,13 @@ fi
             for name, path in engine["components"].items()
         }
         script = render(engine, parts)
+        recipes = tomllib.loads((root / "engines/radiance/recipes.toml").read_text())
+        platform = recipes["platform"]["linux-radiance"]
+        for key in ("RAD_BUILD_TESTS", "RAD_WITH_FFMPEG"):
+            self.assertIn(
+                f"-D{key}={platform['options'][key]}", script.replace(")", " ").split()
+            )
+        self.assertIn("targets=" + ";".join(platform["targets"]), script.splitlines())
         subprocess.run(["bash", "-n"], input=script, text=True, check=True)
         self.assertEqual(script.count("cmake -S "), len(parts))
         for part in parts.values():
