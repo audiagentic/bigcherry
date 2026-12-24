@@ -9,6 +9,8 @@
 #include "power_transaction.h"
 #include "session.h"
 #include "effective.h"
+#include "effective_history.h"
+#include "stored_manifest_cache.h"
 #include "recorder_capture.h"
 #include "serving_codec.h"
 #include "test_native_session_fixture.h"
@@ -228,10 +230,41 @@ bool any_error_contains(const Json& record, const std::string& needle) {
     return false;
 }
 
+void history_comparison() {
+    namespace eff = bc::serving::effective;
+    auto doc = eff::launcher(Json::object(), {{"config", "example"}}, "");
+    doc["rows"].push_back({{"option","kv-cache-tokens"},{"value","100"},{"source","config"}});
+    doc["ranks"] = Json::parse(R"([{"card":"0000:03:00.0","experts_resident":5,"experts_owned":6},
+                                    {"card":"0000:04:00.0","experts_resident":3,"host_pool_bytes":900}])");
+    doc["features"]["speculation"] = {{"state","off"},{"reason","secret"}};
+    doc["environment"] = "secret";
+    const auto prior = eff::snapshot(doc);
+    assert(prior.dump().find("secret") == std::string::npos);
+    assert(eff::changes(Json::parse("{", nullptr, false), prior).empty());
+    std::swap(doc["ranks"][0], doc["ranks"][1]);
+    assert(eff::changes(prior, eff::snapshot(doc)).empty());
+    doc["kv_cache_tokens"] = 200;
+    doc["ranks"][1]["experts_resident"] = 4;
+    doc["features"]["speculation"]["state"] = "on";
+    doc["changes"] = eff::changes(prior, eff::snapshot(doc));
+    assert(doc["changes"].size() == 3);
+    assert(eff::summary(doc).find("0000:03:00.0 experts_resident 5 -> 4") != std::string::npos);
+    assert(eff::summary(doc).find("kv-cache-tokens 100 -> 200") != std::string::npos);
+    assert(eff::summary(doc).find("speculation off -> on") != std::string::npos);
+    auto corrupt = prior;
+    corrupt["values"]["speculation"] = "secret";
+    assert(eff::changes(corrupt, eff::snapshot(doc)).size() == 2);
+    assert(eff::snapshot(doc).dump().find("changes") == std::string::npos);
+    doc["config"] = "other";
+    assert(eff::changes(prior, eff::snapshot(doc)).empty());
+}
+
 void feature_state_start_status_and_warning() {
+    history_comparison();
     // A real engine-only native start: the owner records its host facts before any child, publishes the feature
     // states of the sealed manifest (status and file agree), and reports that no calibration applies.
     Case c("feature-state");
+    c.session.effective_store_root = fs::absolute(c.run);
     c.capture_owner_log = true;
     c.session.publish_feature_states = true;
     const pid_t owner = c.owner();
@@ -296,6 +329,10 @@ void feature_state_start_status_and_warning() {
     assert(stopped && stopped->value("ok", false));
     assert(exit_code(owner) == 0);
     assert(c.record().at("feature_states") == features);
+    const auto index = ss::named_store_index(c.session.effective_store_root, active.at("config").get<std::string>());
+    const auto path = index.parent_path() / "effective" / index.filename();
+    assert(Json::parse(text(path)) == eff::snapshot(active));
+    assert(active.at("changes").empty());
 
     for (const std::string mode : {"missing", "broken", "timeout"}) {
         Case f("diagnostics-" + mode);

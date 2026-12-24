@@ -22,6 +22,7 @@
 #include "sha256.h"
 #include "stored_manifest.h"
 #include "stored_manifest_cache.h"
+#include "effective_history.h"
 #include "power_profile_file.h"
 #include "v2/document_bytes.h"
 #include "v2/s8_rules.h"
@@ -1550,7 +1551,7 @@ class Owner {
                 if (s_.publish_feature_states) report_effective();
                 recorder_ready_ = true;
                 record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
-                event("running"); // One atomic journal write, even across owner death.
+                if (event("running")) remember_start();
                 start_calibration_watch();
                 while (service(timing_.poll)) {
                     poll_calibration_watch();
@@ -1765,6 +1766,36 @@ class Owner {
     std::optional<EngineInputs> quality_inputs_;
     Json record_;
     Json effective_;
+    fs::path history_path_;
+    Json baseline_;
+
+    void compare_start() {
+        if (s_.effective_store_root.empty()) return;
+        try {
+            const auto name = effective_.at("config").get<std::string>();
+            if (name.empty()) return;
+            const auto index = named_store_index(s_.effective_store_root, name);
+            const auto path = index.parent_path() / "effective" / index.filename();
+            baseline_ = effective::snapshot(effective_);
+            const auto previous = Json::parse(read_file(path), nullptr, false);
+            effective_["changes"] = effective::changes(previous, baseline_);
+            history_path_ = path;
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: cannot compare previous settings\n";
+        }
+    }
+
+    void remember_start() const {
+        if (history_path_.empty()) return;
+        try {
+            fs::create_directories(history_path_.parent_path());
+            const auto unique = history_path_.string() + "." + std::to_string(::getpid());
+            write_atomic(unique, baseline_.dump() + "\n");
+            fs::rename(unique, history_path_);
+        } catch (const std::exception&) {
+            std::cerr << "bc-serve: cannot save settings for the next start\n";
+        }
+    }
 
     // Require the PID/start-tick pair this owner registered, not merely any
     // process that happens to answer on its port after an unclean exit.
@@ -1853,6 +1884,7 @@ class Owner {
         } catch (const std::exception&) {
             effective_["unavailable"] = "invalid diagnostics response";
         }
+        compare_start();
         record_["effective"] = effective_;
         std::cout << effective::summary(effective_) << std::flush;
         try {

@@ -124,6 +124,13 @@ inline std::string summary(const Json& doc) {
             break;
         }
     }
+    if (doc.contains("changes") && !doc.at("changes").empty()) {
+        auto show = [](const Json& value) { return value.is_string() ? value.get<std::string>() : value.dump(); };
+        out << "  changed since the last good start";
+        for (const auto& change : doc.at("changes"))
+            out << "  " << show(change.at("field")) << " " << show(change.at("before")) << " -> " << show(change.at("after"));
+        out << '\n';
+    }
     if (doc.contains("host_weight_bytes"))
         out << "  experts in RAM, fullest card  " << doc.at("host_weight_bytes") << " bytes  engine\n";
     if (doc.contains("launcher_unavailable")) out << "launcher settings not available\n";

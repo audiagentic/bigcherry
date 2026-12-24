@@ -596,6 +596,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.lab_run = lab_serve;
     if (cmd == "calibrate") session.calibration_ingest_store = opts.calibration_cache;
     session.publish_feature_states = true;
+    if (!work_root.empty() && !lab_serve && !session.quality && (cmd == "serve" || cmd == "start"))
+        session.effective_store_root = fs::absolute(work_root);
     session.strict_production_features = strict_production_features;
     session.step_phase_trace = step_phase_trace;
     session.plan = [inputs](const fs::path& rd, const ss::Hooks& given) {

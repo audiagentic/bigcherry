@@ -459,3 +459,17 @@ measurement itself (plan cache entries, owner receipts, the static key) is not t
 leaves the static inputs, so the next start finds the stored plan `carried` (sealed again without a card measurement). A second
 `--apply` changes nothing. A manifest that fails for another reason (for example one written before `heat_form` became required)
 is reported and left as it is. The live-policy stores need no conversion: `measured_under` is provenance, never matched.
+
+### Changes since the last successful start
+
+With a work root, a named production start compares its effective settings
+with the last start of the same config that reached `running`. The owner
+saves a small summary under `cache/named-configs/effective/` only after
+writing that journal event. Calibration, quality and lab runs leave it alone.
+A missing or unreadable summary never prevents a start.
+
+The `changes` array in `effective.v1.json` and status contains only fields
+observed on both starts. It compares sizes, per-card expert counts and
+feature states. Cards are matched by PCI address, so moving a card to a
+different rank does not by itself produce a change. Each entry gives
+`field`, `before` and `after`. The summary omits unchanged fields.
