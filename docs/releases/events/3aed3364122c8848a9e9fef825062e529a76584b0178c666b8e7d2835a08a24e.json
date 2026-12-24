@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_163357_planning-only-faster-flash-ne_5261",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC56.md"
+  ],
+  "plan-item-ids": [
+    "RSC56",
+    "RSC54"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC56 section 15: why a 32-row small lane slows one client, the lane-list measurement, and a design that arms only the helper lane in use.",
+  "timestamp-utc": "2026-12-24T16:33:57.735245Z",
+  "user-summary-candidate": "Planning only: faster Flash-Next replies for several users at once without slowing a single user."
+}
