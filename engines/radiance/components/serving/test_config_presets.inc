@@ -275,6 +275,7 @@
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.num_speculative_tokens=3");
+        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
         return p;
     }
     if (name == "qwen27b-2xtx") {

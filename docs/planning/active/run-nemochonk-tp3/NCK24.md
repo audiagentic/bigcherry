@@ -267,6 +267,10 @@ So the R9700 figure is an upper estimate. Its extra time is mostly a fixed delay
 
 Write the overlap code when a repeated projection saves 10% again. A faster single-queue exchange (GLM14) reduces what is left to gain, so project against the exchange in use at that time.
 
+### Four-piece exchange, 2026-12-24
+
+[Six starts and the combined launcher check](../../../evidence/2026-12-24-nck24-exchange/README.md) support pinning the existing exact three-rank exchange at four blocks, 256 threads and four pieces with fuse, once and duplex enabled. Cold 32K and 128K times fell 15.6% and 15.9%. The six mean rates at 1/4/8 clients and temperatures 0/1 held or rose. Solo greedy matched, including the fixed-depth 2K and 32K controls. Concurrent adaptive replies varied even across default repeats. With the restored shared budget and resumable host cache, bc-serve reported all experts resident, 8.039 seconds cold at 32K and 0.524 seconds for an immediate return.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
@@ -283,3 +287,4 @@ Write the overlap code when a repeated projection saves 10% again. A faster sing
 - RV9875
 - 2026-12-24T08:14:55.727542+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-24T08:31:19.274619+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T10:43:24.475409+00:00 (updated-by): Updated: section:notes
