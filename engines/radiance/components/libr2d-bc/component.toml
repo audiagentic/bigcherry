@@ -4,7 +4,7 @@ schema = 1
 name = "libr2d-bc"
 engine = "radiance"
 targets = ["gfx1030"]
-built-against = "60883f8843138c6ba481adb0039cfbe724a920be"
+built-against = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
 outputs = ["kernels/libr2d-bc.so"]
 
 [build]

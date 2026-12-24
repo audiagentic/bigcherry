@@ -3,7 +3,7 @@ schema = 1
 name = "libgeneric-gfx11"
 engine = "radiance"
 targets = ["gfx1100"]
-built-against = "60883f8843138c6ba481adb0039cfbe724a920be"
+built-against = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
 outputs = ["kernels/libgeneric_gfx11.so", "kernels/spechub_gfx11.so"]
 
 [build]
