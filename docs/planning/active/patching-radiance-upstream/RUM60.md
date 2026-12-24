@@ -45,6 +45,48 @@ Merged from RUM52 (2026-12-22 (AEDT)): cheaper ports.
 - Review plans and git hooks for overlap and dead entries.
 - Keep stage and build identity exact; no duplicate builds; keep the CI pin and release-record checks.
 
+### Reducing the cost of a bump (2026-12-24, owner: keep reducing it on each bump)
+
+**Where the work went**, from git history:
+
+| Bump | Patches repaired | Files changed | Main cost |
+|---|---:|---:|---|
+| 2.5.0 | 35 | not counted | patches |
+| 2.6.0 | 17 | not counted | patches |
+| 2.7.0 | 10 | not counted | patches |
+| 2.8.0 | 12 | not counted | patches |
+| 2.9.0 | 5 | 37 | patches |
+| 2.11.0 | 12 | 127 | patches, speed losses found late |
+| 2.12.0 | 13 | 171 | speed losses; `pin-bump` recorded 17 times |
+| 2.12.1 | 3 | 32 | `pin-bump` recorded 14 times over 7 hours |
+| 2.13.0 (triage) | 3, and 1 include | - | not run |
+
+Patches repaired counts existing `patch.py` files changed in the bump PR, which includes repairs not caused by upstream.
+
+- **Patches are no longer the largest cost.** In 2.12.1 the patch port was the branch's first commit. The PR merged 9.6 hours later. The fixes in between were to our own tools and tests: the check of eagerly bound plugins, a missing scratch folder, a test without event stand-ins, and a stored kernel record that an earlier PR (#3432) had made stale.
+- **The same patches come back.** Of the eight bumps, rad0002, rad0081 and rad0082 were repaired in six, rad0017 and rad0048 in five, rad0083 and rad0086 in four.
+- **Long anchors break.** The five KV cache patches (rad0080 to 0083, 0132) hold 186 of 851 upstream anchors but half of all anchor text; rad0082 alone holds a third. The one that breaks in 2.13.0 only tidies upstream code.
+
+**Reductions, ranked by the effort expected to be saved:**
+
+| # | Change | Saves | Size | Proposed owner |
+|---|---|---|---|---|
+| 1 | `pin-bump` keys the lane build and its checks on the content that is built (pin, patches, components, build tools), not on the controller commit. A record commit, a docs change or an unrelated merge of main then reuses the finished phases. Merge main once, before the run | Most repeats of `pin-bump` | M | codex-rum64-212 |
+| 2 | Compare kernels and speed before tuning (steps 1 to 5 above), and keep the launch-rule patches (rad0112, 0114, 0115) on the retire list | The long tail of 2.11 and 2.12.0 | M | bigcherry-4 |
+| 3 | `pin-triage --compose`: apply every source to a copy of the target, compile the touched units syntax-only, compare plugin ABI, and list new rows that shadow ours. `pin-bump` also writes `abi-version`, as it already writes `built-against` | Stops found one at a time; eight hand edits | M | codex-nck13 |
+| 4 | KV cache patches on hooks: one owned observer that the scheduler and tier call in a few places (admitted, reclaimed, step finished, choose victim), with the logic in the component. First slice: rad0082's `kvtier.cpp` edits | The three patches repaired most often in the scheduler area | L | bigcherry-2, design by bigcherry-3 |
+| 5 | Patch rules in `patch-lint`: anchor on the shortest unique text; add fields at the end of a struct by its closing line; no edit that only tidies upstream code. Report anchors over 400 bytes, then shorten them when a patch is next touched | rad0048 on every added field, part of rad0082 | S | codex-nck13 |
+| 6 | Stored kernel records are checked in the PR that changes a kernel, not in the next bump | One stop and one card session | S | bigcherry-2 |
+| 7 | rad0002 (46 anchors in 14 files): one owned header with all calls, one line at each site | A patch repaired in six of eight bumps | L | after 4 |
+| 8 | Drop what upstream now has: expert window in rad0126 | Small, in RUM73 | S | codex-rum64-212 |
+| 9 | A scheduled job runs `pin-triage --compose` when upstream tags a release and attaches the report to an issue | A half day of waiting per bump | S, after 3 | codex-nck13 |
+
+Owned-kernel origins are already tracked (`origins.toml`, three units, all unchanged in 2.13.0). The fork publish follows the release and adds no bump step (RUM70).
+
+Needs the owner's approval: offering our general fixes (rad0073, rad0079) to upstream. Each accepted one is a patch we stop carrying.
+
+Order: 3 and 5 help 2.13.0 if they are ready in time, but the bump does not wait for them. 1 comes before the next bump. 4 and 7 are separate work.
+
 ## Detailed Solution & Technical Design
 
 Upstream state read on 2026-12-21 (tracker of the upstream repository):
@@ -89,6 +131,8 @@ Merged from RUM62: Every upstream-tuning patch has an owner, an upstream report 
 
 Merged from RUM52: two real bumps compared for phase and cache timings, with resume and rollback; a pin without a release record cannot merge.
 
+Each bump records patches repaired, `pin-bump` runs, stops with their causes, and hours from start to merge. Targets for the bump after 2.13.0: no more than two full `pin-bump` runs, no stop that `pin-triage --compose` could have shown, and no hand edit of a version or ABI number.
+
 ## Notes
 
 2026-12-21 (bigcherry-2): concrete checks for steps 3 and 5, found on the 2.9.0 to 2.11.0 port. (a) In the per-launch profile, count dispatches with the barrier bit set per kernel pair: a chained kernel that was unordered on the old release and is ordered on the new one is the loss (GDN update behind gemm_i8_kpar2: 0 of 240 to 270 of 270). (b) In the static scan, grep for a new kernel that has no chained instantiation, and for hard-coded wave or block caps in launch sites (384 waves, 128 blocks): both turn a launch plain and order the next one. (c) Read the gfx1100 and gfx1201 code objects (VGPR count, spill count, requested waves) for every kernel whose waves-per-EU attribute changed. The open losses are tracked in RUM61, the patch policy in RUM62, the bump-branch gate in RUM63.
@@ -113,3 +157,4 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 - 2026-12-21T23:31:05.409080+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-22T02:20:47.140257+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-22T05:42:54.700849+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T03:35:24.447631+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
