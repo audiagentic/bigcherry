@@ -50,3 +50,9 @@ In a private diagnostic, use the same pinned serial build. Replay two exact redu
 | Exchange, sum of shortest rank times | 7856.86 | 7801.63 | 0.993 |
 
 To estimate a pipeline, multiply each rank's local durations by its own aggregate ratio and reduction times by the exchange ratio. Keep full route gathers, both lane dependencies, the split tail (123.49 ms) and remaining split overhead (294.66 ms). Compared with pinned unsplit, the ideal 6,982.11 ms projection (15.95% saving) becomes 7,929.13 ms (4.55%). Flooring the exchange ratio at one gives 7,953.72 ms (4.25%). The probe deliberately sustained exchange traffic. A real schedule could expose different contention. Park overlap until a lighter exchange or different scheduling reduces contention on the R9700 and a new projection clears 10%.
+
+## Combined launcher control
+
+A stock bc-serve start with a fresh store on the same build used the restored shared KV budget of 1,048,576 tokens, automatic host KV, the resumable checkpoint calibration and the four-piece exchange. Only the listening port was changed for the run. The shared cache reported 1,048,640 tokens across eight sessions. The RAM tier reported 15,608 MiB. Usable expert slots after subtracting the 32 shadow slots were 4,756 / 4,756 / 5,336, covering every unit. All ranks reported zero promotions, demotions and staging.
+
+The cold 32,768-token completion took 8.039 seconds. Repeating the same request immediately took 0.524 seconds with 30,720 cached tokens. Both generated one token. An immediate return verifies prefix reuse but cannot identify which tier served it. This check uses the launcher's measured 18,336 MiB host pool per rank. It is separate from the direct-engine timing comparison above.
