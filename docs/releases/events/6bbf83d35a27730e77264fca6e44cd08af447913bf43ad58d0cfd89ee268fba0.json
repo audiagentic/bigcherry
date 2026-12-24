@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_104810_generated-engine-forks-omit-ex_9884",
+  "files": [
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/tests/release/test_engine_fork_generate.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Filter published component trees using the tagged experimental flags, list retained third-party licences and group patch paths by Git change type.",
+  "timestamp-utc": "2026-12-24T10:48:10.321291Z",
+  "user-summary-candidate": "Generated engine forks omit experimental components and document licensing and upstream changes."
+}
