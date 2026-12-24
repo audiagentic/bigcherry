@@ -1,5 +1,31 @@
 # Changelog
 
+## [2121.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.2.0...bc-radiance-2121.3.0) (2026-12-24)
+
+
+### New and changed
+
+* **radiance:** generate a local release branch and annotated tag (RUM70) ([#3637](https://github.com/audiagentic/bigcherry/issues/3637)) ([2bb186d](https://github.com/audiagentic/bigcherry/commit/2bb186d465a94f12c307119931a11dec6a182161))
+
+
+### Fixes
+
+* **radiance:** keep layouts and heat data out of fork source tags ([#3659](https://github.com/audiagentic/bigcherry/issues/3659)) ([ac5be13](https://github.com/audiagentic/bigcherry/commit/ac5be13c3c86f40fb69574793aff7dbbacce396f))
+* **radiance:** prune unused dense IQR kernels on gfx1100 and gfx1201 ([#3673](https://github.com/audiagentic/bigcherry/issues/3673)) ([80affde](https://github.com/audiagentic/bigcherry/commit/80affdeb9eebafc4782371f0ceee99d248f4141c))
+* **radiance:** wait for helper layer maps to the startup deadline, not 30 seconds ([#3676](https://github.com/audiagentic/bigcherry/issues/3676)) ([8708ab4](https://github.com/audiagentic/bigcherry/commit/8708ab436d1bed574967863eef2ef32868aa90ab))
+
+
+### Performance
+
+* **radiance:** reuse short expert inputs across eight XTX outputs ([#3645](https://github.com/audiagentic/bigcherry/issues/3645)) ([c56ccf3](https://github.com/audiagentic/bigcherry/commit/c56ccf3e732aa3d17dcbb469119e439dc5a1eabf))
+
+## [2121.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.1.1...bc-radiance-2121.2.0) (2026-12-23)
+
+
+### New and changed
+
+* **radiance:** size the snapshot store with the cache it serves (checkpoint_share resumable) ([#3625](https://github.com/audiagentic/bigcherry/issues/3625)) ([5d064ea](https://github.com/audiagentic/bigcherry/commit/5d064eaecb5af8ad372f0a33205b7f1ba8e3b206))
+
 ## [2121.1.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.1.0...bc-radiance-2121.1.1) (2026-12-23)
 
 

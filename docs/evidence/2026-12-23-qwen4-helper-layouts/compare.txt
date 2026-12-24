@@ -1,0 +1,63 @@
+== qwen4-tp2-xtx-iq8r:full start_s=30
+stream-bench:  1 streams     225.14 tok/s aggregate  ttft max    106.5 ms  event gap p95   11.28 ms  step  10.94 ms   2.74 tok/step
+stream-bench:  4 streams     574.10 tok/s aggregate  ttft max    328.3 ms  event gap p95   16.71 ms
+stream-bench:  4 streams     534.84 tok/s aggregate  ttft max    335.8 ms  event gap p95   16.91 ms
+stream-bench:  1 streams     226.21 tok/s aggregate  ttft max    102.4 ms  event gap p95   11.25 ms  step  10.93 ms   2.74 tok/step
+all_done_s=2.975 8kx1 prompt=7473 ttft_s=1.679 decode_toks=189.8
+all_done_s=6.977 32kx1 prompt=31662 ttft_s=5.541 decode_toks=188.6
+all_done_s=8.688 8kx4 prompt=7757 ttft_s=6.877 decode_toks=403.0
+served=262144 model=qwen4 canary='Paris'
+prompt=251757 (0.960) cached=2048 completion=248 seconds=48 finish=stop found=5/5 [True, True, True, True, True]
+== qwen4-tp2-xtx-iq8r-r9700-helper:full start_s=55
+stream-bench:  1 streams     141.88 tok/s aggregate  ttft max    132.5 ms  event gap p95   18.52 ms  step  18.16 ms   2.78 tok/step
+stream-bench:  4 streams     376.77 tok/s aggregate  ttft max    425.2 ms  event gap p95   25.86 ms
+stream-bench:  4 streams     383.91 tok/s aggregate  ttft max    427.5 ms  event gap p95   25.69 ms
+stream-bench:  1 streams     142.25 tok/s aggregate  ttft max    129.9 ms  event gap p95   18.53 ms  step  18.14 ms   2.78 tok/step
+all_done_s=4.441 8kx1 prompt=7473 ttft_s=2.171 decode_toks=114.3
+all_done_s=9.053 32kx1 prompt=31662 ttft_s=7.145 decode_toks=137.1
+all_done_s=11.584 8kx4 prompt=7757 ttft_s=8.651 decode_toks=262.4
+served=262144 model=qwen4 canary='Paris'
+prompt=251757 (0.960) cached=2048 completion=397 seconds=61 finish=stop found=5/5 [True, True, True, True, True]
+== qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers:full start_s=190
+stream-bench:  1 streams     125.52 tok/s aggregate  ttft max    159.0 ms  event gap p95   21.32 ms  step  20.66 ms   2.82 tok/step
+stream-bench:  4 streams     321.73 tok/s aggregate  ttft max    494.3 ms  event gap p95   31.18 ms
+stream-bench:  4 streams     311.41 tok/s aggregate  ttft max    493.0 ms  event gap p95   31.46 ms
+stream-bench:  1 streams     125.55 tok/s aggregate  ttft max    157.2 ms  event gap p95   21.34 ms  step  20.67 ms   2.82 tok/step
+all_done_s=4.449 8kx1 prompt=7473 ttft_s=2.429 decode_toks=109.1
+all_done_s=10.437 32kx1 prompt=31662 ttft_s=7.941 decode_toks=128.4
+all_done_s=13.139 8kx4 prompt=7757 ttft_s=9.945 decode_toks=260.1
+served=262144 model=qwen4 canary='Paris'
+prompt=251757 (0.960) cached=2048 completion=258 seconds=66 finish=stop found=5/5 [True, True, True, True, True]
+== qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers:full start_s=70
+stream-bench:  1 streams     122.44 tok/s aggregate  ttft max    163.0 ms  event gap p95   22.44 ms  step  21.16 ms   2.82 tok/step
+stream-bench:  4 streams     266.60 tok/s aggregate  ttft max    501.9 ms  event gap p95   55.81 ms
+stream-bench:  4 streams     301.35 tok/s aggregate  ttft max    498.7 ms  event gap p95   32.49 ms
+stream-bench:  1 streams     118.77 tok/s aggregate  ttft max    157.4 ms  event gap p95   23.39 ms  step  21.95 ms   2.82 tok/step
+all_done_s=4.458 8kx1 prompt=7473 ttft_s=2.428 decode_toks=106.7
+all_done_s=10.312 32kx1 prompt=31662 ttft_s=7.960 decode_toks=112.7
+all_done_s=13.905 8kx4 prompt=7757 ttft_s=9.926 decode_toks=220.1
+served=262144 model=qwen4 canary='Paris'
+prompt=251757 (0.960) cached=2048 completion=258 seconds=66 finish=stop found=5/5 [True, True, True, True, True]
+== qwen4-tp2-xtx-iq8r-r9700-helper:full start_s=56
+stream-bench:  1 streams     141.59 tok/s aggregate  ttft max    136.7 ms  event gap p95   18.44 ms
+stream-bench:  4 streams     377.22 tok/s aggregate  ttft max    423.8 ms  event gap p95   25.84 ms
+stream-bench:  4 streams     378.20 tok/s aggregate  ttft max    426.7 ms  event gap p95   25.64 ms
+stream-bench:  1 streams     142.23 tok/s aggregate  ttft max    130.7 ms  event gap p95   18.44 ms  step  18.13 ms   2.78 tok/step
+all_done_s=4.514 8kx1 prompt=7473 ttft_s=2.178 decode_toks=100.4
+all_done_s=9.494 32kx1 prompt=31662 ttft_s=7.166 decode_toks=114.7
+all_done_s=11.810 8kx4 prompt=7757 ttft_s=8.956 decode_toks=268.4
+served=262144 model=qwen4 canary='Paris'
+prompt=251757 (0.960) cached=2048 completion=258 seconds=60 finish=stop found=5/5 [True, True, True, True, True]
+== qwen4-tp2-xtx-iq8r:full start_s=25
+stream-bench:  1 streams     225.18 tok/s aggregate  ttft max    106.2 ms  event gap p95   11.28 ms  step  10.94 ms   2.74 tok/step
+stream-bench:  4 streams     573.26 tok/s aggregate  ttft max    334.2 ms  event gap p95   16.84 ms
+stream-bench:  4 streams     585.41 tok/s aggregate  ttft max    336.1 ms  event gap p95   16.60 ms
+stream-bench:  1 streams     226.05 tok/s aggregate  ttft max    100.8 ms  event gap p95   11.29 ms  step  10.95 ms   2.74 tok/step
+all_done_s=3.020 8kx1 prompt=7473 ttft_s=1.680 decode_toks=190.3
+all_done_s=6.964 32kx1 prompt=31662 ttft_s=5.554 decode_toks=187.9
+all_done_s=8.429 8kx4 prompt=7757 ttft_s=6.797 decode_toks=411.9
+served=262144 model=qwen4 canary='Paris'
+prompt=251757 (0.960) cached=2048 completion=248 seconds=48 finish=stop found=5/5 [True, True, True, True, True]
+== qwen4-tp2-xtx-iq8r:open start_s=35
+== qwen4-tp2-xtx-iq8r-r9700-helper:open start_s=210
+== qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers:open start_s=266

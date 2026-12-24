@@ -155,6 +155,8 @@ jobs:
           tools/bigcherry/patch/validation_policy.py
           tools/bigcherry/release/notes.py
           tools/bigcherry/release/pin_status.py
+          tools/bigcherry/release/ci_bundle.py
+          tools/bigcherry/release/runtime_assets.py
           config/recipes.toml
           config/release.toml
           tools/lab/radiance/ci_ccache.py
@@ -205,7 +207,6 @@ jobs:
           tools/tests/release/test_moe_helper_rows_in_libr3d_bc.py
           tools/tests/release/test_wfmt_rows_in_libr3d_bc.py
           tools/tests/release/test_libr3d_bc_op_schemas.py
-          tools/tests/release/test_logits_row_moved.py
           tools/tests/release/fixtures/libr4d_attn_decode_rows.json
           tools/tests/release/fixtures/libr4d_attn_gqa8_bs4_rows.json
           tools/tests/release/fixtures/libr4d_attn_h128_gqa8_rows.json

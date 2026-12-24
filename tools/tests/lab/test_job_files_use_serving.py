@@ -1,6 +1,7 @@
 """A campaign job file describes its radiance serving arms as native arms: a config name plus its own YAML, never layout settings."""
 import importlib.util
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -50,6 +51,20 @@ class NativeJobFileTests(unittest.TestCase):
                     self.assertTrue((paths.REPO_ROOT / serving["native_config"]).is_file(), serving["native_config"])
                     seen += 1
         self.assertGreaterEqual(seen, 6)
+
+    def test_one_job_compares_arms_of_one_length_session_count_and_rope(self):
+        """A quality job measures its kernels or helpers: the reference and every arm serve the same text the same way."""
+        def shape(native):
+            text = (paths.REPO_ROOT / native).read_text(encoding="utf-8")
+            found = {k: re.findall(rf"(?m)^ +{k}:\s*\"?([^\"#\s]+)", text) for k in ("rope-scaling", "max-model-len", "max-num-seqs")}
+            return {k: v[0] if v else None for k, v in found.items()}
+
+        for job, doc in serving_jobs():
+            files = [arm["serving"]["native_config"] for arm in doc["arms"]]
+            if "record" in doc["quality"]:
+                files.append(doc["quality"]["record"]["serving"]["native_config"])
+            with self.subTest(job=job.name):
+                self.assertEqual({json.dumps(shape(f), sort_keys=True) for f in files}, {json.dumps(shape(files[0]), sort_keys=True)})
 
     def test_every_recipe_arm_file_is_what_the_recipe_writes(self):
         self.assertEqual(native_arms().main(["--check"]), 0)

@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_051254_an-rx-6900-xt-helper-no-longer_1018",
+  "files": [
+    "engines/radiance/components/libr2d-exp/CMakeLists.txt",
+    "engines/radiance/components/libr2d-bc/extra_rows.cpp",
+    "engines/radiance/archs.yaml"
+  ],
+  "plan-item-ids": [
+    "KSR11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move the four RDNA2 MXFP4 helper rows from libr2d-bc to the experimental libr2d-exp; share the gfx1030 tile headers and quantiser unit; drop mxfp4_up from the gfx1030 helper formats.",
+  "timestamp-utc": "2026-12-24T05:12:54.777644Z",
+  "user-summary-candidate": "An RX 6900 XT helper no longer takes NemoChonk's expert format in a release; the slower rows are kept as an experiment."
+}

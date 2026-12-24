@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_023658_a-qwen4-iq4r-layout-can-use-an_9081",
+  "files": [
+    "engines/radiance/archs.yaml",
+    "engines/radiance/components/moe-remote/native_iqr_worker_test.cpp"
+  ],
+  "plan-item-ids": [
+    "KSR12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "gfx1030 lists the iqr expert format (served by upstream libr2d's r2d_moe_gemm_q_iqr); host selection tests cover RDNA2 and the worker test compares layouts, dumps outputs and times the kernel.",
+  "timestamp-utc": "2026-12-24T02:36:58.026732Z",
+  "user-summary-candidate": "A Qwen4 IQ4R layout can use an RX 6900 XT as its expert helper."
+}

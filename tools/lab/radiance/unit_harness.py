@@ -186,6 +186,17 @@ def write_prefix(tree: Path, arch: str, prefix: Path) -> None:
 
 # The selftest is driven by environment variables the harness sets; the two edits below add what the shipped selftest
 # does not have: the hash of every IQR case's output, and extra IQR cases "N:K:M" from UH_HASH_CASES.
+# The gfx1100 rotated B4 row sums 16-token slices in a different order.
+# Use the selftest's existing BF16 bound only for that dispatch. DEVICE_CHECK
+# verifies the actual card whenever UH_EXPECT_BDF is present.
+IQR_EXACT_ANCHOR = "    const bool exact = M > (tiles ? 64 : 16) && !f.rowf;\n"
+IQR_SLICE_CHECK = """    const char* uh_arch = std::getenv("UH_EXPECT_ARCH");
+    const bool uh_slices = M > 16 && M <= 64 && f.kind == 3 && f.B == 4 && f.rot &&
+        !f.two && !f.rowf && std::strcmp(r->name, "bc_gemm_iqr_nt_m64") == 0 &&
+        std::getenv("UH_EXPECT_BDF") && uh_arch && std::strcmp(uh_arch, "gfx1100") == 0 &&
+        (reinterpret_cast<uintptr_t>(d_y) & 15u) == 0;
+    const bool exact = M > (tiles ? 64 : 16) && !f.rowf && !uh_slices;
+"""
 HASH_ANCHOR = ("    dget_into(d_y, y); dget_into(d_yr, yr);\n"
                "    /* M <= 16 is the GEMV or the 16-token tile, which sum per wave before summing across waves:\n")
 HASH_PRINT = ('    {\n'
@@ -199,7 +210,7 @@ HASH_PRINT = ('    {\n'
               '        }\n'
               '    }\n')
 CASES_ANCHOR = "                for (const auto& s : kIqrShapes) iqr_gemm_case(pl, f, s[0], s[1], s[2]);\n"
-CASES_BLOCK = ('                if (const char* uh_cases = std::getenv("UH_HASH_CASES"); uh_cases && f.kind == 6 && (f.B == 6 || f.B == 7))\n'
+CASES_BLOCK = ('                if (const char* uh_cases = std::getenv("UH_HASH_CASES"); uh_cases && (std::getenv("UH_IQR_OWNED") || (f.kind == 6 && (f.B == 6 || f.B == 7))))\n'
                '                    for (const char* s = uh_cases; *s;) {\n'
                '                        long long un = 0, uk = 0, um = 0; int used = 0;\n'
                '                        if (std::sscanf(s, "%lld:%lld:%lld%n", &un, &uk, &um, &used) < 3) break;\n'
@@ -555,16 +566,13 @@ DEVICE_CHECK = r"""#ifdef RAD_HAVE_HIP
 """
 
 
-# The owned IQR forms (libr4d-bc serves the V4 trunk: the computed trellis, 6 and 7-bit codes). With UH_IQR_OWNED set the
-# selftest's `gemm_iqr` case runs only those forms through its GEMM rows and its gated row, so an overlay that owns them is
-# compared on what it serves rather than reported missing on every other form; the gated row hashes its three outputs and
-# takes extra "M:n:K" cases from UH_GATED_CASES (each at both owned widths).
+# Owned dense rows only. Keep upstream's full matrix for non-overlay runs.
 OWNED_GEMM_ANCHOR = ('    if (!sel(row) && !sel("gemm_iqr")) return;\n'
                      '    static const char* kKind[] = { "", "signed", "zero", "table", "grid", "trellis", "trellis-mad" };\n')
-OWNED_GEMM_SKIP = '    if (std::getenv("UH_IQR_OWNED") && !(f.kind == 6 && (f.B == 6 || f.B == 7))) return;\n'
+OWNED_GEMM_SKIP = '    if (std::getenv("UH_IQR_OWNED") && !((f.kind == 3 && f.B == 4 && !f.two) || (f.kind == 6 && f.B == 5 && f.L == 16 && f.rb == 1 && f.rowf))) return;\n'
 OWNED_GATED_ANCHOR = ('    if (!sel("gemm_iqr_gated") && !sel("gemm_iqr")) return;\n'
                       '    const int64_t N = 2 * n, nkb = K / 128;\n')
-OWNED_GATED_SKIP = '    if (std::getenv("UH_IQR_OWNED") && B != 6 && B != 7) return;\n'
+OWNED_GATED_SKIP = '    if (std::getenv("UH_IQR_OWNED")) return;\n'
 GATED_HASH_ANCHOR = '    ok(nm, dq == 0 && ds == 0 && dy == 0, fmt("%zu codes, %zu scales, %zu products differ", dq, ds, dy));\n'
 GATED_HASH_PRINT = ('    {\n'
                     '        uint64_t uh = 1469598103934665603ull;\n'
@@ -698,10 +706,11 @@ def inject_selftest(text: str) -> str:
     if text.count(SYM_ANCHOR) != 1:
         raise HarnessError("the selftest changed: the dlsym check is not found exactly once")
     text = text.replace(SYM_ANCHOR, SYM_TOLERANT + SYM_ANCHOR, 1)
-    for anchor in (HASH_ANCHOR, CASES_ANCHOR):
+    for anchor in (HASH_ANCHOR, CASES_ANCHOR, IQR_EXACT_ANCHOR):
         if text.count(anchor) != 1:
             raise HarnessError("the selftest changed: the harness's edit anchor is not found exactly once "
                                f"({anchor.splitlines()[0].strip()!r})")
+    text = text.replace(IQR_EXACT_ANCHOR, IQR_SLICE_CHECK, 1)
     text = text.replace(HASH_ANCHOR, HASH_ANCHOR.splitlines(keepends=True)[0] + HASH_PRINT + HASH_ANCHOR.splitlines(keepends=True)[1], 1)
     text = text.replace(CASES_ANCHOR, "                {\n" + CASES_ANCHOR + CASES_BLOCK + "                }\n", 1)   # the shape loop is a one-line body: braces keep f in scope
     for anchor in (OWNED_GEMM_ANCHOR, OWNED_GATED_ANCHOR, GATED_HASH_ANCHOR, GATED_CASES_ANCHOR):

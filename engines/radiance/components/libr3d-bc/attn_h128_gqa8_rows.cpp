@@ -25,6 +25,9 @@ const RadConstraint kDecI8[] = {
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
 };
 const RadConstraint kPrefWI8[] = {
+    /* Decode sizes are libr3d's decode row (GLM11 M1): this library is listed first, so this row would take them.
+       That row is causal only: a non-causal windowed drafter of this shape would land on libr3d's slower window row. */
+    RAD_CGE("q_len", 9),
     RAD_CGE("window", 1), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
 };

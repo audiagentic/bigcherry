@@ -4,7 +4,7 @@ flashnext-2xtx plus the RX 6900 XT as a head helper with a small share of the ho
 
 ![flashnext-2xtx-rdna2-head: which GPU does what, and what lives in host memory](../images/flashnext-2xtx-rdna2-head.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking perf51.rank0.hot-first; Head share 5 (the other head group has 1); Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking perf51.rank0.hot-first; Head share 5 (the other head group has 1); Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Trunk of all 48 layers: attention, delta-net, router and shared parts; KV cache in VRAM: i8; 8 sessions x 262,144 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands each layer's routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking perf51.rank0.hot-first; Head share 1 (the other head group has 5); Expert budget derived from the card's VRAM; Routed-expert W4 rows from libr2d-bc. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking perf51.rank0.hot-first; Head share 5 (the other head group has 1); Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config. gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking perf51.rank0.hot-first; Head share 5 (the other head group has 1); Expert budget derived from the card's VRAM; GEMM rows for this card: library not named in the config. gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · single rank (tp 1); Trunk of all 48 layers: attention, delta-net, router and shared parts; KV cache in VRAM: i8; 8 sessions, max 524,288 tokens; Experts no helper owns, as VRAM allows after the KV cache; Hands each layer's routed rows to the helpers and waits for them (rad0002, libr3moe); MTP drafter in the container: 3 draft tokens. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): MoE expert helper · head group (hottest experts); r3_moe_worker process: owns whole experts and computes their rows; Hottest experts by the bundled heat ranking perf51.rank0.hot-first; Head share 1 (the other head group has 5); Expert budget derived from the card's VRAM; Routed-expert W4 rows from libr2d-bc. Host RAM: Hand-off mailbox in pinned host memory with GPU-side signals; Expert heat histogram every 1 s; Engine host pool: experts no card holds (placement expert_tiered); Host pool size derived by bc-serve from the measured plan; Host KV tier: memory plan default (not authored); n-gram table: placement auto (not set in this config); Checkpoints every 4,096 tokens. No peer-to-peer path between cards: each layer's routed rows go to the helpers, and their results come back, through pinned host memory over PCIe.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
@@ -26,8 +26,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `server.kernels` | `libr4d-bc,libr4d,libr3moe,libref` |
 | `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
 | `tp` | `1` |
-| `max-model-len` | not stated: the model's maximum, or what the cache holds |
+| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
+| `kv-cache-tokens` | `524288` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -35,7 +36,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `num-speculative-tokens` | `3` |
 | `prefix-resume` | `nearest` |
-| `rope-scaling` | `none` |
+| `rope-scaling` | `yarn:2` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head, share 5); gfx1030 x 1 (head, share 1)` |
 | `x-bigcherry.handoff` | `heat @bundle/heat/perf51.rank0.hot-first, heat-form hot-first, histogram-period-s 1` |

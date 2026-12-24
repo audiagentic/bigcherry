@@ -199,7 +199,7 @@ cases = ["384:6:1", "384:6:4", "384:6:5", "384:6:2048"]
 
 # Overlays: an owned plugin whose rows are listed ahead of the base library. The harness builds the plugin, runs the base's
 # selftest case through the overlay row (selftest rows are found by `row-prefix` + name), and compares with the base alone.
-# The IQR GEMM family: the three rows of the unit r4d_gemm_iqr and its fused single-band tile. The base the overlay runs over carries
+# The IQR GEMM family: the two retained rows of the unit r4d_gemm_iqr and its fused single-band tile. The base the overlay runs over carries
 # the int8 reference rows (and the counters and geometry helpers the unit asks of its base) but not the IQR units; the case's
 # hashes are the family's (trunk shapes at row counts around the tile edges, tails, ragged N), and the replay is the family's
 # for the rows below (single-band 65 to 128, multi-band, the 16 and 64-token tiles).
@@ -217,16 +217,14 @@ replay-family = "iqr"
 # to ramp up. Sample longer and allow more ABBA windows at the same tolerance.
 replay-iters = 255
 replay-max-windows = 32
-replay-bits = [4, 7]
+replay-bits = [5]
 replay-rows = [1, 16, 64, 65, 96, 128, 129, 256, 512, 2048]
 replay-shapes = [[13312, 5120], [6144, 5120], [5120, 2304]]
 
-# The IQR GEMM family's 16/64-token row and its gated form (gemm_iqr_nt_m64, gemm_iqr_gated: the decode and draft rows
-# Qwen 27B serves), on the forms libr4d-bc owns only (UH_IQR_OWNED: the V4 computed trellis at 6 and 7 bits). The gated row's
-# chain needs gated_had_quant_i8g from the base, so r4d_fused_quant (and the quantiser's group, r4d_quant_act_fp8) are
-# base units. The reference is a harness build of the iqr family (the release library carries no IQR rows: libr4d-bc owns them). Hashes: the case's own matrix plus the
-# trunk shapes at the row counts of the GEMV, the 16-token tile and the narrow tile, and the gate_up shape gated at decode,
-# draft and verify counts.
+[overlay.iqr_gemm.env]
+UH_IQR_OWNED = "1"
+
+# Owned decode and verify forms. The suite also covers prefill.
 [overlay.iqr_gemm_m64]
 component = "libr4d-bc"
 plugin = "libr4d-bc"
@@ -240,7 +238,6 @@ rounds = 1
 
 [overlay.iqr_gemm_m64.env]
 UH_IQR_OWNED = "1"
-UH_GATED_CASES = "1:17408:5120,2:17408:5120,5:17408:5120,16:17408:5120"
 
 [overlay.iqr_gemm_m64.hash]
 # At six rows, upstream IQ6 changes wave count at N=4096. K=3072 fits both paths and avoids the built-in M=16, N=4096, K=2560 case.

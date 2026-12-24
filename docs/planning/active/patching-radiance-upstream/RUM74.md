@@ -1,0 +1,224 @@
+---
+id: RUM74
+order: 0
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-24T08:16:20.821352+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-3
+priority: P1
+work: L
+---
+
+# KV cache patches: move our code into the kv-cache component and leave short hooks in upstream's files
+
+## Description
+
+The five KV cache patches (rad0080 to rad0083, rad0132) are the largest edit of upstream's code that we carry. `core/mem/prefix.cpp` alone gains 1,081 lines and loses 193, `kvtier.cpp` 295 and 132. This item moves our code into `engines/radiance/components/kv-cache` and leaves short hooks in upstream's files. Behaviour does not change, except for one fix in step 1.
+
+This is reduction 4 of [RUM60](RUM60.md), split off because it is several PRs. The cache method itself is designed in [RSC44](../run-serving-configuration/RSC44.md) and does not change here.
+
+What the patched files hold today, measured on the 2.12.1 composition with all five patches applied:
+
+| File | Our own whole functions | Lines in them | Upstream functions we edit |
+|---|---:|---:|---:|
+| `core/mem/prefix.cpp` | 51 | 678 | 21 |
+| `core/mem/kvtier.cpp` | 12 | 86 | 10 |
+| `core/sched/scheduler.cpp` | 3 | 53 | 8 |
+
+The counts leave out most of the bodies of our nested walk classes, so more moves than the table shows. Most of the edit is whole functions that only sit in upstream's file because they are members of its class. C++ lets a member be defined in any source file, so they can live in ours without a new interface.
+
+RUM60 proposed one observer object called by the scheduler and the tier. That is not used: these functions read and change the private index, list and block references on almost every line, so an observer would need most of the class exposed to it. Moving member definitions gives the same small patch and leaves the generated code almost unchanged.
+
+## Steps
+
+Start after RUM73 (2.13.0) has merged, since both change rad0082. One PR per step; each one passes the validation before the next starts.
+
+- [ ] 1. **Fix `import_entries` first**, on its own. rad0082 missed this upstream function, which takes in entries from another server (prefill and decode on separate servers). It adds entries without parent link, depth or publication number, so prefix closure does not hold for them. None of our layouts uses that mode. Add `bc_new_entry` (code below), use it in `insert` and `import_entries`, and add a test that imports a chain, removes its first entry and expects the whole chain to go.
+- [ ] 2. **Move our own functions** out of `prefix.cpp` and `kvtier.cpp`, with their nested walk classes, text unchanged. Declarations move to `.inc` files included by one line inside the class.
+- [ ] 3. **Replace whole policies by one line.** For the functions where we replace the policy (list below), our version becomes a `bc_` member in the component and upstream's function starts with a return to it. Upstream's body stays in the file, compiled and unused.
+- [ ] 4. **Watch what we replaced.** Extend `origins.toml` and `pin-triage` so that a bump reports each replaced upstream function whose text changed. Must be in the same PR as step 3 or before it: without it an upstream fix in a replaced function would be missed in silence.
+- [ ] 5. **Shorten the remaining edits** in upstream's functions to calls (list below), and move `next_step_held` and `any_decoding_locked` to the component.
+- [ ] 6. **Move our tests** out of the patches: the new test cases of rad0080 to rad0083 go into `.inc` files in the component's `tests`, included by one line at the end of `mem_test.cpp` and `sched_test.cpp`. Edits to upstream's own test cases stay in the patches.
+- [ ] 7. Measure the result, write the before and after table here, and decide whether rad0080 to rad0083 and rad0132 become one patch.
+
+## Detailed Solution & Technical Design
+
+### Component files
+
+| Component file | Holds |
+|---|---|
+| `engine/prefix_members.inc` | declarations of our `PrefixCache` members and walk classes, both access sections |
+| `engine/prefix_entry.inc` | our fields of `PrefixCache::Entry` |
+| `engine/prefix_bc.cpp` | their definitions, in `namespace rad` |
+| `engine/tier_members.inc`, `engine/tier_bc.cpp` | the same for `IdleTiers` |
+| `engine/scheduler_bc.cpp` | `next_step_held`, `any_decoding_locked` |
+
+The component's `CMakeLists.txt` adds the `.cpp` files to `rad_core`. It already adds its include directory. Each file name says what it extends; no model name appears.
+
+An `.inc` file starts with its own access label and ends with `private:`, so the hook is one line before the closing brace of the class. `Entry` gets its own include because the fields are read as `e.depth`, not through a second object.
+
+### Which functions go which way
+
+| Upstream function | Way |
+|---|---|
+| `evict_lru`, `trim_sparing` (the one with a spare set), `drop_clean`, `drop_stragglers` | replaced, step 3 |
+| `IdleTiers::plan_writeback`, `IdleTiers::plan` | replaced, step 3 |
+| `insert`, `import_entries` | one call to `bc_new_entry` for each new entry |
+| `sweep_root` (two places), `expire` (two), `release_session` | one call each to a removal helper that also counts |
+| `rebind`, `touch`, `begin_step`, `configure`, `reserve_checkpoint`, `commit_checkpoint` | one or two lines, stay |
+| `clear`, `drop_offdevice` | replaced, step 3 |
+| `relist`, `queue_copy`, `no_copy_coming`, `report`, `expired`, `drop_rooted`, `drop_commit` | one or two lines, stay |
+
+`trim_sparing` changes its third parameter from `bool` to `ReclaimReason`. Keep upstream's signature so its body still compiles, and give ours the name `bc_trim_sparing`; `trim_for` calls ours.
+
+`room_` keeps upstream's type (`std::vector<LruKey>`). rad0082 changed it to the method's `EntryValue`, which holds the same two values here. Convert at the call to the method. `configure`, `starved` and `no_copy_coming` then need no edit for it, and upstream's unused bodies compile.
+
+### Why upstream's body stays
+
+A one-line return at the top needs an anchor of one line, against up to 133 lines today. The body still compiles, so a renamed member upstream shows up as a build error. It never runs, so there is no second behaviour to test. The optimiser removes it. The cost is that a change inside it no longer breaks the patch. Step 4 covers that.
+
+### The watch (step 4)
+
+Today `origin_drift` compares a whole file between the last integrated commit and the target. Two additions:
+
+1. A unit may list `functions`. The verdict is then on the text of those functions, not on the file. A function that is gone or no longer found once is `blocked`, not `clean`.
+2. `kv-cache` has an `origins.toml` that `origin_drift` reads. It reads components through `components.load_all`, and this directory has no `component.toml`; check that first, and add one if that is the reason it would be skipped.
+
+A `candidate` is settled as for the owned kernels: read upstream's change, take it over or record why not, then move `last-integrated`.
+
+### Hooks and speed
+
+`lru_push` and `lru_to_back` run once for each entry of a published or matched chain. After the move they are calls into another source file. `bc_kv_cache_cost_bench` measures this; it is the only speed risk expected. If it shows, move those two and `surplus_join`, `surplus_leave` into the `.inc` as inline functions.
+
+## Code Samples & Guidance
+
+The hooks in upstream's files:
+
+```cpp
+// core/mem/prefix.h, struct PrefixCache::Entry, last line
+#include "engine/prefix_entry.inc"
+// core/mem/prefix.h, class PrefixCache, last line
+#include "engine/prefix_members.inc"
+
+// core/mem/prefix.cpp: first line of a replaced function
+int64_t PrefixCache::evict_lru(int64_t n) {
+    return bc_evict_lru(n);   // BC_RUM74: upstream's body below is not used (origins.toml watches it)
+```
+
+One helper for every new entry (steps 1 and 5). Upstream has already set `blocks`, `tokens` and `used_ns`:
+
+```cpp
+// The entry joins the index: map, eviction list, tree. `counted` is how far this request was counted before.
+PrefixCache::Entry& PrefixCache::bc_new_entry(const std::vector<BlockHash>& hs, int64_t b, Entry e, int64_t counted) {
+    const BlockHash& h = hs[b];
+    e.depth = b;
+    e.gen = ++gen_;
+    restore the reuse count from ghost_, as insert does today
+    keep a place in orphans_ for every entry, as insert does today
+    Entry& in = map_.emplace(h, std::move(e)).first->second;
+    lru_push(h, in);
+    if (b > 0) link(h, in, hs[b - 1]);        // nothing when the parent is not in the index
+    return in;
+}
+```
+
+An import can bring block `b` when its parent is missing, or bring a parent after its child. `import_entries` therefore has to decide, before it takes a block:
+
+```
+for each entry of the import, by rising block index:
+    if b > 0 and the entry for hs[b - 1] is not in the index:
+        give the blocks back; continue        // no lookup could reach it: prefix closure
+    kv_->cache_reserved_block(...)            // as today
+    bc_new_entry(hs, b, e, n_tokens_of_import) // an import is not a reuse
+```
+
+One helper for the removals in upstream's loops (step 5). The caller has checked that nothing protects the subtree:
+
+```cpp
+// Removes h and what follows it, counts one drop for the cause, returns the entries removed.
+int64_t PrefixCache::bc_drop(const BlockHash& h, Entry& e, int why, int64_t* snapshots) {
+    ++stats_.drop[e.in_lru ? kDropVram : kDropHost][why];
+    int64_t ck = 0;
+    const int64_t gone = remove_subtree(h, nullptr, &ck);   // e is gone after this
+    *snapshots += ck;
+    return gone;
+}
+```
+
+The watch:
+
+```toml
+[[unit]]
+name = "tier_plan"
+upstream-path = "core/mem/kvtier.cpp"
+functions = ["IdleTiers::plan_writeback", "IdleTiers::plan"]
+owned-source = "engine/tier_bc.cpp"
+strategy = "replaced-function"
+base-commit = "<the pin when step 3 merges>"
+last-integrated = "<the same>"
+```
+
+```python
+def function_text(source, name):
+    # definitions only: the line starts in column 0 and holds `name(`; the body ends at the next line starting with `}`
+    found = all such spans
+    return found            # overloads: all of them, in file order
+
+for name in unit["functions"]:
+    old, new = function_text(at_last, name), function_text(at_target, name)
+    if not old or not new: state = "blocked"
+    elif old != new:       state = "candidate"
+```
+
+## Files
+
+- `engines/radiance/components/kv-cache/engine/` (new), `CMakeLists.txt`, `origins.toml`, `README.md`, `tests/`
+- `engines/radiance/patches/rad0080*` to `rad0083*`, `rad0132*`
+- `tools/bigcherry/release/pin_triage.py`, `tools/tests/release/test_origin_drift.py`
+- `docs/design/radiance-kv-cache-methods.md`: where the code lives
+
+## Validation
+
+For steps 2, 3 and 5, against the build before the step:
+
+1. **Text.** Compare the function definitions of the old composed files with those of the new composed files plus the component. Step 2: the same set with the same text. Steps 3 and 5: only the functions named in the step differ.
+2. **Behaviour, no card.** `mem_test`, `sched_test`, `bc_kv_cache_trace_test` (golden files unchanged) and `bc_kv_cache_contract_test`. Check in the log that the tests ran.
+3. **Cost, no card.** `bc_kv_cache_cost_bench`, old and new in turn, three times each. The new median is inside the spread of the old one.
+4. **Patch checks.** `patch-lint`, a clean composition with every edit reported as applied, and a fork preview that composes to the same files.
+
+Step 4: tests for unchanged, changed, removed and overloaded functions, and for a change elsewhere in the file (must stay `clean`).
+
+After step 5, once, on cards: Qwen 27B on the pair (`overlap`) and one `copy-all` layout. A cold 32K prompt, a RAM restore of it, and decode at 1 and 8 clients, old and new in A B B A order. No loss outside the spread, and the same greedy text.
+
+## Effort & Risk
+
+About 5 PRs. Steps 2 and 3 are the large ones; 1, 4 and 6 are small.
+
+- **A missed upstream fix** in a replaced function. Step 4 is there for this.
+- **A new upstream place that changes the list or the map** without our helpers, as `import_entries` did. The unit in `origins.toml` for `prefix.cpp` should also list the functions that contain `lru_.` or `map_.emplace` and `map_.erase`. A test that counts these uses in the composed file fails when a new one appears.
+- **Merge conflicts** with any PR that edits rad0080 to rad0083. Announce the start in the team list; no other PR changes them meanwhile.
+- **Name clashes**: an `.inc` in the class can hide a new upstream member of the same name. That is a build error, not a silent change.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+1. `prefix.cpp` gains at most 150 lines and loses at most 80 over all five patches (today 1,081 and 193). `kvtier.cpp` gains at most 60 and loses at most 25 (today 295 and 132). These limits are estimates from the list above; if one cannot be met, step 7 says which edits remain and why.
+2. No anchor in the five patches is longer than 400 bytes, except in edits to upstream's own tests.
+3. Golden files, greedy text and served speed are unchanged.
+4. `pin-triage` names a replaced function when its upstream text changes, shown by a test.
+5. An imported chain is prefix-closed.
+
+## Notes
+
+2026-12-24 (AEDT), bigcherry-3: design from the 2.12.1 fork preview; nothing was built. Upstream did not change `prefix.cpp`, `kvtier.cpp` or their headers between 2.12.1 and 2.13.0. The two edits that broke in 2.13.0 only tidied `Scheduler::step`, and the RUM73 port has already dropped them. So the gain is in releases that do touch the cache, and in reading and changing our own code as normal source.
+
+rad0056 (helper rows) and rad0002 are separate: KSR11 step 5 and RUM60 reduction 7.
+
+## Change Log
+
+- 2026-12-24T08:16:20.821352+00:00 (created-by): Created by bigcherry-3

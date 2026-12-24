@@ -316,6 +316,10 @@ Stop a tile on changed live bytes or scales, added scratch or slower serving sha
 
 Then test measured expert and GDP shares. An equal GDP split could save about .4 ms solo if cost scales with heads. The older three-way FFN timings imply only about .08 ms of solo headroom. Reducing collective count has more scope but needs a new reduction schedule. Splitting sparse Q requires replicating the sole KV head and changing the plugin guard for at most .81 ms of solo work. Drafting ahead requires future hidden states. Layer pipelines need new scheduling and have little scope for one stream. Keep the 6900 XT off the decode critical path. Record each result against S before promoting any change.
 
+### Shared cache with eight sessions and no token cap
+
+Keep 164/164/184 for speed. On build 4255b2b92384ee82ba29d0d526e50244 with the vision tower in RAM it held 1,243,872 BF16 tokens. Moving 58 experts per layer to each XTX raised that to 2,324,592 but cost 9.5% solo and 11.6% at eight clients on the greedy screen. Neither placement moved any experts. One session remains limited to 1,048,576. The [capacity comparison](../../../evidence/2026-12-23-nck22-matrix/capacity.md) records the memory budget, timing, and why an earlier direct launch fell short of 1M. No default change.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -336,3 +340,4 @@ Then test measured expert and GDP shares. An equal GDP split could save about .4
 - 2026-12-23T12:12:50.305921+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
 - 2026-12-23T14:26:32.629735+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T15:10:56.475724+00:00 (updated-by): Updated: section:notes
+- 2026-12-23T21:25:40.109046+00:00 (updated-by): Updated: section:notes

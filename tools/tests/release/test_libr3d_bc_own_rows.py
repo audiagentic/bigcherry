@@ -27,7 +27,7 @@ from tools.tests.release import built_rows as cov
 FIXTURE = Path(__file__).parent / "fixtures" / "libr3d_bc_own_rows.json"
 COMP = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
 # Every row with code of this component's own. The rows of registry.cpp, and the general E4M3 hc_read of hc_rows.cpp (a second build of the own unit).
-OWN = ("gemm_nt_q_iq8r_halo_tiled_bc", "hc_read_e4m3_bc", "hc_read_e4m3_general_bc", "logits_gemm_i8_bc")
+OWN = ("hc_read_e4m3_bc", "hc_read_e4m3_general_bc")
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 
 

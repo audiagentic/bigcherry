@@ -35,18 +35,10 @@ constexpr RadConstraint gather[] = {C_GE("M",1), C_GE("n",1), C_EQ("top_k",nck_l
 constexpr RadConstraint inverse[] = {
     C_GE("M",1), C_GE("n_expert",1), C_LE("n_expert",512), C_EQ("top_k",nck_limits::top_k),
 };
-constexpr RadConstraint vision[] = {
-    C_IN("dtype","bf16"), C_GE("M",1), C_LE("M",2147483647), C_EQ("head_dim",128), C_EQ("causal",0),
-};
 constexpr RadConstraint update[] = {
     C_EQ("head_k",128), C_GE("head_v",32), C_LE("head_v",128), C_DIV("head_v",32),
     C_GE("householder",1), C_LE("householder",4), C_GE("heads",1), C_LE("heads",65535),
     C_IN("mode","prefill verify"), C_IN("dtype","bf16"),
-};
-constexpr RadConstraint chunk[] = {
-    C_EQ("head_k",128), C_GE("head_v",32), C_LE("head_v",128), C_DIV("head_v",32),
-    C_GE("householder",2), C_LE("householder",4), C_GE("heads",1), C_LE("heads",65535),
-    C_IN("dtype","bf16"),
 };
 constexpr RadConstraint unary[] = {C_GE("M",1), C_GE("n",1), C_IN("dtype","bf16")};
 constexpr RadConstraint fp8[] = {C_DIV("n",32), C_EQ("group",32), C_IN("dtype","bf16")};
@@ -78,10 +70,7 @@ const RadKernelInfo rows[] = {
     ROW_DEV_NOTUNE("moe_scatter_inv_bc", "moe_scatter_inv", "moe",
         "Grouped inverse scatter", "top 10", "i32", R4D_PRIO_ONLY, inverse,
         r4d_rad_moe_scatter_inv, r4d_rad_moe_scatter_scratch, nullptr, nullptr, r4d_shape_moe_scatter_inv),
-    ROW_DEV_NOTUNE("embed_attn_bc", "embed_attn", "attn",
-        "Noncausal vision attention", "noncausal H128", "bf16", 50, vision, r4d_rad_embed_attn, r4d_nemotron_scratch),
     GROUPED_ROW(gdp_update, "", "gdn",update,nullptr,nullptr),
-    GROUPED_ROW(gdp_chunk, "", "gdn",chunk,r4d_rad_gdp_chunk_scratch,nullptr),
     GROUPED_ROW(gdp_gate_norm_had_quant_i8g, "", "quant",gate,nullptr,r4d_shape_gdp_gate_norm_had_quant_i8g),
     GROUPED_ROW(relu2_clamped_quant_fp8, "_g32", "quant",fp8,nullptr,r4d_shape_relu2_clamped_quant_fp8),
     GROUPED_ROW(relu2_clamped_had_quant_i8g, "", "quant",had,nullptr,r4d_shape_relu2_clamped_had_quant_i8g),

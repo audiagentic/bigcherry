@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_030836_removed-an-unused-checkpoint-e_2064",
+  "files": [
+    "engines/radiance/patches/rad0135_checkpoint_cost_order/",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/tests/patch/test_rad0135_checkpoint_order.py",
+    "docs/planning/active/run-serving-configuration/RSC44.md"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed the rad0135 experiment (checkpoint-cost-order) after RSC44 step 2 passed its card run: sizing the checkpoint store leaves a new eviction order nothing to gain. It was never promoted.",
+  "timestamp-utc": "2026-12-24T03:08:36.919040Z",
+  "user-summary-candidate": "Removed an unused checkpoint eviction experiment."
+}

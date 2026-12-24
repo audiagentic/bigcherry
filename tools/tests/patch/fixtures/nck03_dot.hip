@@ -2,6 +2,11 @@
 // This exercises real positive and negative rows even if a graph benchmark
 // happens to select only experts outside the local share.
 #include "bc_nck_dot.h"
+static_assert(!nck_dot::use_wide(200, 5, 0));
+static_assert(!nck_dot::use_wide(200, 5, 4));
+static_assert(!nck_dot::use_wide(159, 5, 20));
+static_assert(nck_dot::use_wide(160, 5, 20));
+static_assert(nck_dot::use_wide(159, 6, 20));
 }
 #include <cstdio>
 #include <cstdlib>
@@ -55,7 +60,8 @@ int verify_products() {
   return errors;
 }
 template <int K, int L, bool F> int run() {
-  constexpr int cols = 256 / L;
+  constexpr int groups = F ? nck_dot::up_outputs : 1;
+  constexpr int cols = groups * (256 / L);
   MxMeta m{};
   m.Arows = F ? 1 : 10;
   m.T = 10;
@@ -65,7 +71,7 @@ template <int K, int L, bool F> int run() {
   m.ar = K;
   m.asr = K / 32;
   m.yr = cols;
-  m.qsr = 1;
+  m.qsr = groups;
   m.limit = 16;
   m.inv_limit = 1.f / 16;
   m.relu2_round = 1;
@@ -76,7 +82,7 @@ template <int K, int L, bool F> int run() {
   auto w = alloc<uint8_t>(5 * cols * K / 2),
        s = alloc<uint8_t>(5 * cols * K / 32), a = alloc<uint8_t>(10 * K),
        out = alloc<uint8_t>(10 * cols * 2);
-  auto sc = alloc<float>(10 * K / 32), qs = alloc<float>(10);
+  auto sc = alloc<float>(10 * K / 32), qs = alloc<float>(10 * groups);
   auto off = alloc<int>(11), sorted = alloc<int>(10);
   for (int i = 0; i < 11; i++)
     off[i] = i < 4 ? 0 : i <= 7 ? i - 4 : 3;
@@ -90,8 +96,12 @@ template <int K, int L, bool F> int run() {
   memset(a, 0x38, 10 * K);
   for (int i = 0; i < 10 * K / 32; i++)
     sc[i] = i % (K / 32) ? 0.f : 1.f / 1024;
-  nck_dot::dot_decode<K, L, F>
-      <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
+  if constexpr (F)
+    nck_dot::dot_decode_wide<K, L>
+        <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
+  else
+    nck_dot::dot_decode<K, L, F>
+        <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
   HIP(hipDeviceSynchronize());
   int errors = 0;
   for (int r = 0; r < 10; r++)
@@ -99,10 +109,11 @@ template <int K, int L, bool F> int run() {
       unsigned expected = F ? (r < 3 && i % 2 == 0 ? 0x78 : 0)
                             : (r < 3 ? (i % 2 ? 0xbd00 : 0x3d00) : 0);
       unsigned actual = F ? out[r * cols + i] : ((uint16_t *)out)[r * cols + i];
-      if (actual != expected || (F && qs[r] != (r < 3 ? 1.f / 262144 : 1.f))) {
+      if (actual != expected ||
+          (F && qs[r * groups + i / 32] != (r < 3 ? 1.f / 262144 : 1.f))) {
         if (errors++ < 3)
           printf("K%d r%d i%d %x vs %x scale %g\n", K, r, i, actual, expected,
-                 qs[r]);
+                 qs[r * groups + i / 32]);
       }
     }
   HIP(hipFree(w));

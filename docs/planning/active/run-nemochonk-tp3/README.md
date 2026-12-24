@@ -37,14 +37,14 @@ Record each missing shared capability once and link affected models to it.
 | [NCK16](../../completed/run-nemochonk-tp3/NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
 | [NCK17](../../completed/run-nemochonk-tp3/NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
 | [NCK18](../../completed/run-nemochonk-tp3/NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
-| [NCK19](NCK19.md) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
+| [NCK19](../../completed/run-nemochonk-tp3/NCK19.md) (deferred) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 | [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 | [NCK22](NCK22.md) | Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |
 | [NCK23](NCK23.md) | Decode: one message for mixer and experts, card balance, ranked options | NCK22 timing |
 | [NCK24](NCK24.md) | Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
 | [NCK25](NCK25.md) | 16/8 cache: exact kernel tests, then paired quality against the native weights | NCK04, NCK13 |
-| [NCK26](NCK26.md) | XTX kernels: join the time profile with the spill scan, fix the slow ones in order | NCK23 profile, NCK24 |
+| [NCK26](NCK26.md) | XTX kernels: expert decode kernel first (repeated work, no spills), then three prompt kernels | NCK23 profile, NCK24 |
 | [NCK27](NCK27.md) | Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |
 
 ## Fast lab screens for NCK14–20
@@ -103,6 +103,16 @@ design references until measured on the target cards.
 Retain BF16 as the reference. Native FP8 missed the short quality gates. Mixed cache saved 1.88 GiB in a separate undrafted trial but missed the quality gate. With BF16 MTP and all nine index rows, modeled payload per 1,048,576 tokens
 is 6.29 GiB for FP8, 8.29 GiB for mixed precision and 10.16 GiB for BF16. Verify actual allocation,
 retrieval quality and completed sessions. A configured maximum length alone does not prove capacity.
+
+**Quality of a changed kernel or cache on NemoChonk.** Do not judge it by the mean KL between two builds. The model amplifies
+rounding: one build scored against itself with a prefill step of 1,024 instead of 2,048 tokens gives a mean KL of 0.0043 to
+0.0048 and 97.1 % top-1, which misses the usual limit of 0.003 (2026-12-24, 7,104 positions, #3624). Do this instead:
+
+1. If the new code should be exact, require equal bytes. No KL run is needed.
+2. If only the order of sums or the rounding changes, score each kernel against libref: its error must not grow. Then record two
+   references, one with each build, at another prefill step size, and score both builds against both. Pass if the results mirror
+   each other and perplexity stays level. #3624 passed with 0.0064 to 0.0067 between the builds in both directions.
+3. If a number format or weights change, use the paired test against the native weights (NCK07, NCK25 test Q).
 
 Use the existing harness, placement tools, managed patch chain and exclusive GPU lease. Keep existing
 profiles unchanged. Record provisional three-card results if helper qualification is blocked. NCK11

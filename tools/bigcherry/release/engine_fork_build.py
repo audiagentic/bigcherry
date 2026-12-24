@@ -1,0 +1,122 @@
+"""Render the standalone build from the release's engine and component declarations."""
+
+from graphlib import TopologicalSorter
+from pathlib import PurePosixPath
+from shlex import quote
+
+_HEADER = r"""#!/usr/bin/env bash
+set -euo pipefail
+usage() {
+    echo "Usage: $0 --rocm DIR --out DIR [--targets gfx1201]" >&2
+    exit 2
+}
+bc=$(cd -- "$(dirname -- "$0")" && pwd -P)
+src=$(dirname -- "$bc")
+rocm=
+out=
+targets=gfx1201
+while (($#)); do
+    [[ -n ${2:-} ]] || usage
+    case "$1" in
+        --rocm) rocm=$2 ;;
+        --out) out=$2 ;;
+        --targets) targets=$2 ;;
+        *) usage ;;
+    esac
+    shift 2
+done
+[[ -n "$out" && -x "$rocm/bin/hipcc" && -n "$rocm" ]] || usage
+rocm=$(cd -- "$rocm" && pwd -P)
+mkdir -p -- "$out"
+out=$(cd -- "$out" && pwd -P)
+export ROCM_PATH="$rocm"
+export PATH="$rocm/bin:$PATH"
+prefix="$out/prefix"
+
+stage() {
+    local dir=$1 rel=$2 file
+    local -a found=()
+    for file in "$dir/$home/$rel" "$dir/$rel"; do
+        if [[ -f "$file" ]]; then found+=("$file"); fi
+    done
+    if ((${#found[@]} != 1)); then
+        echo "Expected one $rel in $dir" >&2
+        exit 1
+    fi
+    mkdir -p -- "$(dirname -- "$out/$home/$rel")"
+    cp -- "${found[0]}" "$out/$home/$rel"
+}
+"""
+
+
+def _path(value):
+    p = PurePosixPath(value)
+    if p.is_absolute() or ".." in p.parts or not p.parts:
+        raise ValueError(f"invalid build path: {value!r}")
+    return quote(value)
+
+
+def render(engine, components):
+    build = engine["build"]
+    lines = [
+        _HEADER,
+        "home=" + _path(build["runtime-home"]),
+        "common=(-G Ninja -DBUILD_TESTING=OFF",
+    ]
+    for key, path in sorted(build["rocm-paths"].items()):
+        lines.append("    " + quote("-D" + key + "=") + '"$rocm/"' + _path(path))
+    lines += [
+        ")",
+        "engine=("
+        + quote("-D" + build["targets-option"] + "=")
+        + '"$targets" -DCMAKE_BUILD_TYPE=Release -DRAD_BUILD_TESTS=OFF -DRAD_WITH_FFMPEG=ON',
+    ]
+    for key, path in sorted(build["repo-paths"].items()):
+        lines.append("    " + quote("-D" + key + "=") + '"$bc/"' + _path(path))
+    lines += [
+        ")",
+        'cmake -S "$src" -B "$out" "${common[@]}" "${engine[@]}"',
+        'cmake --build "$out" --target '
+        + " ".join(map(quote, build["runtime-targets"])),
+        'cmake --install "$out" --prefix "$prefix"',
+    ]
+    components = {
+        name: item
+        for name, item in components.items()
+        if not item.get("experimental", False)
+    }
+    order = TopologicalSorter()
+    for name, item in components.items():
+        after = item.get("build", {}).get("after", [])
+        for dependency in after:
+            if dependency not in components:
+                raise ValueError(f"{name} requires unavailable component {dependency}")
+        order.add(name, *after)
+    for name in order.static_order():
+        item = components[name]
+        if name == "moe-remote":
+            lines.append('cmake --build "$out" --target r3_moe_worker libr3moe')
+            for output in item["outputs"]:
+                lines.append('test -f "$out/$home/"' + _path(output))
+            continue
+        directory = _path(engine["components"][name])
+        lines += [
+            'dir="$out/components/"' + _path(name),
+            'options=("-DCMAKE_PREFIX_PATH=$prefix"',
+        ]
+        for key, value in sorted(item["build"]["configure"].items()):
+            option = quote("-D" + key + "=")
+            if value == "{engine_source}":
+                option += '"$src"'
+            else:
+                option += quote(value.format(targets=";".join(item["targets"])))
+            lines.append("    " + option)
+        lines += [
+            ")",
+            'cmake -S "$bc/"' + directory + ' -B "$dir" "${common[@]}" "${options[@]}"',
+            'cmake --build "$dir"',
+        ]
+        for output in item["outputs"]:
+            lines.append('stage "$dir" ' + _path(output))
+    lines.append('test -x "$out/"' + _path(build["binary"]))
+    return "\n".join(lines) + "\n"

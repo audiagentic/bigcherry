@@ -36,7 +36,8 @@ older tag family, and extra repository paths owned by the engine). The package p
    Output: `docs/releases/notes/<tag-prefix><version>.md`. Never edit generated notes by hand.
 3. **release-please PR.** The notes commit sets the engine package's `release-as` in `release-please-config.json`;
    after it reaches `main`, release-please opens that package's release PR (changelog, manifest version).
-4. **Merge and tag.** Merging the release PR makes the tag of record `<tag-prefix><version>` and the GitHub release.
+4. **Merge and tag.** Nothing merges a release PR automatically: it stays open and collects changes until someone decides
+   the batch is complete and merges it. Merging the release PR makes the tag of record `<tag-prefix><version>` and the GitHub release.
    The release workflow (`.github/workflows/release-please.yml`) then titles the release and attaches the generated
    notes file.
 5. **Pin-release record.**

@@ -140,12 +140,6 @@ category = "B"
 reason = "lab diagnostic tool, not an execution path of the product"
 
 [[allow]]
-path = "tools/lab/radiance/hc-upmix-epilogue-diag.hip"
-anchor = "const int64_t M = 2048, K = 320, HC = 4, n = 2560;"
-category = "B"
-reason = "lab diagnostic tool, not an execution path of the product"
-
-[[allow]]
 path = "tools/lab/radiance/heat-placement/balance_score.py"
 anchor = "python3 balance_score.py HEAT.raw [--layers 49] [--per-helper 9320] [--tokens 2048] [--top-k 10]"
 category = "D"
@@ -183,12 +177,6 @@ anchor = "MODEL=${MODEL_27B:-${BC_MODEL_ROOT}/radiance/StillDeadcode/qwen3.8-27b
 category = "D"
 reason = "hard-coded container path belongs in the layout's model entry"
 owner = "RCS12"
-
-[[allow]]
-path = "tools/lab/radiance/rdna2-draft-bench.hip"
-anchor = "const uint32_t H = 2560, VOCAB = 248320, NFF = 640;  // n_ff from rad-info --meta; MTP shape TBD bey"
-category = "B"
-reason = "lab diagnostic tool, not an execution path of the product"
 
 [[allow]]
 path = "tools/lab/radiance/xtx27_quant_plan.py"
@@ -521,3 +509,9 @@ path = "tools/lab/radiance/nck13_paired.py"
 anchor = 'Path(q.meta["model"]).name != "nemochonk-nano-iq8r-head.rad"'
 category = "B"
 reason = "The offline NCK07 gate rejects recordings of the earlier incompatible head."
+
+[[name_allow]]
+path = "tools/bigcherry/analysis/radiance_catalog.py"
+match = 'flashnext-4gpu a step'
+category = "E"
+reason = "feature page text: names the layout a quoted measurement was taken on"

@@ -2,7 +2,7 @@
 id: NCK26
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-23T19:56:30.165584+00:00'
 breadth: ''
 skill: advanced
@@ -15,138 +15,213 @@ work: L
 
 ## Description
 
-The owner asks whether more XTX kernels can gain as much as the expert prefill kernel of NCK24. A scan of the installed 2121.1.1 libraries found many XTX kernels that keep part of their registers in memory (register spills): 1,146 of 9,464 in libr3d-bc and 239 of 3,415 in libr3d. Most belong to other models or never run.
-
-This item covers the shipped NemoChonk layout only: list what it runs with its share of the time, join that with the scan, then fix in order of time. Other layouts come later.
+The owner asks whether more XTX kernels can gain as much as the expert prefill kernel of NCK24. A scan of the installed 2121.1.1 libraries found many XTX kernels that keep part of their registers in memory (register spills). This item covers the shipped NemoChonk layout only: find what it really runs, then fix in order of what a step gains.
 
 Implementation: codex-nck13. Design and review: bigcherry-3. This item replaces step 3 of NCK23.
 
-First reading, from the launch rules in the source and the measured operation times:
+The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed the launch rules in the source and missed our own decode kernel:
 
-- Yes, there is more to gain, but a spill is the likely cause in only part of it.
-- The largest loss while generating is the expert kernels, about 15 of 35 ms on each XTX with eight clients. The variants chosen there spill 1 to 12 registers, so spilling does not explain it.
-- For prompts, the expert down projection is the clearest spill candidate: 250 spilled registers.
+- Register spills are not the problem. Only two XTX kernels that matter spill at all, by 11 and 7 registers, both for prompts.
+- The largest item is our own expert kernel for decode, `nck_dot::dot_decode`. With eight clients it takes 13.8 of about 25 ms of kernel time a step on the slower XTX. It has no spills. It repeats work: weights are read and unpacked again for every row, and inputs are decoded again for every output.
+- With one client the same kernel is worth about 1 ms a step.
 
 ## Steps
 
-1. [ ] Trace one build with kernel names: decode at 1 and 8 clients, and a cold 32K prompt. Join with the scan. Confirm or correct the table below.
-2. [ ] Candidate 1: expert kernels for decode. First the two launch rules, then the kernel.
-3. [ ] Candidate 2: expert down projection for prompts.
-4. [ ] Candidates 3 and 4: GDP input projection and GDP chunk for prompts.
-5. [ ] Candidate 5: draft head, only if the trace still shows at least 1% to gain.
-6. [ ] After each merged fix: repeat step 1 and reorder.
+1. [x] Trace with kernel names: decode at 1 and 8 clients, cold 32K prompt. Joined with the scan.
+2. [ ] Candidate 1: `dot_decode` that shares the work between rows and outputs.
+   1. [x] Replay recorded route lists on the scalar and grouped prompt kernels. The prompt kernel failed byte equality.
+   2. [x] Reuse one input group across eight outputs in the up projection. Byte equality and ABBA recorded in #3645.
+   3. [ ] New down projection. Byte equality, then timing.
+   4. [ ] Engine run, order A B B A.
+3. [ ] Candidate 2: `gemm_8a8_prefill_kernel<0,128>` for prompts.
+4. [ ] Candidate 3: `moe_mx_pre_kernel`, the down projection for prompts.
+5. [ ] Candidate 4: GDP scan for prompts.
+6. [ ] After each merged fix: trace again and reorder.
 7. [ ] Retune the expert split (NCK23 step 5).
 
 ## Detailed Solution & Technical Design
 
-### Candidates
+### What the trace says
 
-Times are milliseconds a step or pass on one XTX and on the R9700, from the operation profile behind NCK23 (before NCK24's kernel). The profile slows the engine, so use the shares. Per work means scaled by each card's share of experts (164 and 184) or GDP heads (10 and 4). The last column is what the XTX step would save if the XTX were as fast as the R9700 for the same work. It is a comparison, not a limit and not a forecast.
+Kernels started as a chain overlap in this trace: a later one is stamped as running while it waits for an earlier one. Adding up durations therefore counts time twice, on the R9700 up to 25 ms in a 14 ms step. The table counts only the time each kernel adds after the one before it has ended.
 
-| # | Operation | When | XTX | R9700 | XTX / R9700 per work | Variant expected from the source | Spilled | Possible saving |
-|---|---|---|---:|---:|---:|---|---:|---:|
-| 1 | Experts, up and down | decode, 8 clients | 14.7 | 9.0 | 1.8 | up `moe_mxfp4_small_relu2_fp8_kernel<256,2>`, down `moe_mxfp4_small_kpar_kernel` | 1; 8 to 12 | 6.6 of 35 |
-| 1 | the same | decode, 1 client | 2.2 | 2.1 | 1.2 | the same | 0 to 12 | 0.4 of 14 |
-| 2 | Experts, down | prompt | 24.7 | 9.3 | 3.0 | `moe_mxfp4_p64_kernel<128,128,128,1,..,2>` | 250 | 16 of 460 |
-| 3 | GDP input projection | prompt | 23.0 | 5.0 | 1.8 | `gemm_8a8_prefill_kernel` or a sibling | 11 to 21 | 10 of 460 |
-| 4 | GDP chunk | prompt | 17.5 | 4.5 | 1.6 | `r4d_gdp_scan_v16_kernel`, `r4d_gdp_scan_kernel` or `r4d_gdp_chunk_kernel` | 37 to 160 | 6 of 460 |
-| 5 | Draft head | decode, 8 clients | 0.69 | 0.39 | 1.8 | `r4d_gemm_w2a8_nt_kernel` | 0, or 52 to 492 by rows | 0.3 of 35 |
+A step waits at each exchange for the slowest card. "Halved saves" replays the trace with that kernel at half its time on both XTX, and keeps the slowest card of each stretch. It is an estimate of the kernel time saved, not a forecast for the engine: tracing slows the step, and exchange time is left as it was.
 
-The expert up projection for prompts was the largest: 126.7 against 12.6 ms. NCK24 replaced it with a kernel without spills, 3.4 times faster in the engine profile. That kernel starts at 66 tokens. It cut the time of a cold 32K prompt from 11.9 to 9.3 seconds.
+| Kernel on the XTX | Workload | Time | Halved saves | Spilled |
+|---|---|---:|---:|---:|
+| `dot_decode<768,8>`, experts up | 8 clients, ms a step | 7.38 | 3.9 | 0 |
+| `dot_decode<4096,32>`, experts down | 8 clients | 6.40 | 3.4 | 0 |
+| `gemm_i8_kpar_kernel<4,128,2>` | 8 clients | 2.13 | 1.0 | 0 |
+| `gemm_i8_kpar_kernel<4,128,1>` | 1 client | 1.60 | 0.7 | 0 |
+| `dot_decode<768,8>` | 1 client | 1.15 | 0.6 | 0 |
+| `dot_decode<4096,32>` | 1 client | 1.10 | 0.6 | 0 |
+| `r4d_gemm_w2a8_nt_kernel<1,1>`, draft head | 1 client | 0.60 | 0.3 | 0 |
+| `moe_mxfp4_gate_wmma`, experts up (NCK24) | 32K prompt, ms in all | 994 | 550 | 0 |
+| `gemm_8a8_prefill_kernel<0,128>` | 32K prompt | 1,038 | 528 | 11 |
+| `moe_mx_pre_kernel`, experts down | 32K prompt | 638 | 340 | 0 |
+| `r4d_gdp_scan_v32_16w_kernel<3>` | 32K prompt | 376 | 188 | 7 |
 
-Not candidates: other kernels with large spill counts on the list, such as hyper-connection up (`hc_up_w`, up to 921), dense and paged attention, `iqr_m64` and `gemm_wa8`. NemoChonk's XTX graph does not use them. They matter for other layouts later.
+For scale, the traced step took 14.1 ms with one client and 37.6 ms with eight, and the 32K prompt 9.2 s. Without tracing the eight-client step takes about 21 ms. Both `dot_decode` kernels together at half their time save 7.3 ms of the traced eight-client step and 1.1 ms of the one-client step.
 
-### Step 1: the join
+With eight clients an XTX sets the pace in nearly all of the time: at 320 routed rows, 592 and 523 us between two exchanges, against 185 us on the R9700.
 
-```text
-run rocprofv3 kernel trace on the shipped config, one start per workload
-for each dispatch on an XTX: (symbol, grid, workgroup, scratch bytes, duration)
-sum by symbol -> count and share of kernel time
-join with spill.tsv on the demangled name with its template values
-output: share, count, median, symbol, spills, scratch bytes, matching R9700 time per work
-check: symbols with a share above 0.5% cover at least 95% of kernel time
-check: every symbol comes from the installed library that was scanned
-```
+In the 32K prompt the R9700 also spends 3.5 s in `aql_copy_link`. That is part of the exchange between the cards, possibly with waiting included. It belongs to NCK23, not here.
 
-A high count means little by itself. For each candidate, look in the built code whether the scratch reads and writes are inside the inner loop. Outside the loop they cost almost nothing.
+### Candidate 1: dot_decode
 
-### Candidate 1: experts in decode
+**What it does today.** One launch row is one routed row. Each block computes 32 (up) or 8 (down) outputs of that row. For each output it reads that output's weights, unpacks them, and decodes the row's input from FP8 again.
 
-**Two launch rules miss our layout.** Upstream added better forms for short steps, but only if the card holds exactly 256 experts, that is, two equal cards. Ours hold 164, 164 and 184, so all three cards take the general form.
+| | Up | Down |
+|---|---:|---:|
+| Inputs K, outputs N | 768, 4096 | 4096, 768 |
+| Lanes for one output L | 8 | 32 |
+| Median at 40 routed rows | 40.7 us | 38.2 us |
+| Median at 320 routed rows | 290.8 us | 250.2 us |
 
-| Projection | Special form | Its condition | We run |
-|---|---|---|---|
-| up | one 64-column tile a block | 256 experts, 20 to 50 routed rows | two tiles a block |
-| down | `small_kpar_decode`, 7 waves | 256 experts, up to 50 rows, wide launch | `small_kpar`, 12 waves |
+**Why that costs too much.** Route lists recorded for NCK22, on one XTX (averages, layers together):
 
-First experiment: time both forms at our expert counts, on the XTX and on the R9700, for 10, 20, 30, 40, 50, 80, 160 and 320 routed rows, with real route lists. If a form wins, replace the test for 256 by the measured range of launch size. Do not write our expert counts into the kernel. The R9700 can gain from the same change.
+| Tokens in the step | Local rows | Different experts | Tiles of 4 rows |
+|---:|---:|---:|---:|
+| 1 | 3.3 | 3.3 | 3.3 |
+| 4 | 12.9 | 9.3 | 9.3 |
+| 16 | 51.6 | 28.8 | 30.3 |
+| 32 | 104.0 | 39.9 | 48.1 |
 
-**Then the kernel.** With eight clients there are 80 to 320 routed rows, outside those rules. The XTX emulates the R9700's matrix instruction. A native form that uses the XTX dot products, as in NCK24, is the main option.
+- *Memory.* One expert has 1.67 MB of weights and scales in each projection. At 32 tokens, reading them once for each row is 174 MB, or 181 us at the card's 960 GB/s. Reading them once for each tile is 80 MB, or 84 us. Cached re-reads can cost less, so this is not proof that memory is the limit.
+- *Arithmetic.* Decoding an input pair takes about ten instructions, the product itself one. That decoding is repeated for every output.
 
-```text
-input : FP8 activations with one scale for 32 values, MXFP4 weights, routed row list
-for each expert with local rows:             # skip absent experts before any load
-    unpack 4-bit weights once per expert, not per row
-    for each group of up to 8 rows:
-        native products over the 32-value groups, sum in FP32 in today's order
-    write only the live rows
-up : clamp, square, quantise as today, both clamps kept
-down: BF16 rounding as today
-```
+Both causes have the same remedy: a lane handles several outputs and several rows, so each input is decoded once for a group of outputs, and each weight is unpacked once for a group of rows.
 
-Before writing it, find the limit: weight bytes read for the distinct experts of a step against the card's memory rate. NCK23 measurement 3 asks for the same numbers. If the kernel already runs near that rate, stop.
+**New form.**
 
-### Candidate 2: down projection for prompts
+| | |
+|---|---|
+| Block | 256 lanes, one expert, up to R = 4 of its rows |
+| Lane | keeps its present place `lane` in the sum, but handles M outputs instead of one |
+| Outer loop | the lane's groups of 32 inputs, in today's order |
+| Decoded once a group | the inputs of all live rows, as FP16 pairs: 16 registers a row |
+| Inner loop | M outputs: read 16 bytes of weights, unpack once, multiply with each row |
+| Sums | M x R values in FP32 |
 
-The tile height is chosen from routed rows divided by local experts. The routed rows include routes that belong to other cards. At 2,048 tokens that gives 20,480 / 164 = 125, so the 128-row tile. On average an expert here has 40 rows. Tiles are then mostly empty.
+Start with M = 8. Registers for the down form: 64 for inputs, 32 for sums, 16 for weights, plus addresses and temporaries, about 140 of 256. With R = 8 it would be near 240 and likely to spill. At 32 tokens R = 8 needs only 42 tiles instead of 48, so it is not worth it.
 
-Try in this order and stop at the first that reaches the target:
+**The result stays the same to the bit.** For one output and one row, the order of all FP32 operations is unchanged: the same 16 dot products in a group, the same `group * input scale * weight scale`, the same order of groups in a lane, the same pairwise sum over the lanes. Only independent sums are interleaved. Keep the operands of the dot product and the handling of scale codes 0 and 255 as they are. Do not switch to matrix instructions in this step, as they add in another order.
 
-1. Another existing tile: 32 or 64 rows. The spill count there is higher (394 to 827), so this may lose. It is a cheap measurement and tells whether empty rows or spills cost more.
-2. The same tile with less in registers at once: fewer waves, or the two-step loop rolled up. This removed most spills in rad0112 and made the affected kernels 1.7 to 3.3 times faster on the R9700.
-3. The NCK24 kernel's row grouping for the down shape: 4,096 inputs, 768 outputs, rows already sorted, BF16 output instead of FP8. It reads the exact row count of every expert, so neither problem occurs.
+**Jobs.** Use the job list of the NCK24 kernel with 4 instead of 16: `first_job(e) = ((off[e] - off[0]) >> 2) + e`. The launch has `(rows + 3) / 4 + experts` jobs, and empty ones return before any load. Per job the block count is N / (256 / L * M): 16 for up, 12 for down. That is about 3,900 and 2,900 blocks at 320 routed rows, where today 41,000 and 31,000 are started, two thirds of them for rows of other cards.
 
-Target: at most 12 ms a pass.
+A short tile must not pay for four rows. Compile the body for 1, 2 and 4 live rows and choose at the start of the block; 3 live rows use the form for 4 with the last one ignored. One live row is the usual case with one client.
 
-### Candidates 3 and 4: GDP for prompts
+**Unsorted or cut lists.** Today's kernel skips a row whose route is negative or whose token lies outside the input. Keep that test for each row in the tile, and write nothing for it.
 
-Both are needed on every card, and the XTX does 10 of 24 heads each. The spill counts are small to medium and the gap is 1.6 to 1.8. First check the variant and whether scratch use is in the loop. For the chunk kernel compare the three existing forms at 10 heads before changing code. The split of heads (10/10/4) is the alternative: NCK23 step 5 measures 8/8/8. Do that before a new GDP kernel.
+**Up projection, last part.** Clamp, square, common scale of 32 outputs and FP8 rounding stay as they are, applied to each live row. The present code collects 32 outputs in shared memory. A block now holds 256 outputs for each of 4 rows, 4 KB. Reduce over groups of 32 as today. Mind the wait before each barrier (NCK13).
 
-Keep the waits before each barrier that NCK13 added. The compiled-code check must pass for every new variant.
+**First measurement, before writing the kernel.** In the lab cell, with recorded route lists at 1, 4, 8, 16, 32 and 64 tokens:
 
-### Candidate 5: draft head
+1. Today's kernel.
+2. Today's kernel with 104 local rows spread over 104, 40, 13 and 1 experts. If the time falls with fewer experts, re-reading weights is a real cost. If it stays flat, the arithmetic is.
+3. `moe_mxfp4_gate_wmma` at the same sizes, by lifting its lower limit in a lab build. It already shares weights between up to 16 rows. If it is faster from some row count on, that is a cheap comparison. Its sums differ in the last bits, so it would need the run with a step size control before it could ship ([rule](README.md#decision-and-evidence)).
 
-The variant depends on the number of rows, and only the taller tiles spill. If the trace shows a spilling one at eight clients, cap the tile at the height that does not spill. NCK23's shorter draft vocabulary shrinks the same operation, so measure that setting first.
+**First result (2026-12-24, one XTX, 104 local of 320 rows, made-up inputs, median us).**
+
+| Different experts | Up, today | Up, `moe_mxfp4_gate_wmma` | Down, today |
+|---:|---:|---:|---:|
+| 104 | 334 | 498 | 297 |
+| 40 | 321 | 204 | 258 |
+| 13 | 316 | 87 | 262 |
+| 1 | 312 | 54 | 262 |
+
+- Today's time hardly depends on the number of experts. So reading weights again is not the main cost, the arithmetic is. The first thing to test is several outputs a lane with one input decode (M), with one row. Rows sharing weights (R) comes second.
+- Recorded routes have about 40 experts at this size. There the prompt kernel is a third faster already, but not equal to the bit (one byte in the 40 and 13 expert cases). It stays the comparison, not the solution. The new up form should be at least as fast as its 204 us.
+- With 104 different experts, reading the weights once takes 181 us at 960 GB/s. Half of today's time is therefore out of reach in that case. The target applies to recorded routes.
+
+**Target.** At most half of today's time at 240 to 320 routed rows, and not slower at 10 to 40. If the new form misses half but is faster everywhere, ship it and record the limit.
+
+**Launch rule.** Unchanged: `nck_limits::small_routes`. After the kernel is in, measure 640 to 1,280 routed rows. If the new form also wins above 64 tokens, move the limit, together with the router and the launcher that share it.
+
+### Candidate 2: gemm_8a8_prefill_kernel
+
+11 spilled registers, 48 bytes of scratch. First look in the built code whether scratch is used inside the inner loop. If so, lower the registers in use at once, as in rad0112. If not, the spill is harmless, and the question is the arithmetic: compare with `gemm_8a8_prefill_m64_kernel` and other tile sizes at the shapes of this model. No target until that is known.
+
+### Candidate 3: moe_mx_pre_kernel
+
+It starts one block column for every 16 rows and has no spills. The matching kernel on the R9700 takes 525 us, this one 1,469 and 1,280 us, with fewer experts on the XTX. The NCK24 kernel handled the up form with native matrix instructions and grouping by expert. The down form needs 4,096 inputs, 768 outputs, rows already sorted, and BF16 output instead of FP8. Its order of sums must follow `moe_mx_pre_kernel`, so read that first. The row count of each expert is known to the job list, so nearly empty tiles do not occur.
+
+### Candidate 4: GDP scan
+
+7 spilled registers. Same first question as for candidate 2. The split of the heads (NCK23 step 5) changes the same time, so measure that first. Keep the NCK13 waits.
+
+### Not pursued now
+
+- `gemm_i8_kpar_kernel`: about 1 ms with eight clients and 0.7 ms with one. No spills and no known waste. Look at it after candidate 1.
+- Draft head: 0.3 ms with one client. NCK23's shorter draft vocabulary shrinks the same operation.
+- The upstream short forms for exactly 256 experts: the XTX does not use them. The R9700 runs the general forms and could gain, but with eight clients it is waiting. With one client it paces about a fifth of the time.
+- The 250-spill tile and the other kernels with high counts in the scan: this layout does not run them.
 
 ### Order and stop rule
 
-Work in order of measured time, one kernel a PR. Decode at eight clients and cold 32K are both goals; candidate 1 and 2 can run in parallel. Stop when no kernel has a possible saving above 1% of a step or pass.
+Candidate 1 first: it is the largest for eight clients and helps one client too. Then 2, 3 and 4 for prompts, one kernel a PR. Stop when no kernel saves more than 1% of a step or prompt.
 
 ## Code Samples & Guidance
 
+```cpp
+// R rows of one expert, M outputs a lane, L lanes an output. K/32 groups of inputs.
+template <int K, int L, int M, bool F, int Live>          // Live: 1, 2 or 4 rows
+body(expert e, int base, int live) {
+  constexpr int C = 256 / L;                               // outputs side by side in the block
+  const int lane = tid % L;
+  const int n0 = blockIdx.x * C * M + tid / L * M;         // this lane's first output
+  float sum[M][Live] = {};
+  for (int i = lane; i < K / 32; i += L) {                 // same order as today; do not unroll
+    HalfPair in[Live][16];
+    float sc[Live];
+    for (int r = 0; r < Live; ++r) load_and_decode(row[r], i, in[r], &sc[r]);
+    for (int c = 0; c < M; ++c) {
+      HalfPair w[16] = unpack(load16(weights + (n0 + c) * wrow + i * 16));
+      float ws = scale(scales[(n0 + c) * srow + i]);       // codes 0 and 255 as today
+      for (int r = 0; r < Live; ++r) {
+        float g = 0;
+        for (int j = 0; j < 16; ++j) g = fdot2(in[r][j], w[j], g);   // the order of today's two<> calls
+        sum[c][r] += g * sc[r] * ws;                       // same expression, same contraction as today
+      }
+    }
+  }
+  for (int i = L / 2; i; i >>= 1)                          // same pairwise sum
+    for (every c, r) sum[c][r] += __shfl_xor(sum[c][r], i, L);
+  write the live, valid rows only
+}
+```
 
+- Split `two<>` into its two halves, input decode and weight unpack, and use them in the old and the new kernel. Then the exhaustive test of all input codes covers both.
+- Neighbouring lane groups start M outputs apart. For the up form, 32 outputs with one scale must still be neighbours: outputs `n0 .. n0+7` of four lane groups.
+- Keep today's kernel in the lab build as the reference.
 
 ## Files
 
-- engines/radiance/components/libr3d-bc: new units beside moe_mxfp4_gate.hip, CMakeLists.txt, registry.cpp
-- the owning patch for a changed launch rule in libr4d/r4d_moe_mxfp4.hip (R9700)
-- tools/lab/radiance/nck24_gate.cpp, extended by the down shape and short steps
-- tools/lab/radiance/kernel_trace_summary.py for the join
-- docs/evidence: one folder with the joined table
+- `engines/radiance/components/libr3d-bc/bc_nck_dot.h`: new form; today's stays until the engine run has passed
+- `engines/radiance/patches/rad0126_nck06_nemochonk/patch.py`: grid and kernel name in the two launch rules. Change `patch.py` itself when only the header changes, or a cached source is reused
+- `tools/lab/radiance/nck24_gate.cpp`: down form, decode sizes, route lists from a file
+- `tools/lab/radiance/kernel_trace_summary.py`: count overlapping kernels once, add the replay per exchange
+- candidates 2 to 4: new units in `libr3d-bc` or the owning patch
+- `docs/evidence`: one folder with the joined table, the route counts and the lab times
 
 ## Validation
 
 Per candidate:
 
-1. Bytes: every live output row and scale equal to the present kernel, over both weight table forms, offsets inside a longer list, absent experts, special exponent codes and both edges of each launch range. Bytes before and after the live rows stay untouched. If the summing order has to change, the error against a double-precision reference must not grow, and the paired quality test against the native weights must pass.
-2. Built code: kernel_code_compare shows only the intended change; no spill, no private memory and no missing wait before a barrier in the new kernel.
-3. Kernel time on one XTX with cold weights, at every row count in the launch range.
-4. Engine: order A B B A, decode at 1, 4 and 8 clients, cold 32K, 128K and 250K, on one build with only the library changed.
+1. Bytes: every live output row and scale equal to the present kernel. Cover both weight table forms, recorded and random route lists, 1 to 9 rows for one expert, absent experts, negative routes, offsets inside a longer list, all 256 input codes, scale codes 0 and 255, and both edges of the launch range. Bytes of rows not written stay untouched. For candidate 1 equality is required. Elsewhere, if the order of sums has to change, the error against a double-precision reference must not grow and the run with a step size control must pass, not a fixed KL limit ([rule](README.md#decision-and-evidence)).
+2. Built code: `kernel_code_compare` shows only the intended change. No spill, no private memory, no missing wait before a barrier in the new kernel.
+3. Kernel time on one XTX with cold weights, at every size listed for the lab cell.
+4. Engine: order A B B A, decode at 1, 4 and 8 clients, cold 32K, 128K and 250K, one build with only the library changed. For candidate 1, equal greedy output.
 5. The trace shows the new kernel's name. A changed hash alone does not prove that it ran.
 
 ## Effort & Risk
 
-Large, in separate small PRs. The estimate per operation compares two different cards; memory rate and instruction set differ, so the real limit may be lower or higher. A faster XTX shifts waiting to the R9700, so the engine gains less than the kernel until the split is tuned again. Kernel names follow from reading the source of the pinned release and must be confirmed by step 1.
+Large, in separate small PRs. Candidate 1 is medium.
+
+- The saving is replayed from a traced run. Untraced steps are shorter, and part of the saving may turn into waiting for the R9700. At 320 routed rows it needs 185 us where the XTX needs 592, so there is room.
+- The route counts come from another run than the trace. The averages may differ, not the picture.
+- More outputs in a lane need more registers. If the built kernel spills, use M = 4 before anything else.
+- A faster XTX changes the best expert split, so the engine gain is complete only after step 7.
 
 ## Standards
 
@@ -158,15 +233,21 @@ Large, in separate small PRs. The estimate per operation compares two different 
 
 ## Acceptance Criteria
 
-- A committed table joins every kernel above 0.5% of the time with its spill count, for decode at 1 and 8 clients and a cold 32K prompt.
+- A committed table joins every kernel above 0.5% of the time with its spill count, for decode at 1 and 8 clients and a cold 32K prompt, with overlapping kernels counted once.
 - Each candidate has a merged fix or a recorded reason to stop, with numbers.
 - Decode at 1, 4 and 8 clients is not slower than before in any merged step.
 - The engine figures before and after stand in the NemoChonk model page.
 
 ## Notes
 
+2026-12-24 (AEDT), after the trace: reordered. The first list named upstream's short expert forms and a 250-spill tile as the main candidates. The XTX runs neither. Trace by codex-nck13 on the shipped split with a 262,144-token test cache, 45 one-client steps, 46 eight-client steps and one 32K prompt. The eight-client window also contains some prompt work.
+
 2026-12-24 (AEDT). Scan and list by bigcherry-1 (register counts read from the built libraries). Operation times: the same profile as NCK23, 128 one-client steps, 95 eight-client steps, 27 prompt passes. Precedents: docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201 (spill fix), docs/evidence/2026-12-22-iq8r-kpar-64-gfx11 (wrong tile, 2.5 to 3.3 times faster without touching a kernel), docs/evidence/2026-12-23-nck24-gate.
+
+2026-12-24. [Up projection measurements](../../../evidence/2026-12-23-nck26-up/README.md) cover the two rejected dispatches and the selected 40 expected local rows. All 1,336 comparisons were exact. Fixed-depth greedy batches matched 1,920 tokens. Eight-client adaptive MTP improved from 544 to 599 tok/s at temperature zero and from 533 to 599 at temperature one. Two clients at temperature zero lost 0.9% within repeat variation. Next measure down separately, then test sharing weights across rows.
 
 ## Change Log
 
 - 2026-12-23T19:56:30.165584+00:00 (created-by): Created by bigcherry-3
+- 2026-12-23T23:17:02.904194+00:00 (state-transition): State: pending → in_progress
+- 2026-12-23T23:17:05.314671+00:00 (updated-by): Updated: section:steps, section:notes

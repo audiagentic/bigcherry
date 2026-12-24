@@ -1,4 +1,4 @@
-# libr4d units that no gfx11 plugin compiles (RCS29). The gfx1100 composition gate (patch/compose_check.py, and the pin bump) fails when a patch
+# libr4d units that no production gfx11 plugin compiles (RCS29). The gfx1100 composition gate (patch/compose_check.py, and the pin bump) fails when a patch
 # affects a unit that is neither compiled by libr3d-bc, libr4d-bc, libgeneric-gfx11 or libr3d nor listed here, and when a listed unit is compiled.
 # The dropped rows: docs/design/radiance-libr3-row-disposition.md.
 
@@ -73,4 +73,16 @@ units = [
 reason = "Flash-Next gqa-12: the gfx11 rows over the E4M3 cache were removed with the fp8 KV retirement (#3477); the XTX-rank layout serves int8 KV from other plugins"
 units = [
     "r4d_attn_paged_h256_gqa12",
+]
+
+[[group]]
+reason = "the int8 logits head is libr3d's own row on gfx11 (GLM11 M1: as fast on every shape); libr3d-bc no longer builds libr4d's"
+units = [
+    "r4d_logits_gemm_i8",
+]
+
+[[group]]
+reason = "KSR11 moved these DS41 and GGML units to libr3d-exp. Only the experimental build compiles them on gfx11."
+units = [
+    "r4d_ds41_elem", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ds41_sparse", "r4d_ggml_wmma",
 ]

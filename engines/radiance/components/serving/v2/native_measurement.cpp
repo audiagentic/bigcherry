@@ -98,7 +98,9 @@ Result<NativeMeasurementOutput> produce_native_measurement(const NativeMeasureme
       plan.checkpoints.from.find("engine plan (rad0011:") != 0)
     return fail("engine_plan.checkpoints", "missing native checkpoint geometry");
   int64_t checkpoint_bytes = 0;
-  if (!multiply(plan.checkpoints.slot_bytes, plan.checkpoints.want_slots, &checkpoint_bytes))
+  const int64_t checkpoint_slots = in.checkpoint_slots;
+  if (checkpoint_slots < 0) return fail("checkpoint_slots", "the host ledger's slot count is required");
+  if (!multiply(plan.checkpoints.slot_bytes, checkpoint_slots, &checkpoint_bytes))
     return fail("engine_plan.checkpoints", "checkpoint allocation overflow");
   int64_t embedding = 0, ngram = 0, staging = 0;
   std::set<std::string> host_names;
@@ -133,7 +135,7 @@ Result<NativeMeasurementOutput> produce_native_measurement(const NativeMeasureme
   r.host_pool_margin_calibration = in.host_margin;
   m.host_reserve_bytes = in.host_reserve_bytes;
   m.host_reserve_evidence = in.host_reserve_evidence;
-  m.checkpoint_slots = plan.checkpoints.want_slots;
+  m.checkpoint_slots = checkpoint_slots;
   m.dispatch_row_capacity = in.dispatch_row_capacity;
   m.transport_shm = in.transport_shm;
   m.histogram_file = in.histogram_file;

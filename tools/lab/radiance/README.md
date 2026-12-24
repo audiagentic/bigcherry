@@ -14,7 +14,7 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 ## Gate E: a release's install, start, canary and stop
 
 ```sh
-# Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-q8 and
+# Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-long-q8 and
 # qwen4-tp2-xtx-iq8r (one short GPU lease each), runs the canary and the load test (gate_e_load.py), stops and prints one
 # result line. --discard deletes its temp files after a pass; --from DIR tests locally packed assets.
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt
@@ -22,7 +22,7 @@ bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-r
 
 The mixed load reserves one slot for the long prompt and starts it after up to four short replies produce output. Check `mixed_active` before comparing runs. It counts replies that produced output on both sides of the arrival. `mixed_p95_ms` and `mixed_worst_ms` describe output gaps overlapping the long prefill. `mixed_pause_s` covers the entire short replies. Treat older samples separately because they released the long prompt after the first reply started.
 
-The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
+The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-long-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
 
 ## bump-sweep: OLD against NEW after a release bump
 
@@ -31,7 +31,7 @@ python3 tools/lab/radiance/bump_sweep.py --old <root>/releases/bc-radiance-A --n
     --out docs/evidence/<date>-bump-sweep-A-B --work-root <work-root> --qwen4-arm <arm.yaml>   # --dry-run prints the plan
 ```
 
-Two installed release roots, stock power, one `gpu` lease. `27b` (qwen27b-tp3-q8): decode-1stream tok/s and cold-8k-ttft, one start per slot. `qwen4`: the whole-helper arm with the heat from `measure_heat.py`'s store, decode-multiprompt-1stream ms/step. Slots run A B B A; a group inside its noise band after the first pair skips the second. Writes `sweep.json` and a `README.md` table; verdicts (inside noise / better / worse) are readings, not a gate. Bands are stated in the script (decode 2.2 tok/s, ms/step 0.5%, TTFT 5% until measured).
+Two installed release roots, stock power, one `gpu` lease. `27b` (qwen27b-tp3-long-q8): decode-1stream tok/s and cold-8k-ttft, one start per slot. `qwen4`: the whole-helper arm with the heat from `measure_heat.py`'s store, decode-multiprompt-1stream ms/step. Slots run A B B A; a group inside its noise band after the first pair skips the second. Writes `sweep.json` and a `README.md` table; verdicts (inside noise / better / worse) are readings, not a gate. Bands are stated in the script (decode 2.2 tok/s, ms/step 0.5%, TTFT 5% until measured).
 
 ## CI-seeded ccache (BU01)
 
@@ -689,4 +689,49 @@ g++ -std=c++17 -O2 -D__HIP_PLATFORM_AMD__ -I"$HEADERS" -I"$ROCM_PATH/include" \
 "$OUT/gate" "$OLD" "$NEW" pointer
 ```
 
+For NCK26 short steps, append a route-list filename to either gate command.
+Use [the extended replay](../../../docs/evidence/2026-12-23-nck26-up/replay.txt),
+[the six replay batches](../../../docs/evidence/2026-12-23-nck26-up/routes.txt)
+or one line per batch with a token count (1–64) followed by ten integer expert
+IDs per token. IDs are global, from 0 through 511. The first XTX owns IDs
+0 through 163. This mode checks all codes and scales including the inactive
+tail and times 101 launches after ten warm-ups. It replays expert assignments
+with synthetic weights and activations. The default prefill mode is unchanged.
+
+After the recorded batches the probe generates eleven seeded batch sizes and
+one stress case with an offset of 17, sentinel IDs and extreme scale codes.
+For cold weights, use the HIP compiler under the build lease. The probe then
+touches 192 MiB before each recorded and generated launch, outside the timed
+interval. The host-only compiler above leaves the weights warm.
+
+```sh
+"$ROCM_PATH/bin/hipcc" --offload-arch=gfx1100 -std=c++17 -O2 -I"$HEADERS" \
+  tools/lab/radiance/nck24_gate.cpp -ldl -o "$OUT/gatecold"
+# Run inside the XTX lease.
+for layout in pointer strided; do
+  "$OUT/gatecold" "$OLD" "$NEW" "$layout" docs/evidence/2026-12-23-nck26-up/routes.txt
+done
+```
+
 The 65-token control stays below the wide dispatch threshold. At 66 tokens ten routes per token cross the four-routes-per-expert threshold for 164 experts. Other adjacent sizes cross the tile changes at 8, 24 and 64 routes per expert. The pointer case spans a broader exponent range so that adjacent columns need different scale handling.
+
+## Compare time between exchanges
+
+For a multi-rank rocprofv3 kernel CSV, use the exact agent IDs from the trace.
+
+```sh
+python3 tools/lab/radiance/kernel_trace_summary.py "$TRACE" \
+  --exchange '_ar_|allreduce' --match dot_decode \
+  --rank 'Agent 1' --rank 'Agent 2' > dispatch.csv
+```
+
+This mode matches the same ordered collective symbols across all agents. It
+requires a complete trace with one common sequence of exchanges. Optional
+`--start-ns` and `--end-ns` select complete intervals on the lexically first
+agent in the trace clock. Overlapping dispatches on each agent share a time
+line. The earliest completing active dispatch gets each busy interval once.
+CSV includes collective durations in each agent's busy share. The estimate on
+stderr excludes exchange costs and idle gaps. It halves matching kernel times
+on selected agents, then picks the slowest agent again for each interval.
+Use this estimate to prioritize experiments. Measure actual throughput
+without profiling before accepting a change.

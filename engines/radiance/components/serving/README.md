@@ -1,7 +1,7 @@
 # serving
 
 For current native YAML, init, explain and feature discovery, start with the
-[configuration guide](../../configs/README.md) and
+[configuration guide](https://github.com/audiagentic/bigcherry/blob/main/engines/radiance/configs/README.md) and
 [diagnostics workflow](../../../../docs/guides/RADIANCE_EXTENSIONS.md#trace-a-feature-from-implementation-to-run).
 
 ## Summary

@@ -741,12 +741,94 @@ void host_ledger_plan() {
     l = bc::serving::host_ledger(in);
     assert(l.host_kv_mib == 0 && l.checkpoint_slots == 72);
     in.retention_keep = true;
+    // resumable: the running want, plus half the bytes of the pages in VRAM and in the tier. Room ample: both as asked.
+    {
+        LedgerInputs r{host, 4705, measured, store, true, 4 * MiB};
+        r.checkpoints.share = "resumable";
+        r.checkpoints.cache_vram_bytes = 1120 * MiB;
+        r.tier_target_bytes = 2240 * MiB;
+        auto got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 2240 && got.checkpoint_slots == 72 + 15);
+        assert(got.explain.at("checkpoints").at("why").get<std::string>().find("want 72 + 15 for 3360 MiB of cached pages") !=
+               std::string::npos);
+        // Short of room (11055 MiB after the want): equal shares, and what the slots leave goes back to the tier.
+        r.tier_target_bytes = 20000 * MiB;
+        r.split_tier = true;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 7731 && got.checkpoint_slots == 72 + 29);
+        // A tier of 0 MiB: conversations in VRAM still get slots.
+        r.tier_target_bytes = 0;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 0 && got.checkpoint_slots == 72 + 5);
+        r.tier_target_bytes = 2240 * MiB;
+        r.retention_keep = false;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 0 && got.checkpoint_slots == 72);
+        // No linear state: no store, the tier as asked.
+        r.retention_keep = true;
+        r.checkpoints.slot_bytes = 0;
+        r.checkpoints.floor_slots = r.checkpoints.want_slots = 0;
+        got = bc::serving::host_ledger(r);
+        assert(got.host_kv_mib == 2240 && got.checkpoint_slots == 0);
+        // NemoChonk's figures: 430 slots beyond the running sessions'.
+        const uint64_t slot = 30916 * uint64_t{1024};
+        assert(bc::serving::idle_store(83076 * MiB, 10405 * MiB, 15608 * MiB) / slot == 430);
+        // Short of room with no linear state: the whole room to the tier, nothing held back for slots.
+        {
+            LedgerInputs n{host, 4705, measured, CheckpointStore{0, 0, 0, "engine plan", "resumable", "seed"}, true, MiB};
+            n.tier_target_bytes = 40000 * MiB;
+            n.split_tier = true;
+            const auto want_room = bc::serving::host_ledger(n);
+            n.checkpoints.share = "want";
+            n.split_tier = false;
+            assert(want_room.host_kv_mib == bc::serving::host_ledger(n).host_kv_mib && want_room.checkpoint_slots == 0);
+        }
+        // Pin-limited, each share: nothing is refused that the floor fits; a margin stays free under the cap.
+        for (const char* share : {"want", "floor", "tier_first", "resumable"}) {
+            LedgerInputs p{host, 4705, measured, store, true, MiB};
+            p.checkpoints.share = share;
+            p.tier_target_bytes = 1024 * MiB;
+            p.pin_margin_bytes = 256 * MiB;
+            p.host_facts["amdgpu_pin"]["cap_mib"] = 56124 + 16 * 112 + 2000;   // pinned consumers + floor + 2000 MiB
+            const auto short_of = bc::serving::host_ledger(p);
+            assert(short_of.checkpoint_slots >= 16 && short_of.checkpoint_slots < 72);
+            // The pin room then loses less than the margin: the same store and tier still fit.
+            const uint64_t pinned_mib = 56124 + short_of.checkpoint_slots * 112 + 1024;
+            const bool margin = std::string(share) == "resumable";
+            assert(pinned_mib + (margin ? 128 : 0) <= 56124 + 16 * 112 + 2000);
+        }
+        // The production ledger carries the drift margin as a consumer. The default share does not move with the pin margin,
+        // RAM-limited or pin-limited; resumable leaves it under the pin cap only, so a roomy cap changes nothing.
+        {
+            auto consumers = measured;
+            consumers.push_back({"drift_margin", 1024 * MiB, Residence::pageable, "calibration", ""});
+            LedgerInputs r{host, 4705, consumers, store, true, MiB};
+            r.tier_target_bytes = 12288 * MiB;
+            for (const char* share : {"tier_first", "resumable"}) {
+                r.checkpoints.share = share;
+                r.split_tier = std::string(share) == "resumable";
+                r.host_facts["amdgpu_pin"]["cap_mib"] = 91076;
+                r.pin_margin_bytes = 0;
+                const auto plain = bc::serving::host_ledger(r);
+                r.pin_margin_bytes = 1024 * MiB;
+                const auto with_margin = bc::serving::host_ledger(r);
+                assert(with_margin.checkpoint_slots == plain.checkpoint_slots && with_margin.host_kv_mib == plain.host_kv_mib);
+                if (std::string(share) != "tier_first") continue;
+                assert(plain.checkpoint_slots == 51);
+                r.host_facts["amdgpu_pin"]["cap_mib"] = 72000;
+                const auto pinned = bc::serving::host_ledger(r);
+                assert(pinned.checkpoint_slots == 32 && pinned.host_kv_mib == 12288);
+            }
+        }
+        const auto split = bc::serving::split_store(83076 * MiB, 10405 * MiB, 15608 * MiB, MiB);
+        assert(split.tier == 15608 * MiB && split.idle / slot == 430);
+    }
     in.checkpoints.share = "most";
     refused = false;
     try {
         (void)bc::serving::host_ledger(in);
     } catch (const std::exception& e) {
-        refused = std::string(e.what()).find("want, floor or tier_first") != std::string::npos;
+        refused = std::string(e.what()).find("want, floor, tier_first or resumable") != std::string::npos;
     }
     assert(refused);
     // tier_first: the tier takes its target out of what the floor leaves, the store the remainder, up to its
@@ -1464,7 +1546,7 @@ void serve_has_no_lab_options() {
     for (const std::vector<std::string>& option :
          std::vector<std::vector<std::string>>{{"--calibration-run"}, {"--live-policy", "x.json"}, {"--calibration-prompts-a", "a"},
                                                {"--calibration-prompts-b", "b"}, {"--calibration-store", "s"}}) {
-        std::vector<std::string> args = {"serve", "qwen27b-tp3-q8", "--run-dir", "lab-option-run"};
+        std::vector<std::string> args = {"serve", "qwen27b-tp3-long-q8", "--run-dir", "lab-option-run"};
         args.insert(args.end(), option.begin(), option.end());
         const auto result = run_bc_serve(args);
         if (result.exit_code == 0 || result.output.find("serve: unknown option " + option.front()) == std::string::npos)
@@ -1480,19 +1562,19 @@ void calibrate_takes_only_its_store() {
         if (result.exit_code == 0 || result.output.find(why) == std::string::npos)
             throw std::runtime_error("expected '" + why + "': " + result.output);
     };
-    refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run"}, "--calibration-store FILE is required");
-    refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "no-such-store.toml"}, "must be an existing ordinary file");
-    refused({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration", "a.toml", "--calibration-store", "b.toml"}, "--calibration is not taken");
+    refused({"calibrate", "qwen27b-tp3-long-q8", "--run-dir", "cal-run"}, "--calibration-store FILE is required");
+    refused({"calibrate", "qwen27b-tp3-long-q8", "--run-dir", "cal-run", "--calibration-store", "no-such-store.toml"}, "must be an existing ordinary file");
+    refused({"calibrate", "qwen27b-tp3-long-q8", "--run-dir", "cal-run", "--calibration", "a.toml", "--calibration-store", "b.toml"}, "--calibration is not taken");
     {   // a zero-byte store, the documented way to begin, is seeded with the empty-store header before anything reads it
         { std::ofstream("cal-seed-store.toml", std::ios::trunc).flush(); }
-        const auto result = run_bc_serve({"calibrate", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "cal-seed-store.toml"});
+        const auto result = run_bc_serve({"calibrate", "qwen27b-tp3-long-q8", "--run-dir", "cal-run", "--calibration-store", "cal-seed-store.toml"});
         std::ifstream in("cal-seed-store.toml");
         const std::string body((std::istreambuf_iterator<char>(in)), {});
         if (body != "schema_version = 1\n" || result.output.find("schema_version must be 1") != std::string::npos)
             throw std::runtime_error("calibrate did not seed a zero-byte store: [" + body + "] " + result.output);
     }
-    refused({"start", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "start: unknown option --calibration-store");
-    refused({"quality", "qwen27b-tp3-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "quality: unknown option --calibration-store");
+    refused({"start", "qwen27b-tp3-long-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "start: unknown option --calibration-store");
+    refused({"quality", "qwen27b-tp3-long-q8", "--run-dir", "cal-run", "--calibration-store", "s"}, "quality: unknown option --calibration-store");
 }
 
 // `quality` and foreground `serve` take a forced placement schedule with --lab-experiment and nothing else; every
@@ -1577,7 +1659,7 @@ void quality_lab_experiment_file(Fixture& t) {
     const std::string good = t.file("lab-cli-good.json", R"({"placement":{"mode":"forced_churn","forced":{
         "repeat":1,"steps":[{"kind":"auto_swap","a_layer":0,"a_expert":1}]}}})").string();
     const auto quality = [&](const std::string& file) {
-        return run_bc_serve({"quality", "qwen27b-tp3-q8", "--run-dir", (t.root / "lab-cli-run").string(),
+        return run_bc_serve({"quality", "qwen27b-tp3-long-q8", "--run-dir", (t.root / "lab-cli-run").string(),
                              "--lab-experiment", file});
     };
     const auto refusal = quality(bad);
@@ -1588,7 +1670,7 @@ void quality_lab_experiment_file(Fixture& t) {
     if (accepted.output.find("--lab-experiment") != std::string::npos)
         throw std::runtime_error("quality refused a valid forced placement file: " + accepted.output);
     const auto lab_cli = [&](const std::string& cmd, const std::vector<std::string>& more) {
-        std::vector<std::string> args = {cmd, "qwen27b-tp3-q8", "--run-dir", (t.root / "lab-cli-run").string()};
+        std::vector<std::string> args = {cmd, "qwen27b-tp3-long-q8", "--run-dir", (t.root / "lab-cli-run").string()};
         args.insert(args.end(), more.begin(), more.end());
         return run_bc_serve(args);
     };
@@ -1653,7 +1735,7 @@ void session_engine_plan(Fixture& t) {
     in.options.site = site;
     in.options.configs = {configs};
     in.options.model_root = t.root / "model-root"; // the site's model wins; the root is still required
-    in.options.sets = {"layout.name=\"qwen27b-tp3-q8\"", "memory.host_pool_mib=1024"};
+    in.options.sets = {"layout.name=\"qwen27b-tp3-long-q8\"", "memory.host_pool_mib=1024"};
     in.self = t.root / "bc-serve-test";
     fs::create_symlink(BC_SERVE_EXE, in.self);
     in.engine_binary = BC_FAKE_ENGINE;
@@ -1693,7 +1775,7 @@ void session_engine_plan(Fixture& t) {
             {"TEST_NATIVE_INSPECT_TP", "3"},
             {"TEST_NATIVE_INSPECT_TP_WIRE", "exact"},
             {"TEST_NATIVE_INSPECT_XBIGCHERRY",
-             Json{{"schema", 1}, {"description", "qwen27b-tp3-q8 fixture"},
+             Json{{"schema", 1}, {"description", "qwen27b-tp3-long-q8 fixture"},
                   {"ranks", Json::array({{{"arch", "gfx1100"}, {"count", 2}}, {{"arch", "gfx1201"}, {"count", 1}}})},
                   {"memory", {{"host-pool-mib", 0}, {"host-kv-mib", 0}}}}   // a dense model: the engine sizes its own
                  .dump()},
@@ -1709,7 +1791,7 @@ void session_engine_plan(Fixture& t) {
              std::to_string(session_resolved.values.at("service").at("max_sessions").get<int>())},
             {"TEST_NATIVE_INSPECT_KERNELS", expected_kernels.dump()}};
         gated.native_admission = ss::NativeAdmissionRequest{native_yaml, native_root, std::move(native_overrides)};
-        gated.named_config = "qwen27b-tp3-q8";
+        gated.named_config = "qwen27b-tp3-long-q8";
         // An installed start names its runtime home with `--set engine.radiance_home=...` (main.cpp adds it), so it is
         // an operator set. Which build runs a start is not part of what the stored plan is keyed by.
         const std::string runtime_home_set =
@@ -3165,7 +3247,7 @@ void card_selection(Fixture& t) {
         return std::string();
     };
     auto opts = t.standard();
-    bc::serving::fixture::use(opts, "qwen27b-tp3-q8");
+    bc::serving::fixture::use(opts, "qwen27b-tp3-long-q8");
     const auto forward = tresolve(opts, t.facts);
     const auto engine = bdfs_of(forward.values.at("layout").at("engine_cards"));
     assert(engine.size() == 3 && arch_of(engine[0]) == "gfx1100" && arch_of(engine[1]) == "gfx1100" &&

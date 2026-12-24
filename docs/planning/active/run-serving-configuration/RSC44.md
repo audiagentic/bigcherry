@@ -36,7 +36,7 @@ Linear-state checkpoints and the pages they resume (2026-12-24, reviewed by bigc
 
 Measured (NemoChonk tp3-xtx, RAM tier on): a 34816-token prefix returns in 1.0 s at once, and cold (14.3 s) after 40 other 36K prompts although its pages reached host RAM. The checkpoint store, a fixed 48 slots, had evicted its snapshots; with 384 slots it returns in 1.0 s with the same text. The store evicts by age alone, so idle conversations lose their last snapshot first. A larger fixed count is not the answer.
 
-Step 1 rule (rad0135, an experiment, off by default, not promoted): a full store evicts the snapshot that costs the fewest tokens per idle time (gap to the next live snapshot below it on its chain, over the time since its last use). Idle conversations keep their deepest snapshot, when losing it would cost more than half of it, only in slots the running sessions do not need. Each snapshot lists the snapshot keys below it, because conversations with one system prompt share the early ones. mem_test at 40 slots, scratch build: 2.5 % plain and 2.7 % with a rewriting client (limit 3 %, today 2.1 and 2.6 %). The card pass condition at 48 slots: the returning prefix reports at least 32768 cached and gives the same text.
+Step 1 rule (rad0135, an experiment, never promoted, removed 2026-12-24; last on main at 48a04ad29): a full store evicts the snapshot that costs the fewest tokens per idle time (gap to the next live snapshot below it on its chain, over the time since its last use). Idle conversations keep their deepest snapshot, when losing it would cost more than half of it, only in slots the running sessions do not need. Each snapshot lists the snapshot keys below it, because conversations with one system prompt share the early ones. mem_test at 40 slots, scratch build: 2.5 % plain and 2.7 % with a rewriting client (limit 3 %, today 2.1 and 2.6 %). The card pass condition at 48 slots: the returning prefix reports at least 32768 cached and gives the same text.
 
 ### Step 2: size the checkpoint store with the cache it serves (2026-12-24, bigcherry-3 with bigcherry-2)
 
@@ -48,6 +48,10 @@ Rule, in bytes, one for every model with linear state:
 - Slots = what running sessions need today + (V + T) / 2 / s.
 - When both do not fit in R, the tier and the extra slots take equal shares. What the slots do not use goes back to the tier.
 - With the tier off, T is 0 and VRAM conversations still get their slots. With retention "discard" nothing changes.
+- The pinned room is the live one, read once per manifest write and used for the tier, the store and the start check. The store gives
+  way to it: the extra slots first, then the running want down to its floor; the tier keeps its chosen size; the floor not fitting refuses
+  as today. Slots above the floor leave the calibrated drift margin free under the pin cap, because the engine re-reads the room before exec.
+- With no linear state there are no slots and the tier takes what it took before.
 
 NemoChonk: V 10,405 MiB, T 15,608 MiB, s 30.19 MiB. That is 48 + 430 = 478 slots and 14.1 GiB pinned, against 1.4 GiB today. The room is about 83 GiB.
 
@@ -58,10 +62,11 @@ Selection: a new value "resumable" of the existing calibration key checkpoint_sh
 Three faults to fix with it:
 
 1. `require_measured_host_room` (v2/s8_rules.cpp) counts the store in the total but not in the pinned bytes it compares with the pin cap. 1.4 GiB went unnoticed, 14 GiB must not.
-2. `native_measurement.cpp` fills S8Measured.checkpoint_slots from the plan's want, while the manifest takes the ledger's number. Pass the ledger's number to both, or the check admits a smaller store than the engine pins.
-3. Saving on stop: 12.4 GiB took 32.6 s. A full save here could reach 39 GiB and about 105 s, past the 60 s stop grace. No shipped NemoChonk layout saves. A layout that sets prefix-cache-save together with "resumable" is refused at start unless stop-grace-s covers the bytes at the measured rate. RSC38 may lift this.
+2. `NativeMeasurement` (built only by its test) filled the slot count from the plan's want; it now requires the count. The production start check
+   already takes it from the manifest, which is the ledger's number (`s10_inputs.cpp`), and admission compares the plan's want with the plan's want.
+3. Saving on stop: 12.4 GiB took 32.6 s. A full save here could reach 39 GiB and about 105 s, past the 60 s stop grace. No shipped NemoChonk layout saves. A layout that sets prefix-cache-save together with "resumable" is refused at start. RSC38 may lift this.
 
-After the card run passes, remove rad0135 in its own change. If the run fails, keep it and return to this section.
+The card run passed and rad0135 is removed. To return to it, take the patch from main at 48a04ad29.
 
 `--checkpoint-slots` with a count of its own works only outside bc-serve today: a managed start refuses any count but its own.
 

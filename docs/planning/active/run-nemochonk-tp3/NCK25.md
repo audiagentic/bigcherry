@@ -110,7 +110,7 @@ Use the accepted NCK07 method, not the KL between the two caches. Three recordin
 1. The 16 documents, 4,202 positions, as before.
 2. New: at least eight documents of 16K to 32K tokens, scoring the last 512 positions of each (`score_from`). The old documents are shorter than the 2,048-token selection, so they never tested it. Take them from public sources, not used for calibration.
 
-Keep the direct KL as a diagnostic only. Replaying routes (rad0044) is optional: it covers other model code today, and is worth porting only if test Q cannot decide.
+Keep the direct KL as a diagnostic only, and beside it the KL of a changed prefill step size with BF16 ([rule](README.md#decision-and-evidence)). Replaying routes (rad0044) is optional: it covers other model code today, and is worth porting only if test Q cannot decide.
 
 ### Decision
 

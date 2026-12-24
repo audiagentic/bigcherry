@@ -33,6 +33,15 @@ class RepinComponentsTests(unittest.TestCase):
         self.assertEqual({c.built_against for c in declared.values()}, {"v9.9.9"})
         self.assertEqual(sorted(declared), sorted(self.names))
 
+    def test_target_abi_moves_with_the_pin_including_experimental_components(self):
+        import tomllib
+
+        changed = components.repin_components(self.root, engines.RADIANCE, "v9.9.9", abi=123)
+        self.assertTrue(changed)
+        for path in changed:
+            self.assertEqual(tomllib.loads(path.read_text())["coupling"]["abi-version"], 123)
+        self.assertEqual(components.repin_components(self.root, engines.RADIANCE, "v9.9.9", abi=123), [])
+
     def test_moving_to_the_ref_already_declared_changes_nothing(self):
         components.repin_components(self.root, engines.RADIANCE, "v9.9.9")
         self.assertEqual(components.repin_components(self.root, engines.RADIANCE, "v9.9.9"), [])

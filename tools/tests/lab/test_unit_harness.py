@@ -115,7 +115,7 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("UNITHASH", edited)
 
     def test_selftest_edit_needs_both_anchors_once(self):
-        text = (uh.DEVICE_ANCHOR + uh.SYM_ANCHOR + uh.HASH_ANCHOR + uh.CASES_ANCHOR + uh.IQ8R_SHAPES_ANCHOR + uh.IQ8R_HASH_ANCHOR + uh.HEAD_CASES_ANCHOR + uh.HEAD_HASH_ANCHOR + uh.I8A8_CASES_ANCHOR + uh.I8A8_HASH_ANCHOR + uh.MOE_LARGE_PASSES
+        text = (uh.DEVICE_ANCHOR + uh.SYM_ANCHOR + uh.HASH_ANCHOR + uh.IQR_EXACT_ANCHOR + uh.CASES_ANCHOR + uh.IQ8R_SHAPES_ANCHOR + uh.IQ8R_HASH_ANCHOR + uh.HEAD_CASES_ANCHOR + uh.HEAD_HASH_ANCHOR + uh.I8A8_CASES_ANCHOR + uh.I8A8_HASH_ANCHOR + uh.MOE_LARGE_PASSES
                 + uh.MOE_FUNCTION + ") {\n" + uh.MOE_HASH_ANCHOR + "}\nstatic void other() {}\n"
                 + uh.VOCAB_PART_INCLUDE_ANCHOR + uh.VOCAB_PART_FUNC_ANCHOR
                 + "static void vocab_perf(int x) {\n" + uh.PERFVOCAB_ROWS_ANCHOR + uh.PERFVOCAB_TIMED_ANCHOR
@@ -162,6 +162,9 @@ class HarnessTests(unittest.TestCase):
         # the owned-form selection sits after each row's own selection, the gated hash before its verdict
         self.assertIn(uh.OWNED_GEMM_ANCHOR.splitlines(keepends=True)[0] + uh.OWNED_GEMM_SKIP, edited)
         self.assertIn(uh.OWNED_GATED_ANCHOR.splitlines(keepends=True)[0] + uh.OWNED_GATED_SKIP, edited)
+        self.assertIn(uh.IQR_SLICE_CHECK, edited)
+        with self.assertRaises(uh.HarnessError):
+            uh.inject_selftest(text + uh.IQR_EXACT_ANCHOR)
         self.assertIn(uh.GATED_HASH_PRINT + uh.GATED_HASH_ANCHOR, edited)
         self.assertIn(uh.GATED_CASES_ANCHOR + uh.GATED_CASES_BLOCK, edited)
         self.assertIn(uh.PIN_NEW, edited)                               # the base plugin's int8 row is pinned too
@@ -193,6 +196,50 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(uh.HarnessError):
             uh.inject_selftest(text + uh.W2A8_FUNC_ANCHOR)              # and must be unambiguous
 
+    def test_xtx_slice_rounding_scope(self):
+        import shutil
+        import subprocess
+
+        compiler = shutil.which("c++")
+        if not compiler:
+            self.skipTest("requires a host C++ compiler")
+        source = """
+#include <cassert>
+#include <cstdlib>
+#include <cstdint>
+#include <cstring>
+struct Form { int kind=3, B=4; bool rot=true, two=false, rowf=false; };
+struct Row { const char* name="bc_gemm_iqr_nt_m64"; };
+bool slices(int M, Form f={}, Row row={}, int offset=0) {
+    const Row* r = &row;
+    alignas(16) char buf[16];
+    void* d_y = buf + offset;
+    const bool tiles = false;
+""" + uh.IQR_SLICE_CHECK + """
+    if (M > 16 && !f.rowf) assert(exact == !uh_slices);
+    return uh_slices;
+}
+int main() {
+    setenv("UH_EXPECT_BDF", "gpu", 1);
+    setenv("UH_EXPECT_ARCH", "gfx1100", 1);
+    assert(!slices(16) && slices(17) && slices(64) && !slices(65));
+    assert(!slices(32, {3, 4, false}) && !slices(32, {3, 4, true, true}));
+    assert(!slices(32, {3, 4, true, false, true}));
+    assert(!slices(32, {6, 4}) && !slices(32, {3, 5}));
+    assert(!slices(32, {}, {"gemm_iqr_nt_m64"}) && !slices(32, {}, {}, 2));
+    setenv("UH_EXPECT_ARCH", "gfx1201", 1);
+    assert(!slices(32));
+    setenv("UH_EXPECT_ARCH", "gfx1100", 1);
+    unsetenv("UH_EXPECT_BDF");
+    assert(!slices(32));
+}
+"""
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+            exe = Path(tmp) / "scope"
+            subprocess.run([compiler, "-std=c++17", "-x", "c++", "-", "-o", exe],
+                           input=source, text=True, check=True)
+            subprocess.run([exe], check=True)
+
     def test_families_are_well_formed(self):
         for name, fam in uh.families().items():
             self.assertTrue(fam["units"], name)
@@ -201,7 +248,9 @@ class HarnessTests(unittest.TestCase):
         tiled = uh.overlays()["iqr_gemm"]
         self.assertEqual((tiled["replay-iters"], tiled["replay-max-windows"]), (255, 32))
         owned = uh.overlays()["iqr_gemm_m64"]
-        self.assertTrue({"r4d_fused_quant", "r4d_quant_act_fp8"} <= set(owned["base-units"]))   # the gated chain's quantiser
+        for overlay in (tiled, owned):
+            self.assertEqual(overlay["env"], {"UH_IQR_OWNED": "1"})
+        self.assertEqual(tiled["replay-bits"], [5])
         owned_cases = set(uh.hash_cases(owned["hash"]).split(","))
         self.assertTrue({"13312:5120:64", "3072:3072:6", "4096:3072:6"} <= owned_cases)
         self.assertNotIn("4096:2560:16", owned_cases)  # already in libr4d kIqrShapes

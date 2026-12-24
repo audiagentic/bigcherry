@@ -1312,6 +1312,7 @@ def _require_fresh(
     root: Path,
     *,
     overlay_snapshot_digest: str | None = None,
+    already_applied: bool = False,
 ) -> tuple[str, ...]:
     """Every bound identity must match the LIVE tree exactly. Fails closed
     (StaleRebaseReportError) on the first mismatch found, naming it.
@@ -1346,8 +1347,10 @@ def _require_fresh(
             f"report upstream_revision {report.get('upstream_revision')!r} != "
             f"live vendor HEAD {current_revision!r}"
         )
+    # After apply, release-record commits are expected. Still check the pin,
+    # overlay, selector and every selected patch against live content.
     current_bigcherry = _bigcherry_revision()
-    if report.get("bigcherry_revision") != current_bigcherry:
+    if not already_applied and report.get("bigcherry_revision") != current_bigcherry:
         raise StaleRebaseReportError(
             f"report bigcherry_revision {report.get('bigcherry_revision')!r} != "
             f"live HEAD {current_bigcherry!r}"

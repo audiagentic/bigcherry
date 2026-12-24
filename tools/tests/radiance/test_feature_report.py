@@ -69,6 +69,7 @@ class FeatureReportTests(unittest.TestCase):
             for name, provider in inventory[group].items():
                 self.assertTrue(provider["features"], name)
         self.assertIn("expert_workers", inventory["components"]["moe-remote"]["features"])
+        self.assertNotIn("libr3d-exp", inventory["components"])
 
     def test_native_tuning_rows_have_a_feature(self):
         from bigcherry.analysis.radiance_features import native_options

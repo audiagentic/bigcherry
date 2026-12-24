@@ -1,8 +1,8 @@
-"""RUM22: DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows are served on gfx1100 by libr3d-bc from libr4d's own row text.
+"""RUM22: DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows are tested on gfx1100 by libr3d-exp from libr4d's own row text.
 
 ds41_rows.cpp does not copy descriptors: it includes libr4d's r4d_ds41_elem.inc and r4d_ds41_sparse.inc inside its own table, so every field is libr4d's by
 construction. Pinned here: that structure, the "_bc" names of the served copy, that the two units are built through the compat header alone, that the rows are registered
-(and answer concurrent 1), and that the units are no longer listed as unbuilt on gfx11."""
+(and answer concurrent 1), and that the units stay outside the production gfx11 composition."""
 import re
 import tomllib
 import unittest
@@ -10,7 +10,7 @@ import unittest
 from bigcherry.core import paths
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
-BC = ENGINE / "components" / "libr3d-bc"
+BC = ENGINE / "components" / "libr3d-exp"
 SRC = paths.REPO_ROOT / "vendor" / "radiance" / "libr4d"
 UNITS = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ggml_wmma")
 ROW_FILES = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml")
@@ -48,10 +48,14 @@ class Ds41Rows(unittest.TestCase):
         self.assertIn("bc_ds41_owns(k)", self.registry)
         self.assertIn("return bc_ds41_row_at(", self.registry)
 
-    def test_units_are_no_longer_listed_as_unbuilt(self):
-        listed = {u for g in tomllib.loads((ENGINE / "gfx11-not-built.toml").read_text(encoding="utf-8"))["group"] for u in g["units"]}
+    def test_units_are_experimental_only(self):
+        groups = tomllib.loads((ENGINE / "gfx11-not-built.toml").read_text(encoding="utf-8"))["group"]
+        listed = {u for group in groups if BC.name in group["reason"] for u in group["units"]}
+        self.assertEqual(set(UNITS), listed.intersection(UNITS))
+        production = (ENGINE / "components/libr3d-bc/CMakeLists.txt").read_text()
         for unit in UNITS:
-            self.assertNotIn(unit, listed)
+            self.assertIn(unit, self.cmake)
+            self.assertNotIn(unit, production)
 
     def test_inc_files_define_the_expected_row_names(self):
         if not (SRC / "r4d_ds41_elem.inc").is_file():

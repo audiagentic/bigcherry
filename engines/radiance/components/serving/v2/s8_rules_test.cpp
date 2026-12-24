@@ -130,7 +130,8 @@ int main() {
       *result.host.checkpoint_slots * fixture_input.checkpoint_slot_bytes +
       startup_room.resident_other_bytes + helper_resident_mib * MiB;
   startup_room.mem_available_bytes = startup_room.cgroup_headroom_bytes = committed;
-  startup_room.pin_available_bytes = pinned;
+  const int64_t store = *result.host.checkpoint_slots * fixture_input.checkpoint_slot_bytes;
+  startup_room.pin_available_bytes = pinned + store;   // the checkpoint store is pinned too
   const auto check_startup_room = [&] {
     return s8::require_measured_host_room(result.host, 1, fixture_input.checkpoint_slot_bytes,
                                          startup_room, helper_resident_mib);
@@ -138,6 +139,12 @@ int main() {
   assert(!check_startup_room());
   startup_room.mem_available_bytes = committed - 1;
   const auto ram_shortage = check_startup_room();
+  startup_room.mem_available_bytes = committed;
+  startup_room.cgroup_headroom_bytes = committed;
+  startup_room.pin_available_bytes = pinned + store - 1;
+  assert(check_startup_room());   // one pinned byte short of the store
+  startup_room.pin_available_bytes = pinned + store;
+  startup_room.mem_available_bytes = committed - 1;
   assert(ram_shortage && ram_shortage->code == s8::ConfigErrorCode::admission_refused);
   // RUM05 B: a measured RAM n-gram consumer at the boundary needs every
   // byte of its pinned table. If the *engine* selected disk instead, the

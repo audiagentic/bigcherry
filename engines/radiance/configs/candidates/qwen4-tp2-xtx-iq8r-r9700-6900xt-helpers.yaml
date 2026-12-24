@@ -1,0 +1,37 @@
+# Candidate: measured slower than qwen4-tp2-xtx-iq8r on the two XTX alone (docs/evidence/2026-12-23-qwen4-helper-layouts).
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 36080
+  # The same kernel order as the IQ4R pair: libr4d-bc, the IQR overlay, stays first.
+  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
+models:
+  qwen4:
+    model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad
+    tp: 2
+    tp-wire: exact
+    max-num-seqs: 8
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
+    kv-cache-tokens: 1048576   # one full-length session over all sessions; the rest of the VRAM goes to the experts
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    num-speculative-tokens: 3
+    # Retain the DFlash2 head on repeated text so the next step can issue ahead (RUM64).
+    draft-hybrid: "off"
+    ngram-placement: ram
+    prefix-resume: nearest
+    rope-scaling: none
+    reasoning-effort-map: high=xhigh,max=xhigh
+    p2p: "off"
+    # Whole routed experts per rank (128 + 128 of 256), as in the measured arm.
+    expert-split: "128,128"
+x-bigcherry:
+  schema: 1
+  description: "Qwen4 IQ8R tensor-parallel on the two 7900 XTX with the R9700 (hotter experts) and the RX 6900 XT (coldest) as helpers"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+  helpers:
+    - {arch: "gfx1201", count: 1, placement: "head"}
+    - {arch: "gfx1030", count: 1, placement: "tail"}
+  handoff: {heat: "@bundle/heat/qwen4-tp2-iq8r.rank0.heat", heat-form: counts, histogram-period-s: 1, prequeue: "off"}
+  memory: {host-kv-mib: 0}

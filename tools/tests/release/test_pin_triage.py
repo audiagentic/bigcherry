@@ -173,6 +173,70 @@ class PinTriageTests(unittest.TestCase):
         self.assertGreater(report["counts"]["coupling_failures"], 0)
         self.assertIn("libfix", report["coupling_failures"])
 
+    def test_compose_isolated_sources_continue_after_failure_and_require_both_arches(self):
+        from bigcherry.core import config
+        from bigcherry.patch import compose_check
+
+        self.context.work_root = self.root
+        self.context.config_path = self.root / "config"
+        seen = []
+
+        def apply(engine, ids, tree):
+            source = tree / "core/engine.cpp"
+            self.assertEqual(source.read_text(), "new core\n")
+            source.write_text("patched")
+            seen.extend(ids)
+            if ids == ["broken"]:
+                raise compose_check.ComposeError("broken anchor")
+            return {"sample": ["core/engine.cpp"]}
+
+        cfg = SimpleNamespace(sources=["native", "broken", "partial", "working"])
+        reports = [compose_check.Report(checked=["gfx1100 a (host pass, syntax)"]),
+                   compose_check.Report(checked=["gfx1100 a (host pass, syntax)", "gfx1201 b (device pass, syntax)"])]
+        with (patch.object(config, "load", return_value=cfg),
+              patch.object(compose_check, "production_ids", side_effect=lambda _, n: [] if n == "native" else [n]),
+              patch.object(compose_check, "apply_to_tree", side_effect=apply),
+              patch.object(compose_check, "run", side_effect=reports) as compile_units):
+            result = pin_triage.run(engine="radiance", target_ref="v2", context=self.context, compose=True, repair=False)
+        self.assertEqual(seen, ["broken", "partial", "working"])
+        self.assertEqual(compile_units.call_args.kwargs["mode"], "syntax")
+        self.assertEqual(compile_units.call_args.kwargs["touched"], ["core/engine.cpp"])
+        self.assertEqual(result["verdict"], "composition-affected")
+        self.assertIn("broken anchor", pin_triage.format_report(result))
+        cells = result["composition"]["sources"]
+        self.assertEqual(cells["partial"]["errors"], ["gfx1201: no compile pass"])
+        self.assertEqual(cells["working"]["errors"], [])
+        self.assertEqual(cells["native"]["patches"], 0)
+        self.assertEqual((self.vendor / "do-not-edit").read_text(), "untouched")
+        self.assertFalse(list(self.root.glob("pin-compose-*")))
+
+    def test_abi_move_is_advisory_but_a_missing_abi_fails_composition(self):
+        from bigcherry.core import config
+
+        self.context.work_root = self.root
+        self.context.config_path = self.root / "config"
+        with patch.object(config, "load", return_value=SimpleNamespace(sources={})):
+            changed = pin_triage._compose(self.context, "v1", "v2", 8)
+            self.assertEqual(changed["abi_mismatch"], {"libfix": 7})
+            self.assertTrue(changed["ok"])
+            self.assertFalse(pin_triage._compose(self.context, "v1", "v2", None)["ok"])
+
+    def test_shadow_screen_only_reports_new_names_on_the_same_card(self):
+        current = self.root / "before"
+        target = self.root / "after"
+        for root in (current, target):
+            (root / "libr3d").mkdir(parents=True)
+        (current / "libr3d/r3d_rows.cpp").write_text('ROW("existing")')
+        (target / "libr3d/r3d_rows.cpp").write_text('ROW("existing") ROW("fresh") ROW("plain") ROW("known")')
+        (self.root / "reference").mkdir()
+        (self.root / "reference/shadows.toml").write_text('[[shadow]]\nlibrary="libr3d-bc"\nrow="bc_known"')
+        for lib in ("libr3d-bc", "libr4d-bc"):
+            folder = self.root / "components" / lib
+            folder.mkdir(parents=True)
+            (folder / "rows.cpp").write_text('"existing" "bc_fresh" "plain" "bc_known"')
+        self.assertEqual(pin_triage._shadow_candidates(current, target, self.root),
+                         {"libr3d-bc": ["bc_fresh", "plain"]})
+
     def test_json_cli_parses_and_scope_is_engine(self):
         self.assertEqual(engine_scope.scope("pin-triage"), engine_scope.ENGINE)
         args = main.build_parser().parse_args(["--engine", "radiance", "pin-triage", "v2", "--json"])
