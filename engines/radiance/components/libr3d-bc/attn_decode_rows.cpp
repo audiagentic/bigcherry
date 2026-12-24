@@ -9,7 +9,27 @@
 #include "r4d_plugin.h"
 #include "attn_tunables.h"
 
+#include <iterator>
+extern "C" int bc_packed_prefill(const RadArgs*, RadStream);
+extern "C" int64_t bc_packed_prefill_scratch(const RadArgs*);
+extern "C" int bc_packed_decode(const RadArgs*, RadStream);
+extern "C" int64_t bc_packed_decode_scratch(const RadArgs*);
+extern "C" int bc_packed_decode_gq(const RadArgs*, RadStream);
+
 namespace {
+const RadConstraint packed_prefill[] = {
+    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 12), RAD_CEQ("block_size", 4),
+    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"), RAD_CEQ("causal", 1),
+};
+const RadConstraint packed_decode[] = {
+    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 12), RAD_CEQ("block_size", 4),
+    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"), RAD_CGE("causal", 0), RAD_CLE("q_len", 5),
+};
+const RadConstraint packed_decode_gq[] = {
+    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 12), RAD_CEQ("block_size", 4),
+    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"), RAD_CGE("causal", 0), RAD_CLE("q_len", 5), RAD_CEQ("group", 128), RAD_CIN("act", "sigmoid"),
+};
+
 
 const RadConstraint k_attn_prefill_h256_gqa6_b16i8[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"),
@@ -28,6 +48,22 @@ const RadConstraint k_attn_decode_h128_gqa4_fp8kv[] = {
 
 
 const RadKernelInfo kRows[] = {
+    {"attn_prefill_h256_gqa12_b16i8_bc", "attn_paged", "attn",
+     "Native packed KV prefill", "H256/GQA12/page4", "bf16_i8",
+     RAD_DOMAIN_DEVICE, 60, packed_prefill, (int)std::size(packed_prefill), nullptr, 0, nullptr, nullptr, nullptr,
+     bc_packed_prefill, bc_packed_prefill_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr,
+     nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
+    {"attn_decode_h256_gqa12_b16i8_bc", "attn_paged", "attn",
+     "Native packed KV decode", "H256/GQA12/page4", "bf16_i8",
+     RAD_DOMAIN_DEVICE, 70, packed_decode, (int)std::size(packed_decode), nullptr, 0, nullptr, nullptr, nullptr,
+     bc_packed_decode, bc_packed_decode_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr,
+     nullptr, 0},
+    {"attn_decode_gq_h256_gqa12_b16i8_bc", "attn_paged_gate_quant", "attn",
+     "Native packed KV decode_gq", "H256/GQA12/page4", "bf16_i8",
+     RAD_DOMAIN_DEVICE, 70, packed_decode_gq, (int)std::size(packed_decode_gq), nullptr, 0, nullptr, nullptr, nullptr,
+     bc_packed_decode_gq, bc_packed_decode_scratch, nullptr, nullptr, r4d_shape_attn_paged_gate_quant, nullptr,
+     r4d_fuse_attn_paged_gate_quant, 0},
+
     {"attn_prefill_h256_gqa6_b16i8_bc", "attn_paged", "attn",
      "Resident packed KV prefill attention",
      "H256/GQA6/page16",
@@ -49,6 +85,7 @@ const RadKernelInfo kRows[] = {
 };
 
 const char* const kChainedRows[] = {
+    "attn_decode_h256_gqa12_b16i8_bc",
     "attn_decode_h256_gqa6_b16i8_bc",
     "attn_decode_h128_gqa4_fp8kv_bc",
 };
