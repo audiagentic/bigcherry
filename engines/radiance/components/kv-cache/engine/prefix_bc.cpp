@@ -494,7 +494,14 @@ struct PrefixCache::HostLeaves final : bc::kv_cache::Candidates {
     explicit HostLeaves(PrefixCache& cache) : c(cache) {}
     bool next(bc::kv_cache::Candidate* out) override {
         BlockHash h;
+#ifdef BC_KV_RANKED_CUTS   /* rad0133 (experiment kv-conversation): a ranking method's victim */
+        if (!yielded.empty()) return false;
+        if (c.method().ranks_conversations()) {
+            if (!c.ranked_leaf(c.cursor_ == c.lru_.end() ? nullptr : &*c.cursor_, &h)) return false;
+        } else if (!c.oldest_host_leaf(&h)) return false;
+#else
         if (!yielded.empty() || !c.oldest_host_leaf(&h)) return false;
+#endif
         *out = { 0, c.value_of(c.map_.find(h)->second), true };
         yielded.push_back(h);
         return true;
@@ -631,9 +638,18 @@ bool PrefixCache::admit(const BlockHash& k, Entry& e, int64_t* freed) {
     if (!tiers_->exclusive()) return true;
     const int64_t cap = tiers_->host_capacity(), permanent = cap - std::min(cap, overlap_target());
     BlockHash old;
+#ifdef BC_KV_RANKED_CUTS   /* rad0133 (experiment kv-conversation) */
+    const bool ranks = method().ranks_conversations();
+    if (tiers_->host_only_entries() >= permanent &&
+        (ranks || (oldest_host_leaf(&old) && old != k))) {
+        /* Ranked: an entry others follow may cost its own conversation its end; one at the end may not. */
+        if (ranks ? ranked_leaf(e.first_child.valid() ? nullptr : &k, &old)
+                  : method().admits(value_of(e), value_of(map_.find(old)->second))) {
+#else
     if (tiers_->host_only_entries() >= permanent &&
         oldest_host_leaf(&old) && old != k) {
         if (method().admits(value_of(e), value_of(map_.find(old)->second))) {
+#endif
             tiers_->note_host_drop();
             (void)discard(old, nullptr);
         } else if (e.first_child.valid()) {
@@ -648,6 +664,9 @@ bool PrefixCache::admit(const BlockHash& k, Entry& e, int64_t* freed) {
         }
     }
     ++admitted_;
+#ifdef BC_KV_RANKED_CUTS   /* rad0133 (experiment kv-conversation) */
+    tiers_->note_admitted();
+#endif
     return true;
 }
 
