@@ -526,7 +526,6 @@ def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
     build, plan_id, binary_sha = select_build(record, work_root, target.lane)
     native_profiles = target.select_profiles(native_profiles)
     files = runtime_files(build, root, native_profiles=native_profiles)
-    check_no_experimental(files, experimental_components(root))
     verify_serving_build(build, root, target)
     identity = stock_identity(root)
     version = sdk_version(sdk)
@@ -535,6 +534,9 @@ def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".elf-debug-", dir=out) as directory:
         files, debug = split_elf_debug(files, Path(directory))
+        # Shared objects can carry another component's build directory in DWARF.
+        # Scan the bytes we actually ship. Plugin identities survive stripping.
+        check_no_experimental(files, experimental_components(root))
         manifest = {
             "schema": SCHEMA, "product": PRODUCT, "payload_scope": RUN_SCOPE, "built_from": built_identity, "release_tag": tag,
             "plan_id": plan_id, "source_slice_id": build.parent.name,

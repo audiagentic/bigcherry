@@ -29,5 +29,10 @@ current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boun
 10. **Design before code.** The plan item holds design, pseudocode, the smallest disproving test and the stop rule first.
 11. **Experiments have their own library.** A kernel that is not proven lives in the experimental library of its card, never in a shipped
     library or a release. It is moved, not copied, and leaves on promotion or rejection. Each row names its plan item (KSR11).
+    To test one: `bigcherry experimental-home prepare --layout FILE` makes a runtime home that holds the library, writes
+    the layout twice (both with `debug-graph`, one with the library first; not for a layout with helpers) and prints the commands that list every
+    rank's declared graph; `experimental-home check --row NAME` refuses the run when
+    anything but that row changed. Time nothing before the check passes. The check reads engine ranks only; for a helper
+    card (`--helper-card`), the kernel trace shows which row ran.
 
 Also in force: no legacy paths, aliases or fallback shims; retired patches are archived unchanged; no hand-picked constants.

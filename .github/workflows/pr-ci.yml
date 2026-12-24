@@ -155,6 +155,8 @@ jobs:
           tools/bigcherry/patch/validation_policy.py
           tools/bigcherry/release/notes.py
           tools/bigcherry/release/pin_status.py
+          tools/bigcherry/release/ci_bundle.py
+          tools/bigcherry/release/runtime_assets.py
           config/recipes.toml
           config/release.toml
           tools/lab/radiance/ci_ccache.py
