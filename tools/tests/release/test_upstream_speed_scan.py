@@ -30,6 +30,21 @@ class SpeedScanTests(unittest.TestCase):
         self.assertEqual(found["numbers"], {("libr4d/a.hip", "kAccMin"): (["16"], ["32"])})
         self.assertIn("`kAccMin` | 16 | 32", scan.report(found))
 
+    def test_kernel_declarations_and_wave_macros(self):
+        diff = ("+++ b/libr3d/k.hip\n@@ -1,3 +1,6 @@\n"
+                " __global__ __launch_bounds__(kT) void kept_kernel(int n) {\n"
+                "+__global__ __launch_bounds__(NW * ds(HEAD) * 32)\n"
+                "+void split_kernel(Args a)\n"
+                "+__global__ void __launch_bounds__(256)\n"
+                "+after_void_kernel(Args a)\n"
+                "+__global__ __launch_bounds__(128) R3D_WAVES(4) void waves_kernel(Args a)\n"
+                "-__global__ void old_kernel(int n)\n")
+        found = scan.scan(diff)
+        self.assertEqual([name for _, name in found["new_kernels"]],
+                         ["after_void_kernel", "split_kernel", "waves_kernel"])
+        self.assertEqual([name for _, name in found["gone_kernels"]], ["old_kernel"])
+        self.assertEqual(sum(map(len, found["hits"]["waves per EU"].values())), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
