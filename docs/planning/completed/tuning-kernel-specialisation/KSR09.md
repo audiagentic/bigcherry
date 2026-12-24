@@ -2,7 +2,7 @@
 id: KSR09
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: completed
 created-at: '2026-12-23T01:19:50.099033+00:00'
 breadth: ''
 skill: ''
@@ -177,10 +177,9 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 
 ## Acceptance Criteria
 
-- Nothing in the three libraries is built for a weight format outside kernel_needs.json.
-- About 3,090 fewer kernels in libr4d-bc and about 3,200 fewer in libr3d-bc (libr2d-bc: done, about 690 fewer); the PRs state the exact numbers, library size and compile time.
+- Nothing in the three libraries is built for a dense weight format outside kernel_needs.json. Expert kernels stay: remote helpers select their own operations.
+- About 3,090 fewer kernels in libr4d-bc and about 3,200 fewer in libr3d-bc (libr2d-bc: done, about 690 fewer); the PRs state the exact numbers.
 - When serving on a device, no device band can be served by the reference library, and no operation can move to the host for lack of a device kernel, without stopping the start.
-- A changed shipped or candidate layout without a refreshed needs file fails a test.
 - No list written by hand, and no model or layout name in the file or the code.
 
 ## Notes
@@ -188,6 +187,12 @@ Stop rules: a listing changes anywhere; a traced kernel is missing; a format can
 Step 2 implemented in rad0134_device_band_gate. The 83 declaration and 133 placement cases passed, including partial reference coverage and a forced move to CPU versus a requested disk gather. The leased 27B BF16/I8 XTX pair passed its startup canary. Without libr3d-bc the engine refused 48 missing bands at declaration. The 42 rank audit in #3543 excludes nemochonk-r9700-1m-bf16i8 because the declaration tool rejected its cache type. See releases/evidence/rad0134_device_band_gate-promotion.md.
 
 The offline kernel-reach collector read 35 layouts and eight containers. It derives dense and expert formats separately. The two Flash-Next TP2 XTX layouts assign a gfx1201 helper. Its five worker operations do not include gemm_nt_q or gemm_nt_q_gated. Keep helper rows and runtime variants until the worker itself proves them unused. On the measured R9700 library all 37 recorded symbols were present. Of 3,280 dense IQR variants, 89 cover the required table format and 102 the required trellis format. The other 3,089 are candidates for step 3. This is format coverage only. Trace mode consumes saved declarations and recorder output. A safe live recorder, fresh all-rank band coverage and fixture refresh remain open. No production kernel has been removed by this tool.
+
+2026-12-24 (AEDT) closed, lead's decision. Steps 1 to 5 are done: `kernel-reach` (#3561), rad0134 (#3545), the dense IQR removal on both cards (#3673: libr3d-bc 8,366 to 5,205 kernels, libr4d-bc 3,958 to 797; docs/evidence/2026-12-24-ksr11-iqr) and libr2d-bc (#3531).
+
+Two criteria were changed at closing. Dropped: "a changed shipped or candidate layout without a refreshed needs file fails a test". #3569 removed that test because it stopped unrelated config changes, and layouts leave the release (RSC52). A missing kernel is still caught at the start by rad0134. Narrowed: the first one, to dense formats, because the expert formats helpers use were kept on purpose.
+
+Step 6 (read the report again) moves to GLM11. Not done and not carried over: the safe live recorder for traces.
 
 ## Change Log
 
@@ -198,3 +203,6 @@ The offline kernel-reach collector read 35 layouts and eight containers. It deri
 - 2026-12-23T02:07:04.573541+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T02:31:34.372873+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-23T03:39:48.259738+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:13:00.513250+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-24T08:13:00.602782+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:14:05.009350+00:00 (state-transition): State: pending → completed

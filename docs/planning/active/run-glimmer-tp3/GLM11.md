@@ -26,6 +26,8 @@ Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared so
 5. GLM09's gqa-8 bf16_i8 rows are written native under this item, not through a shim.
 Owner: bigcherry-2, after the KSR05 split. No new unit goes through a shim in the meantime.
 
+6. From KSR09 (closed 2026-12-24): after classes A and B, read the `kernel-reach` report again and decide whether any template family left is worth a second removal pass.
+
 ## Detailed Solution & Technical Design
 
 Per unit, choose the smallest native form in this order: (a) upstream's own unit for that card does the job: use it and delete ours; (b) the unit already has a native form selected by a launch-site option: select it and drop the header; (c) our own kernel source for the card in the component. Not an option: a new .rw layer over another card's text that still needs the imitation header.
@@ -340,3 +342,4 @@ RX 6900 XT gated output passed 216 paired byte checks and 54 timing heights at 2
 - 2026-12-23T00:37:58.471338+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T07:54:11.358162+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T08:42:23.068226+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:13:00.713738+00:00 (updated-by): Updated: section:steps
