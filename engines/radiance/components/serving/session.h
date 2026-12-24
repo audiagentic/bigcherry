@@ -284,6 +284,7 @@ struct Session {
     // Production owners publish the admitted manifest's native feature snapshot.
     // Fake-engine lifecycle tests explicitly opt in with a v2-shaped fixture.
     bool publish_feature_states = false;
+    std::filesystem::path effective_store_root; // Named production starts only.
     bool strict_production_features = false;
     // Default off (empty). A calibration store path makes the owner watch helper 0's log for the one settled
     // RHP16_CALIBRATION_JSON line and ingest it there with provenance from its own running manifest.
