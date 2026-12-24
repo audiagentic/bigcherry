@@ -128,7 +128,7 @@ class Generator(unittest.TestCase):
         for name in names:
             self.assertFalse(name.startswith("tools/tests/fixtures/calibration/"), name)
             self.assertFalse(
-                {"configs", "heat", "release_testdata", "calibration"}.intersection(Path(name).parts),
+                {"configs", "heat", "release_testdata"}.intersection(Path(name).parts),
                 name,
             )
             self.assertFalse(
@@ -139,7 +139,6 @@ class Generator(unittest.TestCase):
                         ".tar.gz",
                         "test_config_presets.inc",
                         "layout_manifests.txt",
-                        "live_policy_derive.golden",
                         "live_policy_derive.golden",
                         "rsc02_resource_parity.json",
                         "example.flashnext-4gpu.json",

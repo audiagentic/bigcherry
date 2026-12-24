@@ -206,7 +206,6 @@ exclude = [
     "engines/radiance/components/serving/gen_fixture_presets.py",
     "engines/radiance/components/serving/golden/layout_manifests.txt",
     "engines/radiance/components/serving/golden/live_policy_derive.golden",
-    "engines/radiance/components/serving/golden/live_policy_derive.golden",
     "engines/radiance/components/serving/golden/rsc02_resource_parity.json",
     "engines/radiance/components/serving/release_testdata",
 ]
