@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 
 def fake_owner():
@@ -19,8 +20,10 @@ def fake_owner():
     root = Path(sys.argv[sys.argv.index("--run-dir") + 1])
     port = int(os.environ["FRONT_TEST_PORT"])
 
+    started = str(time.time_ns())
+
     def publish(state):
-        doc = dict(owner_pid=os.getpid(), state=state, port=port, errors=[])
+        doc = dict(owner_pid=os.getpid(), started_at=started, state=state, port=port, errors=[])
         tmp = root / "record.tmp"
         tmp.write_text(json.dumps(doc))
         tmp.replace(root / "session.json")
@@ -29,8 +32,15 @@ def fake_owner():
         return doc
 
     if name == "refused":
+        print("environment notice", file=sys.stderr)
         print("resource held by test", file=sys.stderr)
         return 1
+    record = root / "session.json"
+    if record.exists():
+        record.replace(root / "session.previous.json")
+        # A measured retry archives another record before serving.
+        record.write_text(json.dumps(dict(owner_pid=os.getpid(), started_at=started, state="restarting")))
+        record.replace(root / "session.previous.json")
     if name == "bad":
         publish("failed")
         return 97
@@ -39,6 +49,11 @@ def fake_owner():
         def do_POST(self):
             assert "Authorization" not in self.headers
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if body.get("reject"):
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(b"prompt too long")
+                return
             if body.get("stall"):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -64,10 +79,14 @@ def fake_owner():
         ctl.listen()
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         doc = publish("running")
+        drop_status = name == "second"
         while True:
             conn, _ = ctl.accept()
             with conn:
                 cmd = conn.makefile("rb").readline().strip()
+                if cmd == b"status" and drop_status:
+                    drop_status = False
+                    continue
                 if cmd == b"stop":
                     doc = publish("stopped")
                 conn.sendall(json.dumps(doc).encode() + b"\n")
@@ -91,12 +110,13 @@ def main(exe, root):
     env = dict(os.environ, FRONT_TEST_PORT=str(child), FRONT_TEST_KEY="secret")
     proc = subprocess.Popen(cmd, env=env, stderr=subprocess.PIPE, text=True)
 
-    def request(model=None, auth=True, stream=False):
+    def request(model=None, auth=True, stream=False, reject=False, mime="application/json"):
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         headers = {"Authorization": "Bearer secret"} if auth else {}
         try:
             if model:
-                body = json.dumps(dict(model=model, stream=stream))
+                headers["Content-Type"] = mime
+                body = json.dumps(dict(model=model, stream=stream, reject=reject))
                 conn.request("POST", "/v1/chat/completions", body, headers)
             else:
                 conn.request("GET", "/v1/models", headers=headers)
@@ -110,10 +130,13 @@ def main(exe, root):
         assert "front listening" in line, line
         assert request(auth=False)[0] == 401
         assert request("shared")[0] == 404
+        assert request("first", mime="text/plain")[0] == 415
         assert not (root / "events").exists()
         assert len(json.loads(request()[1])["data"]) == 4
         code, body, _ = request("first")
         assert code == 200 and json.loads(body)["model"] == "shared", (code, body)
+        rejection = request("first", stream=True, reject=True)[1]
+        assert b"event: error" in rejection and b"prompt too long" in rejection and b'"status":400' in rejection, rejection
         assert request("second", auth=False)[0] == 401
         assert (root / "events").read_text() == "first running\n"
         # Keep a real upstream connection open. A swap must expire without
@@ -121,7 +144,7 @@ def main(exe, root):
         running = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         running.request("POST", "/v1/chat/completions",
                         json.dumps(dict(model="first", stream=True, stall=True)),
-                        {"Authorization": "Bearer secret"})
+                        {"Authorization": "Bearer secret", "Content-Type": "application/json"})
         stream = running.getresponse()
         assert stream.readline() == b"data: started\n"
         waiting = request("second", stream=True)
@@ -135,8 +158,16 @@ def main(exe, root):
         code, body, _ = request("refused")
         assert code == 503 and b"resource held by test" in body, body
         assert request("first")[0] == 200
+        silent = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        silent.request("POST", "/v1/chat/completions",
+                       json.dumps(dict(model="first", stream=True, stall=True)),
+                       {"Authorization": "Bearer secret", "Content-Type": "application/json"})
+        active = silent.getresponse()
+        assert active.readline() == b"data: started\n"
         proc.send_signal(signal.SIGTERM)
-        assert proc.wait(10) == 0
+        assert proc.wait(6) == 0
+        active.close()
+        silent.close()
         assert (root / "events").read_text().splitlines() == [
             "first running", "first stopped", "second running", "second stopped",
             "bad failed", "first running", "first stopped",

@@ -491,5 +491,8 @@ Other waiting requests get HTTP 503 with Retry-After on timeout or start failure
 `--hold 'COMMAND ARG ... --'` prefixes the managed child with a command,
 split on whitespace without shell expansion. The prefix must keep the child
 in its process group and wait for its exit. A prefix refusal may expose the
-first diagnostic line to the requesting client. Keep secrets out of diagnostics.
+first 2 KiB of diagnostics to the requesting client. Keep secrets out of diagnostics.
 Power changes still require explicit `--allow-power-apply`.
+
+If the front is killed abruptly, its owner can survive. Run
+`bc-serve stop --run-dir RUN_DIR` and verify teardown before restarting.

@@ -13,7 +13,6 @@
 #include <sys/file.h>
 #include <sys/inotify.h>
 #include <sys/signalfd.h>
-#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -131,11 +130,13 @@ class Front {
     Descriptor wake{eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK)};
     std::deque<Event> pending;
     pid_t pid = -1;
-    ino_t previous_record = 0;
-    ino_t record_inode() const {
-        struct stat info{};
-        return stat((opt.run / "session.json").c_str(), &info) == 0 ? info.st_ino : 0;
+    using Identity = std::pair<int, std::string>;
+    Identity previous_record{};
+    static Identity identity(const std::optional<Json>& record) {
+        if (!record) return {};
+        return {record->value("owner_pid", 0), record->value("started_at", "")};
     }
+    Time status_retry = Time::max();
     int port = 0;
     bool closing = false, unsafe_exit = false;
     httplib::Server server;
@@ -166,6 +167,7 @@ class Front {
             std::lock_guard lock(front.mutex);
             front.jobs.erase(id);
             front.apply(front.queue.done(id, Clock::now()));
+            front.signal_manager();
         }
     };
 
@@ -220,15 +222,39 @@ class Front {
         httplib::Response reply;
         httplib::Error err{};
         ticket.engine.set_read_timeout(-1); // swap-wait never limits active generation
+        std::string upstream_error;
+        int failed_status = 0;
         if (sink) {
-            request.response_handler = [](const httplib::Response& response) {
-                return response.status >= 200 && response.status < 300;
+            request.response_handler = [&](const httplib::Response& response) {
+                if (response.status < 200 || response.status >= 300) failed_status = response.status;
+                return true;
             };
             request.content_receiver = [&](const char* data, size_t size, size_t, size_t) {
+                if (failed_status) {
+                    constexpr size_t limit = 64 * 1024;
+                    upstream_error.append(data, std::min(size, limit - upstream_error.size()));
+                    return upstream_error.size() < limit;
+                }
                 return !disconnected() && sink->write(data, size);
             };
         }
-        if (!ticket.engine.send(request, reply, err)) return fail("managed connection closed");
+        {
+            std::unique_lock guard(mutex);
+            if (!ticket.error.empty()) {
+                const auto why = ticket.error;
+                guard.unlock();
+                return fail(why);
+            }
+        }
+        const bool sent = ticket.engine.send(request, reply, err);
+        if (failed_status) {
+            const Json detail = {{"status", failed_status}, {"body", upstream_error}};
+            const auto data = "event: error\ndata: " +
+                Json{{"error", detail}}.dump(-1, ' ', false, Json::error_handler_t::replace) + "\n\n";
+            sink->write(data.data(), data.size());
+            return;
+        }
+        if (!sent) return fail("managed connection closed");
         if (res) {
             res->status = reply.status;
             res->set_content(std::move(reply.body), reply.get_header_value("Content-Type", "application/json"));
@@ -237,7 +263,7 @@ class Front {
 
     void endpoints() {
         server.new_task_queue = [] { return new httplib::ThreadPool(8, 32, 64); };
-        server.set_payload_max_length(16 * 1024 * 1024);
+        server.set_payload_max_length(512 * 1024 * 1024);
         server.set_pre_routing_handler([this](const httplib::Request& req, httplib::Response& res) {
             if (routes.resolve(credentials(req), {}).status == 401) {
                 error(res, 401, "unauthorized");
@@ -265,6 +291,10 @@ class Front {
         });
         server.Post(R"(/v1/(chat/completions|completions|embeddings|responses))",
                     [this](const httplib::Request& req, httplib::Response& res) {
+            auto type = req.get_header_value("Content-Type");
+            type = type.substr(0, type.find(';'));
+            if (req.get_header_value_count("Content-Type") != 1 || strcasecmp(type.c_str(), "application/json"))
+                return error(res, 415, "expected application/json");
             auto doc = Json::parse(req.body, nullptr, false);
             if (!doc.is_object() || !doc["model"].is_string() ||
                 (doc.contains("stream") && !doc["stream"].is_boolean()))
@@ -308,8 +338,8 @@ class Front {
         posix_spawnattr_setsigmask(&attr, &empty);
         posix_spawnattr_setpgroup(&attr, 0);
         posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETPGROUP);
-        previous_record = record_inode();
-        // A prefix can refuse before there is a session record. Only its first
+        previous_record = identity(session::read_record(opt.run));
+        // A prefix can refuse before there is a session record. Only its bounded
         // diagnostic belongs in the response, never the existing owner's log.
         posix_spawn_file_actions_t actions;
         int rc = posix_spawn_file_actions_init(&actions);
@@ -333,12 +363,18 @@ class Front {
                (!opt.prefix.empty() && getpgid(owner) == pid));
     }
 
-    void changed() {
+    void changed(std::unique_lock<std::mutex>& guard) {
+        status_retry = Time::max();
         if (queue.state() != State::loading || pid <= 0) return;
         auto record = session::read_record(opt.run);
         if (!record || !owned(*record) || record->value("state", "") != "running") return;
+        guard.unlock();
         auto status = session::control(opt.run, "status", 2s);
-        if (!status || !owned(*status) || status->value("state", "") != "running") return;
+        guard.lock();
+        if (!status || identity(status) != identity(record) || status->value("state", "") != "running") {
+            status_retry = Clock::now() + 2s;
+            return;
+        }
         if (record->value("port", 0) != port) {
             std::cerr << "front: engine port differs from catalog\n";
             kill(-pid, SIGTERM);
@@ -352,7 +388,8 @@ class Front {
         if (pid <= 0 || waitpid(pid, &status, WNOHANG) != pid) return;
         pid = -1;
         std::string reason;
-        const auto record = previous_record != record_inode() ? session::read_record(opt.run) : std::nullopt;
+        auto record = session::read_record(opt.run);
+        if (identity(record) == previous_record) record.reset();
         const auto state = record ? record->value("state", "") : "";
         if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
             reason = WIFEXITED(status) ? "managed start failed (exit " + std::to_string(WEXITSTATUS(status)) + ")"
@@ -361,13 +398,14 @@ class Front {
                 reason += ": " + record->at("errors").back().dump();
             if (!record && !opt.prefix.empty()) {
                 std::ifstream log(opt.run / "front-child.log");
-                char line[513]{};
-                log.getline(line, sizeof line);
-                if (*line) reason += ": " + Json(line).dump(-1, ' ', false, Json::error_handler_t::replace);
+                char lines[2048]{};
+                log.read(lines, sizeof lines);
+                if (log.gcount()) reason += ": " + Json(std::string(lines, log.gcount())).dump(
+                    -1, ' ', false, Json::error_handler_t::replace);
             }
         }
         if (state == "exit_unverified" || state == "running" ||
-            (queue.state() == State::stopping && state != "stopped" && !closing)) {
+            (queue.state() == State::stopping && state != "stopped" && state != "failed" && !closing)) {
             unsafe_exit = true;
             closing = true;
             apply(queue.shutdown(Clock::now()));
@@ -382,6 +420,8 @@ public:
         fs::create_directories(opt.run);
         Descriptor lockfd(open((opt.run / "front.lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600));
         if (flock(lockfd.fd, LOCK_EX | LOCK_NB)) throw std::runtime_error("front already running");
+        if (session::control(opt.run, "status", 2s))
+            throw std::runtime_error("front: session already running, run bc-serve stop --run-dir " + opt.run.string());
         Descriptor changes(inotify_init1(IN_CLOEXEC | IN_NONBLOCK));
         if (inotify_add_watch(changes.fd, opt.run.c_str(), IN_MOVED_TO) < 0)
             throw std::runtime_error("front: cannot watch run directory");
@@ -421,16 +461,17 @@ public:
                         } else kill(-pid, SIGTERM);
                     }
                 }
-                if (closing && pid <= 0) break;
-                auto next = queue.deadline();
+                if (closing && pid <= 0 && jobs.empty()) break;
+                auto next = std::min(queue.deadline(), status_retry);
                 // A non-streaming engine may send no bytes until generation ends.
                 // Interrupt its read on client departure even during that silence.
                 for (const auto& [_, ticket] : jobs) {
-                    if (!ticket->admitted || !ticket->error.empty()) continue;
-                    if (ticket->disconnected()) {
-                        ticket->error = "client disconnected";
-                        ticket->engine.stop();
-                    } else next = std::min(next, Clock::now() + 2s);
+                    if (!ticket->admitted) continue;
+                    // httplib clears an earlier stop when send starts. Cover
+                    // cancellation between the final check and the actual send.
+                    if (ticket->error.empty() && ticket->disconnected()) ticket->error = "client disconnected";
+                    if (!ticket->error.empty()) ticket->engine.stop();
+                    next = std::min(next, Clock::now() + 2s);
                 }
                 int ms = next == Time::max() ? -1 : int(std::clamp<int64_t>(
                     std::chrono::ceil<std::chrono::milliseconds>(next - Clock::now()).count(), 0, INT_MAX));
@@ -450,8 +491,9 @@ public:
                 }
                 if (fds[1].revents) {
                     alignas(inotify_event) char data[4096];
-                    if (read(changes.fd, data, sizeof data) > 0) changed();
+                    if (read(changes.fd, data, sizeof data) > 0) changed(guard);
                 }
+                if (status_retry <= Clock::now()) changed(guard);
                 if (fds[2].revents) {
                     eventfd_t value;
                     eventfd_read(wake.fd, &value);

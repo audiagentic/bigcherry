@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_115458_keep-swaps-working-when-a-sess_6065",
+  "files": [
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/components/serving/front.cpp",
+    "engines/radiance/components/serving/front_test.py"
+  ],
+  "plan-item-ids": [
+    "RSC38"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Identify managed sessions by owner and start time, close cancellation races and preserve streamed errors. Test owner record replacement, status loss and SIGTERM.",
+  "timestamp-utc": "2026-12-24T11:54:58.561332Z",
+  "user-summary-candidate": "Keep swaps working when a session record is recreated and return engine error details to streaming clients."
+}
