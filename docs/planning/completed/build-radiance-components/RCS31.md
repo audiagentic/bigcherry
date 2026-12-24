@@ -2,7 +2,7 @@
 id: RCS31
 order: 0
 plan: build-radiance-components
-state: pending
+state: completed
 created-at: '2026-12-23T15:27:05.789395+00:00'
 breadth: ''
 skill: ''
@@ -57,7 +57,11 @@ llama.cpp, found 2026-12-24, not fixed: patch 1348's `mtp-deferred-final-flush` 
 
 Other llama.cpp skips: 0200 (record-include-and-blas-type-helpers, four blas *-migrate edits), 0830 (two reduce-telemetry *-migrate edits), 0840 hybrid-provider-context-field, 1275 ar-small-atomic-include.
 
+2026-12-24 (AEDT) closed by bigcherry-3: merged in #3615, shipped in bc-radiance 2121.0.2. `skipped_edit_error` is called by the three clean-source composers and by the fork generator, and `rad0082` `kv-cache-engine-cpp-4b` has the corrected guard. The llama.cpp skips above stay recorded here and are not fixed: llama.cpp work is paused.
+
 ## Change Log
 
 - 2026-12-23T15:27:05.789395+00:00 (created-by): Created by agent
 - 2026-12-23T15:27:14.122311+00:00 (updated-by): Updated: section:description, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-24T08:11:06.031840+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:48.794107+00:00 (state-transition): State: pending → completed

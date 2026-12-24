@@ -2,7 +2,7 @@
 id: NCK19
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: deferred
 created-at: '2026-12-21T19:10:12.298116+00:00'
 breadth: ''
 skill: advanced
@@ -63,3 +63,4 @@ Include grouped expert prefill from NCK15 only if profiling shows that a whole e
 - 2026-12-21T19:10:12.298116+00:00 (created-by): Created by codex
 - 2026-12-22T07:19:00.491426+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T08:27:28.887219+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T08:11:48.875590+00:00 (state-transition): State: pending → deferred
