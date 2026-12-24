@@ -66,7 +66,7 @@ Every row of our three libraries, plus the split-cache rows that patch rad0056 a
 
 ## Steps
 
-One PR each. Steps 1 to 3 in order; 4 to 7 in any order after 3. Proposed owner bigcherry-2 unless named; it owns the libr3d-bc rows and KSR10.
+One PR each. Steps 1 to 3 in order; 4 to 7 in any order after 3. Owners, confirmed by the lead on 2026-12-24: codex-nck13 steps 1 and 2, bigcherry-2 steps 3, 4, 5 and 8, others as named. bigcherry-3 reviews.
 
 1. **Build seam and release exclusion.** `experimental` field, separate output home, tests that a release cannot contain it. No library yet; tested with a small fixture component. M.
 2. **libr3d-exp** with the 17 DeepSeek and GGML rows and `gemm_iq8r_multi_m16_bc`, its rows file, and the CI stage. KSR10 is closed as superseded in this PR. M.
@@ -77,7 +77,7 @@ One PR each. Steps 1 to 3 in order; 4 to 7 in any order after 3. Proposed owner 
 7. **Lab clean-up**: delete the programs named above and repair links. S. Suitable for a local model.
 8. **Gate**: extend the row test so that a row no layout or helper uses fails in a shipped library. Last, when the inventory is clean. S.
 
-9. **Index of removed kernels**, and a step in the new-model guide that reads it first. Proposed owner codex-rum64-212, after #3664; it also owns step 6, the largest single removal. One docs PR, independent of steps 1 to 8. S.
+9. **Index of removed kernels**, and a step in the new-model guide that reads it first. Owner codex-rum64-212, after #3664; it also owns step 6, the largest single removal. One docs PR, independent of steps 1 to 8. S.
 
 ## Detailed Solution & Technical Design
 
