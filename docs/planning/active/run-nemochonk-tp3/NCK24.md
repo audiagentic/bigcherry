@@ -230,6 +230,12 @@ The NemoChonk layout has no pin. The setting is designed to give the same bits. 
 3. Time the largest local kernels beside that exchange on lane 1, on an XTX and on the R9700.
 4. Repeat the simulation against the pinned serial run with the measured slowdown. Write the overlap code only if it still saves 10%. With an exchange 25% faster it would add about 12.6% at 10% slower local work and 8.8% at 20%.
 
+### Four-piece exchange and parked overlap, 2026-12-24
+
+[Six starts and the contention screen](../../../evidence/2026-12-24-nck24-exchange/README.md) support pinning the existing exact three-rank exchange at four blocks, 256 threads and four pieces with fuse, once and duplex enabled. Cold 32K and 128K times fell 15.6% and 15.9%. The six mean rates at 1/4/8 clients and temperatures 0/1 held or rose. Solo greedy matched, including the fixed-depth 2K and 32K controls. Concurrent adaptive replies varied even across default repeats.
+
+**Overlap parked.** Pinned profiled 32K took 8.307 s unsplit and 9.198 s in two serial pieces. Alongside independent lane-1 exchanges, XTX local work cost 1.130× and 1.194×, R9700 local work 2.133× and the exchange 0.993×. With both joins the projection falls from a 15.95% ideal saving to 4.55% (4.25% without credit for faster exchange). Revisit when the R9700 can run its local work with less contention, for example by moving exchanges away from its projections. Repeat the measured screen against pinned serial before implementing a pipeline. Keep the 10% implementation threshold.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
@@ -246,3 +252,4 @@ The NemoChonk layout has no pin. The setting is designed to give the same bits. 
 - RV9875
 - 2026-12-24T08:14:55.727542+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-24T08:31:19.274619+00:00 (updated-by): Updated: section:notes
+- 2026-12-24T09:39:06.900243+00:00 (updated-by): Updated: section:notes

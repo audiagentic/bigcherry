@@ -27,6 +27,9 @@ models:
     draft-coupling: "on"
     reasoning-effort-map: medium=high,xhigh=max
 x-bigcherry:
+  tuning:
+    # NCK24 measured four pieces on the exact three-rank exchange.
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
   power: {profile: stock}
   description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a BF16 cache shared by all sessions, with adaptive MTP up to depth 3"
