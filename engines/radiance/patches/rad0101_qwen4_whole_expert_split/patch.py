@@ -67,7 +67,7 @@ NOTE_NEW = """                     explicit_ep ? "experimental whole experts" :
 
 
 EDITS = (
-    ("expert-split-include", INCLUDE, INCLUDE + "\n#include <arch/rad_expert_split.h>"),
+    ("expert-split-include", INCLUDE, INCLUDE + "\n#include <rad_expert_split.h>"),
     ("expert-split-probe", PROBE, PROBE_NEW),
     ("expert-split-declare", EP, EP_NEW),
     ("expert-split-note", NOTE, NOTE_NEW),

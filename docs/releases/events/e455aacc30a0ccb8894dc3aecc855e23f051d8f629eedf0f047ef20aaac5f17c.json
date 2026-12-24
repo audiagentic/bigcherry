@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_171248_planning-only-why-long-prompt_3797",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM76.md"
+  ],
+  "plan-item-ids": [
+    "RUM76"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM76: cause and fix direction for slower long prompts in Radiance 2.13 (lent KV memory recalled for the whole prompt, and twice over, at admission).",
+  "timestamp-utc": "2026-12-24T17:12:48.759662Z",
+  "user-summary-candidate": "Planning only: why long prompts got slower on some Qwen4 layouts with Radiance 2.13, and the fix."
+}

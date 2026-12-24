@@ -4,8 +4,8 @@
 version = 2
 engine = "radiance"
 # Radiance 2.4.1: upstream ABI46; composed plugin ABI47.
-pinned = "60883f8843138c6ba481adb0039cfbe724a920be"
-pinned-version = "2.12.1"
+pinned = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
+pinned-version = "2.13.0"
 
 # Validated serving patches, including the production remote-MoE hand-off.
 [patch-set.serving-core]
@@ -158,11 +158,10 @@ description = "RSC21: the KV tiers resolve their copy kernels for each rank's ca
 patches = []
 
 [experiment.tier-offload]
-description = "RSC26: mixed-card RAM offload work: rad0076 tier kernels per rank, rad0078 /sessions age and fresh reads, rad0079 lost rebinds cut and counted, rad0080 host-restored tokens per request, rad0081 restore verify option, rad0082 cache-method seam (RSC30), rad0083 early prefix publication, off unless asked (RSC30), rad0084 step-time histogram (RSC30), rad0085 recorder (MRC09), rad0086 tier tail attribution counters (RSC30)."
+description = "RSC26: mixed-card RAM offload work: rad0076 tier kernels per rank, rad0078 /sessions age and fresh reads, rad0079 lost rebinds cut and counted, rad0080 host-restored tokens per request, rad0081 restore verify option, rad0082 cache-method seam (RSC30), rad0083 early prefix publication, off unless asked (RSC30), rad0084 step-time histogram (RSC30), rad0085 recorder (MRC09)."
 patches = [
   "rad0084_step_time_histogram",
   "rad0085_recorder",
-  "rad0086_tier_tail_attribution",
 ]
 
 [experiment.tier-karg-shadow]
@@ -246,10 +245,6 @@ options = { RAD_BUILD_TESTS = "OFF", RAD_WITH_FFMPEG = "ON", CMAKE_C_COMPILER_LA
 c-compiler = "${RADIANCE_HOST_CC}"
 cxx-compiler = "${RADIANCE_HOST_CXX}"
 
-[experiment.selected-load]
-description = "RUM14 F2 selected host loader seam; experimental only."
-patches = ["rad0092_selected_load"]
-
 [experiment.allow-mixed-arch]
 description = "RUM38 --allow-mixed-arch: the planner may build a tensor-parallel group across GPU architectures; experimental until promoted."
 patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch", "rad0099_allow_mixed_arch"]
@@ -257,11 +252,6 @@ patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch", "r
 [experiment.f1c-iq8r-host]
 description = "RUM19 F1C first cell: experimental native IQ8R quantised routed host test."
 patches = ["rad0094_f1c_iq8r_host_test"]
-
-[experiment.stream-keepalive]
-description = "PING01: admitted-stream queue/prefill keepalives; pending campaign qualification and review."
-patches = ["rad0095_stream_keepalive"]
-
 
 [experiment.qwen4-candidate-recall]
 description = "ENG14: opt-in matched-prefix DFlash2 candidate recall; no production use."

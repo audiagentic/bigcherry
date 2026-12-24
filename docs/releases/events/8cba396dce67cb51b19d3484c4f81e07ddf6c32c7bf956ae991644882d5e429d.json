@@ -1,0 +1,20 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_120347_preserve-the-old-qwen4-selecte_6709",
+  "files": [
+    "docs/evidence/2026-12-24-rum26-eng18/README.md",
+    "docs/evidence/RUM64/patch-audit.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md",
+    "engines/radiance/model_constant_guard.toml",
+    "engines/radiance/patches/archive/rad0092_selected_load/tests/qwen4-native-expert-contract/README.md",
+    "engines/radiance/patches/archive/rad0092_selected_load/tests/qwen4-native-expert-contract/contract.cpp",
+    "engines/radiance/patches/archive/rad0092_selected_load/tests/qwen4-native-expert-contract/run.py"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correction to the rad0092 consumer audit. The completed RUM19 synthetic probe called materialize_selected_container through its local wrapper. Archive it with rad0092 and remove its active model-constant exception.",
+  "timestamp-utc": "2026-12-24T12:03:47.501456Z",
+  "user-summary-candidate": "Preserve the old Qwen4 selected-weight diagnostic with its experimental loader."
+}

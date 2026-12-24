@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261224_115259_measure-which-drafting-options_3389",
+  "files": [
+    "tools/lab/radiance/eng22-arm.sh",
+    "tools/lab/radiance/eng22-arms.md",
+    "tools/lab/radiance/eng22_baseline.py",
+    "tools/tests/lab/test_eng22_baseline.py"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Provide paired private drafting arms and reuse existing depth and hybrid counters per round.",
+  "timestamp-utc": "2026-12-24T11:52:59.502984Z",
+  "user-summary-candidate": "Measure which drafting options actually shorten verification for each load."
+}

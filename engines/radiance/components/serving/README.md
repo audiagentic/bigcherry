@@ -496,3 +496,18 @@ Power changes still require explicit `--allow-power-apply`.
 
 If the front is killed abruptly, its owner can survive. Run
 `bc-serve stop --run-dir RUN_DIR` and verify teardown before restarting.
+
+### Changes since the last successful start
+
+With a work root, a named production start compares its effective settings
+with the last start of the same config that reached `running`. The owner
+saves a small summary under `cache/named-configs/effective/` only after
+writing that journal event. Calibration, quality and lab runs leave it alone.
+If diagnostics fail, the last complete summary stays in place.
+A missing or unreadable summary never prevents a start.
+
+The `changes` array in `effective.v1.json` and status contains only fields
+observed on both starts. It compares sizes, per-card expert counts and
+feature states. Cards are matched by PCI address, so moving a card to a
+different rank does not by itself produce a change. Each entry gives
+`field`, `before` and `after`. The summary omits unchanged fields.

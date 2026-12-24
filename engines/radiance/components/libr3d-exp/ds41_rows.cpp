@@ -1,7 +1,7 @@
 // DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows for gfx1100 (RUM22): libr4d's own row text, not a copy. r4d_ds41_elem.inc and
 // r4d_ds41_sparse.inc hold the constraints and the RadKernelInfo entries of those two units and are written to be included into a
 // table (R4D_DS41_SPECS at file scope, R4D_DS41_ROWS inside the array); libr4d's r4d_rows.cpp includes them the same way. Including them
-// here makes every descriptor field libr4d's by construction. Only the rows libr3d lacks are served (kKept). Only the name differs: the plugin serves a copy of each row with "_bc" appended
+// here makes every descriptor field libr4d's by construction. kKept selects the experimental rows. Only the name differs: the plugin serves a copy of each row with "_bc" appended
 // (RUM32: an override library's rows never share a name; the loader accepts the same kernel name from two plugins, and a world with gfx1100
 // and gfx1201 ranks loads both libraries). The launchers are the units' own, built in units/ds41_elem.hip and units/ds41_sparse.hip through the shim.
 // Concurrent 1 is libr4d's answer for a row that touches only its operands and scratch; none of these launches is chained.
@@ -32,7 +32,7 @@ constexpr RadKernelInfo kUpstream[] = {
 #undef R4D_DS41_ROWS
 };
 
-// The rows served: the ones libr3d does not have. libr3d serves the other rows of these tables on this card.
+// The experimental sparse sink uses WMMA above 48 rows. The 2.13 libr3d row is scalar at every height.
 constexpr const char* kKept[] = {
     "ds41_attn_sparse_sink_d512_bf16",
     "rmsnorm_rope_roundtrip_fp8_bf16",

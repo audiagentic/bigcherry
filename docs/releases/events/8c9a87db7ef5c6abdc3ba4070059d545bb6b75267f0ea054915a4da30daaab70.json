@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_074803_fix-a-duplicate-xtx-library-sy_2227",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "tools/tests/release/test_hc_rows_built.py"
+  ],
+  "plan-item-ids": [
+    "RUM73"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Rename the new r4d_rad_hc_project_mean export in the second gfx1100 residual unit and check both objects for symbol isolation.",
+  "timestamp-utc": "2026-12-24T07:48:03.318981Z",
+  "user-summary-candidate": "Fix a duplicate XTX library symbol while building Radiance 2.13."
+}

@@ -1,0 +1,29 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_050052_prepare-the-radiance-213-upda_4020",
+  "files": [
+    "engines/radiance/components/libgeneric-gfx11/component.toml",
+    "engines/radiance/components/libr2d-bc/component.toml",
+    "engines/radiance/components/libr2d/component.toml",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-exp/component.toml",
+    "engines/radiance/components/libr3d-exp/ds41_rows.cpp",
+    "engines/radiance/components/libr3d/component.toml",
+    "engines/radiance/components/libr4d-bc/component.toml",
+    "engines/radiance/components/moe-remote/component.toml",
+    "engines/radiance/components/serving/component.toml",
+    "engines/radiance/patches/rad0048_abi44_kv_contract/patch.py",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0101_qwen4_whole_expert_split/patch.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "tools/tests/patch/test_radiance_rad0048.py",
+    "tools/tests/release/test_libr3d_bc_skeleton.py"
+  ],
+  "plan-item-ids": [
+    "RUM73"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Port the KV probe ABI and cache scheduler edits to Radiance 2.13, retain the experimental XTX WMMA path, and use upstream expert windows with all-rank validation for Nano TP3.",
+  "timestamp-utc": "2026-12-24T05:00:52.448799Z",
+  "user-summary-candidate": "Prepare the Radiance 2.13 update while preserving the three-card NemoChonk layout."
+}

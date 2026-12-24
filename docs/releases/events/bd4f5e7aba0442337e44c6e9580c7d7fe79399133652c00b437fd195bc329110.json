@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261224_135140_planning-only-one-step-for-fa_5562",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC56.md"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC56 P3: the two-half split of a helper request is dropped after a 1,024-row trace (1.57 ms of expert work, limit 1.35); copy queues move to P5.",
+  "timestamp-utc": "2026-12-24T13:51:40.927037Z",
+  "user-summary-candidate": "Planning only: one step for faster prompts in Flash-Next on two XTX cards was measured and dropped."
+}
