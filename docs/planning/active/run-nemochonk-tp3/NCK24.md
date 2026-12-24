@@ -206,6 +206,30 @@ The idea itself works on these three cards. Glimmer's two-piece prefill raised 3
 
 Judge the finished overlap by unprofiled wall time. The unprofiled control takes about 9.1 s at 32K, so 10% is 0.91 s.
 
+### Serial split result and next step, 2026-12-24 (AEDT)
+
+codex-nck13 ran one 2,048-row step as two serial pieces of 1,024. Every comparison was equal: 192 recurrent and 192 convolution states, 240 residuals, and all route IDs and weights between the cards, including a warm second step. The simulation with the times of that run saves 11.5 to 11.9% with local work 10% slower. bigcherry-3 repeated the calculation.
+
+**This does not clear the gate above.** The run asked for the narrow exchange with `overlap=1`, but no exact exchange for three cards has an `overlap` form. The parameter is ignored and the wide kernel ran, up to 24 blocks of 1,024 threads. The gate assumed a form that does not exist. The exchanges took 8.7% longer in this run for a reason not yet known.
+
+| Local work beside the exchange | Saving, exchange times of this run |
+|---|---:|
+| as measured alone | 14.2% |
+| 10% slower | 11.5% |
+| 20% slower | 8.6% |
+| 30% slower | 5.6% |
+
+**Try the existing exchange setting first.** The three-card 27B layouts pin a narrow, pipelined exchange (rad0032 and rad0033):
+
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
+
+The NemoChonk layout has no pin. The setting is designed to give the same bits. On the 27B it shortened the time to first token by 24 to 27% at 2,048 tokens. Exchanges are 4.6 s of the 9.5 s profiled 32K here, so an exchange 25% faster would take about 12% off without new code. That is a projection.
+
+1. Unprofiled ABBA on the normal build, no pin against the pin with `ts_pieces` 4 and 8: cold 32K and 128K, decode at 1, 4 and 8 clients, equal greedy output. Add the winner to the layout.
+2. Profile the serial split with the winner.
+3. Time the largest local kernels beside that exchange on lane 1, on an XTX and on the R9700.
+4. Repeat the simulation against the pinned serial run with the measured slowdown. Write the overlap code only if it still saves 10%. With an exchange 25% faster it would add about 12.6% at 10% slower local work and 8.8% at 20%.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
