@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_105549_bc-serve-shows-effective-setti_3637",
+  "files": [
+    "engines/radiance/components/serving/effective.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/main.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Collect projected loopback diagnostics after the canary and merge launcher memory sources into the session report and atomic effective.v1.json.",
+  "timestamp-utc": "2026-12-24T10:55:49.513907Z",
+  "user-summary-candidate": "bc-serve shows effective settings and their sources at startup and in status."
+}
