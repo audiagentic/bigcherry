@@ -118,11 +118,45 @@ bc-radiance-2121.2.0, order A B B A, one start each.
 | filled, 8 | 333.0, 332.9 | 290.3, 284.2 | 60.7, 60.7 | 62.9, 63.2 | 0.87 / 0.73 |
 
 - One client: the step time is the same. tok/s goes both ways and follows draft acceptance.
-- Eight clients, empty: the step time is within the spread; tok/s is 6% lower, with lower acceptance.
-- Eight clients, filled: tok/s is 14% lower and the step 2.4 ms (4%) longer, in both pairs.
-- YaRN changes the text the model writes, so acceptance differs between the arms. These runs do not separate that from a
-  cost of the settings. They do not show "no decode regression" for eight clients.
+- Eight clients: tok/s differs both ways with the text. The step time difference in the filled table is not a finding
+  about the settings; see the separating runs below.
 - The filling prompts took 29.1 to 29.9 s each on main's file and 28.1 to 28.3 s on the new one.
+
+### Separating runs: the cache and yarn:2 apart
+
+Two further starts with the same benches: **C** is the new file with `rope-scaling: none` (cache 524,288), **N** the new
+file unchanged. Both then ran eight clients on six new prompt sets (seeds 41 to 46), two repetitions each.
+
+Eight clients after the fill, repetitions 2 and 3 (tok/s / ms a step / draft acceptance):
+
+| Arm | Repetition 2 | Repetition 3 |
+|---|---|---|
+| main, first start | 333.0 / 60.72 / 0.869 | 334.5 / 60.52 / 0.870 |
+| main, second start | 332.9 / 60.65 / 0.868 | 333.0 / 60.77 / 0.870 |
+| C | 309.1 / 59.94 / 0.816 | 309.1 / 60.00 / 0.817 |
+| new, first start | 290.4 / 62.90 / 0.733 | 290.3 / 62.56 / 0.734 |
+| new, second start | 289.8 / 62.86 / 0.734 | 277.4 / 63.20 / 0.732 |
+| N | 290.7 / 62.55 / 0.734 | 287.1 / 63.40 / 0.736 |
+
+- C did not write the same text as main at the same rope setting (acceptance 0.82 against 0.87; with one client and an
+  empty cache 0.77 against 0.70). So C against main does not isolate the cost of the smaller cache. C's step was not
+  longer than main's.
+- N repeats the new layout's two earlier starts.
+
+C against N, repetition 2 of the new prompt sets (same memory, so the difference is `yarn:2`):
+
+| Seed | C tok/s / ms / acceptance | N tok/s / ms / acceptance | tok/s, N against C |
+|---|---|---|---|
+| 41 | 271.3 / 59.52 / 0.699 | 308.5 / 63.39 / 0.801 | +13.7% |
+| 42 | 272.9 / 65.49 / 0.689 | 292.6 / 63.94 / 0.736 | +7.2% |
+| 43 | 287.4 / 65.17 / 0.715 | 271.6 / 66.42 / 0.591 | -5.5% |
+| 44 | 286.3 / 64.46 / 0.718 | 286.1 / 64.26 / 0.702 | -0.1% |
+| 45 | 282.2 / 65.31 / 0.716 | 284.4 / 64.95 / 0.705 | +0.8% |
+| 46 | 286.0 / 63.24 / 0.747 | 283.9 / 62.78 / 0.739 | -0.8% |
+| mean | 281.0 / 63.87 / 0.714 | 287.8 / 64.29 / 0.712 | +2.4% |
+
+`yarn:2` costs no measurable speed here: mean tok/s is not lower, acceptance is the same and the step is 0.4 ms (0.7%)
+longer. A single prompt set moves by up to 14% either way, so differences of a few percent are not resolved.
 
 `flashnext-r9700`, `none` against `yarn:2`, both at 262,144, one client, 8 repetitions: 59.5 and 60.0 tok/s without,
 58.0 and 60.6 with. No difference. The step read 27.6 and 27.3 ms without, 31.3 and 29.0 ms with, at acceptance 0.58
