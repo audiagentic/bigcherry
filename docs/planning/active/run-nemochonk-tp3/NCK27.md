@@ -108,6 +108,20 @@ Medium. The risk is a pool that is too small: an expert that does not fit then h
 
 ## Notes
 
+### Immediate residency correction, 2026-12-24
+
+Restore kv-cache-tokens 1,048,576 pending the per-rank fix. Keep eight sessions, no max-model-len and the model maximum of 1,048,576 per session. Two leased stock starts with fresh bc-serve measurement stores on build 1091e75649c0236e09e6569ee2dfc1fa used the same 164/164/184 placement, BF16, host KV off and no exchange pin. Both raised the requested 8,192 MiB host pool to 18,336 per rank. Each cold 32,768-token completion generated one token with none cached.
+
+| Layout | Usable shared tokens | R9700 usable slots of 5,336 | Cold seconds | R9700 promotions / demotions |
+|---|---:|---:|---:|---:|
+| Main at 0a3a01eb5 | 1,991,792 | 121 | 44.69 | 851 / 940 |
+| Restore the shared budget | 1,048,640 | 5,336 | 9.34 | 0 / 0 |
+
+Counters cover the full starts. Main also served an immediate repeat with 30,720 cached in 2.82 s. The corrected start reported every rank resident and zero staging or transfers. Its per-rank fit target was 1,243,772 before the explicit budget constrained allocation. The uncapped launcher's common token floor prevents the resident split when the enlarged host pool allows more KV than fits beside all experts. The earlier 1,243,872 result used a direct engine start with an 8,192 MiB pool. The launcher and direct runs are different configurations.
+
+Of the 22 surviving layouts from #3632 all passed native explain. The six dense layouts have no expert spill. The ten Flash-Next layouts state 524,288 shared tokens and five Qwen4 layouts including two candidates state 1,048,576. Only NemoChonk lost its explicit budget. The [session limits inventory](../../../evidence/2026-12-24-session-limits/README.md) records partial residency for several Flash-Next and Qwen4 layouts. Those records cover different builds and cache sizes. This screen does not establish fresh GPU residency on every layout. Keep NCK27 open for the per-rank pool correction.
+
 ## Change Log
 
 - 2026-12-23T20:18:45.761730+00:00 (created-by): Created by bigcherry-3
+- 2026-12-24T10:06:58.731443+00:00 (updated-by): Updated: section:notes
