@@ -27,6 +27,7 @@ class Instance:
     op: str
     geometry: str
     bands: tuple[Band, ...]
+    host: tuple[Band, ...]
     weights: tuple[str, ...]
 
 
@@ -38,6 +39,7 @@ class Graph:
     forms: dict[str, str]   # weight name -> the stored form the selected kernel asked for
 
 
+_HOST_LIBRARIES = ("libref", "libavx")
 _HEADER = re.compile(r"^==== declared graph: .*\brank (\d+)/(\d+)\b")
 _WEIGHT = re.compile(r"^  (\S+)\s.*?\s+-?\d+\s+-?\d+\s+-?\d+\s+-?\d+\s+(.+?)\s*$")
 
@@ -66,17 +68,25 @@ def read_graph(text: str) -> Graph:
     instances = []
     for block in blocks:
         op, _, geometry = block[0].strip().partition(" ")
-        device = []
+        device, host, table = [], [], None
         for line in block[1:]:
-            if line.strip() == "host domain:" or line.startswith("      "):
+            if line.startswith("      "):
                 break
-            device.append(line)
-        bands: tuple[Band, ...] = ()
-        if any(" -> " in line and "(nothing)" not in line for line in device):
-            bands = tuple(device_bands([header, block[0], *device, "---- "], rank, world))
+            if line.strip() == "host domain:":
+                table = host
+            else:
+                (device if table is None else table).append(line)
+        # An op with no device row prints its host table unlabelled (rad_graph.cpp).
+        selected = [line for line in device if " -> " in line and "(nothing)" not in line]
+        if table is None and selected and all(any(f"({lib}," in line for lib in _HOST_LIBRARIES) for line in selected):
+            device, host = [], device
+        bands, host_bands = (
+            tuple(device_bands([header, block[0], *lines, "---- "], rank, world))
+            if any(" -> " in line and "(nothing)" not in line for line in lines) else ()
+            for lines in (device, host))
         weights = tuple(name for line in block if line.startswith("      weights ")
                         for name in line.split(None, 1)[1].split(", "))
-        instances.append(Instance(op, geometry.strip(), bands, weights))
+        instances.append(Instance(op, geometry.strip(), bands, host_bands, weights))
 
     forms = {}
     for line in lines[end + 2:]:   # the line after the section title names the columns
@@ -89,14 +99,14 @@ def read_graph(text: str) -> Graph:
     return Graph(rank, world, tuple(instances), forms)
 
 
-def _owners(instance: Instance) -> dict[str, list[Band]]:
+def _owners(bands: tuple[Band, ...]) -> dict[str, list[Band]]:
     result: dict[str, list[Band]] = {}
-    for band in instance.bands:
+    for band in bands:
         result.setdefault(band.variable, []).append(band)
     return result
 
 
-def _changed_ranges(before: Instance, after: Instance):
+def _changed_ranges(before: tuple[Band, ...], after: tuple[Band, ...]):
     """Every size range whose row differs, as (variable, lo, hi, old, new); old and new are (library, kernel) or None."""
     a, b = _owners(before), _owners(after)
     for variable in sorted({*a, *b}):
@@ -141,7 +151,9 @@ def compare(before: Graph, after: Graph, library: str, rows: Iterable[str], new_
 
     moved: set[str] = set(replaced)   # weights whose reader now runs a named row
     for old_instance, new_instance in pairs:
-        for variable, lo, hi, old, new in _changed_ranges(old_instance, new_instance):
+        if any(_changed_ranges(old_instance.host, new_instance.host)):
+            raise ExperimentError(f"rank {before.rank}: the host rows of {new_instance.op}  {new_instance.geometry} changed")
+        for variable, lo, hi, old, new in _changed_ranges(old_instance.bands, new_instance.bands):
             line = (f"{new_instance.op}  {new_instance.geometry}  {variable or 'always'} {lo}..{hi}  "
                     f"{_name(old)} -> {_name(new)}")
             if not named(new):
@@ -150,13 +162,21 @@ def compare(before: Graph, after: Graph, library: str, rows: Iterable[str], new_
             moved.update(new_instance.weights)
 
     forms = sorted(w for w in {*before.forms, *after.forms} if before.forms.get(w) != after.forms.get(w))
-    for old_instance, new_instance in pairs:
-        stale = [w for w in new_instance.weights if w in forms]
-        if stale and not moved.intersection(new_instance.weights):
-            raise ExperimentError(f"rank {before.rank}: the stored form of {stale[0]} changed for {new_instance.op}, "
-                                  "which does not run a named row")
+    for weight in forms:
+        if weight not in moved:
+            raise ExperimentError(f"rank {before.rank}: the stored form of {weight} changed, and no op that runs "
+                                  "a named row reads it")
     changes += [f"stored    {w}  {before.forms.get(w)} -> {after.forms.get(w)}" for w in forms]
     return changes
+
+
+def require_selected(graphs: Iterable[Graph], library: str, rows: Iterable[str]) -> None:
+    """Every named row must run on at least one rank."""
+    library = Path(library).name.removesuffix(".so")
+    selected = {band.kernel for graph in graphs for instance in graph.instances for band in instance.bands
+                if band.library == library}
+    if missing := sorted(set(rows) - selected):
+        raise ExperimentError(f"no rank selects {', '.join(missing)}")
 
 
 def _name(owner) -> str:

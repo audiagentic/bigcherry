@@ -66,6 +66,7 @@ def check(args):
             print(f"  {line}")
     if not changed:
         raise experimental.ExperimentError("nothing changed: the candidate would not run")
+    experimental.require_selected(after.values(), args.library, args.row)
 
 
 def run(args):

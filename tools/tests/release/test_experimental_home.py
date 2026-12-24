@@ -5,7 +5,9 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-from bigcherry.engine_adapters.radiance_experimental import ExperimentError, compare, prepare, read_graph
+from bigcherry.engine_adapters.radiance_experimental import (
+    ExperimentError, compare, prepare, read_graph, require_selected,
+)
 
 
 def listing(gemm="slow_gemm   (lib, prio 1)", norm="norm  (lib, prio 1)", form="as declared", extra=""):
@@ -31,8 +33,8 @@ norm  n=512
 """
 
 
-def run(after, rows=("new_gemm",), new_operations=()):
-    return compare(read_graph(listing()), read_graph(after), "libr3d-exp.so", rows, new_operations)
+def run(after, rows=("new_gemm",), new_operations=(), before=None):
+    return compare(read_graph(before or listing()), read_graph(after), "libr3d-exp.so", rows, new_operations)
 
 
 class RowCheckTests(unittest.TestCase):
@@ -60,6 +62,37 @@ class RowCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(ExperimentError, "operations"):
             run(after)
         self.assertEqual(run(after, new_operations=["fused"]), ["added     fused  n=512"])
+
+    def test_a_named_row_no_rank_selects_is_refused(self):
+        graphs = [read_graph(listing(gemm=self.CANDIDATE))]
+        require_selected(graphs, "libr3d-exp", ["new_gemm"])
+        with self.assertRaisesRegex(ExperimentError, "no rank selects never_runs"):
+            require_selected(graphs, "libr3d-exp", ["new_gemm", "never_runs"])
+
+    def test_a_changed_weight_needs_its_own_named_row(self):
+        # norm reads the moved weight as well as a second one that changed form, and runs no named row.
+        both = listing().replace("weights  blk.0.norm", "weights  blk.0.weight, blk.0.norm")
+        after = (both.replace("slow_gemm   (lib, prio 1)", self.CANDIDATE)
+                 .replace("2     2  as declared", "2     2  other.form"))
+        with self.assertRaisesRegex(ExperimentError, "stored form of blk.0.norm"):
+            run(after, before=both)
+
+    def test_a_changed_weight_no_op_reads_is_refused(self):
+        spare = "  blk.0.spare            512 B   4096  per-token      0      -1      3      3  {}\n"
+        before = listing().rstrip() + "\n" + spare.format("as declared")
+        after = listing(gemm=self.CANDIDATE).rstrip() + "\n" + spare.format("other.form")
+        with self.assertRaisesRegex(ExperimentError, "stored form of blk.0.spare"):
+            run(after, before=before)
+
+    def test_a_changed_host_row_is_refused(self):
+        after = listing(gemm=self.CANDIDATE).replace("ref_gemm  (libref, prio 0)", "avx_gemm  (libavx, prio 5)")
+        with self.assertRaisesRegex(ExperimentError, "host rows"):
+            run(after)
+
+    def test_an_unlabelled_host_table_is_not_a_device_change(self):
+        only_host = listing().replace("    M <=  8  ->  (nothing)\n    M <= 64  ->  slow_gemm   (lib, prio 1)\n    host domain:\n", "")
+        self.assertEqual(run(listing(gemm=self.CANDIDATE), before=only_host),
+                         ["gemm  N=512  M 9..64  (nothing) -> new_gemm (libr3d-exp)"])
 
     def test_a_before_listing_that_has_the_library_is_refused(self):
         graph = read_graph(listing(gemm=self.CANDIDATE))
