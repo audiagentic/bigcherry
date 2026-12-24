@@ -1,0 +1,28 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_120126_archive-the-unused-selected-lo_2112",
+  "files": [
+    "docs/evidence/2026-12-24-rum26-eng18/README.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "engines/radiance/components/serving/native_fleet_config_test.cpp",
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/patches/archive/rad0092_selected_load/README.md",
+    "engines/radiance/patches/archive/rad0092_selected_load/SUMMARY.md",
+    "engines/radiance/patches/archive/rad0092_selected_load/edits.json",
+    "engines/radiance/patches/archive/rad0092_selected_load/patch.py",
+    "engines/radiance/patches/archive/rad0092_selected_load/patch.toml",
+    "engines/radiance/patches/archive/rad0092_selected_load/tests/test_rad0092_selected_load.py",
+    "engines/radiance/patches/rad0094_f1c_iq8r_host_test/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/tests/patch/test_rad0094_f1c_iq8r_host_test.py"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0092_selected_load active untested to archived untested at lead direction. No active selected loader consumer. Keep device-table claims and remove optional F2 test anchor. Remove experiment selected-load. No requires, conflicts, dependents, external status, validation digest or qualifying campaign. Evidence not-required. Radiance v2.12.1 60883f8843138c6ba481adb0039cfbe724a920be. Implementation 492ed0692e57ae3778a755639eea08f8535b0e299d48294fbf950e34ee0618d2. Future work requires new identity and qualification. See docs/evidence/2026-12-24-rum26-eng18/README.md.",
+  "timestamp-utc": "2026-12-24T12:01:26.463472Z",
+  "user-summary-candidate": "Archive the unused selected-load experiment. Production recipes are unchanged."
+}
