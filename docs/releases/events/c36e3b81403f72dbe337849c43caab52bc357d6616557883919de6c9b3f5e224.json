@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_095858_w4-helpers-now-report-when-an_1896",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/native_helper_w4_declare_test.cpp",
+    "engines/radiance/reference/kernel_needs.json",
+    "tools/bigcherry/engine_adapters/radiance_kernel_reach.py",
+    "tools/tests/release/test_gfx1030_helper_libraries.py",
+    "tools/tests/release/test_kernel_needs.py"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use native W4 lane declarations for the gated quantizer, report unfused SiLU once and retain native scatter, gather and gate operations in helper coverage.",
+  "timestamp-utc": "2026-12-24T09:58:58.185833Z",
+  "user-summary-candidate": "W4 helpers now report when an unfused activation is selected at startup."
+}
