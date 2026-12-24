@@ -67,9 +67,13 @@ prequeue on auto, both lanes on the stock path). The -16 is "a table that is not
 device 1, carved 1`, a table no op had issued by the end of the warm step. Open: which op owns it and why it does not run
 there. IQR helpers now prequeue (docs/evidence/2026-12-24-qwen4-helper-prequeue).
 
-Recorded first as RSC49; renumbered because another item holds that ID. The code is written but not built or run.
+Recorded first as RSC49; renumbered because another item holds that ID. (Built and run since; see below.)
 
 ## Change Log
 
 - 2026-12-24T01:15:59.607083+00:00 (created-by): Created by bigcherry-4
 - 2026-12-24T01:16:06.996122+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
+
+2026-12-24: the unissued table is the unfused gate/up projection; it may now be claimed and TP2 IQ8R prequeues. Open:
+with 32-row steps (large lanes, not pre-queued) the large lanes start about 250 us late while the small lanes are armed,
+and eight clients are slower than with prequeue off (docs/evidence/2026-12-24-qwen4-helper-prequeue).
