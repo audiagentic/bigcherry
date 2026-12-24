@@ -162,11 +162,10 @@ TEXT = {
 
 # What a user must know before relying on a feature: feature ID -> its limits.
 LIMITS = {
-    "helper_prequeue": "Works for helpers whose experts are in IQ8R or W4NL64. IQR (IQ4R container) helpers do not "
-                       "prequeue. On the IQ8R two-card tensor-parallel layouts with a helper the weight-table claim is "
-                       "refused and the start fails: set `prequeue: off` there. Not used with the placement "
-                       "policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it "
-                       "and 38.8 ms without (2026-12-22).",
+    "helper_prequeue": "Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's "
+                       "weight tables cannot be claimed (seen on the IQ8R two-card tensor-parallel layouts with a helper) "
+                       "the start goes on without it and the helper log says why. Not used with the placement policy or "
+                       "forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).",
     "helper_combine": "Acts on steps of `combine-min-rows` rows or more (256 by default), that is while prompts are read, "
                       "not on the few rows of a reply step.",
     "live_moves": "Off by default: not yet shown to be as fast as a fixed placement, and prequeue is not used with it.",
