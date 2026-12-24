@@ -33,3 +33,8 @@
 @@ replace
     constexpr int OLDV4 = 0;
 @@ end
+@@ find 1
+    constexpr int K6    = ((OPT & O_K6) && V4) ? 1 : 0;
+@@ replace
+    constexpr int K6 = 0;
+@@ end
