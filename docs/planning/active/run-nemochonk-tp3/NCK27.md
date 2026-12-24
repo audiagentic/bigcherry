@@ -67,7 +67,7 @@ Use a pair of optional fields on each GPU record, engine_expert_bytes and engine
 
 The authored pool is the initial measuring value. An engaged optional containing zero is a valid result and triggers remeasurement. The engine budgets pinned host tables separately, so zero means zero for expert overflow. Each round must use its own authenticated rank receipt. Bind it to the measured layout, ordered devices, cache request and plan identity. Do not carry the first round's full-residency decision into the second. The existing round bound still applies.
 
-In manifest_writer.cpp the common expert floor check (currently near line 1033) would refuse the zero-pool plan. Allow the common shortfall only if the same final receipt proves complete residency for every rank, no helpers and the required shared cache. Missing facts, a short rank or a different receipt never qualify. Keep the existing refusal for those cases. Retain the proof in the sealed record for replay. A cache request is satisfied only when the final common paged capacity covers the explicit kv-cache-tokens value, or one full model session if absent. Use the minimum capacity across participating ranks, excluding unbounded ranks. Check again at serving after the actual per-rank split, before any weights load. If a routed engine-only layout with a zero expert pool misses complete residency or the cache requirement, refuse startup with the rank, required and available bytes or tokens and advice to remeasure. Recheck the corresponding sites on the merged RUM73 source before coding.
+In manifest_writer.cpp the common expert floor check (currently near line 1033) would refuse the zero-pool plan. Allow the common shortfall only if the same final receipt proves complete residency for every rank, no helpers and the required shared cache. Missing facts, a short rank or a different receipt never qualify. Keep the existing refusal for those cases. Retain the proof in the sealed record for replay. A cache request is satisfied only when the final common paged capacity covers the explicit kv-cache-tokens value, or one full model session if absent. Use the minimum capacity across participating ranks, excluding unbounded ranks. Check again at serving after the actual per-rank split, before any weights load. If a rank no longer fits its experts at serve time, report the shortfall to the launcher before loading. Discard the stale zero-pool result. Measure once more with the normal nonzero host pool and no all-resident shortcut. Start from that fresh plan and warn with the rank, shortfall and actual host allocation. Never fail a start solely because residency changed. Retain the ordinary capacity and safety checks. Recheck the corresponding sites on the merged RUM73 source before coding.
 
 ## Code Samples & Guidance
 
@@ -94,7 +94,13 @@ if common_expert_bytes < expert_floor and not (proof and usable_tokens >= requir
 if routed and no_helpers and expert_pool == 0:
     require(proof and usable_tokens >= required_tokens)
     at_serve_after_split_before_load:
-        require(all_live_ranks_hold_all and live_usable_tokens >= required_tokens)
+        if any live rank is short:
+            invalidate_zero_pool_result()
+            plan = measure_once_with_host_pool(disable_resident_shortcut=true)
+            warn(rank, shortfall, plan.host_pool)
+            start_with(plan)
+        else:
+            require(live_usable_tokens >= required_tokens)
 seal only if the last receipt still supports the selected pool
 ```
 
@@ -112,7 +118,7 @@ The launcher counts canonical container bytes. Never subtract the aligned GPU pa
 
 Repeat through bc-serve with the explicit budget and without it on the same pin. Record both measurement rounds, final pools, actual slot counts, pinned host memory, cold and returning 32K, greedy outputs, decode at 1/4/8, near-limit retrieval and an image request. Stop on a remeasurement loop, a short pool, any unexpected transfer, quality mismatch or repeatable decode loss.
 
-Exercise the writer with the observed 10.3 GiB common expert allocation against a 16.61 GiB floor. A matching full receipt at zero pool passes. A short rank, partial proof, stale first-round proof or helper must fail the same seal. Cover a positive authored pool becoming zero, no loop, the explicit and implied full-session cases at the exact token boundary and one page short, and a changed final serving split that would spill. The combined #3680 calibration with the #3710 budget and four-piece pin on build 1091e756 used a 15,608 MiB RAM tier, 526 checkpoint slots (15.51 GiB) and 95.92 GiB pinned by the process. The host pool was 21.52 GiB per rank including tables. The potential saving is 55,008 MiB (53.72 GiB), before reallocating any freed memory. Record the same counters after the fix.
+Exercise the writer with the observed 10.3 GiB common expert allocation against a 16.61 GiB floor. A matching full receipt at zero pool passes. A short rank, partial proof, stale first-round proof or helper must fail the same seal. Cover a positive authored pool becoming zero, no loop, the explicit and implied full-session cases at the exact token boundary and one page short, and a changed final serving split that would spill. In the last case require one fresh host-pool measurement, a warning and a successful start. Assert no second retry and no reuse of the invalidated receipt. The combined #3680 calibration with the #3710 budget and four-piece pin on build 1091e756 used a 15,608 MiB RAM tier, 526 checkpoint slots (15.51 GiB) and 95.92 GiB pinned by the process. The host pool was 21.52 GiB per rank including tables. The potential saving is 55,008 MiB (53.72 GiB), before reallocating any freed memory. Record the same counters after the fix.
 
 ## Effort & Risk
 
@@ -152,3 +158,4 @@ The first implementation is limited to proving full residency for all ranks of a
 - 2026-12-24T10:22:46.661792+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-24T10:23:12.777766+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-24T10:26:19.138106+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-24T10:47:50.529177+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
