@@ -99,10 +99,10 @@ def main(exe, root):
         public.bind(("127.0.0.1", 0))
         private.bind(("127.0.0.1", 0))
         port, child = public.getsockname()[1], private.getsockname()[1]
-    (root / "file.rad").touch()
+    (root / "fixture.bin").touch()
     for name in ("first", "second", "bad", "refused"):
         (root / f"{name}.yaml").write_text(
-            f"server: {{host: 127.0.0.1, port: {child}}}\nmodels: {{shared: {{model: file.rad}}}}\n"
+            f"server: {{host: 127.0.0.1, port: {child}}}\nmodels: {{shared: {{model: fixture.bin}}}}\n"
         )
     cmd = [exe, "front", "--hold", f"{sys.executable} {__file__} fake", "--run-dir", root,
            "--work-root", root, "--configs", root, "--model-root", root, "--port", str(port),
