@@ -1,0 +1,71 @@
+---
+id: RSC62
+order: 0
+plan: run-serving-configuration
+state: pending
+created-at: '2026-12-25T09:35:30.595773+00:00'
+breadth: ''
+skill: advanced
+created-by: agent
+priority: P1
+work: L
+---
+
+# Unused memory of the engine card holds helper-owned experts too
+
+## Description
+
+Taken out of RSC58 (sections 4, 6, 7 and 8), where the design and its risks are written.
+
+The engine lends cache and working memory that is not in use to its own overflow experts. Experts owned by a helper are left out. So a layout with helpers leaves that memory empty and sends the work to another card.
+
+flashnext-4gpu could lend up to about 8.7 GiB of cache while it is little used and 1.46 GiB of working memory in decode, and is held to 77 MiB. That is room for up to about 3,500 more experts beside the 5,700 on the card (*estimate*). RSC58 measured the hand-over at about 39 us in every layer, also in layers without work for the helper.
+
+## Steps
+
+1. **Replay, no card needed.** Recorded Flash-Next routes with 5,700 and with 9,200 experts on the engine card: expert calls that still go to helpers, layers without any call, and the added work on the engine card. Split by 1 and 8 clients.
+2. **Prediction and stop rule.** Predicted ms a step at 1 and 8 clients. If the prediction is under 3 % of the step at both, stop and tell the owner.
+3. **Skip the publish in layers without a route** (S2 of RSC58). It saves an estimated 0.6 to 0.7 ms a step on Qwen4 and is needed for the gain here: without it a layer with no call still pays. Own change, own before and after.
+4. Check whether the expert mover can take units that the planner marks as never read on the engine card.
+5. Design from RSC58 section 7, reviewed by the second planner before any code.
+6. Build, card runs, then the owner decides on layouts.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+- Every route is computed exactly once across an arrival and a departure of an expert (counted, not sampled).
+- Memory goes back in time when the cache grows: a 54K prompt on a nearly full cache, no failed request.
+- Host memory for the extra copies is counted at the start.
+- Decode at 1, 4 and 8 clients on flashnext-4gpu, before and after, two starts each. No loss in any cell.
+- Layouts without helpers do not change.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+- [ ] Replay result and prediction written here before any build
+- [ ] Publish skipped in layers without a route, measured
+- [ ] Decode on flashnext-4gpu faster at 1 client and not slower at 4 and 8, or the owner has decided to stop
+
+## Notes
+
+## Change Log
+
+- 2026-12-25T09:35:30.595773+00:00 (created-by): Created by agent

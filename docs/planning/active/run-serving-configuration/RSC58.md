@@ -181,6 +181,17 @@ Step 1 was repeated with counts of this layout. The XTX helper still took 13.2 t
 
 The engine moves experts to follow the text, which this table does not show, so no new crossover is given here. The full-cache arms decide it.
 
+#### 10. Result, 25 December
+
+Evidence: `docs/evidence/2026-12-25-rsc58-xtx-helper/`. With the helper holding the least used experts:
+
+- **1.6 million cache tokens, filled:** the XTX helper wins in every case that can be compared. One client with a fixed window of 3 drafts: 11.01 against 13.83 ms a step, two starts each. 8 clients: 736 and 748 against 338 and 346 tokens a second. First token of a 54K prompt: 7.6 against 31.4 s.
+- **1,048,576 tokens, the shipped size:** no gain in decode. The helper is 1.6 ms a step slower with a nearly empty cache and equal after a 54K prompt.
+- **What prevents a gain there:** the hand-over, about 39 us in every layer and 1.55 ms a step, also in layers without work for the helper.
+- The prediction of 12.0 ms for S1 was wrong; 12.7 was measured. S2 is now estimated at 0.6 to 0.7 ms a step.
+
+S2 and S3 move to RSC62, "Unused memory of the engine card holds helper-owned experts too", with a replay as first step. No layout changes: at the shipped cache size the helper does not pay.
+
 ## Code Samples & Guidance
 
 
@@ -192,6 +203,8 @@ The engine moves experts to follow the text, which this table does not show, so 
 ## Validation
 
 Same build, settings and prompts in both arms, order host, helper, helper, host: step time at 1 client, tokens a second at 8, time to first token at 32K, engine wait per call and helper kernel time per call. Replies unchanged; no layout that does not use helpers changes.
+
+Done on 25 December. The reversed order (helper, host, host, helper) was used for the last check with a fixed draft window; before that draft length differed between the arms and one-client steps could not be compared.
 
 ## Effort & Risk
 
@@ -219,3 +232,4 @@ KSR12 step 3 (docs/evidence/2026-12-24-ksr12-step3-arms) states that the helper 
 - 2026-12-24T19:04:27.245854+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
 - 2026-12-24T19:07:23.569206+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-24T21:43:52.984866+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T09:35:30.676132+00:00 (updated-by): Updated: section:detailed_solution, section:validation
