@@ -53,11 +53,44 @@ Wall time of each wave of 8 requests in the 10-wave runs, seconds:
 
 No run logged a fault or a NaN.
 
+## Comparison with 2.12.1: `flashnext-r9700`, 8 clients after long prompts
+
+Order: 2.12.1, stock 2.13.0, fix, 2.12.1; 10 waves each. The criterion, set before the run: waves 6-10 of the fix no
+slower than 2.12.1 beyond the spread of its two runs.
+
+| Measure | 2.12.1 (two starts) | Stock 2.13.0 | Fix |
+|---|---|---|---|
+| 8 clients, waves 6-10, tok/s | 74.9, 74.5 | 90.6 | 91.0 |
+| 64K prompt, s | 206.64, 206.42 | 187.50 | 181.35 |
+| 128K prompt, s | 798.63, 798.75 | 787.53 | 710.16 |
+| One client, tok/s | 43.1, 43.0 | 42.8 | 43.0 |
+
+Wall time of each wave, seconds:
+
+| Wave | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2.12.1 | 33.1 | 28.1 | 27.8 | 27.5 | 27.5 | 28.2 | 27.2 | 26.5 | 27.3 | 27.5 |
+| Stock 2.13.0 | 28.8 | 24.3 | 23.2 | 23.0 | 23.9 | 23.1 | 22.3 | 22.0 | 22.0 | 23.7 |
+| Fix | 28.0 | 22.4 | 22.5 | 23.9 | 23.9 | 22.4 | 21.9 | 22.7 | 22.0 | 23.5 |
+| 2.12.1 | 34.0 | 27.5 | 27.6 | 27.4 | 27.7 | 28.4 | 27.1 | 27.5 | 27.7 | 26.8 |
+
+The fix passes. In this pair it is level with stock 2.13.0; in the earlier 10-wave pair above it read 88.0 tok/s
+against 92.4 in waves 6-10, about 5 % lower. Both are reported: a loss of up to 5 % against stock 2.13.0 in this
+workload is not ruled out, and 2.13.0 with or without the patch is faster here than 2.12.1.
+
+## `qwen4-r9700-iq4r`, 8 clients, 20 waves
+
+Order: 2.12.1, fix, fix, 2.12.1.
+
+| Measure | 2.12.1 | Fix |
+|---|---|---|
+| Waves 6-20, tok/s | 913.2, 917.0 | 919.5, 919.5 |
+| 64K prompt, s | 7.35, 7.34 | 7.36, 7.37 |
+
 ## What stays open
 
-- `flashnext-r9700`, 8 clients after long prompts: the 3-wave runs read about 7 % lower with the fix, mostly in the
-  first two waves. Over 10 waves the throughput is 2.6 % lower and the median step time is not higher. A difference of
-  a few percent may remain; it was measured once at 10 waves and its cause is not known.
+- `flashnext-r9700`, 8 clients after long prompts, against stock 2.13.0: the two 10-wave pairs read about 5 % lower
+  and level. Whether a small difference remains, and its cause, are not known.
 - `qwen4-tp2-xtx-iq8r`, 64K prompt: the fix is still about 2 % slower than 2.12.1 (about 7 ms a 2048-token step). This
   is a second cause, not identified.
 - Reply quality was not measured: the patch changes when memory is returned, not what a kernel computes.
