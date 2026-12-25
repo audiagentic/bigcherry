@@ -34,7 +34,11 @@ The 2 × 1,024 alternative keeps the 2,048-row step limit. Measure the smaller l
 
 ## Replay instructions
 
-Use the comparison text and the P1 text that loads the slower helper. Keep P2, power, KV budget, interleave, drafts and other tuning fixed. Record the revision and any P4 changes. Replay all six cells on each text, alongside the best measured serial control and flashnext-4gpu on the same text.
+Use the comparison text and the P1 text that loads the slower helper. Keep P2, power, KV budget, interleave, drafts and other tuning fixed. Record the revision and any P4 changes. Run these stages in order. Stop after any stage if no candidate can meet both targets.
+
+1. Compare startup plans without prompts. If 4,096 rows introduces a spill or reduces context, drop the entire 4,096-row column.
+2. Replay recorded request pairs on the two existing helper lanes for the remaining sizes. Measure whether the R9700 overlaps the requests and price any serialization.
+3. Collect traces only for the remaining cells. Replay each on both texts alongside the best measured serial control and flashnext-4gpu on the same text.
 
 | Schedule | Step of 2,048 | Step of 4,096 |
 |---|---|---|
@@ -56,7 +60,11 @@ normalized ms = 2048 * sum(step wall ms - non-layer ms) / sum(actual prompt rows
 ms per layer = normalized ms / measured layer count
 ```
 
-Use a consistent timing boundary for controls and replay. Report whole-prompt throughput from total wall time including non-layer work. Separate non-layer time before computing the layer comparison. Reject a reconstruction with over 10% wall-time error on a measured control. Missing timestamps or uncertainty spanning a decision threshold require more evidence. Report per cell the moved experts, exposed waits by helper, exchange time hidden, ms per layer per 2,048 rows, total tok/s and spread. Include cold 32K and 128K, resumed turns and a long prompt joining four replies.
+Use a consistent timing boundary for controls and replay. Report whole-prompt throughput from total wall time including non-layer work. Separate non-layer time before computing the layer comparison.
+
+Require absolute wall-time error of **at most 3% on each measured control**. Judge both targets at the unfavourable end of the error range, using the candidate’s higher latency and lower throughput. If any control misses the limit, timestamps are missing or uncertainty spans a decision threshold, report the replay as inconclusive and stop before implementation.
+
+Report per cell the moved experts, exposed waits by helper, exchange time hidden, ms per layer per 2,048 rows, total tok/s and spread. Include cold 32K and 128K, resumed turns and a long prompt joining four replies.
 
 **Stop before code** unless 70% of the exchange accounts for at least 10% of best serial time and the same candidate satisfies both conditions after placement and contention costs.
 
