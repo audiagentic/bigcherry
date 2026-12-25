@@ -112,6 +112,31 @@ Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a 
 
 2026-12-25. The cause differs from the first text: on the RX 6900 XT an idle queue of a helper lane can stall; the fix reloads it. Head dea766db5 has the approval of both reviewers. One remaining step: finish the card series (long idle, rounds, 12 starts, decode at 1/4/8, forced net), then merge; bigcherry-2.
 
+**Card results, 25 December (bigcherry-2).** Explanation A is wrong: the counter copy was built (commit `449fb8f6b`) and taken out again, because both forms of the hang occurred with it. The large-lane form is the first launch of a kernel loading its module while the small lanes wait; the helper now loads its own code first (`rad0137_helper_code_preload`, experiment `helper-preload`): 1 large-lane hang in 19 starts with it (a queue that stopped launching), 6 in 10 without. The small-lane form is a queue that stops launching after its first park; a queue reload by the driver frees it (one start). Four small lanes still hang. The stall report (`lane_stall.h`) stays.
+
+2026-12-26, card results on `05e233a1f` (bigcherry-2), the reload build on `flashnext-4gpu` with four small lanes.
+12 starts: every first request answered, the slowest in 0.48 s, no net on a first request. Decode A/B against the same
+source without the reload patch: that build stalled and its engine exited in both runs, the reload build never stalled.
+With the preventive reloads left out (start reload kept, net on) against normal, A B B A, six net-free rounds a load:
+8 clients 45.23 and 45.31 ms/step (+0.2 %), 4 clients 30.13 and 30.46 (+1.1 %), drafts per step 20.65/20.68 and
+10.81/11.18. The large-lane reload and net are precautions, tested without cards only; the small-lane net is shown on a
+card (49 and 10 stops freed, no failed request). Unknown: why a queue stops, and what ends an untreated stall after about
+30 s. Not covered: a burst sequence that wraps to 0, and a card on which every reload fails (the net then has no time
+limit).
+
+2026-12-26, the shipped profile (`small_lanes` empty, one small lane), `flashnext-4gpu`, the reload build against stock
+main, A B B A, six rounds a load, none dropped: 1 client 19.25 and 19.26 ms/step (+0.06 %), 4 clients 50.28 and 49.79
+(-0.98 %), 8 clients 64.86 and 65.33 (+0.72 %); drafts per step 3.00/3.00, 10.53/10.50, 21.15/21.53. Four starts
+answered the first request in 0.78 s, and after two idle waits of 60 s in 0.50 and 0.48 s. No stall, no net; only the
+small lane and the large lane reload. The hang was seen with four small lanes, which no shipped layout uses; what this
+gives production is the preventive reload and the net.
+
+2026-12-26, fault in the merged watch (codex's review of #3767): each small lane's thread read the clock before the
+watch's lock, so an older time could arrive second, wrap the unsigned age and report a stall at once, using up the one
+real report. Also the second look before a waited reload could come from another thread at
+once. The helper's threads now look through one gate (one at a time, 100 ms apart, the time read inside), and the watch
+drops a look older than the last one.
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3

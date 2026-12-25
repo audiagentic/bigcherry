@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_064532_experiment-moe-helpers-load-t_9323",
+  "files": [
+    "engines/radiance/patches/rad0137_helper_code_preload/patch.py",
+    "engines/radiance/patches/rad0137_helper_code_preload/patch.toml",
+    "engines/radiance/patches/rad0137_helper_code_preload/SUMMARY.md",
+    "engines/radiance/patches/rad0137_helper_code_preload/README.md",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "tools/tests/radiance/test_rad0137_code_preload.py"
+  ],
+  "plan-item-ids": [
+    "RSC57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC57: rad0137 (untested, experiment helper-preload) adds rad_code_preload, which loads the code of the program's own kernels before the first launch and names any module loaded later; the MoE helper calls it before its small lanes wait. Cures the large-lane hang; the small-lane stall remains.",
+  "timestamp-utc": "2026-12-25T06:45:32.131819Z",
+  "user-summary-candidate": "Experiment: MoE helpers load their kernel code before the lanes start waiting. This cures one of two hangs seen with four small lanes; four lanes still hang."
+}

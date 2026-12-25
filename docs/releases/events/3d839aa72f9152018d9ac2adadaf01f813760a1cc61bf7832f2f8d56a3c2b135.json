@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_175525_fixes-a-possible-false-stall-r_5184",
+  "files": [
+    "engines/radiance/components/moe-remote/lane_stall.h",
+    "engines/radiance/components/moe-remote/lane_stall_test.cpp",
+    "engines/radiance/components/moe-remote/worker_lanes.h"
+  ],
+  "plan-item-ids": [
+    "RSC57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The large-lane stall watch drops a look older than the last one, so an unsigned age cannot wrap into a false report; the threads of a helper look through one gate, at least 100 ms apart, with the time read inside.",
+  "timestamp-utc": "2026-12-25T17:55:25.260620Z",
+  "user-summary-candidate": "Fixes a possible false stall report from a remote-expert helper."
+}

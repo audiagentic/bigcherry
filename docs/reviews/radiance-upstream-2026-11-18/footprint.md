@@ -2,7 +2,7 @@
 
 Upstream pin: `fdf733d9307ee462d1ac270973b7b7c18fde8609`.
 
-56 composed patches; **877 anchor edits** (867 upstream, 10 on patch-created files; 883 expected match sites); 903 total edits, 26 in created files; 119 upstream files.
+58 composed patches; **888 anchor edits** (878 upstream, 10 on patch-created files; 894 expected match sites); 914 total edits, 26 in created files; 119 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -44,6 +44,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0074_session_beyond_pool` | 8 | 0 | 9 | 9 | 9 | 469 | 6605 |
 | `rad0011_plan_memory` | 1 | 2 | 9 | 9 | 11 | 386 | 21561 |
 | `rad0076_tier_kernels_per_rank` | 4 | 0 | 8 | 7 | 8 | 1128 | 2416 |
+| `rad0138_stream_reload` | 1 | 0 | 8 | 8 | 8 | 601 | 4831 |
 | `rad0125_nck05_ownership` | 1 | 0 | 8 | 8 | 8 | 553 | 1866 |
 | `rad0098_explicit_rank_arch` | 1 | 0 | 7 | 7 | 7 | 812 | 1761 |
 | `rad0106_moe_route_observer` | 1 | 0 | 7 | 1 | 7 | 637 | 2249 |
@@ -57,6 +58,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0004_moe_remote_diagnostics` | 1 | 1 | 4 | 4 | 5 | 222 | 5779 |
 | `rad0024_ts3_decode` | 1 | 0 | 3 | 3 | 3 | 702 | 1718 |
 | `rad0136_prefill_loan_return` | 3 | 0 | 3 | 3 | 3 | 513 | 904 |
+| `rad0137_helper_code_preload` | 1 | 0 | 3 | 3 | 3 | 267 | 1169 |
 | `rad0030_int8_pipelined_prefill` | 1 | 0 | 2 | 2 | 2 | 248 | 222 |
 | `rad0114_chain_beyond_upstream` | 1 | 0 | 2 | 2 | 2 | 114 | 146 |
 | `rad0115_moe_down_tiles` | 1 | 0 | 2 | 2 | 2 | 91 | 88 |
@@ -101,6 +103,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/mem/prefix.cpp` | 3 | 25 | 9743 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_ar_twoshot_Nrank_exact.hip` | 3 | 22 | 3259 | `rad0021_vtp14_weighted_twoshot_3rank`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `core/sched/mem_iface.h` | 3 | 14 | 6005 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
+| `core/device/aql.cpp` | 3 | 13 | 982 | `rad0114_chain_beyond_upstream`, `rad0137_helper_code_preload`, `rad0138_stream_reload` |
 | `core/mem/kvtier.h` | 3 | 13 | 3220 | `rad0079_tier_rebind_lost`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
 | `core/mem/prefix.h` | 3 | 12 | 755 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `arch/common/rad_block_dflash2.h` | 3 | 11 | 1348 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0028_rank_consistent_block_drafts`, `rad0056_b16i8_kv` |
@@ -151,7 +154,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/server/front.cpp` | 1 | 3 | 285 | `rad0078_sessions_fresh` |
 | `libr4d/r4d_model_bf16.hip` | 1 | 3 | 120 | `rad0056_b16i8_kv` |
 | `libr4d/r4d_moe_mxfp4.hip` | 1 | 3 | 332 | `rad0126_nck06_nemochonk` |
-| `core/device/aql.cpp` | 1 | 2 | 114 | `rad0114_chain_beyond_upstream` |
 | `core/diag/checks.cpp` | 1 | 2 | 149 | `rad0074_session_beyond_pool` |
 | `core/engine.h` | 1 | 2 | 84 | `rad0002_moe_remote_handoff` |
 | `core/engine_load.cpp` | 1 | 2 | 95 | `rad0002_moe_remote_handoff` |
@@ -195,8 +197,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 51 |
-| `radiance-diag` | 53 |
+| `radiance` | 53 |
+| `radiance-diag` | 55 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 52 |
-| `radiance-vtp44-evidence` | 53 |
+| `radiance-routing-evidence` | 54 |
+| `radiance-vtp44-evidence` | 55 |

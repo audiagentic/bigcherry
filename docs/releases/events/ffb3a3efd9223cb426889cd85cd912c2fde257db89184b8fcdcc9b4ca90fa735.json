@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_072801_moe-helpers-name-a-large-reque_1661",
+  "files": [
+    "engines/radiance/components/moe-remote/lane_stall.h",
+    "engines/radiance/components/moe-remote/lane_stall_test.cpp",
+    "engines/radiance/components/moe-remote/worker_lanes.h"
+  ],
+  "plan-item-ids": [
+    "RSC57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC57: a small lane's idle spin reports a large request the helper has not taken or not finished for 2 s, with the large lane thread's stage and the combine words (lane_stall.h). Report only.",
+  "timestamp-utc": "2026-12-25T07:28:01.969709Z",
+  "user-summary-candidate": "MoE helpers name a large request they have not served for 2 s, with where the helper is."
+}
