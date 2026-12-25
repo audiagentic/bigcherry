@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_213845_a-start-that-predicted-its-hos_5366",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/manifest_writer.h",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC51"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A predicted host pool now falls back to the configured pool only for the writer's pool shortage (HostPoolShortage) and the host ledger's room refusal (new type HostLedgerRefused), besides the preflight and the engine's room refusal; other writer failures fail the plan as they do without a prediction. A test-only writer_request hook covers changed inputs and a refusing writer.",
+  "timestamp-utc": "2026-12-25T21:38:45.990993Z",
+  "user-summary-candidate": "A start that predicted its host memory pool retries with the configured pool only when the pool was the problem."
+}
