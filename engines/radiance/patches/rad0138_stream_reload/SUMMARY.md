@@ -9,7 +9,7 @@ On a card the driver runs without MES, a program can have a stream queue reloade
 
 ## Outcome
 
-With the reload at each park of a small helper lane, 100 parks left no request unstarted; without it, every odd park did (50 of 100).
+With four small lanes the build without the reload stalled in every 4 and 8 client decode run and its engine exited; with it, none did, and 12 of 12 starts answered. With the shipped one small lane, decode at 1, 4 and 8 clients is within 1 % of stock and no net reload occurred. Record: `docs/planning/active/run-serving-configuration/RSC57.md`.
 
 ## Detail
 

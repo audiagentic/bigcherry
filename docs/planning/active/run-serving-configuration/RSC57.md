@@ -124,6 +124,13 @@ card (49 and 10 stops freed, no failed request). Unknown: why a queue stops, and
 30 s. Not covered: a burst sequence that wraps to 0, and a card on which every reload fails (the net then has no time
 limit).
 
+2026-12-26, the shipped profile (`small_lanes` empty, one small lane), `flashnext-4gpu`, the reload build against stock
+main, A B B A, six rounds a load, none dropped: 1 client 19.25 and 19.26 ms/step (+0.06 %), 4 clients 50.28 and 49.79
+(-0.98 %), 8 clients 64.86 and 65.33 (+0.72 %); drafts per step 3.00/3.00, 10.53/10.50, 21.15/21.53. Four starts
+answered the first request in 0.78 s, and after two idle waits of 60 s in 0.50 and 0.48 s. No stall, no net; only the
+small lane and the large lane reload. The hang was seen with four small lanes, which no shipped layout uses; what this
+gives production is the preventive reload and the net.
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
