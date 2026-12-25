@@ -56,6 +56,10 @@ EXEC = FilePatch(path="core/runtime/tierexec.cpp", language="none", description=
          """    } else if (compute != stream_) {   /* BC_RSC61: on the step's own stream, stream order is enough */
         TIER_TRY(rad_event_record(ev_compute_, compute), "ordering the copy after the step");
 """, "BC_RSC61: on the step's own stream"),
+    edit("restore",
+         "        rad_event_wait(compute, ev_restore_) != RAD_OK) {\n",
+         "        (compute != stream_ && rad_event_wait(compute, ev_restore_) != RAD_OK)) {   /* BC_RSC61: no wait on itself */\n",
+         "BC_RSC61: no wait on itself"),
     edit("close",
          "    stream_ = nullptr; shared_ = nullptr; own_stream_ = false;\n",
          "    stream_ = nullptr; shared_ = nullptr; own_stream_ = false;\n    on_compute_ = false;   /* BC_RSC61 */\n",
@@ -143,6 +147,11 @@ TESTS = FilePatch(path="tests/mem_test.cpp", language="none", description="the t
          "        }\n"
          "        CHECK_EQ(x.back()->on_compute_stream(), tc.on_step);\n",
          "REQUIRE(x.back()->use_compute_stream("),
+    edit("restored",
+         "        CHECK_OK(x[(size_t)r]->issue_restore(up, compute[(size_t)r], &mine));\n",
+         "        CHECK_OK(x[(size_t)r]->issue_restore(up, compute[(size_t)r], &mine));\n"
+         "        CHECK_OK(x[(size_t)r]->quiesce_restore());   /* BC_RSC61: the restore's event is still recorded */\n",
+         "BC_RSC61: the restore's event is still recorded"),
     edit("closed",
          """    for (auto& xp : x) xp->close();
     if (shared) {
