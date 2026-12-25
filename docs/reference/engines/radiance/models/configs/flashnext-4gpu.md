@@ -1,6 +1,6 @@
 # flashnext-4gpu
 
-All four cards: the R9700 engine, the XTX pair (head) and the RX 6900 XT (tail) as helpers, with the combine. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`engines/radiance/configs/flashnext-4gpu.yaml`](../../../../../../engines/radiance/configs/flashnext-4gpu.yaml).
+All four cards: the R9700 engine, the XTX pair (head) and the RX 6900 XT (tail) as helpers, with the combine. Model: [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md). Source: [`layouts/radiance/production/flashnext-4gpu.yaml`](../../../../../../layouts/radiance/production/flashnext-4gpu.yaml).
 
 ![flashnext-4gpu: which GPU does what, and what lives in host memory](../images/flashnext-4gpu.svg)
 
@@ -41,7 +41,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `mixed-step-target-ms` | `0` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head); gfx1030 x 1 (tail)` |
-| `x-bigcherry.handoff` | `heat @bundle/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.helper` | `combine true` |
 | `x-bigcherry.variant-of` | `flashnext-2xtx-rdna2-tail` |
 | `x-bigcherry.differs` | `models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.helper.combine` |
@@ -52,7 +52,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Part | Origin | Reference |
 | --- | --- | --- |
 | Managed start: sealed admission, derived host sizes and rank devices (`bc-serve`) | BigCherry addition | [rad0070](../../../../../../engines/radiance/patches/rad0070_managed_native_entry/SUMMARY.md), [serving](../../../../../../engines/radiance/components/serving/README.md), [Simplified setup](../../FEATURES.md#simplified-setup) |
-| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../engines/radiance/configs/README.md#power-profile) |
+| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../layouts/radiance/README.md#power-profile) |
 | `libr4d-bc` override rows (IQR kernels, FP8 activation quantiser) | BigCherry addition | [libr4d-bc](../../../../../../engines/radiance/components/libr4d-bc/README.md), [Model compression](../../FEATURES.md#model-compression) |
 | Remote MoE expert hand-off to helper processes (`r3_moe_worker`, pinned-host mailbox) | BigCherry addition | [rad0002](../../../../../../engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md), [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md), [Distributed inference](../../FEATURES.md#distributed-inference) |
 | `libr3moe` engine-side hand-off plugin | BigCherry addition | [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md) |

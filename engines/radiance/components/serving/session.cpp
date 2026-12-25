@@ -3871,7 +3871,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     if (layouts.at("kind").value(name, "") != "config")
         throw PlanFailed(
             "serve: " + name + " is a layout (" + layouts.at("source").value(name, "") +
-            "); bc-serve serves configs (engines/radiance/configs, --configs): convert it first (RSC12)");
+            "); bc-serve serves configs (NAME.yaml, --configs): convert it first (RSC12)");
     Json processes = r.manifest.at("process_helpers");
     if (in.lab_experiment) {
         // `quality` and foreground `serve` read a schedule (main.cpp); `start` has no such option.

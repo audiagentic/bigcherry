@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence, TypeVar
 
-from .. import pin_transition
+from .. import pin_transition, serving_layouts
 from .. import recipes as recipes_module
 from . import release_line
 from ..build import source_compile_check
@@ -1009,7 +1009,7 @@ def _radiance_build_inputs(root: Path) -> str:
         "components", "patches", "rewrite", "shim", "recipes.toml", "engine.toml",
     ))]
     inputs.extend(f"{base}/{name}" for name in SHIPPED_DATA)
-    inputs.extend(f"tools/lab/radiance/heat/{name}" for name in SHIPPED_HEAT_SEEDS)
+    inputs.extend(f"{serving_layouts.HEAT}/{name}" for name in SHIPPED_HEAT_SEEDS)
     listing = _git(root, "ls-tree", "-rz", "HEAD", "--", *inputs)
     digest = hashlib.sha256()
     for entry in listing.split("\0"):

@@ -3,7 +3,7 @@
 Operator guide for the Radiance serving manifest, edition 3 (`bigcherry/v3`). The contract itself is
 [the spec](../../../design/serving-manifest-v2/spec.md) and its [schema](../../../design/serving-manifest-v2/serving-manifest.v3.schema.json);
 every field and its type is in the generated [field table](../../../design/serving-manifest-v2/serving-fields.md). The configuration an
-operator authors is one native Radiance YAML per serving config ([configs README](../../../../engines/radiance/configs/README.md), design:
+operator authors is one native Radiance YAML per serving config ([configs README](../../../../layouts/radiance/README.md), design:
 [radiance-native-config-x-bigcherry.md](../../../design/radiance-native-config-x-bigcherry.md)); the manifest is what the owner writes from it.
 This page is how to use them.
 
@@ -124,7 +124,7 @@ The engine also applies the manifest's hand-off settings to its environment at s
 Every setting is authored once, in the config's YAML: Radiance's own options in its sections (`models.<id>.<key>`, `server.<key>`), and what
 Radiance has no option for in the closed `x-bigcherry` section (`service`, `memory`, `handoff`, `helper`, `kernels`, `ranks`, `helpers`). The
 [design](../../../design/radiance-native-config-x-bigcherry.md) maps every former resolver key to its place; the
-[configs README](../../../../engines/radiance/configs/README.md) shows the file. A managed start refuses `--set`. A key derived from the
+[configs README](../../../../layouts/radiance/README.md) shows the file. A managed start refuses `--set`. A key derived from the
 config or the host (`tp` from the rank count, `kernels` from the architectures, the runtime home, the host pool when the plan decides it) is
 not authored.
 

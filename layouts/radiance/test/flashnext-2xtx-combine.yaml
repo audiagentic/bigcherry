@@ -1,13 +1,12 @@
-cards: [0, 1]
+cards: [0]
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref
+  kernels: libr4d-bc,libr4d,libr3moe,libref
 models:
   flashnext:
-    model: radiance/bigcherry/qwen3.8-next-flash-hcbf16/qwen3.8-next-flash-hcbf16.rad
-    tp: 2
-    tp-wire: exact
+    model: radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad
+    tp: 1
     max-num-seqs: 8
     # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
     kv-cache-tokens: 524288   # one full-length session (yarn:2) over all sessions; the rest of the VRAM goes to the experts
@@ -21,14 +20,14 @@ models:
     num-speculative-tokens: 3
     prefix-resume: nearest
     rope-scaling: yarn:2
-    # The ranks exchange through host memory: this host has no peer-to-peer path.
-    p2p: "off"
 x-bigcherry:
   schema: 1
-  description: "Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper"
+  description: "flashnext-2xtx with the helper-row combine"
+  variant-of: "flashnext-2xtx"
+  differs: ["x-bigcherry.helper.combine"]
   ranks:
-    - {arch: "gfx1100", count: 2}
+    - {arch: "gfx1201", count: 1}
   helpers:
-    - {arch: "gfx1201", count: 1, placement: "head"}
-  memory: {host-pool-mib: 4096}
-  handoff: {heat: "@bundle/heat/flashnext-mixed.hot-first", heat-form: hot-first, histogram-period-s: 1}
+    - {arch: "gfx1100", count: "all", placement: "head"}
+  handoff: {heat: "@layouts/heat/perf51.rank0.hot-first", heat-form: hot-first, histogram-period-s: 1}
+  helper: {combine: true}

@@ -50,7 +50,7 @@ For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md),
 
 ## Choose a layout
 
-Start with the [configuration examples](../../../../engines/radiance/configs/README.md)
+Start with the [configuration examples](../../../../layouts/radiance/README.md)
 and then follow the [build and serving runbook](RUNBOOK.md). See the
 [scheduler and patch history](IMPLEMENTATION_NOTES.md) for technical details.
 

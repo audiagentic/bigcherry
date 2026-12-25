@@ -1,0 +1,211 @@
+# What the YAML cannot say: which layout holds each model's production place, and why each test layout exists (RSC50).
+# state: new, starts, eligible, rejected. packed = false: not in a release bundle (until RSC52 step 4 takes all out).
+# The owner confirmed the five production layouts on 2026-12-25; every other layout is a test layout.
+
+[production]
+flashnext = { layout = "flashnext-4gpu", ordered = "2026-12-25" }
+glimmer = { layout = "glimmer15-tp2-xtx-iq8r", ordered = "2026-12-25" }
+nemochonk = { layout = "nemochonk-tp3-xtx", ordered = "2026-12-25" }
+qwen27b = { layout = "qwen27b-tp3-long-q8", ordered = "2026-12-25" }
+qwen4 = { layout = "qwen4-tp2-xtx-iq8r", ordered = "2026-12-25" }
+
+[test.flashnext-2xtx-combine]
+question = "flashnext-2xtx with the helper-row combine"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-2xtx-rdna2-head]
+question = "flashnext-2xtx plus the RX 6900 XT as a head helper with a small share of the hottest experts"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-2xtx-rdna2-tail-combine]
+question = "flashnext-2xtx-rdna2-tail with the helper-row combine over all three helpers (flashnext-4gpu's settings)"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-2xtx-rdna2-tail]
+question = "flashnext-2xtx plus the RX 6900 XT holding a tail of the coldest experts"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-2xtx]
+question = "Flash-Next on the R9700, both 7900 XTX cards holding the hottest experts"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-4gpu-bf16i8]
+question = "flashnext-4gpu with a bf16_i8 cache (not the default: i8 is)"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-4gpu-no-tail]
+question = "Lab: flashnext-4gpu without the RX 6900 XT tail helper, to time what the tail contributes"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.flashnext-r9700]
+question = "Flash-Next on the R9700 alone: no helpers, the experts tiered to host memory"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-tp2xtx-r9700]
+question = "Flash-Next tensor-parallel on the two 7900 XTX, the R9700 the one remote-MoE helper"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.flashnext-tp2xtx]
+question = "Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.glimmer15-tp3-iq8r]
+question = "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), int8 KV, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.nemochonk-r9700-1m]
+question = "NemoChonk Nano 95B-A7B IQ8R TP1 R9700 BF16 cache single 1M slot"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.nemochonk-r9700-bf16head]
+question = "NemoChonk Nano 95B-A7B IQ8R TP1 R9700 BF16 cache control"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.nemochonk-r9700]
+question = "NemoChonk Nano 95B-A7B IQ8R TP1 R9700 BF16 cache control"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.nemochonk-tp3-pair-2x1m]
+question = "NemoChonk Nano 95B-A7B IQ8R TP3 BF16 dense pair two-session capacity experiment"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.nemochonk-tp3-pair]
+question = "NemoChonk Nano 95B-A7B IQ8R TP3 BF16 dense pair experiment"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.nemochonk-tp3-three]
+question = "NemoChonk Nano 95B-A7B IQ8R TP3 BF16 dense three experiment"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.qwen27b-2xtx]
+question = "Qwen3.8-27B IQ8R, two RDNA3 engine ranks with host-memory wht6 all-reduce"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.qwen27b-tp3-long-q8-bf16]
+question = "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache rounding"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.qwen27b-tp3-q8-capacity]
+question = "Qwen3.8-27B IQ8R over XTX, XTX, R9700 for resident context: a smaller prefill step and draft depth 3 leave more cache"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.qwen4-r9700-iq4r-2xtx-helpers]
+question = "Lab: the R9700 engine with both 7900 XTX as expert helpers"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.qwen4-r9700-iq4r]
+question = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.qwen4-r9700-iq8r-2xtx-helpers]
+question = "Lab: the IQ8R container on the R9700 engine with both 7900 XTX as expert helpers"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.qwen4-tp2-xtx-iq4r-r9700-helper]
+question = "Lab: both 7900 XTX tensor-parallel with the R9700 as an expert helper"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.qwen4-tp2-xtx-iq4r]
+question = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+
+[test.qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers]
+question = "Qwen4 IQ8R tensor-parallel on the two 7900 XTX with the R9700 (hotter experts) and the RX 6900 XT (coldest) as helpers"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
+[test.qwen4-tp2-xtx-iq8r-r9700-helper]
+question = "Qwen4 IQ8R tensor-parallel on the two 7900 XTX with the R9700 as an expert helper"
+plan = "RSC50"
+state = "new"
+checked = ""
+evidence = ""
+packed = false

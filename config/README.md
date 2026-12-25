@@ -24,7 +24,7 @@ frozen waiver handling, CI and operator acceptance. See
 Engine-specific registries already live with their engine:
 `engines/llamacpp/external-sources.toml` and the non-runtime
 `engines/radiance/reference/serving-settings-inventory.toml`.
-Radiance's real serving configs live under `engines/radiance/configs/`,
+Radiance's real serving configs live under `layouts/radiance/production/`,
 and its authoritative native parser/schema under
 `engines/radiance/components/serving/`.
 

@@ -2,7 +2,7 @@
 derived from the served graphs, never written by hand in a comment. A row with its own code has no upstream answer to lean on: had_quant_act_fp8_bc
 was described as selected by no shipped graph, was selected by Flash-Next, and wrote scales sqrt(128) too small.
 
-fixtures/libr3d_bc_own_rows.json records, per own row, the configurations with a band in fixtures/shipped_graph_selections.json that the row's
+fixtures/libr3d_bc_own_rows.json records, per own row, the configurations with a band in layouts/radiance/graphs.json that the row's
 constraints cover, and the helper recordings that ask for the row it replaces. This test derives both again from the built plugin and compares.
 Regenerate with: python tools/tests/release/test_libr3d_bc_own_rows.py --refresh <libr3d-bc.so>
 

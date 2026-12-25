@@ -27,13 +27,13 @@ export BC_MODEL_ROOT=${BC_MODEL_ROOT:?set BC_MODEL_ROOT}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); cp -n "$CORPUS" "$OUT/corpus.jsonl"
 REF=$OUT/ref
 ARMS=$HERE/native-arms/n4-kld
-# @bundle/heat/... resolves beside the YAML's parent folder; the committed heat tables live in tools/lab/radiance/heat, so the
+# @layouts/heat/... resolves beside the YAML's parent folder; the committed heat tables live in layouts/radiance/heat, so the
 # run's copy of the layout YAML names them absolutely
-HEAT=$(cd "$HERE/heat" && pwd)
-sed "s#@bundle/heat/#$HEAT/#g" "$ARMS/helper-4gpu.yaml" > "$OUT/helper-4gpu.run.yaml"
+HEAT=$(cd "$HERE/../../../layouts/radiance/heat" && pwd)
+sed "s#@layouts/heat/#$HEAT/#g" "$ARMS/helper-4gpu.yaml" > "$OUT/helper-4gpu.run.yaml"
 LAYOUT=$OUT/helper-4gpu.run.yaml
 # a build directory is not a release prefix, so its arm names the config folder (the worktree's own) explicitly
-CONFIGS=$(cd "$HERE/../../../engines/radiance/configs" && pwd)
+CONFIGS=$(cd "$HERE/../../../layouts/radiance/production" && pwd)
 q() {  # q HOME CONFIG NATIVE RUN_DIR LOG [--configs] -- extra args
   local home=$1 cfg=$2 nat=$3 run=$4 log=$5 cf=(); shift 5
   if [ "$1" = --configs ]; then cf=(--configs "$CONFIGS"); shift; fi

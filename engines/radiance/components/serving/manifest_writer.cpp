@@ -258,6 +258,13 @@ int64_t retention_tokens(const CachedPlan& measured, int64_t tier_mib, int64_t c
     return static_cast<int64_t>(tokens);
 }
 
+HostKvDemand host_kv_demand(const Resolved& r, const CachedPlan& measured, uint64_t slots) {
+    const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
+    return {static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
+            measured.plan.checkpoints.slot_bytes ? slots : 0,
+            r.values.at("service").at("max_context").get<uint64_t>(), static_cast<uint64_t>(tier.pool_tokens)};
+}
+
 /* memory.host_kv_mib expression: the tier's size (ledger.h, size_host_kv). The room is what the ledger leaves with the
  * checkpoint store at its want. Its amdgpu pin cap is what is free of it now, by the measure P1 and S8 admit against
  * (measure_live_room: the cap, as the engine's amdgpu_pin_cap states it, less every card's GTT use), so auto never asks
@@ -276,11 +283,7 @@ HostKvSize measured_host_kv(const Resolved& r, const CachedPlan& measured, const
     const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
     cap_pin(li, live_pin_bytes);
     li.min_tier_bytes = static_cast<uint64_t>(tier.slot_bytes);
-    const auto demand = [&](uint64_t slots) {
-        return HostKvDemand{static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
-                            measured.plan.checkpoints.slot_bytes ? slots : 0,
-                            r.values.at("service").at("max_context").get<uint64_t>(), static_cast<uint64_t>(tier.pool_tokens)};
-    };
+    const auto demand = [&](uint64_t slots) { return host_kv_demand(r, measured, slots); };
     if (resumable) {
         // What the setting asks for before any room: the ledger sizes it together with the store.
         const HostKvSize wish = size_host_kv(demand(li.checkpoints.want_slots), static_cast<uint64_t>(kWireUintMax) / 1048576,
@@ -950,6 +953,18 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             return outcome;
         }
     }
+    std::string host_kv_choice;
+    if (r.host_kv_unstated) {
+        const uint64_t fixed = r.host_kv_request.get<uint64_t>();   // the schema default
+        r.host_kv_request = unstated_host_kv(host_kv_demand(r, *plan, 0), fixed, std::string(v2::kOwnerDefault_host_kv_auto));
+        const bool automatic = r.host_kv_request.is_string();
+        // From here auto is what a config that states auto has, the measuring start's probe tier included.
+        if (automatic) r.values["memory"]["host_kv_mib"] = kHostKvProbeMib;
+        host_kv_choice = "bc-serve: host KV tier not stated: " +
+                         (automatic ? "1.5x the card cache is more than " + std::to_string(fixed) + " MiB, so auto\n"
+                                    : std::to_string(fixed) + " MiB, which 1.5x the card cache does not exceed\n");
+        outcome.notes += host_kv_choice;
+    }
     if (r.values.at("memory").at("host_kv_mib").get<uint64_t>() > 0) {
         // Every positive setting is sized/capped here before P1. One numeric allocation reaches
         // retention, manifest and engine admission; explicit zero remains off.
@@ -960,7 +975,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             // The cached plan reserved the tier's VRAM staging; an engine without a tier does not, so it is measured
             // again without one.
             outcome.kind = NativeWriterOutcome::Kind::host_kv_off;
-            outcome.notes = "bc-serve: " + line + "; measuring without a host tier\n";
+            outcome.notes = host_kv_choice + "bc-serve: " + line + "; measuring without a host tier\n";
             return outcome;
         }
         opts.sets.push_back("memory.host_kv_mib=" + std::to_string(size.mib));

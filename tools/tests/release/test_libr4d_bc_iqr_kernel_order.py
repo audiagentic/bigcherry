@@ -5,15 +5,16 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from bigcherry import serving_layouts
 from bigcherry.core import components, engines, paths
 
-CONFIGS = paths.REPO_ROOT / "engines" / "radiance" / "configs"
+CONFIGS = paths.REPO_ROOT / "layouts" / "radiance"
 OVERLAY, BASES = "libr4d-bc", ("libr3d-bc", "libr4d")
 
 
 def kernel_lines():
     """(config name, kernels list, serves an IQR container): the IQR variants (iq4r, iq6r) are named in the model path."""
-    for path in sorted(CONFIGS.glob("*.yaml")):
+    for path in serving_layouts.packed_files(paths.REPO_ROOT):
         text = path.read_text(encoding="utf-8")
         m = re.search(r"(?m)^\s*kernels:\s*(\S+)", text)
         model = re.search(r"(?m)^\s*model:\s*(\S+)", text)
@@ -43,7 +44,7 @@ class KernelOrderTests(unittest.TestCase):
         plugins = {arch: [p.strip().strip('"').removesuffix(".so") for p in listed.split(",")]
                    for arch, listed in re.findall(r"(?ms)^  (gfx\w+):$.*?^    plugins: \[([^\]]*)\]", archs)}
         for name, tokens, _ in kernel_lines():
-            text = (CONFIGS / name).read_text(encoding="utf-8")
+            text = serving_layouts.layout_path(paths.REPO_ROOT, name).read_text(encoding="utf-8")
             ranks = re.search(r"(?m)^  ranks:\n((?:    - .*\n)+)", text)
             self.assertIsNotNone(ranks, name)
             for arch in re.findall(r'arch: "(gfx\w+)"', ranks.group(1)):

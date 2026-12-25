@@ -48,7 +48,7 @@ class FeatureReportTests(unittest.TestCase):
         self.assertEqual(len(ids), len(CATALOG))
         self.assertTrue(set(feature_registry.feature_ids(engines.RADIANCE)) <= ids)
         self.assertTrue({f"NCK{i}" for i in range(13, 22)} <= {f.plan for f in CATALOG})
-        root = paths.REPO_ROOT / "engines" / engines.RADIANCE / "configs"
+        root = paths.REPO_ROOT / "layouts" / engines.RADIANCE
         self.assertEqual({p.stem for p in root.rglob("*.yaml")}, {p["name"] for p in report["profiles"]})
         for p in report["profiles"]:
             self.assertEqual(p["unclassified"], [], p["name"])

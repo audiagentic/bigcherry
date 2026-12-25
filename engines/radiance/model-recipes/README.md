@@ -8,4 +8,4 @@ From the checkout run `PYTHONPATH=tools python -m bigcherry feature-report --con
 on the resulting RAD file. The reader checks bounded metadata only. Confirm
 actual encoded tensors with the matched Radiance tools and follow the
 [deployment guide](../../../docs/guides/RADIANCE_EXTENSIONS.md).
-Keep new layouts under [candidates](../configs/candidates/README.md) until qualified.
+Keep new layouts under [layouts/radiance/test](../../../layouts/radiance/test/README.md) until qualified.

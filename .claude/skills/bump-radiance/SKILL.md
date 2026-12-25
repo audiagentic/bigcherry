@@ -38,7 +38,7 @@ check that `releases/<tag>.json` is in the PR.
    `rewrites.txt` / `native/*.rw` anchors. Test the component rewrites against an
    exact-ref `libr4d` archive with `r3_rewrite.py --check`, without disturbing
    the primary vendor checkout.
-3. Check every deployed `engines/radiance/configs/*.yaml` against retired or
+3. Check every deployed `layouts/radiance/*/*.yaml` against retired or
    changed **model weight encodings, kernel row constraints, KV formats and
    rank-local shape assumptions**. An upstream format retirement is a
    **model-roster migration**, not a reason to resurrect the old kernel:
@@ -134,7 +134,7 @@ Every managed serving config is one native `NAME.yaml` with a closed
 `x-bigcherry` section. Upstream-owned options stay in the native YAML;
 BigCherry intent lives only in `x-bigcherry`. Inspect **all** shipped YAMLs
 offline, with the matching candidate engine and `bc-serve explain NAME
---native-config engines/radiance/configs/NAME.yaml --model-root ${BC_MODEL_ROOT}
+--native-config layouts/radiance/test/NAME.yaml --model-root ${BC_MODEL_ROOT}
 --engine-binary <candidate-binary> --json`, then validate variant/roster
 consistency. No catalogue, layout file, `--layouts` or managed-start
 `--set` projection is involved. Fresh resource admission and the live room check run on every start, including
@@ -204,7 +204,7 @@ Flash-Next parity rules:
   median and range. A two-launch tolerance can be a fraction of a percent and flag noise. Long rounds are bimodal and
   the mode can follow the prompt.
 - The script runs at stock power with its own work root (no live policy), for both builds. A lane build is not an
-  installed prefix: set `BIGCHERRY_CONFIGS` to the bump branch's `engines/radiance/configs`.
+  installed prefix: set `BIGCHERRY_CONFIGS` to the bump branch's `layouts/radiance/production`.
 
 Tooling rules on hardware:
 

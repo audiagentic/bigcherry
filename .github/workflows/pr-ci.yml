@@ -43,6 +43,7 @@ jobs:
           tools/tests/lab/**
           tools/lab/radiance/**
           engines/**
+          layouts/**
           config/**
           docs/reference/**
           docs/design/serving-manifest-v1/**
@@ -59,6 +60,7 @@ jobs:
           engines/llamacpp/patches/**
           engines/radiance/patches/**
           engines/radiance/tests/**
+          layouts/**
           # the patch tests compile the engine-side serving and component sources
           engines/radiance/components/**
           !engines/radiance/components/**/*.md
@@ -134,6 +136,8 @@ jobs:
           !engines/radiance/**/docs/**
           !engines/radiance/tests/**
           !engines/radiance/model_constant_guard.toml
+          layouts/radiance/**
+          !layouts/radiance/**/*.md
           tools/bigcherry/campaign/**
           tools/bigcherry/bin/bc-ccache
           tools/bigcherry/core/**
@@ -170,7 +174,7 @@ jobs:
           tools/tests/release/libr4d_rows.py
           tools/tests/release/built_rows.py
           tools/tests/release/shipped_graph_selections.py
-          tools/tests/release/fixtures/shipped_graph_selections.json
+          layouts/radiance/graphs.json
           tools/tests/release/test_libr3d_bc_own_rows.py
           tools/tests/release/fixtures/libr3d_bc_own_rows.json
           tools/tests/release/own_rows_output_compare.py
