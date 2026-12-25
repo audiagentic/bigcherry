@@ -261,6 +261,28 @@ Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot orde
 
 2026-12-25. PR 1 is merged (#3766). One remaining step: PR 2 with its card runs, bigcherry-2 after RSC57. PR 3 is dropped.
 
+**PR 2, card result on qwen4-r9700-iq4r, RAM cache off (26 December, bigcherry-2; cause read from the logs by bigcherry-3).** The measured case holds: 944,128 of 947,721 tokens found again, first token 0.89 s instead of 54.2 s. Decode at 1 and 8 clients is within the old build's spread. Eight 54K prompts on a full pool fail the plan's rule: last first token 71.3 and 71.0 s against 68.5 and 67.7 s, longest gap in the running reply 0.327 s against 0.306 and 0.304 s.
+
+**Likely cause: the card holds conversations where it held experts.** The old rule leaves a quarter of the pool free, and up to 1,312 experts (1.94 GiB) are lent that room. The new rule keeps the pool full, so more experts are copied for the prompt steps.
+
+| Whole run | Old, two starts | New, two starts |
+|---|---:|---:|
+| Experts copied for prompts | 761.4 / 760.1 GiB | 783.3 / 781.0 GiB |
+| Experts read in place, no room in the ring | 707 / 1,537 | 17,524 / 19,390 |
+| Units moved by a take-back | 52 / 57 | 104 / 104 |
+
+20 to 23 GiB more over a link of about 7 GB/s (an estimate) is about 3.3 s, the size of the loss (2.5 to 3.6 s in the wave, 0.7 s in the last filling prompt). The 50 more units moved by take-backs are about 0.1 GiB: they are not the cause, and RUM77's size of the take-back would not change it.
+
+**So it is a trade, not a fault in the code:** about 0.4 s for each new 54K prompt on a full pool, against 53 s when a long conversation returns.
+
+**The RAM cache should avoid it.** With it on, clearing ahead keeps a copy and the experts keep their room; PR 2 changes nothing there. All five production layouts have it on. It is off only in the test layouts qwen4-r9700-iq4r and flashnext-r9700, because of the slowdown RSC61 repairs. So PR 2 changes no production layout today.
+
+**Decision: PR 2 stays a draft until RSC61's run E.**
+
+- Run E gets the measured case once with the RAM cache on (qwen4-r9700-iq4r): the 947,721-token conversation, the 54K request, the return. Pass: at least 940,000 tokens found again from card and RAM together, first token under 5 s. This was never measured.
+- qwen4-tp2-xtx-iq8r: only the pair with `host-kv-mib: auto`, which is what ships. The arms with the RAM cache at 0 are dropped.
+- If run E passes and the RAM cache goes on in both test layouts, PR 2 is closed unmerged; whoever states a RAM cache of 0 keeps today's rule. Otherwise the fallback is a narrower rule: without a RAM cache, clear ahead only conversations that nobody has come back to yet. Then the wave behaves as today, and a conversation of several turns stays. It needs its own run of both cases.
+
 ## Change Log
 
 - 2026-12-24T23:17:34.583105+00:00 (created-by): Created by agent
@@ -269,3 +291,4 @@ Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot orde
 - 2026-12-25T09:59:50.108036+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T10:19:11.756286+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.887186+00:00 (state-transition): State: pending → in_progress
+- 2026-12-25T17:58:12.306880+00:00 (updated-by): Updated: section:notes
