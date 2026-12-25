@@ -103,4 +103,8 @@ struct HostKvSize {
 HostKvSize size_host_kv(const HostKvDemand& demand, uint64_t room_mib,
                         const nlohmann::json& setting, const std::string& auto_expression);
 
+/* The request for a tier that nothing states: "auto" where it asks for more than `fixed_mib`, else `fixed_mib`. What the
+ * two ask for is compared before free memory and checkpoints limit either. */
+nlohmann::json unstated_host_kv(const HostKvDemand& demand, uint64_t fixed_mib, const std::string& auto_expression);
+
 }  // namespace bc::serving

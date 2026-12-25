@@ -1023,6 +1023,11 @@ void host_kv_auto_rule() {
         assert(refused);
     }
     const HostKvDemand d{MiB, 16, 0, 320, 640};
+    // Nothing stated (RSC59): auto only where it asks for more than the fixed default (here 60 MiB).
+    assert(unstated_host_kv(d, 59, automatic) == Json("auto"));
+    assert(unstated_host_kv(d, 60, automatic) == Json(60));
+    assert(unstated_host_kv(d, 12288, automatic) == Json(12288));
+    assert(unstated_host_kv(HostKvDemand{0, 0, 0, 320, 640}, 12288, automatic) == Json(12288));
     assert(size(d, 1000, "auto").mib == 60);
     assert(size(d, 1000, "2x session").mib == 40);
     assert(size(d, 1000, "0.25x kv").mib == 10);

@@ -94,6 +94,10 @@ From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
 | `'<n>x session'` | Decimal `n > 0` times one maximum-length session's paged KV, rounded to blocks |
 
 For example, `memory: {host-kv-mib: '2x session', host-system-reserve: 0.2}`.
+
+A layout that states nothing gets the larger of 12,288 MiB and `auto` (compared before free memory and checkpoints
+limit either), and the start log says which. Under a site hard cap on `host_kv_mib` it stays at 12,288 MiB, so that the
+larger target cannot make the start refuse.
 Expressions are parsed at config load; malformed, zero, negative and nonfinite multipliers are
 refused by name (`memory.host_kv_mib`). There is no pool-plus-one minimum or concurrency cap.
 Finished conversations can add retained history beyond concurrent sessions.
