@@ -11,82 +11,87 @@ priority: P0
 work: M
 ---
 
-# The RAM cache copies without its own compute queue, so it cannot slow decode
+# The RAM cache does not slow decode: the expert prefetch's queue and the cache's own queue
 
 ## Description
 
 Owner: the RAM cache must run independently of other model activity. A slow start with it is a defect to fix, not a cost to accept.
 
-Measured on qwen4-r9700-iq4r, release 2130.1.0, RAM cache on, one client: in some starts the first two prompts run at about 17.3 ms a step instead of 11.3, first token 85 instead of 61 ms. From the third prompt on the speed is normal for the rest of the run.
+Measured on qwen4-r9700-iq4r, release 2130.1.0, one client: in some starts the first two prompts run at about 17.3 ms a step instead of 11.3, first token 85 instead of 61 ms. After that the speed is normal. Of the starts whose first request was the server's own start-up request, 7 of 10 were slow with the RAM cache and none of 4 without it. The drafter window makes no difference.
 
-| Starts whose first request was the server's own start-up request | Slow |
-|---|---:|
-| RAM cache on | 7 of 9 |
-| RAM cache off | 0 of 4 |
+### The cause, from the logs of all these starts
 
-The drafter window makes no difference (1 slow start of 2 with it).
+The slow phase is the time in which the engine's next-layer expert prefetch is active. It ends when the prefetch goes to rest.
 
-### What is ruled out
+- The prefetch (`core/runtime/xprefetch.cpp`) predicts each layer's experts on a compute queue of its own and judges itself every 2,048 predictions. It can rest at the third judgement at the earliest: 6,144 predictions, 39 a step, so about decode step 157, or 150 after the start-up request.
+- Every slow start ends there. Prompts 1 and 2 had 147 steps together in one start: its third prompt still had a slow first token and then a normal speed, and the log line of the rest is in the third prompt. With 150 to 154 steps the rest is at the end of prompt 2. In three older starts the boundary falls inside prompt 2: predicted 14.7 ms on average, measured 14.1.
+- The source describes the effect: each routed layer parks a barrier on the prefetch's queue. A compute queue on the same firmware pipe then starts every dispatch later. Which pipe a queue gets differs from start to start. It names this model on one card: 4 to 5 % slower with separate pipes, 40 % slower on a shared one.
+- On this layout the prefetch has nothing to do: all 10,240 experts are on the card, and the steps used 0 of its copies.
 
-`/stats` was read every 0.2 s in two slow starts:
+The part of the RAM cache: it opens one more compute queue (`TierExec::device_init`), because the mover gives up its own with DMA copies. That an additional queue makes the shared pipe likely fits 7 of 10 against 0 of 4, but no run has switched it on and off yet.
 
-- Late filling of the lent expert slots: all 10,240 experts were on the card before the first prompt and stayed there.
-- Expert moves, loans, tier drops: no counter changes when the slow phase ends.
-- A lasting effect of the cache's copies: they go on after every prompt, also the fast ones, and a 54K prompt later did not bring the slow phase back.
+Ruled out by `/stats` every 0.2 s: late filling of lent expert slots, expert moves, loans, tier drops. Recorded passes too: the same prompts give the same recordings in slow and normal starts. The slow starts write other text because drafting follows the step time.
 
-### The suspect, not proven
+### Which layouts
 
-A new compute queue appears on the card in the first prompt and stays. It is the cache's own:
+The prefetch exists only with one engine card (`cfg.tp == 1`) and experts in host memory.
 
-- With DMA copies the expert mover gives up its queue and shares the compute stream (`Mover::bind_compute_stream`). Bring-up then has none to lend the cache (`engine_kv.cpp`, `engine_bringup.cpp`).
-- `TierExec::device_init` therefore opens one at the first copy, while the card computes.
-- The engine source records the price of a bad placement: a queue parked on a barrier delays every dispatch of a busy queue on the same pipe, and two lanes on one pipe of an R9700 run about 50 % slower. We see 53 %.
+| Layout | Prefetch | RAM cache |
+|---|---|---|
+| qwen4-r9700-iq4r | useless, rests after about 157 steps | off until fixed |
+| flashnext-r9700 | useful, 42 % of its copies were used | off until fixed; 1 of 2 starts about 10 % slower at 4 and 8 clients |
+| flashnext-4gpu | 7 to 9 copies in a whole run, rests | on |
+| Two and three engine cards | none | not affected |
 
-Open: the slow phase ends exactly between the second and the third prompt while the queue stays. No normal start with the cache on was sampled, so it is not known whether the queue opens at another moment there.
-
-Every card with DMA copies takes this path, so the other layouts with a RAM cache open the same queue. They showed no slow start in the few starts made.
+The prefetch wakes again every 8,192 passes and measures for up to 4,096 predictions, about 105 steps. A start with a shared pipe is therefore slow again for about 1 % of its steps, not only at the beginning.
 
 ## Steps
 
-1. Test build: one environment switch in the tier code, for the experiment only, never released. The RAM cache is on in all four arms, with the same devices, events and staging.
-   - `lazy`: as today, the cache copies on its own queue, opened at the first copy.
-   - `none`: the cache copies on the compute stream, no extra queue. The compute stream is set explicitly as not owned (`borrow_transfer_stream` may refuse it), and no copy may wait for itself.
-   - `idle`: copies as in `none`; in addition the same queue opens at the point where `lazy` opens it, gets one barrier that completes, and stays open unused.
-   - `early`: as `lazy`, but the queue opens at the end of bring-up, before the server is ready.
-   Log: queue id and whether it is new or reused from the pool, time of its creation, of its first packet and of that packet's completion, number of open queues, issue and landing of each copy, and each step's time relative to the creation, the start-up request included.
+1. Test build: one environment switch, for the experiment only, never released. RAM cache on in all four arms, same devices, events and staging.
+   - `lazy`: as today.
+   - `none`: the cache copies on the compute stream, no extra queue. No copy waits for itself.
+   - `idle`: copies as in `none`; the same queue opens where `lazy` opens it, gets one completed barrier and stays unused.
+   - `noxp`: as `lazy`, but the expert prefetch is not opened.
+   Log: queue ids and count, first packet and completion, issue and landing of each copy, time of each step, step and time of each rest and wake of the prefetch.
 2. Card test on qwen4-r9700-iq4r (Validation, part A).
-3. By its result, one PR with the fix (Detailed solution). Codex reviews this plan again before the fix is written; code review by the planner.
-4. Card test of the fix (Validation, part B), then the start check of the other RAM cache layouts.
-5. RSC59 trial 1 is judged again on the fixed build for the layouts that are still off (qwen4-r9700-iq4r, flashnext-r9700). Only then do they go to the owner.
+3. Fix 1 (prefetch), one PR. Codex reviews this plan before the code.
+4. Fix 2 (the cache without its own queue), only when part A or the check of flashnext-r9700 with fix 1 shows that it is needed. Its design needs its own review.
+5. Card test of the fixes (Validation, part B), start checks of flashnext-r9700 and flashnext-4gpu.
+6. RSC59 trial 1 is judged again for the two layouts that are still off. Only then do they go to the owner.
 
 ## Detailed Solution & Technical Design
 
 ### What the arms tell
 
-`lazy` against `none` changes two things: the queue exists, and the copies run in another order beside the step. So this pair alone implicates the path, not the queue. `idle` separates them.
-
 | Slow arms | Meaning | Next |
 |---|---|---|
-| `lazy` and `idle`, not `none` | An open queue is enough | Fix below |
-| `lazy` only | Copies on a second queue, not the queue itself | Fix below; it removes both |
-| `lazy`, `none` and `idle` | The queue is refuted | No fix is built; compare the copy times with the slow steps and plan again |
-| `none` and `idle`, not `lazy` | Copies on the compute stream cost more | Plan again |
+| `lazy` and `idle`; not `none`, not `noxp` | Prefetch and an extra open queue together | Fix 1; fix 2 for layouts whose prefetch is useful |
+| `lazy` only | Prefetch together with copies on a second queue | The same |
+| `lazy`, `none` and `idle`, not `noxp` | The prefetch alone; the cache only changed the odds | Fix 1; fix 2 does not help |
+| `noxp` too | The prefetch is refuted | Stop and plan again |
 
-`early` tells whether the moment of creation matters. If it is clean while `lazy` is slow, opening the queue at a fixed place in bring-up is the second choice, because the firmware still decides which pipe it gets.
+### Fix 1: no prediction when there is nothing to fetch
 
-### The fix: no queue of its own
+- While every expert this card computes itself is on the card, the prefetch makes no prediction and puts nothing on its queue. The mover knows the number of units off the card; the prefetch reads it once a pass.
+- When a unit leaves the card (the KV cache takes a lent slot back), it starts again with the next pass, and its judgement starts anew.
+- Experts held by helper cards do not count as missing: the engine never copies them. Without this flashnext-4gpu would never meet the condition.
+- No constant and no model name. The replies do not change: a prediction only moves bytes that are on the card already.
+- It also saves the 4 to 5 % the source names for a prefetch without use on separate pipes.
+- To look at while writing: a recorded pass contains the prefetch's calls (`tape_host`). The check belongs in `xp_predict_run`, beside the check for the rest, so a recording stays valid.
 
-The cache does what the mover already does on these cards:
+### Fix 2: the cache without its own queue
 
-- Copy out: the gather runs on the compute stream, behind the step that wrote the blocks; the transfer from staging to RAM goes to the DMA engine; the entry counts as saved when the DMA list has completed.
-- Restore: the transfer goes to the DMA engine, the scatter runs on the compute stream behind it. The step that reads the blocks already waits for that today.
-- The staging area is reused only after its DMA list has completed. The existing ring events carry this.
-- No barrier waits on the compute stream for a copy out, so a step never waits for one.
-- Keep the rule when copies may be planned (`Scheduler::next_step_held`): beside prompt rows or in an idle engine, not beside pure decode.
-- If the DMA path refuses a list, the transfer runs on the compute stream, as in the mover.
-- Where the mover keeps its own queue, nothing changes: the cache borrows it as now.
+The cache does what the mover does on these cards: gather and scatter on the compute stream, the transfer by the DMA engine. Rules, from the source and codex's review:
 
-`none` in the test build puts the transfer itself on the compute stream. It is a probe, not the fix.
+- **Staging has an owner.** There is one staging area for each rank, used by every batch and both directions. `ring_ev_` fires after the index upload, before the scatter, so it does not protect it. A save holds the area until the DMA engine has read it, a restore until the last scatter has run.
+- **Save:** gather, system release on the compute stream, DMA list, completion. Only then the host may verify or report the entry. If the area is still in use, the next gather is put off; no step waits for it.
+- **Restore:** write back dirty lines of the staging area before the DMA list, wait for the list, acquire at system scope, then scatter. The reading step waits as today.
+- **Completion on all ranks:** `ev_copy_` on the compute stream alone cannot report a save. It joins the DMA lists and any part that fell back to the compute stream, on every rank.
+- **A list that is taken only in part** is finished on the compute stream with its completion words, as `Mover::dma_batch` does. A failure part way keeps blocks and staging in quarantine; they do not return to the pool.
+- **Stop and drain** (`quiesce`, `quiesce_restore`, `close`) wait for the lists too, not only for a stream.
+- **Other users stay as they are:** parcels, card-to-card transfer and calls without a compute stream (`engine_disagg.cpp`).
+- `borrow_transfer_stream` refuses the compute stream on purpose. The new path is an explicit mode, not a loan.
+- Where the mover keeps its own queue, the cache borrows it as now.
 
 ## Code Samples & Guidance
 
@@ -94,33 +99,36 @@ The cache does what the mover already does on these cards:
 
 ## Files
 
-- `core/runtime/tierexec.h`, `core/runtime/tierexec.cpp` (engine source, by patch)
-- `core/engine_kv.cpp`, `core/engine_bringup.cpp` (which stream the cache gets)
-- `core/place/mover.cpp` (the DMA copy path to reuse, no change of behaviour)
+- `core/runtime/xprefetch.cpp`, `core/runtime/xprefetch.h`, `core/place/mover.h` (fix 1, by patch)
+- `core/runtime/tierexec.h`, `core/runtime/tierexec.cpp`, `core/engine_kv.cpp`, `core/engine_bringup.cpp` (fix 2)
+- `core/place/mover.cpp` (model for the DMA path, no change)
 
 ## Validation
 
-**A. Screen for the cause.** 8 starts each of `lazy`, `none`, `idle`, `early`, in blocks of four with the order shuffled inside each block, whole `gpu` lease, same power, same prompts, same cold state. Each start: wait for the start-up request, then 4 prompts of 256 tokens with one client, `/stats` and the queue list every 0.2 s.
+**A. Screen for the cause.** 8 starts each of `lazy`, `none`, `idle`, `noxp`, in blocks of four with the order shuffled inside each block, whole `gpu` lease, same power, same prompts, same cold state. Each start: wait for the start-up request, then 4 prompts of 256 tokens with one client, `/stats` and the queue list every 0.2 s.
 
-- Slow is judged by absolute ms/step, not by the start's own third prompt, which can be slow too. Normal is the median of 4 starts with the RAM cache off on the same build, run between the blocks. A prompt is slow at more than 20 % above it. Report which prompts of a start are slow, and starts that stay slow.
-- Prompts, cached tokens and drafts a step must be equal between the arms; otherwise the start is repeated.
-- The path is implicated when `lazy` has at least 4 of 8 slow starts and `none` 0 of 8. With fewer slow `lazy` starts, run 8 more of each arm that is compared.
-- This is a screen, not a proof: 0 of 8 against 4 of 8 can still be chance in about 1 of 25 cases. The confirmation is part B with the fix.
-- Compare the creation time and the queue's origin (new or reused) in slow and normal `lazy` starts.
+- Slow is judged by absolute ms/step. Normal is the median of 4 starts with the RAM cache off on the same build, run between the blocks. Slow means more than 20 % above it. Drafts a step are reported, not required to be equal: drafting follows the step time.
+- Counts for the cause: `noxp` 0 of 8 slow with `lazy` at least 4 of 8, and in every slow start the step at which the speed changes is the step at which the prefetch rests, within two steps.
+- With fewer slow `lazy` starts, run 8 more of each arm that is compared. The start counts alone are a screen: 0 of 8 against 4 of 8 can be chance in about 1 of 25 cases. The match of the steps is the stronger part.
+- In one slow `lazy` start: go on past 8,192 passes and look for the second slow phase.
 
-**B. The fix.**
+**B. Fix 1.**
 
-- 16 starts with the RAM cache, none slow by the same measure. At the rate seen so far (7 of 9) that cannot be chance.
+- 16 starts of qwen4-r9700-iq4r with the RAM cache, none slow. No prediction in the log while all experts are on the card.
+- Decode at 1, 4 and 8 clients not below the release with the RAM cache off, spread of two runs.
+- One run in which the KV cache takes slots back (a 54K prompt): the prefetch starts again and rests or stops as before.
+- flashnext-r9700 with the RAM cache off: decode at 1, 4 and 8 clients and the share of used copies as in the release.
+- flashnext-r9700 and flashnext-4gpu with the RAM cache, 6 and 4 starts, at 1, 4 and 8 clients, against the cache off. A slow start here calls for fix 2.
+
+**C. Fix 2, if it is built.**
+
 - The number of compute queues is the same with the cache on and off, from start to stop.
-- Decode at 1, 4 and 8 clients equal to cache off within the spread of two runs, at equal drafts, also while a finished 54K conversation is being copied out.
-- Longest pause between two tokens during that copy not above cache off.
-- Return of a 35K and of the longest conversation as fast as in RSC59 trial 1, same reply as without eviction.
-- Round-trip check of copied blocks on (`RADIANCE_DEBUG_TIER_VERIFY`), no difference, in one run with evictions and restores.
-- Start check with 4 starts each: qwen4-tp2-xtx-iq8r, qwen4-tp2-xtx-iq4r, flashnext-r9700, qwen27b-tp3-long-q8-bf16, and the shipped layouts with a RAM cache. flashnext-r9700 also at 4 and 8 clients, where one of its two starts with the RAM cache was about 10 % slower.
+- Host tests: a delayed second rank, more entries than one batch, a restore directly after a save, a cancelled request, a list of which only the first part is taken, a failed list. Bytes are equal in each.
+- Card: round-trip check of copied blocks on (`RADIANCE_DEBUG_TIER_VERIFY`) in a run with evictions and restores, no difference. Decode at 1, 4 and 8 clients equal to cache off, also while a 54K conversation is copied out. Longest pause between two tokens not above cache off. Return of a 35K and of the longest conversation as fast as in RSC59 trial 1.
 
 ## Effort & Risk
 
-Test build small. The fix is medium: ordering between compute stream and DMA engine is where a mistake corrupts cached conversations, hence the round-trip check. Card time about one hour for part A.
+Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of compute stream and DMA engine corrupts cached conversations. It is built only when a measurement calls for it. Card time about one hour for part A.
 
 ## Standards
 
@@ -128,9 +136,9 @@ Test build small. The fix is medium: ordering between compute stream and DMA eng
 
 ## Acceptance Criteria
 
-- The cause is shown by switching the queue and the copies separately, and confirmed by the fix, not by timing alone.
-- With the RAM cache on, no slow start and no decode loss at any load.
-- The cache opens no compute queue while the server answers.
+- The cause is shown by switching the prefetch and the queue separately, not by timing alone.
+- With the RAM cache on, no slow start and no decode loss at any load on qwen4-r9700-iq4r, flashnext-r9700 and flashnext-4gpu.
+- The prefetch puts no work on the card when it has nothing to fetch.
 - No model name and no tuned constant in the code.
 
 ## Notes
@@ -140,7 +148,12 @@ Test build small. The fix is medium: ordering between compute stream and DMA eng
 - Not affected: the RAM cache in the shipped layouts stays as it is until the fix is measured there.
 - Evidence so far is in the task scratch (`rsc59/trial1-verdict.md`, runs f and L); it moves to `docs/evidence` with the PR of the fix.
 
+- Waiting on this item: the RAM cache in qwen4-r9700-iq4r and flashnext-r9700 (RSC59 trial 1). The layouts with two and three engine cards do not wait: they have no prefetch.
+- Until the fix is measured the RAM cache in flashnext-4gpu stays as it is.
+- Evidence so far is in the task scratch (`rsc59/trial1-verdict.md`, `rsc61/cause.md`, runs f, L and B); it moves to `docs/evidence` with the PR of the fix.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
 - 2026-12-25T09:15:50.902996+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-25T09:19:25.825768+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
