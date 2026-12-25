@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261225_212541_adds-a-test-layout-for-flash-n_9370",
+  "files": [
+    "layouts/radiance/test/flashnext-tp2xtx-bf16i8.yaml",
+    "layouts/radiance/graphs.json",
+    "layouts/radiance/index.toml",
+    "docs/evidence/2026-12-26-rsc46-exp-card/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Card run of the libr3d-exp packed 16/8 rows: correct, slower when serving than 8/8, not shipped; the candidate test layout returns with its captured graph.",
+  "timestamp-utc": "2026-12-25T21:25:41.697557Z",
+  "user-summary-candidate": "Adds a test layout for Flash-Next with a 16/8 cache on two 7900 XTX."
+}

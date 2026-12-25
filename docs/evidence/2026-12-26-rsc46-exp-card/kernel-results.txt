@@ -1,0 +1,327 @@
+STORE kv_store_b16i8_bc rc=0 rows=40 bad_k_rows=0 bad_v_values=0 worst_v_error_in_codes=0.500 PASS
+SPREAD p10=0.050 p90=0.051
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=31 ms=0.050 tflops=0.0
+SPREAD p10=0.044 p90=0.054
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=4 ctx=129 ms=0.045 tflops=0.1
+SPREAD p10=0.069 p90=0.070
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=2049 ms=0.070 tflops=1.8
+attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12240 hash=81e92d9437bb65da
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.2763e-03 rel_l2=1.8358e-03
+attn_decode_h256_gqa12_i8 window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=565b653b07202e3e
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.2664e-03 rel_l2=1.8485e-03
+attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61322 hash=a1f11b699877dfde
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=3.7299e-04 rel_l2=2.0646e-03
+ALL hash=41fd1db85b2d35f5
+SPREAD p10=0.047 p90=0.049
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.048 tflops=0.0
+SPREAD p10=0.049 p90=0.052
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.050 tflops=0.1
+SPREAD p10=0.063 p90=0.064
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.064 tflops=2.0
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12240 hash=81e92d9437bb65da
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.2763e-03 rel_l2=1.8358e-03
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=565b653b07202e3e
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.2664e-03 rel_l2=1.8485e-03
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61322 hash=a1f11b699877dfde
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=3.7299e-04 rel_l2=2.0646e-03
+ALL hash=41fd1db85b2d35f5
+SPREAD p10=0.050 p90=0.051
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=31 ms=0.050 tflops=0.0
+SPREAD p10=0.052 p90=0.055
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=4 ctx=129 ms=0.054 tflops=0.1
+SPREAD p10=0.066 p90=0.068
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=2049 ms=0.066 tflops=1.9
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12259 hash=3742aa16759a8bfd
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=2.1757e-03 rel_l2=2.8379e-03
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49053 hash=7575a6d5cc31f8b4
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.9996e-03 rel_l2=2.8351e-03
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61309 hash=d344ac625b38bf6b
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=5.0669e-04 rel_l2=2.9401e-03
+ALL hash=af0f7772dd633dad
+SPREAD p10=0.047 p90=0.049
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.048 tflops=0.0
+SPREAD p10=0.048 p90=0.051
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.049 tflops=0.1
+SPREAD p10=0.064 p90=0.066
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.065 tflops=1.9
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12259 hash=3742aa16759a8bfd
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=2.1757e-03 rel_l2=2.8379e-03
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49053 hash=7575a6d5cc31f8b4
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.9996e-03 rel_l2=2.8351e-03
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61309 hash=d344ac625b38bf6b
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=5.0669e-04 rel_l2=2.9401e-03
+ALL hash=af0f7772dd633dad
+SPREAD p10=0.044 p90=0.047
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=1 ctx=31 ms=0.045 tflops=0.0
+SPREAD p10=0.054 p90=0.064
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=4 ctx=129 ms=0.062 tflops=0.1
+SPREAD p10=0.094 p90=0.096
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=5 ctx=2049 ms=0.095 tflops=1.3
+SPREAD p10=0.981 p90=1.413
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=2051 ms=1.012 tflops=25.6
+attn_prefill_h256_gqa12_i8 window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12247 hash=304eac5c61713660
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.0100e-03 rel_l2=1.7100e-03
+attn_prefill_h256_gqa12_i8 window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=3f787f1fefa93d36
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.0524e-03 rel_l2=1.7372e-03
+attn_prefill_h256_gqa12_i8 window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61320 hash=5b142ed3df0e0b97
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=3.2416e-04 rel_l2=1.9057e-03
+attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=2051 rc=0 nonzero_bytes=25111891 hash=991d7283e19e5367
+  REF q_len=2048 ctx=2051 sampled_rows=6 max_abs=1.0122e-03 rel_l2=1.6907e-03
+ALL hash=c18b7db5e799b129
+SPREAD p10=0.043 p90=0.046
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.044 tflops=0.0
+SPREAD p10=0.053 p90=0.063
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.061 tflops=0.1
+SPREAD p10=0.096 p90=0.101
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.096 tflops=1.3
+SPREAD p10=0.936 p90=1.082
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=2051 ms=1.010 tflops=25.6
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12247 hash=304eac5c61713660
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.0100e-03 rel_l2=1.7100e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=3f787f1fefa93d36
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.0524e-03 rel_l2=1.7372e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61320 hash=5b142ed3df0e0b97
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=3.2416e-04 rel_l2=1.9057e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=2051 rc=0 nonzero_bytes=25111891 hash=991d7283e19e5367
+  REF q_len=2048 ctx=2051 sampled_rows=6 max_abs=1.0122e-03 rel_l2=1.6907e-03
+ALL hash=c18b7db5e799b129
+STORE kv_store_b16i8_bc rc=0 rows=40 bad_k_rows=0 bad_v_values=0 worst_v_error_in_codes=0.500 PASS
+SPREAD p10=0.049 p90=0.051
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=31 ms=0.050 tflops=0.0
+SPREAD p10=0.044 p90=0.054
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=4 ctx=129 ms=0.045 tflops=0.1
+SPREAD p10=0.069 p90=0.070
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=2049 ms=0.069 tflops=1.8
+attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12249 hash=6aa916bb3109511b
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.2305e-03 rel_l2=1.8486e-03
+attn_decode_h256_gqa12_i8 window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49036 hash=91252fdca6292ad5
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.1452e-03 rel_l2=1.8845e-03
+attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61304 hash=b473e59b1a73699b
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=3.2944e-04 rel_l2=1.9781e-03
+ALL hash=ee2e02a1549f6552
+SPREAD p10=0.047 p90=0.049
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.047 tflops=0.0
+SPREAD p10=0.042 p90=0.050
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.042 tflops=0.1
+SPREAD p10=0.063 p90=0.064
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.064 tflops=2.0
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12249 hash=6aa916bb3109511b
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.2305e-03 rel_l2=1.8486e-03
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49036 hash=91252fdca6292ad5
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.1452e-03 rel_l2=1.8845e-03
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61304 hash=b473e59b1a73699b
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=3.2944e-04 rel_l2=1.9781e-03
+ALL hash=ee2e02a1549f6552
+SPREAD p10=0.049 p90=0.051
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=31 ms=0.050 tflops=0.0
+SPREAD p10=0.052 p90=0.055
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=4 ctx=129 ms=0.053 tflops=0.1
+SPREAD p10=0.066 p90=0.067
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=2049 ms=0.066 tflops=1.9
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12269 hash=b8146216fcab5f47
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=2.0178e-03 rel_l2=2.7397e-03
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49060 hash=ad013bc2d4d9b5bf
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.3561e-03 rel_l2=2.9258e-03
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61288 hash=83221d55990d69ba
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=5.0386e-04 rel_l2=2.9267e-03
+ALL hash=81e731ea7be4a0d3
+SPREAD p10=0.047 p90=0.049
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.048 tflops=0.0
+SPREAD p10=0.040 p90=0.049
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.041 tflops=0.2
+SPREAD p10=0.064 p90=0.065
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.064 tflops=2.0
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12269 hash=b8146216fcab5f47
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=2.0178e-03 rel_l2=2.7397e-03
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49060 hash=ad013bc2d4d9b5bf
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.3561e-03 rel_l2=2.9258e-03
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61288 hash=83221d55990d69ba
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=5.0386e-04 rel_l2=2.9267e-03
+ALL hash=81e731ea7be4a0d3
+SPREAD p10=0.045 p90=0.047
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=1 ctx=31 ms=0.045 tflops=0.0
+SPREAD p10=0.054 p90=0.064
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=4 ctx=129 ms=0.062 tflops=0.1
+SPREAD p10=0.093 p90=0.097
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=5 ctx=2049 ms=0.095 tflops=1.3
+SPREAD p10=0.938 p90=1.042
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=2051 ms=0.994 tflops=26.0
+attn_prefill_h256_gqa12_i8 window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12253 hash=acee5e5186566cc8
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.0575e-03 rel_l2=1.7474e-03
+attn_prefill_h256_gqa12_i8 window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49042 hash=56f721d7d34a2382
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.0619e-03 rel_l2=1.7605e-03
+attn_prefill_h256_gqa12_i8 window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61317 hash=316635e3e9b79f8a
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=2.9767e-04 rel_l2=1.8453e-03
+attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=2051 rc=0 nonzero_bytes=25111007 hash=c1b707a96d981e7a
+  REF q_len=2048 ctx=2051 sampled_rows=6 max_abs=1.0231e-03 rel_l2=1.6776e-03
+ALL hash=4bfb11adabeb1fff
+SPREAD p10=0.043 p90=0.046
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.044 tflops=0.0
+SPREAD p10=0.054 p90=0.063
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.061 tflops=0.1
+SPREAD p10=0.096 p90=0.102
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.097 tflops=1.3
+SPREAD p10=0.934 p90=1.532
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=2051 ms=0.966 tflops=26.8
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12253 hash=acee5e5186566cc8
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=1.0575e-03 rel_l2=1.7474e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49042 hash=56f721d7d34a2382
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=1.0619e-03 rel_l2=1.7605e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61317 hash=316635e3e9b79f8a
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=2.9767e-04 rel_l2=1.8453e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=2051 rc=0 nonzero_bytes=25111007 hash=c1b707a96d981e7a
+  REF q_len=2048 ctx=2051 sampled_rows=6 max_abs=1.0231e-03 rel_l2=1.6776e-03
+ALL hash=4bfb11adabeb1fff
+SPREAD p10=0.035 p90=0.049
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.048 tflops=0.0
+SPREAD p10=0.042 p90=0.050
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.043 tflops=0.1
+SPREAD p10=0.065 p90=0.066
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.065 tflops=1.9
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12258 hash=d5acde869910dfdf
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=3.7883e-03 rel_l2=1.8405e-03
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49057 hash=417e6288ef6447f1
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=4.3249e-03 rel_l2=1.9116e-03
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61290 hash=547bbd10fd0588e2
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=6.8119e-04 rel_l2=1.9888e-03
+ALL hash=3eb787dee220221d
+SPREAD p10=0.038 p90=0.047
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=565b653b07202e3e
+attn_decode_h256_gqa12_b16i8_bc key mutant exit 6
+SPREAD p10=0.039 p90=0.047
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=565b653b07202e3e
+attn_decode_h256_gqa12_b16i8_bc scale mutant exit 6
+SPREAD p10=0.047 p90=0.049
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.048 tflops=0.0
+SPREAD p10=0.040 p90=0.049
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.042 tflops=0.2
+SPREAD p10=0.063 p90=0.066
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.064 tflops=2.0
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12269 hash=f14bb6bd257813d8
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=3.2013e-03 rel_l2=2.7236e-03
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49050 hash=3c16a90819399a79
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=5.3162e-03 rel_l2=2.7780e-03
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61313 hash=9c7c360d976c3631
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=6.3541e-04 rel_l2=2.9171e-03
+ALL hash=f5f9bbfc23410471
+SPREAD p10=0.040 p90=0.049
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49053 hash=7575a6d5cc31f8b4
+attn_decode_gq_h256_gqa12_b16i8_bc key mutant exit 6
+SPREAD p10=0.040 p90=0.049
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49053 hash=7575a6d5cc31f8b4
+attn_decode_gq_h256_gqa12_b16i8_bc scale mutant exit 6
+SPREAD p10=0.044 p90=0.046
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 ms=0.045 tflops=0.0
+SPREAD p10=0.054 p90=0.055
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 ms=0.055 tflops=0.1
+SPREAD p10=0.095 p90=0.099
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 ms=0.098 tflops=1.3
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=31 rc=0 nonzero_bytes=12261 hash=d6aa4e258761cdfd
+  REF q_len=1 ctx=31 sampled_rows=6 max_abs=3.7883e-03 rel_l2=1.7289e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49052 hash=be386d9142f3dd02
+  REF q_len=4 ctx=129 sampled_rows=6 max_abs=3.4876e-03 rel_l2=1.7931e-03
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=2049 rc=0 nonzero_bytes=61300 hash=e7e31dc8303d9dde
+  REF q_len=5 ctx=2049 sampled_rows=6 max_abs=6.8119e-04 rel_l2=1.8489e-03
+ALL hash=1019eba4c43ea960
+SPREAD p10=0.055 p90=0.059
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=3f787f1fefa93d36
+attn_prefill_h256_gqa12_b16i8_bc key mutant exit 6
+SPREAD p10=0.062 p90=0.065
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=4 ctx=129 rc=0 nonzero_bytes=49063 hash=3f787f1fefa93d36
+attn_prefill_h256_gqa12_b16i8_bc scale mutant exit 6
+SPREAD p10=0.069 p90=0.109
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=8192 ms=0.072 tflops=1.4
+SPREAD p10=0.259 p90=0.266
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=65536 ms=0.264 tflops=3.1
+SPREAD p10=0.636 p90=0.670
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=262144 ms=0.654 tflops=4.9
+SPREAD p10=0.073 p90=0.084
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=8192 ms=0.078 tflops=6.5
+SPREAD p10=0.327 p90=0.414
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=65536 ms=0.361 tflops=11.1
+SPREAD p10=0.919 p90=0.977
+TIME attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=262144 ms=0.943 tflops=17.1
+attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=8192 rc=0 nonzero_bytes=12261 hash=c713484949d8b36d
+attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=65536 rc=0 nonzero_bytes=12261 hash=90ee0fb6d4f3e13a
+attn_decode_h256_gqa12_i8 window=0 q_len=1 ctx=262144 rc=0 nonzero_bytes=12257 hash=d6dfde63463709a2
+attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=8192 rc=0 nonzero_bytes=61312 hash=086e6ec258ac1db0
+attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=65536 rc=0 nonzero_bytes=61315 hash=ef3d175f79b90a94
+attn_decode_h256_gqa12_i8 window=0 q_len=5 ctx=262144 rc=0 nonzero_bytes=61330 hash=5b4079017f21c401
+ALL hash=278b2dd562fb9733
+SPREAD p10=0.075 p90=0.131
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=8192 ms=0.080 tflops=1.3
+SPREAD p10=0.277 p90=0.646
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=65536 ms=0.314 tflops=2.6
+SPREAD p10=0.692 p90=0.715
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=262144 ms=0.705 tflops=4.6
+SPREAD p10=0.086 p90=0.088
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=8192 ms=0.088 tflops=5.7
+SPREAD p10=0.304 p90=0.599
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=65536 ms=0.323 tflops=12.5
+SPREAD p10=0.748 p90=1.015
+TIME attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=262144 ms=0.789 tflops=20.4
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=8192 rc=0 nonzero_bytes=12261 hash=c713484949d8b36d
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=65536 rc=0 nonzero_bytes=12261 hash=90ee0fb6d4f3e13a
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=262144 rc=0 nonzero_bytes=12257 hash=d6dfde63463709a2
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=8192 rc=0 nonzero_bytes=61312 hash=086e6ec258ac1db0
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=65536 rc=0 nonzero_bytes=61315 hash=ef3d175f79b90a94
+attn_decode_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=262144 rc=0 nonzero_bytes=61330 hash=5b4079017f21c401
+ALL hash=278b2dd562fb9733
+SPREAD p10=0.069 p90=0.111
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=8192 ms=0.072 tflops=1.4
+SPREAD p10=0.259 p90=0.268
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=65536 ms=0.263 tflops=3.1
+SPREAD p10=0.639 p90=0.671
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=262144 ms=0.655 tflops=4.9
+SPREAD p10=0.072 p90=0.085
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=8192 ms=0.078 tflops=6.5
+SPREAD p10=0.329 p90=0.442
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=65536 ms=0.369 tflops=10.9
+SPREAD p10=0.904 p90=0.957
+TIME attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=262144 ms=0.933 tflops=17.3
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=8192 rc=0 nonzero_bytes=12261 hash=d95cb5013e65ee45
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=65536 rc=0 nonzero_bytes=12257 hash=48cf6d4251896d92
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=1 ctx=262144 rc=0 nonzero_bytes=12262 hash=e50b3e84ce28b291
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=8192 rc=0 nonzero_bytes=61312 hash=3beb81e1613746e8
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=65536 rc=0 nonzero_bytes=61290 hash=6b45100f09961d74
+attn_decode_gq_h256_gqa12_i8 window=0 q_len=5 ctx=262144 rc=0 nonzero_bytes=61283 hash=17575121e14b5f74
+ALL hash=05871bdbd1057af7
+SPREAD p10=0.079 p90=0.131
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=8192 ms=0.081 tflops=1.2
+SPREAD p10=0.281 p90=0.632
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=65536 ms=0.318 tflops=2.5
+SPREAD p10=0.689 p90=0.716
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=262144 ms=0.699 tflops=4.6
+SPREAD p10=0.084 p90=0.088
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=8192 ms=0.087 tflops=5.8
+SPREAD p10=0.328 p90=0.600
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=65536 ms=0.335 tflops=12.0
+SPREAD p10=0.752 p90=0.828
+TIME attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=262144 ms=0.796 tflops=20.2
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=8192 rc=0 nonzero_bytes=12261 hash=d95cb5013e65ee45
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=65536 rc=0 nonzero_bytes=12257 hash=48cf6d4251896d92
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=1 ctx=262144 rc=0 nonzero_bytes=12262 hash=e50b3e84ce28b291
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=8192 rc=0 nonzero_bytes=61312 hash=3beb81e1613746e8
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=65536 rc=0 nonzero_bytes=61290 hash=6b45100f09961d74
+attn_decode_gq_h256_gqa12_b16i8_bc window=0 q_len=5 ctx=262144 rc=0 nonzero_bytes=61283 hash=17575121e14b5f74
+ALL hash=05871bdbd1057af7
+SPREAD p10=4.962 p90=5.299
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=8192 ms=5.201 tflops=34.7
+SPREAD p10=43.588 p90=45.670
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=65536 ms=45.466 tflops=35.7
+SPREAD p10=182.430 p90=183.053
+TIME attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=262144 ms=182.759 tflops=36.0
+attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=8192 rc=0 nonzero_bytes=25115818 hash=ba02f5d48fe70fc3
+attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=65536 rc=0 nonzero_bytes=25113440 hash=2ecc15b7dbca4c79
+attn_prefill_h256_gqa12_i8 window=0 q_len=2048 ctx=262144 rc=0 nonzero_bytes=25111985 hash=d197629aa8c28cdc
+ALL hash=9b408472a7638ad7
+SPREAD p10=5.234 p90=5.460
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=8192 ms=5.320 tflops=33.9
+SPREAD p10=43.979 p90=46.168
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=65536 ms=46.013 tflops=35.3
+SPREAD p10=184.154 p90=185.337
+TIME attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=262144 ms=185.077 tflops=35.5
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=8192 rc=0 nonzero_bytes=25115818 hash=ba02f5d48fe70fc3
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=65536 rc=0 nonzero_bytes=25113440 hash=2ecc15b7dbca4c79
+attn_prefill_h256_gqa12_b16i8_bc window=0 q_len=2048 ctx=262144 rc=0 nonzero_bytes=25111985 hash=d197629aa8c28cdc
+ALL hash=9b408472a7638ad7
