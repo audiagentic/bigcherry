@@ -1,13 +1,13 @@
 # What the YAML cannot say: which layout holds each model's production place, and why each test layout exists (RSC50).
 # state: new, starts, eligible, rejected. packed = false: not in a release bundle (until RSC52 step 4 takes all out).
-# The five production places follow the owner's rule of 2026-12-24; the owner has not confirmed them by name.
+# The owner confirmed the five production layouts on 2026-12-25; every other layout is a test layout.
 
 [production]
-flashnext = { layout = "flashnext-4gpu", ordered = "2026-12-24" }
-glimmer = { layout = "glimmer15-tp2-xtx-iq8r", ordered = "2026-12-24" }
-nemochonk = { layout = "nemochonk-tp3-xtx", ordered = "2026-12-24" }
-qwen27b = { layout = "qwen27b-tp3-long-q8", ordered = "2026-12-24" }
-qwen4 = { layout = "qwen4-tp2-xtx-iq8r", ordered = "2026-12-24" }
+flashnext = { layout = "flashnext-4gpu", ordered = "2026-12-25" }
+glimmer = { layout = "glimmer15-tp2-xtx-iq8r", ordered = "2026-12-25" }
+nemochonk = { layout = "nemochonk-tp3-xtx", ordered = "2026-12-25" }
+qwen27b = { layout = "qwen27b-tp3-long-q8", ordered = "2026-12-25" }
+qwen4 = { layout = "qwen4-tp2-xtx-iq8r", ordered = "2026-12-25" }
 
 [test.flashnext-2xtx-combine]
 question = "flashnext-2xtx with the helper-row combine"

@@ -230,7 +230,9 @@ Open: the owner's list of production layouts. Step 3 waits for it.
 
 Figures: Gate E of 2121.1.1; session limits of 2026-12-24 in #3632; docs/evidence/2026-12-16-qwen4-iq8r-layouts; docs/evidence/2026-12-23-nck22-matrix.
 
-The five names that hold the places come from applying the owner's rule to the present layouts. The owner has not confirmed them by name.
+The five names that hold the places come from applying the owner's rule to the present layouts.
+
+2026-12-25 (AEDT): the owner confirmed the split (passed on by the lead): production is qwen27b-tp3-long-q8, nemochonk-tp3-xtx, flashnext-4gpu, glimmer15-tp2-xtx-iq8r and qwen4-tp2-xtx-iq8r; all other layouts are test layouts. This closes "the owner's list of production layouts" above. Step 1 (the rules as tests, and the index) is in the PR that moves the layouts. Step 15 is not in it.
 
 ## Change Log
 

@@ -1,7 +1,7 @@
 # Deploying a Radiance model on BigCherry
 
 Use the [native profiles](../../layouts/radiance/README.md) as working examples. Start in
-[configs/candidates](../../layouts/radiance/test/) so a trial cannot replace a shipped default.
+[layouts/radiance/test](../../layouts/radiance/test/) so a trial cannot replace a shipped default.
 Radiance reads server and model settings. The BigCherry owner reads `x-bigcherry`, resolves cards,
 helpers and memory, and launches the selected engine. Passing `explain` checks configuration.
 It cannot establish that a plugin accepts the model or that kernels cover every rank.
