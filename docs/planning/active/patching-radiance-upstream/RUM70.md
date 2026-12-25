@@ -42,7 +42,7 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 1. [x] **Generator.** `[fork]` settings, commits for one release in a local clone, checks A to D, `engine-fork generate`.
 2. [x] **Reconcile, code.** Compare each configured host with BigCherry's releases, push what is missing, `engine-fork reconcile` and `status`. A host without an address is left out. Tested against local bare repositories, with one host and with two.
 3. [x] **First push to GitHub.** Generate the newest release that contains `[fork]`, without pushing. bigcherry-3 reads the generated branch. Then one real pass, code only.
-4. [ ] **Copy the binaries.** GitHub release in the fork with the three files of BigCherry's release, byte for byte. Nothing is built for the fork. Tested against a fake `gh`. It can be merged now; it makes its first page with the first release that carries no layouts (RSC52 step 6).
+4. [x] **Copy the binaries.** (Off until `BC_FORK_FILES=1`.) GitHub release in the fork with the three files of BigCherry's release, byte for byte. Nothing is built for the fork. Tested against a fake `gh`. It can be merged now; it makes its first page with the first release that carries no layouts (RSC52 step 6).
 5. [x] **Build script** and check E as a CI workflow on the public branch.
 6. [ ] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys. It does not start the fork build. `engine-fork status` says when that check is due.
 7. [ ] **Service** `radiance-fork` in the development container (audia-ci-dashboard repository), off by default. Switch it on for GitHub, then watch the next two releases without touching anything.
