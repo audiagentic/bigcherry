@@ -100,6 +100,67 @@ The cache does what the mover does on these cards: gather and scatter on the com
 - **Old work still ends:** `xp_mark_run` and `xp_step_run` go on, so pending requests are sent and patched table entries are restored.
 - **Starting again clears nothing** (corrected; the first version cleared the rest and the judgement). Without predictions neither the call count nor the device counters move, so the snapshots stay valid. Passes go on being counted, so a rest runs out by itself. A rest that still runs was ordered from predictions made while experts were off the card. Clearing would do harm: where an expert leaves and returns more often than every 6,144 predictions, the prefetch would never be judged, never rest, and the slow state would be permanent.
 
+### Fix 1, second version: closed passes count toward the rest (26 December)
+
+**What the card runs showed on qwen4-r9700-iq4r** (release 2130.1.0 against fix 1, 256-token prompts). At 4 and 8 clients the number of drafts a step differs from run to run, and a wider step takes longer. So the step time is compared after removing the part that the drafts explain (straight line through the release runs, 0.32 and 0.24 ms for each draft):
+
+| Arm | 4 clients | 8 clients | Runs of the bench |
+|---|---:|---:|---:|
+| release, RAM cache off | +0.5 % | -0.2 % | 12 |
+| release, RAM cache on | -1.0 % | +0.4 % | 6 |
+| fix 1, RAM cache off | +0.2 % | -0.5 % | 6 |
+| **fix 1, RAM cache on** | **+4.9 %** | +1.0 % | 12 |
+
+The slow starts are gone (0 of 16). But with the cache on, fix 1 loses about 5 % at 4 clients.
+
+**Why.** In the release the prefetch predicts through its first three windows (about 157 passes), finds that nothing was used, and rests for 8,192 passes. All later load runs without it. Fix 1 makes no prediction while everything is on the card, and only predictions fill a window. So the prefetch is never judged and never rests. At 4 and 8 clients a few lent slots are taken back, a few experts are off the card, and the prefetch works at every layer of every pass: 50 to 72 copies a run, about one in four used. With the cache's own queue open, that is the slow state of this item again. With the cache off the same predictions cost nothing measurable. The part played by the queue is an inference from the four arms; it was not measured alone at this load.
+
+**Change.** Every routed layer counts toward the window, also when the gate is closed. A closed layer counts as a prediction of which nothing was used.
+
+- The rest then comes at the same pass as in the release. The result is the release without the useless predictions.
+- A window without any prediction puts nothing on the prefetch's queue, not even the copy of the counters. It is judged with the counters already in host memory.
+- Where experts are always off the card (flashnext-r9700) or the gate stays open, nothing changes against the release.
+- When a rest ends and the gate is closed, there is no second slow phase as in the release. When it is open, two windows are judged as today.
+- Known and accepted: after a rest, experts that leave the card are not prefetched until it ends. The release does the same.
+
+```cpp
+// xprefetch.h, XpPayoff
+int64_t calls = 0;          // routed layers asked while not resting, predicted or not
+int64_t made = 0;           // predictions in this window
+
+// after gate(): `predicted` = a prediction was made for this layer. True when the window is full.
+bool asked(bool predict) {
+    if (predict) { predicted = true; ++made; }
+    return ++calls % kXpWindow == 0;
+}
+
+// xprefetch.cpp, xp_predict_run
+const bool resting = x.passes < x.rest_until;          // read after gate(), which counts the pass
+if (!open) {                                           // gate() returned false
+    if (!resting && x.asked(false)) xp_judge(x);
+    return RAD_OK;
+}
+... predict ...
+if (x.asked(true)) xp_judge(x);
+
+// xp_judge: the verdict as today, then
+const bool copy = x.made > 0;
+x.made = 0;
+if (!copy) x.have_snap = true;                         // the counters did not move; stats_h starts at zero
+else if (rad_memcpy_async(x.stats_h, x.stats, ...) >= 0) x.have_snap = true;
+```
+
+Check while writing: `stats_h` is zeroed when it is allocated. The rest's log line says 'routed layers' in place of 'predictions'. `predicted_one()` goes away.
+
+This replaces the rule below that a closed gate leaves the judgement alone. The rules on pending work, restored table entries and the query stay.
+
+### Results of part A and B so far
+
+- **Cause (part A, 36 starts):** `lazy` 5 of 8 slow, `idle` 6 of 8, `none` 0 of 8, `noxp` 0 of 8, cache off 0 of 4. In all 11 slow starts the step time begins to fall within two steps after the prefetch rests, where that can be seen. So: the prefetch together with one more open queue. The look past 8,192 passes was not done.
+- **Closed gate (part B):** 34 checked second closed passes over 23 starts, 0 violations. One start cannot give 10: the prefetch is judged and rests first. A closing after a recall straight after a predicting pass is shown on the host only.
+- **Query:** 8.6 to 13 us a pass. No count needed.
+- **flashnext-r9700 and flashnext-4gpu:** no slow start with the cache on, the same share of used copies.
+
 ## Code Samples & Guidance
 
 
@@ -150,6 +211,30 @@ The cache does what the mover does on these cards: gather and scatter on the com
 - Fewer than 10 checked second passes is not a pass. The number of closings alone proves nothing: with the gate opening again after one pass, nothing would have been checked.
 - Two more host cases: a gate that closes for one pass at a time gives 0 checked passes; a request still pending in the second closed pass gives one violation. Loops in these tests have an upper limit, so a broken rule fails instead of hanging.
 
+**B2. Second version of fix 1.**
+
+Host, on the engine's own bookkeeping (`XpPayoff`):
+
+| Case | Expected |
+|---|---|
+| Everything on the card from the start | 0 predictions, 0 counter copies; the rest begins at the same pass as with the old code and no copy used |
+| Experts leave during that rest | no prediction until it ends, then two judged windows |
+| Rest ends with the gate closed | 0 predictions; the next rest comes after two windows |
+| A window with a few predictions, few used | judged as in the release, rest |
+| Gate always open | the same sequence of predictions, judgements and rests as the old code, step by step, for used shares of 0, 25 and 50 % |
+| Gate changes on every pass | the rest comes, not later than with the gate always open |
+| Short closed phase, then open, then closed | predictions only in the middle; table entries and requests as in the tests so far |
+
+Card, qwen4-r9700-iq4r, one lease of about 25 minutes, 256-token prompts:
+
+1. 8 starts with the cache on, 4 short prompts each: none slow; the log shows the rest and 0 to a few predictions.
+2. 4 clients, then 8, five repeats each, in the order: release off, new on, new on, release off, release on, new on, new on, release on. Compare step time after removing the drafts' part, as in the table of the design. **Pass:** the mean of `new on` is at most 1.5 % above the mean of the release runs at both loads. Give tok/s beside it.
+3. No violation in any start. The closing code does not change, so the 34 checked passes count.
+
+flashnext-r9700 and flashnext-4gpu: one start each with the cache on at 1, 4 and 8 clients, the same share of used copies and no slow start. Their gate is open or their rest as before, so the earlier starts count for the rest.
+
+If `new on` is still slower at 4 clients, the cause is not the prefetch alone: stop, and fix 2 (the cache without its own queue) is next.
+
 ## Effort & Risk
 
 Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of compute stream and DMA engine corrupts cached conversations. It is built only when a measurement calls for it. Card time about one hour for part A.
@@ -181,6 +266,8 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 
 2026-12-25. One remaining step: the card runs, part A and then part B with fix 1 (rad0140, approved by both reviewers), then merge; bigcherry-4. Fix 2 is built only if part B shows a slow start.
 
+2026-12-26. Part A done, part B stopped the first version of fix 1 (5 % slower at 4 clients with the RAM cache). Next: the second version (closed passes count toward the rest), its host tests, card run B2, then merge; bigcherry-4. Until then the RAM cache stays off in qwen4-r9700-iq4r and flashnext-r9700.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
@@ -192,3 +279,6 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T09:26:08.857375+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T10:19:11.859638+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.981614+00:00 (state-transition): State: pending → in_progress
+- 2026-12-25T13:28:53.259285+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T13:28:54.647522+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T13:28:54.763175+00:00 (updated-by): Updated: section:notes
