@@ -143,6 +143,12 @@ The cache does what the mover does on these cards: gather and scatter on the com
 - Host test: an expert off the card and back on every pass, for 3 x 2,048 predictions with few used copies. The rest still comes.
 - Report once the time of the query per pass on qwen4-r9700-iq4r, where it walks all experts. Above 50 us: keep a count instead.
 
+**B, how the tests above are done.** The engine tests have no harness that runs the prefetch on a card, and one would be larger than the fix. This replaces the host test on a recorded pass.
+
+- Host: pass count, gate, rest and judgement stand in one small piece that `xp_predict_run` itself calls. Cases: resident, recalled, resident; a change on every pass still reaches the rest; an expert leaves while a rest is running.
+- Card: in the second pass in a row with the gate closed, no table restore and no request may be pending. The engine counts violations and logs them at the end. Required: 0, with at least 10 closings right after a pass that predicted, from alternating long and short prompts. Prompts with known answers stay correct: an entry that is not restored would give wrong weights.
+- Fewer than 10 closings is not a pass.
+
 ## Effort & Risk
 
 Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of compute stream and DMA engine corrupts cached conversations. It is built only when a measurement calls for it. Card time about one hour for part A.
@@ -180,3 +186,4 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T09:20:42.952431+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
 - 2026-12-25T09:25:28.215125+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T09:25:28.350276+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T09:26:08.857375+00:00 (updated-by): Updated: section:validation
