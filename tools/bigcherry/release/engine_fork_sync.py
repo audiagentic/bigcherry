@@ -17,6 +17,7 @@ from pathlib import Path
 from bigcherry.core import engines
 from bigcherry.core.context import ProjectContext
 from bigcherry.release import engine_fork as generator
+from bigcherry.release import engine_fork_files
 from bigcherry.release.ci_bundle import TAG
 from bigcherry.release.engine_fork import git, oid
 from bigcherry.release.runtime_assets import CI_ARCHIVE
@@ -127,7 +128,7 @@ def publish(repo, remote, current, desired, *, dry_run):
     return True
 
 
-def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=False):
+def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=False, published=None):
     """Reconstruct the release chain from public tags in an empty scratch bare repo."""
     generator.require_full(upstream)
     snapshots = {}
@@ -244,6 +245,8 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
             try:
                 if publish(repo, hosts[host], refs, desired, dry_run=dry_run or status):
                     pending.append(f"{host}: {r.tag} {head}")
+                if published is not None and host == "GITHUB" and not (dry_run or status):
+                    published[r.tag] = json.loads(git(repo, "show", head + ":bigcherry/publication.json"))
             except (ValueError, subprocess.CalledProcessError) as exc:
                 reason = str(exc) if isinstance(exc, ValueError) else "git failed"
                 errors.append(f"{host}: {r.tag}: {reason}")
@@ -387,6 +390,7 @@ def run(args):
             repo = Path(scratch) / "publish.git"
             git(root, "init", "--quiet", "--bare", repo)
             status = args.action == "status"
+            published = {}
             result = reconcile(
                 repo,
                 context.upstream_repo,
@@ -395,7 +399,15 @@ def run(args):
                 lambda repo, r, skip: generate_at(context, repo, r, args.github, skip),
                 dry_run=args.dry_run,
                 status=status,
+                published=published,
             )
+            # Release pages with BigCherry's binaries are off until the owner has them switched on.
+            if os.getenv("BC_FORK_FILES") == "1":
+                files = engine_fork_files.publish_files(
+                    args.github, releases, published, context.project_root, scratch
+                )
+                result["files"] = files
+                result["errors"] += files.pop("errors")
             if args.dry_run and not status:
                 result["preview"] = str(
                     repo.rename(root / Path(scratch).with_suffix(".git").name)

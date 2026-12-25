@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_111008_the-radiance-fork-publisher-ca_2872",
+  "files": [
+    "tools/bigcherry/release/engine_fork_files.py",
+    "tools/bigcherry/release/engine_fork_sync.py",
+    "tools/tests/release/test_engine_fork_files.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "engine-fork reconcile can copy the runtime bundle, checksum and receipt of a BigCherry release into a draft GitHub release on the fork, verify by download and publish. Off unless BC_FORK_FILES=1; no page for bundles holding layouts or heat files.",
+  "timestamp-utc": "2026-12-25T11:10:08.526739Z",
+  "user-summary-candidate": "The Radiance fork publisher can attach the released binaries (off until switched on)."
+}
