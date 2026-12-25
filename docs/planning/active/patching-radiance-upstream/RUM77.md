@@ -1,0 +1,75 @@
+---
+id: RUM77
+order: 0
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-24T18:45:15.560045+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-2
+priority: P2
+work: S
+---
+
+# Lent cache memory: measure the recall wait, then size the take-back by cost, and report the 2.13 change upstream
+
+## Description
+
+Follow-up to RUM76. RUM76 ships the fix (remove the whole-prompt reclaim at admission, back to 2.12.1's behaviour). This item asks whether anything better than 2.12.1 exists, and reports the upstream change.
+
+Radiance 2.13.0 takes the KV memory lent to experts back for the whole prompt at admission, to avoid one device drain per recall. On qwen4-tp2-xtx-iq8r a 64,399-token prompt then staged 29.7 GiB a card against 7.1 GiB and read about 9 % slower. It also takes back about twice the need: grow_for records the shortfall as the new peak and recalls shortfall plus buffer, where the buffer is that peak (read from the code, not tested on its own).
+
+RUM76 estimates the gain still on offer at a few per cent at most. It depends on the recall wait, which nobody has measured.
+
+## Steps
+
+1. Measure the wait of one recall on qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r, from step timing around recalls in one 64K prompt. Stop here if it is under 2 ms: 2.12.1's behaviour is then close to the best.
+2. From the wait and the copy time of one step's worth, work out the best number of steps to take back at once (design below) and the gain it can give. Stop if under 2 % of the prompt time.
+3. Build it as an experiment patch that replaces the admission call, without the doubling. Measure against the RUM76 build.
+4. Report the 2.13.0 change upstream. Draft after RUM76's R9700 and 256K runs; the owner approves and posts, or says to.
+5. Keep, promote or drop on the result, and record it in RUM76's evidence.
+
+## Detailed Solution & Technical Design
+
+**Cost model.** A recall costs one wait W. Taking p steps' worth early costs copying about p/2 steps' worth of experts on average, at C each. The best p is the square root of 2 W / C. One step's worth on qwen4-tp2 is 10 MiB, under 1 ms on an XTX. With W of 5 to 15 ms, p is 4 to 6.
+
+**Options.** (a) Take only the need at admission: smallest change, but the need of a long prompt still holds experts off the card for the whole prompt, so it only halves the loss. (b) Take p steps' worth at a time: the candidate. p comes from the measured W and C, not from a constant. (c) Decide per recall by measured cost: only if (b) wins on one layout and loses on another.
+
+**Upstream report.** Symptom, the two causes (the early take-back, the doubled size), that removing the call restores the copy volume, our setup in general terms, and what was not measured. No names, paths or internal ids.
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+engines/radiance/patches (experiment patch), engines/radiance/recipes.toml, docs/evidence
+
+## Validation
+
+- qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r: 64K prompt faster than the RUM76 build by more than the spread of two starts each.
+- 256K prompt on qwen4-tp2-xtx-iq8r: no slower.
+- flashnext-r9700: no slower.
+- One and eight clients: no slower; same replies with drafting off.
+- A scheduler test for the size taken back at admission.
+
+## Effort & Risk
+
+Small. Likely outcome: no change, because the gain is small. The measurement and the upstream report are worth having either way.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+The recall wait is measured and recorded. A better rule is promoted only with card figures that beat RUM76's build, or the item closes saying why not. The upstream report is drafted and the owner has decided on it.
+
+## Notes
+
+
+
+## Change Log
+
+- 2026-12-24T18:45:15.560045+00:00 (created-by): Created by bigcherry-2
+- 2026-12-24T18:45:26.968873+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria

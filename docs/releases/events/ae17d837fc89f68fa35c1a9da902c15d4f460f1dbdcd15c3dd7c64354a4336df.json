@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_014038_long-prompts-read-faster-on-ti_9671",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0136_prefill_loan_return/patch.toml",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "releases/evidence/rad0136_prefill_loan_return-promotion.md"
+  ],
+  "plan-item-ids": [
+    "RUM76"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0136_prefill_loan_return promoted into the Radiance production set: a long prompt takes lent KV memory back as it grows.",
+  "timestamp-utc": "2026-12-25T01:40:38.432805Z",
+  "user-summary-candidate": "Long prompts read faster on tight-memory layouts again (256K prompt on two XTX cards: 51 s instead of 63 s)."
+}
