@@ -280,6 +280,14 @@ The helper arm of A with `kv-cache-dtype: bf16_i8` and libr3d-exp ahead of libr3
 - **No:** a wrong answer that 8/8 gets right, or any speed loss beyond that.
 - **Early stop:** if the first pair has a measure more than 5 % worse, the second pair is not run.
 
+**C has a third arm, U: production with upstream's int8 attention rows (26 December).** Its start log shows that production issues two rows of `libr3d-bc`, `attn_prefill_h256_gqa8_bs4_i8_bc` and `attn_decode_ghq_h256_gqa8_bs4_i8_bc`; plain decode is upstream's. On one XTX (#3821) they are slower than upstream's rows of the same name: prefill of 2,048 queries at 65,536 tokens 78.7 against 30.3 ms, the gated row over 2,048 one-query sequences about 2.4 times. The packed 16/8 rows equal upstream's int8 within 0.83 to 1.35. So 16/8 against today's production also measures a row change.
+
+- One doubt about the gated figure: our row takes the pair kernel from 32 sequences on, which saves work when neighbouring queries read the same blocks. The harness gives every sequence its own blocks. Only the served run decides.
+- U is the production file unchanged on a build of #3821's branch without those two table entries. Listing `libr3d` ahead of `libr3d-bc` is no substitute: it replaces other rows too. Before timing: both upstream rows named in the start log on both ranks, no other row changed, the known keys right.
+- Order A S U U S A, the measures of C. **U against A:** if nothing is slower beyond production's spread and at least one measure is faster, the two rows leave `libr3d-bc` in a PR of their own (unit, pair unit if unused, removed-kernels list, `shadows.toml`, tests, graphs). No layout change.
+- **S against U** gives the yes or no on 16/8, with the pass rule of C. S faster than A alone is no yes.
+- 16/8 check start: passed. The new rows on both ranks, the drafter on int8, all keys right at 40,000 and 200,000 tokens and four at once. 8.81 GiB of cache a card, experts 8.76 GiB a card (49 %) against 11.54 GiB (64 %).
+
 ## Code Samples & Guidance
 
 ### Dispatch and stop conditions by model
@@ -455,3 +463,4 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-25T22:10:00.071917+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-25T22:39:54.452984+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T22:39:54.541996+00:00 (updated-by): Updated: section:steps
+- 2026-12-25T23:03:34.227034+00:00 (updated-by): Updated: section:detailed_solution
