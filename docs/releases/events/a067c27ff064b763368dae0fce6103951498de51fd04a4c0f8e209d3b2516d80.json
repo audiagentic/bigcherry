@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_131022_a-layout-that-states-no-ram-ca_7037",
+  "files": [
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving.h",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "layouts/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC59"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve: when nothing states memory.host_kv_mib the writer takes auto where 1.5x the card cache is more than 12288 MiB, else the fixed default; a site hard cap keeps the default.",
+  "timestamp-utc": "2026-12-25T13:10:22.973742Z",
+  "user-summary-candidate": "A layout that states no RAM cache size now gets at least 12 GiB, and 1.5 times its card cache when that is more."
+}

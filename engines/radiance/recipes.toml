@@ -154,6 +154,12 @@ patches = ["rad0091_f1_native_routed_test"]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
 patches = []
 
+[experiment.rsc61-xp-idle]
+description = "RSC61 fix 1: the expert prefetch idles while there is nothing to fetch."
+patches = [
+  "rad0140_rsc61_xp_idle",
+]
+
 [experiment.tier-rank-kernels]
 description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."
 patches = []
@@ -281,6 +287,10 @@ patches = []
 [experiment.rsc48-score-windows]
 description = "RSC48: the sparse-attention score table of Qwen4 and Flash-Next is 256 rows and wider steps are scored in windows (rad0141); card checks pending."
 patches = ["rad0141_qsa_score_windows"]
+
+[experiment.rsc59-draft-window]
+description = "RSC59: --checkpoint-draft-window is on where it can work when nothing states it (rad0142); card start pending."
+patches = ["rad0142_draft_window_default"]
 
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
