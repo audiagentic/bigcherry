@@ -13,7 +13,8 @@ from pathlib import Path
 
 from bigcherry.release import engine_fork as generator
 from bigcherry.release.ci_bundle import TAG
-from bigcherry.release.runtime_assets import CI_ARCHIVE, CI_RECEIPT_SUFFIX, SCHEMA
+from bigcherry.release.runtime_assets import (CI_ARCHIVE, CI_RECEIPT_SUFFIX, SCHEMA, BundleError,
+                                             check_layout_free_archive)
 from bigcherry.source.identity import source_slice_id
 
 SOURCE = "audiagentic/bigcherry"
@@ -49,7 +50,7 @@ def version(tag):
 
 
 def has_layouts(receipt):
-    return any(n.startswith(("configs/", "heat/")) for n in receipt["file_names"])
+    return any(n.startswith(("configs/", "layouts/", "heat/")) for n in receipt["file_names"])
 
 
 def check_receipt(release, info, receipt, name):
@@ -72,7 +73,7 @@ def check_receipt(release, info, receipt, name):
         raise ValueError("bundle differs from the one the tag names")
 
 
-def publish_one(run, fork, release, info, page, source_page, scratch, root):
+def publish_one(run, fork, release, info, page, source_page, newest, scratch, root):
     name = release.receipt.removesuffix(CI_RECEIPT_SUFFIX) + ".tar.gz"
     if not CI_ARCHIVE.fullmatch(name):
         raise ValueError("invalid archive name")
@@ -90,6 +91,10 @@ def publish_one(run, fork, release, info, page, source_page, scratch, root):
         run("release", "download", release.tag, "--repo", SOURCE, "--pattern", other, "--dir", str(ours))
     if digest(ours / name) != receipt["sha256"] or (ours / (name + ".sha256")).read_text() != f"{receipt['sha256']}  {name}\n":
         raise ValueError("wrong checksum")
+    try:    # the archive's own members, whatever the receipt says
+        check_layout_free_archive(ours / name)
+    except BundleError as exc:
+        raise ValueError(str(exc)) from exc
     if not page:
         notes = scratch / "notes.md"
         notes.write_text(source_page.get("body") or release.title)
@@ -104,7 +109,9 @@ def publish_one(run, fork, release, info, page, source_page, scratch, root):
     for f in files:
         if sizes[f] != (ours / f).stat().st_size or digest(theirs / f) != digest(ours / f):
             raise ValueError(f"{f} in the fork differs")
-    run("release", "edit", release.tag, "--repo", fork, "--draft=false")
+    # A release published late must not become the fork's "Latest".
+    run("release", "edit", release.tag, "--repo", fork, "--draft=false",
+        *(() if release.tag == newest else ("--latest=false",)))
     return "published"
 
 
@@ -115,10 +122,11 @@ def publish_files(fork, releases, published, root, scratch, run=gh):
     if not wanted:
         return result
     there, here = pages(run, fork), pages(run, SOURCE)
+    newest = max((tag for tag, page in here.items() if TAG.fullmatch(tag) and not page["draft"]), key=version)
     for r in wanted:
         try:
             with tempfile.TemporaryDirectory(dir=scratch) as tmp:
-                done = publish_one(run, fork, r, published[r.tag], there.get(r.tag), here[r.tag], Path(tmp), root)
+                done = publish_one(run, fork, r, published[r.tag], there.get(r.tag), here[r.tag], newest, Path(tmp), root)
         except subprocess.SubprocessError:
             result["errors"].append(f"{r.tag}: files: retry required")
             continue

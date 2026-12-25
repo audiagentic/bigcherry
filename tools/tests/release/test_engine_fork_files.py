@@ -1,8 +1,10 @@
 """RUM70 step 4 against a fake gh: no network and no write outside the fake."""
 
 import hashlib
+import io
 import json
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,12 +22,22 @@ RECEIPT = f"bigcherryrad-{PLAN}.receipt.json"
 CHECKSUM = NAME + ".sha256"
 
 
+def archive(*members):
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        for name in ("bundle.json", "bin/radiance", *members):
+            info = tarfile.TarInfo(name)
+            tar.addfile(info, io.BytesIO(b""))
+    return data.getvalue()
+
+
 class FakeGh:
     """Releases are {repo: {tag: {"draft": bool, "body": str, "assets": {name: bytes}}}}."""
 
     def __init__(self, source):
         self.releases = {files.SOURCE: {TAG: source}, FORK: {}}
         self.writes = []
+        self.edits = []
         self.fail_upload_after = None
         self.damage = None
 
@@ -57,6 +69,7 @@ class FakeGh:
                 data = path.read_bytes()
                 self.releases[repo][tag]["assets"][path.name] = data + b"x" if self.damage == path.name else data
         elif verb == "edit":
+            self.edits.append(args[3:])
             self.releases[repo][tag]["draft"] = False
         return b""
 
@@ -67,7 +80,7 @@ class Files(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.scratch = Path(temp.name)
         self.info = {"upstream_commit": "1" * 40, "source_tree_oid": "2" * 40, "bundle_sha256": None}
-        self.archive = b"archive bytes"
+        self.archive = archive("data/archs.yaml")
         sha = hashlib.sha256(self.archive).hexdigest()
         self.receipt = {
             "schema": files.SCHEMA, "name": NAME, "plan_id": PLAN, "release_tag": TAG, "sha256": sha,
@@ -141,6 +154,24 @@ class Files(unittest.TestCase):
         self.receipt["release_tag"] = "bc-radiance-1.1.0"
         fake = self.gh()
         self.assertEqual(self.run_pass(fake)["published"], [TAG])
+
+    def test_a_layout_in_the_archive_is_an_error_whatever_the_receipt_says(self):
+        self.archive = archive("layouts/x.yaml")
+        sha = hashlib.sha256(self.archive).hexdigest()
+        self.receipt["sha256"] = sha
+        self.checksum = f"{sha}  {NAME}\n".encode()
+        fake = self.gh()
+        self.assertIn("layout or heat file", self.run_pass(fake)["errors"][0])
+        self.assertEqual(fake.writes, [])
+
+    def test_only_the_newest_release_may_become_latest(self):
+        fake = self.gh()
+        self.run_pass(fake)
+        self.assertNotIn("--latest=false", fake.edits[0])
+        fake = self.gh()
+        fake.releases[files.SOURCE]["bc-radiance-1.10.0"] = {"draft": False, "body": "", "assets": {}}
+        self.run_pass(fake)
+        self.assertIn("--latest=false", fake.edits[0])
 
     def test_private_notes_make_no_page(self):
         fake = self.gh(body="see privateword")
