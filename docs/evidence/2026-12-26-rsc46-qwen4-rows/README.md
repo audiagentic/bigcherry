@@ -45,3 +45,16 @@ and there is no quality run. All planted keys were found. 1 and 4 clients gained
 went from 32.6 to 52.5 ms. Experts resident on each XTX fell from 11.54 to 8.76 GiB and copies from host memory rose
 59 %. Production issued `libr3d-bc`'s INT8 prefill and gated rows, so the comparison is not of the cache format alone.
 No layout uses these rows.
+
+## Shared blocks
+
+2,048 one-query sequences reading the same pages apart from their last one ([share.sh](share.sh), the harness with a
+`SHARE` switch over the page table; output [results-share.txt](results-share.txt)). Milliseconds at 512 and 2,048 tokens:
+
+| | `libr3d` INT8 | `libr3d-bc` INT8 | packed |
+|---|---|---|---|
+| Decode | 0.78, 2.65 | | 0.62, 2.41 |
+| Gated decode | 0.88, 2.65 | 1.04, 3.17 | 0.71, 2.51 |
+| Prefill | 2.08, 7.63 | 13.9, 54.0 | 2.06, 7.56 |
+
+`libr3d-bc`'s prefill row takes 9 query rows or more, so its figure here is not a served shape.
