@@ -96,7 +96,7 @@ CTX = FilePatch(path="core/runtime/ctx.h", language="none", description="the eng
 HEADER = FilePatch(path="core/runtime/xprefetch.h", language="none", description="the pass, rest and judgement bookkeeping", edits=(
     edit('seam',
          "constexpr int kXpEnts     = kXpParts * kXpTabs;   /* an expert's map entries, [part][table] */\n",
-         'constexpr int kXpEnts     = kXpParts * kXpTabs;   /* an expert\'s map entries, [part][table] */\n\nconstexpr int64_t  kXpWindow    = 2048;\nconstexpr double   kXpMinUse    = 0.30;\nconstexpr uint32_t kXpMinJudged = 512;\nconstexpr uint32_t kXpMinUsed   = 128;\nstatic_assert(kXpMinUsed <= (uint32_t)(kXpMinUse * kXpMinJudged), "would rest a window the share test passes");\nconstexpr int64_t  kXpRest      = 8192;\n\n/* BC_RSC61: what decides whether a pass predicts, apart from the kernels, so a host test runs the code the\n * engine runs: the pass count, the rest a poor payoff orders, and the gate for nothing to fetch. */\nenum class XpVerdict { Keep, LowShare, FewUsed };\nstruct XpPayoff {\n    int      last_layer = -1;      /* the last layer asked for: a lower one starts a pass */\n    int64_t  passes = 0, rest_until = 0, rests = 0;\n    int64_t  calls = 0;            /* predictions made */\n    uint32_t snap_copied = 0, snap_routed = 0;\n    bool     have_snap = false, judge = false;\n    bool     any_off = true;       /* an expert this rank computes is off the card */\n    /* What the card run must show: closings of the gate, those right after a pass that predicted, and passes\n     * from the second closed one on that still had a restore or a request pending (none expected). */\n    int      closed_run = 0;\n    bool     predicted = false;\n    int64_t  closings = 0, closings_after_predict = 0, pending_violations = 0;\n\n    /* At each routed layer: whether to predict there. */\n    bool gate(int layer, bool new_pass, bool pending) {\n        if (new_pass) {\n            ++passes;\n            if (any_off) {\n                closed_run = 0;\n            } else if (++closed_run == 1) {\n                ++closings;\n                if (predicted) ++closings_after_predict;\n            } else if (pending) {\n                ++pending_violations;\n            }\n            predicted = false;\n        }\n        last_layer = layer;\n        return any_off && passes >= rest_until;\n    }\n    /* After a prediction: whether its window is full. */\n    bool predicted_one() {\n        predicted = true;\n        return ++calls % kXpWindow == 0;\n    }\n    /* The counters of one window ago. The first window after a rest is not judged (its counters predate the\n     * rest), so each rest is followed by one full fresh window. */\n    XpVerdict judge_window(uint32_t copied, uint32_t routed, uint32_t* dc, uint32_t* dr) {\n        *dc = copied - snap_copied;\n        *dr = routed - snap_routed;\n        snap_copied = copied;\n        snap_routed = routed;\n        const bool low_share = *dc >= kXpMinJudged && (double)*dr < kXpMinUse * (double)*dc;\n        const bool few_used = *dr < kXpMinUsed;\n        if (judge && (low_share || few_used)) {\n            rest_until = passes + kXpRest;\n            judge = false;\n            ++rests;\n            return low_share ? XpVerdict::LowShare : XpVerdict::FewUsed;\n        }\n        judge = true;\n        return XpVerdict::Keep;\n    }\n};\n',
+         'constexpr int kXpEnts     = kXpParts * kXpTabs;   /* an expert\'s map entries, [part][table] */\n\nconstexpr int64_t  kXpWindow    = 2048;\nconstexpr double   kXpMinUse    = 0.30;\nconstexpr uint32_t kXpMinJudged = 512;\nconstexpr uint32_t kXpMinUsed   = 128;\nstatic_assert(kXpMinUsed <= (uint32_t)(kXpMinUse * kXpMinJudged), "would rest a window the share test passes");\nconstexpr int64_t  kXpRest      = 8192;\n\n/* BC_RSC61: what decides whether a pass predicts, apart from the kernels, so a host test runs the code the\n * engine runs: the pass count, the rest a poor payoff orders, and the gate for nothing to fetch. */\nenum class XpVerdict { Keep, LowShare, FewUsed };\nstruct XpPayoff {\n    int      last_layer = -1;      /* the last layer asked for: a lower one starts a pass */\n    int64_t  passes = 0, rest_until = 0, rests = 0;\n    int64_t  calls = 0;            /* predictions made */\n    uint32_t snap_copied = 0, snap_routed = 0;\n    bool     have_snap = false, judge = false;\n    bool     any_off = true;       /* an expert this rank computes is off the card */\n    /* What the card run must show: closings of the gate, those right after a pass that predicted, and passes\n     * from the second closed one on that still had a restore or a request pending (none expected). */\n    int      closed_run = 0;\n    bool     predicted = false, closed_after_predict = false;\n    int64_t  checked = 0;          /* second closed passes of a closing after a predicting pass: the check ran */\n    int64_t  closings = 0, closings_after_predict = 0, pending_violations = 0;\n\n    /* At each routed layer: whether to predict there. */\n    bool gate(int layer, bool new_pass, bool pending) {\n        if (new_pass) {\n            ++passes;\n            if (any_off) {\n                closed_run = 0;\n            } else if (++closed_run == 1) {\n                ++closings;\n                closed_after_predict = predicted;\n                if (predicted) ++closings_after_predict;\n            } else {\n                if (closed_run == 2 && closed_after_predict) ++checked;\n                if (pending) ++pending_violations;\n            }\n            predicted = false;\n        }\n        last_layer = layer;\n        return any_off && passes >= rest_until;\n    }\n    /* After a prediction: whether its window is full. */\n    bool predicted_one() {\n        predicted = true;\n        return ++calls % kXpWindow == 0;\n    }\n    /* The counters of one window ago. The first window after a rest is not judged (its counters predate the\n     * rest), so each rest is followed by one full fresh window. */\n    XpVerdict judge_window(uint32_t copied, uint32_t routed, uint32_t* dc, uint32_t* dr) {\n        *dc = copied - snap_copied;\n        *dr = routed - snap_routed;\n        snap_copied = copied;\n        snap_routed = routed;\n        const bool low_share = *dc >= kXpMinJudged && (double)*dr < kXpMinUse * (double)*dc;\n        const bool few_used = *dr < kXpMinUsed;\n        if (judge && (low_share || few_used)) {\n            rest_until = passes + kXpRest;\n            judge = false;\n            ++rests;\n            return low_share ? XpVerdict::LowShare : XpVerdict::FewUsed;\n        }\n        judge = true;\n        return XpVerdict::Keep;\n    }\n};\n',
          'struct XpPayoff {'),
 ))
 
@@ -146,7 +146,7 @@ int Ctx::xp_predict_run(""", "void Ctx::xp_set_off_card(bool any) {"),
          'x.predicted_one()'),
     edit('report',
          '    xp_free(x);\n    xp_.reset();\n',
-         '    RAD_INFO("rank %d: expert prefetch: idle %lld times (%lld right after a pass that predicted), %lld passes with "\n             "work pending while idle", rank_, (long long)x.closings, (long long)x.closings_after_predict,\n             (long long)x.pending_violations);\n    xp_free(x);\n    xp_.reset();\n',
+         '    RAD_INFO("rank %d: expert prefetch: idle %lld times (%lld right after a pass that predicted, %lld of them checked on the next pass), %lld passes with "\n             "work pending while idle", rank_, (long long)x.closings, (long long)x.closings_after_predict,\n             (long long)x.checked, (long long)x.pending_violations);\n    xp_free(x);\n    xp_.reset();\n',
          'passes with "\n             "work pending'),
 ))
 
@@ -248,7 +248,27 @@ TEST(xp_gate_follows_the_experts_off_the_card) {
     x.any_off = false;
     CHECK_EQ(xp_pass(x, 8, &copied), 0);
     CHECK_EQ(x.closings_after_predict, 1);
+    CHECK_EQ(x.checked, 0);
+    CHECK_EQ(xp_pass(x, 8, &copied), 0);
+    CHECK_EQ(x.checked, 1);
     CHECK_EQ(x.pending_violations, 0);
+}
+
+/* Closing for one pass only never reaches the check, and work still pending on the second closed pass is counted. */
+TEST(xp_gate_counts_only_the_closings_it_could_check) {
+    rad::XpPayoff x;
+    uint32_t copied = 0;
+    (void)xp_pass(x, 8, &copied);
+    for (int i = 0; i < 20; ++i) {
+        x.any_off = (i & 1) != 0;
+        (void)xp_pass(x, 8, &copied);
+    }
+    CHECK_EQ(x.closings_after_predict, 10);
+    CHECK_EQ(x.checked, 0);
+    x.any_off = false;
+    CHECK(!x.gate(0, true, true));
+    CHECK(!x.gate(0, true, true));
+    CHECK_EQ(x.pending_violations, 1);
 }
 
 TEST(xp_rest_still_comes_when_the_gate_closes_every_other_pass) {
@@ -265,7 +285,8 @@ TEST(xp_rest_still_comes_when_the_gate_closes_every_other_pass) {
 TEST(xp_expert_leaving_during_a_rest_waits_for_its_end) {
     rad::XpPayoff x;
     uint32_t copied = 0;
-    while (x.rests == 0) (void)xp_pass(x, 40, &copied);
+    for (int p = 0; x.rests == 0 && p < 4000; ++p) (void)xp_pass(x, 40, &copied);
+    REQUIRE_EQ(x.rests, 1);
     const int64_t until = x.rest_until;
     x.any_off = false;
     CHECK_EQ(xp_pass(x, 40, &copied), 0);
