@@ -64,7 +64,7 @@ CATALOG = (
     Feature("kv_host_tier", "RSC30",
             "kv-cache rad0076 rad0079 rad0080 rad0081 rad0082 rad0132 rad0133", "x.memory.host-kv-mib x.memory.kv-tier-verify kv-cache-method kv-host-tokens",
             "Compare resident and host restore under eviction. Verify the admitted pool size."),
-    Feature("prefix_cache", "RSC30", "native rad0083",
+    Feature("prefix_cache", "RSC30", "native rad0083 rad0142",
             "no-prefix-cache prefix-resume prefix-cache-early-publish checkpoint-interval checkpoint-draft-window checkpoint-slots checkpoint-policy checkpoint-dtype",
             "Compare cold fill, warm hit, cancellation and resumed output."),
     Feature("sparse_selection", "NCK19", "native", "",

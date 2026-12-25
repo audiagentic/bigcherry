@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0142_draft_window_default"
+order = 142
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC59"]
+requires = []
+conflicts = []
+tags = ["kv-cache", "speculative-decoding"]
+architectures = []
+units = []

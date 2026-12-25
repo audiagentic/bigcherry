@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_135405_an-experiment-that-keeps-a-blo_2675",
+  "files": [
+    "engines/radiance/patches/rad0142_draft_window_default/patch.py",
+    "engines/radiance/patches/rad0142_draft_window_default/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "layouts/radiance/test/qwen4-r9700-iq4r.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC59"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0142 (experiment rsc59-draft-window): --checkpoint-draft-window is turned on when nothing states it and a block drafter keeps its own window beside linear state; a YAML false counts as stated.",
+  "timestamp-utc": "2026-12-25T13:54:05.630833Z",
+  "user-summary-candidate": "An experiment that keeps a block drafter's window in snapshots without a layout line; not in production until a card start."
+}
