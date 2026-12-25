@@ -66,3 +66,7 @@ scheduler's publication on real geometry is to be read from rad0084's publicatio
 need a full-size run. Not driven card-free: the scheduler's own admission and preemption loops with early entries
 under memory pressure. Per-rank ordering of a follower's read behind the publisher's writes is not shown. Not run on
 cards.
+
+`append_prompt`, `early_join`, `retain_tables` and the patch's lines in the eviction-list helpers and `note_adopted`
+live in rad0082's component files (`components/kv-cache/engine/prefix_bc.cpp`, the `.inc` declarations), so the two
+patches are composed together; this patch keeps its edits inside upstream's own functions.

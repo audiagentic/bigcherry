@@ -3,7 +3,6 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest import mock
 
 from bigcherry.release import pin_triage
@@ -39,8 +38,7 @@ class OriginDriftTests(unittest.TestCase):
 
     def drift(self):
         target = git(self.work, "rev-parse", "HEAD")
-        loaded = {"bc-test": SimpleNamespace(root=self.component)}
-        with mock.patch.object(pin_triage.components, "load_all", return_value=loaded):
+        with mock.patch.object(pin_triage, "_origin_roots", return_value={"bc-test": self.component}):
             return pin_triage.origin_drift("radiance", self.work / ".git", target, root=Path("/unused"))
 
     def test_an_unchanged_origin_is_clean(self):
@@ -85,8 +83,7 @@ class OriginDriftTests(unittest.TestCase):
         git(self.work, "commit", "-qam", "change")
         newer = git(self.work, "rev-parse", "HEAD")
         self.origins(**{"last-integrated": newer})
-        loaded = {"bc-test": SimpleNamespace(root=self.component)}
-        with mock.patch.object(pin_triage.components, "load_all", return_value=loaded):
+        with mock.patch.object(pin_triage, "_origin_roots", return_value={"bc-test": self.component}):
             (item,) = pin_triage.origin_drift("radiance", self.work / ".git", self.base, root=Path("/unused"))
         self.assertEqual(item["state"], "blocked")
         self.assertIn("not an ancestor", item["reason"])
@@ -107,13 +104,125 @@ class OriginDriftTests(unittest.TestCase):
         self.origins(strategy="")
         self.assertIn("lacks strategy", self.drift()[0]["reason"])
 
-    def test_the_real_origins_file_names_files_that_exist(self):
-        from bigcherry.core import components, engines, paths
-        comp = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr4d-bc"]
+    def test_the_real_origins_files_name_files_that_exist(self):
+        from bigcherry.core import engines, paths
         import tomllib
-        for unit in tomllib.loads((comp.root / "origins.toml").read_text())["unit"]:
-            self.assertTrue((comp.root / unit["owned-source"]).is_file())
-            self.assertIn(unit["strategy"], ("whole-unit", "extracted-family"))
+        roots = pin_triage._origin_roots(paths.REPO_ROOT, engines.RADIANCE)
+        for name in ("libr4d-bc", "kv-cache"):
+            for unit in tomllib.loads((roots[name] / "origins.toml").read_text())["unit"]:
+                self.assertTrue((roots[name] / unit["owned-source"]).is_file())
+                self.assertIn(unit["strategy"], ("whole-unit", "extracted-family", "replaced-function", "edited-function"))
+                self.assertIsInstance(unit.get("functions", []), list)
+
+
+SOURCE = """#include "mem/prefix.h"
+
+namespace rad {
+
+/* Prefix reuse. */
+int64_t PrefixCache::evict_lru(int64_t n) {
+    lru_.pop_front();
+    return n;
+}
+
+int64_t PrefixCache::trim_sparing(int64_t n) { return n; }
+
+int64_t PrefixCache::trim_sparing(int64_t n, const Spare* spare, bool restore) {
+    if (restore) return 0;
+    return n;
+}
+
+int64_t PrefixCache::size() const {
+    return map_.size();
+}
+
+}  // namespace rad
+"""
+
+
+class FunctionDriftTests(unittest.TestCase):
+    """RUM74 step 4: a unit that lists functions is judged on their text only."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.work = Path(self.tmp.name) / "work"
+        (self.work / "core" / "mem").mkdir(parents=True)
+        git(self.work, "init", "-q", "-b", "main")
+        self.write(SOURCE)
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-qm", "base")
+        self.base = git(self.work, "rev-parse", "HEAD")
+        self.component = Path(self.tmp.name) / "comp"
+        (self.component / "engine").mkdir(parents=True)
+        (self.component / "engine" / "prefix_bc.cpp").write_text("// ours\n")
+
+    def write(self, text, message=None):
+        (self.work / "core" / "mem" / "prefix.cpp").write_text(text)
+        if message:
+            git(self.work, "commit", "-qam", message)
+
+    def drift(self, functions, pattern=None):
+        lines = ['[[unit]]', 'name = "policies"', 'upstream-path = "core/mem/prefix.cpp"',
+                 'functions = [' + ", ".join(f'"{f}"' for f in functions) + ']',
+                 'owned-source = "engine/prefix_bc.cpp"', 'strategy = "replaced-function"',
+                 f'base-commit = "{self.base}"', f'last-integrated = "{self.base}"']
+        if pattern:
+            lines.append(f"pattern = '{pattern}'")
+        (self.component / "origins.toml").write_text("\n".join(lines) + "\n")
+        target = git(self.work, "rev-parse", "HEAD")
+        with mock.patch.object(pin_triage, "_origin_roots", return_value={"kv-cache": self.component}):
+            (item,) = pin_triage.origin_drift("radiance", self.work / ".git", target, root=Path("/unused"))
+        return item
+
+    def test_function_text_finds_each_definition_and_skips_declarations(self):
+        self.assertEqual([len(t.splitlines()) for t in pin_triage.function_text(SOURCE, "PrefixCache::trim_sparing")], [1, 4])
+        self.assertEqual(pin_triage.function_text("int64_t PrefixCache::evict_lru(int64_t n);\n", "PrefixCache::evict_lru"), [])
+        self.assertEqual(pin_triage.function_text(SOURCE, "Cache::size"), [])
+        self.assertEqual(pin_triage.defined_functions(SOURCE),
+                         ["PrefixCache::evict_lru", "PrefixCache::trim_sparing", "PrefixCache::size"])
+
+    def test_unchanged_functions_are_clean(self):
+        item = self.drift(["PrefixCache::evict_lru", "PrefixCache::trim_sparing"])
+        self.assertEqual((item["state"], item["commits"]), ("clean", []))
+
+    def test_a_change_elsewhere_in_the_file_stays_clean(self):
+        self.write(SOURCE.replace("return map_.size();", "return int64_t(map_.size());"), "size: cast")
+        self.assertEqual(self.drift(["PrefixCache::evict_lru"])["state"], "clean")
+
+    def test_a_changed_function_is_a_candidate_with_its_commits(self):
+        self.write(SOURCE.replace("lru_.pop_front();", "lru_.pop_front();\n    ++stats_.evictions;"), "evict: count")
+        item = self.drift(["PrefixCache::evict_lru", "PrefixCache::trim_sparing"])
+        self.assertEqual(item["state"], "candidate")
+        self.assertIn("PrefixCache::evict_lru", item["reason"])
+        self.assertNotIn("trim_sparing", item["reason"])
+        self.assertIn("evict: count", item["commits"][0])
+
+    def test_a_changed_overload_is_a_candidate(self):
+        self.write(SOURCE.replace("if (restore) return 0;", "if (restore) return n / 2;"), "trim: restore")
+        self.assertEqual(self.drift(["PrefixCache::trim_sparing"])["state"], "candidate")
+
+    def test_a_removed_function_blocks(self):
+        self.write(SOURCE.replace("int64_t PrefixCache::evict_lru(int64_t n) {\n    lru_.pop_front();\n    return n;\n}\n", ""),
+                   "evict: removed")
+        item = self.drift(["PrefixCache::evict_lru"])
+        self.assertEqual(item["state"], "blocked")
+        self.assertIn("1 definition(s) at the last integrated commit, 0 at the target", item["reason"])
+
+    def test_a_removed_overload_blocks(self):
+        self.write(SOURCE.replace("int64_t PrefixCache::trim_sparing(int64_t n) { return n; }\n", ""), "trim: one")
+        self.assertEqual(self.drift(["PrefixCache::trim_sparing"])["state"], "blocked")
+
+    def test_a_function_that_starts_matching_the_pattern_is_a_candidate(self):
+        pattern = r"\blru_\.|\bmap_\.(emplace|erase)\b"
+        self.assertEqual(self.drift(["PrefixCache::evict_lru"], pattern)["state"], "clean")
+        self.write(SOURCE.replace("return map_.size();", "map_.erase(map_.begin());\n    return map_.size();"), "size: erase")
+        item = self.drift(["PrefixCache::evict_lru"], pattern)
+        self.assertEqual(item["state"], "candidate")
+        self.assertIn("PrefixCache::size", item["reason"])
+
+    def test_an_empty_function_list_blocks(self):
+        self.assertIn("non-empty list", self.drift([])["reason"])
 
 
 if __name__ == "__main__":

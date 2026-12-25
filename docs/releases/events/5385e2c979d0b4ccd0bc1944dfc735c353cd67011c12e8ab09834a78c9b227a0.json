@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_234846_avoid-long-pauses-when-the-sch_9637",
+  "files": [
+    "engines/radiance/components/kv-cache/CMakeLists.txt",
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_entry.inc",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/components/kv-cache/tests/invariants.h"
+  ],
+  "plan-item-ids": [
+    "RSC60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Memoize negative descendant protection results per reclaim epoch. Exercise a 40,000-entry dead tail and held paths in the host contract suite.",
+  "timestamp-utc": "2026-12-24T23:48:46.688175Z",
+  "user-summary-candidate": "Avoid long pauses when the scheduler clears a conversation whose last checkpoint was lost."
+}

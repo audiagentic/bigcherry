@@ -1,0 +1,24 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_202034_upstream-radiances-kv-cache-p_1468",
+  "files": [
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0083_prefix_early_publish/patch.py",
+    "engines/radiance/patches/rad0133_kv_ranked_cuts/patch.py",
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/tier_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_members.inc",
+    "engines/radiance/components/kv-cache/engine/tier_members.inc",
+    "engines/radiance/components/kv-cache/origins.toml",
+    "tools/bigcherry/release/pin_triage.py",
+    "tools/tests/release/test_origin_drift.py",
+    "tools/tests/patch/test_rad0082_replaced_policies.py"
+  ],
+  "plan-item-ids": [
+    "RUM74"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM74 steps 3 and 4. The eight policies the cache method decides (PrefixCache::evict_lru, trim_sparing with a spare set, drop_clean, drop_stragglers, clear, drop_offdevice; IdleTiers::plan_writeback, plan) are bc_ members in the kv-cache component; upstream's function keeps its signature and body, compiled and unused, after one return to ours. trim_sparing keeps upstream's bool and maps it to the reclaim reason; the tier's room list is ours as bc_room_ and upstream's room_ keeps its type. The walk classes move into the component's .cpp files with their users, so prefix.cpp and kvtier.cpp lose those hooks. Composed prefix.cpp now differs from upstream by 106 added and 78 removed lines (was 1,104 and 210), kvtier.cpp by 38 and 14 (was 295 and 132). pin-triage: an origins.toml unit may list functions (judged on their text: changed is candidate, gone or a different count is blocked, a change elsewhere stays clean) and a pattern (any other function matching it is a candidate); origin roots include component directories named by build.repo-paths. kv-cache/origins.toml lists the replaced functions and every upstream function writing the eviction list or the index.",
+  "timestamp-utc": "2026-12-24T20:20:34.500910Z",
+  "user-summary-candidate": "Upstream Radiance's KV cache policies now hand over to the kv-cache component with one line each, and a pin bump reports any upstream change to the functions we replace."
+}

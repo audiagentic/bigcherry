@@ -88,6 +88,7 @@ class RuntimeInputsTests(unittest.TestCase):
         write(self.repo, f"{e}/README.md", "read me\n")
         write(self.repo, f"{e}/components/kern/README.md", "read me\n")
         write(self.repo, f"{e}/components/kern/tests/t.cpp", "int t;\n")
+        write(self.repo, f"{e}/components/loose/origins.toml", "# pin-triage record\n")
         write(self.repo, "config/README.md", "read me\n")
         self.assertEqual(self.digest(), self.before)
         write(self.repo, f"{e}/patches/rad0002_experiment/patch.toml", patch_toml("rad0002_experiment", 2))
