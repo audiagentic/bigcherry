@@ -1,4 +1,5 @@
 #include "lane_in_use.h"
+#include "native_prequeue_contract.h"
 
 #include <cstdio>
 
@@ -7,7 +8,40 @@ using r3::lane_in_use::Choice;
 static int failures = 0;
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #x); ++failures; } } while (0)
 
+/* A lane with request 1 finished and 2 to 4 queued ahead. `passed`: the front of 2 was released before it saw the
+ * limit, so 2 is published by the drain. */
+struct FakeLane {
+    r3::native_prequeue::Claim claim;
+    uint32_t finished = 1;
+    bool passed;
+    explicit FakeLane(bool p) : passed(p) {
+        claim.arm(0, 1, true, true);
+        for (uint32_t s = 1; s <= 4; ++s) claim.enqueue(s);
+    }
+    uint32_t done() const { return finished; }
+    bool limit(uint32_t n) { return claim.cancel(n); }
+    bool drain() {
+        if (passed) finished = 2;
+        claim.stream_drained();
+        return true;
+    }
+};
+
+/* The release, the limit opened again, the next request queued and a park at once. */
+static void released(bool passed, uint32_t goes_on_after) {
+    FakeLane lane(passed);
+    uint32_t done = 0;
+    CHECK(r3::lane_in_use::release(lane, &done) && done == goes_on_after);
+    CHECK(lane.claim.resume());
+    CHECK(lane.claim.cancel(done));             /* a park with nothing queued since */
+    lane.claim.stream_drained();
+    CHECK(lane.claim.resume() && lane.claim.enqueue(done + 1));
+    CHECK(!lane.claim.enqueue(done + 1));       /* served once */
+}
+
 int main() {
+    released(true, 2);    /* published past the limit: 2 is not queued again */
+    released(false, 1);   /* stopped by it: 2 is queued again */
     Choice c;
     CHECK(c.main == 0);
     /* Nothing changes before the window is full. */

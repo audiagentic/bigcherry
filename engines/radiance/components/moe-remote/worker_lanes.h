@@ -198,17 +198,19 @@ private:
         return use_[lane % h_->slot_count].main.load(std::memory_order_relaxed) ==
                r3::moe_shm::lane_class(lane, h_->slot_count);
     }
-    /* Release the waits a lane has queued ahead, inside a burst. The engine may write request_sequence meanwhile, so
-     * it is left alone: the publish limit, which the waiting kernel checks, ends the waits. A front released before it
-     * saw the limit still publishes, so the last finished request is read again and the claim told of it. The stream
-     * is then drained and the queue empty. */
+    /* Release the waits a lane has queued ahead, inside a burst (lane_in_use.h). The stream is then drained and the
+     * queue empty. */
     bool release_ahead(uint32_t lane, uint32_t* next, uint32_t* done_seen) {
         using namespace r3::moe_shm;
-        const uint32_t last = load(&h_->lane[lane].done_sequence);
-        if (!gpu_.set_publish_limit(lane, last) || !gpu_.sync_lane(lane)) return false;
-        const uint32_t now = load(&h_->lane[lane].done_sequence);
-        if (now != last && (!gpu_.set_publish_limit(lane, now) || !gpu_.sync_lane(lane))) return false;
-        if (!collect(lane, now)) return false;
+        struct {
+            Lanes& l;
+            uint32_t lane;
+            uint32_t done() const { return load(&l.h_->lane[lane].done_sequence); }
+            bool limit(uint32_t n) { return l.gpu_.set_publish_limit(lane, n); }
+            bool drain() { return l.gpu_.sync_lane(lane); }
+        } ops{*this, lane};
+        uint32_t now = 0;
+        if (!r3::lane_in_use::release(ops, &now) || !collect(lane, now)) return false;
         gpu_.reload_lane(lane, "release");
         if (!gpu_.set_publish_limit(lane, UINT32_MAX)) return false;
         gpu_.drop_lane_sample(lane);

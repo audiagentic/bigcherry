@@ -28,4 +28,19 @@ struct Choice {
     }
 };
 
+/* The waits a lane queued ahead, released inside a burst. `lane` gives done() (the last finished request), limit(n)
+ * (publish nothing above n) and drain() (wait for the stream). The engine may write request_sequence meanwhile, so it
+ * is left alone: the limit, which the waiting kernel checks, ends the waits. A front released before it saw the limit
+ * still publishes, so the last finished request is read again after the drain and the claim is told of it (limit, then
+ * drain again) before the limit may be opened. `done` gets the request the lane goes on after. False on a failed call. */
+template <class Lane>
+bool release(Lane& lane, uint32_t* done) {
+    const uint32_t last = lane.done();
+    if (!lane.limit(last) || !lane.drain()) return false;
+    const uint32_t now = lane.done();
+    if (now != last && (!lane.limit(now) || !lane.drain())) return false;
+    *done = now;
+    return true;
+}
+
 }} // namespace r3::lane_in_use
