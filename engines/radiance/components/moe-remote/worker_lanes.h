@@ -141,19 +141,21 @@ private:
     bool is_small_loop(uint32_t lane) const {
         return gpu_.native_prequeue(lane) && r3::moe_shm::lane_is_small(lane, h_->slot_count);
     }
-    /* RSC57: from a small lane's idle spin, at most every 100 ms. A large lane's thread that has not taken or not
+    /* RSC57: from the small lanes' idle spins, through one gate (lane_stall.h). A large lane's thread that has not taken or not
      * finished the engine's request for 2 s is named once, with its stage and (helper 0) the combine words. */
-    void watch_large(std::chrono::steady_clock::time_point* next_look) {
+    void watch_large() {
+        gate_.pass([] {
+            return (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+        }, [this](uint64_t ms) { look_at_large(ms); });
+    }
+    /* One look, with the gate held. */
+    void look_at_large(uint64_t ms) {
         using namespace r3::moe_shm;
-        const auto now = std::chrono::steady_clock::now();
-        if (now < *next_look) return;
-        *next_look = now + std::chrono::milliseconds(100);
-        const uint64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
-        /* RSC57: the second sample of a standing queue, a look after the first; a busy stream lock is tried again. */
+        /* RSC57: the second sample of a standing queue, the next look, so kLookMs or more after the first; a busy
+         * stream lock is tried again. */
         for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane) {
-            std::lock_guard<std::mutex> lock(stall_mu_);
-            if (stall_sample_[lane] && watch_[lane].settled(ms) && gpu_.reload_stalled(lane, stall_sample_[lane] - 1u))
-                stall_sample_[lane] = 0;
+            if (stall_sample_[lane] && gpu_.reload_stalled(lane, stall_sample_[lane] - 1u)) stall_sample_[lane] = 0;
         }
         for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane) {
             r3::lane_stall::Seen s;
@@ -167,7 +169,6 @@ private:
             if ((s.stage == r3::lane_stall::Stage::Launched || s.stage == r3::lane_stall::Stage::Draining ||
                  s.stage == r3::lane_stall::Stage::Combining) &&
                 gpu_.lane_queue_state(lane, &queued, &started) && started < queued) {
-                std::lock_guard<std::mutex> lock(stall_mu_);
                 stall_sample_[lane] = started + 1u;
             }
             for (uint32_t i = 0; i < h_->counts.lanes; ++i) {
@@ -402,7 +403,6 @@ private:
             return (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
         };
-        std::chrono::steady_clock::time_point next_look{};
         while (wait_burst(h_, lane)) {
             /* The burst word is held even during a drain, so wait_burst returned for the request. */
             if (const uint64_t closure = drain_requested(lane)) {
@@ -461,7 +461,7 @@ private:
                             }
                         }
                     }
-                    watch_large(&next_look);
+                    watch_large();
                     std::this_thread::yield();
                     continue;
                 }
@@ -535,7 +535,7 @@ private:
     std::vector<Stats> stats_;
     std::vector<r3::lane_stall::Watch> watch_;
     std::vector<uint8_t> large_;
-    std::mutex stall_mu_;
+    r3::lane_stall::Gate gate_;
     std::vector<uint64_t> stall_sample_;   /* RSC57: read index + 1 of a large lane's queue seen standing */
     r3::service::Stats service_;
     mutable std::array<SlotUse, r3::moe_shm::kLaneSlots> use_;

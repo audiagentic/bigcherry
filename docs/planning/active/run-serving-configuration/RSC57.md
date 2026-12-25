@@ -142,8 +142,9 @@ gives production is the preventive reload and the net.
 
 2026-12-26, fault in the merged watch (codex's review of #3767): each small lane's thread read the clock before the
 watch's lock, so an older time could arrive second, wrap the unsigned age and report a stall at once, using up the one
-real report. The watch now drops a look older than the last one, and the second look before a waited reload is at least
-100 ms after the report (it could come from another thread at once).
+real report. Also the second look before a waited reload could come from another thread at
+once. The helper's threads now look through one gate (one at a time, 100 ms apart, the time read inside), and the watch
+drops a look older than the last one.
 
 ## Change Log
 
