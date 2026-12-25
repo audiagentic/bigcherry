@@ -77,6 +77,9 @@ extern "C" int bc_moe_remote_unit_elsewhere(const BcMoeRemoteGeneration* g, int 
     return g->vt.owns_expert && g->vt.owns_expert(g->vt.self, layer, expert) ? 1 : 0;
 }
 
+/* The key is the generation's address, which does not change when experts migrate. That is safe: the epoch check
+ * (worker_epoch.h) refuses any map that moves an expert between the engine and the helpers, so a list of the
+ * experts this rank computes, built once per generation, cannot go stale. */
 extern "C" uint64_t bc_moe_remote_elsewhere_key(const BcMoeRemoteGeneration* g) {
     return g && g->open() ? (uint64_t)(uintptr_t)g : 0;
 }
@@ -291,7 +294,8 @@ TEST(xp_expert_leaving_during_a_rest_waits_for_its_end) {
     x.any_off = false;
     CHECK_EQ(xp_pass(x, 40, &copied), 0);
     x.any_off = true;
-    while (x.passes + 1 < until) CHECK_EQ(xp_pass(x, 40, &copied), 0);
+    for (int p = 0; x.passes + 1 < until && p < 10000; ++p) CHECK_EQ(xp_pass(x, 40, &copied), 0);
+    CHECK_EQ(x.passes + 1, until);
     CHECK_EQ(xp_pass(x, 40, &copied), 40);
 }
 
