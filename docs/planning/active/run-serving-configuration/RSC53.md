@@ -311,6 +311,22 @@ Risks:
 - **Before the layout changes:** known answers at about 500,000 tokens in B, and eight running sessions of 100,000 tokens, one start for each arm: all finish, preemptions, total time, step time.
 - This replaces the proposal above to keep the production layout. The choice is the owner's: faster prompts under load, against a longest session of 1,048,576 instead of 524,288 and room for 1,048,688 instead of 591,472 running tokens.
 
+2026-12-26, the last two checks (bigcherry-4) and a finding about first tokens.
+
+- **Known answers, B:** one prompt of 497,944 tokens, five of five keys, counting exact, no expert copied, no fault. Passed.
+- **Eight prompts of 100,580 tokens at once, 1,000 reply tokens each, one start for each arm:**
+
+| | A, production | B, all experts first |
+|---|---:|---:|
+| Last one done | 199.6 s | 177.6 s |
+| First token, mean / earliest | 115 / 38 s | 147 / 126 s |
+| Preemptions | 0 | 3, resumed from RAM |
+
+- **B's first tokens are later when several long prompts arrive together, below its capacity too.** From the engine logs of the run with seven prompts of 65,000 tokens: mean 66.0 and 65.9 s in A, 80.4 and 80.7 s in B. "Until all seven reply" (98 against 111 s) hid this.
+- **Cause, from the code and the start logs: the scheduler, not the memory split.** `--busy-prefill-chunk auto` keeps a prompt's chunk at or above the step the prompt stager needs: 1,024 tokens in A. With no stager the least chunk is 64 tokens in B. A therefore reads about two prompts at a time, B all of them, and in B all finish late.
+- **Test by configuration, no code:** `prefill-governor: "kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000"`, as in the production layout of the 27B. The step goes to the prompt nearest its first token, and a long prompt starts only when it fits the free cache, which should also avoid the preemptions. One start of B with it and one of A with it, both loads (seven of 65,000 with the cold 32K, eight of 100,000).
+- **B is proposed to the owner with this setting** if its mean first token is then no later than A's on both loads and its other gains stay.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -325,3 +341,4 @@ Risks:
 - 2026-12-25T18:53:26.622294+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T19:15:27.208547+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T20:21:56.780818+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T20:41:28.450249+00:00 (updated-by): Updated: section:notes
