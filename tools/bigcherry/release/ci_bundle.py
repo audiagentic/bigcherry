@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from .. import serving_layouts
 from pathlib import Path
 
 from . import runtime_assets as ra
@@ -209,10 +210,13 @@ def tagged_config(root: Path, tag: str, name: str) -> bytes:
     """Read the immutable config at the exact release tag, never HEAD."""
     if name not in ra.NATIVE_RELEASE_PROFILES or not TAG.fullmatch(tag):
         raise CiBundleError("unapproved tag/config in engine release")
-    result = subprocess.run(
-        ["git", "-C", str(root), "show", f"refs/tags/{tag}:engines/radiance/configs/{name}"],
-        check=False, capture_output=True,
-    )
+    for folder in serving_layouts.FOLDERS:
+        result = subprocess.run(
+            ["git", "-C", str(root), "show", f"refs/tags/{tag}:{folder}/{name}"],
+            check=False, capture_output=True,
+        )
+        if not result.returncode:
+            break
     if result.returncode:
         raise CiBundleError(f"RSC12 config is absent from release tag {tag}: {name}")
     return result.stdout
@@ -224,7 +228,7 @@ def tagged_heat(root: Path, tag: str, name: str) -> bytes:
     if name not in ra.SHIPPED_HEAT_SEEDS or not TAG.fullmatch(tag):
         raise CiBundleError("unapproved tag/heat in engine release")
     result = subprocess.run(
-        ["git", "-C", str(root), "show", f"refs/tags/{tag}:tools/lab/radiance/heat/{name}"],
+        ["git", "-C", str(root), "show", f"refs/tags/{tag}:{serving_layouts.HEAT}/{name}"],
         check=False, capture_output=True,
     )
     if result.returncode:

@@ -152,7 +152,7 @@ class Names(Synthetic):
         (directory / name).write_text(text)
 
     def config_yaml(self, stem):
-        directory = self.root / "engines/radiance/configs"
+        directory = self.root / "layouts/radiance/test"
         directory.mkdir(parents=True, exist_ok=True)
         (directory / f"{stem}.yaml").write_text("x: 1\n")
 
@@ -181,7 +181,7 @@ class Names(Synthetic):
         self.assertEqual(self.problems(), [])
         self.config_yaml("zz-newmodel-tp2")
         self.assertEqual(len(self.problems()), 1)
-        (self.root / "engines/radiance/configs/zz-newmodel-tp2.yaml").unlink()
+        (self.root / "layouts/radiance/test/zz-newmodel-tp2.yaml").unlink()
         self.assertEqual(self.problems(), [])
 
     def test_an_allow_entry_with_a_reason_clears_the_hit_and_goes_stale_with_it(self):

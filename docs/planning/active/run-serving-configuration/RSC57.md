@@ -2,7 +2,7 @@
 id: RSC57
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-24T18:04:35.971036+00:00'
 breadth: ''
 skill: advanced
@@ -110,9 +110,13 @@ The cause is shown by the report, not assumed. 20 starts with four lanes run wit
 
 Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a and lanes4-b, code of the release on 2.13.0. Related: RSC54 (late start), RSC56 section 15 (lanes) and P5, which needs the large lanes to answer without delay. The runs with four lanes otherwise read as well as one lane of 32 rows at 4 and 8 clients.
 
+2026-12-25. The cause differs from the first text: on the RX 6900 XT an idle queue of a helper lane can stall; the fix reloads it. Head dea766db5 has the approval of both reviewers. One remaining step: finish the card series (long idle, rounds, 12 starts, decode at 1/4/8, forced net), then merge; bigcherry-2.
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T18:05:15.788368+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T18:05:54.298375+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-24T18:36:16.543335+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T10:19:11.580954+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.787619+00:00 (state-transition): State: pending → in_progress

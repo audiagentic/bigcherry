@@ -25,7 +25,7 @@ RADIANCE = engines.load(ROOT, engines.RADIANCE)
 # Read by tests only: the v2 contract docs, and the example layouts (run-time data the tests resolve; no binary embeds them).
 # Also test targets inside if(BUILD_TESTING), never built into a runtime: the config directory a test resolves
 # (bc_typed_settings_test) and the calibration store fixtures (bc_live_policy_ingest_test, bc_serving_test).
-TEST_ONLY = ("docs/design/serving-manifest-v2", "engines/radiance/layouts", "engines/radiance/configs",
+TEST_ONLY = ("docs/design/serving-manifest-v2", "engines/radiance/layouts", "layouts/radiance",
              "tools/tests/fixtures/calibration")
 # A path ends at whitespace, a quote, a parenthesis or the backslash of an escaped quote (\"...\").
 _PATH = re.compile(r"\$\{CMAKE_(?:CURRENT_SOURCE_DIR|CURRENT_LIST_DIR)\}/((?:\.\./)+[^\s\"')\\]*)")
@@ -91,7 +91,7 @@ class BuildIdentityInputsTests(unittest.TestCase):
         targets = {t for _, t in _out_of_tree_reads()}
         self.assertIn("engines/radiance/archs.yaml", targets)
         # the layouts are read by tests only (TEST_ONLY), never by a build: they are not a build input
-        self.assertTrue(all(t.startswith("engines/radiance/layouts") for t in targets if "layouts" in t), targets)
+        self.assertTrue(all(t.startswith(("engines/radiance/layouts", "layouts/radiance")) for t in targets if "layouts" in t.split("/")), targets)
 
     def test_a_declared_inputs_bytes_change_the_identity_and_nothing_else_does(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

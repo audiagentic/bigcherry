@@ -2,7 +2,7 @@
 id: RSC60
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-24T23:17:34.583105+00:00'
 breadth: ''
 skill: advanced
@@ -259,9 +259,13 @@ Nothing for PR 1.
 
 Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot order), RSC53 (largest cache without a speed cost), RSC58 (the runs), RSC59 (RAM cache size as a default), RUM76 (memory lent to experts at admission).
 
+2026-12-25. PR 1 is merged (#3766). One remaining step: PR 2 with its card runs, bigcherry-2 after RSC57. PR 3 is dropped.
+
 ## Change Log
 
 - 2026-12-24T23:17:34.583105+00:00 (created-by): Created by agent
 - 2026-12-24T23:18:22.292694+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T23:42:27.668270+00:00 (updated-by): Updated: section:title, priority='P0', section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-25T09:59:50.108036+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T10:19:11.756286+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.887186+00:00 (state-transition): State: pending → in_progress

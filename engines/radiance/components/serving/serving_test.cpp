@@ -69,7 +69,7 @@
 
 namespace {
 // An engine-free resolver test names a config; production gets it from its YAML through the inspector, so the test hands
-// the resolver the matching preset (test_config_fixture.h: one per shipped engines/radiance/configs/NAME.yaml).
+// the resolver the matching preset (test_config_fixture.h: one per shipped layouts/radiance/test/NAME.yaml).
 bc::serving::Resolved tresolve(bc::serving::Options options, const nlohmann::json& facts,
                                const bc::serving::NativeEngineSettings* native = nullptr) {
     if (!options.inspected)
@@ -1879,7 +1879,7 @@ void session_engine_plan(Fixture& t) {
                 const Json full = {{"schema", 1}, {"description", "d"}, {"ranks", ranks},
                                    {"service", {{"objective", "balanced"}}},
                                    {"memory", {{"host-pool-mib", 0}}},
-                                   {"handoff", {{"heat", "@bundle/heat/x"}, {"moe-down-tile", true}}},
+                                   {"handoff", {{"heat", "@layouts/heat/x"}, {"moe-down-tile", true}}},
                                    {"helper", {{"combine", true}}}, {"kernels", {{"attn-native", true}}}};
                 if (const std::string pass = preflight(section(full)); !pass.empty())
                     throw std::runtime_error("preflight: a full x-bigcherry section was refused: " + pass);
@@ -2770,7 +2770,7 @@ void helper_vram_owner_graph(Fixture& t) {
         {"TEST_NATIVE_INSPECT_MAX_SEQUENCES", service.at("max_sessions").dump()},
         {"TEST_NATIVE_INSPECT_KERNELS", kernels.dump()},
         {"TEST_NATIVE_INSPECT_SETTINGS", Json({{"ngram_placement", engine.at("ngram_placement")}}).dump()},
-        // flashnext-2xtx: the R9700 engine, both 7900 XTX as head helpers (as engines/radiance/configs/flashnext-2xtx.yaml)
+        // flashnext-2xtx: the R9700 engine, both 7900 XTX as head helpers (as layouts/radiance/test/flashnext-2xtx.yaml)
         {"TEST_NATIVE_INSPECT_XBIGCHERRY",
          Json{{"schema", 1}, {"description", "flashnext-2xtx fixture"},
               {"ranks", Json::array({{{"arch", "gfx1201"}, {"count", 1}}})},

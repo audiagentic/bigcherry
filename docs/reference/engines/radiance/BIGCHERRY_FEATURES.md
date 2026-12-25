@@ -184,7 +184,7 @@ Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.
 
 ```yaml
 x-bigcherry:
-  handoff: {heat: '@bundle/heat/perf51.rank0.hot-first', heat-form: hot-first, histogram-period-s: 1}
+  handoff: {heat: '@layouts/heat/perf51.rank0.hot-first', heat-form: hot-first, histogram-period-s: 1}
 ```
 
 ## Helper prequeue

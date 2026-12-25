@@ -1,6 +1,6 @@
 # qwen4-r9700-iq4r
 
-Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`engines/radiance/configs/qwen4-r9700-iq4r.yaml`](../../../../../../engines/radiance/configs/qwen4-r9700-iq4r.yaml).
+Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, the owner derives the host pool from the measured plan, n-gram table in host RAM, adaptive draft window over a block of 7. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`layouts/radiance/test/qwen4-r9700-iq4r.yaml`](../../../../../../layouts/radiance/test/qwen4-r9700-iq4r.yaml).
 
 ![qwen4-r9700-iq4r: which GPU does what, and what lives in host memory](../images/qwen4-r9700-iq4r.svg)
 
@@ -43,9 +43,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Part | Origin | Reference |
 | --- | --- | --- |
 | Managed start: sealed admission, derived host sizes and rank devices (`bc-serve`) | BigCherry addition | [rad0070](../../../../../../engines/radiance/patches/rad0070_managed_native_entry/SUMMARY.md), [serving](../../../../../../engines/radiance/components/serving/README.md), [Simplified setup](../../FEATURES.md#simplified-setup) |
-| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../engines/radiance/configs/README.md#power-profile) |
+| Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../layouts/radiance/README.md#power-profile) |
 | Host expert pool derived from the measured plan, counting only experts the engine cards cannot keep | BigCherry addition | [serving](../../../../../../engines/radiance/components/serving/README.md), [host-pool record](../../../../../evidence/2026-12-16-qwen4-iq4r-host-pool/README.md) |
-| Host pool or KV tier authored in `x-bigcherry.memory` | BigCherry addition | [config schema](../../../../../../engines/radiance/configs/README.md) |
+| Host pool or KV tier authored in `x-bigcherry.memory` | BigCherry addition | [config schema](../../../../../../layouts/radiance/README.md) |
 | Upstream kernel libraries used unchanged: `libr4d`, `libref` | Stock | upstream Radiance libraries |
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | `placement: expert_tiered`: experts that do not fit VRAM are served from the host pool | Stock | native Radiance option |

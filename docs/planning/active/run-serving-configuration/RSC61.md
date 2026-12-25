@@ -2,7 +2,7 @@
 id: RSC61
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-25T07:52:08.004930+00:00'
 breadth: ''
 skill: advanced
@@ -179,6 +179,8 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - Fix 1 has codex's GO (25 December). bigcherry-4 writes it, since it holds the test build and the same code; it goes on while the starts of part A wait for the card. The PR waits for part A and for the card run of part B.
 - The logs show when the slow phase ends. They do not show by themselves that two queues share a pipe; that part rests on the engine's own description until the arms have run.
 
+2026-12-25. One remaining step: the card runs, part A and then part B with fix 1 (rad0140, approved by both reviewers), then merge; bigcherry-4. Fix 2 is built only if part B shows a slow start.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
@@ -188,3 +190,5 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T09:25:28.215125+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T09:25:28.350276+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T09:26:08.857375+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T10:19:11.859638+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.981614+00:00 (state-transition): State: pending → in_progress

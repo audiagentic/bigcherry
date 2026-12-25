@@ -94,10 +94,10 @@ the llama.cpp repin/transition procedure below is independent.
    over repeated upstream row edits. Kernel constraints must reflect
    actual kernel limits, including rank-local shapes.
 4. **Check the installed model roster before GPU.** All managed
-   `engines/radiance/configs/NAME.yaml` files are single native
+   `layouts/radiance/test/NAME.yaml` files are single native
    Radiance YAML + `x-bigcherry` v1: inspect every file with the
    matched engine using `bc-serve explain NAME --native-config
-   engines/radiance/configs/NAME.yaml --model-root ${BC_MODEL_ROOT}
+   layouts/radiance/test/NAME.yaml --model-root ${BC_MODEL_ROOT}
    --engine-binary <candidate-binary> --json`. Do not use separate
    layouts/catalogues or managed `--set`. Explicitly inspect upstream
    **retired weight encodings** and per-rank TP ownership against the

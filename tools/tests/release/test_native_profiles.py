@@ -9,16 +9,17 @@ from pathlib import Path
 
 import yaml
 
+from bigcherry import serving_layouts
 from bigcherry.release import runtime_assets as assets
 
 ROOT = Path(__file__).resolve().parents[3]
-CONFIGS = ROOT / "engines/radiance/configs"
+CONFIGS = ROOT / "layouts/radiance"
 SERVING = ROOT / "engines/radiance/components/serving"
-NAMES = sorted(p.stem for p in CONFIGS.glob("*.yaml"))
+NAMES = sorted(p.stem for p in serving_layouts.packed_files(ROOT))
 
 
 def load(name: str) -> dict:
-    return yaml.safe_load((CONFIGS / f"{name}.yaml").read_text(encoding="utf-8"))
+    return yaml.safe_load((serving_layouts.layout_path(ROOT, name)).read_text(encoding="utf-8"))
 
 
 def paths(document: dict) -> dict:
@@ -41,7 +42,7 @@ def paths(document: dict) -> dict:
 
 class NativeProfileTests(unittest.TestCase):
     def test_the_release_ships_exactly_the_config_yaml_files(self):
-        self.assertEqual(set(assets.NATIVE_RELEASE_PROFILES), {p.name for p in CONFIGS.glob("*.yaml")})
+        self.assertEqual(set(assets.NATIVE_RELEASE_PROFILES), {p.name for p in serving_layouts.packed_files(ROOT)})
         self.assertEqual(list(assets.NATIVE_RELEASE_PROFILES), sorted(assets.NATIVE_RELEASE_PROFILES))
         for name in assets.NATIVE_RELEASE_PROFILES:
             self.assertRegex(name, r"^[a-z0-9-]+\.yaml$")
@@ -49,7 +50,7 @@ class NativeProfileTests(unittest.TestCase):
     def test_each_yaml_names_one_model_and_a_card_per_rank(self):
         for name in NAMES:
             with self.subTest(name=name):
-                text = (CONFIGS / f"{name}.yaml").read_text(encoding="utf-8")
+                text = (serving_layouts.layout_path(ROOT, name)).read_text(encoding="utf-8")
                 tp = int(re.search(r"^    tp: (\d+)$", text, re.M).group(1))
                 cards = re.search(r"^cards: \[(.*)\]$", text, re.M).group(1).split(", ")
                 self.assertEqual(cards, [str(i) for i in range(tp)])
@@ -58,7 +59,7 @@ class NativeProfileTests(unittest.TestCase):
     def test_the_released_set_follows_the_configs_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            configs = root / assets.CONFIGS_DIR
+            configs = root / serving_layouts.FOLDERS[1]
             configs.mkdir(parents=True)
             self.assertEqual(assets.native_release_profiles(root), ())
             (configs / "zz-new.yaml").write_text("x: 1\n")
@@ -119,7 +120,7 @@ class NativeProfileTests(unittest.TestCase):
             model, = load(name)["models"].values()
             steps = model.get("prefill-interleave")
             with self.subTest(name=name):
-                preset = module.preset(CONFIGS / f"{name}.yaml")
+                preset = module.preset(serving_layouts.layout_path(ROOT, name))
                 if type(steps) is int:
                     self.assertIn(f'tuning.prefill_interleave={steps}"', preset)
                 else:
