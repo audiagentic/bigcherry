@@ -284,9 +284,12 @@ Large in total; each flip is small. Risks:
 
 2026-12-25: written by bigcherry-3. A second, independent survey by a planning agent agreed with the feature table and corrected two entries: the RAM cache default is a fixed 12 GiB and not `auto`, and Qwen4 and Flash-Next cannot use an uneven split. Both were then confirmed in the code.
 
+2026-12-25, correction to flip 1 (RAM cache sized `auto`). `auto` is 1.5 times the GPU pool. The Flash-Next layouts with helpers now have a pool of 524,288 tokens, so `auto` gives 786,432 tokens (10.44 GiB with int8). The fixed 12 GiB holds 904,328 tokens on one engine card and 854,436 on two. The flip would make the RAM cache smaller there; only flashnext-4gpu-bf16i8 would gain (607,320 to 786,432 tokens). New rule: `auto` becomes the default for models that state nothing, and in the same PR every int8 Flash-Next layout that relies on the fixed size states `host-kv-mib: 12288`, so nothing shrinks. flashnext-4gpu-bf16i8 takes `auto` after a check of free host memory. The change of these layouts needs the owner's order.
+
 ## Change Log
 
 - 2026-12-24T20:43:14.192463+00:00 (created-by): Created by agent
 - 2026-12-24T20:43:25.366711+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-24T21:12:33.358285+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T21:14:00.825737+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-25T10:06:21.407200+00:00 (updated-by): Updated: section:notes
