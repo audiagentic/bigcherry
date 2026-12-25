@@ -12,4 +12,4 @@ Not promoted. The card checks of RSC48 (memory, same output, speed, maximum leng
 
 See [the summary](SUMMARY.md). The host tests are in the patch: `qsa_windows_select_what_one_launch_selects` and
 `qsa_history_pass_wider_than_the_plane_is_not_recorded` in `tests/arch_test.cpp`. The first runs every score and select
-launch through `libref.so` under `RADIANCE_HOME` and skips without it.
+launch through `libref.so` under `RADIANCE_HOME` and fails as a missing artifact without it.

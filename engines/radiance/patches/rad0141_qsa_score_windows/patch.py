@@ -13,7 +13,7 @@ def edit(key, before, after, guard):
 
 STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
     description='a score table of 256 rows, its window bounds, and no recording of a wide history pass', edits=(
-    edit('qsa-windows-qwen4-1',
+    edit('qsa-windows-step-1',
          '    int32_t*  pipe_cu_h = nullptr;\n'
          '    bool      pipe_cu_tried = false;\n'
          '\n'
@@ -28,7 +28,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '\n'
          '    std::vector<Layer> layers;\n',
          "    /* The window bounds of the indexer's score plane (qsa_bounds): pair r = {0, r ? r : plane_rows}, copied each step"),
-    edit('qsa-windows-qwen4-2',
+    edit('qsa-windows-step-2',
          "     * pin. The copy is read only by a step's memcpys, and no step runs across a declare. */\n"
          '    if (m.pipe_cu_h) rad_dev_free(m.pipe_cu_h, RAD_MEM_HOST_PINNED);\n'
          '    m = Model{};\n'
@@ -39,7 +39,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '    m = Model{};\n'
          '    m.nm = Names(ctx->scope ? ctx->scope : "");\n',
          '    if (m.qsa_cu_h) rad_dev_free(m.qsa_cu_h, RAD_MEM_HOST_PINNED);'),
-    edit('qsa-windows-qwen4-3',
+    edit('qsa-windows-step-3',
          '                                 : decl_b(b, nm.f("qsa_bpos"), RAD_I32, { wk });\n'
          '        m.qsaw.nc    = decl_b(b, nm.f("qsa_nc"),    RAD_I32, { g.max_seqs });\n'
          '        /* A pass tall under a span whose shared steps fit in a pass (RadBuildCtx::\n'
@@ -67,7 +67,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '        /* One row per query, not per sequence (arch/common/rad_qsa.h). The score plane is the\n'
          '         * only buffer whose size is the product of two deployment bounds, so an oversized one is\n',
          '        /* A window of rows tall, never fewer than a full decode step (replies and verification stay one launch): a wider'),
-    edit('qsa-windows-qwen4-4',
+    edit('qsa-windows-step-4',
          '}\n'
          '\n'
          "/* The DFlash2 taps of target layer `li`: called once layer li + 1's HC read has left its normed\n"
@@ -102,7 +102,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          "/* The DFlash2 taps of target layer `li`: called once layer li + 1's HC read has left its normed\n"
          " * block input in `a_x.x`, it copies those rows into the tap's column slice (Model::op_tap). */\n",
          "/* The indexer's window bounds for this step (QsaIndexer::step): null where the step fits the score plane and is one"),
-    edit('qsa-windows-qwen4-5',
+    edit('qsa-windows-step-5',
          '}\n'
          '\n'
          'static void step_pipelined(RadCtx* c, const RadBatch* batch, Model& m, const int32_t* pcu) {\n'
@@ -114,7 +114,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '    const Geom& g = m.g;\n'
          '    const int64_t T = batch->n_tok, R = m.piece_rows;\n',
          'static void step_pipelined(RadCtx* c, const RadBatch* batch, Model& m, const int32_t* pcu, const int32_t* qcu) {'),
-    edit('qsa-windows-qwen4-6',
+    edit('qsa-windows-step-6',
          '        pc.rows = R; pc.done = mix_ar_piece; pc.u = &ms; pc.cu = gcu;\n'
          '        if (l.full) {\n'
          '            l.qsa.step(c, l.attn.w.h, batch, pcu, l.attn.qsa_use(batch), qsa_first);\n'
@@ -126,7 +126,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '            if (l.qsa.on()) qsa_first = false;\n'
          '            l.attn.step(c, batch, false, &pc);\n',
          '            l.qsa.step(c, l.attn.w.h, batch, qcu, l.attn.qsa_use(batch), qsa_first);'),
-    edit('qsa-windows-qwen4-7',
+    edit('qsa-windows-step-7',
          '/* The trunk one stream at a time over the whole step: every step a span of 1 makes, and every\n'
          " * other where step_pipelined's conditions do not hold. */\n"
          'static void step_serial(RadCtx* c, const RadBatch* batch, Model& m, const int32_t* pcu) {\n'
@@ -138,7 +138,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '    const Geom& g = m.g;\n'
          '    const int64_t T = batch->n_tok;\n',
          'static void step_serial(RadCtx* c, const RadBatch* batch, Model& m, const int32_t* qcu) {'),
-    edit('qsa-windows-qwen4-8',
+    edit('qsa-windows-step-8',
          '                sd.flush();\n'
          '            } else {\n'
          '                l.qsa.step(c, l.attn.w.h, batch, pcu, use, qsa_first);\n'
@@ -150,7 +150,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '                l.attn.step(c, batch);\n'
          '            }\n',
          '                l.qsa.step(c, l.attn.w.h, batch, qcu, use, qsa_first);'),
-    edit('qsa-windows-qwen4-9',
+    edit('qsa-windows-step-9',
          '         * hashed ahead of the head, fetched once the whole pass is issued (PleLayer::hint_ids). */\n'
          '        if (m.ple_layer >= 0) m.ple.hint_ids(c, batch);\n'
          '        m.mtp.qsa_win_cu = pipe_bounds(c, batch, m);\n'
@@ -185,7 +185,7 @@ STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
          '\n'
          '    /* On a trunk step, output_hc is row-independent and nothing after it reads `a_x.x` unless a\n',
          '        m.mtp.qsa_win_cu = qsa_bounds(c, batch, m);'),
-    edit('qsa-windows-qwen4-10',
+    edit('qsa-windows-step-10',
          "     * step's keyed context bound (RadArgs::kv_used_max_h), never the live maximum, so the core's\n"
          '     * key holds its geometry. */\n'
          '    if (batch->phase == RAD_PHASE_DECODE) return 1 | sel;\n'
@@ -672,7 +672,6 @@ TESTS = FilePatch(path="tests/arch_test.cpp", language="none",
          '    if (whole)\n'
          '        for (auto& layer : m.layers) if (layer.full) layer.qsa.c.plane_rows = 0;\n'
          '    RadCtx ctx = step_qwen4exp(b, &k->b);\n'
-         '    if (!ctx.step_fail.empty()) std::fprintf(stderr, "QSA step_fail %s\\n", ctx.step_fail.c_str());\n'
          '    CHECK(ctx.step_fail.empty());\n'
          '    return run_qsa(ref, b, ctx, *k, whole, fault);\n'
          '}\n'
@@ -681,7 +680,7 @@ TESTS = FilePatch(path="tests/arch_test.cpp", language="none",
          '\n'
          'TEST(qsa_windows_select_what_one_launch_selects) {\n'
          '    const QsaRef ref;\n'
-         '    if (!ref.score || !ref.select) { std::fprintf(stderr, "no libref.so under RADIANCE_HOME: skipped\\n"); return; }\n'
+         '    if (!ref.score || !ref.select) ARTIFACT_MISSING("libref.so under $RADIANCE_HOME/kernels");\n'
          '    struct Case { std::vector<int> dq, pq; int32_t history; int phase; };\n'
          '    const std::vector<Case> cases = {\n'
          '        { {}, { 2048 }, 0, -1 },                  /* one sequence */\n'
@@ -694,7 +693,6 @@ TESTS = FilePatch(path="tests/arch_test.cpp", language="none",
          '        const QsaOut w = qsa_step(ref, cs.dq, cs.pq, cs.history, cs.phase, true, 0);\n'
          '        CHECK(!a.failed);\n'
          '        CHECK(!w.failed);\n'
-         '        std::fprintf(stderr, "QSA case %d scores %d/%d fail %d/%d touched %d\\n", (int)(&cs - cases.data()), a.scores, w.scores, (int)a.failed, (int)w.failed, (int)a.touched_past_plane);\n'
          '        CHECK(a.scores > w.scores);\n'
          '        CHECK(!a.touched_past_plane);\n'
          '        CHECK(!a.wrong_width);\n'
@@ -702,13 +700,33 @@ TESTS = FilePatch(path="tests/arch_test.cpp", language="none",
          '        CHECK(a.nsel == w.nsel);\n'
          '        CHECK(a.sequ == w.sequ);\n'
          '    }\n'
+         "    /* A step exactly the plane's height is one launch: no window, and the bounds are never built or copied. */\n"
+         '    const QsaOut one = qsa_step(ref, {}, { 256 }, 6001, -1, false, 0);\n'
+         '    CHECK(!qwen4exp_fp8::g_model[0].qsa_cu_tried);\n'
+         '    const QsaOut one_whole = qsa_step(ref, {}, { 256 }, 6001, -1, true, 0);\n'
+         '    CHECK(!one.failed);\n'
+         '    CHECK_EQ(one.scores, one_whole.scores);\n'
+         '    CHECK(one.sel == one_whole.sel);\n'
+         '    CHECK(one.nsel == one_whole.nsel);\n'
+         '    CHECK(one.sequ == one_whole.sequ);\n'
          '    /* Each deliberate fault is seen on the mixed case. */\n'
          '    const Case& mixed = cases[2];\n'
          '    const QsaOut w = qsa_step(ref, mixed.dq, mixed.pq, mixed.history, mixed.phase, true, 0);\n'
          '    for (int fault = 1; fault <= 3; ++fault) {\n'
          '        const QsaOut a = qsa_step(ref, mixed.dq, mixed.pq, mixed.history, mixed.phase, false, fault);\n'
-         '        std::fprintf(stderr, "QSA fault %d failed %d sel %d nsel %d\\n", fault, (int)a.failed, (int)(a.sel != w.sel), (int)(a.nsel != w.nsel));\n'
          '        CHECK(a.failed || a.wrong_width || a.sel != w.sel || a.nsel != w.nsel || a.sequ != w.sequ);\n'
+         '    }\n'
+         '}\n'
+         '\n'
+         '/* The window bounds are declared whatever the step, so that every arena level declares the same buffers. */\n'
+         'TEST(qsa_window_bounds_are_declared_at_every_arena_level) {\n'
+         '    RadModelMeta meta = qwen4exp_meta();\n'
+         '    for (int64_t max_tok : { 64, 256, 512, 2048, 4096 }) {\n'
+         '        RadBuildCtx c = build_ctx(0, 1);\n'
+         '        c.max_tok = max_tok; c.max_seqs = 8; c.max_spec = 3; c.max_ctx = 16384;\n'
+         '        RadBuilder b;\n'
+         '        REQUIRE_EQ(qwen4exp_fp8::declare(&b, &meta, &c), RAD_OK);\n'
+         '        CHECK(find_b(b, "qsa_cu") != nullptr);\n'
          '    }\n'
          '}\n'
          '\n'
