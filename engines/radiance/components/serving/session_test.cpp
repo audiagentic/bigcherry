@@ -2379,7 +2379,13 @@ void unstated_host_kv_takes_the_larger_of_the_default_and_auto() {
             const std::string name = "unstated-" + stated + (pool_tokens ? "-large" : "-small");
             auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port());
             auto& env = native.inputs.native_admission->runtime_overrides;
-            if (!stated.empty()) native.inputs.options.sets.push_back("memory.host_kv_mib=" + stated);
+            // The fixture states 0, in its --set and in its config; this test starts from neither.
+            auto& sets = native.inputs.options.sets;
+            sets.erase(std::remove(sets.begin(), sets.end(), "memory.host_kv_mib=0"), sets.end());
+            Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+            described["memory"].erase("host-kv-mib");
+            env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+            if (!stated.empty()) sets.push_back("memory.host_kv_mib=" + stated);
             if (pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = pool_tokens;
             const fs::path plan_dir = g_root / (name + "-plan");
             fs::create_directories(plan_dir);
