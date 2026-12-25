@@ -109,7 +109,7 @@ Ledger host_ledger(const LedgerInputs& in) {
                     why += "; the largest consumer is " + largest->name + " (" +
                            std::to_string(mib_up(largest->bytes)) + " MiB, " + largest->from + ")" +
                            (largest->remedy.empty() ? "" : ": " + largest->remedy);
-                throw std::runtime_error(why);
+                throw HostLedgerRefused(why);
             }
             // The pin cap's room is read again by the engine at start: what is handed out leaves the drift margin free.
             // The refusal above does not, so the floor is never refused for it.

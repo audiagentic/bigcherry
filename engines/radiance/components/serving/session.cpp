@@ -4243,11 +4243,19 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             }
         }
         NativeWriterOutcome drafted;
+        if (hooks.writer_request)
+            require_callback(hooks.writer_request.invoke("session.hooks.writer_request", draft_request), "hooks.writer_request");
         try {
             drafted = write_native_manifest(draft_request);
+        } catch (const HostPoolShortage& error) {
+            const std::string why = std::string("native v3 draft writer failed: ") + error.what();
+            if (predicted) throw HostPoolRefused(why);
+            throw PlanFailed(why);
+        } catch (const HostLedgerRefused& error) {
+            const std::string why = std::string("native v3 draft writer failed: ") + error.what();
+            if (predicted) throw HostPoolRefused(why);
+            throw PlanFailed(why);
         } catch (const std::exception& error) {
-            if (predicted)
-                throw HostPoolRefused(std::string("native v3 draft writer failed: ") + error.what());
             throw PlanFailed(std::string("native v3 draft writer failed: ") + error.what());
         }
         write_manifest_file(draft, drafted.built.text);
@@ -4412,6 +4420,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             fs::file_size(plan_path) > v2::kMaxDocumentBytes || fs::file_size(ranks_path) > v2::kMaxDocumentBytes) {
             const std::string why = "native v3 measuring engine failed or produced incomplete plan/rank output" +
                                     engine_reason(measurement_log) + "; see " + measurement_log.string();
+            // The engine's one source of this exit is its VRAM fit (rad0011, bc_plan_memory.cpp: static weights, staging
+            // and the expert floor). The floor follows from the host pool, so a predicted pool can cause it.
             if (WIFEXITED(measuring_status) && WEXITSTATUS(measuring_status) == kEngineRoomRefusalExit)
                 throw HostPoolRefused(why);
             throw PlanFailed(why);
@@ -4497,15 +4507,20 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             final_request.experiment_from = "--experiment " + experiment_file.filename().string();
         }
         NativeWriterOutcome finished;
+        if (hooks.writer_request)
+            require_callback(hooks.writer_request.invoke("session.hooks.writer_request", final_request), "hooks.writer_request");
         try {
             finished = write_native_manifest(final_request);
         } catch (const HostPoolShortage& error) {
-            throw HostPoolRefused(std::string("native v3 measured writer refused its owner receipt: ") + error.what());
-        } catch (const std::exception& error) {
-            // On a predicted pool any refusal counts, as for the draft writer: the host ledger refuses before the pool is sized.
             const std::string why = std::string("native v3 measured writer refused its owner receipt: ") + error.what();
             if (predicted) throw HostPoolRefused(why);
             throw PlanFailed(why);
+        } catch (const HostLedgerRefused& error) {
+            const std::string why = std::string("native v3 measured writer refused its owner receipt: ") + error.what();
+            if (predicted) throw HostPoolRefused(why);
+            throw PlanFailed(why);
+        } catch (const std::exception& error) {
+            throw PlanFailed(std::string("native v3 measured writer refused its owner receipt: ") + error.what());
         }
         if (finished.kind == NativeWriterOutcome::Kind::host_kv_off) {
             std::cerr << finished.notes;

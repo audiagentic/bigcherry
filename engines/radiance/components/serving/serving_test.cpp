@@ -717,7 +717,7 @@ void host_ledger_plan() {
     bool refused = false;
     try {
         (void)bc::serving::host_ledger(in);
-    } catch (const std::exception& e) {
+    } catch (const bc::serving::HostLedgerRefused& e) {   // the type a predicted pool falls back on
         const std::string w = e.what();
         refused = w.find("under MemAvailable") != std::string::npos &&
                   w.find("4705 MiB reserve") != std::string::npos &&

@@ -71,7 +71,7 @@ The record is a hint only: it is in no plan key, manifest or provenance. Lab, qu
 
 1. `preflight_host_pool` refuses the pool, or the draft writer refuses it;
 2. the writer reports a host pool shortage;
-3. the measuring engine exits with its typed room refusal.
+3. the measuring engine exits with its typed room refusal. Its one source is the engine's VRAM fit (static weights, staging and the expert floor); the floor follows from the host pool, so a predicted pool can cause it.
 
 They get their own exception type. A cancelled start, a refused power setting, changed inputs and every other failure end the start as today.
 

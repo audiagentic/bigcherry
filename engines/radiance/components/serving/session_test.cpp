@@ -11,6 +11,7 @@
 #include "effective.h"
 #include "effective_history.h"
 #include "sha256.h"
+#include "manifest_writer.h"
 #include "stored_manifest_cache.h"
 #include "recorder_capture.h"
 #include "serving_codec.h"
@@ -2520,7 +2521,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
             assert(said.str().find("engine-first helper_would_be_empty: reserving 63 experts") != std::string::npos);
             assert(said.str().find("engine_first_fallback") == std::string::npos);
             assert(said.str().find("could not be planned") == std::string::npos);
-            assert(plan_files.at(n) == plan_files.at("no-facts"));   // the probe leaves nothing behind
+            assert(plan_files.at(n) == plan_files.at("big-card"));   // the probe leaves nothing behind
         }
         int measures = 0;
         {
@@ -2551,7 +2552,7 @@ void predicted_host_pool_saves_a_round() {
     int64_t sealed_pool = 0;
     std::string sealed_plan;
     ss::PoolTerms measured;
-    for (const std::string arm : {"no-record", "key-changed", "unwritable", "right-terms", "other-model", "wrong-terms", "above-total", "preflight-refused", "engine-refused", "writer-refused"}) {
+    for (const std::string arm : {"no-record", "key-changed", "unwritable", "right-terms", "other-model", "wrong-terms", "above-total", "preflight-refused", "engine-refused", "writer-refused", "draft-inputs-changed", "measured-inputs-changed"}) {
         // "key-changed" starts in the first arm's work root with another configured pool: the key moves, so the stored plan
         // is not found; the record, which is by the config's name, is.
         const bool again = arm == "key-changed";
@@ -2571,7 +2572,8 @@ void predicted_host_pool_saves_a_round() {
         else if (arm != "no-record" && !again) {
             ss::PoolTerms terms = measured;
             if (arm == "other-model") terms.model_digest = bc::serving::sha256_hex("another model");
-            if (arm == "wrong-terms" || arm == "engine-refused" || arm == "writer-refused") terms.embedding_bytes += int64_t(256) << 20;
+            if (arm == "wrong-terms" || arm == "engine-refused" || arm == "writer-refused" || arm == "draft-inputs-changed" ||
+                arm == "measured-inputs-changed") terms.embedding_bytes += int64_t(256) << 20;
             if (arm == "above-total") terms.embedding_bytes = int64_t(1) << 40;          // no resolver takes it
             if (arm == "preflight-refused") terms.embedding_bytes = int64_t(100) << 30;  // within MemTotal, above MemAvailable
             ss::write_pool_terms(record, terms);
@@ -2580,12 +2582,36 @@ void predicted_host_pool_saves_a_round() {
         if (arm == "writer-refused") env["TEST_FAKE_NO_ROOM_NTH_MEASURE"] = "1";
         const fs::path run = g_root / ("pool-terms-run-" + arm);
         fs::create_directories(run);
-        const auto start = ss::plan_engine_only(native.inputs, run, bc::test::standalone_plan_hooks());
-        int measures = 0;
-        {
+        auto hooks = bc::test::standalone_plan_hooks();
+        // Changed inputs on the predicted round: the second draft, or the first measured write, is that round's.
+        int drafts = 0, finals = 0;
+        const bool draft_changed = arm == "draft-inputs-changed", measured_changed = arm == "measured-inputs-changed";
+        if (draft_changed || measured_changed)
+            hooks.writer_request = [&](bc::serving::NativeWriterRequest& request) {
+                if (request.unmeasured ? (++drafts == 2 && draft_changed) : (++finals == 1 && measured_changed))
+                    request.expected_plan_key = "changed";
+            };
+        const auto count_measures = [&] {
+            int n = 0;
             std::ifstream seen(log);
-            for (std::string line; std::getline(seen, line);) ++measures;
+            for (std::string line; std::getline(seen, line);) ++n;
+            return n;
+        };
+        if (draft_changed || measured_changed) {
+            std::string why;
+            try {
+                (void)ss::plan_engine_only(native.inputs, run, hooks);
+            } catch (const ss::PlanFailed& failed) {
+                why = failed.what();
+            }
+            std::cerr << "pool-terms " << arm << ": measures " << count_measures() << " " << why << std::endl;
+            assert(why.find("differ from the session's frozen plan key") != std::string::npos);
+            assert(drafts == 2 && finals == (measured_changed ? 1 : 0));   // no retry with the configured pool
+            assert(count_measures() == (measured_changed ? 1 : 0));
+            continue;
         }
+        const auto start = ss::plan_engine_only(native.inputs, run, hooks);
+        const int measures = count_measures();
         const auto& spec = start.admitted->spec;
         std::cerr << "pool-terms " << arm << ": measures " << measures << " pool " << spec.resources.host.pool_mib << std::endl;
         const std::string plan = bc::serving::v2::encode(spec.plan.engine_memory->expected).dump();

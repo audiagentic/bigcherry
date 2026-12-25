@@ -6,6 +6,7 @@
  * The result is accepted only when the document reads back through the shared strict reader (v2::read_manifest: strict
  * JSON, identity, JCS digest, structure, provenance pointers and coverage, semantics) and its owner map equals the
  * planner's (verify_owner_map). A document that does not is an error carrying the reader's own message, never a file. */
+#include "ledger.h"
 #include "plan_cache.h"
 #include "serving.h"
 #include "v2/native_config_snapshot.h"
