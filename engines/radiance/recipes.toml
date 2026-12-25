@@ -61,6 +61,8 @@ patches = [
   "rad0130_context_defaults",
   "rad0134_device_band_gate",
   "rad0136_prefill_loan_return",
+  "rad0137_helper_code_preload",
+  "rad0138_stream_reload",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -161,7 +163,6 @@ patches = []
 [experiment.helper-preload]
 description = "RSC57: the helper loads its own kernels before its lanes wait (rad0137), for the card measurement before promotion."
 patches = [
-  "rad0137_helper_code_preload",
 ]
 
 [experiment.tier-offload]
@@ -291,6 +292,4 @@ patches = ["rad0133_kv_ranked_cuts"]
 [experiment.helper-reload]
 description = "RSC57: helper code preload (rad0137) and the queue reload (rad0138), for the card measurement before promotion."
 patches = [
-  "rad0137_helper_code_preload",
-  "rad0138_stream_reload",
 ]

@@ -1,6 +1,6 @@
 # rad0137_helper_code_preload
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC57
 
 ## Summary

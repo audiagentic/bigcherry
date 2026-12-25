@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (69)
+## Engine patches (71)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -82,6 +82,8 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0133_kv_ranked_cuts](../../../../engines/radiance/patches/rad0133_kv_ranked_cuts/SUMMARY.md) | `untested` | For a cache method that ranks conversations, the host entry given up is the deepest host-only leaf of the conversation the method ranks lowest. |
 | [rad0134_device_band_gate](../../../../engines/radiance/patches/rad0134_device_band_gate/SUMMARY.md) | `validated` | Before loading weights, device serving refuses a reference kernel in any selected device band and a host fallback forced by missing device coverage. |
 | [rad0136_prefill_loan_return](../../../../engines/radiance/patches/rad0136_prefill_loan_return/SUMMARY.md) | `validated` | A lone long prompt takes lent KV memory back as it grows, not all at once when it is admitted. |
+| [rad0137_helper_code_preload](../../../../engines/radiance/patches/rad0137_helper_code_preload/SUMMARY.md) | `validated` | A program can load the code of its own kernels before the first launch; the Radiance helper does so before its lanes wait. |
+| [rad0138_stream_reload](../../../../engines/radiance/patches/rad0138_stream_reload/SUMMARY.md) | `validated` | On a card the driver runs without MES, a program can have a stream queue reloaded, and a host wait that sees no queue advance reloads once before it reports. |
 
 ## Components (10)
 

@@ -1,6 +1,6 @@
 # rad0138_stream_reload
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC57
 
 ## Summary
