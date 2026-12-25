@@ -372,6 +372,23 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 
 2026-12-26, evening. Run D: the cache's own queue together with the prefetch costs the 4 %. Fix 2 is needed, in the small version (copies on the compute stream, one batch a pass). Codex reviews the design first; bigcherry-4 writes it, card-free; then card run E.
 
+2026-12-26, how to read B2 (codex's second review). The rule written before the run was: second version with the RAM cache at most 1.5 % slower than the release runs taken together, cache on and off. **At 4 clients B2 misses that rule at the slope set beforehand** and meets it only at the slope fitted to its own release runs:
+
+| B2, 4 clients, against all release runs | 0.32 ms a draft (set beforehand) | 0.12 ms a draft (fitted) |
+|---|---:|---:|
+| Second version, cache on | **+2.8 %** | +1.3 % |
+| Release, cache on | +2.3 % | +2.0 % |
+| Release, cache off | -2.3 % | -2.0 % |
+
+At 8 clients it is -0.7 and -0.4 %, within the rule at both slopes.
+
+Two questions were mixed in that rule, and they have different answers:
+
+- **Does fix 1 cost speed?** Compared with the release in the same state, cache on: no. B2 at 4 clients differs by about +0.5 % at one slope and -0.7 % at the other; B3, with one client first, passes the original rule as well. This is the ground on which fix 1 was accepted.
+- **Does switching the RAM cache on cost speed in these two layouts?** Yes, about 4 % at 4 clients when the load starts there, with the release and with fix 1 alike. Fix 1 does not repair it. Fix 2 is meant to, and run E decides, against the cache off.
+
+A promotion text for fix 1 names the miss, and gives B3 and the comparison at equal state as its evidence. It does not say that B2 passed the original rule.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
@@ -393,3 +410,4 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T14:55:15.891032+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T17:25:02.100281+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T17:59:25.981327+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T18:03:32.466788+00:00 (updated-by): Updated: section:notes
