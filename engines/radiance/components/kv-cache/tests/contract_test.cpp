@@ -2058,7 +2058,27 @@ static void sweep_long_tail() {
     }
 }
 
+/* A remembered answer, either way, lasts only for its epoch: what gets pinned or released later is seen in the next. */
+static void descendant_protected_across_epochs() {
+    using Access = CacheMethodTestAccess;
+    g_case = "descendant_protected across epochs";
+    Cache x(true, 64, groups(), 128);
+    const auto keys = Cache::keys(0, 64);
+    x.publish(0, 64);
+    Access::new_epoch(x.pc);
+    CHECK(!Access::descendant_protected(x.pc, keys[0]));
+    Access::pin(x.pc, keys[40]);
+    Access::new_epoch(x.pc);
+    CHECK(Access::descendant_protected(x.pc, keys[0]));
+    CHECK(Access::descendant_protected(x.pc, keys[39]));
+    CHECK(!Access::descendant_protected(x.pc, keys[40]));   /* nothing below the pin is in use */
+    Access::unpin(x.pc, keys[40]);
+    Access::new_epoch(x.pc);
+    CHECK(!Access::descendant_protected(x.pc, keys[0]));
+}
+
 int main() {
+    descendant_protected_across_epochs();
     sweep_long_tail();
     writeback_decisions();
     victims();
