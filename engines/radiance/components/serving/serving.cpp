@@ -1530,6 +1530,10 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
 
     Resolved r;
     r.host_kv_request = host_kv_request;
+    // A site cap holds the default where it is: auto could ask for more than the cap allows, and the start would refuse.
+    r.host_kv_unstated = provenance.at("memory.host_kv_mib").at("origin") == "schema-default" &&
+                         !(site.contains("hard_caps") && site.at("hard_caps").contains("memory") &&
+                           site.at("hard_caps").at("memory").contains("host_kv_mib"));
     r.values = values; r.provenance = provenance; r.facts = facts;
     r.typed.schema_version = values.at("schema_version").get<uint32_t>();
     auto& c = r.typed;
