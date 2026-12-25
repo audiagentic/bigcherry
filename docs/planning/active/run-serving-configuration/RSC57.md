@@ -2,7 +2,7 @@
 id: RSC57
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-24T18:04:35.971036+00:00'
 breadth: ''
 skill: advanced
@@ -110,7 +110,19 @@ The cause is shown by the report, not assumed. 20 starts with four lanes run wit
 
 Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a and lanes4-b, code of the release on 2.13.0. Related: RSC54 (late start), RSC56 section 15 (lanes) and P5, which needs the large lanes to answer without delay. The runs with four lanes otherwise read as well as one lane of 32 rows at 4 and 8 clients.
 
+2026-12-25. The cause differs from the first text: on the RX 6900 XT an idle queue of a helper lane can stall; the fix reloads it. Head dea766db5 has the approval of both reviewers. One remaining step: finish the card series (long idle, rounds, 12 starts, decode at 1/4/8, forced net), then merge; bigcherry-2.
+
 **Card results, 25 December (bigcherry-2).** Explanation A is wrong: the counter copy was built (commit `449fb8f6b`) and taken out again, because both forms of the hang occurred with it. The large-lane form is the first launch of a kernel loading its module while the small lanes wait; the helper now loads its own code first (`rad0137_helper_code_preload`, experiment `helper-preload`): 1 large-lane hang in 19 starts with it (a queue that stopped launching), 6 in 10 without. The small-lane form is a queue that stops launching after its first park; a queue reload by the driver frees it (one start). Four small lanes still hang. The stall report (`lane_stall.h`) stays.
+
+2026-12-26, card results on `05e233a1f` (bigcherry-2), the reload build on `flashnext-4gpu` with four small lanes.
+12 starts: every first request answered, the slowest in 0.48 s, no net on a first request. Decode A/B against the same
+source without the reload patch: that build stalled and its engine exited in both runs, the reload build never stalled.
+With the preventive reloads left out (start reload kept, net on) against normal, A B B A, six net-free rounds a load:
+8 clients 45.23 and 45.31 ms/step (+0.2 %), 4 clients 30.13 and 30.46 (+1.1 %), drafts per step 20.65/20.68 and
+10.81/11.18. The large-lane reload and net are precautions, tested without cards only; the small-lane net is shown on a
+card (49 and 10 stops freed, no failed request). Unknown: why a queue stops, and what ends an untreated stall after about
+30 s. Not covered: a burst sequence that wraps to 0, and a card on which every reload fails (the net then has no time
+limit).
 
 ## Change Log
 
@@ -118,3 +130,5 @@ Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a 
 - 2026-12-24T18:05:15.788368+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T18:05:54.298375+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-24T18:36:16.543335+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T10:19:11.580954+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.787619+00:00 (state-transition): State: pending → in_progress

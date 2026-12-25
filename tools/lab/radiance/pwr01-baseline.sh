@@ -48,7 +48,7 @@ NATIVE_ARGS=(--run-dir "$NATIVE_RUN" --engine-binary "$B/bin/radiance" --model-r
 # device settings without a durable receipt and restore proof.
 # A freshly installed bundle has its own verified RSC12 configs. A
 # development build takes the source catalogue explicitly.
-[ -f "$B/configs/flashnext.toml" ] || NATIVE_ARGS+=(--configs "$PWD/engines/radiance/configs")
+[ -f "$B/configs/flashnext.toml" ] || NATIVE_ARGS+=(--configs "$PWD/layouts/radiance/production")
 [ -s "$BC_WORK_ROOT/live-policy-calibration.toml" ] &&
   NATIVE_ARGS+=(--calibration "$BC_WORK_ROOT/live-policy-calibration.toml")
 URL=http://127.0.0.1:36080/v1/completions

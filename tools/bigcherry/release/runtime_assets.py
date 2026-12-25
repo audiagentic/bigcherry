@@ -22,6 +22,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from .. import serving_layouts
 from ..core import engines
 
 SCHEMA = "bigcherry-radiance-runtime-v1"
@@ -73,34 +74,32 @@ RUN_SCOPE = "engine-runtime"
 ELF_DEBUG_POLICY = "gnu-objcopy-split-debug-strip-all-v1"
 # Deliberately explicit: unknown RSC12 configurations must be reviewed and
 # added to the engine payload contract, not silently copied from a checkout.
-# Native profiles are one per named serving config: every engines/radiance/configs/NAME.yaml of the checkout is the released
+# Native profiles are one per packed serving layout: every layouts/radiance/{production,test}/NAME.yaml the index does not
+# mark `packed = false` is the released
 # set (the single authority of that config's engine settings), so adding or removing a config changes the release without a
 # code edit. A checkout's other YAML is local input.
 class BundleError(RuntimeError):
     pass
 
 
-CONFIGS_DIR = "engines/radiance/configs"
-
-
 def native_release_profiles(root: Path) -> tuple[str, ...]:
-    return tuple(sorted(path.name for path in (root / CONFIGS_DIR).glob("*.yaml")))
+    return tuple(path.name for path in serving_layouts.packed_files(root))
 
 
 NATIVE_RELEASE_PROFILES = native_release_profiles(Path(__file__).resolve().parents[3])
 OPTIONAL_NATIVE_PROFILES = NATIVE_RELEASE_PROFILES
 NATIVE_PROFILE_MEMBERS = frozenset(f"configs/{name}" for name in OPTIONAL_NATIVE_PROFILES)
 NATIVE_PROFILE_LIMIT = 16 * 1024 * 1024
-# Heat seeds are the files the released configs name (`heat: "@bundle/heat/NAME"`), read from tools/lab/radiance/heat; a
+# Heat seeds are the files the released configs name (`heat: "@layouts/heat/NAME"`), read from layouts/radiance/heat; a
 # config that names one ships it, one that stops naming it stops shipping it, and no list is kept here. Archive members live at
 # prefix/heat; no checkout, lab launcher, or host-specific seed path is shipped. The reuse key binds the seed contents.
-HEAT_DIR = "tools/lab/radiance/heat"
-_HEAT_REFERENCE = re.compile(r"@bundle/heat/([A-Za-z0-9._-]+)")
+HEAT_DIR = serving_layouts.HEAT
+_HEAT_REFERENCE = re.compile(r"@layouts/heat/([A-Za-z0-9._-]+)")
 
 
 def shipped_heat_seeds(root: Path) -> tuple[str, ...]:
     names: set[str] = set()
-    for config in sorted((root / CONFIGS_DIR).glob("*.yaml")):
+    for config in serving_layouts.packed_files(root):
         names.update(_HEAT_REFERENCE.findall(config.read_text(encoding="utf-8")))
     return tuple(sorted(names))
 
@@ -348,7 +347,7 @@ def check_no_interpreter(name: str, path: Path) -> None:
 
 def check_committed_config(root: Path, name: str, content: bytes) -> None:
     """The shipped config must be the committed engine source at HEAD."""
-    relative = f"engines/radiance/configs/{name}"
+    relative = serving_layouts.layout_path(root, name).relative_to(root).as_posix()
     result = subprocess.run(
         ["git", "-C", str(root), "show", f"HEAD:{relative}"],
         check=False, capture_output=True,
@@ -361,7 +360,7 @@ def check_committed_heat(root: Path, name: str, content: bytes) -> None:
     """Ship only the exact checked-in heat source, never mutable lab output."""
     if name not in SHIPPED_HEAT_DIGESTS:
         raise BundleError(f"heat seed no config names: {name}")
-    relative = f"tools/lab/radiance/heat/{name}"
+    relative = f"{HEAT_DIR}/{name}"
     result = subprocess.run(
         ["git", "-C", str(root), "show", f"HEAD:{relative}"],
         check=False, capture_output=True,
@@ -403,11 +402,11 @@ def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] =
             if not item.resolve().is_relative_to(build_root):
                 raise BundleError(f"runtime symlink escapes build directory: {item}")
             files[item.relative_to(build).as_posix()] = item
-    config_dir = root / "engines/radiance/configs"
-    if config_dir.is_symlink() or config_dir.parent.is_symlink():
-        raise BundleError("symlink in native config source directory")
+    for folder in serving_layouts.FOLDERS:
+        if (root / folder).is_symlink() or (root / folder).parent.is_symlink():
+            raise BundleError("symlink in native config source directory")
     for name in native_profiles:
-        source = config_dir / name
+        source = serving_layouts.layout_path(root, name)
         if not source.is_file() or source.is_symlink():
             raise BundleError(f"missing or unsafe RSC12 config: {name} (if the tag's tree has no such file, the tag is older than the tooling's profile list: "
                               "the list is a fixed allowlist, so a tag cut before a profile was added cannot be bundled by newer tooling)")
@@ -417,7 +416,7 @@ def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] =
             check_no_interpreter(f"configs/{name}", source)
         check_committed_config(root, name, source.read_bytes())
         files[f"configs/{name}"] = source
-    heat_dir = root / "tools/lab/radiance/heat"
+    heat_dir = root / HEAT_DIR
     if heat_dir.is_symlink() or heat_dir.parent.is_symlink():
         raise BundleError("symlink in heat seed source directory")
     for name in SHIPPED_HEAT_SEEDS:

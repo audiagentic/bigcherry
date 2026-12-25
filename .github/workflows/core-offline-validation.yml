@@ -18,6 +18,7 @@ on:
       - 'tools/tests/build/**'
       - 'tools/lab/radiance/**'
       - 'engines/**'
+      - 'layouts/**'
       - 'config/**'
       - 'docs/reference/**'
       - 'docs/design/serving-manifest-v1/**'

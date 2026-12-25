@@ -1,6 +1,6 @@
 # Glimmer on three GPUs with measured exchange sizes
 
-The private split improved generation throughput by 11.7% at four sessions. Cold prefill still slowed at four sessions. Keep the shipped settings while [GLM14](../../planning/active/run-glimmer-tp3/GLM14.md) investigates output repeatability and resumed latency.
+The private split improved generation throughput by 11.7% at four sessions. Cold prefill still slowed at four sessions. Keep the shipped settings while [GLM14](../../planning/completed/run-glimmer-tp3/GLM14.md) investigates output repeatability and resumed latency.
 
 ## Comparison
 

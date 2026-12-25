@@ -10,13 +10,14 @@ import unittest
 
 import yaml
 
+from bigcherry import serving_layouts
 from bigcherry.core import paths
 
-CONFIGS = paths.REPO_ROOT / "engines" / "radiance" / "configs"
+CONFIGS = paths.REPO_ROOT / "layouts" / "radiance"
 
 
 def kernel_lists():
-    for cfg in sorted(CONFIGS.glob("*.yaml")):
+    for cfg in serving_layouts.packed_files(paths.REPO_ROOT):
         text = yaml.safe_load(cfg.read_text())
         raw = (text.get("server") or {}).get("kernels", "")
         yield cfg.name, [k for k in str(raw).replace(":", ",").split(",") if k]

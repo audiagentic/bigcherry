@@ -153,6 +153,8 @@ Of the 22 surviving layouts from #3632 all passed native explain. The six dense 
 
 The first implementation is limited to proving full residency for all ranks of an engine-only layout. The per-rank partial overflow rule remains a follow-up. RUM73 lands first. The release uses the explicit budget from #3710.
 
+2026-12-25. One remaining step: the PR of steps 1 to 3 with its card start, bigcherry-4. About 54 GiB of host memory is pinned for nothing in a shipped layout, so this is a defect and not a study.
+
 ## Change Log
 
 - 2026-12-23T20:18:45.761730+00:00 (created-by): Created by bigcherry-3
@@ -162,3 +164,4 @@ The first implementation is limited to proving full residency for all ranks of a
 - 2026-12-24T10:26:19.138106+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-24T10:47:50.529177+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-24T10:51:15.149755+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
+- 2026-12-25T10:19:12.775069+00:00 (updated-by): Updated: section:notes

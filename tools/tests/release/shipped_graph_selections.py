@@ -1,6 +1,6 @@
 """The bands each shipped configuration's graph selects from the gfx1100 dense library, which the reach of libr3d-bc's own rows is derived from.
 
-fixtures/shipped_graph_selections.json holds, per configuration, every op band with its geometry, M span and row, captured from a graph the engine exported
+layouts/radiance/graphs.json holds, per configuration, every op band with its geometry, M span and row, captured from a graph the engine exported
 (/graph) while serving it. The checked-in entries were captured from libr3 (before RCS29 removed it), so they name libr3's rows; a refreshed entry names
 libr3d-bc's.
 
@@ -11,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-FIXTURE = Path(__file__).parent / "fixtures" / "shipped_graph_selections.json"
+FIXTURE = Path(__file__).resolve().parents[3] / "layouts" / "radiance" / "graphs.json"
 
 
 def span_bounds(span):

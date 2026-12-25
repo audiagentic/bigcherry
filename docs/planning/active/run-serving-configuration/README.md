@@ -42,7 +42,7 @@ owners. The offline report adds no serving process or alternate config resolver.
 
 1. Record the container, architecture and geometry, encodings, ordered cards,
    provider builds, target context, concurrency and workload. Start from
-   [native config guidance](../../../../engines/radiance/configs/README.md).
+   [native config guidance](../../../../layouts/radiance/README.md).
    Treat a similar preset as an example. Run the checklist even if no preset fits.
 2. For each capability record applicability and missing prerequisites. Inspect
    upstream, BC and experimental implementations before proposing new work.

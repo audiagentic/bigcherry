@@ -309,6 +309,8 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 
 2026-12-24 (AEDT): step 9 added on the owner's decision, passed on by the lead: an index, not a library of deprecated kernels.
 
+25 December reconciliation. Step 6 landed in #3673 and step 9 in #3667. Next, bigcherry-4 coordinates libr4d-exp with GLM09 and moves the three Qwen4 16/8 rows there in step 5. Leave packed implementation headers patch-provided. Delete the five unused rows and their instantiations, remove corresponding chain entries, test for dangling chain entries and record the code size delta. Step 8 must count production rows alone when checking a shipped layout.
+
 ## Change Log
 
 - 2026-12-23T22:42:42.320513+00:00 (created-by): Created by bigcherry-3
@@ -316,3 +318,4 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 - 2026-12-24T02:36:01.287165+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-24T02:49:25.650688+00:00 (state-transition): State: pending → in_progress
 - 2026-12-24T18:49:49.303195+00:00 (updated-by): Updated: section:steps
+- 2026-12-25T10:23:58.602458+00:00 (updated-by): Updated: section:notes

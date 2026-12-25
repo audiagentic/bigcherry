@@ -15,6 +15,6 @@ plan = "KSR11"
 hold = "gfx1030 NemoChonk helper: it works but was slower (nck22-helper); kept for a faster tile"
 
 [row.moe_gemm_iqr_bounded_bc]
-plan = "KSR12"
+plan = "RUM60"
 replaces = "r2d_moe_gemm_q_iqr"
 reason = "upstream's IQR expert GEMM on a launch grid bounded by its rows, same output bytes"

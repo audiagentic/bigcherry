@@ -1,0 +1,33 @@
+cards: [0]
+server:
+  host: 127.0.0.1
+  port: 36080
+  kernels: libr4d-bc,libr4d,libr3moe,libref
+models:
+  flashnext:
+    model: radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad
+    tp: 1
+    max-num-seqs: 8
+    # No max-model-len: one session may use the model's maximum (with YaRN where the model has it) or the whole cache.
+    kv-cache-tokens: 524288   # one full-length session (yarn:2) over all sessions; the rest of the VRAM goes to the experts
+    max-num-batched-tokens: 2048
+    checkpoint-interval: 4096
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
+    # a 400, so both reach the template's top level.
+    reasoning-effort-map: high=xhigh,max=xhigh
+    num-speculative-tokens: 3
+    prefix-resume: nearest
+    rope-scaling: yarn:2
+x-bigcherry:
+  schema: 1
+  description: "flashnext-2xtx plus the RX 6900 XT as a head helper with a small share of the hottest experts"
+  variant-of: "flashnext-2xtx"
+  differs: ["x-bigcherry.helpers"]
+  ranks:
+    - {arch: "gfx1201", count: 1}
+  helpers:
+    - {arch: "gfx1100", count: "all", placement: "head", share: 5}
+    - {arch: "gfx1030", count: 1, placement: "head", share: 1}
+  handoff: {heat: "@layouts/heat/perf51.rank0.hot-first", heat-form: hot-first, histogram-period-s: 1}

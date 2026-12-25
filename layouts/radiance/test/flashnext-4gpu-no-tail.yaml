@@ -1,0 +1,34 @@
+cards: [0]
+server:
+  host: 127.0.0.1
+  port: 36080
+  kernels: libr4d-bc,libr4d,libr3moe,libref
+models:
+  flashnext:
+    model: radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad
+    tp: 1
+    max-model-len: 262144
+    max-num-seqs: 8
+    max-num-batched-tokens: 2048
+    checkpoint-interval: 4096
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
+    # a 400, so both reach the template's top level.
+    reasoning-effort-map: high=xhigh,max=xhigh
+    num-speculative-tokens: 3
+    prefix-resume: nearest
+    rope-scaling: none
+    prefill-interleave: 0
+    mixed-step-target-ms: 0
+x-bigcherry:
+  schema: 1
+  description: "Lab: flashnext-4gpu without the RX 6900 XT tail helper, to time what the tail contributes"
+  variant-of: "flashnext-4gpu"
+  differs: ["x-bigcherry.helpers"]
+  ranks:
+    - {arch: "gfx1201", count: 1}
+  helpers:
+    - {arch: "gfx1100", count: "all", placement: "head"}
+  handoff: {heat: "@layouts/heat/flashnext-mixed.hot-first", heat-form: hot-first, histogram-period-s: 1}
+  helper: {combine: true}

@@ -1,6 +1,6 @@
 # NemoChonk Nano 95B-A7B on three engine cards and one optional helper
 
-Updated 2026-12-22. Use [layout A](../../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) with dense rows on both XTXs, 164/164/184 experts, BF16 and three coupled draft tokens. The [measurements](../../../evidence/2026-12-22-nemochonk/README.md) cover the paired NCK07 comparison, a greedy near tie, the 250K cold retrieval and reasons to leave the helper off. See the [model page](../../../reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) for startup and rollback and the [guide](../../../guides/RADIANCE_EXTENSIONS.md) for controlled trials.
+Updated 2026-12-22. Use [layout A](../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml) with dense rows on both XTXs, 164/164/184 experts, BF16 and three coupled draft tokens. The [measurements](../../../evidence/2026-12-22-nemochonk/README.md) cover the paired NCK07 comparison, a greedy near tie, the 250K cold retrieval and reasons to leave the helper off. See the [model page](../../../reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) for startup and rollback and the [guide](../../../guides/RADIANCE_EXTENSIONS.md) for controlled trials.
 
 ## Objective
 
@@ -40,9 +40,9 @@ Record each missing shared capability once and link affected models to it.
 | [NCK19](../../completed/run-nemochonk-tp3/NCK19.md) (deferred) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 | [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
-| [NCK22](NCK22.md) | Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |
-| [NCK23](NCK23.md) | Decode: one message for mixer and experts, card balance, ranked options | NCK22 timing |
-| [NCK24](NCK24.md) | Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
+| [NCK22](../../completed/run-nemochonk-tp3/NCK22.md) | **Stopped** (25 December): Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |
+| [NCK23](../../completed/run-nemochonk-tp3/NCK23.md) | **Parked** (25 December): Decode: one message for mixer and experts, card balance, ranked options | NCK22 timing |
+| [NCK24](../../completed/run-nemochonk-tp3/NCK24.md) | **Closed** (25 December): Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
 | [NCK25](NCK25.md) | 16/8 cache: exact kernel tests, then paired quality against the native weights | NCK04, NCK13 |
 | [NCK26](NCK26.md) | XTX kernels: expert decode kernel first (repeated work, no spills), then three prompt kernels | NCK23 profile, NCK24 |
 | [NCK27](NCK27.md) | Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |

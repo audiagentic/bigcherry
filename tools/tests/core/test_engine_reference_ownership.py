@@ -22,7 +22,7 @@ class EngineReferenceOwnershipTests(unittest.TestCase):
 
     def test_radiance_reference_inventory_is_not_a_runtime_config(self) -> None:
         inventory = paths.REPO_ROOT / "engines/radiance/reference/serving-settings-inventory.toml"
-        runtime_dir = paths.REPO_ROOT / "engines/radiance/configs"
+        runtime_dir = paths.REPO_ROOT / "layouts/radiance"
         self.assertTrue(inventory.is_file())
         self.assertIn("[[setting]]", inventory.read_text(encoding="utf-8"))
         self.assertNotIn(inventory, runtime_dir.glob("*.toml"))

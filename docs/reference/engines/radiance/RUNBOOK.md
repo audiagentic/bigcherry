@@ -103,8 +103,8 @@ candidates without writing. The copy is an ordinary native config; memory sizes 
 
 ## Configs and quality
 
-The packaged serving configs are one native YAML per config (`configs/NAME.yaml`; the roster is the YAML files in `engines/radiance/configs`). Use `bc-serve explain CONFIG --model-root DIR` to inspect effective intent (it reads `NAME.yaml` from the verified bundle, else from `--configs DIR`, or from `--native-config YAML`, and runs the same admission as a start, offline) and `bc-serve status` to inspect the owned run. See [SERVING_MANIFEST.md](SERVING_MANIFEST.md) for manifest semantics, [LIVE_PLACEMENT.md](LIVE_PLACEMENT.md) for heat policy, and [enhancements](ENHANCEMENTS.md) for patch validation state.
+The packaged serving configs are one native YAML per config (`configs/NAME.yaml`; the roster is the YAML files in `layouts/radiance/production`). Use `bc-serve explain CONFIG --model-root DIR` to inspect effective intent (it reads `NAME.yaml` from the verified bundle, else from `--configs DIR`, or from `--native-config YAML`, and runs the same admission as a start, offline) and `bc-serve status` to inspect the owned run. See [SERVING_MANIFEST.md](SERVING_MANIFEST.md) for manifest semantics, [LIVE_PLACEMENT.md](LIVE_PLACEMENT.md) for heat policy, and [enhancements](ENHANCEMENTS.md) for patch validation state.
 
-For opt-in engine tracing and buffer probes, see the [managed YAML diagnostics example](../../../../engines/radiance/configs/README.md#engine-diagnostics).
+For opt-in engine tracing and buffer probes, see the [managed YAML diagnostics example](../../../../layouts/radiance/README.md#engine-diagnostics).
 
 For paired hardware experiments prefer `bigcherry ab-benchmark`; preserve the exact build/model/SDK hashes, immutable manifest, observed helper roles, quality digests, temperatures and power receipts. The RDNA2 helper tail once showed a worst-case quality penalty (RAD46, superseded by RAD08). The output-lane fix has shipped, but no KL run has measured the tail on Radiance 2.12: performance alone is not an acceptance result.
