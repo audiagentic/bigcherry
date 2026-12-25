@@ -50,6 +50,8 @@
 
 static volatile sig_atomic_t g_force_report_requested=0;
 
+extern "C" int rad_code_preload(int ord) __attribute__((weak));
+
 int main(int argc, char** argv) {
     // The owner hands the helper its typed settings on one inherited sealed descriptor; the role stays on the command line
     // so a descriptor meant for another helper is refused before any HIP call, plugin load or model access.
@@ -616,6 +618,8 @@ int main(int argc, char** argv) {
             }
         }
         r3::policy::LaneServiceSource lane_service_signal(h->slot_count); // process-private sampled service data for this helper
+        /* RSC57: no code load while lanes wait (rad0137; absent without the patch). */
+        if (int ord = 0; rad_code_preload && hipGetDevice(&ord) == hipSuccess) (void)rad_code_preload(ord);
         Lanes lanes(h, map, dev_map, *gpu, lane_classes, cfg, lanes_served, combine);
         if (!lanes.start()) return 1;
         struct EpochClock final : r3::epoch::Clock {

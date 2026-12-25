@@ -1,0 +1,10 @@
+schema = 1
+id = "rad0137_helper_code_preload"
+order = 137
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC57"]
+requires = []
+conflicts = []
