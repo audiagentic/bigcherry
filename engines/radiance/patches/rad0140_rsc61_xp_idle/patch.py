@@ -257,17 +257,17 @@ TEST(xp_gate_follows_the_experts_off_the_card) {
 /* Closing for one pass only never reaches the check, and work still pending on the second closed pass is counted. */
 TEST(xp_gate_counts_only_the_closings_it_could_check) {
     rad::XpPayoff x;
-    uint32_t copied = 0;
-    (void)xp_pass(x, 8, &copied);
-    for (int i = 0; i < 20; ++i) {
-        x.any_off = (i & 1) != 0;
-        (void)xp_pass(x, 8, &copied);
+    for (int i = 0; i < 10; ++i) {   /* predict, then one closed pass with work still pending */
+        x.any_off = true;
+        if (x.gate(0, true, false)) (void)x.predicted_one();
+        x.any_off = false;
+        CHECK(!x.gate(0, true, true));
     }
     CHECK_EQ(x.closings_after_predict, 10);
     CHECK_EQ(x.checked, 0);
-    x.any_off = false;
+    CHECK_EQ(x.pending_violations, 0);
     CHECK(!x.gate(0, true, true));
-    CHECK(!x.gate(0, true, true));
+    CHECK_EQ(x.checked, 1);
     CHECK_EQ(x.pending_violations, 1);
 }
 
