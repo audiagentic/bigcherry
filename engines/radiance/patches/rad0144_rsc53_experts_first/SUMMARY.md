@@ -5,5 +5,7 @@
 
 ## Summary
 
-The pure rule for the KV cache size of an expert-tiered layout with no stated `kv-cache-tokens`: all experts and the mover's spare slots
-first, then the cache takes the rest, as many tokens as the fullest card pages. So far the rule and its table tests only; nothing calls it.
+For a `bc-serve` start of an expert-tiered layout with no stated `kv-cache-tokens`, a lending cache and equal experts on every rank: when
+every expert, with the mover's spare slots, fits beside one batch a session (or one stated `max-model-len`), the plan keeps them all on the
+cards and the cache takes the rest. When they do not fit, the experts come first and the cache keeps one session. A stated
+`kv-cache-tokens`, uneven ranks, a fleet claim and an engine started without `bc-serve` are as before.
