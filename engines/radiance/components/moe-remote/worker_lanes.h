@@ -348,7 +348,7 @@ private:
             return true;
         };
         uint32_t* park = &h_->lane[lane].park;
-        bool armed = false;
+        bool armed = false, first_arm = true;
         /* RSC57: reload the empty queue at a park; the watch is the net behind it (lane_reload.h). */
         r3::lane_reload::Watch front;
         const auto us_now = [] {
@@ -366,6 +366,8 @@ private:
             }
             if (!armed) {
                 next = done_seen + 1u;
+                /* The queue has been empty since start-up, and the first request has no release to time the net by. */
+                if (first_arm) { gpu_.reload_lane(lane, "first"); first_arm = false; }
                 gpu_.arm_lane(lane);
                 front = {0, 0, front.slowest_release};
                 if (!fill()) { request_stop(); break; }

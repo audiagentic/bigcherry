@@ -1,6 +1,7 @@
 /* RSC57: when a small lane's queue is reloaded. A queue of a card without MES can fail to start packets it was given after
  * it had been empty; a reload starts them. Pure: the calls are the caller's. */
 #pragma once
+#include "lane_stall.h"
 #include <algorithm>
 #include <cstdint>
 #if defined(__HIPCC__) || defined(__CUDACC__)
@@ -21,9 +22,11 @@ constexpr bool behind(uint64_t word, uint32_t generation, uint32_t sequence) {
 }
 
 /* The wait after which an unstarted front is not waiting for anything normal: the larger of the slowest reload and the
- * slowest publication to release measured here. 0 until both exist: no net. */
+ * slowest publication to release measured here. A lane that has not measured a release yet (its first request) gets the
+ * wait lane_stall.h calls a stall. 0 with no reload timed: no net (a card with MES, or no reload call). */
 constexpr uint64_t bound_us(uint64_t slowest_reload, uint64_t slowest_release) {
-    return slowest_reload && slowest_release ? (slowest_reload > slowest_release ? slowest_reload : slowest_release) : 0;
+    const uint64_t release = slowest_release ? slowest_release : r3::lane_stall::kStallMs * 1000u;
+    return slowest_reload ? (slowest_reload > release ? slowest_reload : release) : 0;
 }
 
 /* One lane's watch on its oldest open request. */

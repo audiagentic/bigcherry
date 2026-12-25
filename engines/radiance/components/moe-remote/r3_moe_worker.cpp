@@ -567,16 +567,6 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "r3_moe_worker: runtime map owns %zu experts, %.3f GiB\n",
                  owned.expert.size(), (double)owned.bytes / (1024.0 * 1024.0 * 1024.0));
 
-    /* RSC57: the warm steps are done and the lane queues now sit empty until the first burst, which may not start them.
-     * Reload each before anything is armed, before 'ready'. These are also the first timings of the net's bound. */
-    if (gpu) {
-        for (uint32_t lane = 0; lane < h->counts.lanes; ++lane)
-            if (lanes_served[lane]) gpu->reload_lane(lane, "start");
-        if (gpu->reloads())
-            std::fprintf(stderr, "r3_moe_worker: %llu lane queues reloaded at start, slowest %llu us\n",
-                         (unsigned long long)gpu->reloads(), (unsigned long long)gpu->slowest_reload_us());
-    }
-
     std::fprintf(stderr,
                  "r3_moe_worker: ready shm=%s layers=%u bytes=%llu (%s, small lane rows <= %s, large <= %u)\n",
                  name, model.layers, (unsigned long long)lay.bytes,
@@ -630,6 +620,13 @@ int main(int argc, char** argv) {
         r3::policy::LaneServiceSource lane_service_signal(h->slot_count); // process-private sampled service data for this helper
         /* RSC57: no code load while lanes wait (rad0137; absent without the patch). */
         if (int ord = 0; rad_code_preload && hipGetDevice(&ord) == hipSuccess) (void)rad_code_preload(ord);
+        /* RSC57: the warm steps and the code load are done and the lane queues now sit empty until the first burst, which may
+         * not start them. Reload each before any lane thread runs. This is also the first timing of the net's bound. */
+        for (uint32_t lane = 0; lane < h->counts.lanes; ++lane)
+            if (lanes_served[lane]) gpu->reload_lane(lane, "start");
+        if (gpu->reloads())
+            std::fprintf(stderr, "r3_moe_worker: %llu lane queues reloaded at start, slowest %llu us\n",
+                         (unsigned long long)gpu->reloads(), (unsigned long long)gpu->slowest_reload_us());
         Lanes lanes(h, map, dev_map, *gpu, lane_classes, cfg, lanes_served, combine);
         if (!lanes.start()) return 1;
         struct EpochClock final : r3::epoch::Clock {

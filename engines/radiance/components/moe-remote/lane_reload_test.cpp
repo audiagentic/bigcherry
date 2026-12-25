@@ -21,13 +21,24 @@ int main() {
     CHECK(behind(stamp(0xffffffffu, 7), 0u, 1));
 
     CHECK(bound_us(0, 20) == 0);
-    CHECK(bound_us(170, 0) == 0);
+    CHECK(bound_us(170, 0) == 2000000);       /* first request: the stall wait */
+    CHECK(bound_us(3000000, 0) == 3000000);
+    CHECK(bound_us(0, 0) == 0);
     CHECK(bound_us(170, 20) == 170);
     CHECK(bound_us(170, 900) == 900);
 
     Watch w;
     w.open(5, 1000);
-    CHECK(!w.overdue(1000000, 170));          /* no release measured yet: no net */
+    CHECK(!w.overdue(1901000, 170));          /* no release measured yet: the stall wait */
+    CHECK(w.overdue(2001001, 170));
+    CHECK(!w.overdue(1000000000, 0));
+    Watch first = w;                          /* a first request the net frees counts for nothing */
+    first.freed = true;
+    CHECK(!first.overdue(1000000000, 170));
+    first.release(5000000);
+    first.open(6, 6000000);
+    CHECK(!first.overdue(7900000, 170));
+    CHECK(first.overdue(8000001, 170));
     w.release(1020);
     CHECK(w.slowest_release == 20);
     CHECK(!w.overdue(1000000, 170));          /* released: a slow request is not a stall */
