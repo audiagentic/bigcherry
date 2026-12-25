@@ -9,7 +9,9 @@ from tools.tests.release import libr4d_rows as lr
 
 COMPONENTS = paths.REPO_ROOT / "engines" / "radiance" / "components"
 SOURCE = COMPONENTS / "libr3d-exp" / "packed_rows.cpp"
-ATTN = {f"attn_{stage}_h256_gqa12_b16i8_bc" for stage in ("prefill", "decode", "decode_gq")}
+GQA = {f"attn_{stage}_h256_gqa12_b16i8_bc": "12" for stage in ("prefill", "decode", "decode_gq")}
+GQA |= {f"attn_{stage}_h256_gqa8_b16i8_bc": "8" for stage in ("prefill", "decode", "decode_ghq")}
+ATTN = set(GQA)
 STORE = {"kv_store_b16i8_bc", "qk_norm_rope_gate_kv_store_b16i8_bc"}
 
 
@@ -20,7 +22,7 @@ class PackedRows(unittest.TestCase):
     def constraints(self, name):
         return {c[0]: (c[1], c[2], c[3]) for c in self.rows[name]["constraints"]}
 
-    def test_exactly_these_five_rows(self):
+    def test_exactly_these_eight_rows(self):
         self.assertEqual(set(self.rows), ATTN | STORE)
 
     def test_the_production_library_has_none_of_them(self):
@@ -36,8 +38,8 @@ class PackedRows(unittest.TestCase):
             self.assertEqual(got["block_size"][:2], ("RAD_C_EQ", "4"), name)
             self.assertEqual(got["kv_dtype"][2], "bf16_i8", name)
             self.assertEqual(got["head_dim"][:2], ("RAD_C_EQ", "256"), name)
-        for name in ATTN:
-            self.assertEqual(self.constraints(name)["gqa"][:2], ("RAD_C_EQ", "12"), name)
+        for name, gqa in GQA.items():
+            self.assertEqual(self.constraints(name)["gqa"][:2], ("RAD_C_EQ", gqa), name)
 
 
 if __name__ == "__main__":

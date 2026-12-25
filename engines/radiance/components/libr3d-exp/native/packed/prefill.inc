@@ -13,3 +13,9 @@ extern "C" int64_t bc_packed_prefill_scratch(const RadArgs* a) {
 extern "C" int bc_packed_prefill(const RadArgs* a, RadStream s) {
     return packed_prefill<12>(a, s);
 }
+extern "C" int64_t bc_packed_prefill_g8_scratch(const RadArgs* a) {
+    return r3dh_prefill_scratch<24, 48, 256, 8>(a, 784);
+}
+extern "C" int bc_packed_prefill_g8(const RadArgs* a, RadStream s) {
+    return packed_prefill<8>(a, s);
+}
