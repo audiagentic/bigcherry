@@ -31,6 +31,10 @@ any promotion.
 Known answers: eight plain completions; stock answers seven, and the packed layout gives the same text for all eight.
 (A first set of three was no guard: stock missed two of them.)
 
+One long reply differs: to the cold 39.7K-token prompt of random words, `a1`, `b1` and `a2` answered ` harbor` and `b2`
+answered ` fj`. It may be a near tie on a prompt without a right answer. All known answers above are under 20 tokens, so
+correctness on long prompts is not shown by this run.
+
 A B B A, 8/8 first (`a1.jsonl`, `b1.jsonl`, `b2.jsonl`, `a2.jsonl`):
 
 | | 8/8 | 16/8 | |
