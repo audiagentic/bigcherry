@@ -43,6 +43,7 @@ jobs:
           tools/tests/lab/**
           tools/lab/radiance/**
           engines/**
+          layouts/**
           config/**
           docs/reference/**
           docs/design/serving-manifest-v1/**
@@ -59,6 +60,7 @@ jobs:
           engines/llamacpp/patches/**
           engines/radiance/patches/**
           engines/radiance/tests/**
+          layouts/**
           # the patch tests compile the engine-side serving and component sources
           engines/radiance/components/**
           !engines/radiance/components/**/*.md

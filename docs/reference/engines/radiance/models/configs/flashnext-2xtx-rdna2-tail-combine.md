@@ -41,7 +41,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `mixed-step-target-ms` | `0` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head); gfx1030 x 1 (tail)` |
-| `x-bigcherry.handoff` | `heat @bundle/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.helper` | `combine true` |
 | `x-bigcherry.variant-of` | `flashnext-4gpu` |
 

@@ -43,7 +43,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `p2p` | `off` |
 | `x-bigcherry.ranks` | `gfx1100 x 2` |
 | `x-bigcherry.helpers` | `gfx1201 x 1 (head); gfx1030 x 1 (tail)` |
-| `x-bigcherry.handoff` | `heat @bundle/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.helper` | `combine true` |
 | `x-bigcherry.memory` | `host-pool-mib 2048` |
 | `x-bigcherry.variant-of` | `flashnext-tp2xtx-r9700` |

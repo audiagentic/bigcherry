@@ -39,7 +39,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `rope-scaling` | `yarn:2` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head)` |
-| `x-bigcherry.handoff` | `heat @bundle/heat/perf51.rank0.hot-first, heat-form hot-first, histogram-period-s 1` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/perf51.rank0.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.helper` | `combine true` |
 | `x-bigcherry.variant-of` | `flashnext-2xtx` |
 | `x-bigcherry.differs` | `x-bigcherry.helper.combine` |

@@ -1,6 +1,6 @@
 # NemoChonk Nano 95B-A7B on three engine cards and one optional helper
 
-Updated 2026-12-22. Use [layout A](../../../../engines/radiance/configs/nemochonk-tp3-xtx.yaml) with dense rows on both XTXs, 164/164/184 experts, BF16 and three coupled draft tokens. The [measurements](../../../evidence/2026-12-22-nemochonk/README.md) cover the paired NCK07 comparison, a greedy near tie, the 250K cold retrieval and reasons to leave the helper off. See the [model page](../../../reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) for startup and rollback and the [guide](../../../guides/RADIANCE_EXTENSIONS.md) for controlled trials.
+Updated 2026-12-22. Use [layout A](../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml) with dense rows on both XTXs, 164/164/184 experts, BF16 and three coupled draft tokens. The [measurements](../../../evidence/2026-12-22-nemochonk/README.md) cover the paired NCK07 comparison, a greedy near tie, the 250K cold retrieval and reasons to leave the helper off. See the [model page](../../../reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) for startup and rollback and the [guide](../../../guides/RADIANCE_EXTENSIONS.md) for controlled trials.
 
 ## Objective
 
