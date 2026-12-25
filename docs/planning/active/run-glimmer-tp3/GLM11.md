@@ -345,6 +345,22 @@ Next, after RSC46's arm U, in this order:
 2. One XTX, one short window: the hc rows of libr3d 2.13 against ours at 1, 2, 4, 8, 16, 64 and 2,048 rows, time and error.
 3. Only if the sum over a step is above 1 % of it: a served A B B A on Qwen4. Stop otherwise.
 
+2026-12-26, rule confirmed by the lead: choose by time over the steps a layout really runs, split a range where both sides win, judge 'no regression' on the served run. A kept shim row that is slow anywhere still needs its native replacement noted here.
+
+**Step 1 of the hc check, done without cards. It corrects the table above.** From the graph of a production Qwen4 start on two XTX (`issued` is set only when a step really ran the operation):
+
+| Row | Places a pass | Issued | Result |
+|---|---|---|---|
+| `hc_write_read_e4m3_bc` | 79 | **no** | two cards use the all-reduce that also writes (`ar_hc_write_host`), so the fused read never runs. The 0.7 ms above does not exist here |
+| `hc_read_e4m3_general_bc` | 1 | yes | 15 to 78 us a step at 1 to 8 rows, under 1 %: not worth a change alone |
+| `hc_read_e4m3_bc` | 80 | yes | about 24 us a launch at 1 to 8 rows, so about 1.9 ms of a 10.5 ms step; 884 us at 2,048 rows, about 71 ms for each 2,048 prompt tokens |
+
+The third row is the one that matters, and its 'kept-faster' is not proven: M0 timed it against libgeneric only. libr3d 2.13 has its own native `hc_read_e4m3` (`r3dh_hc_read.hip`, with the int8 twin Qwen4 needs) which accepts the same shape and was never timed here. Ours has also the larger error, up to 4.1e-2 against 2e-3 to 1.2e-2 for libgeneric.
+
+**Weights:** both libraries take the row geometry from one header (`kernelcommon/rad_gpu_hc_fp8.h`), so the bytes should be equal, but the layouts have different names (`r4d.hc.e4m3.*` and `halo.hc.e4m3.*`). Replacing all our rows needs nothing more. Sharing a range between the two needs one common layout name first.
+
+**Step 2 is now one question:** on one XTX, libr3d 2.13's `hc_read_e4m3` against `hc_read_e4m3_bc` at 1, 2, 4, 8, 16, 64, 512 and 2,048 rows, n 2048, hc 4, lowrank 256, inject 1, rotated int8 twin; time and error. A few minutes, after Qwen4. If upstream's is faster over Qwen4's steps, the three hc e4m3 rows leave together after a served A B B A. If it is slower, the shim row stays and its native replacement starts from `r3dh_hc_read.hip`.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -361,3 +377,4 @@ Next, after RSC46's arm U, in this order:
 - 2026-12-23T08:42:23.068226+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T08:13:00.713738+00:00 (updated-by): Updated: section:steps
 - 2026-12-25T23:32:48.093219+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T23:43:14.002276+00:00 (updated-by): Updated: section:notes
