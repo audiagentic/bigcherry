@@ -389,6 +389,8 @@ Two questions were mixed in that rule, and they have different answers:
 
 A promotion text for fix 1 names the miss, and gives B3 and the comparison at equal state as its evidence. It does not say that B2 passed the original rule.
 
+Ranges to cite for fix 1 at equal state, recomputed by codex from the B2 and B3 logs over both slopes and both orders of load, second version against the release, RAM cache on in both: 4 clients -0.67 to +0.50 %, 8 clients -1.30 to -0.03 %. They replace the ranges given with the results of B2 and B3 above.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
@@ -411,3 +413,4 @@ A promotion text for fix 1 names the miss, and gives B3 and the comparison at eq
 - 2026-12-25T17:25:02.100281+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T17:59:25.981327+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T18:03:32.466788+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T18:03:56.610157+00:00 (updated-by): Updated: section:notes
