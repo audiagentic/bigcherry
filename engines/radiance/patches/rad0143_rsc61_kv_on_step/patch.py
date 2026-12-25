@@ -33,6 +33,11 @@ HEADER = FilePatch(path="core/runtime/tierexec.h", language="none", description=
         return true;
     }
     bool on_compute_stream() const { return on_compute_; }
+    /* The entries of one copy made beside a step: one batch on the step's stream, where the next step waits for it. A
+     * flush, a save and an export wait anyway and keep the whole `max_copy`. */
+    static int64_t beside_batch(int64_t max_copy, int max_batch, bool on_step) {
+        return on_step ? std::min<int64_t>(max_copy, max_batch) : max_copy;
+    }
     /* What one batch of staging holds. */
     int     max_batch() const { return max_batch_; }
     int64_t batch_bytes() const { return (int64_t)max_batch_ * entry_bytes_; }
@@ -76,8 +81,8 @@ BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description
             bool all = true;
             for (auto& r : ranks_) all = r->tierx.use_compute_stream(r->ctx.stream()) && all;
             if (all) {
-                pump_->max_copy = std::min<int64_t>(pump_->max_copy, ranks_[0]->tierx.max_batch());
-                RAD_INFO("kv tiers: copies go on the step's stream, %.1f MiB a pass, so the expert prefetch keeps its "
+                pump_->max_beside = TierExec::beside_batch(pump_->max_copy, ranks_[0]->tierx.max_batch(), true);
+                RAD_INFO("kv tiers: copies go on the step's stream, %.1f MiB beside a step, so the expert prefetch keeps its "
                          "queue to itself", (double)ranks_[0]->tierx.batch_bytes() / 1048576.0);
             }
         }
@@ -99,6 +104,28 @@ ENGINE = FilePatch(path="core/engine.cpp", language="none", description="close b
             }
             r->ctx.shutdown();
 """, "BC_RSC61: an executor on the step's stream"),
+))
+
+PRIV = FilePatch(path="core/engine_priv.h", language="none", description="the size of a copy beside a step", edits=(
+    edit("field",
+         "    int64_t              max_copy = 0;\n",
+         "    int64_t              max_copy = 0;\n    int64_t              max_beside = 0;   /* BC_RSC61: beside a step */\n",
+         "max_beside = 0;"),
+))
+
+PUMP = FilePatch(path="core/engine_kv.cpp", language="none", description="a copy beside a step is a whole one by default", edits=(
+    edit("default",
+         "                        max_copy, TierExec::kBatchesPerCopy * (int64_t)max_batch);\n",
+         "                        max_copy, TierExec::kBatchesPerCopy * (int64_t)max_batch);\n"
+         "                    pump_->max_beside = pump_->max_copy;   /* BC_RSC61 */\n",
+         "pump_->max_beside = pump_->max_copy;"),
+))
+
+TICK = FilePatch(path="core/engine.cpp", language="none", description="only the copy beside a step is small", edits=(
+    edit("tick",
+         "                    lead.prefix.plan_writeback(P.max_copy, &P.copy,\n",
+         "                    lead.prefix.plan_writeback(P.max_beside, &P.copy,\n",
+         "plan_writeback(P.max_beside"),
 ))
 
 TESTS = FilePatch(path="tests/mem_test.cpp", language="none", description="the tier transfer on the step's stream", edits=(
@@ -139,6 +166,11 @@ TEST(kv_tiers_copy_on_the_step_stream_only_beside_an_open_prefetch) {
     CHECK(!TierExec::on_step_stream(true, false, {{false, true}}));              /* the mover kept its stream */
     CHECK(!TierExec::on_step_stream(true, false, {{true, false}, {true, false}}));   /* tensor parallel */
 }
+TEST(kv_tiers_copy_one_batch_beside_a_step_only_on_its_stream) {
+    CHECK_EQ(TierExec::beside_batch(64, 16, true), 16);
+    CHECK_EQ(TierExec::beside_batch(8, 16, true), 8);
+    CHECK_EQ(TierExec::beside_batch(64, 16, false), 64);
+}
 TEST(kv_tiers_on_the_step_stream_move_the_same_bytes) {
     for (const bool fragment : {false, true})
         for (const bool verify : {false, true}) {
@@ -159,4 +191,4 @@ TEST(kv_tier_verify_passes_unchanged_entries_and_samples_by_slot) {
 """, "kv_tiers_on_the_step_stream_move_the_same_bytes"),
 ))
 
-PATCHES = (HEADER, EXEC, BRINGUP, ENGINE, TESTS)
+PATCHES = (HEADER, EXEC, BRINGUP, ENGINE, PRIV, PUMP, TICK, TESTS)
