@@ -465,6 +465,21 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 
 2026-12-24 (AEDT): step 3 designed for Flash-Next after the refused start. Branch node/rsc46-xtx (two commits, never opened as a PR) holds the two store rows and the evidence for them.
 
+2026-12-26, arm U measured (three starts, two of production; known answers right, same operations as production except the two rows).
+
+| | production | arm U |
+|---|---|---|
+| cold 32K, first token | 9.96, 9.96 s | 9.32, 9.29, 9.30 s |
+| 1 client, ms a step | 10.52, 10.52 | 10.50, 10.52, 10.51 |
+| 4 clients | 14.66, 14.66 | 15.24, 15.20, 15.06 |
+| 8 clients | 22.81, 22.40 | 22.53, 21.98, 22.52 |
+
+The mean step looks 3 % worse at four clients, but the arms write different texts, and production had more steps in which a client had already finished. The median gap between a client's updates compares steps with all four clients active (16 rows): production 15.45 ms (six rounds, 15.31 to 15.73), arm U 15.59 ms (15.26 to 15.70), +0.9 % with overlapping ranges. One client 10.54 against 10.54 ms, eight 23.70 against 23.62. The second start of arm U ran beside a test job and is left out of the medians.
+
+**Result: arm U passes** (lead's decision on these figures). The two int8 rows leave libr3d-bc in their own PR; no layout changes. A decode cost of up to about 1 % at four clients cannot be excluded. First tokens gain 6 to 8 %, also with seven other clients.
+
+Later and separate: arm V, the same build without our three hc e4m3 rows as well (GLM11), order V U U V, judged on first tokens and this median.
+
 ## Change Log
 
 - 2026-12-23T03:21:43.232620+00:00 (created-by): Created by agent
@@ -482,3 +497,4 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-25T22:39:54.541996+00:00 (updated-by): Updated: section:steps
 - 2026-12-25T23:03:34.227034+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T23:14:21.349913+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T23:57:33.094948+00:00 (updated-by): Updated: section:notes
