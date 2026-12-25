@@ -278,6 +278,10 @@ patches = ["rad0127_nck04_sparse_i8"]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
 patches = []
 
+[experiment.rsc59-draft-window]
+description = "RSC59: --checkpoint-draft-window is on where it can work when nothing states it (rad0142); card start pending."
+patches = ["rad0142_draft_window_default"]
+
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
 patches = ["rad0133_kv_ranked_cuts"]
