@@ -745,6 +745,13 @@ Sources of the figures, for whoever repeats them:
 
 2026-12-25. One remaining step: the P5 replay without a card (#3738), bigcherry-4, last in its queue. P5 is the only step that can pass flashnext-4gpu on prompts. Replay passes: build it. Replay fails: tell the owner that four cards stay ahead, and close. P2, P4, P6 and P7 are not worked on before that.
 
+2026-12-26, step 15 B reviewed (bigcherry-3, `node/rsc56-main-lane` at 39f85905e). The release, the claim, the fronts and the path with one small lane are right. Two faults, both to fix before the build:
+
+- **A move of experts stops the helper.** `Claim::retarget` sets the last queued sequence to 0. A side lane queues nothing afterwards, so its next park cancels at a sequence above 0, the claim refuses, and the helper stops. Earlier every lane refilled at once, so this could not happen. The claim must accept a cancel while nothing has been queued since the move. The unit test holds: park, retarget, park with an empty queue, queue again.
+- **`use_` has the wrong size.** It has `kLaneSlots` entries, the ring depth of 4, and is indexed by slot, which is ranks times helpers. No layout here passes 4; two ranks with three helpers would write past it. It must have one entry for each slot.
+
+The card run gets one more case: two small lanes stated, one live expert move, then a burst that uses only one of the lanes. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -763,3 +770,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-25T17:15:43.772419+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:00:04.838028+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:00:56.679327+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T23:36:49.174419+00:00 (updated-by): Updated: section:notes
