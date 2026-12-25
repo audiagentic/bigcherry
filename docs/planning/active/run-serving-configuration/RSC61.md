@@ -161,6 +161,62 @@ This replaces the rule below that a closed gate leaves the judgement alone. The 
 - **Query:** 8.6 to 13 us a pass. No count needed.
 - **flashnext-r9700 and flashnext-4gpu:** no slow start with the cache on, the same share of used copies.
 
+### Fix 2, small version: the cache copies on the compute stream (26 December, after card run D)
+
+**Run D** (`qwen4-r9700-iq4r`, straight at 4 clients, step time at the same number of drafts, against the cache off): own queue with prefetch +3.8 to +4.4 %, copies on the compute stream 0.0 to +0.7 %, own queue without prefetch -0.7 to -0.4 %. So the cache's queue together with the prefetch costs the time, and the arm that copies on the compute stream does not.
+
+That arm is therefore the fix. The version above, with gather on the compute stream and the transfer by the DMA engine, is **parked**: it removes a cost that is not there and carries most of the risk (staging owner, completion words, lists taken in part).
+
+**What it costs.** A copy on the compute stream holds up the next step for the time of the transfer. Every token is copied once.
+
+| | Qwen4 | Flash-Next |
+|---|---:|---:|
+| KV a token (entry size / 4 tokens, from the logs) | 10.7 KiB | 13.9 KiB |
+| Transfer at about 6.5 GB/s (R9700, PCIe 4.0 x4) | 1.7 us | 2.2 us |
+| Share of the time at 1,000 new tokens a second | 0.2 % | 0.2 % |
+
+The step after a finished long conversation would wait longer: a copy pass is four batches of 16 MiB, about 10 ms. In this mode a pass is **one** batch, about 2.6 ms, and the next one follows after a step. A conversation of 100,000 tokens (1 GB) is then copied in about 65 passes. The link rate is an estimate; run E measures it.
+
+A restore changes little: the step that reads the blocks waits for them today as well.
+
+**When it applies.** On a rank whose mover shares the compute stream and whose expert prefetch is open, with no handoff between engines. Everywhere else the cache keeps its queue: tensor-parallel ranks have no prefetch, so four of the five production layouts do not change. `flashnext-4gpu` does change and has its own check in run E.
+
+**Rules**
+
+- Decided once at start, after the prefetch has been opened and before the first copy. No option, no model name; one start line says which stream the copies use.
+- Never with a handoff pool or a transfer between engines: there another thread issues copies (`compute_ev`), and only the engine's own thread may use the compute stream.
+- On the same stream no event is recorded and waited for; stream order is enough. `issue_restore` already has that case, `enqueue_copy` gets it.
+- `ev_copy_` keeps its system-scope release, so the host may read the slot when the event is done.
+- `close()` runs before the context gives up its stream, and does not destroy it.
+- If the prefetch cannot open, the cache opens its own queue as today.
+
+```cpp
+// tierexec.h
+// BC_RSC61: copies go on the step's own stream. For a card where a further queue slows the expert prefetch.
+bool use_compute_stream(RadStream compute) {
+    if (!enabled_ || !entry_bytes_ || shared_ || stream_ || own_stream_ || !compute) return false;
+    shared_ = compute;                    // device_init() takes it and does not own it
+    return true;
+}
+
+// tierexec.cpp, enqueue_copy: in place of the record and the wait
+if (compute_ev)            { wait(stream_, compute_ev); }
+else if (compute != stream_) { record(ev_compute_, compute); wait(stream_, ev_compute_); }
+
+// engine_bringup.cpp, directly after the loop that opens the prefetch
+bool on_step = pump_ != nullptr && cfg_.handoff_pool_mib == 0 && !p2p_handoff_configured();
+for (auto& r : ranks_) on_step = on_step && r->mover.shares_compute_stream() && r->ctx.xp_on();
+if (on_step) {
+    for (auto& r : ranks_) CHECK(r->tierx.use_compute_stream(r->ctx.stream()));
+    pump_->max_copy = max_batch;          // one batch a pass: the next step waits for it
+    RAD_INFO("kv tiers: copies go on the step's stream, %s a pass, so the expert prefetch keeps its queue to itself");
+}
+```
+
+Check while writing: the place where the prefetch opens against the first possible copy; whether `rad_memcpy_list_async` on the compute stream refuses while a pass is recorded; that no other user holds `transfer stream != compute stream` (parcels, `copy_d2h_async`, `drain_tier_streams`).
+
+Patch: the next free number after rad0142, an experiment until run E.
+
 ## Code Samples & Guidance
 
 
@@ -252,6 +308,19 @@ B2 counts as well. Its load starts began at 4 clients, and there no arm rests, t
 
 Counting wide passes toward the rest is not the way: at several clients flashnext-r9700 would rest too and then lose its useful prefetch for up to 8,192 passes after the load falls to one client.
 
+**Result of D (26 December):** first row of the table. `lazy` +3.8 %, `none` 0.0 %, `noxp` -0.4 %; both starts of `lazy` above the limit. Fix 2 is built, in its small version.
+
+**Host tests of fix 2.** The stream choice: prefetch open and mover shared (compute stream, one batch a pass); prefetch not open, tensor parallel, a handoff pool, a mover with its own stream (own or borrowed queue as today, four batches). A copy on the same stream records no wait and still reports only after its event. Close leaves the stream alive. The tier tests run in both modes.
+
+**E. Card run of fix 2**, with fix 1 in both builds. `old` = own queue, `new` = compute stream.
+
+1. `qwen4-r9700-iq4r`, straight at 4 clients, five repeats, order off, new, new, off; then the same after one client. **Pass:** `new` at most 1.5 % above `off` at the same number of drafts, at 4 and 8 clients.
+2. Long conversation: three clients decode while a fourth ends a prompt of 60,000 tokens. Once each with off, old, new. Report the longest gap between two tokens of the three clients during the copy, and their step time. **Pass:** no gap longer than one normal step plus 5 ms because of the copy.
+3. Return to that conversation after its VRAM was taken: time to the first token, `new` at most 5 % above `old`; the same reply as with a full prefill; `--kv-tier-verify 1` for this part, 0 failures.
+4. `flashnext-4gpu` (production) and `flashnext-r9700`, one start each of old and new at 1, 4 and 8 clients. **Pass:** `new` at most 1.5 % slower than `old`. If `flashnext-4gpu` is slower, the change does not ship there.
+
+About 50 minutes in two leases. Only after E passes is the RAM cache for the two R9700 layouts put to the owner.
+
 ## Effort & Risk
 
 Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of compute stream and DMA engine corrupts cached conversations. It is built only when a measurement calls for it. Card time about one hour for part A.
@@ -287,6 +356,8 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 
 2026-12-26, later. The second version of fix 1 passed (B2 and B3) and goes to a PR. Next: card run D (about 20 minutes, the test build of part A), which decides on fix 2. The RAM cache stays off in the two R9700 layouts until then.
 
+2026-12-26, evening. Run D: the cache's own queue together with the prefetch costs the 4 %. Fix 2 is needed, in the small version (copies on the compute stream, one batch a pass). Codex reviews the design first; bigcherry-4 writes it, card-free; then card run E.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
@@ -303,3 +374,6 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T13:28:54.763175+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T14:35:13.956228+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T14:35:14.042830+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T14:55:15.717732+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T14:55:15.806987+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T14:55:15.891032+00:00 (updated-by): Updated: section:notes
