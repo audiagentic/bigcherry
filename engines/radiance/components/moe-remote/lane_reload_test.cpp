@@ -10,6 +10,10 @@ static int failures = 0;
 int main() {
     /* The park released fronts up to 112 of generation 1; generation 2 queued 109 again and it has not started. */
     CHECK(behind(stamp(1, 112), 2, 109));
+    /* RSC56 step B, a release inside a burst: done 108, the released fronts had begun up to 112. Without a new arm their
+     * stamp answers for 109 queued again and the net never fires; so the lane is armed again before it re-queues. */
+    CHECK(!behind(stamp(2, 112), 2, 109));
+    CHECK(behind(stamp(2, 112), 3, 109));
     CHECK(!behind(stamp(2, 109), 2, 109));
     CHECK(!behind(stamp(2, 110), 2, 109));
     CHECK(behind(stamp(2, 108), 2, 109));

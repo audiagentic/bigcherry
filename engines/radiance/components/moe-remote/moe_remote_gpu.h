@@ -1041,24 +1041,27 @@ public:
 #endif
         return false;
     }
+    /* What a reload call did. NotHere: no such call in this build, or a card with MES. There is no busy result: the
+     * call waits for the stream's lock. */
+    enum class Reload { Done, NotHere, Failed };
     /* RSC57: the driver reloads this lane's queue (rad0138; does nothing without it or on a card with MES). From any
      * thread: the core call takes the stream's lock. */
-    bool reload_lane(uint32_t lane, const char* why) {
-        if (!rad_stream_reload || lane >= lane_.size()) return false;
+    Reload reload_lane(uint32_t lane, const char* why) {
+        if (!rad_stream_reload || lane >= lane_.size()) return Reload::NotHere;
         const auto t0 = std::chrono::steady_clock::now();
         const int rc = rad_stream_reload(lane_[lane].stream);
-        if (rc == 1) return false;
+        if (rc == 1) return Reload::NotHere;
         const uint64_t us = std::max<uint64_t>(1, std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - t0).count());
         if (rc != 0) {
             std::fprintf(stderr, "r3_moe_worker: queue reload of lane %u (%s): status %d\n", lane, why, rc);
-            return false;
+            return Reload::Failed;
         }
         for (uint64_t seen = slowest_reload_us_.load(); seen < us && !slowest_reload_us_.compare_exchange_weak(seen, us);) {}
         reloads_.fetch_add(1);
         std::lock_guard<std::mutex> lock(reload_count_mu_);
         ++reload_counts_[{lane, why}];
-        return true;
+        return Reload::Done;
     }
     /* One line at the helper's stop: how often each lane was reloaded, and why. */
     void reload_report() const {
