@@ -19,6 +19,9 @@ models:
     draft-hybrid: "off"
     ngram-placement: ram
     prefix-resume: nearest
+    # The drafter's own window KV rides in the checkpoint slots; with the RAM cache a long chat comes back whole
+    # (RSC59 trial 1).
+    checkpoint-draft-window: true
     rope-scaling: none
     reasoning-effort-map: high=xhigh,max=xhigh
     p2p: "off"
@@ -29,4 +32,4 @@ x-bigcherry:
   description: "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. A helper card makes it slower; draft depth 4 does not plan"
   ranks:
     - {arch: "gfx1100", count: 2}
-  memory: {host-kv-mib: 0}
+  memory: {host-kv-mib: auto}
