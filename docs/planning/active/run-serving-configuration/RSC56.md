@@ -454,6 +454,10 @@ release(L):
 
 **Log.** One line at start with the lanes and why; at the end for each lane: requests served as the main lane and as a side lane, changes of the main lane, releases.
 
+**Correction to 'Release against a request in flight' (bigcherry-2, checked in the code).** Only the front checks the publish limit in the pre-queued path; `native_dynamic_finish` takes no limit. So a request whose front was released before it saw the lower limit is computed and published, and `done` moves past the limit. It is not refused and not served twice. A request whose front saw the limit is not computed and is served again. `release()` therefore reads `done` after the stream has drained, tells the claim that number before it resumes, and continues with `done + 1`. The CPU test holds both cases: published past the limit, and stopped by it.
+
+**A failed reload.** The net counts a request as freed only when the reload call succeeded; after a failure it waits its limit again, and after three failures in a row the helper stops with a clear line.
+
 ## Code Samples & Guidance
 
 ```text
@@ -610,6 +614,8 @@ On cards, one lease of about 45 minutes, only after GLM15's timings have had the
 
 If 1 client fails, it does not ship. If all pass, the numbers go to the owner, since a production layout changes.
 
+Step 15 B, card-free, replaces the case 'the finish refuses a request that the front had let through': a request released before the limit fell is published past the limit and not served again; one stopped by the limit is served again exactly once. A reload that fails once is tried again; three failures in a row stop the helper.
+
 ## Effort & Risk
 
 Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are small to medium code, step 6 one patch, step 10 kernel rows.
@@ -712,3 +718,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T18:36:16.424872+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T10:19:11.479763+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T15:24:41.148086+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T17:15:43.772419+00:00 (updated-by): Updated: section:detailed_solution, section:validation
