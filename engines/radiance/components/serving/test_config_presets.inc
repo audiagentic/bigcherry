@@ -169,31 +169,6 @@
         p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
         return p;
     }
-    if (name == "flashnext-tp2xtx-bf16i8") {
-        Preset p;
-        p.name = "flashnext-tp2xtx-bf16i8";
-        p.description = "Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine";
-        p.model = "radiance/bigcherry/qwen3.8-next-flash-hcbf16/qwen3.8-next-flash-hcbf16.rad";
-        p.tp_wire = "exact";
-        p.ranks.push_back({"gfx1100", 2});
-        p.helpers.push_back({"gfx1201", 1, "head", std::nullopt, std::nullopt});
-        p.helpers.push_back({"gfx1030", 1, "tail", std::nullopt, std::nullopt});
-        p.memory["host-pool-mib"] = 2048;
-        p.handoff["heat"] = "@layouts/heat/flashnext-mixed.hot-first";
-        p.handoff["heat-form"] = "hot-first";
-        p.handoff["histogram-period-s"] = 1;
-        p.helper["combine"] = true;
-        p.sets.push_back("service.max_sessions=8");
-        p.sets.push_back("engine.max_num_batched_tokens=2048");
-        p.sets.push_back("engine.checkpoint_interval=4096");
-        p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
-        p.sets.push_back("engine.num_speculative_tokens=3");
-        p.sets.push_back("engine.prefix_resume=\"nearest\"");
-        p.sets.push_back("engine.rope_scaling=\"yarn:2\"");
-        p.sets.push_back("tuning.p2p=\"off\"");
-        return p;
-    }
     if (name == "flashnext-tp2xtx-r9700") {
         Preset p;
         p.name = "flashnext-tp2xtx-r9700";

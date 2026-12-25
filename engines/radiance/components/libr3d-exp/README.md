@@ -17,7 +17,7 @@ The 17 DeepSeek and GGML rows come from the upstream descriptor tables.
 The wide IQ8R multi-projection row supplies the experimental rad0109 caller.
 Five RSC46 rows hold the packed 16/8 cache at head size 256 and page size 4: two KV
 stores and GQA12 prefill and decode, built from upstream's XTX templates by
-`native/packed`. Only the candidate `flashnext-tp2xtx-bf16i8` selects them, and
+`native/packed`. No layout selects them yet (the card run adds `flashnext-tp2xtx-bf16i8` with its recorded graph); it would select them, and
 they have not passed a card run.
 
 Both XTX plugins build the same K-parallel templates. Only this plugin registers
