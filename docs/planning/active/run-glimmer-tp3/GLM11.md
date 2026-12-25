@@ -361,6 +361,26 @@ The third row is the one that matters, and its 'kept-faster' is not proven: M0 t
 
 **Step 2 is now one question:** on one XTX, libr3d 2.13's `hc_read_e4m3` against `hc_read_e4m3_bc` at 1, 2, 4, 8, 16, 64, 512 and 2,048 rows, n 2048, hc 4, lowrank 256, inject 1, rotated int8 twin; time and error. A few minutes, after Qwen4. If upstream's is faster over Qwen4's steps, the three hc e4m3 rows leave together after a served A B B A. If it is slower, the shim row stays and its native replacement starts from `r3dh_hc_read.hip`.
 
+2026-12-26, step 2 of the hc check done (one 7900 XTX, order ours, libr3d, ours, libr3d; passes agree within 1 %; every output passed its check). libr3d 2.13's `hc_read_e4m3` against `hc_read_e4m3_bc`, Qwen4's shape:
+
+| Rows | ours us | libr3d us | libr3d / ours |
+|---:|---:|---:|---:|
+| 1 | 23.5 | 17.5 | 0.75 |
+| 4 | 24.2 | 21.8 | 0.90 |
+| 8 | 25.9 | 25.3 | 0.98 |
+| 16 | 30.8 | 26.5 | 0.86 |
+| 32 | 49.8 | 50.8 | 1.02 |
+| 64 | 94.3 | 66.5 | 0.71 |
+| 128 | 89.5 | 133.3 | **1.49** |
+| 256 | 154.2 | 151.2 | 0.98 |
+| 512 | 273.3 | 187.6 | 0.69 |
+| 1,024 | 474.4 | 258.1 | 0.54 |
+| 2,048 | 901.3 | 520.5 | 0.58 |
+
+`hc_read_e4m3_general_bc` (one place a pass) loses at every size, 0.19 to 0.94. The error is the same on both sides (1.0e-2 to 1.5e-2), so the accuracy remark above does not hold against libr3d. Times 80 places: about 0.2 ms a step at one client, 0.35 ms at four, nothing at eight, and 30 ms for each 2,048 prompt tokens, about 0.5 s of a cold 32K. These are kernel times, not served speed. The loss at 128 rows is about 3.5 ms, once in a prompt whose last piece has about that length.
+
+Next: the served run, arm V (RSC46): the build without the two int8 attention rows, against the same without the three hc e4m3 rows as well.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -378,3 +398,4 @@ The third row is the one that matters, and its 'kept-faster' is not proven: M0 t
 - 2026-12-24T08:13:00.713738+00:00 (updated-by): Updated: section:steps
 - 2026-12-25T23:32:48.093219+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:43:14.002276+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T23:57:32.980087+00:00 (updated-by): Updated: section:notes
