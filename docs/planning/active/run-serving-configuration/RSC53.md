@@ -259,6 +259,23 @@ Risks:
 
 2026-12-25. One remaining step: NemoChonk with experts assigned by use at 222/222/68, speed at 1, 4 and 8 clients against the shipped split (step 1), bigcherry-4, after the present card queue. Pass: the larger cache goes to the owner. Fail: the shipped size stays and this item closes. For Qwen4 the size is limited by the score table (RSC48); Flash-Next has the owner's 524,288 tokens; the 27B uses all free memory.
 
+2026-12-26, Qwen4 on two XTX: experts first wins (bigcherry-4, A B B A, release 2130.1.0). A is today's layout. B has no `kv-cache-tokens` and `max-model-len: 524288`: 595,448 tokens of cache, all 5,120 experts resident on each card. Means of two starts:
+
+| Cache | Clients | A | B |
+|---|---|---:|---:|
+| empty | 1 / 4 / 8, ms a step | 10.40 / 14.66 / 22.23 | 10.42 / 14.52 / 22.05 |
+| full | 1, tokens/s | 209 | 212 |
+| full | 4, tokens/s | 407 | 532 (+31 %) |
+| full | 8, tokens/s | 596 | 698 (+17 %) |
+| full | cold 32K, first token | 13.98 s | 9.78 s |
+| all | experts copied from host memory in a start | about 1,004 GiB | 0 |
+
+- **The cache was full.** The engine keeps a quarter of the pool free for new work (`trim_prefix_cache`, reserve = total / 4), so 0.75 is the most idle conversations can fill. All four starts read 0.750 after the fill. The "over 90 %" in this item cannot be reached with idle conversations and is replaced by "filled until the gauge stands at 0.75".
+- Tokens per second at 4 clients with an empty cache spread from 520 to 558. The step times show no loss, so the spread comes from drafting.
+- **557,056 did not keep the experts resident**, against the line fitted above. The first measurement also charges two prompt buffers and the spare slots. With today's bc-serve 524,288 is the largest length tested that works. The default of step 8 is meant to allow more.
+- **Not tested yet:** a known answer near 524,288 tokens; conversations that return after leaving the card, since B holds fewer on the card and more in RAM.
+- This follows the owner's order of 26 December (one session = the smaller of the model's maximum and the cache) and replaces the decision of 23 December in RSC48, that a session is never shortened to keep experts on the cards.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -269,3 +286,4 @@ Risks:
 - 2026-12-25T18:20:01.433914+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:20:19.661623+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:33:07.722042+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-25T18:52:41.322522+00:00 (updated-by): Updated: section:notes

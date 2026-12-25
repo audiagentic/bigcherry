@@ -196,6 +196,8 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 
 2026-12-25, design brought to 2.13.0 with codex's review points. Two corrections to the notes above. The patch does not close the 527-687 experts missing during replies, because that memory is already on loan then; it helps prompts. The goal for the full-cache prompt is 1.0 s instead of 1.3 s: 582 of 1,275 missing experts is 46%, and 46% of 2.7 s is 1.2 s.
 
+2026-12-26. The owner's new order replaces the decision of 23 December: all experts are loaded first, the cache takes the rest, and one session is the smaller of the model's maximum and the cache (RSC53). The purpose of this patch changes with it: with all experts resident no expert is missing, and the memory it frees goes to the cache and to a longer session. On qwen4-tp2-xtx-iq8r the cache falls by about 0.41 tokens for each token of session length; with 256 table rows most of that goes away. Estimate: one session of about 750,000 tokens instead of 524,288. In the card check, the counts of experts and the 34,814-token prompt are replaced by: cache tokens and longest session with all experts resident, at the same speed. Memory first, as before.
+
 ## Dependencies
 
 - None for A. The configs with 8 sessions and full length are bigcherry-4's change under RSC47.
@@ -206,3 +208,4 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 - 2026-12-25T10:20:35.529945+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:10:38.930078+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-25T11:10:39.058285+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T18:52:41.405856+00:00 (updated-by): Updated: section:notes
