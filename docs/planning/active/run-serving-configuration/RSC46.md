@@ -474,9 +474,9 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 | 4 clients | 14.66, 14.66 | 15.24, 15.20, 15.06 |
 | 8 clients | 22.81, 22.40 | 22.53, 21.98, 22.52 |
 
-The mean step looks 3 % worse at four clients, but the arms write different texts, and production had more steps in which a client had already finished. The median gap between a client's updates compares steps with all four clients active (16 rows): production 15.45 ms (six rounds, 15.31 to 15.73), arm U 15.59 ms (15.26 to 15.70), +0.9 % with overlapping ranges. One client 10.54 against 10.54 ms, eight 23.70 against 23.62. The second start of arm U ran beside a test job and is left out of the medians.
+The mean step looks 3 % worse at four clients, but the arms write different texts, and production had more steps in which a client had already finished. The median gap between a client's updates compares steps with all four clients active (16 rows). Over all six rounds of each arm: production 15.40 ms, arm U 15.64 ms, **+1.5 %**. One client 10.54 against 10.54 ms, eight 23.70 against 23.62. The second start of arm U ran beside a test job and is left out.
 
-**Result: arm U passes** (lead's decision on these figures). The two int8 rows leave libr3d-bc in their own PR; no layout changes. A decode cost of up to about 1 % at four clients cannot be excluded. First tokens gain 6 to 8 %, also with seven other clients.
+**Result: open.** First tokens are 6 to 8 % sooner, also with seven other clients, but the four-client step is over the 1 % limit. Six rounds of different texts are few, so it is measured again: ten four-client rounds with ten prompts in every start of the next window, production starts included, judged on the same median. The PR that takes the two int8 rows out of libr3d-bc is prepared as a draft and waits for this. If the step stays above 1 %, the trade goes to the owner.
 
 Later and separate: arm V, the same build without our three hc e4m3 rows as well (GLM11), order V U U V, judged on first tokens and this median.
 
