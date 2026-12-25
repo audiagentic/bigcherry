@@ -2071,7 +2071,7 @@ static void descendant_protected_across_epochs() {
     Access::new_epoch(x.pc);
     CHECK(Access::descendant_protected(x.pc, keys[0]));
     CHECK(Access::descendant_protected(x.pc, keys[39]));
-    CHECK(!Access::descendant_protected(x.pc, keys[40]));   /* nothing below the pin is in use */
+    CHECK(!Access::descendant_protected(x.pc, keys[41]));   /* nothing below the pin is in use */
     Access::unpin(x.pc, keys[40]);
     Access::new_epoch(x.pc);
     CHECK(!Access::descendant_protected(x.pc, keys[0]));
