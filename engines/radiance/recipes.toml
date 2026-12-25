@@ -154,6 +154,12 @@ patches = ["rad0091_f1_native_routed_test"]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
 patches = []
 
+[experiment.rsc61-xp-idle]
+description = "RSC61 fix 1: the expert prefetch idles while there is nothing to fetch."
+patches = [
+  "rad0140_rsc61_xp_idle",
+]
+
 [experiment.tier-rank-kernels]
 description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."
 patches = []
