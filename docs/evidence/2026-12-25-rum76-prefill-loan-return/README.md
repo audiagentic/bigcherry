@@ -78,6 +78,15 @@ The fix passes. In this pair it is level with stock 2.13.0; in the earlier 10-wa
 against 92.4 in waves 6-10, about 5 % lower. Both are reported: a loss of up to 5 % against stock 2.13.0 in this
 workload is not ruled out, and 2.13.0 with or without the patch is faster here than 2.12.1.
 
+Both 10-wave pairs against stock 2.13.0, waves 6-10, tok/s:
+
+| Pair | Stock 2.13.0 | Fix |
+|---|---|---|
+| First (stock, fix) | 92.4 | 88.0 |
+| Second (2.12.1, stock, fix, 2.12.1) | 90.6 | 91.0 |
+
+The difference changes sign between the pairs, so a loss of up to 5 % against stock cannot be excluded.
+
 ## `qwen4-r9700-iq4r`, 8 clients, 20 waves
 
 Order: 2.12.1, fix, fix, 2.12.1.
@@ -86,6 +95,15 @@ Order: 2.12.1, fix, fix, 2.12.1.
 |---|---|---|
 | Waves 6-20, tok/s | 913.2, 917.0 | 919.5, 919.5 |
 | 64K prompt, s | 7.35, 7.34 | 7.36, 7.37 |
+
+All four 20-wave runs, in run order, wall time of each wave in seconds:
+
+| Build | Waves 1-20 | Waves 6-20, tok/s |
+|---|---|---|
+| 2.12.1 | 2.3 2.2 2.2 2.3 2.2 2.4 2.4 2.1 2.2 2.2 2.2 2.2 2.4 2.2 2.1 2.2 2.1 2.2 2.3 2.3 | 913.2 |
+| Fix | 2.2 2.4 2.3 2.2 2.1 2.3 2.2 2.2 2.3 2.3 2.2 2.3 2.2 2.1 2.3 2.3 2.1 2.2 2.2 2.2 | 919.5 |
+| Fix | 2.4 2.2 2.2 2.3 2.2 2.3 2.2 2.3 2.1 2.2 2.2 2.2 2.2 2.4 2.1 2.3 2.2 2.2 2.2 2.3 | 919.5 |
+| 2.12.1 | 2.3 2.1 2.4 2.3 2.3 2.2 2.2 2.2 2.1 2.4 2.2 2.2 2.3 2.2 2.2 2.4 2.3 2.2 2.1 2.2 | 917.0 |
 
 ## What stays open
 
