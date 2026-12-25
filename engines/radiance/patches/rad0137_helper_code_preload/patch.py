@@ -23,6 +23,7 @@ CODE = r'''int rad_code_preload(int ord) {
     for (Func* fn : own)
         if (resolve(fn, ord)) ++n;
     RAD_INFO("device %d: %d of %zu of this program's kernels loaded ahead of use", ord, n, own.size());
+    g_code_preloaded[ord].store(true, std::memory_order_release);
     return n;
 }
 
@@ -31,8 +32,19 @@ CODE = r'''int rad_code_preload(int ord) {
 LAUNCH = ("hipError_t hipLaunchKernel(const void* f, dim3 g, dim3 b, void** args, size_t shm, "
           "hipStream_t st) {\n")
 
+NAMES = "std::unordered_map<uint64_t, std::string> g_names;\n"
+META = "    if (!module_meta(m, d.isas, &co, &co_size, &meta, sym, &why) ||\n"
+
 PATCHES = (
     FilePatch(path="core/device/aql.cpp", language="none", edits=(
+        Edit(id="code-preload-flag", mode="replace", anchor=re.escape(NAMES),
+             text=NAMES + "std::atomic<bool> g_code_preloaded[kMaxDevices];\n", guard=re.escape("g_code_preloaded[kMaxDevices]"),
+             expect_matches=1, max_span_lines=2, rationale="Which cards a program has loaded ahead of use."),
+        Edit(id="code-preload-late", mode="replace", anchor=re.escape(META),
+             text='''    if (g_code_preloaded[ord].load(std::memory_order_acquire) && !m->loaded[ord])
+        RAD_WARN("device %d: code of %s is loaded after the program loaded its own ahead of use", ord, fn->name.c_str());
+''' + META, guard=re.escape("is loaded after the program loaded its own"), expect_matches=1, max_span_lines=2,
+             rationale="A load the preload missed is named, once a module."),
         Edit(id="code-preload-export", mode="replace", anchor=re.escape(LAUNCH), text=CODE + LAUNCH,
              guard=re.escape("int rad_code_preload(int ord)"), expect_matches=1, max_span_lines=2,
              rationale="Inside the file's extern C block, so the helper can name it."),

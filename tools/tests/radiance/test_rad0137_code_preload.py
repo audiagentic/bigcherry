@@ -18,11 +18,12 @@ class CodePreloadPatch(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "core/device/aql.cpp"
             target.parent.mkdir(parents=True)
-            target.write_text('extern "C" {\n' + PATCH.LAUNCH + "}\n}\n")
+            target.write_text(PATCH.NAMES + PATCH.META + 'extern "C" {\n' + PATCH.LAUNCH + "}\n}\n")
             for _ in range(2):
                 apply_patch(PATCH.PATCHES[0], Path(tmp))
             text = target.read_text()
             self.assertEqual(text.count("int rad_code_preload(int ord)"), 1)
+            self.assertEqual(text.count("is loaded after the program loaded its own"), 1)
             self.assertLess(text.index("int rad_code_preload"), text.index("hipError_t hipLaunchKernel"))
 
     def test_the_helper_calls_it_before_its_lanes_start(self):
