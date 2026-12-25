@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_110751_with-the-ram-cache-off-cached_9455",
+  "files": [
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_members.inc"
+  ],
+  "plan-item-ids": [
+    "RSC60"
+  ],
+  "status": "unreleased",
+  "technical-summary": "trim_prefix_cache clears ahead of need only when IPrefixCache::keeps_copies (RAM cache on and able to take the model's groups). note_reserve and demand eviction unchanged. Host: long conversation found again 952320 of 952872 instead of 655360; no card runs yet.",
+  "timestamp-utc": "2026-12-25T11:07:51.473869Z",
+  "user-summary-candidate": "With the RAM cache off, cached conversations are cleared only when a request needs the room."
+}

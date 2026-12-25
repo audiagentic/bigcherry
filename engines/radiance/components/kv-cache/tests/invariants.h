@@ -55,6 +55,7 @@ struct CacheMethodTestAccess {
     }
     static void pin(PrefixCache& c, const BlockHash& key) { ++c.held_[key]; }
     static void unpin(PrefixCache& c, const BlockHash& key) { c.held_.erase(key); }
+    static void set_demotable(PrefixCache& c, bool on) { c.demotable_ = on; }
     static void new_epoch(PrefixCache& c) { ++c.prot_epoch_; }
     static bool descendant_protected(PrefixCache& c, const BlockHash& k) { return c.descendant_protected(k); }
     static void set(IdleTiers& t, std::unique_ptr<bc::kv_cache::CacheMethod> m) { t.method_ = std::move(m); }

@@ -2077,7 +2077,18 @@ static void descendant_protected_across_epochs() {
     CHECK(!Access::descendant_protected(x.pc, keys[0]));
 }
 
+/* What the scheduler may clear ahead of need: only where the RAM cache is on and takes this model's groups. */
+static void keeps_copies() {
+    g_case = "keeps copies";
+    Cache off(false), on(true);
+    CHECK(!off.pc.bc_keeps_copies());
+    CHECK(on.pc.bc_keeps_copies());
+    CacheMethodTestAccess::set_demotable(on.pc, false);     /* a group that cannot go to RAM */
+    CHECK(!on.pc.bc_keeps_copies());
+}
+
 int main() {
+    keeps_copies();
     descendant_protected_across_epochs();
     sweep_long_tail();
     writeback_decisions();

@@ -46,3 +46,14 @@ Scheduler time a chunk, with the fix, 54K prompts on a full pool: median 0.14 ms
 - One request at a time. Several waiting requests are left to the scheduler's own tests.
 - The RAM cache is off throughout.
 - GPU work, lent memory and decode speed are not part of it.
+
+## Both rules side by side (PR 2)
+
+[clearing_rules.cpp](clearing_rules.cpp) is the program above with the real condition (`bc_keeps_copies`), many prompts and eight prefilled side by side; output in [clearing_rules.txt](clearing_rules.txt). CPU only; the request scheduler is not part of it: it shows room and the cache's own time, not preemption order.
+
+| Case | Old rule | New rule |
+|---|---:|---:|
+| Long conversation found again, of 952,872 tokens | 655,360 | 952,320 |
+| 200 prompts of 60 % of the pool | all finish, median step 26 us, slowest 41 ms | all finish, median step 145 us, slowest 51 ms |
+| Eight prompts of 54K side by side on a full pool, ten rounds | no chunk without room, slowest 15 ms | no chunk without room, slowest 20 ms |
+| Eight prompts of 125K, the same | no chunk without room, slowest 13 ms | no chunk without room, slowest 11 ms |

@@ -1,0 +1,22 @@
+old rule: the measured case
+  long conversation found again: 655360 of 952872
+old rule: 200 prompts of 60 % of the pool, one after another
+  200 prompts                        steps 61400  median     26.3 us  p99    221.0 us  max  40668.1 us
+  all 200 finished, entries dropped 27391352
+old rule: full cache, eight prompts of 54148 side by side, ten rounds
+  eight at once                      steps 2160  median     32.1 us  p99    287.1 us  max  14732.8 us
+  all 80 finished, chunks refused 0
+old rule: full cache, eight prompts of 125000 side by side, ten rounds
+  eight at once                      steps 4960  median    129.3 us  p99    171.2 us  max  12873.1 us
+  all 80 finished, chunks refused 0
+new rule: the measured case
+  long conversation found again: 952320 of 952872
+new rule: 200 prompts of 60 % of the pool, one after another
+  200 prompts                        steps 61400  median    144.9 us  p99    282.1 us  max  51000.5 us
+  all 200 finished, entries dropped 29686272
+new rule: full cache, eight prompts of 54148 side by side, ten rounds
+  eight at once                      steps 2160  median    162.2 us  p99    207.1 us  max  19916.2 us
+  all 80 finished, chunks refused 0
+new rule: full cache, eight prompts of 125000 side by side, ten rounds
+  eight at once                      steps 4960  median    140.4 us  p99    212.5 us  max  11252.2 us
+  all 80 finished, chunks refused 0
