@@ -13,6 +13,11 @@ LAB = Path(__file__).resolve().parent
 REPO = LAB.parents[2]
 
 
+def _layout_path(name: str) -> Path:
+    production = REPO / "layouts/radiance/production" / f"{name}.yaml"
+    return production if production.is_file() else REPO / "layouts/radiance/test" / f"{name}.yaml"
+
+
 def _arm_yaml():
     spec = importlib.util.spec_from_file_location("arm_yaml", LAB / "arm_yaml.py")
     module = importlib.util.module_from_spec(spec)
@@ -25,7 +30,7 @@ def recipes() -> dict[str, dict]:
 
 
 def render(recipe: dict, out: Path) -> None:
-    _arm_yaml().write_arm(REPO / "engines/radiance/configs" / f"{recipe['base']}.yaml", out, list(recipe["set"]))
+    _arm_yaml().write_arm(_layout_path(recipe["base"]), out, list(recipe["set"]))
     for path in recipe.get("unset", ()):   # a key the base states and this arm leaves to the engine
         key = re.escape(path.rsplit(".", 1)[1])
         text = out.read_text(encoding="utf-8")

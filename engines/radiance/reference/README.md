@@ -1,8 +1,8 @@
 # Radiance reference inventories (inert data)
 
 This directory holds engine-specific design inventories, **not** runtime
-configuration. It is deliberately outside `engines/radiance/configs/`:
-`bc-serve --configs engines/radiance/configs` must never ingest these records.
+configuration. It is deliberately outside `layouts/radiance/production/`:
+`bc-serve --configs layouts/radiance/production` must never ingest these records.
 
 `serving-settings-inventory.toml` is the historical RSC01/RSC04 audited
 classification of launcher, service, helper and engine settings. Its original

@@ -15,7 +15,7 @@ refusal and retain its session log. Never lower context or slots to make it fit.
 ```bash
 # Set RELEASE to the installed prefix and BC_MODEL_ROOT to the model store.
 export RELEASE BC_MODEL_ROOT
-export CONFIGS="$PWD/engines/radiance/configs"
+export CONFIGS="$PWD/layouts/radiance/production"
 layout=flashnext-4gpu
 arm=mtp3
 rep=A1

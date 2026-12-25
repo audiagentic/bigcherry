@@ -29,6 +29,7 @@ import tomllib
 from pathlib import Path, PurePosixPath
 
 from . import runtime_assets as ra
+from .. import serving_layouts
 
 ENGINE_DIR = "engines/radiance"
 #: top-level entries of engines/radiance that no build step reads
@@ -155,6 +156,12 @@ def _is_payload(rel: str) -> bool:
     return True
 
 
+#: Where refs from before layouts/radiance (RSC52) kept their heat files, and how their configs named them. Tags of
+#: that form are still digested.
+_OLD_HEAT_DIR = "tools/lab/radiance/heat"
+_OLD_HEAT_REFERENCE = re.compile(r"@bundle/heat/([A-Za-z0-9._-]+)")
+
+
 def engine_entries(root: Path) -> dict[str, str]:
     """The BigCherry-owned build inputs of an extracted ref, classified file by file."""
     engine_dir = root / ENGINE_DIR
@@ -192,9 +199,14 @@ def engine_entries(root: Path) -> dict[str, str]:
             picked.append(rel)
             continue
         raise RuntimeInputsError(f"{rel}: unclassified entry of {ENGINE_DIR}; say whether it shapes a build")
-    for name in sorted({seed for rel in picked if rel.startswith(f"{ENGINE_DIR}/configs/")
-                        for seed in ra._HEAT_REFERENCE.findall((root / rel).read_text(encoding="utf-8"))}):
-        picked.append(f"{ra.HEAT_DIR}/{name}")
+    # what the packer ships: the layouts folder's packed files, or engines/radiance/configs in a ref from before it
+    for folder, reference, configs in (
+            (ra.HEAT_DIR, ra._HEAT_REFERENCE, [p.relative_to(root).as_posix() for p in serving_layouts.packed_files(root)]),
+            (_OLD_HEAT_DIR, _OLD_HEAT_REFERENCE, [rel for rel in picked if rel.startswith(f"{ENGINE_DIR}/configs/")])):
+        picked.extend(rel for rel in configs if rel not in picked)
+        for name in sorted({seed for rel in configs
+                            for seed in reference.findall((root / rel).read_text(encoding="utf-8"))}):
+            picked.append(f"{folder}/{name}")
     config = root / "config"
     for path in sorted(config.rglob("*")) if config.is_dir() else ():
         rel = path.relative_to(root).as_posix()
@@ -254,7 +266,7 @@ def describe(root: Path, ref: str = "HEAD", *, lane: str = ra.RELEASE_LANE) -> d
     with tempfile.TemporaryDirectory(prefix="runtime-inputs-") as directory:
         scratch = Path(directory)
         tree = scratch / "ref"
-        present = [p for p in (ENGINE_DIR, "config", ra.HEAT_DIR)
+        present = [p for p in (ENGINE_DIR, "config", serving_layouts.ROOT, _OLD_HEAT_DIR)
                    if _git(root, "ls-tree", "--name-only", ref, p).strip()]
         _extract(root, ref, tree, *present)
         engine_dir = tree / ENGINE_DIR

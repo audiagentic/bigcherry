@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).resolve().parent
-CONFIGS = HERE.parents[2] / "engines/radiance/configs"
+CONFIGS = HERE.parents[2] / "layouts/radiance/test"
 PORT = 18416
 
 
@@ -56,7 +56,7 @@ def schedule(mode):
 def config(arm, kind):
     reference = arm == "reference"
     name = "nemochonk-r9700" if reference else f"nemochonk-tp3-{arm}"
-    path = CONFIGS / "candidates" / f"{name}.yaml"
+    path = CONFIGS / f"{name}.yaml"
     text = path.read_text()
     if kind in ("prefill", "decode"):
         text = text.replace("    tp: 3\n", "    tp: 3\n    profile-ops: true\n")

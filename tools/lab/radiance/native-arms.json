@@ -1,5 +1,5 @@
 {
- "_comment": "Recipe of every native lab arm YAML next to this file: the committed engines/radiance/configs/BASE.yaml with the listed arm_yaml.py --set changes. Regenerate one with: python3 tools/lab/radiance/arm_yaml.py --base engines/radiance/configs/BASE.yaml --out tools/lab/radiance/native-arms/JOB/ARM.yaml --set PATH=VALUE ... A test regenerates every file from this recipe and compares.",
+ "_comment": "Recipe of every native lab arm YAML next to this file: the committed layout BASE.yaml of layouts/radiance with the listed arm_yaml.py --set changes. Regenerate one with: python3 tools/lab/radiance/arm_yaml.py --base layouts/radiance/test/BASE.yaml --out tools/lab/radiance/native-arms/JOB/ARM.yaml --set PATH=VALUE ... A test regenerates every file from this recipe and compares.",
  "arms": {
   "helper-kld/helper-off": {
    "base": "flashnext-r9700",
@@ -22,7 +22,7 @@
     "models.flashnext.num-speculative-tokens=0",
     "x-bigcherry.handoff.max-rows=64",
     "x-bigcherry.handoff.small-rows=8",
-    "x-bigcherry.handoff.heat=@bundle/heat/flashnext-mixed.hot-first",
+    "x-bigcherry.handoff.heat=@layouts/heat/flashnext-mixed.hot-first",
     "x-bigcherry.handoff.histogram=off",
     "x-bigcherry.memory.host-pool-mib=45056",
     "models.flashnext.rope-scaling=none"
@@ -40,7 +40,7 @@
     "models.flashnext.num-speculative-tokens=0",
     "x-bigcherry.handoff.max-rows=64",
     "x-bigcherry.handoff.small-rows=8",
-    "x-bigcherry.handoff.heat=@bundle/heat/flashnext-mixed.hot-first",
+    "x-bigcherry.handoff.heat=@layouts/heat/flashnext-mixed.hot-first",
     "x-bigcherry.handoff.histogram=off",
     "x-bigcherry.memory.host-pool-mib=22528",
     "models.flashnext.rope-scaling=none"
@@ -58,7 +58,7 @@
     "models.flashnext.num-speculative-tokens=0",
     "x-bigcherry.handoff.max-rows=64",
     "x-bigcherry.handoff.small-rows=8",
-    "x-bigcherry.handoff.heat=@bundle/heat/flashnext-mixed.hot-first",
+    "x-bigcherry.handoff.heat=@layouts/heat/flashnext-mixed.hot-first",
     "x-bigcherry.handoff.histogram=off",
     "x-bigcherry.memory.host-pool-mib=22528",
     "x-bigcherry.helper.combine-min-rows=1",

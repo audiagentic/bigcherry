@@ -3,6 +3,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from bigcherry import serving_layouts
 from bigcherry.core import components, engines, paths
 
 
@@ -34,7 +35,7 @@ class SpechubGfx11Tests(unittest.TestCase):
         ):
             with self.subTest(config=filename):
                 config = yaml.safe_load(
-                    (ROOT / "engines/radiance/configs" / filename).read_text()
+                    serving_layouts.layout_path(paths.REPO_ROOT, filename).read_text()
                 )
                 libraries = config["server"]["kernels"].split(",")
                 self.assertEqual(libraries.count("spechub_gfx11"), 1)
