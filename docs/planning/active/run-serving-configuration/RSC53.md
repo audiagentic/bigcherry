@@ -132,6 +132,15 @@ No new plan fields, no change in bc-serve, no model name. The live cache may dif
 
 An earlier, larger design (derived and sealed token count, own pools for each rank, a new reservation rule) was dropped the same day on the owner's direction. It is in the history of this file.
 
+**Limits and guards of the default (codex's check).**
+
+- **Readers.** `kv_one_session` in the plan becomes the cache's minimum, which can be less than a session. Checkpoints and the RAM cache do not read it. Only the start line of `bc_plan_check.cpp` names it "one full-length session"; its wording changes to "the cache's minimum".
+- **Host pool.** It is 0 only without a `kv_backing_floor.fraction_ppm` calibration, which is the case on our host. With a high value bc-serve may still reserve the pool. That costs host memory; the experts keep their place, since the refit never goes below their floor.
+- **A live start that crosses the limit** between fits and does not fit has another minimum than its plan. The exact comparison refuses it. A stored plan is then measured again, as today.
+- **A probe that fails** (-1) counts as does not fit.
+- **Everything fits, cache ceiling included:** the split gives the experts without their spare slots, and the refit raises them to the floor, spare slots included.
+- **A cache that cannot lend** already uses experts first; there the edit sets floor and minimum only.
+
 ## Code Samples & Guidance
 
 ```text
@@ -190,6 +199,8 @@ On cards, step 7 and again step 9: slot counts and pools at the start; then the 
 
 Pass: no loss at any client count. A smaller longest session on Qwen4 is reported, not judged here.
 
+Added after codex's check: calibration 0 and a high value (experts resident in both; pool 0 only in the first); failed probe; cache that cannot lend; both ceilings fit (spare slots resident); a stored plan made on the other side of the limit is measured again.
+
 ## Effort & Risk
 
 Step 1 needs one recording, one container copy of 55 GiB and one card session. Step 3 is the only engine change.
@@ -227,3 +238,4 @@ Risks:
 - 2026-12-24T01:46:44.335178+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:11.371596+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:17:33.325766+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
+- 2026-12-25T18:20:01.433914+00:00 (updated-by): Updated: section:detailed_solution, section:validation
