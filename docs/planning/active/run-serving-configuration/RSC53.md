@@ -171,6 +171,8 @@ The check of a stated `kv-cache-tokens` against `max-model-len` stays where it i
 - A drafter whose experts are forced into host memory keeps that place and its host allocation. "All experts" then means the trunk's.
 - **The least is a policy, not a limit of the scheduler.** Sessions x batch only says when a cache is too small to be of use. Above it the owner's order holds: residency comes before a longer session. A layout that needs a longer one states `max-model-len`.
 
+**NemoChonk's parity number.** rad0126 logs 1,241,756 tokens before rounding to blocks. The derivation rounds down to a whole block of 16 tokens, so its T is **1,241,744**. Parity means the six pool sizes are identical and T is 1,241,744; 1,241,756 is the value before rounding. This holds wherever the two numbers appear in this item.
+
 ## Code Samples & Guidance
 
 ```text
@@ -315,6 +317,8 @@ The card test "no expert promoted from host memory" applies to the experts-first
 
 **Added with the fourth version.** A probe that answers -1; batch size above the wanted length; a rank with fixed state only, with room and without; a drafter forced to host memory; the one-session case against the literal with the same owner map gives identical pools; a layout with a stated `kv-cache-tokens` keeps today's reservation round.
 
+NemoChonk's recorded facts: `paged_tokens` gives 1,241,756, T after rounding is 1,241,744, pools 16,998 / 16,998 / 18,385 MiB of weights and 181 / 181 / 12,393 MiB of cache.
+
 ## Effort & Risk
 
 Step 1 needs one recording, one container copy of 55 GiB and one card session. Step 3 is the only engine change.
@@ -355,3 +359,4 @@ Risks:
 - 2026-12-25T18:13:40.198848+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-25T18:14:33.067142+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-25T18:15:10.904940+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-25T18:15:30.393560+00:00 (updated-by): Updated: section:detailed_solution, section:validation
