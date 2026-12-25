@@ -1037,8 +1037,8 @@ public:
 #endif
         return false;
     }
-    /* RSC57: the driver reloads this lane's queue (rad0138; does nothing without it or on a card with MES). From the thread
-     * that submits to the lane. */
+    /* RSC57: the driver reloads this lane's queue (rad0138; does nothing without it or on a card with MES). From any
+     * thread: the core call takes the stream's lock. */
     void reload_lane(uint32_t lane, const char* why) {
         if (!rad_stream_reload || lane >= lane_.size()) return;
         const auto t0 = std::chrono::steady_clock::now();

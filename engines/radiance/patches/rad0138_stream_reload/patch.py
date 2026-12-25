@@ -61,8 +61,7 @@ DUMP = "void dump_queues(const char* where) {\n"
 SAMPLED = "    bool sampled = false;\n"
 WAIT = ("    if (const int rc = host_wait(sig); rc < 0) {\n"
         "        restore_ride();\n")
-STALLED = ("        if (sampled && op.progress == progress && (dma || op.has_pending)) {\n"
-           "            bool start_watch = false;\n")
+STALLED = "        const OwnerProg op = owner_progress(owner);\n"
 
 PATCHES = (
     FilePatch(path="core/device/aql.cpp", language="none", edits=(
@@ -86,17 +85,22 @@ PATCHES = (
              guard=re.escape("bool reload_waited()"), expect_matches=1, max_span_lines=2,
              rationale="Before the host waits that name the stream."),
         Edit(id="stream-reload-once", mode="replace", anchor=re.escape(SAMPLED),
-             text=SAMPLED + "    bool reloaded = false;\n", guard=re.escape("bool reloaded = false;"), expect_matches=1,
+             text=SAMPLED + "    bool reloaded = false;\n    bool waited_seen = false;\n    uint64_t waited_rd = 0;\n", guard=re.escape("bool reloaded = false;"), expect_matches=1,
              max_span_lines=2, rationale="One reload a wait."),
         Edit(id="stream-reload-before-report", mode="replace", anchor=re.escape(STALLED),
-             text='''        if (sampled && op.progress == progress && (dma || op.has_pending)) {
-            if (!dma && !reloaded && reload_waited()) {
+             text='''        /* RSC57: the waited queue alone, before the sum of all queues: anything else that moves would hide it. */
+        if (!dma && !reloaded && t_waited && t_waited->q) {
+            const uint64_t rd = hsa_queue_load_read_index_scacquire(t_waited->q);
+            const bool stands = waited_seen && rd == waited_rd;
+            waited_seen = true;
+            waited_rd = rd;
+            if (stands && reload_waited()) {
                 reloaded = true;
                 return;
             }
-            bool start_watch = false;
-''', guard=re.escape("if (!dma && !reloaded && reload_waited())"), expect_matches=1, max_span_lines=3,
-             rationale="The place every host wait finds that nothing advances."),
+        }
+''' + STALLED, guard=re.escape("the waited queue alone"), expect_matches=1, max_span_lines=2,
+             rationale="The place every host wait looks for progress."),
         Edit(id="stream-reload-waited", mode="replace", anchor=re.escape(WAIT), text="""    t_waited = s;
     const int waited = host_wait(sig);
     t_waited = nullptr;

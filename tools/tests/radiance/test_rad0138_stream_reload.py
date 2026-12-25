@@ -26,7 +26,7 @@ class StreamReloadPatch(unittest.TestCase):
             for once in ("bool        no_mes", "bool reload_waited()", "t_waited = s;", "bool reloaded = false;",
                          "int rad_stream_reload(hipStream_t st)", "int rad_stream_progress(", "mes_fw_version"):
                 self.assertEqual(text.count(once), 1, once)
-            self.assertLess(text.index("bool reload_waited()"), text.index("reloaded && reload_waited()"))
+            self.assertLess(text.index("bool reload_waited()"), text.index("stands && reload_waited()"))
 
     def test_the_helper_reloads_at_a_park_before_the_limit_is_lifted(self):
         lanes = (ROOT / "engines/radiance/components/moe-remote/worker_lanes.h").read_text()
