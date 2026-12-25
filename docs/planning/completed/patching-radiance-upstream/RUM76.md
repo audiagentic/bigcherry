@@ -2,7 +2,7 @@
 id: RUM76
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-24T17:12:14.784626+00:00'
 breadth: ''
 skill: advanced
@@ -98,7 +98,11 @@ No layout reads a long prompt or replies more slowly than on 2121, and the fix i
 
 2026-12-25: found by bigcherry-4's comparison; cause found separately by bigcherry-2 and bigcherry-3. Release 2130.0.0 (24 December, 16:57 UTC) has the fault. Data: task folder glm-limits/rum73.
 
+2026-12-25, closed. The fix is `rad0136` (#3768), in release 2130.1.0. A 256K prompt on qwen4-tp2-xtx-iq8r fell from 63 to 51 s; the experts copied again equal 2.12.1. Evidence: docs/evidence/2026-12-25-rum76-prefill-loan-return. Not fully met: the 64K prompt there is still about 2 % slower than 2.12.1 (12.2 against 12.0 s), from a second cause. That comparison is the one remaining step of RUM77. Step 4 (four steps' worth at a time) is dropped.
+
 ## Change Log
 
 - 2026-12-24T17:12:14.784626+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T17:12:48.717583+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T10:19:10.270223+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.418234+00:00 (state-transition): State: pending → completed

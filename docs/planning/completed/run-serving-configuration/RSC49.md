@@ -2,7 +2,7 @@
 id: RSC49
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-12-23T22:27:52.988224+00:00'
 breadth: ''
 skill: advanced
@@ -203,8 +203,12 @@ Each cell of the summary is one of: shown acting in a run on a current release, 
 
 2026-12-24 (AEDT): the public feature page (RUM72) takes its proof column from the report of step 2. The report therefore also writes one record for each feature and model: answer, release, run and evidence link. The two tables of this item are then replaced by that page, not refreshed by hand.
 
+2026-12-25, superseded. RSC59 holds the coverage table and the trials (row 1 here was its trial 1, done, #3771). RSC55 holds the report of what really runs (step 2 here).
+
 ## Change Log
 
 - 2026-12-23T22:27:52.988224+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T22:28:51.943321+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-24T00:12:31.943947+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:10.350886+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.518035+00:00 (state-transition): State: pending → superseded

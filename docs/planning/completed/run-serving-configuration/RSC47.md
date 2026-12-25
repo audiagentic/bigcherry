@@ -2,7 +2,7 @@
 id: RSC47
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-23T03:43:49.733141+00:00'
 breadth: ''
 skill: intermediate
@@ -164,7 +164,11 @@ qwen27b-tp3-q8 is level with main as well.
 
 Later the same day the owner replaced the rule: 8 sessions, full length, never shortened. The four layouts above therefore change too, and RSC48 keeps only the smaller score table.
 
+2026-12-25, closed. Steps 4 and 6 are done: every shipped layout has 8 sessions and no stated session length (#3632, docs/evidence/2026-12-24-session-limits), and flashnext-r9700 runs on release 2130.1.0. Later the owner set Flash-Next to 524,288 tokens with `yarn:2`. Dropped: step 5 (`kv-cache-tokens: model`), because the layouts state the size and nothing needs the word; step 7 (effect of static YaRN on short prompts), a study nobody asked for.
+
 ## Change Log
 
 - 2026-12-23T03:43:49.733141+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T03:44:27.765986+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-25T10:19:09.993239+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.102657+00:00 (state-transition): State: pending → completed

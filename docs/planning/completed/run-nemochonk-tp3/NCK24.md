@@ -2,7 +2,7 @@
 id: NCK24
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: superseded
 created-at: '2026-12-23T14:53:34.675612+00:00'
 breadth: ''
 skill: advanced
@@ -271,6 +271,8 @@ Write the overlap code when a repeated projection saves 10% again. A faster sing
 
 [Six starts and the combined launcher check](../../../evidence/2026-12-24-nck24-exchange/README.md) support pinning the existing exact three-rank exchange at four blocks, 256 threads and four pieces with fuse, once and duplex enabled. Cold 32K and 128K times fell 15.6% and 15.9%. The six mean rates at 1/4/8 clients and temperatures 0/1 held or rose. Solo greedy matched, including the fixed-depth 2K and 32K controls. Concurrent adaptive replies varied even across default repeats. With the restored shared budget and resumable host cache, bc-serve reported all experts resident, 8.039 seconds cold at 32K and 0.524 seconds for an immediate return.
 
+2026-12-25, superseded. Prompts got faster another way: the four-piece exchange ships in nemochonk-tp3-xtx, with 32K 15.6 % and 128K 15.9 % faster (docs/evidence/2026-12-24-nck24-exchange), and the native up projection shipped. The two-piece pipeline failed its bound and was not built; the notes above say what would revive it. 250K prompts were not measured here.
+
 ## Change Log
 
 - 2026-12-23T14:53:34.675612+00:00 (created-by): Created by bigcherry-3
@@ -288,3 +290,5 @@ Write the overlap code when a repeated projection saves 10% again. A faster sing
 - 2026-12-24T08:14:55.727542+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-24T08:31:19.274619+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T10:43:24.475409+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:10.946542+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.943206+00:00 (state-transition): State: pending → superseded

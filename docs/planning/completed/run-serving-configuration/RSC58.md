@@ -2,7 +2,7 @@
 id: RSC58
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-24T18:59:55.181520+00:00'
 breadth: ''
 skill: advanced
@@ -225,6 +225,8 @@ Done on 25 December. The reversed order (helper, host, host, helper) was used fo
 
 KSR12 step 3 (docs/evidence/2026-12-24-ksr12-step3-arms) states that the helper holds the least used experts and calls the other arm host memory. Both need a correction there; its measured times stand. The runs on qwen4-tp2-xtx-iq8r-r9700-helper with the same inverted list have the same fault.
 
+2026-12-25, closed. The question is answered on the cards (docs/evidence/2026-12-25-rsc58-xtx-helper, #3778): with experts that no longer fit, an RX 7900 XTX helper beats copying them (11.01 against 13.83 ms a step; 736 to 748 against 338 to 346 tokens/s with 8 clients). At the shipped cache size all experts fit and the hand-over costs 1.55 ms a step, named by part. The owner has been told. No layout changes. S3 (idle memory of the engine card) is RSC62, parked. S2 (skip an empty publish) is recorded there.
+
 ## Change Log
 
 - 2026-12-24T18:59:55.181520+00:00 (created-by): Created by agent
@@ -233,3 +235,5 @@ KSR12 step 3 (docs/evidence/2026-12-24-ksr12-step3-arms) states that the helper 
 - 2026-12-24T19:07:23.569206+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-24T21:43:52.984866+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T09:35:30.676132+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T10:19:10.193856+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.313290+00:00 (state-transition): State: pending → completed

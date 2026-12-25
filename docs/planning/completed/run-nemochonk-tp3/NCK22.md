@@ -2,7 +2,7 @@
 id: NCK22
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: deprecated
 created-at: '2026-12-23T03:27:41.876424+00:00'
 breadth: ''
 skill: advanced
@@ -320,6 +320,8 @@ Then test measured expert and GDP shares. An equal GDP split could save about .4
 
 Keep 164/164/184 for speed. On build 4255b2b92384ee82ba29d0d526e50244 with the vision tower in RAM it held 1,243,872 BF16 tokens. Moving 58 experts per layer to each XTX raised that to 2,324,592 but cost 9.5% solo and 11.6% at eight clients on the greedy screen. Neither placement moved any experts. One session remains limited to 1,048,576. The [capacity comparison](../../../evidence/2026-12-23-nck22-matrix/capacity.md) records the memory budget, timing, and why an earlier direct launch fell short of 1M. No default change.
 
+2026-12-25, stopped. The shipped three-card layout stays. On 11.25 ms a step the RX 6900 XT cost 5 to 9 % with only 44 experts, and at the shipped cache size every expert fits without it. The estimate for a larger pool is about 10 % slower decode with a fourth card and 3 % with three. Not tested: steps 3 to 6. Open it again when somebody needs a shared pool near 2 million tokens.
+
 ## Change Log
 
 - 2026-12-23T03:27:41.876424+00:00 (created-by): Created by bigcherry-3
@@ -341,3 +343,5 @@ Keep 164/164/184 for speed. On build 4255b2b92384ee82ba29d0d526e50244 with the v
 - 2026-12-23T14:26:32.629735+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T15:10:56.475724+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T21:25:40.109046+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:11.029447+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.061962+00:00 (state-transition): State: in_progress → deprecated

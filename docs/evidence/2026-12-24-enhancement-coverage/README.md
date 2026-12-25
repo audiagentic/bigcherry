@@ -1,6 +1,6 @@
 # Which serving features ran on which layout
 
-Source for the coverage tables in [RSC49](../../planning/active/run-serving-configuration/RSC49.md). No cards were used. The figures
+Source for the coverage tables in [RSC49](../../planning/completed/run-serving-configuration/RSC49.md). No cards were used. The figures
 were read from the logs of starts made for other work between 20 and 24 December 2026.
 
 [starts.tsv](starts.tsv) has one row a shipped layout. How each column was read:

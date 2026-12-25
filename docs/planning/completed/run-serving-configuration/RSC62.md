@@ -2,7 +2,7 @@
 id: RSC62
 order: 0
 plan: run-serving-configuration
-state: pending
+state: deferred
 created-at: '2026-12-25T09:35:30.595773+00:00'
 breadth: ''
 skill: advanced
@@ -74,8 +74,12 @@ flashnext-4gpu could lend up to about 8.7 GiB of cache while it is little used a
 
 2026-12-25, correction from codex's check of the owner map: on flashnext-4gpu the two XTX helpers serve 37.1 of 40 expert calls in an active layer of a four-row step. The layout gives them the busiest experts; the engine card does not hold them. The first look above assumed that it does, so its shares do not describe this layout. Step 1 uses the real owner map and prices two choices of experts to copy into the engine card: the busiest, and those that lower the slowest card's time most. One recording of at most 15 minutes is agreed if the range crosses 3 %.
 
+2026-12-25, parked by the lead. The calculation gives -0.4 to +1.4 ms a step with one client and 0 to +6.7 ms with eight on an empty cache, and less than 3 % with a full one. One remaining step: the recording of 15 minutes that decides it, bigcherry-4, when the lead takes it up again. The logging build and the script that checks it are being prepared by codex.
+
 ## Change Log
 
 - 2026-12-25T09:35:30.595773+00:00 (created-by): Created by agent
 - 2026-12-25T09:40:45.102381+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T09:46:27.717314+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:11.939502+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.248576+00:00 (state-transition): State: pending → deferred

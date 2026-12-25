@@ -2,7 +2,7 @@
 id: RUM56
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deferred
 created-at: '2026-12-19T10:59:15.365345+00:00'
 breadth: ''
 skill: advanced
@@ -215,3 +215,4 @@ Tests that use a live patch as an *example* of a mechanism (anchor, guard, compo
 - 2026-12-19T10:59:28.929873+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-19T11:25:39.310303+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-19T11:46:12.519584+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:30:55.804145+00:00 (state-transition): State: pending → deferred
