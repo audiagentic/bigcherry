@@ -278,6 +278,23 @@ Risks:
 
 2026-12-26, correction to the Qwen4 run above: **both arms ran with the RAM cache off** (`host-kv-mib: 0`). They came from an older private copy of the layout, while the production layout has `host-kv-mib: auto`. So A is not exactly today's production layout. The comparison of the two memory splits holds, since both arms are alike in this. Before the layout changes, A and B are repeated from the production file with the RAM cache on: full cache, 1, 4 and 8 clients, cold 32K, and the returning conversations.
 
+2026-12-26, the repeat from the production file with the RAM cache on (bigcherry-4, A B B A, release 2130.1.0). **The speed gain is gone.** It belonged to the RAM cache being off, a setting no production layout has.
+
+| | A, production | B, all experts first, `max-model-len` 524,288 |
+|---|---:|---:|
+| Cache on the cards, tokens | 1,048,688 | 591,472 |
+| RAM cache | 16.99 GiB | 9.58 GiB |
+| Longest session | 1,048,576 | 524,288 |
+| After the fill, 1 / 4 / 8 clients, tokens/s | 211 / 518 / 713 | 211 / 520 / 706 |
+| After the fill, cold 32K | 9.96 s | 9.85 s |
+| 12 conversations of 60,000 tokens asked again | all found whole, 0.10 to 0.21 s | all found whole, 0.10 to 0.15 s |
+| Experts copied from host memory in a start | 275 and 166 GiB | 0 |
+
+- **Reason.** With the RAM cache on, a finished conversation is copied to RAM at once and its place on the card is given up when the experts need it. A's gauge stood at 0.03 after the fill, B's at 0.75. Idle conversations therefore cost today's layout no experts.
+- **Not measured: running sessions.** They hold their cache, and A cannot give that place to experts. Replies should lose little up to about 500,000 held tokens, because the work buffer is lent as well. Prompts can lose: 34,814 tokens took 8.99 s instead of 6.27 s with two thirds of the cache held (RSC48).
+- **One run decides:** seven running sessions of about 65,000 tokens each with long replies, then one cold 32K prompt; step time of the seven before and during the prompt, first token of the eighth; A B B A, RAM cache on. Both layouts hold this amount.
+- **Proposal until then:** the production layout stays as it is. Its stated `kv-cache-tokens` is the configuration that overrides the default. The default of step 8 is for layouts that state nothing. B's smaller RAM cache comes from the 1.5 times rule and not from a lack of memory.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -290,3 +307,4 @@ Risks:
 - 2026-12-25T18:33:07.722042+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-25T18:52:41.322522+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:53:26.622294+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T19:15:27.208547+00:00 (updated-by): Updated: section:notes
