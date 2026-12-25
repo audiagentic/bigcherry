@@ -39,186 +39,189 @@ So this item collects and compares. It does not add a second place that decides 
 
 ## Steps
 
-Proposed implementer: bigcherry-2 for the bc-serve and engine work (steps 1, 2, 4, 5). bigcherry-4 for the helper lines and `feature-report` (step 3). bigcherry-3 reviews. Starts after the 2.13.0 port (RUM73), as the lead asked. Each step is one PR.
+Steps 1 to 4 are on main. Left: steps 5 and 6. bigcherry-4 builds, bigcherry-3 reviews the code, codex-rum64-212 the design. Each letter is one PR.
 
-1. [ ] **Summary from what the engine already reports.** bc-serve reads `/diagnostics` when the engine is ready, joins its own sources, prints the summary, writes `effective.v1.json` and adds it to `status`. No engine change. S.
-2. [ ] **Experts and cache for each card, and the avoidable-spill warning.** Small engine change. M.
-3. [ ] **What helpers, prequeue, drafter and RAM cache really do.** Helper state line, `feature-report` reads the new file. S.
-4. [ ] **Change since the last good start** of the same config. S.
-5. [ ] **Lower and warn in place of stopping.** First the list of every refusal with its class, reviewed; then the changes. M.
-
-Steps 1 and 2 would have shown the NemoChonk case. They come first.
+1. [x] Summary from what the engine already reports (#3716).
+2. [x] Experts and cache for each card, and the avoidable-spill warning (#3737).
+3. [x] What helpers, prequeue, drafter and RAM cache really do (#3723, #3728).
+4. [x] Change since the last good start (#3724, #3736).
+5. [ ] **Lower and warn in place of stopping.**
+   - [ ] 5a. Less free RAM: start again once. Strict mode stops on every warning. Time limits. bc-serve only; needs no cards. S.
+   - [ ] 5b. Cache tokens and session length: use what fits. `context_limit.h` and rad0130. S.
+6. [ ] Report how many routed experts cannot fit at full KV occupancy, per engine rank, separately for decode and large prompt steps. Reporting only. M.
 
 ## Detailed Solution & Technical Design
 
-### The summary
-
-Printed once, after the start check passes and before `running`. At most about 20 lines. Example with the values of the NemoChonk case; the warning text is new:
-
-```text
-bc-serve: running nemochonk-tp3-xtx, radiance 2.12.1, http://127.0.0.1:39011
-  sessions          8                       config
-  longest session   1,048,576 tokens        derived: the model's maximum
-  shared cache      1,991,792 tokens        derived: largest that fits
-  cache format      bf16                    config
-  experts on card   0: all  1: all  2: 121 of 5,336 (2%)
-  host pool         55,008 MiB              derived: 18,336 MiB a card, asked for 8,192
-  RAM cache         off                     config
-  snapshots         96                      derived
-  drafter           MTP, up to 3, adaptive  config: on
-  helpers           none
-  prequeue          does not apply: no helpers
-  all other values: bc-serve status --run-dir DIR --json
-WARNING experts-in-ram: card 2 keeps 5,215 of 5,336 experts in RAM. All of them fit beside a cache of one full session.
-        Prompts will be much slower. Set kv-cache-tokens: 1048576, or see the log.
-```
-
-A warning is printed after the table so that it is the last thing on the screen.
-
-### Where a value comes from
-
-| Source shown | Meaning | Taken from |
-|---|---|---|
-| config | Written in the config, or given on the command line | Engine source `models.*` or `server.*`; bc-serve origin `profile` or `cli` |
-| default | Nobody set it | Engine source `default`; bc-serve origin `schema-default` |
-| derived | Worked out at this start, with the reason | Engine source `auto` with its reason; bc-serve origins `derived`, `calibrated`, `detected` |
-| environment | From an environment variable | Engine source `environment (NAME)` |
-
-The engine marks values it was handed by bc-serve as `engine admission`. For those, bc-serve shows its own origin and reason, because the engine cannot know them. When a derived value differs from the one asked for, both are shown (host pool above).
-
-An unknown source text is shown as it is. It never stops a start.
-
-### Step 1: collect
-
-- One reader in bc-serve: `GET /diagnostics` on the loopback address, the same way as the start check, 5 s limit.
-- If the answer is missing or cannot be read, print the values bc-serve knows and `engine values not available: <why>`. The start goes on.
-- `effective.v1.json` in the run directory, written in one step like `session.json`. The earlier one is kept as `effective.previous.json`, as feature-states does today.
-- `status` prints the same summary. `status --json` carries the whole document.
-- It holds settings, sizes and card addresses. It must not hold the API key, prompts or environment values. Rows for keys and key files are left out by name, with a test.
-
-### Step 2: experts and cache for each card
-
-The engine adds one object to `run` in `/diagnostics`, filled from its final plan after loading:
-
-- for each rank: card address, experts it owns, experts on the card, bytes in RAM, cache bytes, host pool bytes;
-- shared cache tokens, longest session, RAM cache size, snapshot slots.
-
-rad0074 already reports the cache sizes in text, so this belongs beside it.
-
-**When experts in RAM deserve a warning.** On Flash-Next it is normal: the cards cannot hold all experts. A warning at every start would be ignored. So the engine works out whether the spill was avoidable:
-
-- *room needed* on a card = fixed weights + all its experts with the mover's spare slots + the cache of one full session (or the stated `kv-cache-tokens`);
-- avoidable = every card has that room, and some expert is still not on its card.
-
-| Case | Shown |
-|---|---|
-| All experts on the cards | `all` |
-| Some in RAM, no room for all | The count, no warning |
-| Some in RAM, avoidable | The count and WARNING, with the setting that fixes it |
-| Some in RAM because of a stated larger cache | The count and `because of kv-cache-tokens` |
-
-The engine has all the terms: `expert_vram_floor(footprint, 0)`, the claimable memory of each rank, and `pool_mib_for_tokens`. No model name and no fixed limit is used. The existing finding `experts-from-host` gets level `warn` in the avoidable case only.
-
-### Step 3: features that were asked for but do not act
-
-Four states: `on`, `off`, `does not apply`, `not acting`, each with a reason. Only `not acting` warns: the config asks for the feature, or the default is on, it applies to this layout, and it is not running.
-
-| Feature | Evidence at a start |
-|---|---|
-| Prequeue | A line from each helper: `r3_moe_worker: state prequeue=on|off lanes=N reason=...` |
-| Helpers | Each helper reported ready, with its experts and size |
-| Drafter | The engine's own drafter line and options; adaptive or fixed |
-| RAM cache | The size after start and whether the engine started the tier |
-| Settings the model ignores | [RSC49](RSC49.md): the model code reports which settings it took. `pipelined-prefill` on NemoChonk is the first case |
-
-At a start one can say a feature is ready, not that it helped. `feature-report --run` keeps that job and reads `effective.v1.json` first, so that the patterns for log lines live in one place. `feature-states.v1.json` stays as it is for its present readers.
-
-### Step 4: change since the last good start
-
-The store that keeps measured plans also keeps the last summary of each config that reached `running`. The next start compares sizes, experts on the cards, and feature states, and prints only what changed:
-
-```text
-  changed since the last start: shared cache 1,048,640 -> 1,991,792; experts on card 2: all -> 121 of 5,336
-```
-
-This catches a silent change after an update even when no rule covers it.
+Steps 1 to 4 are built; their design is in this file at commit 8b23ba166.
 
 ### Step 5: lower and warn
 
-The rule for every refusal at a start:
+A start stops only when it could not serve what the config asks for, or would not be safe. The code already lowers most sizes: the RAM cache, snapshots down to their floor, the host pool down to its minimum, helper budgets once. A stored plan that no longer fits is sealed or measured again. These refusals are left for a user with a valid config:
 
-| Class | Examples | What happens |
+| # | What stops the start today | Where | New |
+|---|---|---|---|
+| 1 | Free RAM shrank between the plan and the start | `recheck_native_host_room`, before and after the helpers; engine exit 4 (its own memory check, rad0011) | Start again once with sizes for the RAM that is free now |
+| 2 | `kv-cache-tokens` is more than the cards can hold | `refuse_pool` in `context_limit.h`, called by rad0130 | Use what fits, warn with both numbers |
+| 3 | `max-model-len` above `kv-cache-tokens` | `refuse_stated_length`, the same place | One session gets the whole cache, warn |
+| 4 | The snapshots cannot be pinned | `engine_kv.cpp`, `refuse(...)` | bc-serve has already lowered the number. If the engine still refuses, exit with 4, so that row 1 applies |
+| 5 | `detached-start-s` or `stop-wait-s` below the sum of its phases | `begin_phase` in `session.cpp` | Use the sum, warn |
+
+Row 1 comes first. It can happen on a healthy machine: another program takes memory while the model loads.
+
+**These still stop**, naming the line to change: unknown option, wrong or damaged model file, a cache format or rope setting the model cannot do, no GPU kernel for an operation, missing cards, a card or port in use, an unreadable key file, `--p2p on` without peer access, tables stated as `ram` or `vram` that do not fit, and a card that cannot hold the fixed weights and the smallest cache. A failed first request also stops.
+
+**Row 1 in detail.** `serve_measuring_again` already runs a start a second time in the same process: children gone, power restored, lock and socket kept. Today it acts only when the engine refuses a stored plan. Extend the condition to a room refusal.
+
+What the second start does depends on what it finds:
+
+| Stored plan | RAM cache for the memory free now | Second start |
 |---|---|---|
-| Size that does not fit | `kv-cache-tokens`, host pool, RAM cache, snapshots, sessions | Use the largest that fits and warn with both numbers |
-| Optional feature that cannot run | Prequeue, combine, pipelined prefill, live placement | Take the normal path and warn |
-| Measured plan no longer fits | Less free card memory or RAM than when measured | Measure again once, then start with what fits and warn |
-| Would change replies or serve something else | Unknown setting name, wrong model file, cache format or rope setting the model cannot do, missing cards | Stop, with the line to change |
-| Unsafe | Card held by another process, API key file unreadable, port taken, not enough memory for the smallest working setup | Stop, with the reason |
+| Usable (`load_carried_measurement` succeeds) | smaller, above 0 | seals the measurement again, no measuring round |
+| Usable | 0 | `host_kv_off`: the plan reserved a staging area for the RAM cache, so it measures once without it |
+| Missing or not usable | any | measures |
 
-- The smallest working setup is all fixed weights, a place on card or in RAM for every expert, and a cache of one short session. Below that a start cannot work.
-- A lowered value is never written back to the config.
-- Tests and the release check must not accept a lowered value without notice. The existing `--strict-production-features` option is extended to stop on any WARNING of this item.
-- bc-serve has more than 200 places that can fail. Most guard a broken file or internal error and stay. The first PR of this step is only the list of those a user can reach with a valid config, and their class.
+- The stored entry stays. Less free memory does not make a measurement wrong.
+- Once only. If the second start is refused too, it stops with the numbers.
+- Not for calibration, quality or lab runs, which need the stated sizes.
+- The state is `restarting`, so callers keep waiting, as today.
+- The reason for the restart is a warning of the start that ends up running. The second `Session` starts with an empty report, so the first hands the warning over with the lock and socket (`HeldControl`). It is then in the printed table, in `effective.v1.json` and in `status`.
 
-**NCK27 follows this rule.** If a pool of 0 was planned and the experts no longer fit at the real start, measure again once with a pool, start, and warn. Do not refuse.
+**Rows 2 and 3 in detail.** The engine lowers its own value before the plan is final, so the measuring start and the real start do the same. Round down to whole cache blocks. The lowered length takes the path of a derived length (`context_tokens` in the rank record). If a card has less room at the real start, the number may fall again. The plan check then refuses the stored plan and the existing restart measures again.
+
+Three zeros keep their meaning. `kv-cache-tokens` 0 means not stated. A pool of 0 tokens means that no paged group limits the cache, as in a model without one. `kv_planned_tokens_` 0 means that there is no common count to keep. None of them is a size, so none may be lowered, raised or compared as one. All ranks must end with the same token count: after lowering, `cap_pools` runs again over every rank.
+
+**Warnings.** Each lowered value adds one line to `warnings` in `effective.v1.json`: name, asked for, used, reason. It is printed after the table.
+
+**Strict mode.** `--strict-production-features` checks only the feature list, before the start. It must also stop on any entry in `warnings` after `report_effective`. Speed tests and the release check use it, so that a lowered value cannot pass unseen. The warning about a restart counts too. A lowered value is never written back to the config.
+
+### Step 6: expert capacity with a full cache
+
+A startup placement is a snapshot. For each MoE rank show the projected shortage when no KV pages remain available to lend. Work memory can still be lent. Use the mover's actual slot classes, usable bytes, stage reservations and shadow and swap allowances at the planned decode and prompt widths. Derive the small width from the largest configured decode batch including verification. For prompts use the resolved full chunk. Show both widths. Keep existing startup counts unchanged.
+
+For each class count local movable routed units, excluding helper-owned, deliberately hosted and fixed resident units. Compare with eligible fixed slab slots plus usable activation loan slots at that width, excluding all KV loans. Subtract unavailable slots once, only where the plan actually holds them. Clamp each class deficit at zero before summing. For reserves that change with use show a range. Missing rank or loan facts give unknown with a reason. Dense ranks show not applicable. Distinguish expert shards from whole experts. Use the engine's own allocation calculation in the diagnostics patch and consume its values in the serving summary and effective report.
+
+Example output for one card with variable reserves:
+
+    Card 0 at full KV • experts without slots • decode ≤256 rows 527–687 of 5120 • prompt 2048 rows 1275 of 5120
+
+Zero on all ranks at a width rules out adding a helper to cover overflow at that width. A positive count justifies measuring staging bytes and exposed copy time against handoff cost. It does not turn on a helper or issue a spill warning. No startup profiling, extra allocation, admission change or automatic placement change.
 
 ## Code Samples & Guidance
 
-```text
-# bc-serve, after runtime_guard_ready, before "running"
-d = http_get("/diagnostics", 5 s)                  # failure: d = none, note why
-rows = []
-for r in d.configuration + d.derived:
-    if r.option in secret_options: continue
-    s = r.source
-    if   s starts with "models." or "server.":   src = config
-    elif s == "default":                         src = default
-    elif s == "auto":                            src = derived(r.why)
-    elif s starts with "environment":            src = environment(name only)
-    elif s == "engine admission":                src = own_origin(r.option) or derived("by bc-serve")
-    else:                                        src = s
-    rows.add(r.option, r.value, src, asked_for(r.option))
-doc = {version: 1, config, engine_version, at, rows, cards: d.run.ranks, features, warnings, changes}
-write_atomic(run_dir/effective.v1.json, doc)
-record["effective"] = doc                          # status and session.json
-print summary(doc); print doc.warnings
-if strict and doc.warnings: fail
+**Step 5a**
 
-# engine, after load, for each rank i
-need[i]    = statics[i] + expert_vram_floor(wf[i], 0) + kv_bytes(i, stated_tokens or one_session)
-missing[i] = owned[i] - resident[i]
-avoidable  = any(missing) and all(need[i] <= claimable[i])
+```cpp
+// session.cpp: why this start may run once more
+enum class Again { none, stored_plan_refused, room_changed };
+
+// recheck_native_host_room: for admission_refused only, throw RoomChanged (a PlanFailed) and set room_changed_.
+// Bad or missing facts stay PlanFailed. child_gone_in_health_gate: the same type when engine_refused_room_.
+// In serve(), where `again` is worked out:
+const Again why = !refused_stored_plan_.empty() ? Again::stored_plan_refused
+                : room_changed_ && !s_.lab_run && !s_.quality && !calibrating ? Again::room_changed
+                : Again::none;
+bool again = why != Again::none && s_.may_measure_again && exited && failures.size() == 1 &&
+             !save_failed_ && !stop_requested();
+if (again && why == Again::room_changed)
+    held->warnings.push_back("host-room: free RAM changed while starting (needed A, free B); started again with sizes that fit");
+// HeldControl gets `std::vector<std::string> warnings`. report_effective of the second session copies them into
+// doc["warnings"] before it prints, writes and applies strict mode.
+
+// begin_phase
+if (stated.count() && stated < least) { warn(key, stated, least); stated = least; }
+
+// report_effective, when doc is complete and before `running` is written
+if (strict && !doc.at("warnings").empty()) throw PlanFailed("strict: " + first(doc.at("warnings")));
 ```
 
-Check of the rule with the logs of 2026-12-24. The R9700 needs 18,385 MiB for weights and 10,477 MiB for one session, 28,862 MiB in all. It has 30,798 MiB for the two (18,385 + 12,413 in the good split). Each XTX needs 16,998 + 181 MiB of about 22,700. So the spill was avoidable and the warning fires.
+**Step 5b**
+
+```cpp
+// context_limit.h: in place of refuse_pool and refuse_stated_length
+struct Fitted { int64_t tokens; std::string why; bool refuse = false; };   // why empty: nothing changed
+
+inline Fitted fit_pool(int64_t pool, int64_t stated, int64_t block) {
+    if (stated <= 0) return {stated, ""};              // not stated
+    if (pool <= 0) return {stated, ""};                // no paged group bounds it, as refuse_pool does today
+    if (pool >= stated) return {stated, ""};
+    const int64_t used = pool / block * block;
+    if (used == 0) return {stated, "kv-cache-tokens " + str(stated) + " does not fit: the cards hold less than one block", true};
+    return {used, "kv-cache-tokens " + str(stated) + " does not fit; " + str(used) + " used"};
+}
+inline Fitted fit_length(int64_t length, int64_t cache) {
+    if (length <= 0 || cache <= 0 || length <= cache) return {length, ""};
+    return {cache, "max-model-len " + str(length) + " is more than the cache; " + str(cache) + " used"};
+}
+// block: the largest block size of the paged groups over all ranks, so that every group holds whole blocks
+
+// rad0130, _LIMIT:
+cap_pools(bc_kv_probes, rank_cfg_, cfg_.kv_cache_tokens);                     // as today
+const int64_t pool = pool_tokens(bc_kv_probes, rank_cfg_, kUnboundedTokens);  // the least rank
+const Fitted cache = fit_pool(pool, cfg_.kv_cache_tokens, block);
+if (cache.refuse) { RAD_ERR(...); return RAD_E_NOMEM; }
+if (!cache.why.empty()) {
+    cfg_.kv_cache_tokens = cache.tokens;
+    for (Config& c : rank_cfg_) c.kv_cache_tokens = cache.tokens;
+    cap_pools(bc_kv_probes, rank_cfg_, cache.tokens);      // again: the ranks with more room come down to the same count
+}
+if (cfg_.kv_cache_tokens > 0 && kv_planned_tokens_ > 0)    // 0: no common count to hold; never raise it
+    kv_planned_tokens_ = std::min(kv_planned_tokens_, cfg_.kv_cache_tokens);
+// then: fit_length for a stated max_ctx (cfg_ and every rank_cfg_); a derived one goes through limit() as today;
+// then: RAD_WARN(why) and a finding of level warn, which bc-serve copies into `warnings`;
+// last: m.stated / m.requested_kv, so the report prices what is used.
+// rad0130, _DERIVE: the early check for a stated length calls fit_length too.
+```
+
+Check one thing first: main takes `min(kv_planned_tokens_, kv_cache_tokens)` without looking for 0. If 0 can occur there, the line above keeps it at 0, which is what main's `min` gives.
 
 ## Files
 
-- `engines/radiance/components/serving/session.cpp` (`report_kv_capacity` is replaced), `main.cpp` (`status`), a new `effective_settings.{h,cpp}` with its test
-- `engines/radiance/patches/rad0074_session_beyond_pool` (step 2, the `run` object and the finding's level)
-- `engines/radiance/components/moe-remote/r3_moe_worker.cpp` (step 3, state line)
-- `tools/bigcherry/analysis/feature_run.py` (step 3)
-- `engines/radiance/components/serving/README.md`, `docs/guides` page on starting a server
+- 5a: `engines/radiance/components/serving/session.{h,cpp}`, `effective.h`, `session_test.cpp`
+- 5b: `engines/radiance/components/serving/context_limit.h` and its test, `engines/radiance/patches/rad0130_context_defaults/patch.py`, the options table in the layouts README (it says a cache that does not fit is refused)
+- 6: the diagnostics patch (rad0074 or rad0130), `effective.h`
+- `engines/radiance/components/serving/README.md`: which refusals are left
 
 ## Validation
 
-Without cards:
+**Step 5a, without cards** (fake engine of `session_test.cpp`). Count the measuring rounds:
 
-- A saved `/diagnostics` answer gives the expected table; one test for each source; unknown source text is shown as it is.
-- No answer, a broken answer and a timeout: the start goes on and says why.
-- The API key and key file never appear in the file, the status or the output.
-- The avoidable rule: the NemoChonk numbers warn; Flash-Next with helpers does not; a stated larger cache does not; all resident does not; one card one byte short does not.
-- `not acting` warns, `does not apply` and `off` do not.
-- Step 5: one test for each class; strict mode stops on a warning.
+| Case | Expected |
+|---|---|
+| Room refused before the helpers, after the helpers, and by the engine (exit 4); usable stored plan; the RAM cache shrinks but stays above 0 | one restart, 0 rounds, the entry kept |
+| The same, but the RAM cache shrinks to 0 | one restart, 1 round without the staging area, the entry kept |
+| The same with a stored plan that cannot be carried | one restart that measures |
+| The same without a stored plan | one restart that measures |
+| The second start is refused too | stops with needed and free bytes |
+| After a restart that worked | the warning is in the printed table, in `effective.v1.json` and in `status` of the second start |
+| The same with strict mode | stops before `running` |
+| Stop requested in the first start | no restart |
+| Lab, quality or calibration run | no restart |
+| Exit 2 (plan mismatch), a crash, a port in use | as today |
+| Time limit below the sum | the sum is used, one warning |
+| Strict mode with a lowered value, or with an avoidable spill | stops before `running` |
 
-On cards, one start each, as part of runs that are needed anyway:
+**Step 5b, without cards.**
 
-- nemochonk-tp3-xtx as shipped: all experts on the cards, no warning.
-- The same without `kv-cache-tokens`, while NCK27 is open: the warning appears.
-- flashnext-4gpu: experts in RAM counted, no warning, prequeue on.
-- qwen27b-tp3-long-q8: no expert line.
+Functions alone: not stated (0), pool 0, equal, one block too large, far too large, less than one block; length 0, above, equal to and below the cache.
 
-The summary adds less than 100 ms to a start and does nothing while serving.
+Through the real planner (`KVManager` probes, as `context_limit_test.cpp` builds them), not only the functions:
+
+| Case | Expected |
+|---|---|
+| Stated cache too large, equal ranks | every rank holds the same lowered count |
+| The same, uneven ranks (164/164/184) | the least rank decides; `cap_pools` brings the others down; the freed memory goes to experts |
+| Groups with different block sizes | whole blocks in every group |
+| Cache not stated | plan equal to main's |
+| No paged group | plan equal to main's, no warning |
+| `kv_planned_tokens_` 0, smaller and larger than the lowered count | 0 stays, the smaller stays, the larger comes down |
+| Stated length above the lowered cache, and a derived length | both end at the cache |
+| Measuring start and serving start | the same tokens |
+
+Every shipped layout gives the same plan as main.
+
+**On cards for step 5:** one start of a two-card layout with `kv-cache-tokens` above what fits, and one request, as part of a run that is needed anyway.
+
+**Step 6.** Verify per-class arithmetic against mover data. With 5120 units, 3877 slots including 32 shadow, 748 usable working slots before a variable 0–160 swap allowance and no KV loan, decode lacks 527–687 slots. With no work loan and no loan reserve, prompt lacks 1275. Test an all-resident rank, unequal classes, protected and helper units, deliberate host placement, sparse attention ranks, missing fields and an older engine. Check the line against the effective report. Validate staging separately from mover statistics, since the prompt stager has its own counters.
 
 ## Effort & Risk
 
@@ -236,13 +239,25 @@ Medium. The main risk is too many warnings, so that nobody reads them. Each warn
 - A size that does not fit no longer stops a start; the summary shows what was asked for and what is used.
 - No secret is written or printed.
 
+- [ ] Step 6 shows the expert shortfall at full KV for each rank and both step widths, or explains missing data. No placement, warning or admission decision changes.
+
 ## Notes
 
-Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](RSC53.md) measures the best cache sizes.
+Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](RSC53.md) measures the best cache sizes.
 
 The figures come from the two start logs and measurement receipts of 2026-12-24 on build 1091e756. Nothing was built or run for this design. Line and function names are from 2.12.1 and must be checked after the 2.13.0 port.
+
+2026-12-25: steps 1 to 4 compared with main and closed. Step 5 rewritten from the code of 2130.1.0. Five refusals are left that a user with a valid config can reach, and an existing restart covers the most likely one. The list of refusals planned as the first PR is now the table in the design.
 
 ## Change Log
 
 - 2026-12-24T10:46:07.789075+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T10:46:54.066355+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+
+## Reviews
+
+- RV9876
+- 2026-12-25T10:13:44.123198+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-25T11:20:04.087211+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
+- 2026-12-25T11:20:04.223243+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:22:44.859413+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation

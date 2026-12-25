@@ -99,6 +99,7 @@
       "component": "bc-platform",
       "exclude-paths": [
         "engines",
+        "layouts",
         "docs/releases/notes"
       ],
       "changelog-path": "docs/releases/PLATFORM_CHANGELOG.md",

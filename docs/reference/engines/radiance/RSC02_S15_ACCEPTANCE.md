@@ -46,7 +46,7 @@ python3 tools/lab/radiance/archive/rsc02_s15/rsc02_s15_ab.py accept \
   --build /absolute/completed/BUILD \
   --legacy-runner /absolute/archived-control.sh \
   --bc-serve /absolute/completed/BUILD/radiance_home/bin/bc-serve \
-  --configs /absolute/repo/engines/radiance/configs \
+  --configs /absolute/repo/layouts/radiance/production \
   --site /absolute/SITE.toml \
   --model-root /absolute/model-root \
   --model-file /absolute/model-root/actual-model-file.rad \

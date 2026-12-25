@@ -13,7 +13,7 @@ fails, so an execution-path debt cannot outlive the change that owns it, and no 
 
 The names half (config `[names]`, entries `[[name_allow]]`): no code path may name a model or a serving config. A line of
 code (comments, docstrings and the prose keys of TOML are not code) that contains one of the model-name tokens, or the stem of
-any engines/radiance/configs/*.yaml, must match a `[[name_allow]]` entry (a path glob and a regex on the line) with a category
+any serving layout of layouts/radiance, must match a `[[name_allow]]` entry (a path glob and a regex on the line) with a category
 and a reason. Category T is an architecture target: a patch names the upstream architecture directory or plugin it edits, one
 per architecture; the entry's reason names it. Adding a model is then a config file, not a code edit.
 
@@ -32,6 +32,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from bigcherry.patch.registry import ARCHIVE_DIR
+
+from . import serving_layouts
 
 CONFIG = Path("engines/radiance/model_constant_guard.toml")
 PLANNING = Path("docs/planning/active")
@@ -174,7 +176,7 @@ def _other_code_lines(text: str, path: str, prose_keys: list[str]) -> dict[int, 
 
 
 def name_pattern(root: Path, names: dict) -> re.Pattern:
-    stems = sorted(p.stem for p in (root / names.get("configs", "engines/radiance/configs")).glob("*.yaml"))
+    stems = sorted(p.stem for p in serving_layouts.layout_files(root))
     tokens = list(names["tokens"]) + [re.escape(stem) for stem in stems]
     return re.compile("|".join(tokens), re.I)
 

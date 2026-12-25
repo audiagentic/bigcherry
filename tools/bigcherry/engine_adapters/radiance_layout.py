@@ -1,7 +1,7 @@
 """How the cards of a host are used by radiance's remote-MoE offload (RAD23): card types and layouts as data.
 
 ``engines/radiance/archs.yaml`` describes a card type (its kernel plugin, the weight formats it runs, whether it takes the few-rows
-kernel); the serving configs (native YAML files, ``BIGCHERRY_CONFIGS``, default ``engines/radiance/configs/``) name which cards play which part. This module reads both and produces the environment each process needs. It never selects a card: the cards come from bc-serve's detection (``radiance_inventory``). No architecture, device index or budget is named in code.
+kernel); the serving configs (native YAML files, ``BIGCHERRY_CONFIGS``, default ``layouts/radiance/``) name which cards play which part. This module reads both and produces the environment each process needs. It never selects a card: the cards come from bc-serve's detection (``radiance_inventory``). No architecture, device index or budget is named in code.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .. import serving_layouts
 from ..core import paths
 
 SCHEMA = 1
@@ -186,10 +187,10 @@ def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
 
 def layout_sources(repo_root: Path | None = None) -> list[Path]:
     """The serving configs the host tools read: the native YAML files (NAME.yaml, with a closed x-bigcherry section) of
-    BIGCHERRY_CONFIGS (os.pathsep-separated directories or files), else the repository's engines/radiance/configs/. A config is
+    BIGCHERRY_CONFIGS (os.pathsep-separated directories or files), else the repository's layouts/radiance/{production,test}/. A config is
     its YAML: there is no separate layout file; bc-serve reads the same files."""
     env = "" if repo_root is not None else os.environ.get("BIGCHERRY_CONFIGS", "")
-    given = [Path(x) for x in env.split(os.pathsep) if x] or [_root(repo_root) / "engines" / "radiance" / "configs"]
+    given = [Path(x) for x in env.split(os.pathsep) if x] or [_root(repo_root) / folder for folder in serving_layouts.FOLDERS]
     files: list[Path] = []
     for g in given:
         if g.is_dir():

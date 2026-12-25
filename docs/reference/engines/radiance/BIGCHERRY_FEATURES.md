@@ -184,7 +184,7 @@ Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.
 
 ```yaml
 x-bigcherry:
-  handoff: {heat: '@bundle/heat/perf51.rank0.hot-first', heat-form: hot-first, histogram-period-s: 1}
+  handoff: {heat: '@layouts/heat/perf51.rank0.hot-first', heat-form: hot-first, histogram-period-s: 1}
 ```
 
 ## Helper prequeue
@@ -274,6 +274,7 @@ Keys: `x-bigcherry.memory.host-kv-mib`, `x-bigcherry.memory.kv-tier-verify`, `kv
 | glimmer | yes | not proven |
 | nemochonk | yes | not proven |
 | qwen27b | yes | not proven |
+| qwen4 | yes | not proven |
 
 ```yaml
 x-bigcherry:

@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path
 
+from bigcherry import serving_layouts
 from bigcherry.core import paths
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
@@ -58,9 +59,9 @@ def helper_w4_selection(rows):
 
 
 def shipped_configs():
-    """{config stem: its kernel list and whether it starts a gfx1100 helper}, read from engines/radiance/configs."""
+    """{config stem: its kernel list and whether it starts a gfx1100 helper}, read from the packed layouts of layouts/radiance."""
     out = {}
-    for path in sorted((paths.REPO_ROOT / "engines" / "radiance" / "configs").glob("*.yaml")):
+    for path in serving_layouts.packed_files(paths.REPO_ROOT):
         text = path.read_text(encoding="utf-8")
         m = re.search(r"^  kernels: (\S+)", text, re.M)
         helpers = re.search(r"^  helpers:\n((?:    - .*\n)+)", text, re.M)   # not `ranks:`, which lists the engine's own cards in the same form

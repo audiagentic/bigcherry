@@ -2,7 +2,7 @@
 id: GLM15
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: in_progress
 created-at: '2026-12-23T22:59:13.722499+00:00'
 breadth: ''
 skill: advanced
@@ -226,9 +226,13 @@ Risks:
 
 2026-12-24 (AEDT): a card-free analysis was folded in. Its claims were checked against the code and GLM14's records first. One main claim was wrong (decode already uses the two-step exchange, rad0024) and is corrected above. The owner placed this item after the other model work; the first run, `draft-short-from: 2`, goes in a free card gap.
 
+2026-12-25. One remaining step, ordered by the owner: the 16/8 rows for three cards (step 8, design merged in #3775). Two kernel timings by bigcherry-4 first, then the kernels by bigcherry-2, then the decision run against two cards. The run with shorter drafts goes along in the same card time. Steps 3 to 7 are taken up only if the decision run is lost.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.722499+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:00:47.018309+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T02:57:33.386068+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk
 - 2026-12-24T02:57:33.620491+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:12.544409+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:35.066398+00:00 (state-transition): State: pending → in_progress

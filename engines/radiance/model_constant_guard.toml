@@ -9,7 +9,7 @@ symbols = ["kActivationBf16Bytes", "kActivationQBytes", "kExpertWidth", "kRankWi
 test_patterns = ["session_fake_engine\\.cpp$", "_test\\.cpp$", "/test_[^/]*$", "/tests/", "_fixture\\.h$", "replay"]
 
 # The names half: no code path names a model or a serving config. The tokens are model-name stems; the stem of every
-# engines/radiance/configs/*.yaml is added from the directory. Prose (comments, docstrings, TOML summary text) is not code.
+# every layout name of layouts/radiance is added. Prose (comments, docstrings, TOML summary text) is not code.
 [names]
 roots = ["engines/radiance/components", "engines/radiance/patches", "tools/bigcherry"]
 extensions = [".h", ".hip", ".cpp", ".cc", ".py", ".sh", ".txt", ".toml", ".cmake"]

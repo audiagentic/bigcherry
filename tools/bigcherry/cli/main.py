@@ -2445,7 +2445,7 @@ def _configure_output() -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run the existing parser/handler implementation through the new entrypoint."""
     # bc-serve reads a config from its native YAML: its children read BIGCHERRY_CONFIGS. Unset, it is the repository's
-    # engines/radiance/configs/, which a site or a run replaces by pointing it at its own files.
+    # layouts/radiance/ folders, which a site or a run replaces by pointing it at its own files.
     import os
     from ..engine_adapters import radiance_layout
     if not os.environ.get("BIGCHERRY_CONFIGS"):

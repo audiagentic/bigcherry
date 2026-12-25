@@ -2,7 +2,7 @@
 
 One table of the features our releases offer over upstream Radiance. It was written on 2026-12-22 (AEDT) from the
 release patch set (`serving-core` in [recipes.toml](../../../../../engines/radiance/recipes.toml)), the shipped
-[configs](../../../../../engines/radiance/configs/README.md) and existing records. Nothing was run for it.
+[configs](../../../../../layouts/radiance/README.md) and existing records. Nothing was run for it.
 
 The table compares the Radiance 2.11.0 releases with upstream 2.12. See the [RUM64 evidence](../../../../evidence/RUM64/README.md) for the changes selected for 2.12.
 
@@ -50,7 +50,7 @@ Configs: **27B-3** the four three-card Qwen3.8-27B files; **27B-2** `qwen27b-2xt
 | --- | --- | --- | --- | --- | --- |
 | `bf16_i8` KV cache on the cards we use | better quality than `fp8`, fewer tokens per GiB | `kv-cache-dtype: bf16_i8` | 27B-3 (three of four), 27B-2, GL (TP2), FN-H (one) | no | [27B standard](../../../../evidence/2026-11-29-kv-bf16i8-standard/), [Flash-Next retrieval](../../../../evidence/2026-11-19-eng06-bf16i8/README.md) |
 | Host RAM cache sized for you | no MiB number to work out | `x-bigcherry.memory.host-kv-mib: auto` | 27B-3, 27B-2, GL | no | [full-size run](../../../../evidence/2026-12-02-rsc30-ram-cache-fullsize/) (the cache; not the sizing rule) |
-| Host weight pool | Sizes the pinned expert pool per rank and caps it to available host memory | Automatic during measurement | Native measured layouts | no | [RSC45](../../../../planning/active/run-serving-configuration/RSC45.md) |
+| Host weight pool | Sizes the pinned expert pool per rank and caps it to available host memory | Automatic during measurement | Native measured layouts | no | [RSC45](../../../../planning/completed/run-serving-configuration/RSC45.md) |
 | Overlap cache method | host copies of entries still in VRAM stay reusable | `kv-cache-method: overlap` | 27B-3, 27B-2 | no | [overlap](../../../../evidence/2026-12-01-rsc30-overlap/) |
 | Early prefix publication | a second request reuses a prefix still being read | `prefix-cache-early-publish` | 27B-3, 27B-2 | no | not measured |
 | Host cache integrity check | a corrupted restore is recomputed, never served | `x-bigcherry.memory.kv-tier-verify` | — | no | [GPU run](../../../../evidence/2026-11-30-rsc26-tier-verify-gpu/) |

@@ -230,7 +230,13 @@ Open: the owner's list of production layouts. Step 3 waits for it.
 
 Figures: Gate E of 2121.1.1; session limits of 2026-12-24 in #3632; docs/evidence/2026-12-16-qwen4-iq8r-layouts; docs/evidence/2026-12-23-nck22-matrix.
 
-The five names that hold the places come from applying the owner's rule to the present layouts. The owner has not confirmed them by name.
+The five names that hold the places come from applying the owner's rule to the present layouts.
+
+2026-12-25 (AEDT): the owner confirmed the split (passed on by the lead): production is qwen27b-tp3-long-q8, nemochonk-tp3-xtx, flashnext-4gpu, glimmer15-tp2-xtx-iq8r and qwen4-tp2-xtx-iq8r; all other layouts are test layouts. This closes "the owner's list of production layouts" above. Step 1 (the rules as tests, and the index) is in the PR that moves the layouts. Step 15 is not in it. Step 1 stays open (review of the PR): no test yet for the cache-format rule, for an index entry's plan item existing, or for a generated README table, and every index entry says state "new" with an empty `checked` although several have been started.
+
+Install order: the first release with the layout split is not installed on the host before the dashboard repository's PR 88 (bc-model expands @layouts/ as well as @bundle/) is merged and in the running image. The new script also works with older releases.
+
+2026-12-25. One remaining step: the PR that moves the layouts into production and test, with the index and its test (step 1, together with RSC52 step 1), bigcherry-4. It waits for the owner to confirm the five production layouts by name. New layouts that take a place are decided in their own items.
 
 ## Change Log
 
@@ -238,3 +244,4 @@ The five names that hold the places come from applying the owner's rule to the p
 - 2026-12-23T22:49:04.050548+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-23T22:52:46.555031+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-23T23:01:35.854707+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T10:19:11.271072+00:00 (updated-by): Updated: section:notes

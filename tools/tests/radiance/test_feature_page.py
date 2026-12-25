@@ -3,9 +3,10 @@ import unittest
 
 from bigcherry.analysis import feature_page
 from bigcherry.analysis.radiance_catalog import CATALOG, LIMITS, NOT_FEATURES, TEXT
+from bigcherry import serving_layouts
 from bigcherry.core import paths
 
-CONFIGS = paths.REPO_ROOT / "engines" / "radiance" / "configs"
+CONFIGS = serving_layouts.packed_files(paths.REPO_ROOT)
 
 
 class FeaturePageTests(unittest.TestCase):
@@ -21,7 +22,7 @@ class FeaturePageTests(unittest.TestCase):
 
         known = {key for f in CATALOG for key in f.controls.split()} | set(NOT_FEATURES)
         used = set()
-        for path in [*CONFIGS.glob("*.yaml"), *CONFIGS.glob("candidates/*.yaml")]:
+        for path in serving_layouts.layout_files(paths.REPO_ROOT):
             doc = yaml.safe_load(path.read_text(encoding="utf-8"))
             for model in doc["models"].values():
                 used |= set(model)
