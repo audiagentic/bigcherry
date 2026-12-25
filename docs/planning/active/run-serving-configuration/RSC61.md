@@ -146,8 +146,9 @@ The cache does what the mover does on these cards: gather and scatter on the com
 **B, how the tests above are done.** The engine tests have no harness that runs the prefetch on a card, and one would be larger than the fix. This replaces the host test on a recorded pass.
 
 - Host: pass count, gate, rest and judgement stand in one small piece that `xp_predict_run` itself calls. Cases: resident, recalled, resident; a change on every pass still reaches the rest; an expert leaves while a rest is running.
-- Card: in the second pass in a row with the gate closed, no table restore and no request may be pending. The engine counts violations and logs them at the end. Required: 0, with at least 10 closings right after a pass that predicted, from alternating long and short prompts. Prompts with known answers stay correct: an entry that is not restored would give wrong weights.
-- Fewer than 10 closings is not a pass.
+- Card: in the second pass in a row with the gate closed, no table restore and no request may be pending. The engine counts violations and logs them at the end. The check happens only in that second pass, so the engine also counts these: passes that are the second closed one after a pass that predicted. Required: at least 10 of them, and 0 violations, from alternating long and short prompts; the short ones must leave the gate closed for two passes or more. Prompts with known answers stay correct: an entry that is not restored would give wrong weights.
+- Fewer than 10 checked second passes is not a pass. The number of closings alone proves nothing: with the gate opening again after one pass, nothing would have been checked.
+- Two more host cases: a gate that closes for one pass at a time gives 0 checked passes; a request still pending in the second closed pass gives one violation. Loops in these tests have an upper limit, so a broken rule fails instead of hanging.
 
 ## Effort & Risk
 
