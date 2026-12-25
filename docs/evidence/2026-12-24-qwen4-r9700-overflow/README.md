@@ -22,9 +22,11 @@ recorded.
 The 6900 XT arms stop at planning: `expert (0,0): incompatible or unsupported pair/format iqr on gfx1030`. A test build
 with a gfx1030 kernel for this format is a separate item.
 
-The helper held the least used experts. The ranking came from a usage count file recorded on the IQ8R container of the
-same model (same experts, another weight format), with each layer's counts inverted so that the engine gave the helper
-the coldest ones. Each helper's budget was capped at 2,048 MiB.
+**Correction, 2026-12-25: the helper held busy experts, so the helper row does not show what a helper costs (RSC58).** The
+intent was the least used ones. The ranking came from a usage count file recorded on the IQ8R container of the same model
+(same experts, another weight format), with each layer's counts inverted. The owner map already reserves the busiest
+experts for the engine, so the inversion left the busy ones to the helper: 24 % of the calls by counts recorded later on
+this layout, against 0.5 % for the least used. The host RAM row stands. Each helper's budget was capped at 2,048 MiB.
 
 ## Smaller cache, all experts on the card
 

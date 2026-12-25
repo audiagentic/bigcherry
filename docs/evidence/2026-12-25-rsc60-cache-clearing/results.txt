@@ -1,0 +1,64 @@
+== current code
+today, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     28.2 us  p99   8296.9 us  max   8296.9 us
+  long conversation found again: 655360 of 952872
+  eight more 54K prompts             steps  216  median     20.6 us  p99     25.9 us  max     38.3 us
+    begin_step 59439.9 ms at 4096 of 620000, dead +40904
+    begin_step 61079.4 ms at 4096 of 620000, dead +40904
+  six 620K prompts                   steps 1818  median     40.2 us  p99    201.9 us  max 61079394.0 us
+  entries dropped: 1013489
+no clearing ahead, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     27.5 us  p99     45.4 us  max     45.4 us
+  long conversation found again: 952320 of 952872
+  eight more 54K prompts             steps  216  median    141.2 us  p99    195.4 us  max   9425.6 us
+    begin_step 29.9 ms at 421888 of 620000, dead +1395
+    begin_step 1770.1 ms at 4096 of 620000, dead +8040
+  six 620K prompts                   steps 1818  median    153.2 us  p99    210.0 us  max 1770149.3 us
+  entries dropped: 1020160
+== current code
+today, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     28.3 us  p99   8573.5 us  max   8573.5 us
+  long conversation found again: 655360 of 952872
+  eight more 54K prompts             steps  216  median     20.3 us  p99     34.0 us  max     39.2 us
+    begin_step 51400.4 ms at 272384 of 620000, dead +38600
+    begin_step 60113.1 ms at 4096 of 620000, dead +40904
+  six 620K prompts                   steps 1818  median     41.8 us  p99    201.3 us  max 60113161.4 us
+  entries dropped: 1015793
+no clearing ahead, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     27.2 us  p99     52.7 us  max     52.7 us
+  long conversation found again: 952320 of 952872
+  eight more 54K prompts             steps  216  median    136.7 us  p99    210.7 us  max   9123.8 us
+    begin_step 1673.2 ms at 4096 of 620000, dead +7915
+    begin_step 50.8 ms at 516096 of 620000, dead +2152
+  six 620K prompts                   steps 1818  median    152.0 us  p99    202.3 us  max 1673257.1 us
+  entries dropped: 1019392
+== with the fix
+today, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     27.8 us  p99   8564.4 us  max   8564.4 us
+  long conversation found again: 655360 of 952872
+  eight more 54K prompts             steps  216  median     20.5 us  p99     28.3 us  max     38.1 us
+    begin_step 26.3 ms at 229376 of 620000, dead +40904
+    begin_step 24.8 ms at 4096 of 620000, dead +40904
+  six 620K prompts                   steps 1818  median     38.9 us  p99    208.5 us  max  26307.8 us
+  entries dropped: 1013489
+no clearing ahead, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     28.1 us  p99     35.5 us  max     35.5 us
+  long conversation found again: 952320 of 952872
+  eight more 54K prompts             steps  216  median    142.8 us  p99    191.0 us  max   9632.2 us
+  six 620K prompts                   steps 1818  median    149.6 us  p99    199.5 us  max  11506.7 us
+  entries dropped: 1013760
+== with the fix
+today, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     29.8 us  p99   8343.3 us  max   8343.3 us
+  long conversation found again: 655360 of 952872
+  eight more 54K prompts             steps  216  median     20.5 us  p99     34.4 us  max     43.3 us
+    begin_step 23.5 ms at 278528 of 620000, dead +37064
+    begin_step 25.1 ms at 4096 of 620000, dead +40904
+  six 620K prompts                   steps 1818  median     45.4 us  p99    211.5 us  max  25114.6 us
+  entries dropped: 1017329
+no clearing ahead, pool 1047552 tokens
+  54K prompt after the long one      steps   27  median     27.9 us  p99     34.0 us  max     34.0 us
+  long conversation found again: 952320 of 952872
+  eight more 54K prompts             steps  216  median    137.4 us  p99    211.7 us  max   8807.0 us
+  six 620K prompts                   steps 1818  median    149.1 us  p99    205.6 us  max  11666.1 us
+  entries dropped: 1015808

@@ -13,6 +13,9 @@ The measured times stand; what they compare was wrong here.
 - Helper arms: the helper was not given the least used experts. The list inverted a count file of rank 0 of a two-card
   layout, which has no counts for experts 128 to 255 of any layer, so those looked unused. In the trace the helper got
   about 48 % of the expert calls.
+- The main cause, found later on 2026-12-25: the owner map reserves the busiest 9,019 experts for the engine and gives the
+  helper the rest, so an inverted list leaves it the busiest ones. By counts recorded on this layout, its 1,221 experts
+  take 24 % of the calls; the least used 1,221 take 0.5 %. A plain count file (form `counts`) is the right input.
 
 The step 5 conclusion below rests on these arms and does not stand. RSC58 and KSR12 rerun the comparison with counts
 recorded on this layout and with a full cache.

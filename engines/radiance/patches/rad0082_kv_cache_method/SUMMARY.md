@@ -55,3 +55,9 @@ Where the code lives (RUM74): the members this patch and rad0083 add to `PrefixC
 `components/kv-cache/engine/prefix_bc.cpp` and `tier_bc.cpp` and declared in that directory's `.inc` files, which
 `core/mem/prefix.h` and `core/mem/kvtier.h` include as their classes' last lines. The patch keeps the hook lines and the
 edits inside upstream's own functions and declarations.
+
+The policies the cache method decides (`evict_lru`, `trim_sparing` with a spare set, `drop_clean`, `drop_stragglers`,
+`clear`, `drop_offdevice`, and the tier's `plan_writeback` and `plan`) are ours as `bc_` members in the same files;
+upstream's function keeps its signature and its body, compiled and unused, after a first line that returns to ours
+(RUM74 step 3). `origins.toml` names them, so `pin-triage` reports an upstream change to one of those bodies. The
+host tier's room list is ours too (`bc_room_`), and upstream's `room_` keeps its type.

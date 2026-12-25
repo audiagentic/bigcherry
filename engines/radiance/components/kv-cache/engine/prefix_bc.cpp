@@ -12,6 +12,108 @@
 
 namespace rad {
 
+/* The resident list from the end that leaves VRAM first: one pass over it as it was on entry. An
+ * entry a live sequence also holds is in use: it moves to the back, stamped, so the list stays in
+ * clock order and the next call does not walk the same shared run. */
+struct PrefixCache::ResidentWalk final : bc::kv_cache::Candidates {
+    PrefixCache& c;
+    const std::unordered_set<BlockHash, BlockHashHash>* spare;
+    bool demotes;           /* whether a landed host copy lets this request demote */
+    bool refused_only;      /* only entries the full host tier refused: no copy is coming for them */
+    const uint64_t now = rad_mono_ns();
+    std::list<BlockHash>::iterator at;
+    int64_t seen;
+    std::vector<BlockHash> yielded;
+    std::vector<char> clean;
+    ResidentWalk(PrefixCache& cache, const std::unordered_set<BlockHash, BlockHashHash>* keep, bool can_demote,
+                 bool only_refused = false)
+        : c(cache), spare(keep), demotes(can_demote), refused_only(only_refused), at(cache.lru_.begin()), seen((int64_t)cache.lru_.size()) {}
+    bool next(bc::kv_cache::Candidate* out) override {
+        while (at != c.lru_.end() && seen > 0) {
+            --seen;
+            const BlockHash h = *at;
+            auto m = c.map_.find(h);
+            if (m == c.map_.end()) {                       /* not reached: removal takes the place with it */
+                if (c.cursor_ == at) ++c.cursor_;
+                at = c.lru_.erase(at);
+                continue;
+            }
+            Entry& e = m->second;
+            if (spare && spare->count(h)) { ++at; continue; }
+            if (c.shared_with_live(e)) {
+                auto after = std::next(at);
+                c.lru_to_back(e);
+                e.used_ns = now;
+                at = after;
+                continue;
+            }
+            if (refused_only && !c.tiers_->no_copy_coming(h)) { ++at; continue; }
+            ++at;
+            *out = { (uint32_t)yielded.size(), { e.used_ns, e.depth }, demotes && c.tiers_->droppable(h) };
+            yielded.push_back(h);
+            clean.push_back(out->clean);
+            return true;
+        }
+        return false;
+    }
+};
+
+/* Entries whose host copy has landed since the last pass, and those waiting for a sequence to
+ * free their blocks. Held entries and blocks a running sequence also holds wait: dropping would
+ * free nothing, and the next lookup would restore a second copy beside the one still in VRAM. */
+struct PrefixCache::CleanWalk final : bc::kv_cache::Candidates {
+    PrefixCache& c;
+    size_t at = 0;
+    std::vector<BlockHash> yielded;
+    std::vector<char> clean;
+    explicit CleanWalk(PrefixCache& cache) : c(cache) {}
+    bool next(bc::kv_cache::Candidate* out) override {
+        while (at < c.drop_scratch_.size()) {
+            const BlockHash h = c.drop_scratch_[at++];
+            auto it = c.map_.find(h);
+            if (it == c.map_.end()) continue;
+            Entry& e = it->second;
+            if (!e.in_lru || !c.tiers_->droppable(h)) continue;
+            if (c.held_.count(h) > 0 || c.shared_with_live(e)) {
+                if (!e.drop_wait) { e.drop_wait = true; c.drop_wait_.push_back(h); }
+                continue;
+            }
+            *out = { (uint32_t)yielded.size(), { e.used_ns, e.depth }, true };
+            yielded.push_back(h);
+            clean.push_back(1);
+            return true;
+        }
+        return false;
+    }
+};
+
+/* Resident entries above a group's mark that nothing holds and no host copy is coming for. */
+struct PrefixCache::StragglerWalk final : bc::kv_cache::Candidates {
+    PrefixCache& c;
+    std::list<BlockHash>::iterator at;
+    std::vector<BlockHash> yielded;
+    std::vector<char> clean;
+    explicit StragglerWalk(PrefixCache& cache) : c(cache), at(cache.lru_.begin()) {}
+    bool next(bc::kv_cache::Candidate* out) override {
+        while (at != c.lru_.end()) {
+            const BlockHash h = *at++;
+            auto m = c.map_.find(h);
+            if (m == c.map_.end()) continue;
+            Entry& e = m->second;
+            bool above = false;
+            for (size_t k = 0; k < c.entry_groups_.size() && k < e.blocks.size(); ++k)
+                above = above || e.blocks[k] >= c.strag_mark_[k];
+            if (!above || c.held_.count(h) > 0 || c.shared_with_live(e) || !c.tiers_->no_copy_coming(h))
+                continue;
+            *out = { (uint32_t)yielded.size(), { e.used_ns, e.depth }, false };
+            yielded.push_back(h);
+            clean.push_back(0);
+            return true;
+        }
+        return false;
+    }
+};
+
 void PrefixCache::lru_push(const BlockHash& k, Entry& e) const {
     lru_.push_back(k);
     e.lru = std::prev(lru_.end());
@@ -182,15 +284,23 @@ bool PrefixCache::entry_protected(const BlockHash& k, const Entry& e) const {
     return handed(k) || reserved(k);
 }
 
+#ifdef BC_KV_COUNT_VISITS
+thread_local uint64_t bc_descendant_visits = 0;
+#endif
+
 bool PrefixCache::descendant_protected(const BlockHash& h) {
     auto it = map_.find(h);
     if (it == map_.end()) return false;
     if (it->second.prot_epoch == prot_epoch_) return true;
+    if (it->second.clear_epoch == prot_epoch_) return false;
     walk_.clear();
     for (BlockHash c = it->second.first_child; c.valid(); c = map_.find(c)->second.next_sibling) walk_.push_back(c);
     while (!walk_.empty()) {
         const BlockHash k = walk_.back();
         walk_.pop_back();
+#ifdef BC_KV_COUNT_VISITS
+        ++bc_descendant_visits;
+#endif
         const Entry& e = map_.find(k)->second;
         if (e.prot_epoch == prot_epoch_ || entry_protected(k, e)) {
             /* Its ancestral path is protected for the rest of this epoch. */
@@ -203,8 +313,11 @@ bool PrefixCache::descendant_protected(const BlockHash& h) {
             walk_.clear();
             return true;
         }
+        // The memo covers only descendants. Check the child itself before pruning.
+        if (e.clear_epoch == prot_epoch_) continue;
         for (BlockHash c = e.first_child; c.valid(); c = map_.find(c)->second.next_sibling) walk_.push_back(c);
     }
+    it->second.clear_epoch = prot_epoch_;
     return false;
 }
 
@@ -851,6 +964,182 @@ bool PrefixCache::retain_tables(const std::vector<const std::vector<int32_t>*>& 
             return false;
         }
     return true;
+}
+
+/* ---- The policies rad0082 decides (RUM74 step 3). Upstream's function of the same name, without bc_, returns to
+ * each of these; its own body stays in core/mem/prefix.cpp, compiled and unused, and origins.toml watches it. */
+
+int64_t PrefixCache::bc_evict_lru(int64_t n) {
+    /* Allocator pressure: what has no host copy is lost. */
+    ResidentWalk walk(*this, nullptr, tiers_ != nullptr);
+    bc::kv_cache::ReclaimRequest q;
+    q.reason = bc::kv_cache::ReclaimReason::Allocation;
+    q.may_evict = true;
+    q.entries_needed = n;
+    q.resident = &walk;
+    return reclaim(q, walk.yielded, walk.clean);
+}
+
+int64_t PrefixCache::bc_trim_sparing(int64_t n_entries,
+                                  const std::unordered_set<BlockHash, BlockHashHash>* spare,
+                                  bc::kv_cache::ReclaimReason reason) {
+    /* Tiers attached but off count as no tiers: no copy will ever land, so do not wait for one.
+     * With tiers a trim only demotes, waiting for a copy in flight; without them it evicts. */
+    const bool demotes = tiers_ && tiers_->host_on() && demotable_;
+    ResidentWalk walk(*this, spare, demotes);
+    struct Spare {
+        PrefixCache& c;
+        ~Spare() { c.reclaim_spare_ = nullptr; }
+    } unset{ *this };
+    reclaim_spare_ = spare;
+    bc::kv_cache::ReclaimRequest q;
+    q.reason = reason;
+    q.may_evict = !demotes;
+    q.entries_needed = n_entries;
+    q.resident = &walk;
+    const int64_t done = reclaim(q, walk.yielded, walk.clean);
+    /* A restore never loses an entry's only copy. Any other trim that demoted too few goes on to evict the entries the
+     * full host tier refused (no copy is coming for them), still sparing those with a copy queued or in flight. */
+    if (!demotes || reason == bc::kv_cache::ReclaimReason::Restore || done >= n_entries) return done;
+    ResidentWalk refused(*this, spare, /*can_demote=*/false, /*only_refused=*/true);
+    bc::kv_cache::ReclaimRequest more;
+    more.reason = reason;
+    more.may_evict = true;
+    more.entries_needed = n_entries - done;
+    more.resident = &refused;
+    return done + reclaim(more, refused.yielded, refused.clean);
+}
+
+int64_t PrefixCache::bc_drop_clean(int64_t loan_goal) {
+    if (!tiers_ || !kv_) return 0;
+    drop_scratch_.clear();
+    tiers_->take_clean(&drop_scratch_);
+    const uint64_t frees = kv_->seq_frees();
+    const bool recheck = frees != frees_seen_ || released_;
+    if (recheck) {
+        frees_seen_ = frees;
+        released_ = false;
+        for (const BlockHash& h : drop_wait_) {
+            auto it = map_.find(h);
+            if (it != map_.end()) it->second.drop_wait = false;
+        }
+        drop_scratch_.insert(drop_scratch_.end(), drop_wait_.begin(), drop_wait_.end());
+        drop_wait_.clear();
+    }
+    int64_t n = 0;
+    {
+        /* However the request ends -- the method takes some of the candidates, none, or throws --
+         * a clean entry still in VRAM is asked about again when a sequence frees blocks. */
+        struct Rewait {
+            PrefixCache& c;
+            ~Rewait() {
+                for (const BlockHash& h : c.drop_scratch_) {
+                    auto it = c.map_.find(h);
+                    if (it == c.map_.end() || !it->second.in_lru || it->second.drop_wait ||
+                        !c.tiers_->droppable(h))
+                        continue;
+                    it->second.drop_wait = true;
+                    c.drop_wait_.push_back(h);
+                }
+            }
+        } rewait{ *this };
+        CleanWalk walk(*this);
+        bc::kv_cache::ReclaimRequest q;
+        q.reason = bc::kv_cache::ReclaimReason::Loan;
+        q.entries_needed = bc::kv_cache::kEveryEligibleEntry;
+        q.resident = &walk;
+        n = reclaim(q, walk.yielded, walk.clean);
+    }
+    return n + drop_stragglers(loan_goal, recheck);
+}
+
+int64_t PrefixCache::bc_drop_stragglers(int64_t loan_goal, bool recheck) {
+    if (loan_goal <= 0 || !tiers_->host_on()) return 0;
+    const size_t ng = entry_groups_.size();
+    strag_mark_.assign(2 * ng, 0);
+    bool any = false;
+    for (size_t k = 0; k < ng; ++k) {
+        const int32_t g = entry_groups_[k];
+        const int64_t top = kv_->held_top_blocks(g);
+        const int64_t mark = !kv_->lendable(g) ? INT64_MAX
+                           : std::max(kv_->straggler_mark(g), kv_->live_blocks_at(g, loan_goal));
+        strag_mark_[k] = mark;
+        strag_mark_[ng + k] = top;
+        any = any || top > mark;
+    }
+    if (!any) return 0;
+    const uint64_t now = rad_mono_ns();
+    if (!recheck && (strag_mark_ == strag_seen_ || now - strag_ns_ < 1000000000ull)) return 0;
+    strag_seen_ = strag_mark_;
+    strag_ns_ = now;
+
+    StragglerWalk walk(*this);
+    bc::kv_cache::ReclaimRequest q;
+    q.reason = bc::kv_cache::ReclaimReason::Loan;
+    q.may_evict = true;
+    q.entries_needed = bc::kv_cache::kEveryEligibleEntry;
+    q.resident = &walk;
+    return reclaim(q, walk.yielded, walk.clean);
+}
+
+void PrefixCache::bc_clear() {
+    for (const auto& kv : map_) reserve_removal(kv.first, kv.second);
+    ck_orphans_.reserve(ck_orphans_.size() + ck_by_prefix_.size());
+    std::vector<std::pair<uint64_t, BlockHash>> ckpts;
+    ckpts.reserve(ck_by_prefix_.size());
+    orphans_.clear();
+    /* Each entry as remove_subtree takes one: blocks a write-back reads stay until it reports, a snapshot in use
+     * dies and is retired when the step ends. */
+    int64_t ck_gone = 0;
+    for (auto& kv : map_) {
+        const int from = kv.second.in_lru ? kDropVram : kDropHost;
+        drop_entry(kv.first, kv.second, nullptr, nullptr, &ck_gone);
+        ++stats_.evictions;
+        ++stats_.drop[from][kDropReset];
+    }
+    stats_.ckpt_evictions += ck_gone;
+    map_.clear();
+    lru_.clear();
+    surplus_.clear();
+    early_live_.clear();
+    early_owned_.clear();
+    unlisted_ = 0;
+    cursor_ = lru_.end();
+    clean_front_ = 0;
+    ghost_.clear();
+    std::fill(ghost_ring_.begin(), ghost_ring_.end(), BlockHash{});
+    ghost_at_ = 0;
+    host_leaves_.clear();
+    host_inner_.clear();
+    drop_wait_.clear();
+    dead_roots_.clear();
+    dead_root_pos_ = 0;
+    dead_pending_ = false;
+
+    for (auto& kvp : ck_by_prefix_) {
+        if (handed(kvp.first) || reserved(kvp.first)) {
+            /* A live step is still reading or saving into this slot: keep the slot alive until
+             * the step completes, but doom it so it can never be resurrected on a later publish
+             * and is retired as soon as its pin clears (commit/abort or begin_step). */
+            kvp.second.doomed = true;
+            continue;
+        }
+        ckpts.emplace_back(kvp.second.session, kvp.first);
+    }
+    for (const auto& [sess, h] : ckpts) {
+        auto it = ck_by_prefix_.find(h);
+        if (it == ck_by_prefix_.end()) continue;
+        retire_ckpt(it);
+        ++stats_.ckpt_evictions;
+        unindex_ckpt(sess, h);
+    }
+}
+
+void PrefixCache::bc_drop_offdevice(const BlockHash& key) {
+    auto it = map_.find(key);
+    if (it == map_.end()) return;
+    /* Called under the tiers' lock: recorded only, removed by settle(), which calls back into the tiers. */
+    orphan(key, it->second);
 }
 
 }  // namespace rad

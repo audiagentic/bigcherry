@@ -58,3 +58,8 @@ private:
     struct HostWalk;
     bc::kv_cache::WritebackPlan plan_;
     std::function<void(const BlockHash&)> on_source_;
+    /* The values of the copies retried for room since the last plan(), in the method's order. */
+    std::vector<bc::kv_cache::EntryValue> bc_room_;
+    /* Our versions of the policies upstream's functions return to (tier_bc.cpp, RUM74 step 3). */
+    void bc_plan_writeback(int64_t max_entries, std::vector<TierJob>* out);
+    void bc_plan(int budget, std::vector<TierJob>* out);
