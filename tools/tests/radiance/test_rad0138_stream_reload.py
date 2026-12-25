@@ -19,14 +19,14 @@ class StreamReloadPatch(unittest.TestCase):
             target = Path(tmp) / "core/device/aql.cpp"
             target.parent.mkdir(parents=True)
             target.write_text("struct Dev {\n" + PATCH.DEV + PATCH.FOUND + PATCH.DUMP + "}\nstruct Stall {\n" + PATCH.SAMPLED
-                              + PATCH.STALLED + "}\n}\n};\n" + 'extern "C" {\n' + PATCH.LAUNCH + "}\n}\n")
+                              + PATCH.STALLED + "}\n}\n};\n" + PATCH.WAIT + "}\n" + 'extern "C" {\n' + PATCH.LAUNCH + "}\n}\n")
             for _ in range(2):
                 apply_patch(PATCH.PATCHES[0], Path(tmp))
             text = target.read_text()
-            for once in ("bool        no_mes", "int reload_pending()", "bool reloaded = false;",
+            for once in ("bool        no_mes", "bool reload_waited()", "t_waited = s;", "bool reloaded = false;",
                          "int rad_stream_reload(hipStream_t st)", "int rad_stream_progress(", "mes_fw_version"):
                 self.assertEqual(text.count(once), 1, once)
-            self.assertLess(text.index("int reload_pending()"), text.index("reload_pending()) {"))
+            self.assertLess(text.index("bool reload_waited()"), text.index("reloaded && reload_waited()"))
 
     def test_the_helper_reloads_at_a_park_before_the_limit_is_lifted(self):
         lanes = (ROOT / "engines/radiance/components/moe-remote/worker_lanes.h").read_text()

@@ -29,21 +29,26 @@ int rad_stream_progress(hipStream_t st, uint64_t* written, uint64_t* read) {
 
 '''
 
-NET = r'''/* RSC57: a queue that did not start its packets is started by a reload. Once, before a stall is reported; no stream lock,
- * the thread that waits may hold it. */
-int reload_pending() {
-    int n = 0;
-    std::lock_guard<std::mutex> lk(G().streams_mu);
-    for (Stream* s : G().streams) {
-        const uint64_t rd = hsa_queue_load_read_index_scacquire(s->q);
-        const uint64_t wr = hsa_queue_load_write_index_scacquire(s->q);
-        if (rd >= wr || s->high || !G().dev[(size_t)s->ord].no_mes) continue;
-        const int rc = (int)hsa_amd_queue_set_priority(s->q, HSA_AMD_QUEUE_PRIORITY_NORMAL);
-        RAD_WARN("device %d: queue %p has not advanced for %u s (written %" PRIu64 ", read %" PRIu64 "): reloaded, status %d",
-                 s->ord, (void*)s->q, kStallMs / 1000, wr, rd, rc);
-        ++n;
+NET = r'''/* RSC57: a queue that did not start its packets is started by a reload. The stream this thread waits for, where the wait
+ * would be called stalled: at bring-up nothing else runs that could cover for it. No registry lock is held; the stream
+ * lock serialises its CPU writers only. */
+thread_local Stream* t_waited = nullptr;
+
+bool reload_waited() {
+    Stream* s = t_waited;
+    if (!s || !s->q || !G().dev[(size_t)s->ord].no_mes) return false;
+    const uint64_t rd = hsa_queue_load_read_index_scacquire(s->q);
+    const uint64_t wr = hsa_queue_load_write_index_scacquire(s->q);
+    if (rd >= wr) return false;
+    int rc = 0;
+    {
+        std::lock_guard<Stream> lk(*s);
+        if (s->high) return false;
+        rc = (int)hsa_amd_queue_set_priority(s->q, HSA_AMD_QUEUE_PRIORITY_NORMAL);
     }
-    return n;
+    RAD_WARN("device %d: queue %p has not advanced under a host wait (written %" PRIu64 ", read %" PRIu64
+             "): reloaded, status %d", s->ord, (void*)s->q, wr, rd, rc);
+    return true;
 }
 
 '''
@@ -54,6 +59,8 @@ DEV = "    std::atomic<uint64_t> host_epoch{1};\n};\n"
 FOUND = "                found = true;\n                break;\n"
 DUMP = "void dump_queues(const char* where) {\n"
 SAMPLED = "    bool sampled = false;\n"
+WAIT = ("    if (const int rc = host_wait(sig); rc < 0) {\n"
+        "        restore_ride();\n")
 STALLED = ("        if (sampled && op.progress == progress && (dma || op.has_pending)) {\n"
            "            bool start_watch = false;\n")
 
@@ -76,20 +83,27 @@ PATCHES = (
 ''' + FOUND, guard=re.escape("no MES firmware, a stalled queue is reloaded"), expect_matches=1, max_span_lines=3,
              rationale="At device discovery, where the PCI address is known."),
         Edit(id="stream-reload-net", mode="replace", anchor=re.escape(DUMP), text=NET + DUMP,
-             guard=re.escape("int reload_pending()"), expect_matches=1, max_span_lines=2,
-             rationale="Beside the stall dump, which walks the same streams."),
+             guard=re.escape("bool reload_waited()"), expect_matches=1, max_span_lines=2,
+             rationale="Before the host waits that name the stream."),
         Edit(id="stream-reload-once", mode="replace", anchor=re.escape(SAMPLED),
              text=SAMPLED + "    bool reloaded = false;\n", guard=re.escape("bool reloaded = false;"), expect_matches=1,
              max_span_lines=2, rationale="One reload a wait."),
         Edit(id="stream-reload-before-report", mode="replace", anchor=re.escape(STALLED),
              text='''        if (sampled && op.progress == progress && (dma || op.has_pending)) {
-            if (!dma && !reloaded && reload_pending()) {
+            if (!dma && !reloaded && reload_waited()) {
                 reloaded = true;
                 return;
             }
             bool start_watch = false;
-''', guard=re.escape("if (!dma && !reloaded && reload_pending())"), expect_matches=1, max_span_lines=3,
+''', guard=re.escape("if (!dma && !reloaded && reload_waited())"), expect_matches=1, max_span_lines=3,
              rationale="The place every host wait finds that nothing advances."),
+        Edit(id="stream-reload-waited", mode="replace", anchor=re.escape(WAIT), text="""    t_waited = s;
+    const int waited = host_wait(sig);
+    t_waited = nullptr;
+    if (const int rc = waited; rc < 0) {
+        restore_ride();
+""", guard=re.escape("t_waited = s;"), expect_matches=1, max_span_lines=3,
+             rationale="The stream synchronisation is the one wait that knows its queue."),
         Edit(id="stream-reload-export", mode="replace", anchor=re.escape(LAUNCH), text=CODE + LAUNCH,
              guard=re.escape("int rad_stream_reload(hipStream_t st)"), expect_matches=1, max_span_lines=2,
              rationale="Inside the file's extern C block, so the helper can name it."),

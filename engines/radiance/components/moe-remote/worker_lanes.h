@@ -151,6 +151,12 @@ private:
             std::fprintf(stderr, "r3_moe_worker: large lane %u stalled for 2 s: engine asked %u, thread took %u (%s), "
                          "stage %s, burst word %u\n", lane, s.asked, s.taken, s.asked != s.taken ? "not taken" : "not finished",
                          r3::lane_stall::stage_name(s.stage), load(&h_->burst));
+            /* RSC57: a queue with packets it has not started is reloaded, once a request (poll is true once). Not while
+             * combining: helper 0 then waits for the others. */
+            uint64_t queued = 0, started = 0;
+            if ((s.stage == r3::lane_stall::Stage::Launched || s.stage == r3::lane_stall::Stage::Draining) &&
+                gpu_.lane_queue_state(lane, &queued, &started) && started < queued)
+                gpu_.reload_lane(lane, "stall");
             for (uint32_t i = 0; i < h_->counts.lanes; ++i) {
                 uint64_t written = 0, read = 0;
                 if (served_[i] && gpu_.lane_queue_state(i, &written, &read))
