@@ -26,7 +26,7 @@
 #include <map>
 #include <string>
 
-/* rad0138 (experiment helper-reload); absent in other builds. */
+/* rad0138 (serving-core); absent in a build without it, hence weak. */
 extern "C" int rad_stream_reload(hipStream_t st) __attribute__((weak));
 extern "C" int rad_stream_reload_stalled(hipStream_t st, uint64_t sampled) __attribute__((weak));
 extern "C" int rad_stream_progress(hipStream_t st, uint64_t* written, uint64_t* read) __attribute__((weak));

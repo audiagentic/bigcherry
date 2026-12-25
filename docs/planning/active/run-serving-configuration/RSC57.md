@@ -131,6 +131,15 @@ answered the first request in 0.78 s, and after two idle waits of 60 s in 0.50 a
 small lane and the large lane reload. The hang was seen with four small lanes, which no shipped layout uses; what this
 gives production is the preventive reload and the net.
 
+2026-12-26, merged (#3767). Second review (bigcherry-4) left five notes, none blocking:
+
+- the net fires once a request: a reload that returns 0 without the front starting is not tried again, and the engine's
+  60 s limit ends it;
+- the waited net may reload a healthy queue that is behind a packet of more than 2 to 4 s;
+- the slowest release measured never decays;
+- under contention for compute units a reload per request is possible;
+- `rad_code_preload` takes its device ordinal unchecked.
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
