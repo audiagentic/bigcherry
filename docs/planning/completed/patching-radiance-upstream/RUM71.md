@@ -2,7 +2,7 @@
 id: RUM71
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deferred
 created-at: '2026-12-23T05:32:47.284361+00:00'
 breadth: ''
 skill: ''
@@ -59,3 +59,4 @@ Source refs for every finding; distinguish measured and claimed gains. No GPU/bu
 ## Change Log
 
 - 2026-12-23T05:32:47.284361+00:00 (created-by): Created by gpt
+- 2026-12-25T10:31:00.955755+00:00 (state-transition): State: pending → deferred
