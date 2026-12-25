@@ -116,14 +116,26 @@ After A is merged, on qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r with their shipped
 
 With 8 sessions and three proposed tokens a decode step has 32 rows, well inside a 256-row window.
 
-## Dependencies
+## Code Samples & Guidance
 
-- None for A. The configs with 8 sessions and full length are bigcherry-4's change under RSC47.
+
+
+## Files
+
+
 
 ## Validation
 
 - A0, A1, A2 and the card checks in C, each recorded with its numbers in docs/evidence.
 - Radiance patches apply on the pinned release, and the component and tools tests pass.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
 
 ## Acceptance Criteria
 
@@ -131,3 +143,18 @@ With 8 sessions and three proposed tokens a decode step has 32 rows, well inside
 - Each finds five of five keys at 97 % of that length.
 - Replies one at a time are identical to main's, and prefill is at most 1 % slower.
 - No config serves a shorter session or holds fewer experts than before the patch.
+
+## Notes
+
+2026-12-25. One remaining step: build the patch of part A and run its card check; bigcherry-2 after RSC60 PR 2 (proposed, the lead assigns). It has gained weight: with a full cache qwen4-tp2-xtx-iq8r lacks room for 527 to 687 experts a card, and prompts read about 30 % more slowly when other sessions hold two thirds of the cache (6.27 against 8.99 s for 34,814 tokens). This patch frees about 1.8 GiB a card, about 600 experts, and needs no helper card.
+
+2026-12-25, from codex's study of long prompts on a full cache (qwen4-tp2-xtx-iq8r). The engine copies the experts that have no place on the card again in every prompt step, used or not, about 160 ms a step. So the loss follows the number of missing experts times the number of steps, and this patch lowers the first. Add to the card check: the 34,814-token prompt with the cache about 70 % held by other sessions, before and after; the prompt stager's counters show the experts copied. Goal: at least 1.3 of the 2.7 s back, decode not slower. The other ways are closed: a helper for prompts only is not supported by the code and would send 8.6 GB over the slow link for this prompt; a step of 4,096 rows saves an estimated 1.28 s and 8,192 rows need more working memory, most of it for this same table. With the smaller table, larger steps can be looked at again, only if this patch misses the goal.
+
+## Dependencies
+
+- None for A. The configs with 8 sessions and full length are bigcherry-4's change under RSC47.
+
+## Change Log
+
+- 2026-12-25T10:19:11.180300+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:20:35.529945+00:00 (updated-by): Updated: section:notes

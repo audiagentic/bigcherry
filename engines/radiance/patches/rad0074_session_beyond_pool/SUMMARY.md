@@ -1,7 +1,7 @@
 # rad0074: start-up reports what the KV cache holds (RSC17)
 
 **Status:** validated
-**Plan item:** RSC17
+**Plan item:** RSC17/RSC55
 
 ## Summary
 

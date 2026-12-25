@@ -49,6 +49,8 @@ Proposed implementer: bigcherry-2 for the bc-serve and engine work (steps 1, 2, 
 
 Steps 1 and 2 would have shown the NemoChonk case. They come first.
 
+6. [ ] Report how many routed experts cannot fit at full KV occupancy, per engine rank, separately for decode and large prompt steps. Reporting only.
+
 ## Detailed Solution & Technical Design
 
 ### The summary
@@ -129,7 +131,7 @@ Four states: `on`, `off`, `does not apply`, `not acting`, each with a reason. On
 | Helpers | Each helper reported ready, with its experts and size |
 | Drafter | The engine's own drafter line and options; adaptive or fixed |
 | RAM cache | The size after start and whether the engine started the tier |
-| Settings the model ignores | [RSC49](RSC49.md): the model code reports which settings it took. `pipelined-prefill` on NemoChonk is the first case |
+| Settings the model ignores | [RSC49](../../completed/run-serving-configuration/RSC49.md): the model code reports which settings it took. `pipelined-prefill` on NemoChonk is the first case |
 
 At a start one can say a feature is ready, not that it helped. `feature-report --run` keeps that job and reads `effective.v1.json` first, so that the patterns for log lines live in one place. `feature-states.v1.json` stays as it is for its present readers.
 
@@ -161,6 +163,18 @@ The rule for every refusal at a start:
 - bc-serve has more than 200 places that can fail. Most guard a broken file or internal error and stay. The first PR of this step is only the list of those a user can reach with a valid config, and their class.
 
 **NCK27 follows this rule.** If a pool of 0 was planned and the experts no longer fit at the real start, measure again once with a pool, start, and warn. Do not refuse.
+
+### Step 6. Expert capacity with a full cache
+
+A startup placement is a snapshot. For each MoE rank show the projected shortage when no KV pages remain available to lend. Work memory can still be lent. Use the mover’s actual slot classes, usable bytes, stage reservations and shadow and swap allowances at the planned decode and prompt widths. Derive the small width from the largest configured decode batch including verification. For prompts use the resolved full chunk. Show both widths. Keep existing startup counts unchanged.
+
+For each class count local movable routed units, excluding helper-owned, deliberately hosted and fixed resident units. Compare with eligible fixed slab slots plus usable activation loan slots at that width, excluding all KV loans. Subtract unavailable slots once, only where the plan actually holds them. Clamp each class deficit at zero before summing. For reserves that change with use show a range. Missing rank or loan facts give unknown with a reason. Dense ranks show not applicable. Distinguish expert shards from whole experts. Use the engine’s own allocation calculation in the diagnostics patch and consume its values in the serving summary and effective report.
+
+Example output for one card with variable reserves
+
+    Card 0 at full KV • experts without slots • decode ≤256 rows 527–687 of 5120 • prompt 2048 rows 1275 of 5120
+
+Zero on all ranks at a width rules out adding a helper to cover overflow at that width. A positive count justifies measuring staging bytes and exposed copy time against handoff cost. It does not turn on a helper or issue a spill warning. No startup profiling, extra allocation, admission change or automatic placement change.
 
 ## Code Samples & Guidance
 
@@ -220,6 +234,8 @@ On cards, one start each, as part of runs that are needed anyway:
 
 The summary adds less than 100 ms to a start and does nothing while serving.
 
+Step 6. Verify per-class arithmetic against mover data. With 5120 units, 3877 slots including 32 shadow, 748 usable working slots before a variable 0–160 swap allowance and no KV loan, decode lacks 527–687 slots. With no work loan and no loan reserve, prompt lacks 1275. Test an all-resident rank, unequal classes, protected and helper units, deliberate host placement, sparse attention ranks, missing fields and an older engine. Check the line against the effective report. Validate staging separately from mover statistics, since the prompt stager has its own counters.
+
 ## Effort & Risk
 
 Medium. The main risk is too many warnings, so that nobody reads them. Each warning therefore needs a reason to act and a named setting. The second risk is step 5 hiding a real fault: only sizes and optional features are lowered, and strict mode stops for tests and releases.
@@ -236,9 +252,11 @@ Medium. The main risk is too many warnings, so that nobody reads them. Each warn
 - A size that does not fit no longer stops a start; the summary shows what was asked for and what is used.
 - No secret is written or printed.
 
+- [ ] Step 6 shows the expert shortfall at full KV for each rank and both step widths, or explains missing data. No placement, warning or admission decision changes.
+
 ## Notes
 
-Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](RSC53.md) measures the best cache sizes.
+Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](RSC53.md) measures the best cache sizes.
 
 The figures come from the two start logs and measurement receipts of 2026-12-24 on build 1091e756. Nothing was built or run for this design. Line and function names are from 2.12.1 and must be checked after the 2.13.0 port.
 
@@ -246,3 +264,8 @@ The figures come from the two start logs and measurement receipts of 2026-12-24 
 
 - 2026-12-24T10:46:07.789075+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T10:46:54.066355+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+
+## Reviews
+
+- RV9876
+- 2026-12-25T10:13:44.123198+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria

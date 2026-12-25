@@ -1,0 +1,26 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_193205_the-rx-6900-xts-iqr-expert-ke_3026",
+  "files": [
+    "engines/radiance/components/libr2d-exp/moe_iqr_bounded.hip",
+    "engines/radiance/components/libr2d-exp/moe_iqr_bounded.h",
+    "engines/radiance/components/libr2d-exp/moe_iqr_bounded_layout.cpp",
+    "engines/radiance/components/libr2d-exp/registry.cpp",
+    "engines/radiance/components/libr2d-exp/rows.toml",
+    "engines/radiance/components/libr2d-exp/row_answers.json",
+    "engines/radiance/components/libr2d-exp/CMakeLists.txt",
+    "engines/radiance/components/libr2d-exp/component.toml",
+    "engines/radiance/components/libr2d-exp/README.md",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "docs/planning/active/tuning-kernel-specialisation/KSR12.md",
+    "docs/evidence/2026-12-25-ksr12-bounded-grid/README.md",
+    "docs/evidence/2026-12-25-ksr12-bounded-grid/card-runs.txt"
+  ],
+  "plan-item-ids": [
+    "KSR12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experimental gfx1030 row moe_gemm_iqr_bounded_bc: upstream's r2d_moe_iqr kernel included unchanged, launched on a grid bounded by rows*top_k, binary search for a row's expert with one-row segments; libr4d's vector/threaded IQR layout hooks narrowed to r2d's forms. Byte-identical output to r2d_moe_gemm_q_iqr on real Qwen4 experts; kernel time 8-53x lower at 1-17 rows, unchanged from 64 rows.",
+  "timestamp-utc": "2026-12-24T19:32:05.945387Z",
+  "user-summary-candidate": "The RX 6900 XT's IQR expert kernel runs 8 to 50 times faster on decode-sized requests in a test row, with identical output."
+}

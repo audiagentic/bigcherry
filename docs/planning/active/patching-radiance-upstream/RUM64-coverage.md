@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | [RUM64](../../completed/patching-radiance-upstream/RUM64.md) | Frozen control and reviewed upstream coverage |
 | 2–3 | [RUM65](../../completed/patching-radiance-upstream/RUM65.md) | Minimal port and recorded pin-bump PASS |
-| 4 | [RUM66](RUM66.md) | Paired release qualification and regression decisions |
+| 4 | [RUM66](../../completed/patching-radiance-upstream/RUM66.md) | Paired release qualification and regression decisions |
 | 5 | [RUM67](../../completed/patching-radiance-upstream/RUM67.md) | Installed archive verified and Gate E recorded |
 
 **Decision.** Qualify [v2.12.0](https://codeberg.org/StillDeadcode/radiance/src/commit/45bdf760b6269c60f172a84ff5cad84107717569)

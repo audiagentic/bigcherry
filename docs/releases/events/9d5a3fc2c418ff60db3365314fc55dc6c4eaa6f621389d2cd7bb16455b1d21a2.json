@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_112057_a-prompt-cache-imported-from-a_7193",
+  "files": [
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM74"
+  ],
+  "status": "unreleased",
+  "technical-summary": "import_entries goes through bc_new_entry, shared with insert: imported entries get a parent link, depth and generation, are taken by rising block index and are refused without their parent.",
+  "timestamp-utc": "2026-12-24T11:20:57.543597Z",
+  "user-summary-candidate": "A prompt cache imported from another server now drops as a whole chain; before, later blocks could stay behind unreachable."
+}

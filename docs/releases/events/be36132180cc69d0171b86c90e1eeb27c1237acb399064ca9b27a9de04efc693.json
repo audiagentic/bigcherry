@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_123251_status-shows-expert-placement_1990",
+  "files": [
+    "engines/radiance/components/serving/effective.h",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/patches/rad0074_session_beyond_pool/README.md",
+    "engines/radiance/patches/rad0074_session_beyond_pool/patch.py",
+    "engines/radiance/patches/rad0074_session_beyond_pool/patch.toml",
+    "engines/radiance/patches/rad0130_context_defaults/patch.py",
+    "engines/radiance/patches/rad0130_context_defaults/patch.toml",
+    "tools/tests/patch/test_radiance_rad0074.py"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record startup expert residency and actual per-rank host and KV allocations. Price full residency using each rank\u2019s KV planner and mover reserve, distinguishing requested cache cost from avoidable host spill.",
+  "timestamp-utc": "2026-12-24T12:32:51.057848Z",
+  "user-summary-candidate": "Status shows expert placement and cache sizes for each card and identifies avoidable use of host memory."
+}

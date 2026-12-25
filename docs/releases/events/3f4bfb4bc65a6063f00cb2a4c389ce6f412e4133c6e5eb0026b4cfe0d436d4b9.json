@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_173742_compare-pipelined-prefill-stat_5574",
+  "files": [
+    "engines/radiance/components/serving/effective_history.h",
+    "engines/radiance/components/serving/session_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare pipelined prefill state with the last successful start of the same configuration.",
+  "timestamp-utc": "2026-12-24T17:37:42.834750Z",
+  "user-summary-candidate": "Compare pipelined prefill state with the last successful start of the same configuration."
+}

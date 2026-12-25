@@ -181,7 +181,7 @@ def engine_entries(root: Path) -> dict[str, str]:
             if rel.startswith(components) or rel in declared:
                 if _is_payload(rel):
                     picked.append(rel)
-            elif _is_payload(rel):
+            elif _is_payload(rel) and inner.name != "origins.toml":   # pin-triage's record, never compiled
                 raise RuntimeInputsError(f"{rel}: in no declared component and not a repo-input")
             continue
         if top in SOURCE_DIRS:
@@ -239,7 +239,8 @@ def upstream_tree(root: Path, engine_dir: Path, pinned: str, scratch: Path) -> P
     source = next((repo for repo in (vendor, Path(root) / WORKFLOW_CLONE) if _holds(repo, pinned)), None)
     if source is None:
         source = scratch / "upstream.git"
-        url = str(_toml(engine_dir / "engine.toml").get("upstream", ""))
+        declared = _toml(engine_dir / "engine.toml")
+        url = str(declared.get("fetch-url") or declared.get("upstream", ""))
         if not url:
             raise RuntimeInputsError("engine.toml names no upstream to fetch the pinned source from")
         subprocess.run(["git", "init", "-q", "--bare", str(source)], check=True, capture_output=True)

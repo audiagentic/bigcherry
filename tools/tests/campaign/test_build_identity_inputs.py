@@ -49,14 +49,14 @@ class BuildIdentityInputsTests(unittest.TestCase):
     def test_radiance_declares_the_files_its_components_read_outside_their_directories(self) -> None:
         def component_inputs(name: str, pattern: str = "*") -> set[str]:
             directory = ROOT / "engines/radiance/components" / name
-            # The top-level operator guide is never compiled or copied by CMake.
+            # The top-level operator guide and the upstream origins (pin-triage) are never compiled or copied by CMake.
             return {
                 p.relative_to(ROOT).as_posix() for p in directory.glob(pattern)
-                if p.is_file() and p != directory / "README.md"
+                if p.is_file() and p not in (directory / "README.md", directory / "origins.toml")
                 and "__pycache__" not in p.parts and p.suffix != ".pyc"
             }
 
-        sources = component_inputs("kv-cache")
+        sources = component_inputs("kv-cache") | component_inputs("kv-cache", "engine/*")   # engine/: rad_core sources
         recorder_sources = component_inputs("recorder", "**/*")
         scheduling_sources = component_inputs("scheduling")
         kernel_shared_sources = component_inputs("kernel-shared", "**/*")   # shared kernel source, no component of its own

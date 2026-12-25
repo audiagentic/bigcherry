@@ -377,8 +377,11 @@ Risks:
 
 2026-12-24, third direction: layouts are examples in the docs only. The compose folder no longer carries configs, the list of what stays out was made from the planned tree at e977c0a14, and there is no release page or image until the bundle carries no layouts. BigCherry's own repository and its past release bundles are public and do contain the layouts; that is outside this item.
 
+Owner inputs for the private trial. Confirm ROCm 7.2.4 first and coverage of RX 7900 XTX, R9700 and RX 6900 XT. Identify a Docker and driver host for the later clean test with two XTX, an R9700 and a 6900 XT for the four-card helper arm. Supply mounted local model directories for Flash-Next and Glimmer. Confirm whether writable card controls are permitted for power profiles. Use a generated release tag with its matching bundle and compare kernel code, image size, disk use and build time. No publication during the trial. Separately choose the registry (proposed GHCR), permission to make the package public and converted-weight distribution per model. Choose a fallback runner only if the measured build requires one.
+
 ## Change Log
 
 - 2026-12-23T23:54:46.894053+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:54:47.015432+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T00:12:31.761245+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T10:28:20.536020+00:00 (updated-by): Updated: section:notes

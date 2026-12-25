@@ -1,0 +1,24 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_192905_the-kv-caches-own-code-now-li_9800",
+  "files": [
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0083_prefix_early_publish/patch.py",
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/tier_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_members.inc",
+    "engines/radiance/components/kv-cache/engine/prefix_entry.inc",
+    "engines/radiance/components/kv-cache/engine/prefix_walks.inc",
+    "engines/radiance/components/kv-cache/engine/tier_members.inc",
+    "engines/radiance/components/kv-cache/engine/tier_walks.inc",
+    "engines/radiance/components/kv-cache/CMakeLists.txt",
+    "engines/radiance/engine.toml"
+  ],
+  "plan-item-ids": [
+    "RUM74"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM74 step 2: the whole member functions and walk classes that rad0082 and rad0083 add to PrefixCache and IdleTiers move unchanged into engines/radiance/components/kv-cache/engine (prefix_bc.cpp, tier_bc.cpp compiled into rad_core; declarations in .inc files included as the last line of the class or of PrefixCache::Entry; walks in .inc files included by prefix.cpp and kvtier.cpp). The patches keep the hooks and their edits inside upstream's functions. Function definitions of the composed files before equal those of the composed files plus the component after, text unchanged; behaviour and host-only cost unchanged.",
+  "timestamp-utc": "2026-12-24T19:29:05.297165Z",
+  "user-summary-candidate": "The KV cache's own code now lives in the kv-cache component instead of inside upstream's files; no change in behaviour."
+}
