@@ -142,30 +142,48 @@ The engine does this already with `--prefix-cache-save FILE`: at a normal stop i
 | `--keep-cache ram`, `disk` or `off` | `ram` | where a stopped model's cache waits |
 | `--keep-cache-overflow drop` or `disk` | `drop` | what happens when it does not fit in RAM |
 
-**How the engine gets the file name.** bc-serve gets `--keep-cache-file FILE` and puts it in the engine admission document, next to `kv_mib` and `checkpoint_slots`. The engine's admission sets `cfg_.prefix_cache_save`. So no layout and no generated YAML changes. The value is not part of the plan key: with a RAM cache present it changes no memory (`need_kv_host` in `engine_bringup.cpp` is true anyway). With the RAM cache off, bc-serve ignores the option and says so. A file stated in the layout wins.
+**How the engine gets the file name.** bc-serve gets `--keep-cache-file FILE` and puts it in the engine admission document, next to `kv_mib` and `checkpoint_slots`. The engine's admission sets `cfg_.prefix_cache_save`. So no layout and no generated YAML changes. A file stated in the layout wins.
+
+**Plan key.** In the engine the option sets `need_kv_host`. On cards with their own memory that changes nothing in the memory plan: `host_pinned` stays 0 and the RAM cache is there anyway. On a machine where CPU and GPU share memory it does change it, because the engine then keeps a separate RAM cache that it would otherwise fold away. So: any card with `unified` set means no automatic file, with one log line. Then the value can stay out of the plan key. With the RAM cache off, no file either.
+
+**One rule above all: the next model must start.** A kept conversation never takes memory that a start needs. When in doubt, drop it.
 
 ```text
+room():      min(MemAvailable, free bytes of every memory cgroup above us)   # files in tmpfs are already missing from both
+need(C):     host bytes of C's stored plan: pool, RAM cache, snapshots, tables, reserve    # unknown on a first start
+fits(n, d):  free bytes of folder d >= n, and for the RAM folder also room() - n >= need(C)
+
 before starting config C:
-    size  = RAM cache + snapshots of C, from its stored plan      # unknown on a first start: its limits
-    need  = host bytes of C's stored plan                         # pool, RAM cache, snapshots, tables, reserve
-    free  = MemAvailable                                          # files in /dev/shm are already missing from it
-    while free < need and another config has a kept file in RAM:
-        take the oldest: drop it, or move it to disk (overflow = disk)
-    unknown need: do the same for every kept file except C's
-    place = RAM   if keep = ram and free space of /dev/shm >= size
-            disk  if keep = disk, or keep = ram and overflow = disk
-            none  otherwise; one log line says why
-    if C has a kept file somewhere else than `place`: use it where it is for loading, save to `place`
+    # 1. give the next model its memory, one file at a time, oldest first
+    for f in kept RAM files except C's, oldest first:
+        if need(C) is known and room() >= need(C): break      # measured again after each file
+        move_to_disk(f) if overflow = disk and it fits, else delete f
+    if need(C) is known and room() < need(C) and C has a kept RAM file:
+        # the engine reads the file into its RAM cache and deletes it afterwards, so both exist for a moment
+        move_to_disk(C's file) if overflow = disk and it fits, else delete it; say so
+    # 2. where C will save
+    size  = RAM cache + snapshots of C
+    place = RAM  if keep = ram and fits(size, RAM folder)
+            disk if (keep = disk or overflow = disk) and the disk has room for size
+            none otherwise; one log line says why
+    # 3. one path serves loading and saving
+    if C has a kept file at another place than `place`:
+        disk -> RAM: copy if fits(file size, RAM folder), else use the disk path for this run
+        RAM -> disk: move_to_disk, else use the RAM path for this run if fits(size, RAM folder), else delete it
     start with --keep-cache-file
+
+move or copy between folders:
+    write NAME.tmp in the target folder, fsync, rename to NAME, then delete the source
+    any error (full disk, read error): delete NAME.tmp, keep the source where it is if it may stay, else delete it
 ```
 
-The engine has one path for loading and saving. So when the kept file is on disk and the place is RAM, copy it to RAM first if it fits, else keep the disk path for this run.
+The RAM check is repeated right before a copy into RAM, because other programs also use memory. An unreadable or changing cgroup file counts as no room.
 
-**Files.** One per config: `/dev/shm/bc-front-<uid>/<config>.kv` or `<work root>/cache/kept/<config>.kv`. Folder mode 0700, files 0600, because they hold conversations. Leftover `.tmp` files are removed at the start of the front. `off` removes all kept files at the start.
+**Files.** Each front has its own folder, so two fronts never touch each other's files: `/dev/shm/bc-front-<uid>-<id>/<config>.kv` and `<work root>/cache/kept/<id>/<config>.kv`. `<id>` is the first 16 characters of the SHA-256 of the absolute run folder, so a restarted front finds its own files. The run folder is already locked by one front. Folder mode 0700, files 0600, because they hold conversations. The front refuses a folder that is a link or has another owner. At its start it removes left-over `.tmp` files in its own folders; `off` removes all kept files there.
 
 **When a file does not match** (new release, other model file, other cache format), the engine starts cold and leaves it. The front removes a file that is still there after its config reached `running`.
 
-**Stop time.** Writing took about 1.6 s for 4.2 GiB in RAM. The stop grace is 60 s. If the engine has not finished by then it is killed and the conversations are lost, with a warning. The stop itself must still release the cards.
+**Stop time.** Writing took about 1.6 s for 4.2 GiB in RAM. The stop grace is 60 s. If the engine has not finished by then it is killed and the conversations are lost, with a warning. The stop itself must still release the cards. A save that fails for lack of space loses the conversations and leaves no `.tmp`; the swap goes on.
 
 **Limit of this design:** after a crash of the engine or the host nothing is kept. That was accepted with the owner's rules.
 
@@ -213,6 +231,22 @@ For each swap record the seconds from the request to the first token, split into
 **Stop at once** when a card stays held, power stays applied, or a helper survives its engine.
 
 **Already tested without cards in #3720:** queue order, limits, streaming, cancel, failed start, idle stop, API key.
+
+**Step 3c, more cases without cards** (made-up `/proc`, cgroup and folder sizes):
+
+| Case | Expected |
+|---|---|
+| Shared CPU and GPU memory | no file, one line says so, plan unchanged |
+| MemAvailable large, cgroup limit tight | the cgroup decides; files give way |
+| Removing the first file is enough | the second stays |
+| Room is short even without the other files | the next model's own file is dropped, and the start goes on |
+| Disk full while a file moves out of RAM | no `.tmp` left; the file is dropped if the start needs its memory |
+| Disk full, or RAM folder full, while the engine saves | conversations lost with a warning; the swap goes on |
+| Kept disk file larger than the RAM folder | used from disk |
+| Memory taken by another program between check and copy | the second check stops the copy; disk path used |
+| Two fronts with different run folders, same config | each sees only its own file; stopping or `off` in one leaves the other's |
+| Front restarted with the same run folder | finds its files |
+| The folder is a link or belongs to another user | refused, nothing deleted |
 
 ## Effort & Risk
 
@@ -275,3 +309,5 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 - 2026-12-24T00:12:31.847244+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:20:58.224688+00:00 (updated-by): Updated: section:steps, section:files, section:validation
 - 2026-12-25T11:22:00.839013+00:00 (updated-by): Updated: section:steps, section:code_samples, section:files, section:validation
+- 2026-12-25T11:24:06.876922+00:00 (updated-by): Updated: section:code_samples
+- 2026-12-25T11:24:06.984026+00:00 (updated-by): Updated: section:validation
