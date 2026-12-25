@@ -164,6 +164,13 @@ The check of a stated `kv-cache-tokens` against `max-model-len` stays where it i
 - **Reserving more experts on the engine card** is allowed only when the helpers hold every expert, the cache has reached the full demand (sessions x wanted length), and the card still has free room. It never runs in the one-session case. The comparison uses the preserved demand, since the ceiling has become T.
 - **When only a session shorter than the model's maximum fits** beside all experts, that is the session limit. This is the owner's rule and needs no further decision; the start log and `bc-serve explain` name the limit and its reason. Only below the least, where 8 sessions could not each hold one batch, does the one-session case apply. No layout we have lies between the least and 435,000 tokens.
 
+**Fourth version (26 December), the last points of codex's review.**
+
+- The room needs the common claimable VRAM, which `vram_budget_resolve` computes. A trial run of the same function gives it. It does not depend on how experts and cache share the rest.
+- NemoChonk's formula in rad0126 takes the larger of the rounded common pools and the claimable room. The two can differ by the rounding of one MiB. If the parity test shows that MiB, it is added to the formula and not to the test.
+- A drafter whose experts are forced into host memory keeps that place and its host allocation. "All experts" then means the trunk's.
+- **The least is a policy, not a limit of the scheduler.** Sessions x batch only says when a cache is too small to be of use. Above it the owner's order holds: residency comes before a longer session. A layout that needs a longer one states `max-model-len`.
+
 ## Code Samples & Guidance
 
 ```text
@@ -179,34 +186,40 @@ free(size):
 largest = halve the interval between the last free size and the first slow one
 ```
 
-**Experts first**, third version (after all three parts of codex's review). All counts are int64; a product that overflows refuses.
+**Experts first**, fourth version (codex's review complete). All counts are int64; a product that overflows refuses.
 
 ```text
-# pure function, tested without cards. pool_mib_for_tokens(tokens, max MiB) -> MiB or -1; paged_tokens(BYTES) -> tokens
-derive(ranks, common, max_seqs, max_tok, wanted, stated_length) -> {mode, T, least, weights_mib[], kv_mib[]}:
+# pure function, tested without cards. pool_mib_for_tokens(tokens, max MiB) -> MiB, fixed state included, or -1
+#                                      paged_tokens(BYTES) -> tokens, or unbounded
+derive(ranks, claimable, arena_max, max_seqs, max_tok, wanted, stated_length) -> {mode, T, least, weights_mib[], kv_mib[]}:
     demand = max_seqs * wanted                                      # kept; never overwritten by T
     least  = min(max(max_seqs * max_tok, stated_length or 0), demand)
     T = demand
     for rank i:
-        all[i]         = expert_vram_floor(wf[i], 0)                 # every expert AND the spare slots, once
+        all[i]         = drafter experts forced to the host ? expert_vram_floor_draft_hosted(wf[i], 0)
+                                                            : expert_vram_floor(wf[i], 0)      # spare slots included, once
         weights_mib[i] = ceil_mib(statics[i] + all[i])
-        room_mib[i]    = floor_mib(common.claimable) + rank_spare_mib(i, named_only = false)
-                         + floor_mib(common.arena - arena[i]) - weights_mib[i]        # the terms of rad0126
-        if room_mib[i] < 1: return one_session
+        room_mib[i]    = floor_mib(claimable) + vram_budget_rank_spare_mib(cfg, facts, i, false)
+                         + floor_mib(max(arena_max - arena[i], 0)) - weights_mib[i]            # rad0126's terms, no others
+        if room_mib[i] < 1 or pool_mib_for_tokens(i, least, room_mib[i]) < 0: return one_session
+                                                                     # also the check of a rank with fixed state only
         n = paged_tokens(i, room_mib[i] * MiB)
         if n != unbounded: T = min(T, n)
     T = T rounded down to a whole block of every paged group of every rank
     if T < least: return one_session                                 # after rounding
     for rank i:
-        kv_mib[i] = pool_mib_for_tokens(i, T, room_mib[i]);  if kv_mib[i] < 1: return one_session
+        kv_mib[i] = pool_mib_for_tokens(i, T, room_mib[i]);  if kv_mib[i] < 0: return one_session
     return {experts_first, T, least, weights_mib, kv_mib}
 one_session = {T = wanted}                                           # the stated path, as with today's literal
 
 # Engine::plan, after tables and draft experts have their place, before vram_budget_resolve
 if kv-cache-tokens stated, or no rank has experts, or an excluded case: as today
-stable.kv_one     = max over ranks of pool bytes(least in experts_first, wanted in one_session)
-stable.kv_ceiling = max over ranks of f.kv_ceiling                   # as computed in the rank loop
-d = derive(...)
+trial = vram_budget_trial(facts as they are)                         # only for claimable and arena_max: they do not depend
+                                                                     # on how the rest is split; a refusal: as today
+d = derive(ranks, trial.claimable, trial.arena, ...)
+# after the mode is known, before facts are overwritten:
+stable.kv_one     = max over ranks of pool bytes(d.mode == experts_first ? least : wanted)
+stable.kv_ceiling = max over ranks of f.kv_ceiling
 if check mode:
     if d.mode != sealed.mode or d.T < sealed.T - tokens(drift margin): refuse for room (exit 4)
     d.T = min(d.T, sealed.T);  d.kv_mib again for d.T
@@ -218,7 +231,7 @@ if d.mode == experts_first:                                          # even and 
     vb.experts = max over ranks of all[i];  vb.stage = 0
     rank_cfg[i].weights = d.weights_mib[i];  rank_cfg[i].kv = d.kv_mib[i];  kv_planned_tokens = d.T
     no refit; no later step may take from these pools
-re-split the host pool by each rank's final overflow                 # 0 for every rank here
+re-split the host pool by each rank's final overflow                 # 0 here, but a host-forced drafter keeps its part
 bc_plan_memory_note(stable, d.mode, d.T, final pools)
 bc_plan_memory_note_ranks(final pools, resident experts of each rank)
 every rank against its own claimable VRAM; refusal names rank and shortfall
@@ -226,7 +239,8 @@ configure_kv: every rank must page d.T
 
 # bc-serve
 seal {mode, T, demand}; a plan without them is measured again
-reserve_round = mode == experts_first and T == demand and the helpers hold every expert and the engine card has free room
+reserve_round = every condition of today and (kv stated or
+                (mode == experts_first and T == demand and the helpers hold every expert and the engine card has free room))
 expert_pool   = 0 if every rank's final pools hold all its experts, else as today
 exit 4 of a stored or a fresh plan: measure once more, as today
 ```
@@ -299,6 +313,8 @@ Also: `kv_floor` after the derivation equals the derived pool; the refit leaves 
 
 The card test "no expert promoted from host memory" applies to the experts-first mode only.
 
+**Added with the fourth version.** A probe that answers -1; batch size above the wanted length; a rank with fixed state only, with room and without; a drafter forced to host memory; the one-session case against the literal with the same owner map gives identical pools; a layout with a stated `kv-cache-tokens` keeps today's reservation round.
+
 ## Effort & Risk
 
 Step 1 needs one recording, one container copy of 55 GiB and one card session. Step 3 is the only engine change.
@@ -338,3 +354,4 @@ Risks:
 - 2026-12-25T18:10:24.367903+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-25T18:13:40.198848+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-25T18:14:33.067142+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-25T18:15:10.904940+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
