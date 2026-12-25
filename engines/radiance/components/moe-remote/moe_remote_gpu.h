@@ -23,6 +23,8 @@
 #include "lane_reload.h"
 #include <algorithm>
 #include <atomic>
+#include <map>
+#include <string>
 
 /* rad0138 (experiment helper-reload); absent in other builds. */
 extern "C" int rad_stream_reload(hipStream_t st) __attribute__((weak));
@@ -1052,7 +1054,20 @@ public:
         }
         for (uint64_t seen = slowest_reload_us_.load(); seen < us && !slowest_reload_us_.compare_exchange_weak(seen, us);) {}
         reloads_.fetch_add(1);
+        std::lock_guard<std::mutex> lock(reload_count_mu_);
+        ++reload_counts_[{lane, why}];
     }
+    /* One line at the helper's stop: how often each lane was reloaded, and why. */
+    void reload_report() const {
+        std::lock_guard<std::mutex> lock(reload_count_mu_);
+        if (reload_counts_.empty()) return;
+        std::string line;
+        for (const auto& [key, n] : reload_counts_)
+            line += " lane " + std::to_string(key.first) + " " + key.second + " " + std::to_string(n) + ";";
+        std::fprintf(stderr, "r3_moe_worker: queue reloads:%s\n", line.c_str());
+    }
+    mutable std::mutex reload_count_mu_;
+    std::map<std::pair<uint32_t, std::string>, uint64_t> reload_counts_;
     uint64_t slowest_reload_us() const { return slowest_reload_us_.load(); }
     uint64_t reloads() const { return reloads_.load(); }
     /* The lane queue's packets written and read, for a stall report. */

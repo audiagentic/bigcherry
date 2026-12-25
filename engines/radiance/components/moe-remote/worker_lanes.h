@@ -125,6 +125,7 @@ public:
         for (uint32_t k = 0; k < h_->slot_count; ++k) { lr += stats_[lane_of(k, kSmallClasses, h_->slot_count)].req; ln += stats_[lane_of(k, kSmallClasses, h_->slot_count)].rows; }
         std::fprintf(stderr, "r3_moe_worker: large-lane requests %llu (%llu rows)\n", (unsigned long long)lr,
                      (unsigned long long)ln);
+        gpu_.reload_report();
         service_.report(stderr, classes_.rows.data());
         if (samples && *req) *us = (sampled_us / (double)samples) * (double)*req;
         std::fprintf(stderr, "r3_moe_worker: GPU timing samples=%llu sampled=%.1f ms avg=%.1f us\n",
