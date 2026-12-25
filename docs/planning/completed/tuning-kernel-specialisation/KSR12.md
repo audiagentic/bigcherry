@@ -2,7 +2,7 @@
 id: KSR12
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: completed
 created-at: '2026-12-24T01:46:02.112366+00:00'
 breadth: ''
 skill: advanced
@@ -222,8 +222,15 @@ Risks:
 
 2026-12-24 (AEDT): created on the lead's request after the arms with the RX 6900 XT did not start. Facts were read from the sources of 2.12.1 and the shipped libr2d.so, which contains the row; nothing has been run on the card. RUM38's slice 5 planned to build libr4d's kernel for this card through the compatibility header. Upstream's own kernel replaces that plan.
 
+Closed 25 December. Host selection and RX 6900 XT vs XTX and host reference checks are in docs/evidence/2026-12-24-ksr12-gfx1030-iqr. The gfx1030 format is enabled. The measured helper starts and grid diagnosis are in 2026-12-24-ksr12-step3-arms. Those arms held hot experts, so use RSC58 for placement decisions. The bounded experimental implementation and card and mapping checks landed in #3757 (2026-12-25-ksr12-bounded-grid). This closes the capability and kernel decision only. No promotion or served speedup is claimed.
+
+Related Qwen4 TP2 IQ8R helper study closed into RSC48 (#3786). The same cold 34.8K text took 6.27 s at low cache use and 8.99 s under pressure. Each large step stages every expert without a slot. A prompt-only helper lacks a local decode path, 4,096 rows project 1.28 s saved, and equal-sized swaps save no staged bytes. RSC48 tests a smaller score table first at about 70% cache use, targeting 1.3 s saved. No helper card test is planned.
+
 ## Change Log
 
 - 2026-12-24T01:46:02.112366+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T01:46:44.226797+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T19:19:39.601597+00:00 (updated-by): Updated: section:code_samples, section:files
+- 2026-12-25T10:19:18.886993+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:24.022088+00:00 (state-transition): State: pending → completed
+- 2026-12-25T10:22:33.335314+00:00 (updated-by): Updated: section:notes

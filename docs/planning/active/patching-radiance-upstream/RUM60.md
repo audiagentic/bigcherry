@@ -160,6 +160,8 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 | rad0002 | 1,040 | reduction 7 |
 | rad0016, rad0017 | 1,464 | mostly new `core/plugin/bc_*` files; the edits themselves are small |
 
+Carry forward the 2.13.0 bump audit from RUM73. bigcherry-2 should reconstruct the #3731 port timeline, repairs, pin-bump runs and stop causes from saved logs and mark missing data unknown. Include the 2.12.1 R9700 INT8 graph selection for Qwen4 and Flash-Next, separating a row match from proof of dispatch. For the outstanding performance comparison use installed 2121.3.0 and 2130.1.0 with identical layouts and RAM cache off. bigcherry-4 owns matched Qwen4 TP2 cold 64K and Glimmer TP2 eight-client measurements. Keep first prompts separate and report between-start spread. Gate E alone cannot resolve the small differences.
+
 ## Change Log
 
 - 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
@@ -171,3 +173,4 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 - 2026-12-24T03:35:24.447631+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-24T04:04:38.803679+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T08:11:57.129136+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:23:22.927748+00:00 (updated-by): Updated: section:notes

@@ -2,7 +2,7 @@
 id: RUM73
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-24T03:34:40.482681+00:00'
 breadth: ''
 skill: advanced
@@ -134,8 +134,12 @@ Port small. The risk is in what applies without error but behaves differently (s
 
 Triage output and the trial application were made on 2026-12-24 with main at ebb320e04. Repeat `pin-triage` when the port starts.
 
+Superseded as a release target. The ABI 53 port merged in #3731. The 27B check recorded KL mean 0.000977 and top-1 agreement 0.97840. RUM76 addressed the long-prompt loan regression in rad0136 (#3768), shipped in 2130.1.0 (#3739) with Gate E recorded in #3769. Use that release for the remaining comparisons. RUM60 carries the port audit, INT8 graph question and matched performance checks. This disposition makes no claim that every layout met the original spread criterion.
+
 ## Change Log
 
 - 2026-12-24T03:34:40.482681+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T03:35:24.304388+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-24T06:37:27.427099+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T10:23:26.733540+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:23:30.447901+00:00 (state-transition): State: pending → superseded
