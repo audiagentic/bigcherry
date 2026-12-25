@@ -2,6 +2,7 @@
 #include "native_prequeue_contract.h"
 
 #include <cstdio>
+#include <initializer_list>
 
 using r3::lane_in_use::Choice;
 

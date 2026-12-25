@@ -66,7 +66,7 @@ public:
         : h_(h), map_(map), dev_map_(dev_map), gpu_(gpu), classes_(classes), cfg_(cfg), served_(served),
           combine_(combine), threads_(h->counts.lanes), stats_(h->counts.lanes), watch_(h->counts.lanes),
           large_(h->counts.lanes), stall_sample_(h->counts.lanes),
-          service_(h->counts.lanes, h->slot_count, r3::moe_shm::kSmallClasses) {}
+          service_(h->counts.lanes, h->slot_count, r3::moe_shm::kSmallClasses), use_(h->slot_count) {}
     Lanes(const Lanes&) = delete;
     Lanes& operator=(const Lanes&) = delete;
     /* Any path out of the serving scope stops the lanes first: a plain join could wait on a lane still serving. */
@@ -560,5 +560,5 @@ private:
     r3::lane_stall::Gate gate_;
     std::vector<uint64_t> stall_sample_;   /* RSC57: read index + 1 of a large lane's queue seen standing */
     r3::service::Stats service_;
-    mutable std::array<SlotUse, r3::moe_shm::kLaneSlots> use_;
+    mutable std::vector<SlotUse> use_;   /* one a slot: ranks x helpers, not bounded by the ring depth */
 };
