@@ -481,11 +481,22 @@ release(L):                              # inside a burst, on the lane's own thr
 
 **State of the code (`node/rsc56-main-lane`, bigcherry-2):** `release_ahead` already arms the lane again and reads `done` after the drain. `reload_lane` still answers yes or no there.
 
-**Names and answers as in the code (`node/rsc56-main-lane`, 2451c8219).** `reload_lane` answers `Done`, `NotHere` (no such call in the build, or a card with MES) or `Failed`. There is no busy answer: the call waits for the stream's lock. This replaces 'not done … or the stream busy' in the final form above, and the word 'busy' in its test list. Only `Failed` counts toward the three in a row; `NotHere` counts as nothing. The watchdog's own call from another thread (`reload_stalled`) can find the lock busy; it is tried again at the next look and is not part of this count.
+**The final form as built (`node/rsc56-main-lane`, 2451c8219; `lane_in_use.h` and `release_ahead`).** Where the sketch above differs, this holds.
 
-In the final form 'claim is told now' means: after the drain the publish limit is set a second time, to `now`, so that the claim resumes behind what was really finished. Then the reload, the limit opens, and `arm_lane` comes before the first new enqueue.
+```text
+done = load(L.done); limit(done); drain
+now = load(L.done)
+if now != done:
+    limit(now); drain                    # setting a limit clears the claim's drained mark
+collect(now)
+reload(L, "release")
+limit(MAX)                               # this resumes the claim, once
+drop the open timing sample
+arm_lane(L)                              # before any new enqueue, also as a side lane in the same burst
+done_seen = now; next = now + 1
+```
 
-If `now` differs from the first `done`, the second limit is followed by a second drain: setting a limit clears the claim's drained mark, and it refuses to resume without it (`lane_in_use.h`, `release`).
+`reload_lane` answers `Done`, `NotHere` (no such call in the build, or a card with MES) or `Failed`; the status line above that says yes or no is out of date. There is no busy answer: the call waits for the stream's lock. Only `Failed` counts toward the three in a row. The watchdog's own call from another thread (`reload_stalled`) can find the lock busy; it is tried again at the next look and is not part of this count.
 
 ## Code Samples & Guidance
 
@@ -751,5 +762,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-25T15:24:41.148086+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T17:15:43.772419+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:00:04.838028+00:00 (updated-by): Updated: section:detailed_solution, section:validation
-- 2026-12-25T18:00:22.711953+00:00 (updated-by): Updated: section:detailed_solution
-- 2026-12-25T18:00:29.848357+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T18:00:56.679327+00:00 (updated-by): Updated: section:detailed_solution
