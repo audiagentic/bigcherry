@@ -295,6 +295,22 @@ Risks:
 - **One run decides:** seven running sessions of about 65,000 tokens each with long replies, then one cold 32K prompt; step time of the seven before and during the prompt, first token of the eighth; A B B A, RAM cache on. Both layouts hold this amount.
 - **Proposal until then:** the production layout stays as it is. Its stated `kv-cache-tokens` is the configuration that overrides the default. The default of step 8 is for layouts that state nothing. B's smaller RAM cache comes from the 1.5 times rule and not from a lack of memory.
 
+2026-12-26, running sessions (bigcherry-4, A B B A, release 2130.1.0, production file, RAM cache on). **Experts first wins here.** Reviewed: the arms differ only in the two keys and the port, all four starts have the RAM cache on, the prompts are the same (487,816 tokens in the two starts checked), no preemption, no fault. Seven sessions of 65,017 tokens reply, then a cold 32K prompt arrives.
+
+| | A, production | B, all experts first, 524,288 |
+|---|---:|---:|
+| Step, seven replying | 25.81 ms | 25.43 ms |
+| Cold 32K prompt, first token | 10.72 s | 8.62 s |
+| Decode step while it is read | 28.3 and 29.9 ms | 26.0 and 26.3 ms |
+| Until all seven reply | 111 s | 98 s |
+| Experts copied to the cards in a start | 488 GiB | 0 |
+
+- **The gauge misleads for A.** It shows the fullest pool. That is the drafter's small window pool, 129 of 1,168 blocks a session, so 7 sessions read 0.775. The shared cache itself was about 45 % full in A and 80 % in B.
+- **Two cases are now known.** Idle conversations: equal. Running ones: B reads prompts faster, and replies are 1.5 % faster.
+- **Not measured, and the case against B: running sessions above 591,472 tokens together,** for example eight of 100,000. A holds them on the cards. B must preempt or queue some.
+- **Before the layout changes:** known answers at about 500,000 tokens in B, and eight running sessions of 100,000 tokens, one start for each arm: all finish, preemptions, total time, step time.
+- This replaces the proposal above to keep the production layout. The choice is the owner's: faster prompts under load, against a longest session of 1,048,576 instead of 524,288 and room for 1,048,688 instead of 591,472 running tokens.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -308,3 +324,4 @@ Risks:
 - 2026-12-25T18:52:41.322522+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:53:26.622294+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T19:15:27.208547+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T20:21:56.780818+00:00 (updated-by): Updated: section:notes
