@@ -55,14 +55,27 @@ The rule acts only where the start fails today. Layouts whose helpers all keep e
 
 The pool is `embedding + experts no helper holds / ranks + staging + margin`. Before round 1, bc-serve knows the second term (owner planner) and the margin (calibration). Embedding and staging come from the engine's plan. The stored entry of the same configuration has them, also when its key no longer matches.
 
-- Entry present and readable: put its embedding and staging, the experts from the owner planner and today's margin into `derived_host_pool_mib`. Use the result as the pool of round 1.
-- No entry, or it cannot be read: today's first pool.
-- Engine-only layout with experts: today's first pool. There the pool is either 0 or everything, which only the measurement decides (NCK27).
-- The predicted pool does not fit the free host memory: today's first pool.
+**When the prediction is used.** All of these must hold, else round 1 uses the configured pool as today:
 
-The prediction is never trusted. Round 1 still derives the pool from its own measurement. If the two differ, it measures again, as today. A wrong prediction therefore costs nothing extra.
+- no stored plan is carried;
+- the entry can be read and passes its integrity check, and its model artifact is the one served now (another model has another embedding);
+- both terms are present, not negative, and the sum does not overflow;
+- the layout has helpers, or has no experts at all. An engine-only layout with experts needs either 0 or everything, which only the measurement decides (NCK27);
+- the predicted pool passes the same free-memory check as a configured one.
 
-The entry must not decide anything else. Its plan, owner map and counts are not read.
+The entry decides nothing else. Its plan, owner map and counts are not read.
+
+**When it is wrong.** Round 1 still derives the pool from its own measurement and measures again if the two differ. A wrong prediction usually costs what a wrong configured pool costs today. It costs one round more in one case: the configured pool was right and the old terms predict another. The number of pool changes keeps its present limit.
+
+**When it is refused.** A start must not fail because of a prediction. If a round with the predicted pool is refused for its host pool, bc-serve goes back to the configured pool once and the prediction is off for the rest of this start. Only three refusals count:
+
+1. `preflight_host_pool` refuses the pool;
+2. the writer reports a host pool shortage;
+3. the measuring engine exits because it cannot get the host memory.
+
+They get their own exception type. A cancelled start, a refused power setting, changed inputs and every other failure end the start as today.
+
+**State to reset together.** `measured_pools`, `measuring_pool`, `host_pool_limit_mib` and the pool line in `round_options`. Today the two restarts (after a refused reservation and after a refused stored plan) reset `measured_pools` but not `measuring_pool`. One function sets all of them, and all three restarts use it.
 
 ### Not done: accept a slightly smaller reservation
 
@@ -88,32 +101,57 @@ if (first.reason == EngineFirstReason::derived && !handoff.empty()) {
 // log: "plan: engine-first helper_would_be_empty: reserving 6467 experts leaves helper 2 none; this measure is the plan"
 ```
 
-A throw inside the probe must not end the start. Catch it, log it, and go on as today.
+A throw inside the probe must not end the start. Catch it, log it, and go on as today. A cancelled start (`PlanStopped`) is passed on.
 
 ```cpp
-// session.cpp, before the first round, only when !carried
-std::optional<int64_t> predicted_pool() {
-    const auto old = stored_pool_terms(cache);          // embedding, staging of the entry at cache->index; any key
+// session.cpp
+struct HostPoolRefused : PlanFailed { using PlanFailed::PlanFailed; };   // only the three refusals above
+
+std::optional<int64_t> predicted_pool() {               // called only when !carried
+    const auto old = stored_pool_terms(cache, model_artifact_now);   // checked entry, same model; any key
     if (!old) return {};
-    const auto owners = draft_owner_map(units = 0);     // same probe as above
-    if (owners.routed && owners.helpers.empty()) return {};   // engine only: 0 or all, only measured
+    const auto owners = draft_owner_map(/*units=*/0);   // same probe as above
+    if (owners.routed && owners.helpers.empty()) return {};          // engine only: only measured
     MeasuredResourceInputs r{};
     r.host_embedding_bytes = old->embedding;
     r.staging_bytes        = old->staging;
     r.unowned_expert_bytes = canonical_bytes_not_owned(model, owners);   // the loop in p1_producer.cpp, moved out
     r.host_pool_margin_calibration.mib = current_margin();
-    if (!owners.helpers.empty()) r.helper_footprints = placeholder;      // as in the real call: not the all-resident case
-    return derived_host_pool_mib(r, engine_ranks);
+    return derived_host_pool_mib(r, engine_ranks);      // resident bytes unset: never the all-resident case
 }
 
-if (auto p = predicted_pool(); p && *p != initial_pool && fits_free_memory(*p)) {
-    round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(*p));   // as the carried path does
-    measuring_pool = *p;
-    measured_pools = {*p};        // initial_pool may still be tried once if the measurement asks for it
+// every restart goes through this; pool == initial_pool adds no --set
+const auto restart_with_pool = [&](int64_t pool) {
+    round_options.sets = in.options.sets;
+    append(round_options.sets, kv_off_sets);
+    if (pool != initial_pool) round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(pool));
+    measuring_pool = pool;
+    measured_pools = {pool};
+    host_pool_limit_mib.reset();
+};
+
+bool predicted = false;
+if (!carried)
+    if (auto p = predicted_pool(); p && *p != initial_pool && fits_free_memory(*p)) {
+        restart_with_pool(*p);
+        predicted = true;
+    }
+
+// in the loop, before `catch (const std::exception& refused)`
+} catch (const HostPoolRefused& refused) {
+    if (!predicted) throw_to_the_general_handler();     // as today
+    predicted = false;                                  // once a start
+    std::cerr << "plan: the predicted host pool was refused (" << refused.what() << "); measuring with the configured one\n";
+    require_retired_transport();
+    restart_with_pool(initial_pool);
+    round = -1;
 }
+// a round that asks for another pool, and any other restart, also sets predicted = false
 ```
 
-`initial_pool` stays the configured value everywhere else: the static key check, and the restart after a refused reservation. After such a restart the prediction is not used again.
+C++ does not pass an exception from one handler to the next of the same `try`. Put the check at the top of the general handler with a `dynamic_cast`, as `EngineFirstFallback` does.
+
+`initial_pool` stays the configured value in the static key check.
 
 Numbers to use in tests: embedding 1,271,398,400, experts 10,262,336,264, staging 10,920,448, margin 1,024 MiB, one rank gives 12,034 MiB. Two ranks of qwen4-tp2-xtx-iq8r: 1,017,118,720, 32,715,571,200, 17,630,208 give 17,611 MiB.
 
@@ -136,10 +174,15 @@ Without cards, with the fake engine of `session_test.cpp`. Count the measuring s
 | N leaves every helper with experts | as main |
 | the owner probe throws | as main |
 | entry with another key, right terms | 1 round for an unreserved plan |
-| entry with wrong terms | as many rounds as without it, never more |
-| entry damaged, or no entry | as main |
+| configured pool wrong, old terms wrong too | 2 rounds, as main |
+| configured pool right, old terms predict another | 2 rounds where main has 1; the plan equals main's |
+| entry of another model, damaged, negative or missing terms, or no entry | as main |
 | engine-only layout with experts | the first pool is as on main |
 | predicted pool above free memory | the first pool is as on main |
+| predicted pool refused by preflight, by the writer, or by the measuring engine (three cases) | one retry with the configured pool, then as main |
+| the configured pool is refused after that | the start fails as on main, no further retry |
+| cancelled, power refused, or inputs changed in the predicted round | ends at once as on main, no retry |
+| reservation refused after a predicted pool | restarts with the configured pool; `measuring_pool` and `measured_pools` agree |
 | a stored plan that is reused | no probe and no prediction |
 
 **On cards:** one fresh start of flashnext-4gpu. Two rounds at most, the same helper counts as today (9,723 / 9,723 / 1,583), and one finished request.
@@ -157,7 +200,8 @@ Small. The served plan does not change, so there is no speed to measure.
 
 ## Acceptance Criteria
 
-- [ ] A fresh start of flashnext-4gpu measures at most twice, and once when an older entry of the configuration exists.
+- [ ] A fresh start of flashnext-4gpu measures at most twice, and once when an older entry of the configuration predicts the pool correctly.
+- [ ] A wrong prediction costs at most one round more than main, and never fails a start that main would complete.
 - [ ] No `engine_first_fallback` warning on that start.
 - [ ] The served plan is the same as before the change.
 - [ ] No rule reads a model or layout name, and no new constant.
@@ -176,3 +220,4 @@ Recorded first as RSC50; renumbered because another open change takes that ID.
 - 2026-12-23T22:50:08.659232+00:00 (updated-by): Updated: section:description, section:notes
 - 2026-12-25T11:16:05.998492+00:00 (updated-by): Updated: section:title, skill='intermediate', section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-25T11:16:06.086231+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:17:50.340865+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
