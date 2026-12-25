@@ -149,7 +149,8 @@ private:
         /* RSC57: the second sample of a standing queue, a look after the first; a busy stream lock is tried again. */
         for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane) {
             std::lock_guard<std::mutex> lock(stall_mu_);
-            if (stall_sample_[lane] && gpu_.reload_stalled(lane, stall_sample_[lane] - 1u)) stall_sample_[lane] = 0;
+            if (stall_sample_[lane] && watch_[lane].settled(ms) && gpu_.reload_stalled(lane, stall_sample_[lane] - 1u))
+                stall_sample_[lane] = 0;
         }
         for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane) {
             r3::lane_stall::Seen s;
