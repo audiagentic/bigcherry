@@ -940,14 +940,18 @@ public:
         *sampled_us += (double)ms * 1000.0;
         ++*samples;
         w.sample_pending = false;
-        /* The sampled request's per-expert row counts (h_counts; this lane has synced): the run-length histogram the
-         * grouped GEMM's tile choice depends on. */
-        const uint32_t* counts = static_cast<const uint32_t*>(w.h_counts.p);
-        for (uint32_t e = 0; e < experts(); ++e) {
-            const uint32_t c = counts[e];
-            if (!c) continue;
-            const int b = c == 1 ? 0 : c == 2 ? 1 : c <= 4 ? 2 : c <= 8 ? 3 : c <= 16 ? 4 : c <= 32 ? 5 : c <= 64 ? 6 : 7;
-            ++w.run_hist[b];
+        /* The sampled request's per-expert row counts (d_counts; this lane has synced): the run-length histogram the
+         * grouped GEMM's tile choice depends on. Sampled requests only, so the copy is off the hot path. */
+        std::vector<uint32_t> counts(experts());
+        if (hipMemcpy(counts.data(), w.d_counts.p, counts.size() * sizeof(uint32_t), hipMemcpyDeviceToHost) == hipSuccess) {
+            uint64_t routed_rows = 0;
+            for (uint32_t e = 0; e < experts(); ++e) {
+                const uint32_t c = counts[e];
+                routed_rows += c;
+                if (!c) continue;
+                const int b = c == 1 ? 0 : c == 2 ? 1 : c <= 4 ? 2 : c <= 8 ? 3 : c <= 16 ? 4 : c <= 32 ? 5 : c <= 64 ? 6 : 7;
+                ++w.run_hist[b];
+            }
         }
         return true;
     }
@@ -1027,13 +1031,8 @@ public:
             std::copy_n(native_lanes_[lane].stats, 3, out);
             return true;
         }
-        LaneWork& w = lane_[lane];
-        if (!hip_ok(hipMemcpyAsync(w.h_stats.p, w.d_stats.p, 3 * sizeof(uint64_t), hipMemcpyDeviceToHost, w.stream),
-                    "read lane stats") ||
-            !hip_ok(hipStreamSynchronize(w.stream), "read lane stats sync"))
-            return false;
-        std::memcpy(out, w.h_stats.p, 3 * sizeof(uint64_t));
-        return true;
+        return hip_ok(hipMemcpy(out, lane_[lane].d_stats.p, 3 * sizeof(uint64_t),
+                                hipMemcpyDeviceToHost), "read lane stats");
     }
 
 private:
@@ -1240,8 +1239,8 @@ private:
         /* The lane kernels count on the device; here the request, its rows and routes are already on the CPU. */
         n.stats[0] += 1; n.stats[1] += rows; n.stats[2] += q->route_count;
         /* Per-expert row counts for the sampled-request report, as the lane kernels leave them. */
-        if (!hip_ok(hipMemcpyAsync(w.h_counts.p, n.executor->counts(), experts() * sizeof(uint32_t),
-                                   hipMemcpyDeviceToHost, w.stream), "native counts")) return -EIO;
+        if (!hip_ok(hipMemcpyAsync(w.d_counts.p, n.executor->counts(), experts() * sizeof(uint32_t),
+                                   hipMemcpyDeviceToDevice, w.stream), "native counts")) return -EIO;
         if (sample && w.sample_pending && w.sample_sequence == sequence &&
             !(rad_event_record(reinterpret_cast<RadEvent>(w.sample_stop), n.executor->stream()) == RAD_OK)) return -EIO;
         /* Every large request publishes its chunks, as the lane kernels' reduce does: the engine sets combine_generation
@@ -1318,7 +1317,7 @@ private:
     std::vector<uint8_t> layer_loaded_;
     std::vector<void*> persistent_;
     static uint64_t lane_bytes(const LaneWork& w) {
-        const Buffer* b[] = {&w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_stats,
+        const Buffer* b[] = {&w.d_counts, &w.d_rowmask, &w.d_act, &w.d_aq, &w.d_as, &w.d_stats,
             &w.scratch, &w.d_chunk_cnt, &w.d_publish_limit};
         uint64_t n = 0;
         for (const Buffer* p : b) n += p->bytes;

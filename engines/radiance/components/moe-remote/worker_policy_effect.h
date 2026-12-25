@@ -38,7 +38,7 @@ struct ServiceSource {
 
 // Each lane has exactly one collector thread. Its sequence and three relaxed
 // counters are published only after a sampled request has completed and the
-// existing HIP timing and h_counts reads have returned. The policy thread
+// existing HIP timing and d_counts reads have returned. The policy thread
 // retries a concurrent snapshot (no GPU operation and no shared-memory ABI).
 class LaneServiceSource final : public ServiceSource {
     struct alignas(64) Counter {

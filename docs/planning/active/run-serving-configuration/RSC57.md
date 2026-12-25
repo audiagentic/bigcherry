@@ -110,7 +110,7 @@ The cause is shown by the report, not assumed. 20 starts with four lanes run wit
 
 Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a and lanes4-b, code of the release on 2.13.0. Related: RSC54 (late start), RSC56 section 15 (lanes) and P5, which needs the large lanes to answer without delay. The runs with four lanes otherwise read as well as one lane of 32 rows at 4 and 8 clients.
 
-**Built, 25 December (bigcherry-2).** The stall report (`lane_stall.h`) also names a request that was taken and not finished for 2 s. The counters of a large lane now go to pinned host memory on the lane's own stream, and so does the read of a pre-queued lane's totals at the end. Pre-queued small lanes never made the sampled copy: only the native path records a sample. Still plain runtime copies while lanes may be armed, on the mover thread and not reachable from a large lane's loop: the upload of a layer table and of the slot map (`build_layer_table`); expert moves go to the private copy stream. If the report ever shows the large lane waiting and the engine waiting on a move, look there.
+**Card results, 25 December (bigcherry-2).** Explanation A is wrong: the counter copy was built (commit `449fb8f6b`) and taken out again, because both forms of the hang occurred with it. The large-lane form is the first launch of a kernel loading its module while the small lanes wait; the helper now loads its own code first (`rad0137_helper_code_preload`, experiment `helper-preload`): 0 large-lane hangs in 16 starts with it, 6 in 10 without. The small-lane form is a queue that stops launching after its first park; a queue reload by the driver frees it (one start). Four small lanes still hang. The stall report (`lane_stall.h`) stays.
 
 ## Change Log
 

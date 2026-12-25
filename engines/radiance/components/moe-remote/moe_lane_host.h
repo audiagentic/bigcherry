@@ -100,10 +100,7 @@ struct LaneWork {
     uint32_t sample_sequence = 0;
     bool sample_pending = false;
     uint32_t cap_rows = 0;
-    /* Pinned host memory, filled by copies queued on this lane's own stream and read after it is synced. RSC57: no
-     * plain runtime copy between two requests, which may wait for a hardware queue that the armed lanes hold. */
-    HostBounce h_counts;      // per-expert row counts of a sampled request, from the native pass's routing counts
-    HostBounce h_stats;       // d_stats of a pre-queued lane, at the end
+    Buffer d_counts;    // per-expert row counts of a sampled request, copied from the native pass's routing counts
     Buffer d_rowmask;   // one byte a row: the rows this request's routes name (sparse activation copy, RAD23)
     Buffer d_act, d_aq, d_as, d_stats, scratch;   // d_act/d_aq/d_as: the compare path's staged activation
     Buffer d_chunk_cnt;       /* uint32[kCombineChunks]: the large-lane reduce's per-chunk row counts (RAD42) */
@@ -112,7 +109,7 @@ struct LaneWork {
     // Compare/sweep has no pre-queued serving requests. Once its lane streams
     // drain, discard every per-lane device allocation before the next capture.
     bool release_allocations() {
-        Buffer* buffers[] = {&d_rowmask, &d_act, &d_aq, &d_as, &d_stats, &scratch,
+        Buffer* buffers[] = {&d_counts, &d_rowmask, &d_act, &d_aq, &d_as, &d_stats, &scratch,
             &d_chunk_cnt, &d_publish_limit};
         bool ok = true;
         for (Buffer* b : buffers) if (!b->clear()) ok = false;

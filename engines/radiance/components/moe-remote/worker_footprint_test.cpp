@@ -17,10 +17,9 @@ struct CpuBuffer {
     bool ensure(uint64_t n) { if (n > bytes) bytes = n; return true; }
 };
 struct CpuLane {
-    CpuBuffer h_counts, h_stats;   /* host memory, outside the device footprint */
-    CpuBuffer d_rowmask, d_act, d_aq, d_as, d_stats, d_publish_limit, d_chunk_cnt;
+    CpuBuffer d_counts, d_rowmask, d_act, d_aq, d_as, d_stats, d_publish_limit, d_chunk_cnt;
     uint64_t allocated() const {
-        const CpuBuffer* buffers[] = {&d_rowmask, &d_act, &d_aq, &d_as,
+        const CpuBuffer* buffers[] = {&d_counts, &d_rowmask, &d_act, &d_aq, &d_as,
             &d_stats, &d_publish_limit, &d_chunk_cnt};
         uint64_t n = 0;
         for (const CpuBuffer* b : buffers) n += b->bytes;
@@ -151,8 +150,7 @@ int main() {
             CpuLane w;
             check(fp::ensure_lane_buffers(w, flash, cap, large), "CPU lane preparation");
             const uint64_t E = flash.experts, H = flash.hidden, G = flash.act_group;
-            check(w.h_counts.bytes == E * 4 && w.h_stats.bytes == 3 * sizeof(uint64_t), "pinned counts and stats");
-            check(w.d_rowmask.bytes == cap, "mask allocation");
+            check(w.d_counts.bytes == E * 4 && w.d_rowmask.bytes == cap, "counts and mask allocations");
             check(w.d_act.bytes == cap * H * 2 && w.d_aq.bytes == cap * H && w.d_as.bytes == cap * (H / G) * 4,
                   "activations and quantised activations");
             check(w.d_stats.bytes == 3 * sizeof(uint64_t) && w.d_publish_limit.bytes == sizeof(uint32_t),
