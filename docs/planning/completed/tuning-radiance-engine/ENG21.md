@@ -2,7 +2,7 @@
 id: ENG21
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: superseded
 created-at: '2026-12-16T14:06:30.588405+00:00'
 breadth: ''
 skill: advanced
@@ -67,6 +67,8 @@ Step 1 split recorded with the release, layout and load. Each change: bit-identi
 
 2026-12-19 transfers (full text in completed/). From RAD43: build the per-stage harness first and record a tail small-row stage table on captures. From VTP55: its launch and sync table, the rule that a change ships only with a flashnext-4gpu step gain above the seed spread (else NO-GO with the table), and its transferred RAD28 (mapped_direct against VRAM reduction plus DMA), RAD29 (wave-aggregated prefix scan) and RAD54 candidates with their gates. The private helper lane VTP55 targeted is gone, so re-check each candidate against the native path.
 
+2026-12-25, superseded. Step 1 is recorded, step 2 is in the code (one system fence for all helpers, moe_mailbox_ops.hip), steps 4 and 5 were closed by step 1. Step 3 (send the activation before the routes) was not designed; the hand-over at every load is RSC56 section 15. The six-prompt test of step 6 was not run and is dropped.
+
 ## Change Log
 
 - 2026-12-16T14:06:30.588405+00:00 (created-by): Created by bigcherry-1
@@ -74,3 +76,5 @@ Step 1 split recorded with the release, layout and load. Each change: bit-identi
 - 2026-12-16T14:20:58.799188+00:00 (updated-by): Updated: section:notes
 - 2026-12-19T07:39:17.112343+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T08:13:00.804174+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-25T10:19:10.807319+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.862641+00:00 (state-transition): State: pending → superseded

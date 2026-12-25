@@ -2,7 +2,7 @@
 id: GLM13
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: deprecated
 created-at: '2026-12-22T19:09:55.761780+00:00'
 breadth: ''
 skill: advanced
@@ -78,7 +78,11 @@ Done: step 1, the offline bound. Perfect overlap could gain about 13% at four se
 It waits for two things: (1) traces that keep the order of draft, correction and committed tokens, because today's counters cannot say how often a guessed next block would have been right; (2) a way to give the drafter the features it needs before verification ends, which the engine does not offer.
 Reopen when ENG22 records such traces for Glimmer, or when upstream adds early feature hand-over. No scope was removed.
 
+2026-12-25, stopped. The bound is recorded (about 13 % at four sessions with perfect overlap). The engine cannot give the drafter the features it needs before verification ends, so nothing can be built now. Open it again when upstream offers that.
+
 ## Change Log
 
 - 2026-12-22T19:09:55.761780+00:00 (created-by): Created by codex
 - 2026-12-22T23:46:59.505335+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:12.468685+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.160908+00:00 (state-transition): State: pending → deprecated

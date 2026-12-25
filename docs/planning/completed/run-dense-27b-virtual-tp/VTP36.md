@@ -2,7 +2,7 @@
 id: VTP36
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: deferred
 created-at: '2026-11-12T22:44:13.590288+00:00'
 breadth: ''
 skill: advanced
@@ -173,6 +173,8 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 - The separate explanation of the R9700's slow first GEMM after an all-reduce: step 2 shows whether it still exists.
 - The leftover concurrency cells from VTP60: covered by step 1.
 The notes on Flash-Next's collective above belong to ENG21 and RUM57, not to this item.
+
+2026-12-25, parked. One remaining step: today's split against delta-net 5/5/6 with feed-forward 5632/5632/6144 on qwen27b-tp3-long-q8, at 1, 4 and 8 clients, A B B A, with the quality gate only if it is faster; bigcherry-4. In November it gave +2.3 % at four and +5.4 % at eight sessions. No gain closes the item. The baseline and the table of waits (steps 1 to 3) are dropped as separate work.
 
 ## Results (2026-11-13): the all-reduce
 
@@ -517,3 +519,5 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - 2026-12-19T07:39:38.441926+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:46:59.267713+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-22T23:46:59.370402+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:12.871176+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.560163+00:00 (state-transition): State: pending → deferred

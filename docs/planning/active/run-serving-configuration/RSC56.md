@@ -642,6 +642,8 @@ Sources of the figures, for whoever repeats them:
 
 2026-12-25: bigcherry-4 measured small-rows 32 on flashnext-4gpu: four and eight clients gain 20 to 38 % ms a step, one client loses 5 to 8 %. Section 15 explains it and designs both. The owner rejects a loss at one client, so 32 rows alone does not ship.
 
+2026-12-25. One remaining step: the P5 replay without a card (#3738), bigcherry-4, last in its queue. P5 is the only step that can pass flashnext-4gpu on prompts. Replay passes: build it. Replay fails: tell the owner that four cards stay ahead, and close. P2, P4, P6 and P7 are not worked on before that.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -655,3 +657,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T13:51:40.872589+00:00 (updated-by): Updated: section:detailed_solution, section:notes
 - 2026-12-24T16:33:57.702861+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-24T18:36:16.424872+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T10:19:11.479763+00:00 (updated-by): Updated: section:notes

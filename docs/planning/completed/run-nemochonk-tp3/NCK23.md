@@ -2,7 +2,7 @@
 id: NCK23
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: deferred
 created-at: '2026-12-23T14:53:32.574047+00:00'
 breadth: ''
 skill: advanced
@@ -125,7 +125,7 @@ For codex-nck13. Shipped layout, stock power, one build, gpu lease.
 
 ## Code Samples & Guidance
 
-    joined(T) = decode_only(batch) and T <= gather_rows and all_resident
+joined(T) = decode_only(batch) and T <= gather_rows and all_resident
                 and not helper and not calibrating and world == 3 and exact_wire
 
     for block in blocks:
@@ -183,7 +183,11 @@ Stop rule: drop the joined exchange if it gains less than 2% at both 1 and 8 cli
 
 2026-12-24, bigcherry-3: written from codex-nck13's per-operation timing of the shipped layout and the 2.12.1 model source. No card was used.
 
+2026-12-25, parked. The faster expert kernels are NCK26 and the four-piece exchange ships (NCK24). One remaining step: the measurement of one step by exchange, launches and waiting on the present release (step 1), bigcherry-4. It decides whether the joined exchange is built or this item closes.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T14:54:54.625000+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T10:19:12.643125+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.471494+00:00 (state-transition): State: pending → deferred

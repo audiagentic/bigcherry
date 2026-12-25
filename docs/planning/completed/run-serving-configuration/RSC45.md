@@ -2,7 +2,7 @@
 id: RSC45
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-12-23T02:51:18.597486+00:00'
 breadth: ''
 skill: advanced
@@ -167,6 +167,8 @@ Build 6ad72360c2dbe9b2f65e3cd33d258ce4 (bc536a528 on provisional Radiance 2.12.1
 
 2026-12-24 (AEDT) bigcherry-3: PR 1 is #3559 and PR 2 is #3581, both merged and released. What is left is one start of flashnext-r9700 with the shipped file on a released bundle. The recorded starts on releases used the changed file of #3632. When #3632 is released, its shipped file is that one: one start on that release closes this item.
 
+2026-12-25, closed. flashnext-r9700 started on release 2130.1.0 with the file of that release (only the port differed) and served all loads; it measured, asked for a 62,864 MiB host pool by itself and used it.
+
 ## Change Log
 
 - 2026-12-23T02:51:18.597486+00:00 (created-by): Created by bigcherry-3
@@ -178,3 +180,5 @@ Build 6ad72360c2dbe9b2f65e3cd33d258ce4 (bc536a528 on provisional Radiance 2.12.1
 - 2026-12-23T06:32:27.365593+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T06:54:14.722456+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T08:11:06.128774+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:09.887959+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.013510+00:00 (state-transition): State: in_progress → completed

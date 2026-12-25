@@ -2,7 +2,7 @@
 id: ENG22
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: deferred
 created-at: '2026-12-22T14:37:54.132438+00:00'
 breadth: ''
 skill: ''
@@ -88,8 +88,12 @@ Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runti
 - Screen order: 27B adaptive window against 7/3 short block, then acceptance gating; Glimmer keep 7 at four, investigate a long block alone and short under load; Flash-Next adaptive depth with load control, then adaptive window separately; Qwen4 prove the window changes verified widths; NemoChonk establish what its window does.
 - Patch candidates, each needing its offline replay first: more than two block shapes chosen by measured throughput; acceptance gate boundary derived from measured cost; lookup proposals chosen before the step is issued ahead; a separate drafter placement (only if a critical-path bound shows a gain).
 
+2026-12-25, parked. Steps 1 and 2 are done and the scripts exist (#3721). One remaining step: the first screen, the adaptive window on the 27B against its present setting at 1, 4 and 8 clients; bigcherry-4. No gain on the 27B closes the item with today's settings as the choice for each model. Glimmer's shorter drafts are measured in GLM15.
+
 ## Change Log
 
 - 2026-12-22T14:37:54.132438+00:00 (created-by): Created by bigcherry-1
 - 2026-12-22T14:38:15.347953+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-22T18:28:28.012683+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:12.358950+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.395492+00:00 (state-transition): State: pending → deferred

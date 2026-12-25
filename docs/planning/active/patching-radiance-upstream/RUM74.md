@@ -17,7 +17,7 @@ work: L
 
 The five KV cache patches (rad0080 to rad0083, rad0132) are the largest edit of upstream's code that we carry. `core/mem/prefix.cpp` alone gains 1,081 lines and loses 193, `kvtier.cpp` 295 and 132. This item moves our code into `engines/radiance/components/kv-cache` and leaves short hooks in upstream's files. Behaviour does not change, except for one fix in step 1.
 
-This is reduction 4 of [RUM60](RUM60.md), split off because it is several PRs. The cache method itself is designed in [RSC44](../run-serving-configuration/RSC44.md) and does not change here.
+This is reduction 4 of [RUM60](RUM60.md), split off because it is several PRs. The cache method itself is designed in [RSC44](../../completed/run-serving-configuration/RSC44.md) and does not change here.
 
 What the patched files hold today, measured on the 2.12.1 composition with all five patches applied:
 

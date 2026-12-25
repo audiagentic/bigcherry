@@ -164,6 +164,8 @@ Read the worker at d5bfadb86 with the 2.12.1 MoeQ header. This is a source audit
 
 First falsifier for removing the redundant gated check is a W4 declaration that cannot bind a required device band yet reaches enqueue. Compare small and full requests, including prequeue, with the same registry and unchanged slot costs. Retain the current path if the issued rows or rejection boundary change unexpectedly.
 
+2026-12-25. One remaining step: remove the redundant gated-kernel check and the two launch settings that the worker still sends, after a trace shows that no row changes; codex-rum64-212. The other private operations stay, with the reasons in the inventory of 24 December. No private W4 small launch is left, and the selected-weight loading is not pursued.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -207,3 +209,4 @@ C3 exceptions, not retired:
 - 2026-12-22T14:18:15.975160+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-22T14:23:24.760678+00:00 (state-transition): State: pending → in_progress
 - 2026-12-24T09:47:00.299931+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:12.030143+00:00 (updated-by): Updated: section:notes

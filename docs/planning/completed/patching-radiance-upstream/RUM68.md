@@ -2,7 +2,7 @@
 id: RUM68
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-22T14:14:12.245353+00:00'
 breadth: ''
 skill: advanced
@@ -123,10 +123,12 @@ Stop on a changed disabled trace, starvation, invalid cap or a repeatable loss a
 
 ## Notes
 
-
+2026-12-25, superseded. Not started. RSC59 describes the same aim in a general form (two goals: longest pause in a running reply, longest wait of a short prompt), and it waits for the answer of ENG18.
 
 ## Change Log
 
 - 2026-12-22T14:14:12.245353+00:00 (created-by): Created by codex-rum64-212
 - 2026-12-22T14:15:11.497475+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-23T03:50:22.520913+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-25T10:19:10.560603+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.691257+00:00 (state-transition): State: pending → superseded

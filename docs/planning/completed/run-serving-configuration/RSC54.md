@@ -2,7 +2,7 @@
 id: RSC54
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-24T01:15:59.607083+00:00'
 breadth: ''
 skill: ''
@@ -69,6 +69,8 @@ there. IQR helpers now prequeue (docs/evidence/2026-12-24-qwen4-helper-prequeue)
 
 Recorded first as RSC49; renumbered because another item holds that ID. (Built and run since; see below.)
 
+2026-12-25, closed. A refused claim no longer stops a start (#3704), and the cause of the -16 is found and fixed (#3711). The late start of the large lanes beside armed small lanes is not part of this item's goal; the lanes are the subject of RSC57 and RSC56 section 15.
+
 ## Change Log
 
 - 2026-12-24T01:15:59.607083+00:00 (created-by): Created by bigcherry-4
@@ -77,3 +79,5 @@ Recorded first as RSC49; renumbered because another item holds that ID. (Built a
 2026-12-24: the unissued table is the unfused gate/up projection; it may now be claimed and TP2 IQ8R prequeues. Open:
 with 32-row steps (large lanes, not pre-queued) the large lanes start about 250 us late while the small lanes are armed,
 and eight clients are slower than with prequeue off (docs/evidence/2026-12-24-qwen4-helper-prequeue).
+- 2026-12-25T10:19:10.092067+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.190450+00:00 (state-transition): State: pending → completed

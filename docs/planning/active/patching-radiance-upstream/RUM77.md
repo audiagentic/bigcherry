@@ -67,9 +67,10 @@ The recall wait is measured and recorded. A better rule is promoted only with ca
 
 ## Notes
 
-
+2026-12-25. Reduced to what users can notice. One remaining step: 2121.3.0 against 2130.1.0 with four cold 64K prompts on qwen4-tp2-xtx-iq8r, and Glimmer on two cards with 8 clients; bigcherry-4, in its queue. No repeatable loss closes the item; a loss is traced to its cause. Steps 1 to 3 (a better size for the take-back) are dropped: RUM76 already equals 2.12.1. A report to upstream is written only if the owner asks.
 
 ## Change Log
 
 - 2026-12-24T18:45:15.560045+00:00 (created-by): Created by bigcherry-2
 - 2026-12-24T18:45:26.968873+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-25T10:19:12.234805+00:00 (updated-by): Updated: section:notes

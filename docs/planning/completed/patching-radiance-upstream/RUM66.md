@@ -2,7 +2,7 @@
 id: RUM66
 order: 0
 plan: patching-radiance-upstream
-state: in_progress
+state: superseded
 created-at: '2026-12-21T21:43:01.510738+00:00'
 breadth: ''
 skill: advanced
@@ -81,6 +81,8 @@ Phase 4 evidence audit after #3438. RUM67 covers release and installed Gate E. S
 - 27B capacity variant, 44K prefill and six-session triples: replaced by the one maximum-context check.
 - Experimental Nano cells: they were never part of the shipped comparison.
 
+2026-12-25, superseded. Comparisons with 2.11 decide nothing any more: 2.13 ships, and the owner cares about the latest release only. Flash-Next 16/8 against 8/8 is RSC46. The 27B at full length passed its key check on 2.12.1 (docs/evidence/2026-12-23-max-context-card-checks). Not done and dropped: the six-session gap against 2.11, and ten minutes under load at full length.
+
 ## Change Log
 
 - 2026-12-21T21:43:01.510738+00:00 (created-by): Created by codex
@@ -90,3 +92,5 @@ Phase 4 evidence audit after #3438. RUM67 covers release and installed Gate E. S
 - 2026-12-22T23:46:58.984086+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:48:41.525218+00:00 (updated-by): Updated: section:title, section:steps, section:acceptance_criteria
 - 2026-12-22T23:48:43.354093+00:00 (updated-by): Updated: section:description
+- 2026-12-25T10:19:10.461724+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.617730+00:00 (state-transition): State: in_progress → superseded

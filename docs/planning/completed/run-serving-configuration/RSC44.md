@@ -2,7 +2,7 @@
 id: RSC44
 order: 0
 plan: run-serving-configuration
-state: pending
+state: deferred
 created-at: '2026-12-22T10:05:39.775310+00:00'
 breadth: ''
 skill: advanced
@@ -199,6 +199,8 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 
 2026-12-24, bigcherry-3: step 2 design written (sections Detailed Solution, Code Samples, Validation). It uses the byte sizing and the equal shares of bigcherry-2's draft (#3622), at half the size. Implementation: bigcherry-2. Review and card pass decision: bigcherry-3.
 
+2026-12-25. One remaining step, all others wait for it: compare `overlap` with copy-all on flashnext-4gpu (RSC59 trial 10), bigcherry-4, parked by the lead. Pass: `overlap` becomes the one method and copy-all goes. Fail: copy-all stays and this item closes.
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
@@ -213,3 +215,5 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 - 2026-12-23T13:35:51.275804+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T13:46:58.600019+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-23T17:37:31.040153+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:11.106347+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.659754+00:00 (state-transition): State: pending → deferred

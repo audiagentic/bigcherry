@@ -2,7 +2,7 @@
 id: GLM14
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: superseded
 created-at: '2026-12-22T20:49:46.222144+00:00'
 breadth: ''
 skill: ''
@@ -102,6 +102,8 @@ First private three-rank BF16 test on two XTX and an R9700 over host memory, fou
 
 Hold integration. Only 49 of 52 per-client hashes matched across launches. Eight identical travel prompts always yielded the same seven copies of one output and one of another, but assignment varied even between controls. The final control restarted after a host reboot. Repeat on one boot with distinct prompts and fixed admission order. Require exact per-request outputs and repeat cold single-session and resumed four-session measurements to exclude losses beyond control spread. No serving defaults changed. Local evidence under archive15/eng22/glm14/e2e/matched includes validated.json, report.md, arm data.jsonl files and reverse814/result.txt.
 
+2026-12-25, superseded. The choice of pieces by message size is step 6 of GLM15. The fixed four-piece setting ships.
+
 ## Change Log
 
 - 2026-12-22T20:49:46.222144+00:00 (created-by): Created by codex-rum64-212
@@ -109,3 +111,5 @@ Hold integration. Only 49 of 52 per-client hashes matched across launches. Eight
 - 2026-12-22T20:59:54.067907+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
 - 2026-12-22T21:01:36.343517+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-22T23:15:44.124147+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:10.685376+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:33.787085+00:00 (state-transition): State: pending → superseded

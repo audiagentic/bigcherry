@@ -232,9 +232,12 @@ Figures: Gate E of 2121.1.1; session limits of 2026-12-24 in #3632; docs/evidenc
 
 The five names that hold the places come from applying the owner's rule to the present layouts. The owner has not confirmed them by name.
 
+2026-12-25. One remaining step: the PR that moves the layouts into production and test, with the index and its test (step 1, together with RSC52 step 1), bigcherry-4. It waits for the owner to confirm the five production layouts by name. New layouts that take a place are decided in their own items.
+
 ## Change Log
 
 - 2026-12-23T22:48:21.825364+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T22:49:04.050548+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-23T22:52:46.555031+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-23T23:01:35.854707+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T10:19:11.271072+00:00 (updated-by): Updated: section:notes
