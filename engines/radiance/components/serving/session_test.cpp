@@ -2371,6 +2371,27 @@ void host_kv_auto_sizes_the_admitted_tier() {
     }
 }
 
+// RSC59: a tier that nothing states is the larger of 12288 MiB and auto, and comes out as if that one had been stated.
+void unstated_host_kv_takes_the_larger_of_the_default_and_auto() {
+    for (const char* pool_tokens : {static_cast<const char*>(nullptr), "1000000000"}) {
+        std::map<std::string, uint64_t> mib;
+        for (const std::string stated : {"", "12288", "auto"}) {
+            const std::string name = "unstated-" + stated + (pool_tokens ? "-large" : "-small");
+            auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port());
+            auto& env = native.inputs.native_admission->runtime_overrides;
+            if (!stated.empty()) native.inputs.options.sets.push_back("memory.host_kv_mib=" + stated);
+            if (pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = pool_tokens;
+            const fs::path plan_dir = g_root / (name + "-plan");
+            fs::create_directories(plan_dir);
+            const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
+            mib[stated] = start.admitted->spec.resources.host.kv_mib;
+            std::cerr << name << ": kv_mib " << mib[stated] << std::endl;
+        }
+        assert(mib[""] == mib[pool_tokens ? "auto" : "12288"]);
+        assert(mib["12288"] != mib["auto"]);
+    }
+}
+
 // RSC44: checkpoint_share = resumable through the writer: the sealed manifest, the start check that admitted it and the
 // engine's admission document carry one slot count, above the plan's want; prefix-cache-save is refused with it.
 void resumable_checkpoint_store_reaches_the_engine() {
@@ -2944,7 +2965,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
