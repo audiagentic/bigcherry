@@ -47,12 +47,13 @@ Design and review: bigcherry-3. Owners are proposals.
 5. **27B: memory list.** bigcherry-2. One start, no speed run. S.
 6. **Set the sizes.** The measured size goes into each layout with its evidence. Production layouts change on the owner's order.
 
-**First, on the owner's order of 26 December (before steps 1 to 6): all experts are loaded, then the cache takes the rest.** Design: "Experts first" below.
+**First, on the owner's order of 26 December (before steps 1 to 6): experts first, the cache takes what is left, configuration can override.** Design: "Experts first" below. bigcherry-4 implements, codex and bigcherry-3 review.
 
-7. [ ] Engine: derive the cache size from what the experts leave (patch, host tests). M.
-8. [ ] bc-serve: no expert pool in host memory when all experts are on the cards; no reservation round when the cache was derived. S.
-9. [ ] Card run of the layouts in the table, with the literal and without.
-10. [ ] Remove `kv-cache-tokens` from all 16 layouts, in the same PR as the proof of step 9.
+7. [ ] Config-only starts, no code: Qwen4 on two XTX and flashnext-4gpu. S.
+8. [ ] The default in the engine: one edit, about 20 lines, with its tests. S.
+9. [ ] Card check of the default, then remove `kv-cache-tokens` from the Qwen4 layouts and flashnext-4gpu. S.
+
+Step 7 is done for the pools. Next in it: Qwen4 with `max-model-len: 557056`, cache filled over 90 %, then speed against today's layout.
 
 ## Detailed Solution & Technical Design
 
@@ -101,79 +102,70 @@ The model is dense, so nothing but memory limits the cache. List each card's mem
 
 ### Experts first (owner, 26 December 2026)
 
-Owner: the cache is measured after all experts are loaded. The cache is what remains, no layout states `kv-cache-tokens`, one session may use the smaller of the model's maximum and the cache, and there are 8 sessions.
+Owner: the cache is measured after all experts are loaded; one session may use the smaller of the model's maximum and the cache; 8 sessions. These are configuration settings: the default is experts first, and configuration can override it.
 
-**The engine does not do this today.** On a MoE layout it does the opposite, with a literal or without:
+**Today it is the other way round.** Where the cache can lend idle memory (every `expert_tiered` layout), `vram_budget_resolve` gives the experts only what the host pool cannot hold, and the cache gets the rest. The missing experts live in lent memory and are pushed out as conversations fill the cache. On qwen4-tp2-xtx-iq8r each card owns 3,877 slots for 5,120 experts.
 
-- `vram_budget_resolve` has two rules. Where the cache can lend its idle blocks (every `expert_tiered` layout), the experts get only what the host pool cannot hold, and the cache gets the rest. Only a cache that cannot lend uses experts first.
-- The missing experts then live in memory lent by the cache. As conversations fill the cache, it takes that memory back, and those experts are read over PCIe. The literal only limits how much is taken. It does not stop it.
-- On qwen4-tp2-xtx-iq8r with 1,048,576 tokens, each card owns 3,877 slots for 5,120 experts. About a quarter depend on lent memory.
-- Even where all experts fit with room to spare (flashnext-4gpu), the pool is sized without the 32 slots the mover keeps free. So 32 experts stay in host memory while the card has free room.
+**What configuration gives today.** Read from the source; step 7 confirms it.
 
-The prefetch at slow starts (RSC61) and the take-backs under load (RSC60) act on experts that are off the card. Where all experts are on the card, neither can happen.
+| Layout | By configuration | Expected |
+|---|---|---|
+| qwen4-tp2-xtx-iq8r | `kv-cache-tokens: 425984`, or no `kv-cache-tokens` and `max-model-len: 262144` | all experts resident, host pool 0; the second way gives the cache the rest, about 435,000 tokens |
+| qwen4-r9700-iq4r | the same with about 860,000 | about 880,000 tokens |
+| flashnext-4gpu | raise `kv-cache-tokens` towards 850,000 | experts stay resident, more cache |
+| nemochonk-tp3-xtx | its literal is right; it stays | unchanged |
+| flashnext-r9700 and others whose experts do not fit | the literal stays | unchanged |
+| Glimmer, 27B | nothing to do | unchanged |
 
-**Expected sizes, from the memory reports of recent starts.** Estimates; step 9 measures them.
+`host-pool-mib: 0` alone is not enough. bc-serve takes the pool as a first guess and asks whether all experts fit beside one full session. For Qwen4 a session of 1,048,576 tokens does not, so it sets a pool of 17,611 MiB, and the cache comes first again.
 
-| Layout | Cache now, tokens | Experts now | Cache with all experts loaded | One session |
-|---|---:|---|---:|---:|
-| flashnext-4gpu, 8/8 | 524,288 | all but 32 on the cards, room unused | about 860,000 | 524,288 (yarn:2) |
-| nemochonk-tp3-xtx | 1,243,872 | all on the cards | 1,243,872 | model maximum, or the cache |
-| qwen4-tp2-xtx-iq8r, 8/8 | 1,048,576 | about 75 % owned, the rest lent | **about 435,000** | **about 435,000** |
-| qwen4-r9700-iq4r (test), 8/8 | 1,048,576 | about 87 % owned, the rest lent | about 880,000 | about 880,000 |
-| flashnext-r9700 (test) | 524,288 | 26 % | does not fit, see below | 524,288 |
-| Glimmer, 27B | no experts | - | unchanged | unchanged |
+Removing the literal alone makes things worse until step 8 is in. NemoChonk without it read 16.23 GiB of experts a rank from host memory on 24 December.
 
-Qwen4 on two XTX loses more than half of its longest session. This follows from the order and is reported to the owner with the measurement.
+**The default.** One edit in `Engine::plan`, before `vram_budget_resolve`, when `kv-cache-tokens` is not stated:
 
-**Rule.** One number T, the cache in tokens, is derived before the VRAM split and then used exactly as a stated `kv-cache-tokens` is used now. The rest of the path stays: floor, ceiling, `cap_pools`, session limit, refusal.
+- All experts, their spare slots and a small least cache fit: the experts' floor becomes all of them, and the cache's minimum becomes the least. The least is 8 sessions x one batch, or a stated `max-model-len`. The code that exists does the rest: the cache gets the remainder, the session limit follows from it, and bc-serve finds that no expert pool is needed.
+- They do not fit: the engine's own second rule applies. Experts first, and the cache keeps one session.
+- A stated `kv-cache-tokens` works as today.
+- Uneven ranks (NemoChonk) work as today and keep their literal.
 
-- For each rank: room = its claimable VRAM - static weights - all its experts - the mover's spare slots, in whole MiB. T = the least number of tokens any rank pages in its room, down to a whole block.
-- T is never more than sessions x the wanted length. Memory above that stays free, as today.
-- **All experts fit** when every rank's room holds its fixed state and one batch for each session (`max-num-seqs` x `max-num-batched-tokens`), or one session of `max-model-len` where the config states it. The numbers come from the config; there is no new constant.
-- **They do not fit** (flashnext-r9700 and the other Flash-Next layouts without enough helpers): T = one session of the wanted length, YaRN included, and the experts get everything else. This equals the literal in those layouts, so nothing changes for them. The start log says how many experts stay in host memory and why.
-- A stated `kv-cache-tokens` still wins. It stays an option for users; our layouts do not use it.
-- No model or layout name decides anything.
+No new plan fields, no change in bc-serve, no model name. The live cache may differ from the planned one by a few MiB, as on the 27B today.
 
-**Uneven ranks.** The common split cannot hold NemoChonk's largest expert part beside its largest static part. Today `nano_resident` (rad0126) then gives each rank its own pools, but only for one architecture name. Its condition becomes: experts first applies, and the ranks differ. T comes from the same per-rank formula, so its result for NemoChonk must not change.
+**Consequences.** Qwen4 on two XTX can no longer hold one session of 1,048,576 tokens; about 435,000 is the limit. The owner has been told. The RAM cache loss on qwen4-r9700-iq4r (RSC60, RSC61) comes from experts off the card and is measured again after step 8.
 
-**With helpers.** The helpers are filled first, as now; the engine card holds the rest, and the cache is what remains there. The later round that reserves more experts for the engine card (RUM36) must not run when T was derived: the cache already has that room. If the helpers can hold every expert and the cache reaches its ceiling, there is room left and the round runs as today.
+An earlier, larger design (derived and sealed token count, own pools for each rank, a new reservation rule) was dropped the same day on the owner's direction. It is in the history of this file.
 
-**Host memory.** With every expert on the cards, bc-serve needs no expert pool. The rule exists (0 when the resident bytes reach the total) and failed only because the split was made cache first, and for uneven ranks because the report is written before their split (NCK27, first change). Qwen4 on two XTX then frees about 35 GiB and NemoChonk about 54 GiB for the RAM cache. The live start must not depend on a few MiB of free VRAM: experts keep their place, and T gives way. A live T below the sealed one by more than the drift margin is a room refusal and measures again.
+**Limits and guards of the default (codex's check).**
 
-**What this changes in other items**
+- **Readers.** `kv_one_session` in the plan becomes the cache's minimum, which can be less than a session. Checkpoints and the RAM cache do not read it. Only the start line of `bc_plan_check.cpp` names it "one full-length session"; its wording changes to "the cache's minimum".
+- **Host pool.** It is 0 only without a `kv_backing_floor.fraction_ppm` calibration, which is the case on our host. With a high value bc-serve may still reserve the pool. That costs host memory; the experts keep their place, since the refit never goes below their floor.
+- **A live start that crosses the limit** between fits and does not fit has another minimum than its plan. The exact comparison refuses it. A stored plan is then measured again, as today.
+- **A probe that fails** (-1) counts as does not fit.
+- **Everything fits, cache ceiling included:** the split gives the experts without their spare slots, and the refit raises them to the floor, spare slots included.
+- **A cache that cannot lend** already uses experts first; there the edit sets floor and minimum only.
 
-- RSC60 and RSC61: the loss with the RAM cache on qwen4-r9700-iq4r comes from experts off the card. Measure that layout again after step 7, before more work on it. Flash-Next on one R9700 still needs both fixes.
-- RSC48: its long-context work for Qwen4 matters less at 435,000 tokens. Decide after step 9.
-- RSC59: the RAM cache follows the card cache (1.5 times), so it changes size too. RSC51's stored terms are keyed by configuration and are measured again.
+**Scope and one open measurement (codex: GO for the experiment, not yet for promotion).**
 
-**Second version (26 December, after codex's NO-GO on the first).** The first version treated the derived number like a stated one everywhere. That is wrong in four places; where the text above differs, this holds.
+- The edit applies to starts by bc-serve and to caches that can lend, and to nothing else. Outside bc-serve no refit follows, and the spare slots would be missing.
+- **flashnext-4gpu still reserves experts for the engine card.** After the first measurement bc-serve asks how many experts the engine card could hold. The report counts the 32 spare slots as room, so 4,049 experts look like 4,081. A second measurement then moves experts between cards and changes the cache a little. No rule is added for this. The card run records both measurements, the final owner map, the cache and the experts read from host memory, and compares speed with today's map. If the new map is slower, `flashnext-4gpu` keeps a stated `kv-cache-tokens`.
 
-1. **Order.** The stated amount is applied inside the rank loop, before `kv_floor` is taken from it. The derivation comes later, so `kv_floor` is computed again. Otherwise the plan is refitted with a full session as its floor and the experts lose their place again.
-2. **Stable and live values.** The live check compares `kv_one_session` and `vram.kv_ceiling` exactly. A number that follows free VRAM would refuse a good start after a change of a few MiB. The plan keeps two stable values, from configuration and program only, and holds the mode and T in fields of their own.
-3. **Live start.** T is the smaller of the sealed and the feasible one, for all ranks together. It never grows, since the RAM cache and checkpoints were sized for the sealed T. Below the sealed T by more than the drift margin, or in the other mode, the start is a room refusal and is measured again. It never changes to one full session silently.
-4. **Uneven ranks.** `bc_plan_memory_note` can end the start before the ranks get their own pools. For uneven ranks in this mode, the decision moves behind the final split, where the resident experts and the host demand are written as well (NCK27).
+**Results of the config-only starts (26 December, release 2130.1.0; pools only, no speed yet).** They correct the table "What configuration gives today".
 
-The check of a stated `kv-cache-tokens` against `max-model-len` stays where it is and applies to stated values only. A stated `max-model-len` enters the derivation as the least the cache must hold.
+| Layout, setting | All experts on the cards | Cache, tokens | Longest session | Work memory a card |
+|---|---|---:|---:|---:|
+| Qwen4, two XTX, today (cache 1,048,576) | no, 3,854 of 5,120 | 1,048,688 | 1,048,576 | 2.64 GiB |
+| no cache size, `max-model-len` 262,144 | yes | 701,752 | 262,144 | 0.95 GiB |
+| no cache size, `max-model-len` 425,984 | yes | 635,224 | 425,984 | 1.30 GiB |
+| no cache size, `max-model-len` 598,016 | **no, 0 owned** | - | 598,016 | 1.67 GiB |
+| `kv-cache-tokens` 425,984 | no, 5,041 of 5,120 | 426,048 | 425,984 | 2.64 GiB |
+| flashnext-4gpu, today (524,288) | all but 32 | 524,288 | 524,288 | 1.85 GiB |
+| flashnext-4gpu, `kv-cache-tokens` 851,968 | **no**, 4,350 on the engine card | 852,004 | 524,288 | 1.85 GiB |
 
-**Third version (26 December, parts 2 and 3 of codex's review).** Where it differs, this holds.
-
-- **`vram_budget_resolve` is not changed.** The derived pools are the final ones for even and uneven ranks. All experts and the spare slots are counted once for each rank, from the same function the mover uses. The largest rank sets the published value. Maxima of different ranks are not added.
-- **Units.** `paged_tokens` takes bytes and `pool_mib_for_tokens` takes and returns MiB, with -1 for no. The least is checked after T is rounded to blocks.
-- **NemoChonk: no number is promised before parity is shown.** The recorded start of 24 December gives 1,241,756 tokens (weights 16,998 / 16,998 / 18,385 MiB, cache 181 / 181 / 12,393 MiB). The derivation therefore uses rad0126's terms, which charge every rank the largest queue memory of all. Charging each rank its own would give the R9700 80 MiB more, about 8,000 tokens; that is a later change, not part of this one. Until the parity test passes, the architecture test in rad0126 and the literal in `nemochonk-tp3-xtx` both stay.
-- **What removing only the literal does** is on record from the same day: the R9700 kept 1,756 MiB of weights, and 16.23 GiB of experts a rank were read from host memory.
-- **Reserving more experts on the engine card** is allowed only when the helpers hold every expert, the cache has reached the full demand (sessions x wanted length), and the card still has free room. It never runs in the one-session case. The comparison uses the preserved demand, since the ceiling has become T.
-- **When only a session shorter than the model's maximum fits** beside all experts, that is the session limit. This is the owner's rule and needs no further decision; the start log and `bc-serve explain` name the limit and its reason. Only below the least, where 8 sessions could not each hold one batch, does the one-session case apply. No layout we have lies between the least and 435,000 tokens.
-
-**Fourth version (26 December), the last points of codex's review.**
-
-- The room needs the common claimable VRAM, which `vram_budget_resolve` computes. A trial run of the same function gives it. It does not depend on how experts and cache share the rest.
-- NemoChonk's formula in rad0126 takes the larger of the rounded common pools and the claimable room. The two can differ by the rounding of one MiB. If the parity test shows that MiB, it is added to the formula and not to the test.
-- A drafter whose experts are forced into host memory keeps that place and its host allocation. "All experts" then means the trunk's.
-- **The least is a policy, not a limit of the scheduler.** Sessions x batch only says when a cache is too small to be of use. Above it the owner's order holds: residency comes before a longer session. A layout that needs a longer one states `max-model-len`.
-
-**NemoChonk's parity number.** rad0126 logs 1,241,756 tokens before rounding to blocks. The derivation rounds down to a whole block of 16 tokens, so its T is **1,241,744**. Parity means the six pool sizes are identical and T is 1,241,744; 1,241,756 is the value before rounding. This holds wherever the two numbers appear in this item.
-
-**T stays raw (26 December, final).** This replaces the rounding of T in the pseudocode and in the paragraph on NemoChonk's parity number. T is the least `paged_tokens` of all ranks, not rounded, exactly as `nano_resident` keeps it today: 1,241,756 for NemoChonk. Only the comparison with the least uses the count rounded down to whole blocks (1,241,744 there). The session limit already rounds to blocks by itself (`pool_tokens`). bigcherry-4's test on the recorded facts gives the rooms and all six pools of today.
+- **The length decides the work memory.** On Qwen4 the engine's work buffers grow with the longest session, because of the score table (RSC48). A shorter stated length gives that memory to the cache. The estimate of 435,000 tokens left this out.
+- **For Qwen4, `max-model-len` is the right setting, not `kv-cache-tokens`.** The three points lie on a line: cache = 808,000 - 0.406 x length. Cache and length meet at about 574,000. **`max-model-len: 557056` is the proposal:** about 580,000 tokens of cache, all experts resident, and some 25,000 tokens of margin.
+- **Above that point it breaks at once.** At 598,016 one session no longer fits beside the experts. bc-serve then keeps the host pool and the cards own no expert. The default of step 8 prevents this.
+- **With the default alone** Qwen4 would get about 380,000 tokens, since the work buffers stay sized for 1,048,576. So the layout states its length even after step 8.
+- **RSC48 is worth more than stated before.** With its smaller score table the work memory no longer grows with the length, and Qwen4 could have up to about 800,000 tokens with all experts resident.
+- **flashnext-4gpu:** the engine card also holds the draft head's experts, 5,687 units and not 4,049. The room beside them is about 10.4 GiB, or 610,000 to 630,000 tokens. The layout keeps 524,288 until the default is measured there.
 
 ## Code Samples & Guidance
 
@@ -190,63 +182,21 @@ free(size):
 largest = halve the interval between the last free size and the first slow one
 ```
 
-**Experts first**, fourth version (codex's review complete). All counts are int64; a product that overflows refuses.
+**Experts first**, the whole change:
 
 ```text
-# pure function, tested without cards. pool_mib_for_tokens(tokens, max MiB) -> MiB, fixed state included, or -1
-#                                      paged_tokens(BYTES) -> tokens, or unbounded
-derive(ranks, claimable, arena_max, max_seqs, max_tok, wanted, stated_length) -> {mode, T, least, weights_mib[], kv_mib[]}:
-    demand = max_seqs * wanted                                      # kept; never overwritten by T
-    least  = min(max(max_seqs * max_tok, stated_length or 0), demand)
-    T = demand
-    for rank i:
-        all[i]         = drafter experts forced to the host ? expert_vram_floor_draft_hosted(wf[i], 0)
-                                                            : expert_vram_floor(wf[i], 0)      # spare slots included, once
-        weights_mib[i] = ceil_mib(statics[i] + all[i])
-        room_mib[i]    = floor_mib(claimable) + vram_budget_rank_spare_mib(cfg, facts, i, false)
-                         + floor_mib(max(arena_max - arena[i], 0)) - weights_mib[i]            # rad0126's terms, no others
-        if room_mib[i] < 1 or pool_mib_for_tokens(i, least, room_mib[i]) < 0: return one_session
-                                                                     # also the check of a rank with fixed state only
-        n = paged_tokens(i, room_mib[i] * MiB)
-        if n != unbounded: T = min(T, n)
-    T = T rounded down to a whole block of every paged group of every rank
-    if T < least: return one_session                                 # after rounding
-    for rank i:
-        kv_mib[i] = pool_mib_for_tokens(i, T, room_mib[i]);  if kv_mib[i] < 0: return one_session
-    return {experts_first, T, least, weights_mib, kv_mib}
-one_session = {T = wanted}                                           # the stated path, as with today's literal
-
 # Engine::plan, after tables and draft experts have their place, before vram_budget_resolve
-if kv-cache-tokens stated, or no rank has experts, or an excluded case: as today
-trial = vram_budget_trial(facts as they are)                         # only for claimable and arena_max: they do not depend
-                                                                     # on how the rest is split; a refusal: as today
-d = derive(ranks, trial.claimable, trial.arena, ...)
-# after the mode is known, before facts are overwritten:
-stable.kv_one     = max over ranks of pool bytes(d.mode == experts_first ? least : wanted)
-stable.kv_ceiling = max over ranks of f.kv_ceiling
-if check mode:
-    if d.mode != sealed.mode or d.T < sealed.T - tokens(drift margin): refuse for room (exit 4)
-    d.T = min(d.T, sealed.T);  d.kv_mib again for d.T
-for rank i: facts[i].kv_one = facts[i].kv_ceiling = pool bytes(d.T)
-kv_floor = max over ranks of facts[i].kv_one
-
-vram_budget_resolve(...)                                             # unchanged
-if d.mode == experts_first:                                          # even and uneven ranks alike
-    vb.experts = max over ranks of all[i];  vb.stage = 0
-    rank_cfg[i].weights = d.weights_mib[i];  rank_cfg[i].kv = d.kv_mib[i];  kv_planned_tokens = d.T
-    no refit; no later step may take from these pools
-re-split the host pool by each rank's final overflow                 # 0 here, but a host-forced drafter keeps its part
-bc_plan_memory_note(stable, d.mode, d.T, final pools)
-bc_plan_memory_note_ranks(final pools, resident experts of each rank)
-every rank against its own claimable VRAM; refusal names rank and shortfall
-configure_kv: every rank must page d.T
-
-# bc-serve
-seal {mode, T, demand}; a plan without them is measured again
-reserve_round = every condition of today and (kv stated or
-                (mode == experts_first and T == demand and the helpers hold every expert and the engine card has free room))
-expert_pool   = 0 if every rank's final pools hold all its experts, else as today
-exit 4 of a stored or a fresh plan: measure once more, as today
+if kv-cache-tokens not stated and placement == expert_tiered and experts exist
+   and no fleet claim and the ranks hold equal expert bytes:
+    if vram_budget_trial(cfg, facts, &trial) is ok:
+        all   = max over ranks of the all-resident floor: expert_vram_floor(wf, 0)      # spare slots included
+                (expert_vram_floor_draft_hosted when the drafter's experts are forced to the host)
+        least = max over ranks of pool bytes(min(max(max_seqs * max_tok, stated max-model-len), max_seqs * length))
+        if all + least + 2 MiB <= trial.elastic:         # 2 MiB: weights and cache round separately
+            for each rank: facts.expert_floor = all;  facts.kv_one = least
+        else:
+            for each rank: facts.lends = false           # experts first, the cache keeps one session
+        kv_floor = max over ranks of facts.kv_one        # was taken in the rank loop
 ```
 
 ## Files
@@ -256,11 +206,8 @@ exit 4 of a stored or a fresh plan: measure once more, as today
 - engines/radiance/patches/rad0126_nck06_nemochonk: order from a heat file (step 3)
 - layouts/radiance: sizes and heat files (RSC52)
 
-- engines/radiance/patches/rad0130_context_defaults and components/serving/context_limit.h: where a stated amount is applied; the derivation belongs beside it (new patch or the same, implementer's choice)
-- engines/radiance/patches/rad0126_nck06_nemochonk: `nano_resident` loses its architecture test
-- engines/radiance/patches/rad0011_plan_memory: final per-rank pools and the derived flag in the plan
-- engines/radiance/components/serving: session.cpp (reservation round), v2/p1_producer.cpp, v2/s8_rules.cpp (pool), effective.h (source of the value)
-- layouts/radiance: 16 files lose the literal; test layouts with fewer than 8 sessions get 8 unless their description says why
+- a new patch on core/engine_bringup.cpp (rad0144), with its test
+- layouts/radiance: the literal leaves the Qwen4 layouts and flashnext-4gpu with step 9; the others keep it
 
 ## Validation
 
@@ -270,58 +217,17 @@ Then the trace, the speed comparison and quality, in that order. All arms report
 
 For step 3: the start with a heat file gives the same tokens and log probabilities as the reordered container.
 
-**Experts first, without cards.** Pure function with recorded facts of real starts:
+**Experts first.**
 
-| Case | Expected |
-|---|---|
-| qwen4-tp2-xtx-iq8r facts | all experts and spares in the weights pool; T about 435,000; prefill staging 0 |
-| the same with any host pool from 0 to the full plane | the same T: it does not depend on the host pool |
-| flashnext-4gpu facts, engine card with 4,049 experts | all resident including the 32; session 524,288; T about 860,000 |
-| flashnext-r9700 facts | does not fit: T = 524,288, split as with the literal |
-| NemoChonk facts, three uneven ranks | 1,243,872 tokens and the pools of today; the same after the architecture test is gone |
-| dense model; stated kv-cache-tokens; stated max-model-len | as today; as today; that length is held or the start says why not |
-| room one MiB below and above the least | does not fit / fits |
-| free VRAM 16 MiB lower at the live start | experts unchanged, T lower |
+Without cards, on recorded facts: Qwen4 on two XTX (all resident, about 435,000 tokens, the same for every host pool); Qwen4 on one R9700; flashnext-4gpu; a case that does not fit; room one MiB below and above the limit; stated `kv-cache-tokens`, a dense model and uneven ranks give exactly today's split.
 
-The core tests need the test build; the log must show their names.
+On cards, step 7 and again step 9: slot counts and pools at the start; then the cache filled to over 90 % with returning conversations while decoding, with no expert read from host memory; 1, 4 and 8 clients and a cold 32K prompt against the layout of today; known answers near the longest session. For flashnext-4gpu also the owner map: the same 9,723 / 9,723 / 1,583, or the difference named and measured.
 
-**On cards**, literal against derived on one build. For each layout: pools and slot counts at the start; **fill the cache to over 90 % with returning conversations, then decode**: no expert promoted from host memory and no lent block in use. Then 1, 4 and 8 clients and a cold 32K prompt, with an empty cache and with a full one. Known answers near the longest session.
+Pass: no loss at any client count. A smaller longest session on Qwen4 is reported, not judged here.
 
-Pass: no loss at any client count with the empty cache, and with the full cache no slower than with the empty one beyond the spread. A smaller longest session on Qwen4 is reported, not judged here.
+Added after codex's check: calibration 0 and a high value (experts resident in both; pool 0 only in the first); failed probe; cache that cannot lend; both ceilings fit (spare slots resident); a stored plan made on the other side of the limit is measured again.
 
-**Added after codex's review.** Live start against a sealed plan, even and uneven ranks:
-
-| Free VRAM at the live start | Expected |
-|---|---|
-| 16 MiB more | sealed T, no growth, admitted |
-| 16 MiB less on one rank | T lower on all ranks alike, experts unchanged, admitted, stable fields equal |
-| less by more than the drift margin | exit 4, one new measurement, new T in the new plan |
-| so little that the least no longer fits | exit 4, not one full session |
-| stated kv-cache-tokens that no longer fits | refused as today, its own message |
-| plan sealed before this change | measured again |
-
-Also: `kv_floor` after the derivation equals the derived pool; the refit leaves experts and spare slots untouched; NemoChonk facts pass without an exit before the rank split; `configure_kv` pages T on every rank.
-
-**Added after parts 2 and 3 of the review.**
-
-| Case | Expected |
-|---|---|
-| recorded NemoChonk facts of 24 December | exactly 1,241,756 tokens and the six pool sizes above |
-| even ranks whose static and expert maxima lie on different ranks | each rank's own sum, no added maxima; spare slots once |
-| least above the full demand (one short session) | capped at the demand |
-| T just above the least before rounding, below it after | one session |
-| T about 860,000 against a demand of 8 x 524,288 | no reservation round |
-| T equal to the demand, helpers hold everything, free room | reservation round as today |
-| T equal to the demand, engine card holds experts | no reservation round |
-| one-session case | no reservation round; experts may be read from host memory |
-
-The card test "no expert promoted from host memory" applies to the experts-first mode only.
-
-**Added with the fourth version.** A probe that answers -1; batch size above the wanted length; a rank with fixed state only, with room and without; a drafter forced to host memory; the one-session case against the literal with the same owner map gives identical pools; a layout with a stated `kv-cache-tokens` keeps today's reservation round.
-
-NemoChonk's recorded facts: `paged_tokens` gives 1,241,756, T after rounding is 1,241,744, pools 16,998 / 16,998 / 18,385 MiB of weights and 181 / 181 / 12,393 MiB of cache.
-
-NemoChonk, final: T is 1,241,756; whole-block coverage 1,241,744 is a separate check; six pools as recorded.
+flashnext-4gpu: both measuring rounds, final owner counts, no expert read from host memory with a full cache, and speed against today's owner map.
 
 ## Effort & Risk
 
@@ -353,15 +259,104 @@ Risks:
 
 2026-12-25. One remaining step: NemoChonk with experts assigned by use at 222/222/68, speed at 1, 4 and 8 clients against the shipped split (step 1), bigcherry-4, after the present card queue. Pass: the larger cache goes to the owner. Fail: the shipped size stays and this item closes. For Qwen4 the size is limited by the score table (RSC48); Flash-Next has the owner's 524,288 tokens; the 27B uses all free memory.
 
+2026-12-26, Qwen4 on two XTX: experts first wins (bigcherry-4, A B B A, release 2130.1.0). A is today's layout. B has no `kv-cache-tokens` and `max-model-len: 524288`: 595,448 tokens of cache, all 5,120 experts resident on each card. Means of two starts:
+
+| Cache | Clients | A | B |
+|---|---|---:|---:|
+| empty | 1 / 4 / 8, ms a step | 10.40 / 14.66 / 22.23 | 10.42 / 14.52 / 22.05 |
+| full | 1, tokens/s | 209 | 212 |
+| full | 4, tokens/s | 407 | 532 (+31 %) |
+| full | 8, tokens/s | 596 | 698 (+17 %) |
+| full | cold 32K, first token | 13.98 s | 9.78 s |
+| all | experts copied from host memory in a start | about 1,004 GiB | 0 |
+
+- **The cache was full.** The engine keeps a quarter of the pool free for new work (`trim_prefix_cache`, reserve = total / 4), so 0.75 is the most idle conversations can fill. All four starts read 0.750 after the fill. The "over 90 %" in this item cannot be reached with idle conversations and is replaced by "filled until the gauge stands at 0.75".
+- Tokens per second at 4 clients with an empty cache spread from 520 to 558. The step times show no loss, so the spread comes from drafting.
+- **557,056 did not keep the experts resident**, against the line fitted above. The first measurement also charges two prompt buffers and the spare slots. With today's bc-serve 524,288 is the largest length tested that works. The default of step 8 is meant to allow more.
+- **Not tested yet:** a known answer near 524,288 tokens; conversations that return after leaving the card, since B holds fewer on the card and more in RAM.
+- This follows the owner's order of 26 December (one session = the smaller of the model's maximum and the cache) and replaces the decision of 23 December in RSC48, that a session is never shortened to keep experts on the cards.
+
+2026-12-26, correction to the Qwen4 run above: **both arms ran with the RAM cache off** (`host-kv-mib: 0`). They came from an older private copy of the layout, while the production layout has `host-kv-mib: auto`. So A is not exactly today's production layout. The comparison of the two memory splits holds, since both arms are alike in this. Before the layout changes, A and B are repeated from the production file with the RAM cache on: full cache, 1, 4 and 8 clients, cold 32K, and the returning conversations.
+
+2026-12-26, the repeat from the production file with the RAM cache on (bigcherry-4, A B B A, release 2130.1.0). **The speed gain is gone.** It belonged to the RAM cache being off, a setting no production layout has.
+
+| | A, production | B, all experts first, `max-model-len` 524,288 |
+|---|---:|---:|
+| Cache on the cards, tokens | 1,048,688 | 591,472 |
+| RAM cache | 16.99 GiB | 9.58 GiB |
+| Longest session | 1,048,576 | 524,288 |
+| After the fill, 1 / 4 / 8 clients, tokens/s | 211 / 518 / 713 | 211 / 520 / 706 |
+| After the fill, cold 32K | 9.96 s | 9.85 s |
+| 12 conversations of 60,000 tokens asked again | all found whole, 0.10 to 0.21 s | all found whole, 0.10 to 0.15 s |
+| Experts copied from host memory in a start | 275 and 166 GiB | 0 |
+
+- **Reason.** With the RAM cache on, a finished conversation is copied to RAM at once and its place on the card is given up when the experts need it. A's gauge stood at 0.03 after the fill, B's at 0.75. Idle conversations therefore cost today's layout no experts.
+- **Not measured: running sessions.** They hold their cache, and A cannot give that place to experts. Replies should lose little up to about 500,000 held tokens, because the work buffer is lent as well. Prompts can lose: 34,814 tokens took 8.99 s instead of 6.27 s with two thirds of the cache held (RSC48).
+- **One run decides:** seven running sessions of about 65,000 tokens each with long replies, then one cold 32K prompt; step time of the seven before and during the prompt, first token of the eighth; A B B A, RAM cache on. Both layouts hold this amount.
+- **Proposal until then:** the production layout stays as it is. Its stated `kv-cache-tokens` is the configuration that overrides the default. The default of step 8 is for layouts that state nothing. B's smaller RAM cache comes from the 1.5 times rule and not from a lack of memory.
+
+2026-12-26, running sessions (bigcherry-4, A B B A, release 2130.1.0, production file, RAM cache on). **Experts first wins here.** Reviewed: the arms differ only in the two keys and the port, all four starts have the RAM cache on, the prompts are the same (487,816 tokens in the two starts checked), no preemption, no fault. Seven sessions of 65,017 tokens reply, then a cold 32K prompt arrives.
+
+| | A, production | B, all experts first, 524,288 |
+|---|---:|---:|
+| Step, seven replying | 25.81 ms | 25.43 ms |
+| Cold 32K prompt, first token | 10.72 s | 8.62 s |
+| Decode step while it is read | 28.3 and 29.9 ms | 26.0 and 26.3 ms |
+| Until all seven reply | 111 s | 98 s |
+| Experts copied to the cards in a start | 488 GiB | 0 |
+
+- **The gauge misleads for A.** It shows the fullest pool. That is the drafter's small window pool, 129 of 1,168 blocks a session, so 7 sessions read 0.775. The shared cache itself was about 45 % full in A and 80 % in B.
+- **Two cases are now known.** Idle conversations: equal. Running ones: B reads prompts faster, and replies are 1.5 % faster.
+- **Not measured, and the case against B: running sessions above 591,472 tokens together,** for example eight of 100,000. A holds them on the cards. B must preempt or queue some.
+- **Before the layout changes:** known answers at about 500,000 tokens in B, and eight running sessions of 100,000 tokens, one start for each arm: all finish, preemptions, total time, step time.
+- This replaces the proposal above to keep the production layout. The choice is the owner's: faster prompts under load, against a longest session of 1,048,576 instead of 524,288 and room for 1,048,688 instead of 591,472 running tokens.
+
+2026-12-26, the last two checks (bigcherry-4) and a finding about first tokens.
+
+- **Known answers, B:** one prompt of 497,944 tokens, five of five keys, counting exact, no expert copied, no fault. Passed.
+- **Eight prompts of 100,580 tokens at once, 1,000 reply tokens each, one start for each arm:**
+
+| | A, production | B, all experts first |
+|---|---:|---:|
+| Last one done | 199.6 s | 177.6 s |
+| First token, mean / earliest | 115 / 38 s | 147 / 126 s |
+| Preemptions | 0 | 3, resumed from RAM |
+
+- **B's first tokens are later when several long prompts arrive together, below its capacity too.** From the engine logs of the run with seven prompts of 65,000 tokens: mean 66.0 and 65.9 s in A, 80.4 and 80.7 s in B. "Until all seven reply" (98 against 111 s) hid this.
+- **Cause, from the code and the start logs: the scheduler, not the memory split.** `--busy-prefill-chunk auto` keeps a prompt's chunk at or above the step the prompt stager needs: 1,024 tokens in A. With no stager the least chunk is 64 tokens in B. A therefore reads about two prompts at a time, B all of them, and in B all finish late.
+- **Test by configuration, no code:** `prefill-governor: "kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000"`, as in the production layout of the 27B. The step goes to the prompt nearest its first token, and a long prompt starts only when it fits the free cache, which should also avoid the preemptions. One start of B with it and one of A with it, both loads (seven of 65,000 with the cold 32K, eight of 100,000).
+- **B is proposed to the owner with this setting** if its mean first token is then no later than A's on both loads and its other gains stay.
+
+2026-12-26, B with the 27B's `prefill-governor` setting (bigcherry-4, release 2130.1.0). Reviewed: the yaml files differ only in the stated keys, and the start logs of the first runs show the setting and the resident experts. **It passes, repeat included.**
+
+| | A, production | B | B + governor |
+|---|---:|---:|---:|
+| 7 x 65,000: mean first token | 66.0 / 65.9 s | 80.4 / 80.7 s | 66.0 / 66.3 / 66.1 s |
+| 7 replying, step | 25.8 ms | 25.4 ms | 25.5 to 25.7 ms, once 26.8 |
+| Cold 32K as the eighth | 10.7 s | 8.6 s | 8.54 to 8.59 s |
+| Decode step while it is read | 28.3 to 29.9 ms | 26.0 to 26.3 ms | 26.8 to 27.6 ms |
+| 8 x 100,000: mean first token | 115.2 s | 147.4 s | 115.2 / 114.8 s |
+| 8 x 100,000: last one done | 199.6 s | 177.6 s | about 202 s |
+| 8 x 100,000: preemptions | 0 | 3 | 0 |
+
+- The setting changes nothing for A (65.7 and 115.7 s, last one done 201.7 s).
+- **Left of the gain:** a cold prompt under load starts about 2 s sooner, and no expert is copied from the host. The rest is equal to today's layout.
+- **Proposal to the owner:** for qwen4-tp2-xtx-iq8r remove `kv-cache-tokens`, add `max-model-len: 524288` and this `prefill-governor`. It follows the order "experts first". The price is the longest session, 524,288 instead of 1,048,576, and the cache on the cards, 591,472 instead of 1,048,688 tokens. If sessions above 524,288 are needed, the layout stays as it is.
+- For step 8 (the default for layouts that state nothing): with all experts resident the least chunk is 64 tokens, so such a layout needs this setting too when several long prompts arrive together.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:00:46.910154+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T01:46:44.335178+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:11.371596+00:00 (updated-by): Updated: section:notes
-- 2026-12-25T18:10:24.367903+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
-- 2026-12-25T18:13:40.198848+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
-- 2026-12-25T18:14:33.067142+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
-- 2026-12-25T18:15:10.904940+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
-- 2026-12-25T18:15:30.393560+00:00 (updated-by): Updated: section:detailed_solution, section:validation
-- 2026-12-25T18:15:51.297181+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:17:33.325766+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
+- 2026-12-25T18:20:01.433914+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:20:19.661623+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:33:07.722042+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-25T18:52:41.322522+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T18:53:26.622294+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T19:15:27.208547+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T20:21:56.780818+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T20:41:28.450249+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T21:15:23.847084+00:00 (updated-by): Updated: section:notes
