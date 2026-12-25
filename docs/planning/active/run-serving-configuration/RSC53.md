@@ -173,6 +173,8 @@ The check of a stated `kv-cache-tokens` against `max-model-len` stays where it i
 
 **NemoChonk's parity number.** rad0126 logs 1,241,756 tokens before rounding to blocks. The derivation rounds down to a whole block of 16 tokens, so its T is **1,241,744**. Parity means the six pool sizes are identical and T is 1,241,744; 1,241,756 is the value before rounding. This holds wherever the two numbers appear in this item.
 
+**T stays raw (26 December, final).** This replaces the rounding of T in the pseudocode and in the paragraph on NemoChonk's parity number. T is the least `paged_tokens` of all ranks, not rounded, exactly as `nano_resident` keeps it today: 1,241,756 for NemoChonk. Only the comparison with the least uses the count rounded down to whole blocks (1,241,744 there). The session limit already rounds to blocks by itself (`pool_tokens`). bigcherry-4's test on the recorded facts gives the rooms and all six pools of today.
+
 ## Code Samples & Guidance
 
 ```text
@@ -319,6 +321,8 @@ The card test "no expert promoted from host memory" applies to the experts-first
 
 NemoChonk's recorded facts: `paged_tokens` gives 1,241,756, T after rounding is 1,241,744, pools 16,998 / 16,998 / 18,385 MiB of weights and 181 / 181 / 12,393 MiB of cache.
 
+NemoChonk, final: T is 1,241,756; whole-block coverage 1,241,744 is a separate check; six pools as recorded.
+
 ## Effort & Risk
 
 Step 1 needs one recording, one container copy of 55 GiB and one card session. Step 3 is the only engine change.
@@ -360,3 +364,4 @@ Risks:
 - 2026-12-25T18:14:33.067142+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-25T18:15:10.904940+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-25T18:15:30.393560+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:15:51.297181+00:00 (updated-by): Updated: section:detailed_solution, section:validation
