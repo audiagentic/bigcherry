@@ -101,9 +101,11 @@ host holds.
 ## Binaries
 
 Binaries belong on GitHub releases. The fork gets a copy of the bundle, checksum and receipt that BigCherry's CI
-built; nothing is built again. Copying is not built yet (RUM70 step 4), and starts with the first bundle
-that holds no layouts (RSC52). The source publisher records the bundle name and SHA-256
-when a receipt is available. It does not create a release page.
+built; nothing is built again. `reconcile` copies them only with `BC_FORK_FILES=1` in its environment, which the
+owner switches on; without it no release page is created. A bundle that holds layouts or heat files (RSC52) gets no
+page. A page stays a draft until all three files read back equal from the fork, and an existing file is never replaced. The source publisher records the bundle
+name and SHA-256
+when a receipt is available.
 
 Codeberg reports a limit of 512 MB for one file and grants 1.5 GiB for release files, packages and attachments together
 (checked 2026-12-24). A bundle is 271 MiB, so it could hold the newest few. That needs an access token, which does not
