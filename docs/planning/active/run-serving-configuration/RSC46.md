@@ -288,6 +288,23 @@ The helper arm of A with `kv-cache-dtype: bf16_i8` and libr3d-exp ahead of libr3
 - **S against U** gives the yes or no on 16/8, with the pass rule of C. S faster than A alone is no yes.
 - 16/8 check start: passed. The new rows on both ranks, the drafter on int8, all keys right at 40,000 and 200,000 tokens and four at once. 8.81 GiB of cache a card, experts 8.76 GiB a card (49 %) against 11.54 GiB (64 %).
 
+**Result of C, 26 December: no 16/8 cache for Qwen4 on two XTX.** One pair, same 1,048,652 to 1,048,688 cache tokens, RAM cache on, stopped by the 5 % rule. No KLD run.
+
+| | 8/8 (production) | 16/8 |
+|---|---:|---:|
+| Cold 32K beside seven running sessions | 10.95 s (10.7 to 11.0 in the day's starts) | 12.59 s |
+| Decode step of the seven while it is read | 32.6 ms | 52.5 ms |
+| Cold 32K alone | 9.96 s | 9.34 s |
+| Step at 1 / 4 / 8 clients | 10.52 / 14.66 / 22.81 ms | 10.49 / 15.26 / 21.51 ms |
+| Seven running: mean first token, step | 65.8 s, 25.9 ms | 65.8 s, 25.7 ms |
+| Experts on the cards | 64 % | 49 % |
+| Experts copied from the host, a card | 406 GiB | 647 GiB |
+
+- Known answers right in all eight requests. The kernels are correct; the cost is the size of the cache.
+- Tokens per second (+13, +11, -5 %) are not used: at one client the step is equal, so the difference is the number of accepted draft tokens.
+- 8/8 ran here with the two slow rows of `libr3d-bc`, 16/8 with fast ones, and 16/8 still lost under load.
+- Left of C: arm U (upstream's int8 rows) against production, order U U A.
+
 ## Code Samples & Guidance
 
 ### Dispatch and stop conditions by model
@@ -464,3 +481,4 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-25T22:39:54.452984+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T22:39:54.541996+00:00 (updated-by): Updated: section:steps
 - 2026-12-25T23:03:34.227034+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T23:14:21.349913+00:00 (updated-by): Updated: section:detailed_solution
