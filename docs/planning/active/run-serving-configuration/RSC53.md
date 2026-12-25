@@ -146,6 +146,15 @@ Qwen4 on two XTX loses more than half of its longest session. This follows from 
 - RSC48: its long-context work for Qwen4 matters less at 435,000 tokens. Decide after step 9.
 - RSC59: the RAM cache follows the card cache (1.5 times), so it changes size too. RSC51's stored terms are keyed by configuration and are measured again.
 
+**Second version (26 December, after codex's NO-GO on the first).** The first version treated the derived number like a stated one everywhere. That is wrong in four places; where the text above differs, this holds.
+
+1. **Order.** The stated amount is applied inside the rank loop, before `kv_floor` is taken from it. The derivation comes later, so `kv_floor` is computed again. Otherwise the plan is refitted with a full session as its floor and the experts lose their place again.
+2. **Stable and live values.** The live check compares `kv_one_session` and `vram.kv_ceiling` exactly. A number that follows free VRAM would refuse a good start after a change of a few MiB. The plan keeps two stable values, from configuration and program only, and holds the mode and T in fields of their own.
+3. **Live start.** T is the smaller of the sealed and the feasible one, for all ranks together. It never grows, since the RAM cache and checkpoints were sized for the sealed T. Below the sealed T by more than the drift margin, or in the other mode, the start is a room refusal and is measured again. It never changes to one full session silently.
+4. **Uneven ranks.** `bc_plan_memory_note` can end the start before the ranks get their own pools. For uneven ranks in this mode, the decision moves behind the final split, where the resident experts and the host demand are written as well (NCK27).
+
+The check of a stated `kv-cache-tokens` against `max-model-len` stays where it is and applies to stated values only. A stated `max-model-len` enters the derivation as the least the cache must hold.
+
 ## Code Samples & Guidance
 
 ```text
@@ -161,39 +170,55 @@ free(size):
 largest = halve the interval between the last free size and the first slow one
 ```
 
+**Experts first**, second version (after codex's review):
+
 ```text
-# Engine::plan, after tables and draft experts have their place, before vram_budget_resolve
-derive_cache(facts, probes, cfg):
-    if cfg.kv_cache_tokens > 0 or placement != expert_tiered or no rank has experts: return
-    if fleet claim or gpu-memory-mib or unified memory or disk tier or streamed KV or deterministic: return   # as today
-    wanted = cfg.max_ctx                                  # model maximum, YaRN included
-    least  = max(cfg.max_seqs * cfg.max_tok, stated max-model-len or 0)
-    T = cfg.max_seqs * wanted
-    fits = true
+# pure function, tested without cards
+derive(ranks, max_seqs, max_tok, wanted, stated_length) -> {mode, T, least, weights[], kv[]}:
+    least = max(max_seqs * max_tok, stated_length or 0)
+    T = max_seqs * wanted
     for rank i:
-        need_w = ceil_mib(statics[i] + expert_vram_floor(wf[i], 0))      # every expert plus spare slots
-        room   = floor_mib(rank_claimable(cfg, facts, i)) - need_w       # same charges as vram_budget_resolve
-        if room < 1 or probes[i].pool_mib_for_tokens(least, room) < 0: fits = false; break
-        n = probes[i].paged_tokens(room)
-        if n != unbounded: T = min(T, n rounded down to every paged group's block)
-    if not fits: T = wanted                                # one full session, experts take the rest
-    cfg.kv_cache_tokens = T;  cfg.kv_cache_derived = fits ? experts_first : one_session
-    for rank i: facts[i].kv_ceiling = facts[i].kv_one = pool_bytes(T)    # what the stated path does
-    log(T, fits, experts and bytes left off the cards)
+        weights[i] = ceil_mib(statics[i] + every expert + spare slots)
+        room[i]    = floor_mib(rank_claimable[i]) - weights[i]          # the charges of vram_budget_resolve
+        if room[i] < 1 or pool_mib_for_tokens(i, least) > room[i]:
+            return {one_session, wanted, wanted}
+        T = min(T, paged_tokens(i, room[i]) rounded down to every paged group's block)
+    for rank i: kv[i] = pool_mib_for_tokens(i, T)
+    return {experts_first, T, least, weights, kv}
+
+# Engine::plan, after tables and draft experts have their place, before vram_budget_resolve
+if kv-cache-tokens stated, or no rank has experts, or a case that is excluded: as today
+stable.kv_one     = max over ranks of pool bytes(least or wanted, by mode)   # config and program only
+stable.kv_ceiling = max over ranks of f.kv_ceiling                           # as computed in the rank loop, untouched
+d = derive(...)
+if check mode:                                     # live start with a sealed plan
+    if d.mode != sealed.mode:                      refuse for room (exit 4)     # never a silent change of mode
+    if d.T < sealed.T - tokens(drift margin):      refuse for room (exit 4)
+    d.T = min(d.T, sealed.T); d.kv = pools for d.T                              # no growth
+for rank i: facts[i].kv_one = facts[i].kv_ceiling = pool bytes(d.T)
+kv_floor = max over ranks of facts[i].kv_one       # again: its first value is older than d.T
+
+vram_budget_resolve(...)
+bc_plan_memory_note(effective = kv_floor, stable, d.mode, d.T)
+    refit uses the effective values; the plan's kv_one_session and vram.kv_ceiling are the stable ones
+    uneven ranks in experts_first: no refit and no exit here, the common split is not the final one
+
+if d.mode == experts_first and the ranks differ:   # was: architecture name
+    rank_cfg[i].weights = d.weights[i];  rank_cfg[i].kv = d.kv[i];  kv_planned_tokens = d.T
+re-split the host pool by each rank's final overflow
+bc_plan_memory_note_ranks(final pools, resident experts of each rank)
+    here: the refusal for uneven ranks, each rank against its own claimable VRAM
+configure_kv: every rank must page d.T, else stop with rank and shortfall
 
 # vram_budget_resolve, both fit: the slab needs its spare slots too
 if kv_cap + expert_ceiling + expert_spare <= elastic: exp = expert_ceiling + expert_spare
 
-# uneven ranks: replaces the architecture test before nano_resident
-if kv_cache_derived == experts_first and ranks differ:
-    weights[i] = need_w[i];  kv[i] = pool_mib_for_tokens(T)
-
 # bc-serve
-reserve_round = not (plan.kv_derived and plan.kv < plan.kv_ceiling)
-expert_pool   = 0 if every rank's final pools hold all its experts else as today
+seal {mode, T} in the plan; a plan without them is measured again
+reserve_round = not (mode == experts_first and T < max_seqs * wanted)
+expert_pool   = 0 if every rank's final pools hold all its experts, else as today
+exit 4 of a stored plan or of a fresh one: measure once more, as today
 ```
-
-The derived flag and T go into the plan report, so bc-serve and the start log can name the source: "experts first" or "one session, N experts in host memory".
 
 ## Files
 
@@ -235,6 +260,19 @@ The core tests need the test build; the log must show their names.
 
 Pass: no loss at any client count with the empty cache, and with the full cache no slower than with the empty one beyond the spread. A smaller longest session on Qwen4 is reported, not judged here.
 
+**Added after codex's review.** Live start against a sealed plan, even and uneven ranks:
+
+| Free VRAM at the live start | Expected |
+|---|---|
+| 16 MiB more | sealed T, no growth, admitted |
+| 16 MiB less on one rank | T lower on all ranks alike, experts unchanged, admitted, stable fields equal |
+| less by more than the drift margin | exit 4, one new measurement, new T in the new plan |
+| so little that the least no longer fits | exit 4, not one full session |
+| stated kv-cache-tokens that no longer fits | refused as today, its own message |
+| plan sealed before this change | measured again |
+
+Also: `kv_floor` after the derivation equals the derived pool; the refit leaves experts and spare slots untouched; NemoChonk facts pass without an exit before the rank split; `configure_kv` pages T on every rank.
+
 ## Effort & Risk
 
 Step 1 needs one recording, one container copy of 55 GiB and one card session. Step 3 is the only engine change.
@@ -272,3 +310,4 @@ Risks:
 - 2026-12-24T01:46:44.335178+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:11.371596+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:10:24.367903+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
+- 2026-12-25T18:13:40.198848+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
