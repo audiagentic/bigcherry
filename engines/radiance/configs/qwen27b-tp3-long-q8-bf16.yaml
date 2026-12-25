@@ -52,8 +52,8 @@ x-bigcherry:
   schema: 1
   description: "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache rounding"
   variant-of: "qwen27b-tp3-long-q8"
-  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish", "x-bigcherry.memory.host-kv-mib"]
+  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
-  memory: {host-pool-mib: 0, host-kv-mib: 0}
+  memory: {host-pool-mib: 0, host-kv-mib: auto}
