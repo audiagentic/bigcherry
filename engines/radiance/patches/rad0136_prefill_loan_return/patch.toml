@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0136_prefill_loan_return"
 order = 136
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"
