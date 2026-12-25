@@ -8,6 +8,6 @@ backend = "agnostic"
 plan-ids = ["RSC48"]
 requires = ["rad0025_multiseq_pipelined_prefill", "rad0026_mixed_pipelined_prefill"]
 conflicts = []
-tags = ["memory", "qsa", "moe"]
+tags = ["optimization", "moe-routing"]
 architectures = []
 units = []
