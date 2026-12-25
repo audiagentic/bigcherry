@@ -66,6 +66,13 @@ flashnext-4gpu could lend up to about 8.7 GiB of cache while it is little used a
 
 ## Notes
 
+2026-12-25, before step 1:
+
+- No recorded Flash-Next routes are left, so step 1 works from the expert counts in `tools/lab/radiance/heat` and a real owner map. A short recording on the cards is asked for only if the range of the prediction crosses the stop rule.
+- First look at the counts (10 experts a token assumed, rows independent): with 9,200 instead of 5,700 experts on the engine card, 19 % instead of 34 % of the calls leave it. At 4 rows and more practically every layer still has such a call. The hand-over therefore stays, and skipping the publish in layers without a call gains nothing on Flash-Next. The upper bound of 3 ms a step in RSC58 section 6 is too high. What can be gained is less load on the helpers, against more work on the engine card.
+- Step 1: codex-rum64-212; review: bigcherry-3.
+
 ## Change Log
 
 - 2026-12-25T09:35:30.595773+00:00 (created-by): Created by agent
+- 2026-12-25T09:40:45.102381+00:00 (updated-by): Updated: section:notes
