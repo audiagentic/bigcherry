@@ -56,7 +56,9 @@
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
       "rad0134_device_band_gate",
-      "rad0136_prefill_loan_return"
+      "rad0136_prefill_loan_return",
+      "rad0137_helper_code_preload",
+      "rad0138_stream_reload"
     ],
     "radiance-diag": [
       "rad0016_vtp14_rank_code_selection",
@@ -111,7 +113,9 @@
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
       "rad0134_device_band_gate",
-      "rad0136_prefill_loan_return"
+      "rad0136_prefill_loan_return",
+      "rad0137_helper_code_preload",
+      "rad0138_stream_reload"
     ],
     "radiance-native": [],
     "radiance-routing-evidence": [
@@ -166,7 +170,9 @@
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
       "rad0134_device_band_gate",
-      "rad0136_prefill_loan_return"
+      "rad0136_prefill_loan_return",
+      "rad0137_helper_code_preload",
+      "rad0138_stream_reload"
     ],
     "radiance-vtp44-evidence": [
       "rad0016_vtp14_rank_code_selection",
@@ -221,18 +227,20 @@
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
       "rad0134_device_band_gate",
-      "rad0136_prefill_loan_return"
+      "rad0136_prefill_loan_return",
+      "rad0137_helper_code_preload",
+      "rad0138_stream_reload"
     ]
   },
   "totals": {
-    "composed_patches": 56,
-    "edits": 903,
-    "anchors": 877,
-    "upstream_anchors": 867,
+    "composed_patches": 58,
+    "edits": 914,
+    "anchors": 888,
+    "upstream_anchors": 878,
     "created_target_anchors": 10,
-    "anchor_sites": 883,
-    "anchor_bytes": 130183,
-    "inserted_bytes": 720763,
+    "anchor_sites": 894,
+    "anchor_bytes": 131051,
+    "inserted_bytes": 726763,
     "created_edits": 26,
     "upstream_files": 119
   },
@@ -1561,6 +1569,30 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0138_stream_reload",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/device/aql.cpp"
+      ],
+      "upstream_files": [
+        "core/device/aql.cpp"
+      ],
+      "created_files": [],
+      "edits": 8,
+      "anchors": 8,
+      "upstream_anchors": 8,
+      "created_target_anchors": 0,
+      "anchor_sites": 8,
+      "anchor_bytes": 601,
+      "inserted_bytes": 4831,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0125_nck05_ownership",
       "sources": [
         "radiance",
@@ -1903,6 +1935,30 @@
       "anchor_sites": 3,
       "anchor_bytes": 513,
       "inserted_bytes": 904,
+      "created_edits": 0
+    },
+    {
+      "patch": "rad0137_helper_code_preload",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/device/aql.cpp"
+      ],
+      "upstream_files": [
+        "core/device/aql.cpp"
+      ],
+      "created_files": [],
+      "edits": 3,
+      "anchors": 3,
+      "upstream_anchors": 3,
+      "created_target_anchors": 0,
+      "anchor_sites": 3,
+      "anchor_bytes": 267,
+      "inserted_bytes": 1169,
       "created_edits": 0
     },
     {
@@ -2591,6 +2647,19 @@
       "patch_count": 3
     },
     {
+      "path": "core/device/aql.cpp",
+      "patch_ids": [
+        "rad0114_chain_beyond_upstream",
+        "rad0137_helper_code_preload",
+        "rad0138_stream_reload"
+      ],
+      "anchors": 13,
+      "anchor_sites": 13,
+      "anchor_bytes": 982,
+      "inserted_bytes": 6146,
+      "patch_count": 3
+    },
+    {
       "path": "core/mem/kvtier.h",
       "patch_ids": [
         "rad0079_tier_rebind_lost",
@@ -3178,17 +3247,6 @@
       "anchor_sites": 3,
       "anchor_bytes": 332,
       "inserted_bytes": 2141,
-      "patch_count": 1
-    },
-    {
-      "path": "core/device/aql.cpp",
-      "patch_ids": [
-        "rad0114_chain_beyond_upstream"
-      ],
-      "anchors": 2,
-      "anchor_sites": 2,
-      "anchor_bytes": 114,
-      "inserted_bytes": 146,
       "patch_count": 1
     },
     {

@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_152402_fixes-a-stall-where-a-helper-o_3783",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0137_helper_code_preload/patch.toml",
+    "engines/radiance/patches/rad0138_stream_reload/patch.toml",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "docs/reviews/radiance-upstream-2026-11-18/footprint.json"
+  ],
+  "plan-item-ids": [
+    "RSC57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0137 and rad0138 are promoted into serving-core: a helper loads its code before its lanes wait, reloads an idle lane queue on a card without MES, and reloads once when a waited queue stops advancing.",
+  "timestamp-utc": "2026-12-25T15:24:02.600121Z",
+  "user-summary-candidate": "Fixes a stall where a helper on an RX 6900 XT could stop taking work after its queue had been idle."
+}
