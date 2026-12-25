@@ -22,112 +22,153 @@ At the maximum length the sparse-attention score table alone takes 2 GiB a card 
 ## Steps
 
 1. [x] Measure what a smaller score table saves (A0): passed, 906 MiB against 2.63 GiB at 256 rows (bigcherry-4).
-2. [ ] Smaller score table: one radiance patch on qwen4exp (A).
-3. [ ] Card checks and tables at the maximum length (C).
+2. [ ] One radiance patch, `rad0141_qsa_score_windows` (check the number is still free). Without cards: code, host tests, build. bigcherry-2.
+3. [ ] Card checks: memory, same output, speed, then the maximum length. One lease. bigcherry-4 runs, bigcherry-2 prepares the script.
 
-Dropped: deriving a shorter session that keeps every expert on the cards (the former part B). It is against the owner's second decision and was never built.
+Design: bigcherry-3. Design and code review: codex-rum64-212, then bigcherry-3 for the code.
 
-Implementer: bigcherry-4. Design and review: bigcherry-3.
+Dropped: deriving a shorter session that keeps every expert on the cards. It is against the owner's second decision.
 
 ## Detailed Solution & Technical Design
 
-### What takes the room
+Checked against the composed 2.13.0 source on 2026-12-25. Files: `arch/qwen4exp_fp8/qwen4exp_fp8.cpp`, `arch/qwen4exp_fp8/rad_qsa.h`, `docs/QSA.md`, `tests/arch_test.cpp`. No ABI field, no scheduler change, no kernel change. Qwen4 and Flash-Next share this code.
 
-Recorded starts, per card:
+### What the table costs
 
-| | iq8r at 262,144 | iq8r at 1,048,576 | r9700 at 1,048,576 |
-|---|---:|---:|---:|
-| Work buffer (activation arena) | 970 MiB | 2.63 GiB | 2.76 GiB |
-| Room for experts and cache | 19.66 GiB | 17.96 GiB | 25.11 GiB |
-| All experts | 15.34 GiB | 15.34 GiB | 15.21 GiB |
-| Cache for one full session | 1.6 GiB | 5.93 GiB | 11.22 GiB |
+`qsa_score` has one row for each token of a step and one column for each block of 4 tokens: `max_tok x max_ctx / 4` floats. That is 2 GiB a card at 2,048 rows and 1,048,576 tokens. It sits in the work buffer (activation arena). With W rows it costs W bytes for each token of length, 256 MiB at W = 256.
 
-The work buffer grows with the maximum length because of the sparse-attention score table, `qsa_score`: `max_tok x max_ctx / 4` floats, 2 GiB at 2,048 rows and 1,048,576 tokens. With W rows it costs W bytes per token of length.
+### What it gives, and what it does not
 
-What the smaller table gives with one full 1,048,576-token session reserved, i8 cache. The "today" figures are recorded; the 256-row ones are the recorded room plus the saving, not a serving start:
+qwen4-tp2-xtx-iq8r, one card, no cache memory on loan. An expert takes 3.07 MiB. "Today" is recorded, "after" is arithmetic and must be measured.
 
-| Experts on the cards | Today | 256 rows |
+| Expert places | Today | After |
 |---|---:|---:|
-| qwen4-tp2-xtx-iq8r, a card, of 15.34 GiB | 11.86 GiB | about 13.7 GiB |
-| qwen4-r9700-iq4r, of 15.21 GiB | 13.83 GiB | all, with about 0.4 GiB spare |
+| Permanent | 3,877 | about 4,459 (+582 from 1,787 MiB) |
+| Borrowed from the work buffer during replies | 748 (less 0-160 swap allowance) | about 166 |
+| Total during replies | about 4,625 | about 4,625 |
+| Total during a 2,048-row prompt step (nothing borrowed) | 3,877 | about 4,459 |
+| Missing of 5,120 during replies | 527-687 | about the same |
+| Missing of 5,120 during prompts | 1,275 | about 693 |
 
-On qwen4-tp2-xtx-iq8r about 1.6 GiB of experts a card still do not fit. They go to host memory, or to the R9700 in the helper layouts.
+- **The 527-687 missing experts are the figure before this patch, and it hardly moves.** While replies run, the work buffer is already lent to experts. The table's memory is therefore not new to them. The earlier note that the patch closes this gap was wrong.
+- **Prompts gain.** A wide prompt step uses the whole work buffer and can lend nothing. About 46% fewer experts have to be copied in each step.
+- Expect no change in decode speed. A loss there means the smaller loan costs more than the permanent places give, and the patch does not ship.
 
-### A. Smaller score table
+### Design
 
-Files: `arch/qwen4exp_fp8/qwen4exp_fp8.cpp` (declaration, near `qsa_rows`) and `arch/qwen4exp_fp8/rad_qsa.h` (`QsaIndexer::step`).
+A step wider than the table is scored in windows of W rows. The code already does this for a step of one sequence under `prefill-span`. Missing is a step of several sequences.
 
-`QsaIndexer::step` already scores a step wider than `plane_rows` in windows, but only a step of one sequence, and only with `prefill-span`. A step of several sequences is refused, because each window needs its own sequence bounds on the card. No new ABI field and no scheduler limit is needed:
-
-- `RadBatch::cu_seqlens_h` (rad0025) gives the sequence bounds on the host, and the recorded-pass key already includes them for prefill and mixed steps.
-- A window that lies inside one sequence needs only the bounds `{0, n}`. Those are constants. One table on the card, `{0, n}` for n = 1..W, 2 KiB at W = 256, is written once and never changes, so no step can overwrite what an earlier step still reads.
-
-Declaration:
-
-    decode_rows = align_up(max_seqs * (1 + max_spec), 4)
-    W           = max(QSA_WINDOW, decode_rows)            # QSA_WINDOW 256 or 512, chosen by A2
-    qsa_rows    = min(W, g.max_tok)                       # also in the smaller arena levels
-    plane_rows  = qsa_rows < g.max_tok ? qsa_rows : 0
-    # replaces the prefill-span rule; a span then uses W as well
-
-Step, in place of the `T > PR` branch:
-
-    if T <= PR: unchanged, one launch
-    h = batch->cu_seqlens_h;  fail the step if null
-    DS = batch->n_seq_decode;  DT = batch->n_tok_decode   # DT <= W by the declaration
-    if DT > 0:
-        issue(rows 0..DT, cu = cu_seqlens with DS + 1 entries, tables and nc of the first DS sequences)
-    for s in DS .. S-1:
-        for w0 = h[s]; w0 < h[s+1]; w0 += PR:
-            wn = min(PR, h[s+1] - w0)
-            issue(rows w0..w0+wn, cu = const_cu[wn],
-                  block_table = table + s * pitch (1 row, both groups),
-                  nc = nc[s] (1 entry), positions + w0, sel/nsel/sequ slices at w0)
-
-    issue(rows, ...) = op_score into score rows 0..wn, then op_select from them
-    live_w = min(live, (max_ctx_len + (w0 - h[s]) + wn + n_spec + ratio) / ratio + 1)
+1. **Table rows.** `W = max(256, decode rows)`. Decode rows are `max_seqs * (1 + max_spec)` rounded up to 4, so replies and verification always fit in one launch as today.
+2. **Windows never cross sequences.** The decode sequences at the front of a mixed step are one launch. Each prompt sequence is cut on its own. The bounds come from `RadBatch::cu_seqlens_h` (rad0025).
+3. **Window bounds on the card.** A window needs `{0, n}`. One constant table holds the pair for every n up to W, 2 KiB. A new transient buffer `qsa_cu` is filled by one copy from pinned memory at the start of each step that needs windows. The bytes never depend on the step, so a recorded pass can replay the copy.
+4. **The buffer is a transient, not persistent.** Upstream measured that a persistent buffer shifts every activation by 256 bytes, which made the expert gather on Flash-Next 73% slower. An undeclared use makes the planner keep it for the whole step, which is what we need.
+5. **Declare `qsa_cu` at every size of the work buffer**, also where the step fits in one launch, so that all declares hold the same list of buffers.
+6. **Leave `pipe_bounds` and `pipe_cu` alone.** The delta net and the pipelined step read them.
+7. **Recorded passes.** The core puts the sequence bounds in the key only for prompt and mixed steps. The drafter's history pass is marked as decode and can hold several sequences and more than W rows. Two such passes with equal totals and different bounds would share a recording, and the second would score with the first one's windows. So `pass_key` in `qwen4exp_fp8.cpp` returns 0 (do not record) for a decode-phase pass with several sequences and more than W rows.
 
 Points to get right:
 
-- Ascending order matters. A kernel may write padding rows of its last tile (4 rows); the next window then overwrites them.
-- Both block tables are offset by their own pitch, `bkb->block_table_pitch` and `atb->block_table_pitch`.
-- `const_cu` lives outside the arena. The arena reuses its transients, as the comment at `pipe_bounds` says.
-- Leave `pipe_bounds` alone: the delta net still reads it. `win_cu` is no longer needed by the indexer.
-- The 512 Mi element refusal and its message must use the new row count.
-- `docs/QSA.md` "The score plane is the one buffer..." must describe the new rule.
+- Windows go in rising row order. A kernel works on tiles of 4 or 16 rows; the host test checks that no row outside the window changes.
+- The two block tables have their own row widths: `bkb->block_table_pitch` and `atb->block_table_pitch`. Each is offset by its own.
+- `nc` is one entry for each sequence: offset by s, not by row.
+- The column bound of a window counts from the start of its sequence, not of the step.
+- The history pass has `n_seq_decode` 0, so every sequence is cut on its own. That is correct.
+- The refusal above 512 Mi elements and its message use the new row count.
+- `docs/QSA.md`, "The score plane is the one buffer", describes the new rule.
 
-Results must be byte-identical. Every value a query row reads is its own (query, position, page list), and QSA.md already requires all forms of the selection kernel to write the same bytes.
-
-**A0, the smallest test that can disprove this.** Before the step code: a lab build with only the declaration changed to W = 256. Run one measuring start (`--plan-memory`, no weights loaded) for qwen4-tp2-xtx-iq8r at 1,048,576 and read "activation arena". Expected 1.0 to 1.2 GiB against 2.63. **Stop** if it is above 1.6 GiB: another buffer then sets the peak, and we look at the buffer plan first. This start is not usable for serving.
-
-Result, 2026-12-23: 906.06 MiB at 256 rows on build 479447, one measuring start. The saving is about 1.7 GiB a card. 512 rows was not measured.
-
-**A1, correctness.**
-- CPU test on the reference rows: a 600-row step of 2 decode sequences and 3 prefill sequences, lengths not multiples of 4 or W, one ending exactly on a window. Windowed and whole runs give the same `sel`, `nsel` and `sequ`, byte for byte. Also one sequence of 2,048 rows, and T = W and W + 1.
-- The test must fail when `nc` or the block table is taken from sequence 0.
-- Card, both Qwen4 layouts and flashnext-4gpu: the same 32-token greedy replies as main at 8K, 32K and 200K prompts, one request at a time, and a score run on a recorded reference equal to main's.
-- Card, four prompts at once: every reply finishes and the keys are found. Token equality is not required there, as batching differs from run to run.
-
-**A2, speed.** main, W = 512, W = 256, W = 256, W = 512, main on qwen4-tp2-xtx-iq8r: one 32K prompt and four 8K prompts, first-token time. Ship 256 if it is within 1 % of main, otherwise 512. **Stop and report** if 512 is more than 1 % slower. Then repeat main against the chosen W on flashnext-4gpu, which uses the same code.
-
-### C. Card checks
-
-After A is merged, on qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r with their shipped files (8 sessions, no stated length): one start each, the split from the log, and one prompt at 97 % of the length with five planted keys. Start flashnext-4gpu once as well, as it uses the same code. Record experts on the cards before and after.
-
-With 8 sessions and three proposed tokens a decode step has 32 rows, well inside a 256-row window.
+Replies must be byte-identical. Each query row reads only its own query, position and page list.
 
 ## Code Samples & Guidance
 
+```cpp
+// qwen4exp_fp8.cpp, declare, in place of the qsa_rows rule
+constexpr int64_t kQsaWindow = 256;                          // 512 if the speed check asks for it
+const int64_t dec  = (g.max_seqs * (1 + g.max_spec) + 3) / 4 * 4;
+const int64_t W    = std::max(kQsaWindow, dec);
+const int64_t rows = std::min(W, g.max_tok);
+m.qsacfg.plane_rows = rows < g.max_tok ? rows : 0;
+m.b_qsa_cu = decl_b(b, nm.f("qsa_cu"), RAD_I32, {2 * rows}); // transient, at every arena level
+m.qsaw.score = decl_b(b, nm.f("qsa_score"), RAD_F32, {rows, m.qsacfg.max_blocks});
 
+// once a step, before any layer; also before m.mtp.step
+static const int32_t* qsa_bounds(RadCtx* c, const RadBatch* batch, Model& m) {
+    const int64_t PR = m.qsacfg.plane_rows;
+    if (!PR || batch->n_tok <= PR) return nullptr;           // one launch: the step's own cu
+    // m.qsa_cu_h, pinned, filled once and freed like pipe_cu_h: pair r = {0, r ? r : PR}
+    int32_t* d = (int32_t*)rad_buf_ptr(c, m.b_qsa_cu);
+    if (!m.qsa_cu_h || !d ||
+        rad_memcpy_async(d, m.qsa_cu_h, 2 * PR * sizeof(int32_t), rad_stream(c)) != RAD_OK)
+        return nullptr;                                      // step() then fails the step
+    return d;
+}
+// step_serial, step_pipelined and Mtp::qsa_win_cu hand this to QsaIndexer::step;
+// the delta net keeps pcu from pipe_bounds.
+
+// pass_key, before `if (batch->phase == RAD_PHASE_DECODE) return 1 | sel;`
+if (batch->phase == RAD_PHASE_DECODE && batch->n_seq > 1 &&
+    m.qsacfg.plane_rows > 0 && batch->n_tok > m.qsacfg.plane_rows) return 0;
+
+// rad_qsa.h, QsaIndexer::step, in place of the `T > PR` branch
+if (T > PR) {
+    const int32_t* h = batch->cu_seqlens_h;
+    if (!win_cu || (S > 1 && !h)) { rad_step_fail(c_, "qsa: ..."); return; }
+    // seq0, nseq: the sequences of the launch; r0, n: its rows; past: rows of the sequence up to its end
+    auto issue = [&](int64_t seq0, int64_t nseq, const int32_t* cu, int64_t r0, int64_t n, int64_t past) {
+        int64_t lw = (batch->max_ctx_len + past + batch->n_spec + c.ratio) / c.ratio + 1;
+        lw = std::max<int64_t>(1, std::min(lw, live));
+        const int32_t* bk = bkb->block_table + seq0 * bkb->block_table_pitch;
+        const int32_t* at = atb->block_table + seq0 * atb->block_table_pitch;
+        score (q rows r0..r0+n, bk[nseq], cu[nseq + 1], nc rows seq0..+nseq, positions + r0)
+              -> score rows 0..n, lw columns
+        select(score rows 0..n, at[nseq], nc rows seq0..+nseq, positions + r0, cu[nseq + 1])
+              -> sel, nsel, sequ rows r0..r0+n
+    };
+    const int64_t DS = batch->n_seq_decode, DT = batch->n_tok_decode;
+    if (DT > PR) { rad_step_fail(c_, "qsa: decode rows exceed the score table"); return; }
+    if (DT > 0) issue(0, DS, batch->cu_seqlens, 0, DT, DT);
+    for (int64_t s = DT > 0 ? DS : 0; s < S; ++s) {
+        const int64_t a = S == 1 ? 0 : h[s], e = S == 1 ? T : h[s + 1];
+        for (int64_t w = a; w < e; w += PR) {
+            const int64_t n = std::min(PR, e - w);
+            issue(s, 1, win_cu + 2 * (n % PR), w, n, w - a + n);
+        }
+    }
+    return;
+}
+```
+
+Host test: record the issues of `step()` with the existing `kit` of `arch_test.cpp`, then run each score and select issue through `ref_qsa_score` and `ref_qsa_select` on real host arrays. Do the same with `plane_rows` 0 and compare.
 
 ## Files
 
-
+- New: `engines/radiance/patches/rad0141_qsa_score_windows/` (`patch.py`, `patch.toml`, README, SUMMARY), with its line in `config/recipes.toml` after rad0136
+- Edited by the patch: `arch/qwen4exp_fp8/qwen4exp_fp8.cpp`, `arch/qwen4exp_fp8/rad_qsa.h`, `arch/qwen4exp_fp8/rad_block_mtp_hc.h` (comment only), `docs/QSA.md`, `tests/arch_test.cpp`
+- Order: after rad0025 and rad0026 (`cu_seqlens_h` and its key). State both in `requires`
+- `docs/evidence/<date>-rsc48-score-table/README.md` after the card run
 
 ## Validation
 
-- A0, A1, A2 and the card checks in C, each recorded with its numbers in docs/evidence.
-- Radiance patches apply on the pinned release, and the component and tools tests pass.
+**Without cards.** Every case compares windows with one whole launch: `sel`, `nsel` and `sequ` equal byte for byte. Guard values behind the last row of each output and behind row W of the score table stay untouched.
+
+1. One sequence of 2,048 rows; T = W and T = W + 1.
+2. Mixed: 2 decode sequences of 4 rows, then a first prompt of 3 rows, then one ending exactly on a window, then one of W + 5 rows. Lengths not multiples of 4.
+3. The two block tables have different row widths.
+4. Second window of a sequence that already has cached blocks (nonzero start), above the 2,051-token bound, so that the choice depends on scores.
+5. History pass: decode phase, 3 sequences, more than W rows, `n_seq_decode` 0.
+6. `pass_key`: two history passes with equal totals and different bounds are not recorded. A plain decode and a verify step keep today's key.
+7. A replayed prompt pass issues the same copy and windows.
+8. Existing `qsa_*` tests pass. `qsa_a_widened_step_resolves_the_launch_that_reads_each_window` takes its window count from `plane_rows`.
+9. All arena levels declare the same buffers.
+
+Each must fail once on purpose: `nc` from sequence 0, a block table offset by the other table's width, the column bound counted from the step.
+
+**On cards**, one lease, main and patch from the same base. Start with memory; stop there if it fails.
+
+1. Memory, one start each on qwen4-tp2-xtx-iq8r: for each card the work buffer, permanent expert places, places borrowed during replies, missing experts at 256 rows and at 2,048 rows, cache tokens. Expected work buffer 0.9 to 1.2 GiB. **Stop** above 1.6 GiB.
+2. Same output: 32-token greedy replies at 8K, 32K and 200K prompts, one at a time, on both production layouts that use the code (qwen4-tp2-xtx-iq8r, flashnext-4gpu) and qwen4-r9700-iq4r. Four prompts at once: every reply finishes and finds its key.
+3. Prompt with a full cache: 34,814 tokens while other sessions hold about 70% of the cache. Record the share held, experts copied by the stager for each step and card, and the time. Main, patch, patch, main.
+4. Speed: main, 512, 256, 256, 512, main. Cold 32K prompt, four 8K prompts, decode at 1, 4 and 8 clients. Then main against the chosen size on flashnext-4gpu.
+5. Maximum length: one prompt at 97% of the length with five planted keys, on both Qwen4 layouts.
 
 ## Effort & Risk
 
@@ -139,16 +180,21 @@ With 8 sessions and three proposed tokens a decode step has 32 rows, well inside
 
 ## Acceptance Criteria
 
-- Both Qwen4 layouts serve 1,048,576 tokens a session and hold more experts on the cards than before the patch: about 13.7 GiB a card and all 15.21 GiB.
-- Each finds five of five keys at 97 % of that length.
-- Replies one at a time are identical to main's, and prefill is at most 1 % slower.
-- No config serves a shorter session or holds fewer experts than before the patch.
+- [ ] All host cases pass, each deliberate fault is caught, and the patch applies on the pinned release.
+- [ ] Output is identical to main's, one request at a time.
+- [ ] Permanent expert places rise by at least 500 a card on qwen4-tp2-xtx-iq8r, and the stager copies at least that many fewer in a 2,048-row step at a full cache.
+- [ ] The 34,814-token prompt at about 70% held cache gets at least 1.0 s of its 2.7 s loss back. Arithmetic says about 1.2 s.
+- [ ] Decode at 1, 4 and 8 clients is not slower outside the spread of two main runs, on Qwen4 and Flash-Next.
+- [ ] A cold 32K prompt is at most 1% slower. 256 rows ships if it meets this, otherwise 512; if neither does, stop and report.
+- [ ] Five of five keys at 97% of the length. No layout serves a shorter session.
 
 ## Notes
 
 2026-12-25. One remaining step: build the patch of part A and run its card check; bigcherry-2 after RSC60 PR 2 (proposed, the lead assigns). It has gained weight: with a full cache qwen4-tp2-xtx-iq8r lacks room for 527 to 687 experts a card, and prompts read about 30 % more slowly when other sessions hold two thirds of the cache (6.27 against 8.99 s for 34,814 tokens). This patch frees about 1.8 GiB a card, about 600 experts, and needs no helper card.
 
 2026-12-25, from codex's study of long prompts on a full cache (qwen4-tp2-xtx-iq8r). The engine copies the experts that have no place on the card again in every prompt step, used or not, about 160 ms a step. So the loss follows the number of missing experts times the number of steps, and this patch lowers the first. Add to the card check: the 34,814-token prompt with the cache about 70 % held by other sessions, before and after; the prompt stager's counters show the experts copied. Goal: at least 1.3 of the 2.7 s back, decode not slower. The other ways are closed: a helper for prompts only is not supported by the code and would send 8.6 GB over the slow link for this prompt; a step of 4,096 rows saves an estimated 1.28 s and 8,192 rows need more working memory, most of it for this same table. With the smaller table, larger steps can be looked at again, only if this patch misses the goal.
+
+2026-12-25, design brought to 2.13.0 with codex's review points. Two corrections to the notes above. The patch does not close the 527-687 experts missing during replies, because that memory is already on loan then; it helps prompts. The goal for the full-cache prompt is 1.0 s instead of 1.3 s: 582 of 1,275 missing experts is 46%, and 46% of 2.7 s is 1.2 s.
 
 ## Dependencies
 
@@ -158,3 +204,5 @@ With 8 sessions and three proposed tokens a decode step has 32 rows, well inside
 
 - 2026-12-25T10:19:11.180300+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:20:35.529945+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:10:38.930078+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
+- 2026-12-25T11:10:39.058285+00:00 (updated-by): Updated: section:notes

@@ -27,20 +27,16 @@ Owner, 2026-12-25: are our features mostly model specific; if so, plan what can 
 
 ## Steps
 
-Proposed owners; the lead assigns.
-
-**Rule for every row of the flip table:** a flip that changes the effective behaviour of a main layout needs the owner's order as well as a passed gate. This includes the RAM cache size on Flash-Next. Until then the main layout states its present value, so the new default does not reach it.
+**Scope since 2026-12-25: two defaults, `host-kv-mib` and `checkpoint-draft-window`.** Every other rule in the design below is parked. No rule engine and no new component: each default is decided where its value is already worked out.
 
 1. [x] Feature table and classes, checked against start logs: bigcherry-3.
-2. [x] Review of this design by the lead, 2026-12-25. The owner still has to see the list of defaults that would change.
-3. [ ] Card trials 1 to 12 of the evidence page, in that order, with test layouts: bigcherry-4, after its present queue. Trial 1 is RSC49 row 1; agree with bigcherry-2 who runs it.
-4. [ ] Start report: one line for each feature, with the reason when it is off (RSC55). No behaviour changes. S to M.
-5. [ ] `feature-defaults` with no rule enabled. Proof: nothing changes for any shipped layout. M.
-6. [ ] One rule for each PR, in the order of the flip table: trial, gate, the owner's order for main layouts, then the flip. S each.
-7. [ ] Shared pipelining driver. NCK24 goes first if it is ready, otherwise slices 1 and 2. Then the bound for slice 3. M each.
-8. [ ] `bigcherry onboard`. Try it on one present model with its layout emptied, then on the next new model. M.
+2. [x] Review of this design by the lead.
+3. [ ] **RAM cache size**, in bc-serve. One PR. bigcherry-2. S.
+4. [ ] **Drafter window in snapshots**, one small radiance patch. One PR. bigcherry-2. S.
 
-Steps 3 and 4 can start now and do not depend on each other. Step 5 needs step 4.
+Both can be written without cards. Neither changes a production layout, which the tests show. Review: codex-rum64-212 for the design, bigcherry-3 for the code.
+
+Parked by the lead: trials 3 to 12 and their rules. Dropped until the owner asks: the shared pipelining driver and `bigcherry onboard`. The start report is RSC55.
 
 ## Detailed Solution & Technical Design
 
@@ -193,66 +189,82 @@ First count the shapes our models need against those that exist. Generate a fami
 
 ## Code Samples & Guidance
 
-```text
-# component feature-defaults
-struct Rule { option; needs(facts) -> ok | reason; value(facts); can_turn_off; same_output; changes_memory }
+**Rule 1, `memory.host-kv-mib` not stated.** Keep today's 12,288 MiB, unless 1.5 times the card cache is more; then use `auto`. So no layout gets less than today. The choice is made after the measuring start, which is the same in both cases (it uses the staging probe), so no extra start is needed and the plan key does not change.
 
-before_declare = [ prefix-resume: prefix_cache and not deterministic -> nearest
-                   draft-verify:  probe.coupling_ok and depth > 1    -> block ]
-after_declare  = [ checkpoint-draft-window: block drafter with own window, linear_state, prefix_cache, interval > 0 -> on
-                   draft-hybrid: off if block drafter else on ]        # before the first memory probe
-in bc-serve    = [ host-kv-mib: paged group -> auto
-                   helper.combine: helpers >= 2 -> on
-                   handoff.learned-placement: helpers >= 1 -> on ]
+```cpp
+// serving.h, Resolved: true when provenance of memory.host_kv_mib is schema-default
+bool host_kv_unstated = false;     // set in resolve(), before the value is projected
 
-for r in rules:
-    ok, reason = r.needs(facts)
-    if cfg.given(r.option):                       # the layout wins
-        if not ok and r.can_turn_off: cfg.off(r.option); warn(r.option, reason)
-    elif ok: cfg.set(r.option, r.value(facts)); decide(r.option, value, capability)
-    else:    decide(r.option, 'off', reason)
+// ledger.cpp
+Json unstated_host_kv(const HostKvDemand& d, uint64_t fixed_mib, const std::string& auto_expression) {
+    // no room and no checkpoint cap: compare what each setting asks for
+    if (!d.slot_bytes || !d.block_tokens) return fixed_mib;          // unchanged: sized to 0 with its reason
+    return host_kv_target_mib(d, "auto", auto_expression) > fixed_mib ? Json("auto") : Json(fixed_mib);
+}
+// host_kv_target_mib: the target_mib computation of size_host_kv, moved to a function both use
 
-# shared pipelining driver, arch/common
-struct Stage { kind: row | carry | exchange | whole; run(ctx, batch, r0, n); reads[]; writes[] }
-
-step(ctx, batch, stages):
-    pieces = batch.pipe_cut ? [(0, R), (R, T-R)] : [(0, T)]    # the cut comes from the scheduler, equal on all ranks
-    for s in stages:
-        exchange:   for p in pieces: lane 1 waits for lane 0's stage of p; s.run(p) on lane 1
-        row, carry: for p in pieces, in order:
-                      lane 0 waits for lane 1's exchange of p only; s.run(p) on lane 0
-        whole:      lane 0 waits for all of lane 1; s.run(0, T)
-    drain both lanes
-
-# rad_lane_join waits for everything issued so far, so the driver interleaves the issue order:
-#   compute A, [exchange A beside compute B], [exchange B beside next compute A] ...
-# Checks that can fall back run on batch facts before anything is issued.
-# A failure on one rank after that fails the step: the ranks would issue different exchanges.
-# Every exchange of the step stays on lane 1, the embedding's included.
+// manifest_writer.cpp, before measured_host_kv(r, ...)
+if (r.host_kv_unstated)
+    r.host_kv_request = unstated_host_kv(demand_of(r, *plan), 12288 /* the schema default */, auto_expression);
+// keep host_kv_unstated across the later resolve(opts, ...), which sees a stated number
 ```
+
+The log line and the provenance say `not stated: 12288 MiB, 1.5x kv is less` or `not stated: auto`.
+
+| Written in the layout | Result |
+|---|---|
+| nothing | the larger of 12,288 MiB and `auto`, limited by free host memory |
+| `0` | off, no warning |
+| `auto` | 1.5 times the card cache, as today, also when that is less than 12,288 |
+| `12288` | 12,288, as today |
+| `2x session` and the like | as today |
+
+**Rule 2, `checkpoint-draft-window` not stated.** On when the drafter has a window of its own that no snapshot carries yet.
+
+```cpp
+// engine.h, beside drafter_window_snap; the capability without the flag
+bool drafter_window_optional(const Program& p) const {
+    return cfg_.n_spec > 0 && p.drafter.kind == RAD_DRAFT_BLOCK && p.drafter.depth > 0 &&
+           drafter_has_window_group(p) &&      // a KV group with drafter && kind == RAD_KV_WINDOW
+           !window_snapshots(p, cfg_) &&       // else it is carried already (Glimmer)
+           has_linear_state(p) && cfg_.prefix_cache && cfg_.checkpoint_interval > 0;
+}
+// engine_bringup.cpp: once, after the final n_spec and after declare, before the first
+// set_drafter_window_snapshot probe. The scheduler reads the same cfg_ value later.
+if (!cfg_.given.count("--checkpoint-draft-window")) {
+    const bool on = drafter_window_optional(ranks_[0]->program);
+    cfg_.checkpoint_draft_window = on;
+    decide("--checkpoint-draft-window", onoff(on), on ? "the drafter keeps its own window" : reason);
+}
+// A stated value is left alone. `false` never warns. `true` without the capability keeps today's warning.
+```
+
+In the same PR `qwen4-r9700-iq4r` states `checkpoint-draft-window: false`. It is the one layout that would change, and its RAM cache and window wait for RSC61.
 
 ## Files
 
-- New: `engines/radiance/components/feature-defaults/` (rules, facts, tests) and a small patch with the two calls
-- `engines/radiance/components/serving`: RAM cache default in `serving.cpp`, helper rules, report reader (RSC55), plan key
-- New: the pipelining driver for `arch/common`; then `rad0020`, `rad0025` to `rad0027`, `rad0030` and `rad0128` shrink to stage lists
-- `engines/radiance/components/moe-remote`: prequeue for BF16 rows; `rad0002`: expert lists
-- `tools/bigcherry`: gate and `onboard` commands, `feature-proofs.json`
-- `engines/radiance/configs/*.yaml`: drop lines equal to the default, after each flip
-- Owned elsewhere: RSC08 (hand-picked helper values), RSC44 (cache method), RSC46 (16/8), RSC49 (coverage), RSC55 (report), RSC56 to RSC58 (helpers), RHP20 (live moves), ENG18 (governor), ENG22 (drafting), NCK24 (NemoChonk pipelining)
+- Rule 1: `engines/radiance/components/serving/ledger.{h,cpp}`, `serving.{h,cpp}`, `manifest_writer.cpp`, their tests, `layouts/radiance/README.md`
+- Rule 2: `engines/radiance/patches/rad0142_draft_window_default/` (check the number is still free), touching `core/engine.h`, `core/engine_bringup.cpp`, `core/config.cpp` (help text); `layouts/radiance/test/qwen4-r9700-iq4r.yaml`
 
 ## Validation
 
-Smallest tests first, all without cards:
+**Rule 1, without cards.** Ledger and resolver tests with made-up plans:
 
-- Each rule against made-up facts: present, absent, stated on, stated off.
-- Declare every shipped container with the component and no rule enabled: same settings, same graph, same plan key.
-- Enable one rule: only the layouts named in its row of the flip table change. That table was read from source, layouts and logs, so this test checks it.
-- A container with an unknown name and the same shapes gets the same defaults.
-- A missing GPU kernel is reported as missing even when a CPU kernel exists.
-- Pipelining driver: the launch list of the 27B and Glimmer is identical before and after the move.
+| Case | Expected |
+|---|---|
+| nothing stated, `auto` would be 10,691 MiB (flashnext-4gpu) | 12,288 through the fixed path; manifest, checkpoint slots and provenance value equal to main's |
+| nothing stated, `auto` would be 15,900 MiB | same result as `auto` |
+| nothing stated, `auto` exactly 12,288 | fixed |
+| nothing stated, too little free memory | the size that fits, with the reason |
+| nothing stated, no paged cache | 0 with the reason, no warning |
+| `0`, `auto`, `12288`, `2x session` | manifest equal to main's |
+| a stored measurement from before the change | reused; the plan key is unchanged |
 
-On cards: the gate, for each default and each production model it reaches. Layouts that do not get a default keep their effective settings, shown by comparing the start report before and after.
+**Rule 2, without cards.** Declared models with: block drafter with a window and linear state (on), the same with no linear state (off), a window the model carries anyway (off, still carried), no drafter, a serial drafter, prefix cache off, checkpoint interval 0. For each: not stated, `true`, `false`. `false` in the YAML must count as stated; check this first, because the option is a flag. The first memory probe and the scheduler must see the same value.
+
+**Both.** Explain or declare every layout before and after. Only these may change: `flashnext-4gpu-bf16i8` (RAM cache about 15.5 GiB, a test layout). All five production layouts: no difference at all.
+
+**On cards.** One start of flashnext-4gpu-bf16i8 to confirm that the larger RAM cache fits beside three helpers, added to a run that is needed anyway. If it does not fit cleanly, that layout states 12288. No other card time.
 
 ## Effort & Risk
 
@@ -272,13 +284,13 @@ Large in total; each flip is small. Risks:
 
 ## Acceptance Criteria
 
-- [x] Every feature is classed with the condition that enables it
-- [ ] Defaults come from capability; no layout needs to name a generic feature to get it
-- [ ] A start states what is on, what is off and why, the exchange tuning included
-- [ ] Each default flipped has a per-model record with no regression
-- [ ] No main layout changed its effective behaviour without the owner's order
-- [ ] A new model gets the generic features with no layout edits, shown on one model
-- [ ] The pipelining schedule exists once, and 27B and Glimmer use it with unchanged launches
+- [x] Every feature is classed with the condition that enables it.
+- [ ] A model that states nothing gets a RAM cache of at least today's size, and of 1.5 times its card cache when that is more.
+- [ ] A block drafter with its own window keeps it in snapshots without a line in the layout.
+- [ ] A stated value always wins; a stated off gives no warning.
+- [ ] The start log names each of the two values and why.
+- [ ] No production layout changes, shown by comparing manifests and engine settings before and after.
+- [ ] No rule reads a model, container or layout name.
 
 ## Notes
 
@@ -288,6 +300,8 @@ Large in total; each flip is small. Risks:
 
 2026-12-25. One remaining step: `feature-defaults` with the rules that are already proven (RAM cache size and the drafter window; step 5 and the first flips), bigcherry-2 after RSC48. Trials 3 to 12 are parked by the lead. The start report is RSC55. The shared pipelining driver (step 7) and `bigcherry onboard` (step 8) are dropped until the owner asks for them.
 
+2026-12-25, scope and pseudocode cut to the two proven defaults after codex's review. The earlier pseudocode still switched on parked rules and warned when a layout said off. The rule engine, its component and its tests are not built: two decisions do not need one. The correction of flip 1 above changes with it: the int8 Flash-Next layouts do not have to state 12288, because the default is now never less than that. So this needs no change to a production layout and no owner's order. The sections on the other flips, helpers, pipelining, onboarding and generated kernels stay as a record and are not work to do.
+
 ## Change Log
 
 - 2026-12-24T20:43:14.192463+00:00 (created-by): Created by agent
@@ -296,3 +310,5 @@ Large in total; each flip is small. Risks:
 - 2026-12-24T21:14:00.825737+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-25T10:06:21.407200+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:11.682040+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:10:39.147597+00:00 (updated-by): Updated: section:steps, section:code_samples, section:files, section:validation, section:acceptance_criteria
+- 2026-12-25T11:10:39.222960+00:00 (updated-by): Updated: section:notes
