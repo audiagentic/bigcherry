@@ -2375,7 +2375,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
 void unstated_host_kv_takes_the_larger_of_the_default_and_auto() {
     for (const char* pool_tokens : {static_cast<const char*>(nullptr), "1000000000"}) {
         std::map<std::string, uint64_t> mib;
-        std::map<std::string, bool> asked_auto;   // the tier's provenance names the request that sized it
+        std::map<std::string, bool> asked_auto;   // the start note names the request that sized the tier
         for (const std::string stated : {"", "12288", "auto"}) {
             const std::string name = "unstated-" + stated + (pool_tokens ? "-large" : "-small");
             auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port());
@@ -2390,12 +2390,22 @@ void unstated_host_kv_takes_the_larger_of_the_default_and_auto() {
             if (pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = pool_tokens;
             const fs::path plan_dir = g_root / (name + "-plan");
             fs::create_directories(plan_dir);
+            // The start notes go to stderr: that line names the request the tier was sized from.
+            const fs::path log = g_root / (name + ".stderr");
+            std::cerr.flush();
+            const int saved = ::dup(2), file = ::open(log.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+            assert(saved >= 0 && file >= 0 && ::dup2(file, 2) == 2);
             const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
+            std::cerr.flush();
+            assert(::dup2(saved, 2) == 2);
+            ::close(saved);
+            ::close(file);
             mib[stated] = start.admitted->spec.resources.host.kv_mib;
-            std::stringstream sealed;
-            sealed << std::ifstream(start.manifest).rdbuf();
-            assert(sealed.str().find("host KV tier (") != std::string::npos);
-            asked_auto[stated] = sealed.str().find("host KV tier (\\\"auto\\\")") != std::string::npos;
+            std::stringstream notes;
+            notes << std::ifstream(log).rdbuf();
+            assert(notes.str().find("host KV tier (") != std::string::npos);
+            asked_auto[stated] = notes.str().find("host KV tier (\"auto\")") != std::string::npos;
+            assert((notes.str().find("host KV tier not stated") != std::string::npos) == stated.empty());
             std::cerr << name << ": kv_mib " << mib[stated] << (asked_auto[stated] ? " auto" : " fixed") << std::endl;
         }
         const std::string twin = pool_tokens ? "auto" : "12288";
