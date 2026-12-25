@@ -10,7 +10,7 @@
     "RSC57"
   ],
   "status": "unreleased",
-  "technical-summary": "The large-lane stall watch drops a look older than the last one, so an unsigned age cannot wrap into a false report; the second look before a waited reload is at least 100 ms after the report.",
+  "technical-summary": "The large-lane stall watch drops a look older than the last one, so an unsigned age cannot wrap into a false report; the threads of a helper look through one gate, at least 100 ms apart, with the time read inside.",
   "timestamp-utc": "2026-12-25T17:55:25.260620Z",
   "user-summary-candidate": "Fixes a possible false stall report from a remote-expert helper."
 }
