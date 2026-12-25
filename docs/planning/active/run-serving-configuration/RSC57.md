@@ -110,7 +110,7 @@ The cause is shown by the report, not assumed. 20 starts with four lanes run wit
 
 Found by bigcherry-4 on 25 December. Source: engine and helper logs of lanes4-a and lanes4-b, code of the release on 2.13.0. Related: RSC54 (late start), RSC56 section 15 (lanes) and P5, which needs the large lanes to answer without delay. The runs with four lanes otherwise read as well as one lane of 32 rows at 4 and 8 clients.
 
-**Card results, 25 December (bigcherry-2).** Explanation A is wrong: the counter copy was built (commit `449fb8f6b`) and taken out again, because both forms of the hang occurred with it. The large-lane form is the first launch of a kernel loading its module while the small lanes wait; the helper now loads its own code first (`rad0137_helper_code_preload`, experiment `helper-preload`): 0 large-lane hangs in 18 starts with it, 6 in 10 without. The small-lane form is a queue that stops launching after its first park; a queue reload by the driver frees it (one start). Four small lanes still hang. The stall report (`lane_stall.h`) stays.
+**Card results, 25 December (bigcherry-2).** Explanation A is wrong: the counter copy was built (commit `449fb8f6b`) and taken out again, because both forms of the hang occurred with it. The large-lane form is the first launch of a kernel loading its module while the small lanes wait; the helper now loads its own code first (`rad0137_helper_code_preload`, experiment `helper-preload`): 1 large-lane hang in 19 starts with it (a queue that stopped launching), 6 in 10 without. The small-lane form is a queue that stops launching after its first park; a queue reload by the driver frees it (one start). Four small lanes still hang. The stall report (`lane_stall.h`) stays.
 
 ## Change Log
 
