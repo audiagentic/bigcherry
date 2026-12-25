@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_181214_internal-first-piece-of-sizin_9330",
+  "files": [
+    "engines/radiance/patches/rad0144_rsc53_experts_first/patch.py",
+    "engines/radiance/patches/rad0144_rsc53_experts_first/patch.toml",
+    "engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RSC53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0144 (untested, experiment rsc53-experts-first): the pure rule for the KV cache size when every expert is loaded first, with table tests in place_test. Nothing calls it yet.",
+  "timestamp-utc": "2026-12-25T18:12:14.432510Z",
+  "user-summary-candidate": "Internal: first piece of sizing the cache from what the experts leave."
+}
