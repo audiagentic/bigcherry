@@ -156,6 +156,12 @@ patches = ["rad0091_f1_native_routed_test"]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
 patches = []
 
+[experiment.rsc53-experts-first]
+description = "RSC53: the KV cache takes what every expert leaves (the rule and its host tests)."
+patches = [
+  "rad0144_rsc53_experts_first",
+]
+
 [experiment.rsc61-xp-idle]
 description = "RSC61 fix 1: the expert prefetch idles while there is nothing to fetch."
 patches = [
