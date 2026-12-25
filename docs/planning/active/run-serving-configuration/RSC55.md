@@ -129,7 +129,7 @@ Four states: `on`, `off`, `does not apply`, `not acting`, each with a reason. On
 | Helpers | Each helper reported ready, with its experts and size |
 | Drafter | The engine's own drafter line and options; adaptive or fixed |
 | RAM cache | The size after start and whether the engine started the tier |
-| Settings the model ignores | [RSC49](RSC49.md): the model code reports which settings it took. `pipelined-prefill` on NemoChonk is the first case |
+| Settings the model ignores | [RSC49](../../completed/run-serving-configuration/RSC49.md): the model code reports which settings it took. `pipelined-prefill` on NemoChonk is the first case |
 
 At a start one can say a feature is ready, not that it helped. `feature-report --run` keeps that job and reads `effective.v1.json` first, so that the patterns for log lines live in one place. `feature-states.v1.json` stays as it is for its present readers.
 
@@ -238,7 +238,7 @@ Medium. The main risk is too many warnings, so that nobody reads them. Each warn
 
 ## Notes
 
-Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](RSC53.md) measures the best cache sizes.
+Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](RSC53.md) measures the best cache sizes.
 
 The figures come from the two start logs and measurement receipts of 2026-12-24 on build 1091e756. Nothing was built or run for this design. Line and function names are from 2.12.1 and must be checked after the 2.13.0 port.
 

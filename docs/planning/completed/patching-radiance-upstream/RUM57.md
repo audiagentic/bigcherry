@@ -2,7 +2,7 @@
 id: RUM57
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deferred
 created-at: '2026-12-19T15:16:19.428526+00:00'
 breadth: ''
 skill: ''
@@ -265,6 +265,8 @@ Stop rule: the reordered start measures again, or its KV is below today's re-mea
 - a learned ranking that raised the floor: 2,064,080,896, 1,417,800 (KV pool down 162.5 MB for a floor up 192.7 MB), no measurement, admitted
 Correction to the floor-on-the-live-split result above: with the engine-kept layers ranked first the floor falls, it does not rise. The smaller KV seen there came from the re-measured plan, not from a risen floor, and the statement that a risen share cannot fit beside the stored pool holds only without the refit.
 
+2026-12-25, parked. The owner decided that live moves stay in the code, off by default. One remaining step: one card run on flashnext-4gpu with cold prompts of about 27K tokens, prose and code, learned placement off and on, two starts each; bigcherry-4. No gain there closes this item.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -284,3 +286,5 @@ Correction to the floor-on-the-live-split result above: with the engine-kept lay
 - 2026-12-22T18:54:24.515431+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T19:43:35.748161+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T03:50:22.437364+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-25T10:19:12.136479+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.321449+00:00 (state-transition): State: pending → deferred

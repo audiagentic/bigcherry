@@ -150,8 +150,11 @@ Risks:
 
 2026-12-24 (AEDT), expert helpers: a helper card is not automatically better than host memory for the experts that a larger cache pushes out. On qwen4-r9700-iq4r at 1,048,576 tokens, an RX 7900 XTX helper took 18.7 ms a step at 1 client against 10.8 to 11.0 ms with host memory, and 517 to 546 tokens a second at 8 clients against 839 to 862. Step 4 therefore starts with host memory and adds a helper only as a measured arm. The RX 6900 XT arm for IQ4R waits for KSR12.
 
+2026-12-25. One remaining step: NemoChonk with experts assigned by use at 222/222/68, speed at 1, 4 and 8 clients against the shipped split (step 1), bigcherry-4, after the present card queue. Pass: the larger cache goes to the owner. Fail: the shipped size stays and this item closes. For Qwen4 the size is limited by the score table (RSC48); Flash-Next has the owner's 524,288 tokens; the 27B uses all free memory.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:00:46.910154+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T01:46:44.335178+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:11.371596+00:00 (updated-by): Updated: section:notes
