@@ -219,6 +219,18 @@ Patch: the next free number after rad0142, an experiment until run E.
 
 **Correction to fix 2, small version (review of #3806).** The small batch holds only for the copy that runs beside a step. `flush_copies` also takes `pump_->max_copy` and stops after 64 rounds; with one batch a round it would land 1 GiB a call instead of 4, and an eviction that waits for its copies makes one call. So `max_copy` stays, and the tick's `plan_writeback` takes a second number, `max_beside`: one batch on the step's stream, `max_copy` elsewhere. `close()` runs before the context gives up the compute stream (`engine.cpp`, teardown), which the rules above require and the sketch left out.
 
+**Second correction to fix 2, small version (codex).** The rule 'on the same stream no event is recorded and waited for' is wrong for a restore. `issue_restore` ends with a record of `ev_restore_` and a wait of the compute stream on it. The record stays in every case, because `quiesce_restore` waits for it on the host. Only the wait is left out when the compute stream is the copy stream. If the record fails, the host fence stays as today.
+
+```cpp
+if (rad_event_record(ev_restore_, stream_) != RAD_OK ||
+    (compute != stream_ && rad_event_wait(compute, ev_restore_) != RAD_OK)) {
+    const int fence = rad_stream_sync(stream_);   // as today
+    ...
+}
+```
+
+The wait does no harm on one stream (it follows its own record), but it is one more packet before the step that reads the blocks. Test: a restore on the step's stream, then `quiesce_restore` returns OK and the bytes are there.
+
 ## Code Samples & Guidance
 
 
@@ -380,3 +392,4 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T14:55:15.806987+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T14:55:15.891032+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T17:25:02.100281+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T17:59:25.981327+00:00 (updated-by): Updated: section:detailed_solution
