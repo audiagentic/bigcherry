@@ -148,10 +148,13 @@ TESTS = FilePatch(path="tests/mem_test.cpp", language="none", description="the t
          "        CHECK_EQ(x.back()->on_compute_stream(), tc.on_step);\n",
          "REQUIRE(x.back()->use_compute_stream("),
     edit("restored",
-         "        CHECK_OK(x[(size_t)r]->issue_restore(up, compute[(size_t)r], &mine));\n",
-         "        CHECK_OK(x[(size_t)r]->issue_restore(up, compute[(size_t)r], &mine));\n"
-         "        CHECK_OK(x[(size_t)r]->quiesce_restore());   /* BC_RSC61: the restore's event is still recorded */\n",
-         "BC_RSC61: the restore's event is still recorded"),
+         "    /* The host copy stays, so the entries are clean on landing. */\n",
+         "    /* BC_RSC61: on the step's stream the restore's event is still recorded. Asked only now, after the bytes were\n"
+         "     * compared: a host wait before that would hide a reader left unordered. */\n"
+         "    if (tc.on_step)\n"
+         "        for (int r = 0; r < world; ++r) CHECK_OK(x[(size_t)r]->quiesce_restore());\n"
+         "    /* The host copy stays, so the entries are clean on landing. */\n",
+         "BC_RSC61: on the step's stream the restore's event"),
     edit("closed",
          """    for (auto& xp : x) xp->close();
     if (shared) {
