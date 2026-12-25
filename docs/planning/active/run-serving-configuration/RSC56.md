@@ -413,6 +413,47 @@ So the second armed lane costs time **on the card**, in the kernels of the lane 
 
 **What this changes in step B.** Rule 2 is the one that counts: only one lane may have work queued ahead. Rule 1, one thread for all lanes, is not needed for speed; build it only if it makes the release simpler. For rule 5 the gain on late starts is not shown: large requests start equally late with one and two lanes armed, and a run without any armed lane was not made. For one client the 32-row lane served about 40 of 28,000 requests, so it need not be armed there.
 
+### 15 B on the code after RSC57 (26 December)
+
+Step B is next after RSC57 has merged; bigcherry-2 writes it, card-free first. RSC57 changed `worker_lanes.h`, and step B empties queues inside a burst, which is what the RX 6900 XT does not take well. These points add to section 15 and to its pseudocode; where they differ, they hold.
+
+**The list is two lanes, taken from what is known, not from a table.** `base` = largest draft depth + 1 (4 here). Lanes: `base`, and `min(base x max-num-seqs, 256 / top_k)`. The second limit is the sorting kernel's (`kNativeSortSlots`), 32 rows here. If both are equal there is one lane. This replaces the list of four in step 2 b and in its code sample.
+
+**A queue that has run empty.** A side lane (any lane that is not the main one) has an empty queue most of the time. On a card without MES the next packets may then not start (RSC57).
+
+- `release()` ends with the stream drained: `reload_lane(lane, "release")`, before the limit opens again.
+- A side lane that has been empty for 100 times the slowest reload is reloaded once, as the large lane does today. Requests that follow each other never pay.
+- The net stays on for every small lane. For a request queued on arrival the clock starts when it is queued, not when the engine published it: `front.open(seq, time queued)`.
+- The `first` reload at start applies to every lane, also to one that is never the main lane.
+
+**What a side lane sees.** At four clients the trunk sends 16 rows, 48 requests a step, and the drafter 4 rows, 3 requests a step. So the 4-row lane gets 3 requests in every step while the 32-row lane is the main one. This is normal traffic, not a change of load, and the rule 'more than half of the last two steps' handles it: 96 against 6. Expected cost: 3 x 0.15 ms = 0.45 ms of about 30 ms. If the card run shows more than 2 % between step B and the list 4 and 32 with both armed, the engine sends the drafter's rows to the trunk's lane instead. Not built before that.
+
+**Release against a request in flight.** The front and the finish both check the publish limit. A request that passed the front before the limit fell may be refused at the finish. It then stays unanswered, `done` does not move, and `L.next = done + 1` serves it again. The rows are written twice with the same values; the engine reads them only after `done`. The CPU test must contain this case by name.
+
+**One thread or one for each lane.** The pseudocode with one thread for each slot stays the preferred form, since only one place then decides which lane is the main one. It takes over the 100 ms look at the large lanes (`watch_large`) once, not once a lane.
+
+**Between bursts** every lane parks as today, main or not.
+
+```text
+# changes to the pseudocode of step 15 B
+for L in lanes:
+    ...
+    if L is not main and L.queue empty and idle(L) > 100 * slowest_reload and not L.reloaded:
+        reload(L, "idle"); L.reloaded = true          # cleared by the next enqueue
+    oldest = done + 1
+    if oldest < L.next and pub >= oldest:              # queued and asked for
+        L.front.open(oldest, max(time queued, time seen))
+        net as today (front_behind, overdue, reload "net")
+
+release(L):
+    claim.cancel(done); set_publish_limit(done); sync stream
+    reload(L, "release")
+    claim.resume(); set_publish_limit(MAX)
+    L.next = load(done) + 1; L.front = {}
+```
+
+**Log.** One line at start with the lanes and why; at the end for each lane: requests served as the main lane and as a side lane, changes of the main lane, releases.
+
 ## Code Samples & Guidance
 
 ```text
@@ -557,6 +598,18 @@ Decode step 2 (section 15):
 - B: CPU test with a fake lane for: a request arriving at every point of release(), a change of load, a rare lane, prompt between decode steps, stop and drain at each point; no request lost or served twice. Then arms today, 32 and B as above, with 1 to 8 to 1 clients in one run, and a 32K prompt no slower.
 - Memory: a start of flashnext-tp2xtx with 16 rows, which fails today, must succeed.
 
+**Step 15 B, after RSC57.**
+
+Card-free, with the fake lane, in addition to the cases named under B: the finish refuses a request that the front had let through (served again, once visible to the engine); a side lane with 3 requests in every step for 1,000 steps never becomes the main lane; a side lane empty for longer than the limit is reloaded once; the net fires for a request queued on arrival and not started; two lanes from the rule for 1, 2, 6 and 8 sessions, depths 3 and 4, top_k 8 and 16; planner memory includes the lane programs.
+
+On cards, one lease of about 45 minutes, only after GLM15's timings have had their turn:
+
+1. flashnext-4gpu, arms: today (one lane), step B. Clients 1, 2, 4, 8, then 1 again, in one start; order today, B, B, today. Pass: at 1 client B at most 1.5 % slower and the same replies as today; at 2 clients not slower; at 4 and 8 clients at least 15 % less time a step at the same number of drafts.
+2. 12 fresh starts of B with a first request each, and two idle waits of 60 s: no stall, no request over 3 s; nets are counted.
+3. One 32K prompt during decode of three clients: not slower than today.
+
+If 1 client fails, it does not ship. If all pass, the numbers go to the owner, since a production layout changes.
+
 ## Effort & Risk
 
 Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are small to medium code, step 6 one patch, step 10 kernel rows.
@@ -658,3 +711,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T16:33:57.702861+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-24T18:36:16.424872+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T10:19:11.479763+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T15:24:41.148086+00:00 (updated-by): Updated: section:detailed_solution, section:validation
