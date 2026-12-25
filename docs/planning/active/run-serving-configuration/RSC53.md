@@ -276,6 +276,8 @@ Risks:
 - **Not tested yet:** a known answer near 524,288 tokens; conversations that return after leaving the card, since B holds fewer on the card and more in RAM.
 - This follows the owner's order of 26 December (one session = the smaller of the model's maximum and the cache) and replaces the decision of 23 December in RSC48, that a session is never shortened to keep experts on the cards.
 
+2026-12-26, correction to the Qwen4 run above: **both arms ran with the RAM cache off** (`host-kv-mib: 0`). They came from an older private copy of the layout, while the production layout has `host-kv-mib: auto`. So A is not exactly today's production layout. The comparison of the two memory splits holds, since both arms are alike in this. Before the layout changes, A and B are repeated from the production file with the RAM cache on: full cache, 1, 4 and 8 clients, cold 32K, and the returning conversations.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -287,3 +289,4 @@ Risks:
 - 2026-12-25T18:20:19.661623+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:33:07.722042+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-25T18:52:41.322522+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T18:53:26.622294+00:00 (updated-by): Updated: section:notes
