@@ -287,3 +287,10 @@ patches = []
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
 patches = ["rad0133_kv_ranked_cuts"]
+
+[experiment.helper-reload]
+description = "RSC57: helper code preload (rad0137) and the queue reload (rad0138), for the card measurement before promotion."
+patches = [
+  "rad0137_helper_code_preload",
+  "rad0138_stream_reload",
+]

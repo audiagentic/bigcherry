@@ -22,6 +22,7 @@
 #include <memory>
 #include <thread>
 #include <vector>
+#include "lane_reload.h"
 
 /* Block until the engine is inside an inference burst (Header::burst odd) or asks this lane to drain
  * (LaneSignal::drain_request). The engine stores the drain request before it moves the burst word (ending a burst,
@@ -150,6 +151,12 @@ private:
             std::fprintf(stderr, "r3_moe_worker: large lane %u stalled for 2 s: engine asked %u, thread took %u (%s), "
                          "stage %s, burst word %u\n", lane, s.asked, s.taken, s.asked != s.taken ? "not taken" : "not finished",
                          r3::lane_stall::stage_name(s.stage), load(&h_->burst));
+            for (uint32_t i = 0; i < h_->counts.lanes; ++i) {
+                uint64_t written = 0, read = 0;
+                if (served_[i] && gpu_.lane_queue_state(i, &written, &read))
+                    std::fprintf(stderr, "r3_moe_worker: lane %u queue written %llu read %llu\n", i,
+                                 (unsigned long long)written, (unsigned long long)read);
+            }
             if (combine_.on && cfg_.helper_index == 0)
                 for (uint32_t c = 0; c < h_->rank_count; ++c)
                     std::fprintf(stderr, "r3_moe_worker: combine of consumer %u: request %u, done %u\n", c,
@@ -225,6 +232,7 @@ private:
      * code, which cannot wake a futex, so inside a burst this thread spins on the word; between bursts it sleeps. */
     void run_large(uint32_t lane) {
         using namespace r3::moe_shm;
+        bool served = false;
         for (uint32_t next = 1; !stopping();) {
             if (seq_after(next, load(&h_->lane[lane].request_sequence))) {
                 if (!(load(&h_->burst) & 1u)) {
@@ -235,6 +243,9 @@ private:
                         acknowledge_drain(lane, closure);
                         continue;
                     }
+                    /* RSC57: the stream is drained; a queue that then sits empty may not start its next packets. */
+                    if (served) gpu_.reload_lane(lane, "sleep");
+                    served = false;
                     if (!wait_burst(h_, lane)) break;
                 }
                 std::this_thread::yield();
@@ -274,6 +285,7 @@ private:
             if (!gpu_.sync_lane(lane)) { request_stop(); break; }
             watch.set(r3::lane_stall::Stage::Collecting);
             if (!collect(lane, next)) { request_stop(); break; }
+            served = true;
             watch.set(r3::lane_stall::Stage::Waiting);
             if (++next == 0) {
                 std::fprintf(stderr, "r3_moe_worker: large lane %u sequence space exhausted\n", lane);
@@ -312,6 +324,13 @@ private:
         };
         uint32_t* park = &h_->lane[lane].park;
         bool armed = false;
+        /* RSC57: reload the empty queue at a park; the watch is the net behind it (lane_reload.h). */
+        r3::lane_reload::Watch front;
+        uint32_t served_at_arm = 0;
+        const auto us_now = [] {
+            return (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+        };
         std::chrono::steady_clock::time_point next_look{};
         while (wait_burst(h_, lane)) {
             /* The burst word is held even during a drain, so wait_burst returned for the request. */
@@ -323,6 +342,9 @@ private:
             }
             if (!armed) {
                 next = done_seen + 1u;
+                gpu_.arm_lane(lane);
+                front = {0, 0, front.slowest_release};
+                served_at_arm = done_seen;
                 if (!fill()) { request_stop(); break; }
                 armed = true;
             }
@@ -332,11 +354,25 @@ private:
                 const uint32_t done = load(&h_->lane[lane].done_sequence);
                 if (!seq_after(done, done_seen)) {
                     if (!(load(&h_->burst) & 1u)) break;   /* the burst ended */
+                    if (seq_after(load(&h_->lane[lane].request_sequence), done_seen)) {
+                        const uint32_t oldest = done_seen + 1u;
+                        const uint64_t now = us_now();
+                        front.open(oldest, now);
+                        if (!gpu_.front_behind(lane, 1u, oldest)) front.release(now);
+                        else if (front.overdue(now, gpu_.slowest_reload_us()) &&
+                                 load(&h_->lane[lane].done_sequence) == done_seen && gpu_.front_behind(lane, 0u, oldest)) {
+                            std::fprintf(stderr, "r3_moe_worker: lane %u seq %u not started after %llu us: queue reload\n",
+                                         lane, oldest, (unsigned long long)(now - front.since_us));
+                            front.freed = true;
+                            gpu_.reload_lane(lane, "net");
+                        }
+                    }
                     watch_large(&next_look);
                     std::this_thread::yield();
                     continue;
                 }
                 if (!collect(lane, done)) { request_stop(); break; }
+                if (front.sequence && !seq_after(front.sequence, done)) front.release(us_now());
                 done_seen = done;
                 trace_dump(map_, lane, done - 1u, gpu_.host_stages(lane, done - 1u));
                 if (!fill()) { request_stop(); break; }
@@ -344,7 +380,8 @@ private:
             if (stopping()) break;
             if (drain_requested(lane)) continue;   /* the burst ended for a drain: park by force at the loop top */
             if (!cfg_.power_save) continue;   /* stay armed; wait_burst sleeps until the next burst or a drain */
-            const Park p = park_lane(lane, park, next, &done_seen);
+            const Park p = park_lane(lane, park, next, &done_seen, false,
+                                     seq_after(load(&h_->lane[lane].done_sequence), served_at_arm));
             if (p == Park::Failed) break;
             armed = p == Park::Reopened;
         }
@@ -364,7 +401,7 @@ private:
      * the unconsumed waits (their ring slots hold older sequences, so the kernels see an invalid request, and the
      * publish limit stops them publishing), drain, restore the engine's last sequence and the limit, clear the flag.
      * Failed when stopping or on a GPU error. */
-    Park park_lane(uint32_t lane, uint32_t* park, uint32_t next, uint32_t* done_seen, bool force = false) {
+    Park park_lane(uint32_t lane, uint32_t* park, uint32_t next, uint32_t* done_seen, bool force = false, bool served = false) {
         using namespace r3::moe_shm;
         __atomic_store_n(park, kParkDraining, __ATOMIC_SEQ_CST);
         test_stop_at("park_drain", cfg_.helper_index);
@@ -378,7 +415,10 @@ private:
         if (stopping()) return Park::Failed;
         if (!collect(lane, last) || !gpu_.set_publish_limit(lane, last)) { request_stop(); return Park::Failed; }
         store(&h_->lane[lane].request_sequence, next - 1u);
-        if (!gpu_.sync_lane(lane) || !gpu_.set_publish_limit(lane, UINT32_MAX)) { request_stop(); return Park::Failed; }
+        if (!gpu_.sync_lane(lane)) { request_stop(); return Park::Failed; }
+        /* RSC57: the queue is empty and the engine idle, so nobody waits for this. */
+        if (served) gpu_.reload_lane(lane, "park");
+        if (!gpu_.set_publish_limit(lane, UINT32_MAX)) { request_stop(); return Park::Failed; }
         store(&h_->lane[lane].request_sequence, last);
         gpu_.drop_lane_sample(lane);
         *done_seen = last;
