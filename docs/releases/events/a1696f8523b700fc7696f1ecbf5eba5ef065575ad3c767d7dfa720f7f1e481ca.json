@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_144421_an-experimental-fix-for-a-help_5258",
+  "files": [
+    "engines/radiance/patches/rad0138_stream_reload/patch.py",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/lane_reload.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0138 and moe-remote: a helper's lane queue on a card without MES is reloaded after the code load, at first arm, at park/idle, and by a net when a waited queue does not advance. Both patches are in experiment helper-reload.",
+  "timestamp-utc": "2026-12-25T14:44:21.472042Z",
+  "user-summary-candidate": "An experimental fix for a helper card whose idle queue stops; not in production builds yet."
+}
