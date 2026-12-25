@@ -20,11 +20,12 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 ## Steps
 
 1. [x] Study of bc-serve and upstream's fleet, 2026-12-22. The split design was rejected by the owner the same day.
-2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed. Results in the notes. Flash-Next with its helpers was not part of it, so step 3b covers it.
+2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed in rad0082. Results in the notes. Flash-Next with its helpers was not part of it; step 3d covers it.
 3. [ ] `bc-serve front`.
    - [x] 3a. Code in #3720: relay, swap queue, model list, API key, failed start, idle stop, tests with a fake child. Reviewed, GO at bee739476. The later commit only merges main.
-   - [ ] 3b. Merge main into #3720 after #3790 (layouts in `layouts/radiance`). No conflicts expected. Two small additions, both without cards: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. bigcherry-4. S.
-   - [ ] 3c. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge #3720.
+   - [ ] 3b. Merge main into #3720 after #3790 (layouts in `layouts/radiance`). No conflicts expected. Two small additions: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. No cards. bigcherry-4. S.
+   - [ ] 3c. **The front keeps conversations over a swap** (design under "Kept caches"). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
+   - [ ] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge #3720.
 4. Later, only if wanted: park instead of stop.
 
 ## Detailed Solution & Technical Design
@@ -128,50 +129,72 @@ The owner asked for load-by-name for every model and for conversations to be kep
 
 ## Code Samples & Guidance
 
-`bc-serve front` (design 2 above). One mutex guards the state; `pump` runs after every event.
+The swap queue is built in #3720 (`front.cpp`, `front_queue.h`). This is step 3c only.
 
+### Kept caches
+
+Owner's rules (2026-12-22): at unload the whole VRAM cache goes to the RAM cache. At reload nothing refills VRAM; a request finds its conversation in the RAM cache as usual. A cache too big for RAM is dropped or stored on disk, by option. Several models may keep their caches at once.
+
+The engine does this already with `--prefix-cache-save FILE`: at a normal stop it writes the RAM cache, the newest VRAM conversations (rad0082) and the snapshots; at the next start it loads and deletes the file. With the file in `/dev/shm` this is RAM to RAM. What is missing is somebody to set it.
+
+| Front option | Default | Meaning |
+|---|---|---|
+| `--keep-cache ram`, `disk` or `off` | `ram` | where a stopped model's cache waits |
+| `--keep-cache-overflow drop` or `disk` | `drop` | what happens when it does not fit in RAM |
+
+**How the engine gets the file name.** bc-serve gets `--keep-cache-file FILE` and puts it in the engine admission document, next to `kv_mib` and `checkpoint_slots`. The engine's admission sets `cfg_.prefix_cache_save`. So no layout and no generated YAML changes. The value is not part of the plan key: with a RAM cache present it changes no memory (`need_kv_host` in `engine_bringup.cpp` is true anyway). With the RAM cache off, bc-serve ignores the option and says so. A file stated in the layout wins.
+
+```text
+before starting config C:
+    size  = RAM cache + snapshots of C, from its stored plan      # unknown on a first start: its limits
+    need  = host bytes of C's stored plan                         # pool, RAM cache, snapshots, tables, reserve
+    free  = MemAvailable                                          # files in /dev/shm are already missing from it
+    while free < need and another config has a kept file in RAM:
+        take the oldest: drop it, or move it to disk (overflow = disk)
+    unknown need: do the same for every kept file except C's
+    place = RAM   if keep = ram and free space of /dev/shm >= size
+            disk  if keep = disk, or keep = ram and overflow = disk
+            none  otherwise; one log line says why
+    if C has a kept file somewhere else than `place`: use it where it is for loading, save to `place`
+    start with --keep-cache-file
 ```
-state: idle | loading(cfg, child) | loaded(cfg, child) | stopping(child)
-waiting: queue of (cfg, client, deadline)
 
-on request(r):
-    cfg = config named by r.model (or its one/default config for a model key)
-    unknown or ambiguous: 404 listing the configs
-    if loaded(cfg) and no waiter wants another config: relay(r)
-    else waiting.add(cfg, r, now + swap_wait); pump()
+The engine has one path for loading and saving. So when the kept file is on disk and the place is RAM, copy it to RAM first if it fits, else keep the disk path for this run.
 
-pump():
-    drop waiters whose client left; 503 + Retry-After those past their deadline
-    if loaded(cur) and waiting.head.cfg != cur and in_flight == 0:
-        control(child).stop(); state = stopping          # normal session stop: power restored, cache saved
-    if stopping and child exited: state = idle
-    if idle and waiting: child = spawn(hold_prefix + [bc-serve serve head.cfg]); state = loading
-    if loading and control(child).state == running: state = loaded; relay every waiter of cfg
-    if loading or loaded and child exited: 503 (the session's reason) to every waiter of cfg; state = idle
+**Files.** One per config: `/dev/shm/bc-front-<uid>/<config>.kv` or `<work root>/cache/kept/<config>.kv`. Folder mode 0700, files 0600, because they hold conversations. Leftover `.tmp` files are removed at the start of the front. `off` removes all kept files at the start.
 
-relay(r):  in_flight += 1; rewrite r.model to the engine's key; copy bytes both ways to the config's port;
-           client closes -> close upstream (the engine cancels); finally in_flight -= 1; pump()
-waiting stream: an SSE comment at intervals; a later failure is an error event
---idle-stop D: loaded, nothing in flight or waiting for D: stop
-SIGTERM: 503 the waiters, stop the child, exit
-```
+**When a file does not match** (new release, other model file, other cache format), the engine starts cold and leaves it. The front removes a file that is still there after its config reached `running`.
 
-Conversations across a swap use upstream's `prefix-cache-save` (writes the host tier and checkpoint snapshots on a graceful stop, loads them at the next start and deletes the file). Ours is only the shutdown drain for our cache method (rad0082), so that entries that live in VRAM alone are copied to the host first, most recently used first, before upstream writes the file:
+**Stop time.** Writing took about 1.6 s for 4.2 GiB in RAM. The stop grace is 60 s. If the engine has not finished by then it is killed and the conversations are lost, with a warning. The stop itself must still release the cards.
 
-```
-Engine::prefix_file_save (upstream), before PrefixCache::save:
-    while the method still has a VRAM-only entry to write back, or copies are queued:
-        plan_writeback (the same call the step loop makes); flush_copies
-    a host tier that fills up keeps the most recently used and drops the rest (one line: kept, dropped, bytes)
-```
+**Limit of this design:** after a crash of the engine or the host nothing is kept. That was accepted with the owner's rules.
+
+The refusal in `manifest_writer.cpp` for `checkpoint_share = resumable` stays for a file stated in the layout. For the front's file it becomes: keep nothing, with a warning.
 
 ## Files
 
-`engines/radiance/components/serving/front.cpp`, `front_catalog.h`, `front_routes.h`, `front_queue_test.cpp`, `front_test.py`, `main.cpp`, `README.md`
+- #3720: `engines/radiance/components/serving/front.cpp`, `front_catalog.h`, `front_routes.h`, `front_queue_test.cpp`, `front_test.py`, `main.cpp`, `README.md`
+- 3c: a new `front_cache.h` with its test, `front.cpp` (options, before `launch`), `main.cpp` and `session.{h,cpp}` (`--keep-cache-file`), `v2/engine_admission.{h,cpp}` and the patch that applies the admission in the engine, `manifest_writer.cpp` (the refusal)
 
 ## Validation
 
-**Step 3c, live swaps through the port.** Whole `gpu` lease. Front with `--configs layouts/radiance/production`, an API key, loopback address, a run folder in the task's scratch, and the release that is current. Every layout must have a stored plan before the window; otherwise the first start also measures. The front keeps conversations as the layouts say. No layout is changed for the test.
+**Step 3c, without cards.** Fake child, a small made-up `/dev/shm` folder and made-up free memory:
+
+| Case | Expected |
+|---|---|
+| Room for all | every config's file is kept in RAM |
+| The next model needs the room | the oldest file goes first, never the one about to be loaded |
+| The same with overflow `disk` | the file moves to disk and is used at the next start |
+| Too large for the folder | disk or nothing, by option; the start goes on |
+| No stored plan yet | all other files give way |
+| RAM cache off in the layout | no file, one line says so |
+| A file stated in the layout | used unchanged |
+| A file that no longer matches | removed after `running` |
+| `off` | no file, old ones removed |
+| Plan key and manifest with and without the option | equal |
+| Folder and file mode | 0700 and 0600 |
+
+**Step 3d, live swaps through the port.** Whole `gpu` lease. Front with `--configs layouts/radiance/production`, an API key, loopback address, a run folder in the task's scratch. Every layout has a stored plan before the window; otherwise the first start also measures. No layout is changed for the test.
 
 | # | Request | Check |
 |---|---|---|
@@ -179,19 +202,17 @@ Engine::prefix_file_save (upstream), before PrefixCache::save:
 | 2 | `qwen27b-tp3-long-q8`, a conversation of about 20,000 tokens, two turns | answer; power profile and cache size equal to a direct start |
 | 3 | `flashnext-4gpu`, streaming, sent while a 27B reply is still running | the 27B reply ends complete; the waiting stream gets comments, then the answer; three helpers run |
 | 4 | `nemochonk-tp3-xtx`, then `glimmer15-tp2-xtx-iq8r`, then `qwen4-tp2-xtx-iq8r`, one short request each | an answer from each; no helper process left after Flash-Next |
-| 5 | `qwen27b-tp3-long-q8` again, third turn of the conversation | answer fits the conversation; report cached prompt tokens |
+| 5 | `qwen27b-tp3-long-q8` again, third turn | cached prompt tokens at least the two earlier turns less one block, unless the log says that its file gave way |
 | 6 | A request that waits for a swap, client closed | it leaves the queue; no swap for it |
 | 7 | Stop the front | its child stops first; cards released, power as before the test |
 
-For each swap record: seconds from the request to the first token, split into drain, stop, start and first token.
+For each swap record the seconds from the request to the first token, split into drain, stop with save, start with load, and first token.
 
-**Pass:** all checks hold, no value is written by hand for a model, and speed of one short reply per model is within its usual spread.
-
-**Row 5:** a layout that states `prefix-cache-save` must reach the cached tokens of the direct swap test (23,000 of about 23,900). A layout without it starts cold after a swap. That is a result to report and no failure: turning the option on in a production layout needs the owner's order.
+**Pass:** all checks hold, no value is written by hand for a model, and the speed of one short reply per model is within its usual spread.
 
 **Stop at once** when a card stays held, power stays applied, or a helper survives its engine.
 
-**Without cards, already in #3720:** queue order, limits, streaming, cancel, failed start, idle stop, API key.
+**Already tested without cards in #3720:** queue order, limits, streaming, cancel, failed start, idle stop, API key.
 
 ## Effort & Risk
 
@@ -253,3 +274,4 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 - 2026-12-23T00:37:43.637317+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T00:12:31.847244+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:20:58.224688+00:00 (updated-by): Updated: section:steps, section:files, section:validation
+- 2026-12-25T11:22:00.839013+00:00 (updated-by): Updated: section:steps, section:code_samples, section:files, section:validation
