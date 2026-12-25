@@ -19,10 +19,13 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 
 ## Steps
 
-- 1. Study of bc-serve and upstream's fleet: done 2026-12-22; the split design (helper-less models on upstream's fleet) was rejected by the owner the same day.
-- 2. Proof of at most 20 minutes with today's serve and stop: 27B, Flash-Next, Glimmer, 27B, checking power, sizes and helpers each time and recording swap times.
-- 3. `bc-serve front`: relay, swap state and queue, model list, failed start, idle stop; card-free tests with a fake child, then one card check of the same swaps through the port.
-- 4. Later stage only if wanted: park instead of stop.
+1. [x] Study of bc-serve and upstream's fleet, 2026-12-22. The split design was rejected by the owner the same day.
+2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed. Results in the notes. Flash-Next with its helpers was not part of it, so step 3b covers it.
+3. [ ] `bc-serve front`.
+   - [x] 3a. Code in #3720: relay, swap queue, model list, API key, failed start, idle stop, tests with a fake child. Reviewed, GO at bee739476. The later commit only merges main.
+   - [ ] 3b. Merge main into #3720 after #3790 (layouts in `layouts/radiance`). No conflicts expected. Two small additions, both without cards: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. bigcherry-4. S.
+   - [ ] 3c. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge #3720.
+4. Later, only if wanted: park instead of stop.
 
 ## Detailed Solution & Technical Design
 
@@ -164,15 +167,31 @@ Engine::prefix_file_save (upstream), before PrefixCache::save:
 
 ## Files
 
-
+`engines/radiance/components/serving/front.cpp`, `front_catalog.h`, `front_routes.h`, `front_queue_test.cpp`, `front_test.py`, `main.cpp`, `README.md`
 
 ## Validation
 
-Each inventory row cites code. Step 3 records measured switch time and speed per model against the single-model start. Implementation slices pass Gate E.
+**Step 3c, live swaps through the port.** Whole `gpu` lease. Front with `--configs layouts/radiance/production`, an API key, loopback address, a run folder in the task's scratch, and the release that is current. Every layout must have a stored plan before the window; otherwise the first start also measures. The front keeps conversations as the layouts say. No layout is changed for the test.
 
-Smallest disproving test, before the front is written (one card window of at most 20 minutes, today's `serve` and `stop`, `prefix-cache-save` set in copies of the configs): a Qwen 27B conversation (the `overlap` method), stop, start and stop Glimmer, start the 27B again and continue the conversation. Pass: the last turn's cached prompt tokens cover the conversation so far, the saved file is gone after the load, each stop leaves the cards released and power stock, and the save finishes inside the stop grace.
+| # | Request | Check |
+|---|---|---|
+| 1 | No key | 401; nothing starts |
+| 2 | `qwen27b-tp3-long-q8`, a conversation of about 20,000 tokens, two turns | answer; power profile and cache size equal to a direct start |
+| 3 | `flashnext-4gpu`, streaming, sent while a 27B reply is still running | the 27B reply ends complete; the waiting stream gets comments, then the answer; three helpers run |
+| 4 | `nemochonk-tp3-xtx`, then `glimmer15-tp2-xtx-iq8r`, then `qwen4-tp2-xtx-iq8r`, one short request each | an answer from each; no helper process left after Flash-Next |
+| 5 | `qwen27b-tp3-long-q8` again, third turn of the conversation | answer fits the conversation; report cached prompt tokens |
+| 6 | A request that waits for a swap, client closed | it leaves the queue; no swap for it |
+| 7 | Stop the front | its child stops first; cards released, power as before the test |
 
-Stop rules: cached tokens zero or short of the conversation: fix the shutdown drain and rerun before any front code; a stop that leaves cards held or power applied, or a save that does not finish inside the grace: no front until that is fixed. Front: card-free tests with a fake child (queue order, limits, streaming, cancel, failed start, idle stop), then the same swaps through the port, Flash-Next with its helpers included; a swap that needs a hand-written value per model stops the slice.
+For each swap record: seconds from the request to the first token, split into drain, stop, start and first token.
+
+**Pass:** all checks hold, no value is written by hand for a model, and speed of one short reply per model is within its usual spread.
+
+**Row 5:** a layout that states `prefix-cache-save` must reach the cached tokens of the direct swap test (23,000 of about 23,900). A layout without it starts cold after a swap. That is a result to report and no failure: turning the option on in a production layout needs the owner's order.
+
+**Stop at once** when a card stays held, power stays applied, or a helper survives its engine.
+
+**Without cards, already in #3720:** queue order, limits, streaming, cancel, failed start, idle stop, API key.
 
 ## Effort & Risk
 
@@ -233,3 +252,4 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 - 2026-12-22T20:32:45.281829+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T00:37:43.637317+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T00:12:31.847244+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:20:58.224688+00:00 (updated-by): Updated: section:steps, section:files, section:validation
