@@ -1,5 +1,21 @@
 # Changelog
 
+## [2130.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.0.0...bc-radiance-2130.1.0) (2026-12-25)
+
+
+### New and changed
+
+* **patch:** promote rad0136_prefill_loan_return ([#3768](https://github.com/audiagentic/bigcherry/issues/3768)) ([247fbe5](https://github.com/audiagentic/bigcherry/commit/247fbe581f5d830c0f475e7e3f64c1ed6941a77e))
+* **radiance:** report actual rank memory and classify expert spill ([#3737](https://github.com/audiagentic/bigcherry/issues/3737)) ([4f65e26](https://github.com/audiagentic/bigcherry/commit/4f65e265385560a4954e68b98d018b10306e8151))
+
+
+### Fixes
+
+* **ci:** fetch Radiance source from the reachable mirror ([#3744](https://github.com/audiagentic/bigcherry/issues/3744)) ([8a1c31d](https://github.com/audiagentic/bigcherry/commit/8a1c31d7fd0e0bd99241679e0b08e5721bf507ed))
+* **radiance:** avoid repeated walks of unprotected cache tails ([#3766](https://github.com/audiagentic/bigcherry/issues/3766)) ([d707c64](https://github.com/audiagentic/bigcherry/commit/d707c640d2e87027825ba4e3ed25e442624a5667))
+* **radiance:** link imported cache entries into the prefix tree ([#3719](https://github.com/audiagentic/bigcherry/issues/3719)) ([4d2d33b](https://github.com/audiagentic/bigcherry/commit/4d2d33b130b36f75953773d0eda7a6b48316639d))
+* **serving:** include pipelined prefill in startup history ([#3736](https://github.com/audiagentic/bigcherry/issues/3736)) ([272105e](https://github.com/audiagentic/bigcherry/commit/272105e7422485e0d2644c0ea02817f722dcf1c1))
+
 ## [2130.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2121.4.0...bc-radiance-2130.0.0) (2026-12-24)
 
 
