@@ -40,6 +40,18 @@ static void released(bool passed, uint32_t goes_on_after) {
 }
 
 int main() {
+    /* One small lane, as every shipped layout has: it stays the main one whatever finishes, and queues what it did before:
+     * up to the depth past the last finished, published or not. */
+    Choice one;
+    for (int i = 0; i < 1000; ++i) CHECK(one.finished(0, 1, 96) == 0);
+    for (uint32_t done : {0u, 1u, 108u, 0xfffffffdu})
+        for (uint32_t ahead = 1; ahead <= 6; ++ahead)
+            for (uint32_t published : {done, done + 1u, done + 9u})
+                CHECK(r3::lane_in_use::queue_now(done + ahead, done, 4, one.main == 0, published) == (ahead - 1u < 4u));
+    /* A side lane queues what is published and no more. */
+    CHECK(!r3::lane_in_use::queue_now(109, 108, 4, false, 108));
+    CHECK(r3::lane_in_use::queue_now(109, 108, 4, false, 109));
+    CHECK(!r3::lane_in_use::queue_now(113, 108, 4, false, 200));
     released(true, 2);    /* published past the limit: 2 is not queued again */
     released(false, 1);   /* stopped by it: 2 is queued again */
     Choice c;

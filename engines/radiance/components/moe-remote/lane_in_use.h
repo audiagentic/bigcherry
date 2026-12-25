@@ -28,6 +28,13 @@ struct Choice {
     }
 };
 
+/* Whether a lane queues request `next` now, `done` being its last finished one and `published` the engine's last: the
+ * main lane up to `depth` requests ahead, any other lane only what has been published. With one small lane it is the main
+ * one for good (every completion is its class's), and this is the rule it had before. */
+constexpr bool queue_now(uint32_t next, uint32_t done, uint32_t depth, bool main, uint32_t published) {
+    return next - done - 1u < depth && (main || static_cast<int32_t>(next - published) <= 0);
+}
+
 /* The waits a lane queued ahead, released inside a burst. `lane` gives done() (the last finished request), limit(n)
  * (publish nothing above n) and drain() (wait for the stream). The engine may write request_sequence meanwhile, so it
  * is left alone: the limit, which the waiting kernel checks, ends the waits. A front released before it saw the limit

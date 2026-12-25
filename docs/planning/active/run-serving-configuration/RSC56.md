@@ -504,6 +504,11 @@ rule 5 are not built. The two-lane list derived from the drafts and sessions is 
 layout a second lane at once, and the planner does not yet count a lane's program memory. The card run states the list
 in a test helper profile; the derived list follows with its own measurement.
 
+Scope of this change, agreed with bigcherry-3: with the one small lane every layout has today nothing changes (same lane
+list, same number of requests queued ahead; `lane_in_use_test` holds the queue rule to the old one, the card run holds
+the replies). A second lane is off unless `small_lanes` states it. The derived list comes after the card figures and
+after the planner counts each lane's program memory.
+
 ## Code Samples & Guidance
 
 ```text

@@ -408,8 +408,8 @@ private:
         };
         /* The main lane queues ahead; any other lane only what the engine has published. */
         auto fill = [&]() -> bool {
-            while (!stopping() && (uint32_t)(next - done_seen - 1u) < kQueueDepth &&
-                   (is_main_lane(lane) || !seq_after(next, load(&h_->lane[lane].request_sequence))))
+            while (!stopping() && r3::lane_in_use::queue_now(next, done_seen, kQueueDepth, is_main_lane(lane),
+                                                             load(&h_->lane[lane].request_sequence)))
                 if (!queue_one()) return false;
             return true;
         };
@@ -454,7 +454,7 @@ private:
                     }
                     /* An empty queue, as a lane that is not the main one has between requests: reload it once after a
                      * long wait, as the large lane does (RSC57). */
-                    if (served && next - 1u == done_seen) {
+                    if (served && next - 1u == done_seen && !is_main_lane(lane)) {
                         const uint64_t slowest = gpu_.slowest_reload_us();
                         if (slowest && std::chrono::steady_clock::now() - idle_since > std::chrono::microseconds(100 * slowest)) {
                             gpu_.reload_lane(lane, "idle");
