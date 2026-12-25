@@ -14,6 +14,13 @@ int main() {
      * stamp answers for 109 queued again and the net never fires; so the lane is armed again before it re-queues. */
     CHECK(!behind(stamp(2, 112), 2, 109));
     CHECK(behind(stamp(2, 112), 3, 109));
+    CHECK(behind(stamp(2, 109), 3, 109));   /* nor does the released front of the same number answer for it */
+    /* A call that did nothing waits the bound again and counts as no failure. */
+    Watch idle;
+    idle.open(5, 0);
+    idle.waited(10000000);
+    CHECK(!idle.overdue(10000001, 100) && idle.failed == 0 && !idle.freed);
+    CHECK(idle.overdue(20000000, 100));
     CHECK(!behind(stamp(2, 109), 2, 109));
     CHECK(!behind(stamp(2, 110), 2, 109));
     CHECK(behind(stamp(2, 108), 2, 109));

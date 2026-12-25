@@ -60,6 +60,8 @@ struct Watch {
         since_us = now_us;
         return ++failed >= kFailedCalls;
     }
+    /* The call did nothing and did not fail (no such call in this build, or a card with MES): wait the bound again. */
+    void waited(uint64_t now_us) { since_us = now_us; }
     bool overdue(uint64_t now_us, uint64_t slowest_reload) const {
         const uint64_t bound = bound_us(slowest_reload, slowest_release);
         return sequence && !released && !freed && bound && now_us - since_us > bound;

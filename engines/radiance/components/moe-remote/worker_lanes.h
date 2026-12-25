@@ -454,8 +454,8 @@ private:
                             std::fprintf(stderr, "r3_moe_worker: lane %u seq %u not started after %llu us: queue reload\n",
                                          lane, oldest, (unsigned long long)(now - front.since_us));
                             const auto did = gpu_.reload_lane(lane, "net");
-                            if (did != r3_moe_gpu::Runner::Reload::NotHere &&
-                                front.reloaded(did == r3_moe_gpu::Runner::Reload::Done, now)) {
+                            if (did == r3_moe_gpu::Runner::Reload::NotHere) front.waited(now);
+                            else if (front.reloaded(did == r3_moe_gpu::Runner::Reload::Done, now)) {
                                 std::fprintf(stderr, "r3_moe_worker: lane %u seq %u: %u queue reloads failed, stopping\n",
                                              lane, oldest, front.failed);
                                 request_stop();
