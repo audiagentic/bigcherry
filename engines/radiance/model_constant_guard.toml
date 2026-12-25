@@ -377,6 +377,12 @@ category = "E"
 reason = "the row's registered description string names the architecture variant its drafter geometry serves"
 
 [[name_allow]]
+path = "engines/radiance/patches/rad0141_qsa_score_windows/patch.py"
+match = 'qwen35(moe)?_fp8'
+category = "E"
+reason = "rows of the engine test's pinned graph hashes, which the patch re-records; test data, not an execution path"
+
+[[name_allow]]
 path = "engines/radiance/components/serving/CMakeLists.txt"
 match = 'example\.flashnext-4gpu\.json'
 category = "E"

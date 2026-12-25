@@ -11,7 +11,7 @@ def edit(key, before, after, guard):
                           "so an upstream change to it is seen")
 
 
-QWEN4 = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
+STEP = FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
     description='a score table of 256 rows, its window bounds, and no recording of a wide history pass', edits=(
     edit('qsa-windows-qwen4-1',
          '    int32_t*  pipe_cu_h = nullptr;\n'
@@ -736,4 +736,4 @@ TESTS = FilePatch(path="tests/arch_test.cpp", language="none",
 ))
 
 
-PATCHES = (QWEN4, MTP, QSA, DOC, FAKES, TESTS,)
+PATCHES = (STEP, MTP, QSA, DOC, FAKES, TESTS,)
