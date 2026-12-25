@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261225_171503_internal-test-fix_1428",
+  "files": [
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/patch.py"
+  ],
+  "plan-item-ids": [
+    "RSC61"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0140 host test: braces around a CHECK followed by a comma expression, which did not compile (CHECK is a statement). The core tests are not built by the lanes (RAD_BUILD_TESTS=OFF); built and run host-only after the fix: place_test 143 cases, all pass.",
+  "timestamp-utc": "2026-12-25T17:15:03.634638Z",
+  "user-summary-candidate": "Internal test fix."
+}

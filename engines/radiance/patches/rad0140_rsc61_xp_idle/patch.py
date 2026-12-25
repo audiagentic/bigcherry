@@ -230,7 +230,10 @@ MOVED = FilePatch(path="tests/place_test.cpp", language="none", description="one
     CHECK(!m.expert_off_card(11, only(hot)));
     int moved_off = 0;
     for (const int32_t u : resident)
-        if (h.tier(u) != Tier::VRAM) CHECK(m.expert_off_card(100 + (uint64_t)u, only(u))), ++moved_off;
+        if (h.tier(u) != Tier::VRAM) {
+            CHECK(m.expert_off_card(100 + (uint64_t)u, only(u)));
+            ++moved_off;
+        }
     CHECK(moved_off >= 1);
 """, "int moved_off = 0;"),
 ))
