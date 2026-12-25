@@ -141,6 +141,11 @@ An earlier, larger design (derived and sealed token count, own pools for each ra
 - **Everything fits, cache ceiling included:** the split gives the experts without their spare slots, and the refit raises them to the floor, spare slots included.
 - **A cache that cannot lend** already uses experts first; there the edit sets floor and minimum only.
 
+**Scope and one open measurement (codex: GO for the experiment, not yet for promotion).**
+
+- The edit applies to starts by bc-serve and to caches that can lend, and to nothing else. Outside bc-serve no refit follows, and the spare slots would be missing.
+- **flashnext-4gpu still reserves experts for the engine card.** After the first measurement bc-serve asks how many experts the engine card could hold. The report counts the 32 spare slots as room, so 4,049 experts look like 4,081. A second measurement then moves experts between cards and changes the cache a little. No rule is added for this. The card run records both measurements, the final owner map, the cache and the experts read from host memory, and compares speed with today's map. If the new map is slower, `flashnext-4gpu` keeps a stated `kv-cache-tokens`.
+
 ## Code Samples & Guidance
 
 ```text
@@ -201,6 +206,8 @@ Pass: no loss at any client count. A smaller longest session on Qwen4 is reporte
 
 Added after codex's check: calibration 0 and a high value (experts resident in both; pool 0 only in the first); failed probe; cache that cannot lend; both ceilings fit (spare slots resident); a stored plan made on the other side of the limit is measured again.
 
+flashnext-4gpu: both measuring rounds, final owner counts, no expert read from host memory with a full cache, and speed against today's owner map.
+
 ## Effort & Risk
 
 Step 1 needs one recording, one container copy of 55 GiB and one card session. Step 3 is the only engine change.
@@ -239,3 +246,4 @@ Risks:
 - 2026-12-25T10:19:11.371596+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:17:33.325766+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-25T18:20:01.433914+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:20:19.661623+00:00 (updated-by): Updated: section:detailed_solution, section:validation
