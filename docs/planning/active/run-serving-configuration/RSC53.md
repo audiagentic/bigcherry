@@ -327,6 +327,23 @@ Risks:
 - **Test by configuration, no code:** `prefill-governor: "kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000"`, as in the production layout of the 27B. The step goes to the prompt nearest its first token, and a long prompt starts only when it fits the free cache, which should also avoid the preemptions. One start of B with it and one of A with it, both loads (seven of 65,000 with the cold 32K, eight of 100,000).
 - **B is proposed to the owner with this setting** if its mean first token is then no later than A's on both loads and its other gains stay.
 
+2026-12-26, B with the 27B's `prefill-governor` setting (bigcherry-4, release 2130.1.0). Reviewed: the yaml files differ only in the stated keys, and the start logs of the first runs show the setting and the resident experts. **It passes, repeat included.**
+
+| | A, production | B | B + governor |
+|---|---:|---:|---:|
+| 7 x 65,000: mean first token | 66.0 / 65.9 s | 80.4 / 80.7 s | 66.0 / 66.3 / 66.1 s |
+| 7 replying, step | 25.8 ms | 25.4 ms | 25.5 to 25.7 ms, once 26.8 |
+| Cold 32K as the eighth | 10.7 s | 8.6 s | 8.54 to 8.59 s |
+| Decode step while it is read | 28.3 to 29.9 ms | 26.0 to 26.3 ms | 26.8 to 27.6 ms |
+| 8 x 100,000: mean first token | 115.2 s | 147.4 s | 115.2 / 114.8 s |
+| 8 x 100,000: last one done | 199.6 s | 177.6 s | about 202 s |
+| 8 x 100,000: preemptions | 0 | 3 | 0 |
+
+- The setting changes nothing for A (65.7 and 115.7 s, last one done 201.7 s).
+- **Left of the gain:** a cold prompt under load starts about 2 s sooner, and no expert is copied from the host. The rest is equal to today's layout.
+- **Proposal to the owner:** for qwen4-tp2-xtx-iq8r remove `kv-cache-tokens`, add `max-model-len: 524288` and this `prefill-governor`. It follows the order "experts first". The price is the longest session, 524,288 instead of 1,048,576, and the cache on the cards, 591,472 instead of 1,048,688 tokens. If sessions above 524,288 are needed, the layout stays as it is.
+- For step 8 (the default for layouts that state nothing): with all experts resident the least chunk is 64 tokens, so such a layout needs this setting too when several long prompts arrive together.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -342,3 +359,4 @@ Risks:
 - 2026-12-25T19:15:27.208547+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T20:21:56.780818+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T20:41:28.450249+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T21:15:23.847084+00:00 (updated-by): Updated: section:notes
