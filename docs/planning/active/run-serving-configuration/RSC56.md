@@ -413,6 +413,20 @@ So the second armed lane costs time **on the card**, in the kernels of the lane 
 
 **What this changes in step B.** Rule 2 is the one that counts: only one lane may have work queued ahead. Rule 1, one thread for all lanes, is not needed for speed; build it only if it makes the release simpler. For rule 5 the gain on late starts is not shown: large requests start equally late with one and two lanes armed, and a run without any armed lane was not made. For one client the 32-row lane served about 40 of 28,000 requests, so it need not be armed there.
 
+**Step B as built, 26 December** (`worker_lanes.h`, `lane_in_use.h`; not yet built as a lane or run on a card).
+
+- Rules 2 to 4: each slot has one main small lane, the smallest at a start. The other lanes queue a request when it is
+  published. After as many small-lane completions as two steps have layers, a lane that had more than half of them is
+  the main one. Rule 1 was not needed; rule 5 is not built.
+- A release differs from the four steps above in one point. The finish kernel takes no limit, so a front released
+  before it saw the limit publishes its result. The last finished request is read again after the drain and the claim is
+  told of it (limit set to it, drained once more) before the limit opens; without that a later park fails.
+- After a release the lane counts as newly armed, so the released fronts' stamps do not answer for the requests queued
+  again with the same numbers (RSC57's net). The queue is reloaded at the release, and after a long empty wait.
+- With one small lane, as every shipped layout has, that lane is always the main one and nothing changes.
+- From the second review of #3767: the net counts a request freed only when the reload call succeeded, waits its bound
+  again after a failed call, and stops the helper after three in a row.
+
 ## Code Samples & Guidance
 
 ```text
