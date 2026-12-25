@@ -2375,6 +2375,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
 void unstated_host_kv_takes_the_larger_of_the_default_and_auto() {
     for (const char* pool_tokens : {static_cast<const char*>(nullptr), "1000000000"}) {
         std::map<std::string, uint64_t> mib;
+        std::map<std::string, bool> asked_auto;   // the tier's provenance names the request that sized it
         for (const std::string stated : {"", "12288", "auto"}) {
             const std::string name = "unstated-" + stated + (pool_tokens ? "-large" : "-small");
             auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port());
@@ -2391,10 +2392,17 @@ void unstated_host_kv_takes_the_larger_of_the_default_and_auto() {
             fs::create_directories(plan_dir);
             const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
             mib[stated] = start.admitted->spec.resources.host.kv_mib;
-            std::cerr << name << ": kv_mib " << mib[stated] << std::endl;
+            std::stringstream sealed;
+            sealed << std::ifstream(start.manifest).rdbuf();
+            assert(sealed.str().find("host KV tier (") != std::string::npos);
+            asked_auto[stated] = sealed.str().find("host KV tier (\\\"auto\\\")") != std::string::npos;
+            std::cerr << name << ": kv_mib " << mib[stated] << (asked_auto[stated] ? " auto" : " fixed") << std::endl;
         }
-        assert(mib[""] == mib[pool_tokens ? "auto" : "12288"]);
-        assert(mib["12288"] != mib["auto"]);
+        const std::string twin = pool_tokens ? "auto" : "12288";
+        assert(!asked_auto["12288"] && asked_auto["auto"]);
+        assert(mib[""] == mib[twin] && asked_auto[""] == asked_auto[twin]);
+        // With the small pool the two requests differ in size; with the large one both are capped by the fake host.
+        assert(pool_tokens || mib["12288"] != mib["auto"]);
     }
 }
 
