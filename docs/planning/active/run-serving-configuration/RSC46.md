@@ -46,12 +46,12 @@ Memory figures are arithmetic over the attention layers in the declared graph at
 
 ## Steps
 
-Step 3 (two XTX) is the active work. Its Qwen4 part is "Step 3, Qwen4 on two XTX: current text" in the solution. GLM15 owns three-card Glimmer, NCK25 owns NemoChonk.
+Step 3 (two XTX) is the active work. Its Qwen4 part is "Step 3, Qwen4 on two XTX: current text" in the solution, with the result of A and the current text of C at its end. GLM15 owns three-card Glimmer, NCK25 owns NemoChonk.
 
 1. [x] Flash-Next on two XTX: native rows in libr3d-exp (#3798), card run on 26 December. Slower than 8/8 at equal cache tokens, so no layout changes. Left: the repeat with equal experts on the cards and the long known answers, then the merge (bigcherry-2).
-2. [ ] Qwen4 A: production against the R9700 helper, both 8/8, A B B A (bigcherry-4).
+2. [x] Qwen4 A: production against the R9700 helper, both 8/8. The helper is much slower: no.
 3. [ ] Qwen4 B: three native GQA8 rows in libr3d-exp, on top of #3798 (bigcherry-2). Review: bigcherry-3 and codex.
-4. [ ] Qwen4 C: the 16/8 arm with the R9700 helper (bigcherry-4), when A and B allow it.
+4. [ ] Qwen4 C, decisive: 16/8 on the two XTX alone against production, no helper (bigcherry-4, after B).
 5. [ ] flashnext-4gpu against flashnext-4gpu-bf16i8 at equal cache tokens, with a run that is needed anyway.
 6. [ ] After KSR11 step 5: Qwen4 on the R9700 alone in the production and the experimental home.
 
@@ -256,6 +256,30 @@ The helper arm of A with `kv-cache-dtype: bf16_i8` and libr3d-exp ahead of libr3
 - **Pass for a proposal:** answers and KLD as above, and no speed measure worse than production beyond its spread. Better quality with a loss of speed goes to the owner as a choice, never as a default.
 - After Flash-Next's result (16/8 slower at equal tokens, about 1.7 GiB more cache a card) a loss is likely on Qwen4 too. The helper is what could prevent it, as it takes the experts the larger cache pushes out.
 
+**Result of A, 26 December: no helper on Qwen4.** First pair, full 8/8 cache, 1,048,688 tokens in both arms (bigcherry-4); the second pair was cut short, as the loss is many times any spread.
+
+| | Production | With the R9700 helper |
+|---|---:|---:|
+| 1 / 4 / 8 clients, tokens/s | 213 / 517 / 711 | 119 / 307 / 449 |
+| Cold 32K alone / as the eighth | 9.9 / 10.7 s | 13.1 / 11.6 s |
+| Seven prompts of 65,000: mean first token | 65.5 s | 108.9 s |
+| Seven replying, step | 25.5 ms | 40.6 ms |
+
+- The placement was not the intended one. The helper owned 10,017 of the 10,240 experts and each XTX had 11.2 GiB unclaimed. bc-serve wanted to reserve 3,934 experts a card, measured again, found 0 of them (`engine_first_fallback reason=room_shrank`) and went back to the plan that gives the helper everything it can hold. Likely cause, not proven: the cache-first split leaves the experts only what the host pool cannot hold, and the larger pool of that round could hold all of them.
+- A better placement cannot turn this around. RSC53 measured the limit: with every expert on the XTX cards and no helper in between, the step is the same as production's (10.42 against 10.40 ms) and only a prompt under load is faster (8.6 against 10.7 s). A helper adds its link to that. So no repair and no further helper run for Qwen4. The fallback is a line for whoever next works on helper placement.
+
+**C, current text: 16/8 on the two XTX alone against production.** It replaces the helper arm above; the rules for the rows (B) stay.
+
+- Arms: the production file of the day, and the same file with only `kv-cache-dtype: bf16_i8` and libr3d-exp ahead of libr3d-bc in `kernels`. One build with B's rows for both arms. The same `kv-cache-tokens`. RAM cache on.
+1. **Placement, one 16/8 start.** Issued rows: the two stores and the three new rows on both ranks, no CPU row, the drafter on int8. Record cache GiB, permanent experts of 5,120 and the RAM cache for both arms. Expected: about 8.8 against 6.2 GiB of cache a card, so roughly 870 experts fewer.
+2. **Answers, same start.** Five keys at different depths in prompts of 40,000 and 200,000 tokens, each asked twice; four such prompts of 40,000 at once. No more misses than 8/8 on the same prompts.
+3. **Speed, A B B A.** After the fill: 1, 4 and 8 clients and a cold 32K. Then seven running sessions of 65,000 tokens: every first token, the step, and a cold 32K as the eighth. The running sessions are where the larger cache takes experts away for good.
+4. **Quality, only after 3 passes:** KLD with the expert route replayed, both formats against BF16.
+
+- **Yes:** answers as good, no speed measure worse than production beyond the spread of its two starts (at least 1 %), and the 95 % interval of KLD (16/8 minus 8/8) not above zero.
+- **No:** a wrong answer that 8/8 gets right, or any speed loss beyond that.
+- **Early stop:** if the first pair has a measure more than 5 % worse, the second pair is not run.
+
 ## Code Samples & Guidance
 
 ### Dispatch and stop conditions by model
@@ -429,3 +453,5 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-25T11:10:07.273927+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T11:12:06.373637+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-25T22:10:00.071917+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-25T22:39:54.452984+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T22:39:54.541996+00:00 (updated-by): Updated: section:steps
