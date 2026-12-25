@@ -60,6 +60,7 @@ patches = [
   "rad0132_tier_empty_leader",
   "rad0130_context_defaults",
   "rad0134_device_band_gate",
+  "rad0136_prefill_loan_return",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -160,7 +161,6 @@ patches = []
 [experiment.prefill-reclaim]
 description = "RUM76: no whole-prompt KV reclaim at admission (rad0136), for the card measurement before promotion."
 patches = [
-  "rad0136_prefill_loan_return",
 ]
 
 [experiment.tier-offload]

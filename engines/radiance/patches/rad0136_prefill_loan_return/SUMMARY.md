@@ -1,6 +1,6 @@
 # rad0136_prefill_loan_return
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RUM76
 
 ## Summary
