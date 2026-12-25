@@ -54,6 +54,25 @@ int main() {
     w.open(7, 9000000);
     CHECK(w.overdue(9000171, 170));
 
+
+    /* A fake lane whose reload call fails: the request stays unfreed, waits its bound again, and the third failure in a
+     * row stops the helper. */
+    Watch failing;
+    failing.open(5, 0);
+    const uint64_t late = 10000000;
+    CHECK(failing.overdue(late, 100));
+    CHECK(!failing.reloaded(false, late) && !failing.freed);
+    CHECK(!failing.overdue(late + 1, 100));
+    CHECK(failing.overdue(2 * late, 100));
+    CHECK(!failing.reloaded(false, 2 * late));
+    CHECK(failing.reloaded(false, 3 * late));
+    /* One that succeeds frees the request and starts the count again. */
+    Watch ok;
+    ok.open(5, 0);
+    CHECK(!ok.reloaded(false, late));
+    CHECK(!ok.reloaded(true, 2 * late) && ok.freed && ok.failed == 0);
+    CHECK(!ok.overdue(3 * late, 100));
+
     if (failures) return 1;
     std::puts("lane_reload: all cases pass");
     return 0;

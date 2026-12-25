@@ -450,8 +450,12 @@ private:
                                  load(&h_->lane[lane].done_sequence) == done_seen && gpu_.front_behind(lane, 0u, oldest)) {
                             std::fprintf(stderr, "r3_moe_worker: lane %u seq %u not started after %llu us: queue reload\n",
                                          lane, oldest, (unsigned long long)(now - front.since_us));
-                            front.freed = true;
-                            gpu_.reload_lane(lane, "net");
+                            if (front.reloaded(gpu_.reload_lane(lane, "net"), now)) {
+                                std::fprintf(stderr, "r3_moe_worker: lane %u seq %u: %u queue reloads failed, stopping\n",
+                                             lane, oldest, front.failed);
+                                request_stop();
+                                break;
+                            }
                         }
                     }
                     watch_large(&next_look);
