@@ -1,0 +1,38 @@
+# RSC46 step 3 B: Qwen4's packed 16/8 rows (8 queries a cache head) on one RX 7900 XTX
+
+Build `a7691f27544818b15b241cc8ec648390` of commit `303294238`, 2026-12-26. Component tests pass. Kernel code against the
+build of #3798: 2,726 functions unchanged, none removed, 10 added.
+
+Run: `qcases.sh <radiance_home>/kernels` in the directory of the compiled `packed.cpp` (the Flash-Next harness with a
+second geometry, the rotated gate and a settable sequence count; built as in
+[2026-12-25-rsc46-flash-xtx](../2026-12-25-rsc46-flash-xtx/README.md)). Output: [results.txt](results.txt).
+
+## Correct
+
+- Packed and INT8 give equal output hashes on exact inputs for prefill, decode and rotated gated decode, with plain and
+  selected blocks, query lengths 1 to 2,048 (decode up to 8), and the gated row over 2,048 sequences of one query. The
+  gated codes and scales are equal too, and match a Walsh-Hadamard of the output.
+- Store: 40 head rows, every key bit for bit, every value within half a code.
+- A wrong key offset and a wrong scale group each fail, on all three operations.
+- Largest relative L2 against the double-precision reference, random inputs included: 0.0030.
+
+## Time
+
+Packed over INT8, cold launches, one card:
+
+| | against `libr3d` (upstream) | against `libr3d-bc` |
+|---|---|---|
+| Decode, 1 to 8 query rows, 8K to 256K | 0.84 to 1.35 | no INT8 row there |
+| Gated decode, 1 to 8 query rows | 0.83 to 1.31 | 0.39 to 0.92 |
+| Gated decode, 2,048 one-query sequences | 1.14, 1.23 | 0.47, 0.52 |
+| Prefill | 0.98 to 1.02 | 0.36 to 0.80 |
+
+Nothing is slower than the 1.52 times the cache bytes. The `libr3d-bc` figures are in [results-bc.txt](results-bc.txt)
+(the launches for 32 and 256 sequences as well). Which INT8 rows a production start issues is not shown here.
+
+The packed prefill kernel spills 79 vector registers; upstream's INT8 instantiations of the same shape spill 62, 78 and
+90 (which of them launches was not determined). Decode spills none.
+
+## Not done
+
+No graph declaration without a card (check 1) and no served model: the start of step 3 B and arm C show the issued rows.

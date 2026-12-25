@@ -20,7 +20,8 @@ stores and GQA12 prefill and decode, built from upstream's XTX templates by
 `native/packed`. The GQA12 rows are selected only by the candidate
 `flashnext-tp2xtx-bf16i8`; on a card (26 December 2026) they match their references
 and are slower than 8/8 when serving. Three GQA8 rows for Qwen4 (prefill, decode,
-rotated gated decode) come from the same templates and have not run on a card. All
+rotated gated decode) come from the same templates and match INT8 on one XTX
+(26 December 2026); no model has been served from them here. All
 stay experimental.
 
 Both XTX plugins build the same K-parallel templates. Only this plugin registers

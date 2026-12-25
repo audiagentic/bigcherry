@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_230116_experimental-168-cache-kernel_5110",
+  "files": [
+    "engines/radiance/components/libr3d-exp/packed_rows.cpp",
+    "engines/radiance/components/libr3d-exp/native/packed/decode.inc",
+    "engines/radiance/components/libr3d-exp/native/packed/prefill.inc",
+    "engines/radiance/components/libr3d-exp/native/packed/generate.py"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-exp gains packed 16/8 prefill, decode and rotated gated decode at 8 queries a cache head (Qwen4) from upstream's XTX templates; kernel checks on one XTX equal int8.",
+  "timestamp-utc": "2026-12-25T23:01:16.735483Z",
+  "user-summary-candidate": "Experimental 16/8 cache kernels for Qwen4 on RX 7900 XTX."
+}
