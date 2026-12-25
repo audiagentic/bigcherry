@@ -207,6 +207,15 @@ PR 1 may merge on its host tests: it changes no result, only time. The first car
 
 PR 2 passes if the measured case holds and no decode, first-token or gap figure is slower than the old build beyond the old build's own spread. If the 90 % decode row is slower, it goes to the owner and PR 2 does not ship before the answer.
 
+**PR 2, card runs: changes from the second review (25 December).** The design is accepted. These points replace what the table above leaves open.
+
+- Both builds contain `rad0136` and PR 1; the only difference is the new rule. `rad0136` removes the reclaim at admission, not the clearing after a finished request.
+- qwen4-tp2-xtx-iq8r now ships with the RAM cache on (`host-kv-mib: auto`). For the measured case, the decode rows and the eight prompts set it to 0 in both builds. One pair with `auto` is the control: the same entries leave as before, no difference in speed.
+- Both layouts allow 8 sessions. One running reply and eight prompts are nine requests, so at least one waits in the queue. Report its waiting time apart from the first-token times of the other seven. All nine must finish.
+- Report how much of the pool is held by running requests and how much by finished conversations that may be cleared. "90 % full" means both together.
+- The new flag says only that the cache is able to keep a copy. When RAM is full, an entry that RAM refuses can still be cleared; that is not a fault of PR 2.
+- `note_reserve` and all clearing on real demand stay. The contract test for an entry in use below others, across epochs, stays.
+
 ## Effort & Risk
 
 S for each of PRs 1 and 2.
@@ -255,3 +264,4 @@ Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot orde
 - 2026-12-24T23:17:34.583105+00:00 (created-by): Created by agent
 - 2026-12-24T23:18:22.292694+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T23:42:27.668270+00:00 (updated-by): Updated: section:title, priority='P0', section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T09:59:50.108036+00:00 (updated-by): Updated: section:validation
