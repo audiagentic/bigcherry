@@ -73,6 +73,13 @@ state = "new"
 checked = ""
 evidence = ""
 
+[test.flashnext-tp2xtx-bf16i8]
+question = "The same two XTX layout with the packed 16/8 cache from the experimental library (libr3d-exp)"
+plan = "RSC46"
+state = "new"
+checked = ""
+evidence = ""
+
 [test.flashnext-tp2xtx]
 question = "Flash-Next tensor-parallel on the two 7900 XTX; the R9700 (head) and the RX 6900 XT (tail) as helpers with the combine"
 plan = "RSC50"
