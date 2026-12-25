@@ -4185,6 +4185,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     };
     uint64_t engine_units = carried ? carried->engine_units : 0;
     bool engine_first_done = bool(carried), engine_first_round = false, engine_first_refined = false;
+    std::string engine_first_unplannable;   // the owner planner's reason, for the receipt (RSC51)
     // A measure with another reservation has its own inputs, so its host pool is its own convergence problem: its changes
     // are counted from the pool in effect, not against what the measures before it spent (a fresh Flash-Next start needs
     // a pool change for the first measure, the reserved one and the refined one).
@@ -4501,7 +4502,10 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         } catch (const HostPoolShortage& error) {
             throw HostPoolRefused(std::string("native v3 measured writer refused its owner receipt: ") + error.what());
         } catch (const std::exception& error) {
-            throw PlanFailed(std::string("native v3 measured writer refused its owner receipt: ") + error.what());
+            // On a predicted pool any refusal counts, as for the draft writer: the host ledger refuses before the pool is sized.
+            const std::string why = std::string("native v3 measured writer refused its owner receipt: ") + error.what();
+            if (predicted) throw HostPoolRefused(why);
+            throw PlanFailed(why);
         }
         if (finished.kind == NativeWriterOutcome::Kind::host_kv_off) {
             std::cerr << finished.notes;
@@ -4563,18 +4567,15 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                           << " they held\n";
             // RSC51: ask the owner planner, which takes no card, whether the reservation leaves every helper an expert.
             // One without any cannot be measured or started, so the second measure could only fail.
-            std::optional<size_t> empty_helper;
+            std::optional<std::string> unplannable;
             if (first.reason == EngineFirstReason::derived) {
                 try {
                     NativeWriterRequest probe = draft_request;
                     probe.engine_resident_units = first.units;
-                    const Json planned = write_native_manifest(probe).built.document;
-                    const Json& owners = planned.at(Json::json_pointer("/spec/plan/owner_map/helpers"));
-                    for (size_t i = 0; i < owners.size(); ++i)
-                        if (owners[i].at("count").get<uint64_t>() == 0) {
-                            empty_helper = i;
-                            break;
-                        }
+                    (void)write_native_manifest(probe);
+                } catch (const OwnerPlanRefused& refused) {
+                    // Only the reservation differs from the draft this round planned: a helper would be left with none.
+                    unplannable = refused.what();
                 } catch (const PlanStopped&) {
                     throw;
                 } catch (const std::exception& probe_error) {
@@ -4582,14 +4583,15 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                               << probe_error.what() << "); measuring as before\n";
                 }
             }
-            if (empty_helper) {
-                std::cerr << "plan: engine-first helper_would_be_empty: reserving " << first.units << " experts leaves helper "
-                          << *empty_helper << " none; this measure is the plan\n";
+            if (unplannable) {
+                std::cerr << "plan: engine-first helper_would_be_empty: reserving " << first.units
+                          << " experts leaves a helper none (" << *unplannable << "); this measure is the plan\n";
                 first = {EngineFirstReason::helper_would_be_empty, 0};
+                engine_first_unplannable = *unplannable;
             } else {
-            std::cerr << "plan: engine-first " << engine_first_reason_name(first.reason) << " engine_units=" << first.units
-                      << (first.reason == EngineFirstReason::derived ? "; measuring once more with them reserved\n"
-                                                                    : "; this measure is the plan\n");
+                std::cerr << "plan: engine-first " << engine_first_reason_name(first.reason) << " engine_units=" << first.units
+                          << (first.reason == EngineFirstReason::derived ? "; measuring once more with them reserved\n"
+                                                                        : "; this measure is the plan\n");
             }
             if (first.reason == EngineFirstReason::derived) {
                 engine_units = first.units;
@@ -4716,6 +4718,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         out.native_helper_resident_mib = measured_helpers_mib;
         out.handoff_shm = handoff;
         out.summary["plan_measurement_attempt"] = attempt_id;
+        if (!engine_first_unplannable.empty()) out.summary["engine_first_unplannable"] = engine_first_unplannable;
         if (carried) {
             out.summary["plan_carried_from"] = carried->provenance();
             if (cache) out.reused_store = cache->index;   // the engine's plan check can still refuse it

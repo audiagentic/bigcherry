@@ -540,7 +540,11 @@ int main(int argc, char** argv) {
         json plan_doc = {
             {"plan_version", 1}, {"producer", "radiance --plan-memory (rad0011)"},
             {"host", json::array()},
-            {"checkpoints", {{"slot_bytes", 1048576}, {"floor_slots", 8}, {"want_slots", fake_env("TEST_FAKE_WANT_SLOTS", 72)},
+            // TEST_FAKE_NO_ROOM_NTH_MEASURE: that measure's checkpoint floor leaves the writer no room for any host pool.
+            {"checkpoints", {{"slot_bytes", 1048576},
+                             {"floor_slots", fake_env("TEST_FAKE_NO_ROOM_NTH_MEASURE", 0) == measure_no ? 1 << 20 : 8},
+                             {"want_slots", fake_env("TEST_FAKE_NO_ROOM_NTH_MEASURE", 0) == measure_no
+                                                ? 1 << 20 : fake_env("TEST_FAKE_WANT_SLOTS", 72)},
                               {"from", "engine plan (fake measurement)"}}},
             {"kv_one_session", {{"bytes", std::max<int64_t>(4096, m.value("max_context", int64_t{4096}))},
                                   {"from", "engine plan (fake measurement)"}}},

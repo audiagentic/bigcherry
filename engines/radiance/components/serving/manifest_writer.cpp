@@ -745,7 +745,7 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
         bc::experts::OwnerMap planned;
         std::string why;
         if (!bc::experts::plan_owners(container, owner_policies(m), helper_archs(m), helper_budgets(m), &planned, &why))
-            fail("the declared placement cannot be planned for this model: " + why);
+            throw OwnerPlanRefused("the declared placement cannot be planned for this model: " + why);
         routed_experts = planned.routed;
         helper_experts = planned.routed - planned.unowned.size();
         std::set<std::pair<uint32_t, uint32_t>> held;

@@ -30,6 +30,8 @@ int64_t expert_bytes_outside(const bc::experts::Container& model, const std::set
 
 /* The host pool could not be granted. A type of its own so that a predicted pool can be given up (RSC51). */
 struct HostPoolShortage : std::runtime_error { using std::runtime_error::runtime_error; };
+/* The owner planner refused the placement, e.g. a helper is left without an expert (RSC51 asks before reserving). */
+struct OwnerPlanRefused : std::runtime_error { using std::runtime_error::runtime_error; };
 
 /* The engine plan a measured manifest carries and what it was measured for (the interim plan cache's entry and its key
  * inputs). */

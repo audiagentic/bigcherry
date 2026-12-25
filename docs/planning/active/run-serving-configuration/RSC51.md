@@ -45,7 +45,7 @@ Both in one PR, bc-serve only, no radiance patch. bigcherry-4 builds; steps 1 an
 
 When round 2 has converged, `derive_engine_first` gives the number N of experts the engine card can hold. bc-serve then measures again with N reserved. On this layout the helpers can hold 21,029 of 25,078 experts. With N = 6,467 only 18,611 are left. The two XTX cards take them all, and the tail helper gets none. A helper without experts cannot be measured or started.
 
-The owner planner can tell this before anything starts. It needs only the model, the budgets and N, and takes no cards. So: plan the owners with N; if a helper has none, the measurement in hand is the final plan.
+The owner planner can tell this before anything starts. It needs only the model, the budgets and N, and takes no cards. So: plan the owners with N; if the planner refuses the placement, the measurement in hand is the final plan. A helper left with no expert is such a refusal (`owned-expert selection refused`); the planner never returns a helper with a count of 0. Only the reservation differs from the draft that round already planned, so the second measure's draft would be refused the same way.
 
 **No speed is lost.** The served plan is the one served today, because round 5 repeats round 2. In that plan the R9700 already holds every expert the helpers do not (4,049). Reserving more would only move cold experts away from helpers. When release 23.2 moved from this plan to the reserved one, one stream went from 136.1 to 131.0 tok/s (RUM36), so there is no reason to look for a smaller N.
 

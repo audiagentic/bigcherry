@@ -20,7 +20,9 @@
 #include <rad_abi.h>
 
 #include <array>
+#include <algorithm>
 #include <cassert>
+#include <iterator>
 #ifdef NDEBUG
 #error "assert-based test built with NDEBUG: its assertions would not run"
 #endif
@@ -2460,7 +2462,8 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     };
     int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
     std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
-    for (const char* name : {"no-facts", "no-room", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
+    std::map<std::string, size_t> plan_files;   // what each arm's run folder holds
+    for (const char* name : {"no-facts", "no-room", "big-card", "helper-empty", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
         const std::string n = name;
         const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
         // The ranks could hold far more than the model routes: the helpers keep their first-measure count and the engine
@@ -2475,6 +2478,11 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                                             4, 1}
                 : n == "holds-all"  ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "500"},
                                                   {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}
+                // 63 of the model's 64 routed experts reserved: one of the two helpers would have none (RSC51)
+                : n == "helper-empty" ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "63"},
+                                                    {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}
+                // the single pass on the same fake card as helper-empty: the fake plan states the card's size
+                : n == "big-card"   ? Arm{name, {{"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}
                 : n == "no-facts"   ? Arm{name, {}, 0, 0}
                 : n == "no-room"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "1"}}, 0, 0}
                 : n == "derived"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
@@ -2497,7 +2505,23 @@ void engine_first_remeasure_is_derived_and_falls_back() {
         for (const auto& [key, value] : arm.env) env[key] = value;
         const fs::path plan_dir = g_root / (std::string("engine-first-plan-") + arm.name);
         fs::create_directories(plan_dir);
+        std::ostringstream said;
+        auto* const console = std::cerr.rdbuf(said.rdbuf());
         const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
+        std::cerr.rdbuf(console);
+        std::cerr << said.str();
+        for (const auto& item : fs::recursive_directory_iterator(plan_dir)) plan_files[n] += item.is_regular_file();
+        if (n == "helper-empty") {
+            std::ifstream counted(log);
+            std::cerr << "test: helper-empty measures="
+                      << std::count(std::istreambuf_iterator<char>(counted), std::istreambuf_iterator<char>(), '\n')
+                      << " no-facts measures=" << single_pass_measures << std::endl;
+            assert(start.summary.value("engine_first_unplannable", "").find("owned-expert selection refused") != std::string::npos);
+            assert(said.str().find("engine-first helper_would_be_empty: reserving 63 experts") != std::string::npos);
+            assert(said.str().find("engine_first_fallback") == std::string::npos);
+            assert(said.str().find("could not be planned") == std::string::npos);
+            assert(plan_files.at(n) == plan_files.at("no-facts"));   // the probe leaves nothing behind
+        }
         int measures = 0;
         {
             std::ifstream seen(log);
@@ -2515,6 +2539,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     // N = 0 and every fallback seal what a single pass seals: the first measure's plan, byte for byte (the fake plan does not
     // depend on the reservation), so a start never regresses against today.
     assert(single_pass_plan.at("no-room") == single_pass_plan.at("no-facts"));
+    assert(single_pass_plan.at("helper-empty") == single_pass_plan.at("big-card"));
     assert(single_pass_plan.at("remeasure-fails") == single_pass_plan.at("no-facts"));
     assert(single_pass_plan.at("room-shrinks-again") == single_pass_plan.at("no-facts"));
 }
@@ -2526,7 +2551,7 @@ void predicted_host_pool_saves_a_round() {
     int64_t sealed_pool = 0;
     std::string sealed_plan;
     ss::PoolTerms measured;
-    for (const std::string arm : {"no-record", "key-changed", "unwritable", "right-terms", "other-model", "wrong-terms", "above-total", "preflight-refused", "engine-refused"}) {
+    for (const std::string arm : {"no-record", "key-changed", "unwritable", "right-terms", "other-model", "wrong-terms", "above-total", "preflight-refused", "engine-refused", "writer-refused"}) {
         // "key-changed" starts in the first arm's work root with another configured pool: the key moves, so the stored plan
         // is not found; the record, which is by the config's name, is.
         const bool again = arm == "key-changed";
@@ -2546,12 +2571,13 @@ void predicted_host_pool_saves_a_round() {
         else if (arm != "no-record" && !again) {
             ss::PoolTerms terms = measured;
             if (arm == "other-model") terms.model_digest = bc::serving::sha256_hex("another model");
-            if (arm == "wrong-terms" || arm == "engine-refused") terms.embedding_bytes += int64_t(256) << 20;
+            if (arm == "wrong-terms" || arm == "engine-refused" || arm == "writer-refused") terms.embedding_bytes += int64_t(256) << 20;
             if (arm == "above-total") terms.embedding_bytes = int64_t(1) << 40;          // no resolver takes it
             if (arm == "preflight-refused") terms.embedding_bytes = int64_t(100) << 30;  // within MemTotal, above MemAvailable
             ss::write_pool_terms(record, terms);
         }
         if (arm == "engine-refused") env["TEST_FAKE_ROOM_REFUSE_NTH_MEASURE"] = "1";
+        if (arm == "writer-refused") env["TEST_FAKE_NO_ROOM_NTH_MEASURE"] = "1";
         const fs::path run = g_root / ("pool-terms-run-" + arm);
         fs::create_directories(run);
         const auto start = ss::plan_engine_only(native.inputs, run, bc::test::standalone_plan_hooks());
@@ -2584,7 +2610,7 @@ void predicted_host_pool_saves_a_round() {
         }
         assert(spec.resources.host.pool_mib == sealed_pool && plan == sealed_plan);
         if (arm == "right-terms" || again) assert(measures == base_measures - 1);
-        else if (arm == "engine-refused") assert(measures == base_measures + 1);   // the refused one, then as without a record
+        else if (arm == "engine-refused" || arm == "writer-refused") assert(measures == base_measures + 1);   // the refused one, then as without a record
         else assert(measures == base_measures);   // ignored, one wrong round in place of another, or refused before starting
     }
 }
