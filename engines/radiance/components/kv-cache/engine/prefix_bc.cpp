@@ -284,15 +284,23 @@ bool PrefixCache::entry_protected(const BlockHash& k, const Entry& e) const {
     return handed(k) || reserved(k);
 }
 
+#ifdef BC_KV_COUNT_VISITS
+thread_local uint64_t bc_descendant_visits = 0;
+#endif
+
 bool PrefixCache::descendant_protected(const BlockHash& h) {
     auto it = map_.find(h);
     if (it == map_.end()) return false;
     if (it->second.prot_epoch == prot_epoch_) return true;
+    if (it->second.clear_epoch == prot_epoch_) return false;
     walk_.clear();
     for (BlockHash c = it->second.first_child; c.valid(); c = map_.find(c)->second.next_sibling) walk_.push_back(c);
     while (!walk_.empty()) {
         const BlockHash k = walk_.back();
         walk_.pop_back();
+#ifdef BC_KV_COUNT_VISITS
+        ++bc_descendant_visits;
+#endif
         const Entry& e = map_.find(k)->second;
         if (e.prot_epoch == prot_epoch_ || entry_protected(k, e)) {
             /* Its ancestral path is protected for the rest of this epoch. */
@@ -305,8 +313,11 @@ bool PrefixCache::descendant_protected(const BlockHash& h) {
             walk_.clear();
             return true;
         }
+        // The memo covers only descendants. Check the child itself before pruning.
+        if (e.clear_epoch == prot_epoch_) continue;
         for (BlockHash c = e.first_child; c.valid(); c = map_.find(c)->second.next_sibling) walk_.push_back(c);
     }
+    it->second.clear_epoch = prot_epoch_;
     return false;
 }
 
