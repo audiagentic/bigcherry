@@ -38,18 +38,6 @@ const RadKernelInfo kRows[] = {
      "bf16 stream and mixing matrices, f32 gain, bf16 out, E4M3 + f32 scale for the optional twin",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_read_bf16, (int)(sizeof(k_hc_read_bf16) / sizeof(k_hc_read_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, nullptr, nullptr, r4d_shape_hc_read, nullptr, nullptr, 0},
-    {"hc_read_e4m3_general_bc", "hc_read", "norm",
-     "hc_read with the two mixing matrices stored as E4M3 rows -- half their bytes, the largest weight stream a decode step reads after the experts -- in the same two launches",
-     "any M; n a multiple of 512 and at most 7552; hc 2..4; lowrank a multiple of 64 up to 512; group 0 or 128",
-     "bf16 stream, E4M3 mixing matrices with f32 scales in each row (128-column groups for mix_down, a quarter row for mix_up), f32 gain, bf16 out, E4M3 + f32 scale for the twin",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_read_e4m3_general, (int)(sizeof(k_hc_read_e4m3_general) / sizeof(k_hc_read_e4m3_general[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_read, r4d_rad_unrelayout_hc_e4m3, nullptr, 0},
-    {"hc_write_read_e4m3_bc", "hc_write_read", "norm",
-     "the previous connection's hc_write and hc_read_e4m3 in one op, in the read's kernels and bytes: the write folded into kernel A where the read's rule picks a per-row form (one launch fewer), in front of decode forms G and S and the tiled forms",
-     "any M; n a multiple of 512 and at most 7552; hc 2..4; lowrank a multiple of 64 up to 512; group 0 or 128",
-     "as hc_read_e4m3, plus bf16 inj_prev",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_hc_write_read_e4m3, (int)(sizeof(k_hc_write_read_e4m3) / sizeof(k_hc_write_read_e4m3[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_hc_write_read_p, r4d_rad_hc_read_scratch_p, r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_write_read, r4d_rad_unrelayout_hc_e4m3, nullptr, 0},
 };
 
 const char* const kChainedRows[] = {

@@ -125,9 +125,9 @@ int bc_w4_gemv_chain(const RadKernelInfo*);
 int bc_iqr_row_count();                  // ../kernel-shared/iqr/iqr_rows.cpp: the owned IQR GEMM rows, gfx1100's here
 const RadKernelInfo* bc_iqr_row_at(int);
 #ifdef BC_GROUPED_QUANT_AND_GDP
-constexpr int kOwnRows = 1 + grouped_quant_and_gdp::count;
+constexpr int kOwnRows = grouped_quant_and_gdp::count;
 #else
-constexpr int kOwnRows = 1;
+constexpr int kOwnRows = 0;
 #endif
 extern "C" int rad_kernel_count(void);
 // The rows moved from libr4d, after the own row (and the grouped rows, where built): the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
@@ -190,9 +190,9 @@ extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i <
 extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_decode_row_count() + bc_attn_h128_gqa8_row_count() + bc_attn_h128_gqa16_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_w4_gemv_row_count() + bc_iqr_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) {
 #ifdef BC_GROUPED_QUANT_AND_GDP
-    if (i >= 1 && i < kOwnRows) return &grouped_quant_and_gdp::rows[i-1];
+    if (i >= 0 && i < kOwnRows) return &grouped_quant_and_gdp::rows[i];
 #endif
-    return i == 0 ? &kHcReadRow : moved_row_at(i - kOwnRows); }
+    return i < 0 ? nullptr : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
 // operands and its scratch): the moved rows. The own hc_read row answers 0 as before, since it is served in
 // production already and a change needs its own measurement (S13 checklist: compare every row's concurrent and chain answer with the libr3 row it
