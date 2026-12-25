@@ -33,6 +33,17 @@ int main() {
     a.set(Stage::Waiting);
     check(!a.poll(4, 300000, &s) && !a.poll(4, 400000, &s), "finished: nothing to say");
     check(!a.poll(5, 500000, &s) && a.poll(5, 500000 + kStallMs, &s) && s.stage == Stage::Waiting, "never taken while waiting");
+    /* Two threads look, each with the clock it read before: the older look arrives second and changes nothing. */
+    Watch o;
+    o.take(1);
+    o.set(Stage::Launched);
+    check(!o.poll(1, 1001, &s), "first look");
+    check(!o.poll(1, 1000, &s), "an older look does not wrap the clock into a report");
+    check(!o.poll(2, 999, &s), "nor does its request word restart it");
+    check(!o.poll(1, 1001 + kStallMs - 1, &s), "not before the limit");
+    check(o.poll(1, 1001 + kStallMs, &s), "reported at the limit");
+    check(!o.settled(1001 + kStallMs + kSecondLookMs - 1) && !o.settled(1000), "the second look waits");
+    check(o.settled(1001 + kStallMs + kSecondLookMs), "and then may go");
     std::puts("r3_lane_stall_test: ok");
     return 0;
 }

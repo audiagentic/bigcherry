@@ -140,6 +140,11 @@ gives production is the preventive reload and the net.
 - under contention for compute units a reload per request is possible;
 - `rad_code_preload` takes its device ordinal unchecked.
 
+2026-12-26, fault in the merged watch (codex's review of #3767): each small lane's thread read the clock before the
+watch's lock, so an older time could arrive second, wrap the unsigned age and report a stall at once, using up the one
+real report. The watch now drops a look older than the last one, and the second look before a waited reload is at least
+100 ms after the report (it could come from another thread at once).
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
