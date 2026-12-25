@@ -217,6 +217,8 @@ Check while writing: the place where the prefetch opens against the first possib
 
 Patch: the next free number after rad0142, an experiment until run E.
 
+**Correction to fix 2, small version (review of #3806).** The small batch holds only for the copy that runs beside a step. `flush_copies` also takes `pump_->max_copy` and stops after 64 rounds; with one batch a round it would land 1 GiB a call instead of 4, and an eviction that waits for its copies makes one call. So `max_copy` stays, and the tick's `plan_writeback` takes a second number, `max_beside`: one batch on the step's stream, `max_copy` elsewhere. `close()` runs before the context gives up the compute stream (`engine.cpp`, teardown), which the rules above require and the sketch left out.
+
 ## Code Samples & Guidance
 
 
@@ -377,3 +379,4 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T14:55:15.717732+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T14:55:15.806987+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T14:55:15.891032+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T17:25:02.100281+00:00 (updated-by): Updated: section:detailed_solution
