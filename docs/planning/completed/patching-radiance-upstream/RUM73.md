@@ -134,7 +134,7 @@ Port small. The risk is in what applies without error but behaves differently (s
 
 Triage output and the trial application were made on 2026-12-24 with main at ebb320e04. Repeat `pin-triage` when the port starts.
 
-Superseded as a release target. The ABI 53 port merged in #3731. The 27B check recorded KL mean 0.000977 and top-1 agreement 0.97840. RUM76 addressed the long-prompt loan regression in rad0136 (#3768), shipped in 2130.1.0 (#3739) with Gate E recorded in #3769. Use that release for the remaining comparisons. RUM60 carries the port audit, INT8 graph question and matched performance checks. This disposition makes no claim that every layout met the original spread criterion.
+Superseded as a release target. The ABI 53 port merged in #3731. The 27B check recorded KL mean 0.000977 and top-1 agreement 0.97840. RUM76 addressed the long-prompt loan regression in rad0136 (#3768), shipped in 2130.1.0 (#3739) with Gate E recorded in #3769. Use that release for the remaining comparisons. RUM60 carries the port audit including the INT8 graph question. RUM77 owns both matched performance comparisons. This disposition makes no claim that every layout met the original spread criterion.
 
 ## Change Log
 
@@ -143,3 +143,5 @@ Superseded as a release target. The ABI 53 port merged in #3731. The 27B check r
 - 2026-12-24T06:37:27.427099+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T10:23:26.733540+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:23:30.447901+00:00 (state-transition): State: pending → superseded
+- 2026-12-25T10:29:00.437189+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:29:45.513432+00:00 (updated-by): Updated: section:notes

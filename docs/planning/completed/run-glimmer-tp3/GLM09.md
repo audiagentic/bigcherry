@@ -2,7 +2,7 @@
 id: GLM09
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: superseded
 created-at: '2026-12-21T02:26:07.765873+00:00'
 breadth: ''
 skill: advanced
@@ -85,6 +85,8 @@ TP2 and TP3 Glimmer configs serve 16/8 (bf16_i8) KV with fast rows, and the KLD 
 
 2026-12-23 (AEDT) correction to "one thing left": the three-card layout needs packed rows on both card families. The XTX ranks need gqa 8 (prefill, decode, window). The R9700 rank holds gqa 16, and it has no packed row either: ours are in libr3d-bc, which is built for the XTX only, and libr4d has none at head size 128. It needs prefill, decode, window and store in libr4d-bc. Then the model's gqa 16 check must allow gqa 8. RSC46 tracks 16/8 across all models.
 
+Superseded by GLM15 step 8 for the outstanding TP3 work. The TP2 evidence and detailed packed row design remain here. bigcherry-4 owns the XTX window and R9700 chaining measurements, then bigcherry-2 owns the experimental rows. Keep the quality and timing checks in this design for GLM15. No three-card pass is claimed.
+
 ## Change Log
 
 - 2026-12-21T02:26:07.765873+00:00 (created-by): Created by claude
@@ -96,3 +98,5 @@ TP2 and TP3 Glimmer configs serve 16/8 (bf16_i8) KV with fast rows, and the KLD 
 - 2026-12-22T01:30:09.588412+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:35:23.778202+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
 - 2026-12-23T03:22:46.108985+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:28:14.638307+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:28:17.511970+00:00 (state-transition): State: pending → superseded
