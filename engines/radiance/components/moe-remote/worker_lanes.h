@@ -3,8 +3,9 @@
 #include <mutex>
 // Included only by r3_moe_worker.cpp, after worker_container.h, worker_combine.h and worker_harness.h.
 //
-// The GPU serving loop: one thread per lane this helper serves. A small lane pre-queues kQueueDepth requests at its
-// fixed row count; a large lane is sized to each request on arrival. RAD20: with power save, small lanes arm their
+// The GPU serving loop: one thread per lane this helper serves. A slot's main small lane (lane_in_use.h) pre-queues
+// kQueueDepth requests at its fixed row count; its other small lanes queue a request when it arrives; a large lane is
+// sized to each request on arrival. RAD20: with power save, small lanes arm their
 // pre-queued waits only inside an engine burst (Header::burst odd) and release and drain them when it ends (park),
 // so no wait is pending between bursts and the GPU idles; a pending wait keeps a gfx1100 MEC busy at ~95 W (FINDINGS).
 //
@@ -23,6 +24,8 @@
 #include <thread>
 #include <vector>
 #include "lane_reload.h"
+#include "lane_in_use.h"
+#include <atomic>
 
 /* Block until the engine is inside an inference burst (Header::burst odd) or asks this lane to drain
  * (LaneSignal::drain_request). The engine stores the drain request before it moves the burst word (ending a burst,
@@ -177,6 +180,43 @@ private:
                     std::fprintf(stderr, "r3_moe_worker: combine of consumer %u: request %u, done %u\n", c,
                                  load(&h_->combine[c].request), load(&h_->combine[c].done));
         }
+    }
+
+    /* RSC56 section 15 step B. A slot's choice of main lane, fed by its small lanes' completions. */
+    struct SlotUse {
+        std::mutex mu;
+        r3::lane_in_use::Choice choice;
+        std::atomic<uint32_t> main{0};
+    };
+    void count_finished(uint32_t lane, uint32_t n) {
+        SlotUse& use = use_[lane % h_->slot_count];
+        std::lock_guard<std::mutex> lock(use.mu);
+        use.main.store(use.choice.finished(r3::moe_shm::lane_class(lane, h_->slot_count), n, 2u * gpu_.layers()),
+                       std::memory_order_relaxed);
+    }
+    bool is_main_lane(uint32_t lane) const {
+        return use_[lane % h_->slot_count].main.load(std::memory_order_relaxed) ==
+               r3::moe_shm::lane_class(lane, h_->slot_count);
+    }
+    /* Release the waits a lane has queued ahead, inside a burst. The engine may write request_sequence meanwhile, so
+     * it is left alone: the publish limit, which the waiting kernel checks, ends the waits. A front released before it
+     * saw the limit still publishes, so the last finished request is read again and the claim told of it. The stream
+     * is then drained and the queue empty. */
+    bool release_ahead(uint32_t lane, uint32_t* next, uint32_t* done_seen) {
+        using namespace r3::moe_shm;
+        const uint32_t last = load(&h_->lane[lane].done_sequence);
+        if (!gpu_.set_publish_limit(lane, last) || !gpu_.sync_lane(lane)) return false;
+        const uint32_t now = load(&h_->lane[lane].done_sequence);
+        if (now != last && (!gpu_.set_publish_limit(lane, now) || !gpu_.sync_lane(lane))) return false;
+        if (!collect(lane, now)) return false;
+        gpu_.reload_lane(lane, "release");
+        if (!gpu_.set_publish_limit(lane, UINT32_MAX)) return false;
+        gpu_.drop_lane_sample(lane);
+        gpu_.arm_lane(lane);   /* the same sequences are queued again: the released fronts' stamps do not count */
+        if (seq_after(now, *done_seen)) count_finished(lane, now - *done_seen);
+        *done_seen = now;
+        *next = now + 1u;
+        return true;
     }
 
     void join() {
@@ -342,13 +382,17 @@ private:
             }
             return true;
         };
+        /* The main lane queues ahead; any other lane only what the engine has published. */
         auto fill = [&]() -> bool {
-            while (!stopping() && (uint32_t)(next - done_seen - 1u) < kQueueDepth)
+            while (!stopping() && (uint32_t)(next - done_seen - 1u) < kQueueDepth &&
+                   (is_main_lane(lane) || !seq_after(next, load(&h_->lane[lane].request_sequence))))
                 if (!queue_one()) return false;
             return true;
         };
         uint32_t* park = &h_->lane[lane].park;
         bool armed = false, first_arm = true;
+        bool served = false;   /* since the last reload of an empty queue */
+        std::chrono::steady_clock::time_point idle_since{};
         /* RSC57: reload the empty queue at a park; the watch is the net behind it (lane_reload.h). */
         r3::lane_reload::Watch front;
         const auto us_now = [] {
@@ -378,6 +422,24 @@ private:
                 if (load(&h_->helper_fault)) { request_stop(); break; }
                 const uint32_t done = load(&h_->lane[lane].done_sequence);
                 if (!seq_after(done, done_seen)) {
+                    const bool ahead = seq_after(next - 1u, load(&h_->lane[lane].request_sequence));
+                    if (ahead && !is_main_lane(lane)) {   /* another lane took over */
+                        if (!release_ahead(lane, &next, &done_seen)) { request_stop(); break; }
+                        front = {0, 0, front.slowest_release};
+                        served = false;
+                        continue;
+                    }
+                    /* An empty queue, as a lane that is not the main one has between requests: reload it once after a
+                     * long wait, as the large lane does (RSC57). */
+                    if (served && next - 1u == done_seen) {
+                        const uint64_t slowest = gpu_.slowest_reload_us();
+                        if (slowest && std::chrono::steady_clock::now() - idle_since > std::chrono::microseconds(100 * slowest)) {
+                            gpu_.reload_lane(lane, "idle");
+                            served = false;
+                        }
+                    }
+                    /* What was published is queued before the burst's end is looked at: a park waits for it. */
+                    if (!fill()) { request_stop(); break; }
                     if (!(load(&h_->burst) & 1u)) break;   /* the burst ended */
                     if (seq_after(load(&h_->lane[lane].request_sequence), done_seen)) {
                         const uint32_t oldest = done_seen + 1u;
@@ -398,7 +460,10 @@ private:
                 }
                 if (!collect(lane, done)) { request_stop(); break; }
                 if (front.sequence && !seq_after(front.sequence, done)) front.release(us_now());
+                count_finished(lane, done - done_seen);
                 done_seen = done;
+                served = true;
+                idle_since = std::chrono::steady_clock::now();
                 trace_dump(map_, lane, done - 1u, gpu_.host_stages(lane, done - 1u));
                 if (!fill()) { request_stop(); break; }
             }
@@ -466,4 +531,5 @@ private:
     std::mutex stall_mu_;
     std::vector<uint64_t> stall_sample_;   /* RSC57: read index + 1 of a large lane's queue seen standing */
     r3::service::Stats service_;
+    mutable std::array<SlotUse, r3::moe_shm::kLaneSlots> use_;
 };
