@@ -14,6 +14,8 @@ models:
     placement: expert_tiered
     num-speculative-tokens: 7
     draft-window: adaptive
+    # Stated: the drafter window in snapshots (RSC59) and the RAM cache of this layout wait for RSC61.
+    checkpoint-draft-window: false
     kv-cache-dtype: i8
     # The merged DFlash2 drafter proposes a block of 7 (3 or 7 only); the adaptive window verifies only the first drafts that pay for their rows,
     # which a fixed depth 7 did not (it cost 13.6 ms a step at acceptance 0.29). The n-gram table sits in host RAM: on disk it cost about 5 ms a step.
