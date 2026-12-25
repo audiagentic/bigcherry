@@ -72,17 +72,27 @@ Row 1 comes first. It can happen on a healthy machine: another program takes mem
 
 **Row 1 in detail.** `serve_measuring_again` already runs a start a second time in the same process: children gone, power restored, lock and socket kept. Today it acts only when the engine refuses a stored plan. Extend the condition to a room refusal.
 
-- The second start finds the stored plan, sees that it does not fit (`check_replay_live_room`), and seals its measurement again with the memory free now. That takes no measuring round. Without a stored plan it measures.
+What the second start does depends on what it finds:
+
+| Stored plan | RAM cache for the memory free now | Second start |
+|---|---|---|
+| Usable (`load_carried_measurement` succeeds) | smaller, above 0 | seals the measurement again, no measuring round |
+| Usable | 0 | `host_kv_off`: the plan reserved a staging area for the RAM cache, so it measures once without it |
+| Missing or not usable | any | measures |
+
 - The stored entry stays. Less free memory does not make a measurement wrong.
 - Once only. If the second start is refused too, it stops with the numbers.
 - Not for calibration, quality or lab runs, which need the stated sizes.
 - The state is `restarting`, so callers keep waiting, as today.
+- The reason for the restart is a warning of the start that ends up running. The second `Session` starts with an empty report, so the first hands the warning over with the lock and socket (`HeldControl`). It is then in the printed table, in `effective.v1.json` and in `status`.
 
 **Rows 2 and 3 in detail.** The engine lowers its own value before the plan is final, so the measuring start and the real start do the same. Round down to whole cache blocks. The lowered length takes the path of a derived length (`context_tokens` in the rank record). If a card has less room at the real start, the number may fall again. The plan check then refuses the stored plan and the existing restart measures again.
 
+Three zeros keep their meaning. `kv-cache-tokens` 0 means not stated. A pool of 0 tokens means that no paged group limits the cache, as in a model without one. `kv_planned_tokens_` 0 means that there is no common count to keep. None of them is a size, so none may be lowered, raised or compared as one. All ranks must end with the same token count: after lowering, `cap_pools` runs again over every rank.
+
 **Warnings.** Each lowered value adds one line to `warnings` in `effective.v1.json`: name, asked for, used, reason. It is printed after the table.
 
-**Strict mode.** `--strict-production-features` checks only the feature list, before the start. It must also stop on any entry in `warnings` after `report_effective`. Speed tests and the release check use it, so that a lowered value cannot pass unseen. A lowered value is never written back to the config.
+**Strict mode.** `--strict-production-features` checks only the feature list, before the start. It must also stop on any entry in `warnings` after `report_effective`. Speed tests and the release check use it, so that a lowered value cannot pass unseen. The warning about a restart counts too. A lowered value is never written back to the config.
 
 ### Step 6: expert capacity with a full cache
 
@@ -112,7 +122,10 @@ const Again why = !refused_stored_plan_.empty() ? Again::stored_plan_refused
                 : Again::none;
 bool again = why != Again::none && s_.may_measure_again && exited && failures.size() == 1 &&
              !save_failed_ && !stop_requested();
-// room_changed: "WARNING free RAM changed while starting (needed A, free B); starting again with sizes that fit"
+if (again && why == Again::room_changed)
+    held->warnings.push_back("host-room: free RAM changed while starting (needed A, free B); started again with sizes that fit");
+// HeldControl gets `std::vector<std::string> warnings`. report_effective of the second session copies them into
+// doc["warnings"] before it prints, writes and applies strict mode.
 
 // begin_phase
 if (stated.count() && stated < least) { warn(key, stated, least); stated = least; }
@@ -125,23 +138,41 @@ if (strict && !doc.at("warnings").empty()) throw PlanFailed("strict: " + first(d
 
 ```cpp
 // context_limit.h: in place of refuse_pool and refuse_stated_length
-struct Fitted { int64_t tokens; std::string why; };               // why empty: nothing changed
+struct Fitted { int64_t tokens; std::string why; bool refuse = false; };   // why empty: nothing changed
+
 inline Fitted fit_pool(int64_t pool, int64_t stated, int64_t block) {
-    if (stated <= 0 || pool <= 0 || pool >= stated) return {stated, ""};
-    const int64_t used = pool / block * block;                    // 0: not even one block, the caller refuses
+    if (stated <= 0) return {stated, ""};              // not stated
+    if (pool <= 0) return {stated, ""};                // no paged group bounds it, as refuse_pool does today
+    if (pool >= stated) return {stated, ""};
+    const int64_t used = pool / block * block;
+    if (used == 0) return {stated, "kv-cache-tokens " + str(stated) + " does not fit: the cards hold less than one block", true};
     return {used, "kv-cache-tokens " + str(stated) + " does not fit; " + str(used) + " used"};
 }
 inline Fitted fit_length(int64_t length, int64_t cache) {
-    if (cache <= 0 || length <= cache) return {length, ""};
+    if (length <= 0 || cache <= 0 || length <= cache) return {length, ""};
     return {cache, "max-model-len " + str(length) + " is more than the cache; " + str(cache) + " used"};
 }
-// rad0130, _LIMIT, in this order:
-//   1. fit_pool; 0 refuses as today, else set cfg_.kv_cache_tokens and kv_planned_tokens_, and every rank_cfg_
-//   2. fit_length for a stated max_ctx
-//   3. RAD_WARN(why) and a finding of level warn, which bc-serve copies into `warnings`
-//   4. only then fill m.stated / m.requested_kv, so the report prices what is used
-// rad0130, _DERIVE: the early check for a stated length calls fit_length too
+// block: the largest block size of the paged groups over all ranks, so that every group holds whole blocks
+
+// rad0130, _LIMIT:
+cap_pools(bc_kv_probes, rank_cfg_, cfg_.kv_cache_tokens);                     // as today
+const int64_t pool = pool_tokens(bc_kv_probes, rank_cfg_, kUnboundedTokens);  // the least rank
+const Fitted cache = fit_pool(pool, cfg_.kv_cache_tokens, block);
+if (cache.refuse) { RAD_ERR(...); return RAD_E_NOMEM; }
+if (!cache.why.empty()) {
+    cfg_.kv_cache_tokens = cache.tokens;
+    for (Config& c : rank_cfg_) c.kv_cache_tokens = cache.tokens;
+    cap_pools(bc_kv_probes, rank_cfg_, cache.tokens);      // again: the ranks with more room come down to the same count
+}
+if (cfg_.kv_cache_tokens > 0 && kv_planned_tokens_ > 0)    // 0: no common count to hold; never raise it
+    kv_planned_tokens_ = std::min(kv_planned_tokens_, cfg_.kv_cache_tokens);
+// then: fit_length for a stated max_ctx (cfg_ and every rank_cfg_); a derived one goes through limit() as today;
+// then: RAD_WARN(why) and a finding of level warn, which bc-serve copies into `warnings`;
+// last: m.stated / m.requested_kv, so the report prices what is used.
+// rad0130, _DERIVE: the early check for a stated length calls fit_length too.
 ```
+
+Check one thing first: main takes `min(kv_planned_tokens_, kv_cache_tokens)` without looking for 0. If 0 can occur there, the line above keeps it at 0, which is what main's `min` gives.
 
 ## Files
 
@@ -152,20 +183,41 @@ inline Fitted fit_length(int64_t length, int64_t cache) {
 
 ## Validation
 
-**Step 5a, without cards** (fake engine of `session_test.cpp`):
+**Step 5a, without cards** (fake engine of `session_test.cpp`). Count the measuring rounds:
 
 | Case | Expected |
 |---|---|
-| Room refused before the helpers, after the helpers, and by the engine (exit 4), with a stored plan | one restart, a smaller RAM cache, no measuring round, the entry kept |
+| Room refused before the helpers, after the helpers, and by the engine (exit 4); usable stored plan; the RAM cache shrinks but stays above 0 | one restart, 0 rounds, the entry kept |
+| The same, but the RAM cache shrinks to 0 | one restart, 1 round without the staging area, the entry kept |
+| The same with a stored plan that cannot be carried | one restart that measures |
 | The same without a stored plan | one restart that measures |
 | The second start is refused too | stops with needed and free bytes |
+| After a restart that worked | the warning is in the printed table, in `effective.v1.json` and in `status` of the second start |
+| The same with strict mode | stops before `running` |
 | Stop requested in the first start | no restart |
 | Lab, quality or calibration run | no restart |
 | Exit 2 (plan mismatch), a crash, a port in use | as today |
 | Time limit below the sum | the sum is used, one warning |
 | Strict mode with a lowered value, or with an avoidable spill | stops before `running` |
 
-**Step 5b, without cards:** stated cache equal to the pool, one block too large, far too large; a pool below one block still stops; a stated length above, equal to and below the cache. The measuring and the serving engine report the same tokens. Every shipped layout gives the same plan as main.
+**Step 5b, without cards.**
+
+Functions alone: not stated (0), pool 0, equal, one block too large, far too large, less than one block; length 0, above, equal to and below the cache.
+
+Through the real planner (`KVManager` probes, as `context_limit_test.cpp` builds them), not only the functions:
+
+| Case | Expected |
+|---|---|
+| Stated cache too large, equal ranks | every rank holds the same lowered count |
+| The same, uneven ranks (164/164/184) | the least rank decides; `cap_pools` brings the others down; the freed memory goes to experts |
+| Groups with different block sizes | whole blocks in every group |
+| Cache not stated | plan equal to main's |
+| No paged group | plan equal to main's, no warning |
+| `kv_planned_tokens_` 0, smaller and larger than the lowered count | 0 stays, the smaller stays, the larger comes down |
+| Stated length above the lowered cache, and a derived length | both end at the cache |
+| Measuring start and serving start | the same tokens |
+
+Every shipped layout gives the same plan as main.
 
 **On cards for step 5:** one start of a two-card layout with `kv-cache-tokens` above what fits, and one request, as part of a run that is needed anyway.
 
@@ -208,3 +260,4 @@ The figures come from the two start logs and measurement receipts of 2026-12-24 
 - 2026-12-25T10:13:44.123198+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-25T11:20:04.087211+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-25T11:20:04.223243+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:22:44.859413+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
