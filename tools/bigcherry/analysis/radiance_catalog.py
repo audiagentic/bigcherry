@@ -39,7 +39,7 @@ CATALOG = (
     Feature("expert_split", "NCK16", "native rad0101 rad0126", "expert-split",
             "Verify each expert contributes once. Compare weighted ownership with equal shares.", "moe multi_rank"),
     Feature("expert_workers", "NCK17",
-            "moe-remote rad0002 rad0091 rad0094", "x.helpers x.helper.power-save x.memory.helper-budgets-mib",
+            "moe-remote rad0002 rad0091 rad0094 rad0137", "x.helpers x.helper.power-save x.memory.helper-budgets-mib",
             "Compare local with remote execution at the actual latent width. Include PCIe cost.", "moe"),
     Feature("helper_combine", "NCK10", "moe-remote", "x.helper.combine x.helper.combine-min-rows x.helper.combine-threads",
             "Replay the same routes with combine off and on. Compare errors and time.", "moe helpers"),

@@ -8,3 +8,6 @@ backend = "agnostic"
 plan-ids = ["RSC57"]
 requires = []
 conflicts = []
+tags = ["moe-routing"]
+architectures = []
+units = []
