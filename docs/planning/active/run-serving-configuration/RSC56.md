@@ -498,6 +498,12 @@ done_seen = now; next = now + 1
 
 `reload_lane` answers `Done`, `NotHere` (no such call in the build, or a card with MES) or `Failed`; the status line above that says yes or no is out of date. There is no busy answer: the call waits for the stream's lock. Only `Failed` counts toward the three in a row. The watchdog's own call from another thread (`reload_stalled`) can find the lock busy; it is tried again at the next look and is not part of this count.
 
+**Built on `node/rsc56-main-lane`, 26 December** (not yet built as a lane or run on a card): rules 2 to 4, the release
+in its final form, the reload rules and the log lines (`worker_lanes.h`, `lane_in_use.h`, `lane_reload.h`). Rule 1 and
+rule 5 are not built. The two-lane list derived from the drafts and sessions is not in this change: it would give every
+layout a second lane at once, and the planner does not yet count a lane's program memory. The card run states the list
+in a test helper profile; the derived list follows with its own measurement.
+
 ## Code Samples & Guidance
 
 ```text

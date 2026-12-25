@@ -81,6 +81,10 @@ public:
         /* Fixed before any thread starts: the lanes whose thread waits for the engine's rows. */
         for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane)
             large_[lane] = served_[lane] && !is_small_loop(lane);
+        if (classes_.count > 1)
+            std::fprintf(stderr, "r3_moe_worker: %u small lanes a slot (rows %u to %u): the main one queues ahead, "
+                         "starting with rows %u; the others queue a request when it arrives\n", classes_.count,
+                         classes_.rows[0], classes_.rows[classes_.count - 1], classes_.rows[0]);
         try {
             for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane)
                 if (served_[lane]) threads_[lane] = std::thread([this, lane] { run(lane); });
@@ -124,6 +128,14 @@ public:
             std::fprintf(stderr, "r3_moe_worker: small lane class %u (rows <= %u): requests %llu (%llu rows)\n", c,
                          classes_.rows[c], (unsigned long long)r, (unsigned long long)n);
         }
+        for (uint32_t lane = 0; classes_.count > 1 && lane < h_->counts.lanes; ++lane)
+            if (served_[lane] && r3::moe_shm::lane_is_small(lane, h_->slot_count))
+                std::fprintf(stderr, "r3_moe_worker: lane %u (rows <= %u): %llu requests as main lane, %llu as side lane, "
+                             "%llu releases\n", lane, classes_.rows[r3::moe_shm::lane_class(lane, h_->slot_count)],
+                             (unsigned long long)stats_[lane].as_main, (unsigned long long)stats_[lane].as_side,
+                             (unsigned long long)stats_[lane].releases);
+        for (uint32_t k = 0; classes_.count > 1 && k < h_->slot_count; ++k)
+            std::fprintf(stderr, "r3_moe_worker: slot %u: main lane changed %llu times\n", k, (unsigned long long)use_[k].changes);
         uint64_t lr = 0, ln = 0;
         for (uint32_t k = 0; k < h_->slot_count; ++k) { lr += stats_[lane_of(k, kSmallClasses, h_->slot_count)].req; ln += stats_[lane_of(k, kSmallClasses, h_->slot_count)].rows; }
         std::fprintf(stderr, "r3_moe_worker: large-lane requests %llu (%llu rows)\n", (unsigned long long)lr,
@@ -136,7 +148,11 @@ public:
     }
 
 private:
-    struct Stats { uint64_t req = 0, rows = 0, routes = 0, samples = 0; double sample_us = 0.0; };
+    struct Stats {
+        uint64_t req = 0, rows = 0, routes = 0, samples = 0;
+        double sample_us = 0.0;
+        uint64_t as_main = 0, as_side = 0, releases = 0;   /* small lanes, RSC56: written by the lane's own thread */
+    };
 
     bool is_small_loop(uint32_t lane) const {
         return gpu_.native_prequeue(lane) && r3::moe_shm::lane_is_small(lane, h_->slot_count);
@@ -189,12 +205,15 @@ private:
         std::mutex mu;
         r3::lane_in_use::Choice choice;
         std::atomic<uint32_t> main{0};
+        uint64_t changes = 0;   /* of the main lane */
     };
     void count_finished(uint32_t lane, uint32_t n) {
         SlotUse& use = use_[lane % h_->slot_count];
+        (is_main_lane(lane) ? stats_[lane].as_main : stats_[lane].as_side) += n;
         std::lock_guard<std::mutex> lock(use.mu);
-        use.main.store(use.choice.finished(r3::moe_shm::lane_class(lane, h_->slot_count), n, 2u * gpu_.layers()),
-                       std::memory_order_relaxed);
+        const uint32_t next = use.choice.finished(r3::moe_shm::lane_class(lane, h_->slot_count), n, 2u * gpu_.layers());
+        use.changes += next != use.main.load(std::memory_order_relaxed);
+        use.main.store(next, std::memory_order_relaxed);
     }
     bool is_main_lane(uint32_t lane) const {
         return use_[lane % h_->slot_count].main.load(std::memory_order_relaxed) ==
@@ -220,6 +239,7 @@ private:
         if (seq_after(now, *done_seen)) count_finished(lane, now - *done_seen);
         *done_seen = now;
         *next = now + 1u;
+        ++stats_[lane].releases;
         return true;
     }
 
