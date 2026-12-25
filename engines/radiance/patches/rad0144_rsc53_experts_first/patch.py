@@ -16,7 +16,7 @@ HEADER = FilePatch(path="core/mem/vram_budget.h", language="none", description="
 /* BC_RSC53: experts first. All experts are loaded, then the KV cache takes the rest.
  *
  * One rank: claimable_mib is what its card gives the program, need_mib the whole MiB of its static weights and every
- * expert with the mover's spare slots. The two KV questions are the rank's KVManager's: pool_mib_for_tokens(tokens,
+ * expert with the mover's spare slots, the spare counted once. The two KV questions are the rank's KVManager's: pool_mib_for_tokens(tokens,
  * max_mib), -1 when max_mib does not page `tokens`, and paged_tokens(bytes), INT64_MAX when the rank limits nothing. */
 struct ExpertsFirstRank {
     int64_t claimable_mib = 0, need_mib = 0;
@@ -29,12 +29,12 @@ struct ExpertsFirst {
 };
 /* `wanted` is one session's full length, `stated_len` a stated max-model-len (0: none), `block` a multiple of every
  * paged group's block. All experts fit when every rank has room beside them for one batch of each session (or the
- * stated length). The cache is then the least any rank pages in its room, at most `sessions` full sessions. */
+ * stated length), never more than `sessions` full sessions. The cache is then the least any rank pages in its room,
+ * down to a whole block, and it must still hold that least after the rounding. */
 inline ExpertsFirst experts_first_tokens(const std::vector<ExpertsFirstRank>& ranks, int64_t sessions, int64_t batch,
                                          int64_t wanted, int64_t stated_len, int64_t block) {
     const int64_t step  = block > 0 ? block : 1;
-    int64_t       least = std::max(sessions * batch, stated_len);
-    least = (std::max<int64_t>(least, 1) + step - 1) / step * step;
+    const int64_t least = std::max<int64_t>(1, std::min(std::max(sessions * batch, stated_len), sessions * wanted));
     ExpertsFirst out;
     out.tokens = sessions * wanted;
     out.fits = !ranks.empty();
@@ -47,6 +47,7 @@ inline ExpertsFirst experts_first_tokens(const std::vector<ExpertsFirstRank>& ra
         const int64_t n = r.paged_tokens(room << 20);
         if (n != INT64_MAX) out.tokens = std::min(out.tokens, n / step * step);
     }
+    if (out.tokens < least) out.fits = false;
     if (!out.fits) out.tokens = wanted;
     return out;
 }
@@ -97,11 +98,22 @@ TEST(experts_first_holds_a_stated_session_length) {
     const auto r = experts_first_rank(1000, 900, 1024);
     CHECK(experts_first_tokens({r}, 8, 2048, 131072, 100 * 1024, 256).fits);
     CHECK(!experts_first_tokens({r}, 8, 2048, 131072, 100 * 1024 + 1, 256).fits);
-    /* a least that is no multiple of the block is rounded up, so the cache never falls under it */
+    /* the least is checked again after rounding down to the block */
     const auto odd = experts_first_tokens({experts_first_rank(1000, 900, 1024)}, 1, 1000, 524288, 0, 4096);
     CHECK(odd.fits);
     CHECK_EQ(odd.tokens, 100 * 1024 / 4096 * 4096);
     CHECK(!experts_first_tokens({experts_first_rank(901, 900, 1024)}, 1, 1000, 524288, 0, 4096).fits);
+}
+TEST(experts_first_asks_no_more_than_full_sessions_and_charges_fixed_state) {
+    /* a batch longer than a session: the least is every session at full length, 8 MiB here, not 16 */
+    const auto long_batch = experts_first_tokens({experts_first_rank(908, 900, 1024)}, 8, 2048, 1024, 0, 256);
+    CHECK(long_batch.fits);
+    CHECK_EQ(long_batch.tokens, 8 * 1024);
+    /* a rank with state alone pages without limit, but that state still has to fit its room */
+    CHECK(experts_first_tokens({experts_first_rank(1000, 900, 1024), experts_first_rank(910, 900, 0, 10 << 20)},
+                               8, 2048, 524288, 0, 256).fits);
+    CHECK(!experts_first_tokens({experts_first_rank(1000, 900, 1024), experts_first_rank(909, 900, 0, 10 << 20)},
+                                8, 2048, 524288, 0, 256).fits);
 }
 TEST(the_expert_floor_places_every_expert) {
 """, "BC_RSC53: experts first. A toy KV"),
