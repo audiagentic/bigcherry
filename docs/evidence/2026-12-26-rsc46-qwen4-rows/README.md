@@ -36,3 +36,12 @@ The packed prefill kernel spills 79 vector registers; upstream's INT8 instantiat
 ## Not done
 
 No graph declaration without a card (check 1) and no served model: the start of step 3 B and arm C show the issued rows.
+
+## Served (arm C, bigcherry-4): 16/8 does not ship
+
+Added after the run, 2026-12-26, one A B pair of `qwen4-tp2-xtx-iq8r` with equal cache tokens; the second pair was not run
+and there is no quality run. All planted keys were found. 1 and 4 clients gained 13 and 11 %, a cold 32K prompt 6 %.
+8 clients lost 5.2 %, the cold 32K prompt beside seven sessions 15 % (12.6 against 11.0 s), and the decode step meanwhile
+went from 32.6 to 52.5 ms. Experts resident on each XTX fell from 11.54 to 8.76 GiB and copies from host memory rose
+59 %. Production issued `libr3d-bc`'s INT8 prefill and gated rows, so the comparison is not of the cache format alone.
+No layout uses these rows.
