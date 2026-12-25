@@ -235,6 +235,23 @@ flashnext-r9700 and flashnext-4gpu: one start each with the cache on at 1, 4 and
 
 If `new on` is still slower at 4 clients, the cause is not the prefetch alone: stop, and fix 2 (the cache without its own queue) is next.
 
+**Results of B2 and B3 (26 December): the second version is accepted for merge.** Eight short starts, none slow. Step time at the same number of drafts, second version with the RAM cache against the release with the RAM cache: between -0.5 and +0.5 % at 4 clients and between -1.4 and -0.1 % at 8, in both orders of load and for both slopes. flashnext-r9700 and flashnext-4gpu as in the release. No closed pass had work pending.
+
+B2 counts as well. Its load starts began at 4 clients, and there no arm rests, the release included: passes wider than 16 rows predict nothing and are not counted. The change does run there (the gate opens and closes, 58 to 127 copies), so its numbers are used and not set aside.
+
+**What B2 shows about the RAM cache itself.** When the load begins at 4 clients, the RAM cache costs about 4 % step time at 4 clients (release +4.1 %, second version +3.6 % against the cache off; both starts of each cache arm lie above both starts without it). At 8 clients about 1 % or nothing. When one client comes first, the prefetch rests before the load and the cost is gone (B3: +0.4 and +0.1 %). So the RAM cache stays off in `qwen4-r9700-iq4r` and `flashnext-r9700`. This is a second loss, not repaired by fix 1.
+
+**D. Which part costs it.** Card run with the test build of part A, `qwen4-r9700-iq4r`, 256-token prompts, straight at 4 clients, five repeats, order: `off`, `lazy`, `none`, `noxp`, `noxp`, `none`, `lazy`, `off`. About 20 minutes. Step time at the same number of drafts, against `off`:
+
+| Result | Next |
+|---|---|
+| `lazy` slow, `none` and `noxp` not | the extra queue together with the prefetch: build fix 2 |
+| `noxp` not, `none` slow | the prefetch with the cache's lent slots, not the queue: fix 2 does not help; plan again |
+| all three slow | the cache itself: plan again |
+| no arm above 1.5 % | the loss is not repeatable: one more pair of `off` and `lazy`, then judge |
+
+Counting wide passes toward the rest is not the way: at several clients flashnext-r9700 would rest too and then lose its useful prefetch for up to 8,192 passes after the load falls to one client.
+
 ## Effort & Risk
 
 Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of compute stream and DMA engine corrupts cached conversations. It is built only when a measurement calls for it. Card time about one hour for part A.
@@ -268,6 +285,8 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 
 2026-12-26. Part A done, part B stopped the first version of fix 1 (5 % slower at 4 clients with the RAM cache). Next: the second version (closed passes count toward the rest), its host tests, card run B2, then merge; bigcherry-4. Until then the RAM cache stays off in qwen4-r9700-iq4r and flashnext-r9700.
 
+2026-12-26, later. The second version of fix 1 passed (B2 and B3) and goes to a PR. Next: card run D (about 20 minutes, the test build of part A), which decides on fix 2. The RAM cache stays off in the two R9700 layouts until then.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
@@ -282,3 +301,5 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - 2026-12-25T13:28:53.259285+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T13:28:54.647522+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T13:28:54.763175+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T14:35:13.956228+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T14:35:14.042830+00:00 (updated-by): Updated: section:notes
