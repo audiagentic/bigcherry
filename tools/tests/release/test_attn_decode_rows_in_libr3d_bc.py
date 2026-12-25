@@ -36,13 +36,6 @@ def extract():
     return {"rows": rows, "priority_values": prio, **lr.lists(src, ROWS)}
 
 
-PACKED = {f"attn_{stage}_h256_gqa12_b16i8_bc" for stage in ("prefill", "decode", "decode_gq")}
-
-
-def original(path):
-    return {k: v for k, v in lr.owned_rows(path).items() if k not in PACKED}
-
-
 class DecodeRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -54,27 +47,9 @@ class DecodeRows(unittest.TestCase):
         return rows
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
-        owned = original(self.path)
+        owned = lr.owned_rows(self.path)
         self.assertEqual(len(owned), 3)
         lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
-
-    def test_native_packed_readers(self):
-        rows = lr.owned_rows(self.path)
-        self.assertEqual(set(rows), set(ROW_MAP) | PACKED)
-        for name in PACKED:
-            row = rows[name]
-            prefill = "prefill" in name
-            gated = "_gq_" in name
-            self.assertTrue(row["count_matches_array"])
-            self.assertEqual(row["priority"], "60" if prefill else "70")
-            self.assertEqual(row["op"], "attn_paged_gate_quant" if gated else "attn_paged")
-            self.assertEqual(row["constraints"], [
-                ["window", "RAD_C_EQ", "0", "0"], ["head_dim", "RAD_C_EQ", "256", "0"],
-                ["gqa", "RAD_C_EQ", "12", "0"], ["block_size", "RAD_C_EQ", "4", "0"],
-                ["q_dtype", "RAD_C_IN", "0", "bf16"], ["kv_dtype", "RAD_C_IN", "0", "bf16_i8"],
-            ] + ([["causal", "RAD_C_EQ", "1", "0"]] if prefill else [
-                ["causal", "RAD_C_GE", "0", "0"], ["q_len", "RAD_C_LE", "5", "0"],
-            ]) + ([["group", "RAD_C_EQ", "128", "0"], ["act", "RAD_C_IN", "0", "sigmoid"]] if gated else []))
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
@@ -101,10 +76,10 @@ class DecodeRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, original(p), self.rows_as_registered(), ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
-        owned = {d["priority"] for d in original(self.path).values()}
+        owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
         self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
 
     @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
@@ -118,8 +93,8 @@ class DecodeRows(unittest.TestCase):
             self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 0 for {n}")
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
-        self.assertEqual(owned, ["attn_decode_h256_gqa12_b16i8"] + self.fx["chained"])
-        self.assertEqual(len(owned), 3)
+        self.assertEqual(owned, self.fx["chained"])
+        self.assertEqual(len(owned), 2)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_decode_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_decode_chain(k)", reg.split("rad_kernel_chain")[1])
@@ -136,7 +111,7 @@ class DecodeRows(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{g}*")), [], f"{g}: a rewrite block would make it more than the shim")
         for d in self.fx["rows"].values():
             self.assertEqual(d["replaces"], "0")
-        self.assertEqual(re.findall(r"r4d_fuse\w+", self.path.read_text(encoding="utf-8")), ["r4d_fuse_attn_paged_gate_quant"])
+        self.assertEqual(self.path.read_text(encoding="utf-8").count("r4d_fuse"), 0)
 
 
 if __name__ == "__main__":

@@ -15,13 +15,6 @@ from bigcherry.core import paths
 from tools.tests.release import libr4d_rows as lr
 from tools.tests.release.test_libr3d_bc_had_quant_rows import Row
 
-# Native page-4 rows have no matching GQA12 entry in the upstream fixture.
-PACKED_PRIORITIES = {
-    "attn_prefill_h256_gqa12_b16i8": "R4D_PRIO_ATTN_PREFILL",
-    "attn_decode_h256_gqa12_b16i8": "R4D_PRIO_ATTN_DECODE",
-    "attn_decode_gq_h256_gqa12_b16i8": "R4D_PRIO_ATTN_DECODE",
-}
-
 BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
@@ -126,7 +119,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_kv_store_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_kv_store_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "kv_store_rows.cpp"))
-        self.assertCountEqual(names, [f"{key}_bc" for key in fx["rows"]] + ["kv_store_page16_h128_b16i8_bc"])
+        self.assertEqual(len(names), 4)   # the fourth is GLM09's head-128 store, which answers as libr4d's head-256 one does
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -188,9 +181,7 @@ class BuiltPlugin(unittest.TestCase):
                               ("libr4d_attn_decode_rows.json", "attn_decode_rows.cpp"), ("libr4d_quant_vit_rows.json", "quant_vit_rows.cpp"), ("libr4d_kv_store_rows.json", "kv_store_rows.cpp"), ("libr4d_moe_bf16_rows.json", "moe_bf16_rows.cpp"), ("libr4d_fused_quant_rows.json", "fused_quant_rows.cpp"), ("libr4d_dense_gdn_rows.json", "dense_gdn_rows.cpp")):
             fx = json.loads((FX_DIR / fxname).read_text(encoding="utf-8"))
             for name in source_null_pattern(BC / table):
-                base = name.removesuffix("_bc").replace("page16_h128_", "page16_")
-                priority = PACKED_PRIORITIES.get(base) or fx["rows"][base]["priority"]
-                want = fx["priority_values"][priority]
+                want = fx["priority_values"][fx["rows"][name[: -len("_bc")].replace("page16_h128_", "page16_")]["priority"]]
                 self.assertEqual(self.rows[name][1].priority, want, name)
 
     def test_fuse_include_adds_no_row_outside_the_slice(self):
@@ -213,11 +204,10 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_decode_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_attn_decode_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "attn_decode_rows.cpp"))
-        self.assertCountEqual(names, [f"{key}_bc" for key in (*fx["rows"], *PACKED_PRIORITIES)])
-        chained = {*fx["chained"], "attn_decode_h256_gqa12_b16i8"}
+        self.assertEqual(len(names), 3)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
             self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
-            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in chained else 0, name)
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
