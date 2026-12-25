@@ -40,9 +40,9 @@ This is design only for now. It builds on RUM70 (public source and build script)
 
 ## Steps
 
-The private build can start. RUM70 step 5 landed in #3664. The lead schedules the builders. Public distribution needs a separate decision.
+The private build is blocked on the execution environment. RUM70 step 5 landed in #3664. The lead schedules the builders. Public distribution needs a separate decision.
 
-1. **Trial image, not published.** Edited Dockerfile on ROCm 7.2.4, built once from a generated fork branch. Record time, disk use, size, and whether the kernels equal the release's. bigcherry-4 under the build lease. M.
+1. **Trial image, not published.** First check for a usable builder and daemon. This container has no Docker, Podman, Buildah or Docker socket. The owner must provide a host shell with a working container runtime or an accessible builder and a GPU-capable runtime host for step 2. Verify builder access there before scheduling either step. Use the edited Dockerfile on ROCm 7.2.4, built once from a generated fork branch. Record time, disk use, size, and whether the kernels equal the release's. bigcherry-4 under the build lease. M.
 2. **bc-serve in a container**, by hand in the trial image: Flash-Next with helpers, then Glimmer, on the cards. This is the riskiest part, so it comes before the rest. bigcherry-2. M.
 3. **Packaging edits in the generator**, with check C extended. bigcherry-4. M.
 4. **`bc-serve front`**: RSC38 step 3, with the access rule below. Owner as in RSC38. L, not counted here.
@@ -381,7 +381,7 @@ Risks:
 
 2026-12-24, third direction: layouts are examples in the docs only. The compose folder no longer carries configs, the list of what stays out was made from the planned tree at e977c0a14, and there is no release page or image until the bundle carries no layouts. BigCherry's own repository and its past release bundles are public and do contain the layouts; that is outside this item.
 
-25 December. Private trial inputs confirmed through the lead. Step 1 is ready for bigcherry-4. The registry, visibility and distribution of converted weights remain undecided.
+25 December. Private trial inputs confirmed through the lead. Step 1 waits for host or builder access, then bigcherry-4 builds and bigcherry-2 runs the image. The registry, visibility and distribution of converted weights remain undecided.
 
 ## Change Log
 
@@ -390,3 +390,4 @@ Risks:
 - 2026-12-24T00:12:31.761245+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-25T10:28:20.536020+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:08:26.822608+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
+- 2026-12-25T11:11:59.423654+00:00 (updated-by): Updated: section:steps, section:notes

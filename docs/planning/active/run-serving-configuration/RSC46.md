@@ -48,10 +48,10 @@ Memory figures are arithmetic over the attention layers in the declared graph at
 
 The sequence below replaces the December 23 estimates. Historical step numbers in the row specifications identify the hardware path. GLM15 owns the three-card implementation. bigcherry-2 owns experimental rows and bigcherry-4 the measurements, subject to lead scheduling.
 
-1. Price every i8 layout on one release with only the trunk cache format changed. Include candidates. Compare per-rank allocated cache GiB, effective shared tokens, resident experts, displaced bytes and their destination at the configured limit. Price window layers separately. Mark a blocked estimate unknown. Never multiply the shared pool by the number of clients. A memory refusal keeps its requested length and session count in the report.
+1. Price only the next layout from existing logs. Record the shared token limit, rank cache bytes and displaced experts where known. Mark missing figures unknown. No new pricing runs.
 2. Glimmer TP3 goes first under GLM15 step 8. Keep TP2 and packed 27B as controls.
-3. Next compare the existing Flash-Next R9700 rows on the four-card layout against its i8 sibling. Repeat for each single-engine helper arrangement with matching placement. Price a million-token target separately from the 524,288-token pool.
-4. Next choose between Qwen4 TP2 and Flash-Next TP2 by smaller expert displacement at equal capacity. Both use the same two XTX stores. Port them once. Keep the #3756 hold on card checks for both consumers until cleared. A PR changing the library must repeat selection and unit checks on the resulting build.
+3. Make one comparison on the R9700 engine, flashnext-4gpu versus flashnext-4gpu-bf16i8 at equal shared capacity. The other helper arrangements follow that result without separate comparisons.
+4. Next choose between Qwen4 TP2 and Flash-Next TP2 by smaller expert displacement at equal capacity. Both use the same two XTX stores. Move the rows and their build inputs from libr3d-bc to libr3d-exp before any #3756 card test. Build without cards and submit the new build ID for review and approval. Do not test df130292. Keep the #3756 hold on card checks for both consumers until cleared. A PR changing the library must repeat selection and unit checks on the resulting build.
 5. After KSR11 step 5, check Qwen4 R9700 in both the production and experimental homes. Track NemoChonk separately through NCK25. Change a production layout only on the owner's decision after the acceptance tests.
 
 ## Detailed Solution & Technical Design
@@ -182,7 +182,7 @@ The new layout joins them: keys as in the bf16 cache, value codes as in the int8
 
 A row of the cache is 784 bytes: 512 of keys, 256 of values, 16 of scales. The R9700's reader for this layout (`bc_b16_prefill_impl.h`, `bc_b16_decode_impl.h`) is the reference for the offsets.
 
-**Where the rows go.** #3756 was developed in libr3d-bc. Move its new rows and private build inputs into libr3d-exp before the RSC50 layout tests. Keep the unpaired prefill and byte-offset correction. Share source through kernel-shared if needed. Verify the loaded library per operation, including starts with helpers. Production must remain unchanged.
+**Where the rows go.** #3756 was developed in libr3d-bc. Move its new rows and private build inputs into libr3d-exp before any further #3756 card test. Keep the unpaired prefill and byte-offset correction. Share source through kernel-shared if needed. Verify the loaded library per operation, including starts with helpers. Production must remain unchanged.
 
 **Memory.** About 1.8 GiB more cache a card at 524,288 shared tokens (estimate, scaled from flashnext-4gpu). About 1,500 experts then move to helpers. The R9700 is full; the 6900 XT has room for about 2,900, but its share slows prompts. The timing against 8/8 must therefore use the same total cache, and state each card's experts.
 
@@ -357,3 +357,4 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-24T21:12:39.470983+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T11:09:24.870595+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:acceptance_criteria
 - 2026-12-25T11:10:07.273927+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T11:12:06.373637+00:00 (updated-by): Updated: section:steps, section:detailed_solution
