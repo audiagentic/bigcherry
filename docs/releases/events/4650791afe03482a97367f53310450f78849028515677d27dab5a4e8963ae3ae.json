@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_130724_experimental-fix-for-slow-firs_8648",
+  "files": [
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/patch.py",
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/patch.toml",
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/SUMMARY.md",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC61"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0140 (untested, behind experiment rsc61-xp-idle): the next-layer expert prefetch makes no prediction and queues nothing while every expert the card computes is on the card.",
+  "timestamp-utc": "2026-12-25T13:07:24.828920Z",
+  "user-summary-candidate": "Experimental fix for slow first prompts on a start with the RAM cache; not in any release yet."
+}
