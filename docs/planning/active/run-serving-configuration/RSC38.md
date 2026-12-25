@@ -150,34 +150,45 @@ The engine does this already with `--prefix-cache-save FILE`: at a normal stop i
 
 ```text
 room():      min(MemAvailable, free bytes of every memory cgroup above us)   # files in tmpfs are already missing from both
-need(C):     host bytes of C's stored plan: pool, RAM cache, snapshots, tables, reserve    # unknown on a first start
-fits(n, d):  free bytes of folder d >= n, and for the RAM folder also room() - n >= need(C)
+need(C):     host bytes of C's stored plan: pool, RAM cache, snapshots, tables, reserve    # may be unknown
+own(d):      size of C's own kept file in folder d, else 0     # the engine deletes it after loading, before C saves again
+
+can_save(n, d):   # will C be able to write n bytes to d when it stops? C's own memory is still taken at that moment
+    free bytes of folder d + own(d) >= n
+    and for the RAM folder: need(C) is known and room() + own(d) - need(C) >= n
 
 before starting config C:
     # 1. give the next model its memory, one file at a time, oldest first
     for f in kept RAM files except C's, oldest first:
         if need(C) is known and room() >= need(C): break      # measured again after each file
         move_to_disk(f) if overflow = disk and it fits, else delete f
-    if need(C) is known and room() < need(C) and C has a kept RAM file:
-        # the engine reads the file into its RAM cache and deletes it afterwards, so both exist for a moment
+    if C has a kept RAM file and (need(C) is unknown or room() < need(C)):
+        # while the engine loads, the file and C's memory exist together, so own() does not count here
         move_to_disk(C's file) if overflow = disk and it fits, else delete it; say so
     # 2. where C will save
     size  = RAM cache + snapshots of C
-    place = RAM  if keep = ram and fits(size, RAM folder)
-            disk if (keep = disk or overflow = disk) and the disk has room for size
+    place = RAM  if keep = ram and can_save(size, RAM folder)
+            disk if (keep = disk or overflow = disk) and can_save(size, disk folder)
             none otherwise; one log line says why
     # 3. one path serves loading and saving
-    if C has a kept file at another place than `place`:
-        disk -> RAM: copy if fits(file size, RAM folder), else use the disk path for this run
-        RAM -> disk: move_to_disk, else use the RAM path for this run if fits(size, RAM folder), else delete it
-    start with --keep-cache-file
+    if place = none:
+        delete C's kept file, if any, and say so; start WITHOUT --keep-cache-file
+        # left in place it would come back at a later start with old conversations
+    else:
+        if C has a kept file in the other folder:
+            disk -> RAM: right before the copy check again: free bytes of the RAM folder >= file size
+                         and room() - file size >= need(C); if not, place = disk, or delete the file when disk cannot save
+            RAM -> disk: move_to_disk; if that fails, delete the file
+        start with --keep-cache-file = C's file name in place
 
 move or copy between folders:
     write NAME.tmp in the target folder, fsync, rename to NAME, then delete the source
-    any error (full disk, read error): delete NAME.tmp, keep the source where it is if it may stay, else delete it
+    any error (full disk, read error): delete NAME.tmp and report failure; the caller decides about the source
 ```
 
-The RAM check is repeated right before a copy into RAM, because other programs also use memory. An unreadable or changing cgroup file counts as no room.
+Example: C needs 20 GiB, 23 GiB are free, and its own file of 8 GiB lies in RAM with 3 GiB left in that folder. Loading works (23 >= 20). Saving 8 GiB works too: 3 + 8 >= 8, and 23 + 8 - 20 = 11 >= 8. So it stays in RAM.
+
+Other programs also use memory, so the numbers are read again right before a copy into RAM. An unreadable or changing cgroup file counts as no room. An unknown need, as at a first start, means no saving to RAM in that run.
 
 **Files.** Each front has its own folder, so two fronts never touch each other's files: `/dev/shm/bc-front-<uid>-<id>/<config>.kv` and `<work root>/cache/kept/<id>/<config>.kv`. `<id>` is the first 16 characters of the SHA-256 of the absolute run folder, so a restarted front finds its own files. The run folder is already locked by one front. Folder mode 0700, files 0600, because they hold conversations. The front refuses a folder that is a link or has another owner. At its start it removes left-over `.tmp` files in its own folders; `off` removes all kept files there.
 
@@ -196,19 +207,33 @@ The refusal in `manifest_writer.cpp` for `checkpoint_share = resumable` stays fo
 
 ## Validation
 
-**Step 3c, without cards.** Fake child, a small made-up `/dev/shm` folder and made-up free memory:
+**Step 3c, without cards.** Fake child, made-up `/proc`, cgroup and free memory, small made-up RAM and disk folders:
 
 | Case | Expected |
 |---|---|
 | Room for all | every config's file is kept in RAM |
-| The next model needs the room | the oldest file goes first, never the one about to be loaded |
-| The same with overflow `disk` | the file moves to disk and is used at the next start |
-| Too large for the folder | disk or nothing, by option; the start goes on |
-| No stored plan yet | all other files give way |
+| The next model needs the room | the oldest file goes first; the file of the config about to start goes last |
+| Removing the first file is enough | the second stays |
+| Room is short even without the other files | the next model's own file is dropped, and the start goes on |
+| Overflow `disk` | the file moves to disk and is used at the next start |
+| Reload that just fits: need 20, free 23, own RAM file 8, 3 left in the RAM folder | loaded and saved in RAM, the same file name |
+| The same with free 19 | file dropped or moved to disk, the start goes on |
+| Need unknown (first start, new plan key) | RAM files give way; saves to disk if allowed, else nothing is kept |
+| No place to save, but an old file of this config exists | file deleted, option left out, nothing old comes back at a later start |
+| Too large for the RAM folder | disk or nothing, by option; the start goes on |
+| Kept disk file larger than the RAM folder | used from disk |
+| MemAvailable large, cgroup limit tight | the cgroup decides; files give way |
+| Memory taken by another program between check and copy | the second check stops the copy; disk path used |
+| Disk full while a file moves out of RAM | no `.tmp` left; the file is dropped if the start needs its memory |
+| Disk or RAM folder full while the engine saves | conversations lost with a warning; the swap goes on |
+| Shared CPU and GPU memory | no file, one line says so, plan unchanged |
 | RAM cache off in the layout | no file, one line says so |
 | A file stated in the layout | used unchanged |
 | A file that no longer matches | removed after `running` |
-| `off` | no file, old ones removed |
+| Two fronts with different run folders, same config | each sees only its own file; stopping or `off` in one leaves the other's |
+| Front restarted with the same run folder | finds its files |
+| The folder is a link or belongs to another user | refused, nothing deleted |
+| `off` | no file, old ones in this front's folders removed |
 | Plan key and manifest with and without the option | equal |
 | Folder and file mode | 0700 and 0600 |
 
@@ -231,22 +256,6 @@ For each swap record the seconds from the request to the first token, split into
 **Stop at once** when a card stays held, power stays applied, or a helper survives its engine.
 
 **Already tested without cards in #3720:** queue order, limits, streaming, cancel, failed start, idle stop, API key.
-
-**Step 3c, more cases without cards** (made-up `/proc`, cgroup and folder sizes):
-
-| Case | Expected |
-|---|---|
-| Shared CPU and GPU memory | no file, one line says so, plan unchanged |
-| MemAvailable large, cgroup limit tight | the cgroup decides; files give way |
-| Removing the first file is enough | the second stays |
-| Room is short even without the other files | the next model's own file is dropped, and the start goes on |
-| Disk full while a file moves out of RAM | no `.tmp` left; the file is dropped if the start needs its memory |
-| Disk full, or RAM folder full, while the engine saves | conversations lost with a warning; the swap goes on |
-| Kept disk file larger than the RAM folder | used from disk |
-| Memory taken by another program between check and copy | the second check stops the copy; disk path used |
-| Two fronts with different run folders, same config | each sees only its own file; stopping or `off` in one leaves the other's |
-| Front restarted with the same run folder | finds its files |
-| The folder is a link or belongs to another user | refused, nothing deleted |
 
 ## Effort & Risk
 
@@ -311,3 +320,6 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 - 2026-12-25T11:22:00.839013+00:00 (updated-by): Updated: section:steps, section:code_samples, section:files, section:validation
 - 2026-12-25T11:24:06.876922+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-25T11:24:06.984026+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T11:26:31.403276+00:00 (updated-by): Updated: section:code_samples
+- 2026-12-25T11:26:31.536769+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T11:27:02.927285+00:00 (updated-by): Updated: section:validation
