@@ -4476,15 +4476,42 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         } else if (!carried && !engine_first_done && !handoff.empty()) {
             engine_first_done = true;
             const EngineFirstDerivation room = derive_engine_first(decoded_ranks);
-            const EngineFirstDerivation first =
+            EngineFirstDerivation first =
                 bound_engine_first(room, finished.built.routed_experts, finished.built.helper_experts);
             if (room.units != first.units)
                 std::cerr << "plan: engine-first: the engine ranks have room for " << room.units << " experts and the model routes "
                           << finished.built.routed_experts << "; the helpers keep the " << finished.built.helper_experts
                           << " they held\n";
+            // RSC51: ask the owner planner, which takes no card, whether the reservation leaves every helper an expert.
+            // One without any cannot be measured or started, so the second measure could only fail.
+            std::optional<size_t> empty_helper;
+            if (first.reason == EngineFirstReason::derived) {
+                try {
+                    NativeWriterRequest probe = draft_request;
+                    probe.engine_resident_units = first.units;
+                    const Json planned = write_native_manifest(probe).built.document;
+                    const Json& owners = planned.at(Json::json_pointer("/spec/plan/owner_map/helpers"));
+                    for (size_t i = 0; i < owners.size(); ++i)
+                        if (owners[i].at("count").get<uint64_t>() == 0) {
+                            empty_helper = i;
+                            break;
+                        }
+                } catch (const PlanStopped&) {
+                    throw;
+                } catch (const std::exception& probe_error) {
+                    std::cerr << "plan: engine-first: the owner map with " << first.units << " experts reserved could not be planned ("
+                              << probe_error.what() << "); measuring as before\n";
+                }
+            }
+            if (empty_helper) {
+                std::cerr << "plan: engine-first helper_would_be_empty: reserving " << first.units << " experts leaves helper "
+                          << *empty_helper << " none; this measure is the plan\n";
+                first = {EngineFirstReason::helper_would_be_empty, 0};
+            } else {
             std::cerr << "plan: engine-first " << engine_first_reason_name(first.reason) << " engine_units=" << first.units
                       << (first.reason == EngineFirstReason::derived ? "; measuring once more with them reserved\n"
                                                                     : "; this measure is the plan\n");
+            }
             if (first.reason == EngineFirstReason::derived) {
                 engine_units = first.units;
                 engine_first_round = true;
