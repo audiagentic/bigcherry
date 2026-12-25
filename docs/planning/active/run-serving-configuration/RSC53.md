@@ -155,6 +155,15 @@ Qwen4 on two XTX loses more than half of its longest session. This follows from 
 
 The check of a stated `kv-cache-tokens` against `max-model-len` stays where it is and applies to stated values only. A stated `max-model-len` enters the derivation as the least the cache must hold.
 
+**Third version (26 December, parts 2 and 3 of codex's review).** Where it differs, this holds.
+
+- **`vram_budget_resolve` is not changed.** The derived pools are the final ones for even and uneven ranks. All experts and the spare slots are counted once for each rank, from the same function the mover uses. The largest rank sets the published value. Maxima of different ranks are not added.
+- **Units.** `paged_tokens` takes bytes and `pool_mib_for_tokens` takes and returns MiB, with -1 for no. The least is checked after T is rounded to blocks.
+- **NemoChonk: no number is promised before parity is shown.** The recorded start of 24 December gives 1,241,756 tokens (weights 16,998 / 16,998 / 18,385 MiB, cache 181 / 181 / 12,393 MiB). The derivation therefore uses rad0126's terms, which charge every rank the largest queue memory of all. Charging each rank its own would give the R9700 80 MiB more, about 8,000 tokens; that is a later change, not part of this one. Until the parity test passes, the architecture test in rad0126 and the literal in `nemochonk-tp3-xtx` both stay.
+- **What removing only the literal does** is on record from the same day: the R9700 kept 1,756 MiB of weights, and 16.23 GiB of experts a rank were read from host memory.
+- **Reserving more experts on the engine card** is allowed only when the helpers hold every expert, the cache has reached the full demand (sessions x wanted length), and the card still has free room. It never runs in the one-session case. The comparison uses the preserved demand, since the ceiling has become T.
+- **When only a session shorter than the model's maximum fits** beside all experts, that is the session limit. This is the owner's rule and needs no further decision; the start log and `bc-serve explain` name the limit and its reason. Only below the least, where 8 sessions could not each hold one batch, does the one-session case apply. No layout we have lies between the least and 435,000 tokens.
+
 ## Code Samples & Guidance
 
 ```text
@@ -170,54 +179,56 @@ free(size):
 largest = halve the interval between the last free size and the first slow one
 ```
 
-**Experts first**, second version (after codex's review):
+**Experts first**, third version (after all three parts of codex's review). All counts are int64; a product that overflows refuses.
 
 ```text
-# pure function, tested without cards
-derive(ranks, max_seqs, max_tok, wanted, stated_length) -> {mode, T, least, weights[], kv[]}:
-    least = max(max_seqs * max_tok, stated_length or 0)
-    T = max_seqs * wanted
+# pure function, tested without cards. pool_mib_for_tokens(tokens, max MiB) -> MiB or -1; paged_tokens(BYTES) -> tokens
+derive(ranks, common, max_seqs, max_tok, wanted, stated_length) -> {mode, T, least, weights_mib[], kv_mib[]}:
+    demand = max_seqs * wanted                                      # kept; never overwritten by T
+    least  = min(max(max_seqs * max_tok, stated_length or 0), demand)
+    T = demand
     for rank i:
-        weights[i] = ceil_mib(statics[i] + every expert + spare slots)
-        room[i]    = floor_mib(rank_claimable[i]) - weights[i]          # the charges of vram_budget_resolve
-        if room[i] < 1 or pool_mib_for_tokens(i, least) > room[i]:
-            return {one_session, wanted, wanted}
-        T = min(T, paged_tokens(i, room[i]) rounded down to every paged group's block)
-    for rank i: kv[i] = pool_mib_for_tokens(i, T)
-    return {experts_first, T, least, weights, kv}
+        all[i]         = expert_vram_floor(wf[i], 0)                 # every expert AND the spare slots, once
+        weights_mib[i] = ceil_mib(statics[i] + all[i])
+        room_mib[i]    = floor_mib(common.claimable) + rank_spare_mib(i, named_only = false)
+                         + floor_mib(common.arena - arena[i]) - weights_mib[i]        # the terms of rad0126
+        if room_mib[i] < 1: return one_session
+        n = paged_tokens(i, room_mib[i] * MiB)
+        if n != unbounded: T = min(T, n)
+    T = T rounded down to a whole block of every paged group of every rank
+    if T < least: return one_session                                 # after rounding
+    for rank i:
+        kv_mib[i] = pool_mib_for_tokens(i, T, room_mib[i]);  if kv_mib[i] < 1: return one_session
+    return {experts_first, T, least, weights_mib, kv_mib}
+one_session = {T = wanted}                                           # the stated path, as with today's literal
 
 # Engine::plan, after tables and draft experts have their place, before vram_budget_resolve
-if kv-cache-tokens stated, or no rank has experts, or a case that is excluded: as today
-stable.kv_one     = max over ranks of pool bytes(least or wanted, by mode)   # config and program only
-stable.kv_ceiling = max over ranks of f.kv_ceiling                           # as computed in the rank loop, untouched
+if kv-cache-tokens stated, or no rank has experts, or an excluded case: as today
+stable.kv_one     = max over ranks of pool bytes(least in experts_first, wanted in one_session)
+stable.kv_ceiling = max over ranks of f.kv_ceiling                   # as computed in the rank loop
 d = derive(...)
-if check mode:                                     # live start with a sealed plan
-    if d.mode != sealed.mode:                      refuse for room (exit 4)     # never a silent change of mode
-    if d.T < sealed.T - tokens(drift margin):      refuse for room (exit 4)
-    d.T = min(d.T, sealed.T); d.kv = pools for d.T                              # no growth
+if check mode:
+    if d.mode != sealed.mode or d.T < sealed.T - tokens(drift margin): refuse for room (exit 4)
+    d.T = min(d.T, sealed.T);  d.kv_mib again for d.T
 for rank i: facts[i].kv_one = facts[i].kv_ceiling = pool bytes(d.T)
-kv_floor = max over ranks of facts[i].kv_one       # again: its first value is older than d.T
+kv_floor = max over ranks of facts[i].kv_one
 
-vram_budget_resolve(...)
-bc_plan_memory_note(effective = kv_floor, stable, d.mode, d.T)
-    refit uses the effective values; the plan's kv_one_session and vram.kv_ceiling are the stable ones
-    uneven ranks in experts_first: no refit and no exit here, the common split is not the final one
-
-if d.mode == experts_first and the ranks differ:   # was: architecture name
-    rank_cfg[i].weights = d.weights[i];  rank_cfg[i].kv = d.kv[i];  kv_planned_tokens = d.T
-re-split the host pool by each rank's final overflow
+vram_budget_resolve(...)                                             # unchanged
+if d.mode == experts_first:                                          # even and uneven ranks alike
+    vb.experts = max over ranks of all[i];  vb.stage = 0
+    rank_cfg[i].weights = d.weights_mib[i];  rank_cfg[i].kv = d.kv_mib[i];  kv_planned_tokens = d.T
+    no refit; no later step may take from these pools
+re-split the host pool by each rank's final overflow                 # 0 for every rank here
+bc_plan_memory_note(stable, d.mode, d.T, final pools)
 bc_plan_memory_note_ranks(final pools, resident experts of each rank)
-    here: the refusal for uneven ranks, each rank against its own claimable VRAM
-configure_kv: every rank must page d.T, else stop with rank and shortfall
-
-# vram_budget_resolve, both fit: the slab needs its spare slots too
-if kv_cap + expert_ceiling + expert_spare <= elastic: exp = expert_ceiling + expert_spare
+every rank against its own claimable VRAM; refusal names rank and shortfall
+configure_kv: every rank must page d.T
 
 # bc-serve
-seal {mode, T} in the plan; a plan without them is measured again
-reserve_round = not (mode == experts_first and T < max_seqs * wanted)
+seal {mode, T, demand}; a plan without them is measured again
+reserve_round = mode == experts_first and T == demand and the helpers hold every expert and the engine card has free room
 expert_pool   = 0 if every rank's final pools hold all its experts, else as today
-exit 4 of a stored plan or of a fresh one: measure once more, as today
+exit 4 of a stored or a fresh plan: measure once more, as today
 ```
 
 ## Files
@@ -273,6 +284,21 @@ Pass: no loss at any client count with the empty cache, and with the full cache 
 
 Also: `kv_floor` after the derivation equals the derived pool; the refit leaves experts and spare slots untouched; NemoChonk facts pass without an exit before the rank split; `configure_kv` pages T on every rank.
 
+**Added after parts 2 and 3 of the review.**
+
+| Case | Expected |
+|---|---|
+| recorded NemoChonk facts of 24 December | exactly 1,241,756 tokens and the six pool sizes above |
+| even ranks whose static and expert maxima lie on different ranks | each rank's own sum, no added maxima; spare slots once |
+| least above the full demand (one short session) | capped at the demand |
+| T just above the least before rounding, below it after | one session |
+| T about 860,000 against a demand of 8 x 524,288 | no reservation round |
+| T equal to the demand, helpers hold everything, free room | reservation round as today |
+| T equal to the demand, engine card holds experts | no reservation round |
+| one-session case | no reservation round; experts may be read from host memory |
+
+The card test "no expert promoted from host memory" applies to the experts-first mode only.
+
 ## Effort & Risk
 
 Step 1 needs one recording, one container copy of 55 GiB and one card session. Step 3 is the only engine change.
@@ -311,3 +337,4 @@ Risks:
 - 2026-12-25T10:19:11.371596+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:10:24.367903+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-25T18:13:40.198848+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-25T18:14:33.067142+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
