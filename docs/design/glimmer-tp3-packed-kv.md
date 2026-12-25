@@ -177,9 +177,20 @@ and 1.57 million on TP2 packed. Explain differences using the rank plans.
   before promotion. Compare window time at the same visible length.
 - **R9700 timing gate before serving.** Time global and window decode
   separately at eight query rows against the corresponding int8 rows on
-  gfx1201. Use the chain decision above. Stop and fix the slower path if
-  either packed time exceeds 1.05 times int8. Repeat noisy cells before
-  passing the gate. The byte ratio cannot waive this limit.
+  gfx1201. Use the chain decision above and repeat noisy cells.
+  Full-window decode at every context and global decode at 8K must take
+  at most 1.05 times the int8 time. For global decode at 64K and 256K,
+  allow up to 392/260 times int8 because each layer reads the entire
+  context. Apply this byte ratio at 8K only if the int8 control timings
+  around 8K already show time proportional to context length. Record the
+  supporting measurements. Where the byte ratio applies, record slowdowns
+  above 1.05 up to that limit and continue. Stop and fix any path above
+  its applicable limit before serving.
+
+  For each format at 8K, 64K and 256K, report the estimated attention
+  time per step as `39 × full-window time + 13 × global time` using
+  per-layer timings at that context. The served matrix decides the
+  end-to-end result.
 - **Served result.** Freeze the best known GLM15 steps 1–6 TP3 int8 settings,
   including any qualified short-draft rule, across all four arms. Record
   differences from the release layout used for bring-up. Change only KV
