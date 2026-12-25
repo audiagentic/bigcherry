@@ -32,6 +32,8 @@
 #include <cstring>
 
 #include <fstream>
+#include <set>
+#include <limits>
 #include <map>
 #include <sstream>
 #include <stdexcept>
@@ -516,6 +518,23 @@ Json host_ledger_margin(const Resolved& r, const fs::path& calibration_cache) {
 
 nlohmann::json helper_common_settings(const nlohmann::json& values) { return helper_common(values); }
 
+int64_t expert_bytes_outside(const bc::experts::Container& model, const std::set<std::pair<uint32_t, uint32_t>>& held) {
+    int64_t bytes = 0;
+    for (uint32_t l = 0; l < model.layers; ++l)
+        for (uint32_t e = 0; e < model.experts; ++e) {
+            const bool gate = model.weight(l, e, 0) != nullptr;
+            const bool down = model.weight(l, e, 1) != nullptr;
+            if (!gate && !down) continue;
+            if (gate != down) throw std::runtime_error("expert missing a weight slot");
+            const int64_t count = bc::experts::canonical_expert_bytes(model, l, e);
+            if (count <= 0) throw std::runtime_error("expert missing complete plane sizes");
+            if (held.count({l, e})) continue;
+            if (count > std::numeric_limits<int64_t>::max() - bytes) throw std::runtime_error("unowned expert bytes overflow");
+            bytes += count;
+        }
+    return bytes;
+}
+
 std::string new_instance_id() {
     std::string id = slurp("/proc/sys/kernel/random/uuid");
     while (!id.empty() && (id.back() == '\n' || id.back() == ' ')) id.pop_back();
@@ -695,6 +714,7 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
                 {"spec", std::move(spec)}, {"provenance", std::move(provenance)}};
 
     uint64_t routed_experts = 0, helper_experts = 0;
+    std::optional<int64_t> unowned_bytes;
     // The owner map is the planner's answer for the placement this very document declares: decode a draft with an empty
     // map, ask the shared planner (the policies come from the draft), write its sets and digests into the document.
     if (engine_only) {
@@ -725,6 +745,11 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
             fail("the declared placement cannot be planned for this model: " + why);
         routed_experts = planned.routed;
         helper_experts = planned.routed - planned.unowned.size();
+        std::set<std::pair<uint32_t, uint32_t>> held;
+        for (const auto& helper : planned.helpers)
+            for (auto [l, e] : helper.expert) held.insert({static_cast<uint32_t>(l), static_cast<uint32_t>(e)});
+        // Only the first pool is predicted from it (RSC51): a model it cannot be counted for predicts nothing.
+        try { unowned_bytes = expert_bytes_outside(container, held); } catch (const std::runtime_error&) {}
         Json helpers = Json::array();
         std::string all;
         for (std::size_t i = 0; i < planned.helpers.size(); ++i) {
@@ -769,6 +794,7 @@ static BuiltManifest build_document(const ManifestInputs& in, OwnerPlan* owner_m
     out.text = out.document.dump(2) + "\n";
     out.routed_experts = routed_experts;
     out.helper_experts = helper_experts;
+    out.unowned_expert_bytes = unowned_bytes;
     out.digest = out.document.at("metadata").at("content_digest").get<std::string>();
     // The gate: what a consumer will do with these bytes.
     v2::Result<v2::Manifest> back = v2::read_manifest(out.text, "the manifest bc-serve built",
@@ -839,6 +865,10 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         in.experiment_from = request.experiment_from;
         outcome.built = build_manifest(in);
         outcome.notes = "live policy: unmeasured; calibration not available \n";
+        // For the first pool only (RSC51): a calibration without the margin predicts nothing and fails nothing here.
+        try {
+            outcome.host_margin_mib = host_ledger_margin(in.resolved, opts.calibration_cache).at("mib").get<int64_t>();
+        } catch (const std::exception&) {}
         return outcome;
     }
     const auto key_inputs = plan_key_inputs(v, facts, container_identity(model),
@@ -913,7 +943,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             const auto shortage = "host pool per rank (MiB) measured=" + std::to_string(plan->plan.host_pool_mib)
                 + " required=" + std::to_string(*need) + " available=" + std::to_string(fits)
                 + " shortfall=" + std::to_string(plan->plan.host_pool_mib - fits);
-            if (fits < *need || !request.allow_pool_retry) throw std::runtime_error(shortage);
+            if (fits < *need || !request.allow_pool_retry) throw HostPoolShortage(shortage);
             outcome.kind = NativeWriterOutcome::Kind::host_pool_change;
             outcome.host_pool_limit_mib = outcome.derived_pool_mib = fits;
             outcome.notes = shortage + ", measuring with the lower ceiling\n";
@@ -1008,9 +1038,9 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
                 try {
                     (void)host_ledger(requested);
                 } catch (const std::runtime_error& reason) {
-                    throw std::runtime_error(room.error().message + ". " + reason.what());
+                    throw HostPoolShortage(room.error().message + ". " + reason.what());
                 }
-                throw std::runtime_error(room.error().message);
+                throw HostPoolShortage(room.error().message);
             }
             if (room.value() < *want) limit = room.value();
         }

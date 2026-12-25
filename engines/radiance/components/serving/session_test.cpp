@@ -10,6 +10,7 @@
 #include "session.h"
 #include "effective.h"
 #include "effective_history.h"
+#include "sha256.h"
 #include "stored_manifest_cache.h"
 #include "recorder_capture.h"
 #include "serving_codec.h"
@@ -2473,6 +2474,76 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     assert(single_pass_plan.at("room-shrinks-again") == single_pass_plan.at("no-facts"));
 }
 
+// RSC51: a start whose configuration was measured before begins with the host pool that measurement needed. The first
+// pool is all the record decides: every arm seals the same pool and plan, and only the number of measuring starts differs.
+void predicted_host_pool_saves_a_round() {
+    int base_measures = 0;
+    int64_t sealed_pool = 0;
+    std::string sealed_plan;
+    ss::PoolTerms measured;
+    for (const std::string arm : {"no-record", "key-changed", "unwritable", "right-terms", "other-model", "wrong-terms", "above-total", "preflight-refused", "engine-refused"}) {
+        // "key-changed" starts in the first arm's work root with another configured pool: the key moves, so the stored plan
+        // is not found; the record, which is by the config's name, is.
+        const bool again = arm == "key-changed";
+        auto native = bc::test::native_session_inputs(g_host, g_root / ("pool-terms-" + (again ? std::string("no-record") : arm)),
+                                                      bc::test::free_port(), Json::object(), bc::test::SessionLayout::helpers);
+        if (again) {
+            bool changed = false;
+            for (std::string& set : native.inputs.options.sets)
+                if (set.rfind("memory.host_pool_mib=", 0) == 0) set = "memory.host_pool_mib=1536", changed = true;
+            assert(changed);
+        }
+        const fs::path log = g_root / ("pool-terms-" + arm + ".measures");
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        env["TEST_FAKE_MEASURE_LOG"] = log.string();
+        const fs::path record = ss::pool_terms_path(native.inputs.work_root, native.inputs.named_config);
+        if (arm == "unwritable") fs::create_directories(record);   // a folder where the record would be renamed to
+        else if (arm != "no-record" && !again) {
+            ss::PoolTerms terms = measured;
+            if (arm == "other-model") terms.model_digest = bc::serving::sha256_hex("another model");
+            if (arm == "wrong-terms" || arm == "engine-refused") terms.embedding_bytes += int64_t(256) << 20;
+            if (arm == "above-total") terms.embedding_bytes = int64_t(1) << 40;          // no resolver takes it
+            if (arm == "preflight-refused") terms.embedding_bytes = int64_t(100) << 30;  // within MemTotal, above MemAvailable
+            ss::write_pool_terms(record, terms);
+        }
+        if (arm == "engine-refused") env["TEST_FAKE_ROOM_REFUSE_NTH_MEASURE"] = "1";
+        const fs::path run = g_root / ("pool-terms-run-" + arm);
+        fs::create_directories(run);
+        const auto start = ss::plan_engine_only(native.inputs, run, bc::test::standalone_plan_hooks());
+        int measures = 0;
+        {
+            std::ifstream seen(log);
+            for (std::string line; std::getline(seen, line);) ++measures;
+        }
+        const auto& spec = start.admitted->spec;
+        std::cerr << "pool-terms " << arm << ": measures " << measures << " pool " << spec.resources.host.pool_mib << std::endl;
+        const std::string plan = bc::serving::v2::encode(spec.plan.engine_memory->expected).dump();
+        if (arm == "unwritable") {   // one log line, and the start is as without a record
+            assert(measures == base_measures && plan == sealed_plan);
+            continue;
+        }
+        const auto written = ss::read_pool_terms(record, [&] {
+            const auto text = Json::parse(std::ifstream(record));
+            return text.at("model_digest").get<std::string>();
+        }());
+        assert(written && spec.plan.resource_inputs &&
+               written->embedding_bytes == spec.plan.resource_inputs->host_embedding_bytes &&
+               written->staging_bytes == spec.plan.resource_inputs->staging_bytes);
+        if (arm == "no-record") {
+            base_measures = measures;
+            sealed_pool = spec.resources.host.pool_mib;
+            sealed_plan = plan;
+            measured = *written;
+            assert(base_measures >= 2);   // the fixture's configured pool is not the measured one
+            continue;
+        }
+        assert(spec.resources.host.pool_mib == sealed_pool && plan == sealed_plan);
+        if (arm == "right-terms" || again) assert(measures == base_measures - 1);
+        else if (arm == "engine-refused") assert(measures == base_measures + 1);   // the refused one, then as without a record
+        else assert(measures == base_measures);   // ignored, one wrong round in place of another, or refused before starting
+    }
+}
+
 void premeasurement_manifest_hook_integration() {
     // One owner, one run, and one manifest admission *before* measuring.
     // Explicit fake hooks record their sequencing without ever touching sysfs.
@@ -2944,7 +3015,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

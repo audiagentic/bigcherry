@@ -529,6 +529,11 @@ int main(int argc, char** argv) {
             std::fflush(stdout);
             return 42;
         }
+        if (fake_env("TEST_FAKE_ROOM_REFUSE_NTH_MEASURE", 0) == measure_no) {   // the engine's typed room refusal
+            std::printf("E host memory plan refused (fake measure %lld)\n", static_cast<long long>(measure_no));
+            std::fflush(stdout);
+            return 4;
+        }
         const json cards = m.value("engine_cards", json::array({"0000:01:00.0"}));
         // The fake card's claimable room (TEST_FAKE_CARD_BYTES): a case whose expert plane holds the whole model needs more.
         const int64_t card = fake_env("TEST_FAKE_CARD_BYTES", 10);

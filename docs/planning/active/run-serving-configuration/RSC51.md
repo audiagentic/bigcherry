@@ -33,8 +33,8 @@ A start that reuses a stored plan is not affected. A new release alone does not 
 
 ## Steps
 
-1. [ ] **Do not reserve experts when that leaves a helper with none.** Five rounds become two on flashnext-4gpu. S.
-2. [ ] **Start with the pool the last measurement of this configuration needed.** Two rounds become one when an older entry exists. S.
+1. [x] **Do not reserve experts when that leaves a helper with none.** Five rounds become two on flashnext-4gpu. S.
+2. [x] **Start with the pool the last measurement of this configuration needed.** Two rounds become one once a measurement has written the configuration's record. S.
 3. [ ] One fresh start of flashnext-4gpu on cards, added to a start that is needed anyway.
 
 Both in one PR, bc-serve only, no radiance patch. bigcherry-4 builds; steps 1 and 2 need no cards. Design review: codex-rum64-212. Code review: bigcherry-3.
@@ -53,25 +53,25 @@ The rule acts only where the start fails today. Layouts whose helpers all keep e
 
 ### Step 2: a better first pool
 
-The pool is `embedding + experts no helper holds / ranks + staging + margin`. Before round 1, bc-serve knows the second term (owner planner) and the margin (calibration). Embedding and staging come from the engine's plan. The stored entry of the same configuration has them, also when its key no longer matches.
+The pool is `embedding + experts no helper holds / ranks + staging + margin`. Before round 1, bc-serve knows the second term (owner planner) and the margin (calibration). Embedding and staging come from the engine's plan. The named store's index is keyed by the static inputs, so the entry of an earlier measurement cannot be found once an input changes. A publishing start therefore also writes a record per configuration name, `cache/named-configs/pool-terms/<sha256(name)>.json`, holding the model digest and these two terms.
 
 **When the prediction is used.** All of these must hold, else round 1 uses the configured pool as today:
 
 - no stored plan is carried;
-- the entry can be read and passes its integrity check, and its model artifact is the one served now (another model has another embedding);
+- the record can be read, and its model artifact is the one served now (another model has another embedding);
 - both terms are present, not negative, and the sum does not overflow;
 - the layout has helpers, or has no experts at all. An engine-only layout with experts needs either 0 or everything, which only the measurement decides (NCK27);
 - the predicted pool passes the same free-memory check as a configured one.
 
-The entry decides nothing else. Its plan, owner map and counts are not read.
+The record is a hint only: it is in no plan key, manifest or provenance. Lab, quality and calibration runs do not write it. A failed write is one log line.
 
 **When it is wrong.** Round 1 still derives the pool from its own measurement and measures again if the two differ. A wrong prediction usually costs what a wrong configured pool costs today. It costs one round more in one case: the configured pool was right and the old terms predict another. The number of pool changes keeps its present limit.
 
-**When it is refused.** A start must not fail because of a prediction. If a round with the predicted pool is refused for its host pool, bc-serve goes back to the configured pool once and the prediction is off for the rest of this start. Only three refusals count:
+**When it is refused.** A start must not fail because of a prediction. If a round with the predicted pool is refused for its host pool, bc-serve goes back to the configured pool once and the prediction is off for the rest of this start. Only these refusals count:
 
-1. `preflight_host_pool` refuses the pool;
+1. `preflight_host_pool` refuses the pool, or the draft writer refuses it;
 2. the writer reports a host pool shortage;
-3. the measuring engine exits because it cannot get the host memory.
+3. the measuring engine exits with its typed room refusal.
 
 They get their own exception type. A cancelled start, a refused power setting, changed inputs and every other failure end the start as today.
 
@@ -83,85 +83,16 @@ The earlier idea was to skip the round that corrects 746 reserved experts to 737
 
 ## Code Samples & Guidance
 
-```cpp
-// rank_demand.{h,cpp}: one more reason
-enum class EngineFirstReason { ..., helper_would_be_empty };   // name "helper_would_be_empty"
-
-// session.cpp, where the first reservation is accepted (now: `if (first.reason == derived) { ... }`)
-EngineFirstDerivation first = bound_engine_first(room, routed, helper_held);
-if (first.reason == EngineFirstReason::derived && !handoff.empty()) {
-    // the same draft request as this round, with N reserved: no cards, no process, no file kept
-    NativeWriterRequest probe = draft_request;
-    probe.engine_resident_units = first.units;
-    const auto planned = write_native_manifest(probe).built.document;
-    for (const auto& h : planned.at("/spec/plan/owner_map/helpers"_json_pointer))
-        if (h.at("count") == 0) { first = {EngineFirstReason::helper_would_be_empty, 0}; break; }
-}
-// reason != derived: falls through and seals the measurement in hand (this path exists today for no_room)
-// log: "plan: engine-first helper_would_be_empty: reserving 6467 experts leaves helper 2 none; this measure is the plan"
-```
-
-A throw inside the probe must not end the start. Catch it, log it, and go on as today. A cancelled start (`PlanStopped`) is passed on.
-
-```cpp
-// session.cpp
-struct HostPoolRefused : PlanFailed { using PlanFailed::PlanFailed; };   // only the three refusals above
-
-std::optional<int64_t> predicted_pool() {               // called only when !carried
-    const auto old = stored_pool_terms(cache, model_artifact_now);   // checked entry, same model; any key
-    if (!old) return {};
-    const auto owners = draft_owner_map(/*units=*/0);   // same probe as above
-    if (owners.routed && owners.helpers.empty()) return {};          // engine only: only measured
-    MeasuredResourceInputs r{};
-    r.host_embedding_bytes = old->embedding;
-    r.staging_bytes        = old->staging;
-    r.unowned_expert_bytes = canonical_bytes_not_owned(model, owners);   // the loop in p1_producer.cpp, moved out
-    r.host_pool_margin_calibration.mib = current_margin();
-    return derived_host_pool_mib(r, engine_ranks);      // resident bytes unset: never the all-resident case
-}
-
-// every restart goes through this; pool == initial_pool adds no --set
-const auto restart_with_pool = [&](int64_t pool) {
-    round_options.sets = in.options.sets;
-    append(round_options.sets, kv_off_sets);
-    if (pool != initial_pool) round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(pool));
-    measuring_pool = pool;
-    measured_pools = {pool};
-    host_pool_limit_mib.reset();
-};
-
-bool predicted = false;
-if (!carried)
-    if (auto p = predicted_pool(); p && *p != initial_pool && fits_free_memory(*p)) {
-        restart_with_pool(*p);
-        predicted = true;
-    }
-
-// in the loop, before `catch (const std::exception& refused)`
-} catch (const HostPoolRefused& refused) {
-    if (!predicted) throw_to_the_general_handler();     // as today
-    predicted = false;                                  // once a start
-    std::cerr << "plan: the predicted host pool was refused (" << refused.what() << "); measuring with the configured one\n";
-    require_retired_transport();
-    restart_with_pool(initial_pool);
-    round = -1;
-}
-// a round that asks for another pool, and any other restart, also sets predicted = false
-```
-
-C++ does not pass an exception from one handler to the next of the same `try`. Put the check at the top of the general handler with a `dynamic_cast`, as `EngineFirstFallback` does.
-
-`initial_pool` stays the configured value in the static key check.
+The first pool is taken inside the planning loop, after the first draft: that draft has already planned the owners, so no second probe is needed. `write_pool_terms`, `read_pool_terms` and `pool_terms_path` are in `stored_manifest_cache`; `expert_bytes_outside` is shared by the manifest writer and the P1 producer; `HostPoolRefused` and `restart_with_pool` are in `session.cpp`.
 
 Numbers to use in tests: embedding 1,271,398,400, experts 10,262,336,264, staging 10,920,448, margin 1,024 MiB, one rank gives 12,034 MiB. Two ranks of qwen4-tp2-xtx-iq8r: 1,017,118,720, 32,715,571,200, 17,630,208 give 17,611 MiB.
 
 ## Files
 
 - `engines/radiance/components/serving/session.cpp`: the check before a reservation, the predicted first pool
-- `engines/radiance/components/serving/rank_demand.{h,cpp}`: the new reason
-- `engines/radiance/components/serving/stored_manifest_cache.{h,cpp}`: read the two terms of an entry
-- `engines/radiance/components/serving/v2/p1_producer.cpp`: the byte count of experts without a helper becomes a shared function
-- Tests: `session_test.cpp` (beside `engine_first_remeasure_is_derived_and_falls_back`), `manifest_writer_v3_test.cpp`
+- `engines/radiance/components/serving/stored_manifest_cache.{h,cpp}`: the per-configuration record of the two terms
+- `engines/radiance/components/serving/manifest_writer.{h,cpp}`, `v2/p1_producer.cpp`: the byte count of experts without a helper becomes a shared function
+- Tests: `session_test.cpp`, `stored_manifest_cache_test.cpp`
 
 ## Validation
 
@@ -200,7 +131,7 @@ Small. The served plan does not change, so there is no speed to measure.
 
 ## Acceptance Criteria
 
-- [ ] A fresh start of flashnext-4gpu measures at most twice, and once when an older entry of the configuration predicts the pool correctly.
+- [ ] A fresh start of flashnext-4gpu measures at most twice, and once when the configuration's record predicts the pool correctly.
 - [ ] A wrong prediction costs at most one round more than main, and never fails a start that main would complete.
 - [ ] No `engine_first_fallback` warning on that start.
 - [ ] The served plan is the same as before the change.
@@ -221,3 +152,5 @@ Recorded first as RSC50; renumbered because another open change takes that ID.
 - 2026-12-25T11:16:05.998492+00:00 (updated-by): Updated: section:title, skill='intermediate', section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-25T11:16:06.086231+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:17:50.340865+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
+- 2026-12-25T13:07:03.436612+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:acceptance_criteria
+- 2026-12-25T14:45:49.337564+00:00 (updated-by): Updated: section:steps
