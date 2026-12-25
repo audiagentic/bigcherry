@@ -93,6 +93,13 @@ The cache does what the mover does on these cards: gather and scatter on the com
 - `borrow_transfer_stream` refuses the compute stream on purpose. The new path is an explicit mode, not a loan.
 - Where the mover keeps its own queue, the cache borrows it as now.
 
+### Fix 1: rules from the review
+
+- **The count:** the mover's number of experts off the card that this card computes itself, read before `run_step` in every pass, at the place in `engine.cpp` where the pool ranges are synchronized. It does not hang on `pool_ranges_epoch`: that does not change when an expert moves. A resident expert can keep its host slot, so an occupied host slot does not mean it is off the card. Helper-held experts are left out.
+- **The gate** stands beside the check for the rest in `xp_predict_run`, behind the update of `last_layer` and the wait for the last pass (`tail_live`). The prefetch stays open and its calls stay in recorded passes.
+- **Old work still ends:** `xp_mark_run` and `xp_step_run` go on, so pending requests are sent and patched table entries are restored.
+- **Starting again:** clear the rest and begin the judgement anew: snapshot, `judge` and the position in the window. Otherwise it would judge counters from before the pause.
+
 ## Code Samples & Guidance
 
 
@@ -126,6 +133,11 @@ The cache does what the mover does on these cards: gather and scatter on the com
 - Host tests: a delayed second rank, more entries than one batch, a restore directly after a save, a cancelled request, a list of which only the first part is taken, a failed list. Bytes are equal in each.
 - Card: round-trip check of copied blocks on (`RADIANCE_DEBUG_TIER_VERIFY`) in a run with evictions and restores, no difference. Decode at 1, 4 and 8 clients equal to cache off, also while a 54K conversation is copied out. Longest pause between two tokens not above cache off. Return of a 35K and of the longest conversation as fast as in RSC59 trial 1.
 
+**B, additions from the review.**
+
+- Host test on one recorded pass: all experts on the card, then a lent slot is taken back, then all on the card again, with a table restore still pending at each change. No prediction in the first and last part, predictions in the middle, table entries equal to a run without the prefetch.
+- `noxp` takes a queue away as well. The cause counts as confirmed only with the real gate: prefetch open, same placement, same number of queues, zero predictions while all experts are on the card, 16 starts none slow.
+
 ## Effort & Risk
 
 Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of compute stream and DMA engine corrupts cached conversations. It is built only when a measurement calls for it. Card time about one hour for part A.
@@ -152,8 +164,12 @@ Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of com
 - Until the fix is measured the RAM cache in flashnext-4gpu stays as it is.
 - Evidence so far is in the task scratch (`rsc59/trial1-verdict.md`, `rsc61/cause.md`, runs f, L and B); it moves to `docs/evidence` with the PR of the fix.
 
+- Fix 1 has codex's GO (25 December). bigcherry-4 writes it, since it holds the test build and the same code; it goes on while the starts of part A wait for the card. The PR waits for part A and for the card run of part B.
+- The logs show when the slow phase ends. They do not show by themselves that two queues share a pipe; that part rests on the engine's own description until the arms have run.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
 - 2026-12-25T09:15:50.902996+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-25T09:19:25.825768+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T09:20:42.952431+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
