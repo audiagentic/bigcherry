@@ -53,7 +53,12 @@ KNOWN = Counter(
         "libr3d-bc/CMakeLists.txt -> shim/bc_attn_native.h": 7,
         "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_attn.h": 9,
         "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_compat.h": 14,
-        "libr3d-exp/CMakeLists.txt -> shim/bc_gfx11_compat.h": 2,
+        # RSC46: libr4d's two KV-store units, wrapped as libr3d-bc wraps them, for the page-4 store rows.
+        "libr3d-exp/CMakeLists.txt -> ../r4d-src/${src}.hip": 1,
+        "libr3d-exp/CMakeLists.txt -> shim/bc_gfx11_attn.h": 1,
+        "libr3d-exp/CMakeLists.txt -> shim/bc_gfx11_compat.h": 3,
+        "libr3d-exp/CMakeLists.txt -> shim/bc_gfx11_fp8.h": 1,
+        "libr3d-exp/CMakeLists.txt -> shim/bc_gfx11_i8.h": 1,
         "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_fp8.h": 13,
         "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_i8.h": 14,
         "kernel-shared/gfx1100/i8a8.cmake -> shim/bc_gfx11_i8.h": 1,
