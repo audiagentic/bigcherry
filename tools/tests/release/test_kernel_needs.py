@@ -12,7 +12,7 @@ from bigcherry.engine_adapters.radiance_kernel_reach import (
     trace_symbols,
 )
 
-CONFIGS = REPO_ROOT / "engines/radiance/configs"
+CONFIGS = REPO_ROOT / "layouts/radiance"
 
 
 class KernelNeedsTests(unittest.TestCase):
@@ -119,7 +119,7 @@ class HelperNeedsTests(unittest.TestCase):
                                "moe_gemm_q", "moe_scatter"])
 
     def test_dense_iqr_rows_are_not_worker_lookups(self):
-        components = CONFIGS.parent / "components"
+        components = REPO_ROOT / "engines/radiance/components"
         worker = (components / "moe-remote/moe_remote_gpu.h").read_text(encoding="utf-8")
         rows = (components / "kernel-shared/iqr/iqr_rows.cpp").read_text(encoding="utf-8")
         operations = set(helper_operations(worker))

@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from bigcherry import serving_layouts
 from bigcherry.release import runtime_assets as assets, runtime_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,9 +56,10 @@ class RuntimeAssetsTests(unittest.TestCase):
         self.work = self.path / "work"
         self.root = self.path / "repo"
         self.root.mkdir()
-        config_dir = self.root / "engines/radiance/configs"
+        config_dir = self.root / "layouts/radiance/test"
         config_dir.mkdir(parents=True)
         engine_dir = self.root / "engines/radiance"
+        engine_dir.mkdir(parents=True, exist_ok=True)
         component_names = ("libr4d-bc", "libr2d-bc", "libr3d-bc", "moe-remote", "serving")
         (engine_dir / "engine.toml").write_text(
             'upstream = "https://codeberg.org/StillDeadcode/radiance"\n'
@@ -69,7 +71,7 @@ class RuntimeAssetsTests(unittest.TestCase):
             component.mkdir(parents=True)
             (component / "component.toml").write_text('built-against = "v1.17.0"\n')
         for name in assets.SHIPPED_HEAT_SEEDS:
-            seed = self.root / "tools/lab/radiance/heat" / name
+            seed = self.root / "layouts/radiance/heat" / name
             seed.parent.mkdir(parents=True, exist_ok=True)
             seed.write_bytes(("heat fixture: " + name).encode())
         for name in assets.SHIPPED_DATA:
@@ -189,6 +191,7 @@ class RuntimeAssetsTests(unittest.TestCase):
     def test_pin_move_updates_identity_and_stale_component_refuses(self):
         first = assets.built_from(self.root)
         engine_dir = self.root / "engines/radiance"
+        engine_dir.mkdir(parents=True, exist_ok=True)
         (engine_dir / "recipes.toml").write_text('pinned = "v2.1.0"\npinned-version = "2.1.0"\n')
         with self.assertRaisesRegex(assets.BundleError, "built-against"):
             self.packaged()
@@ -420,7 +423,7 @@ class RuntimeAssetsTests(unittest.TestCase):
             if pattern.startswith(("configs/", "heat/", "data/")):
                 members = ([self.root / "engines/radiance" / pattern] if pattern.startswith("configs/")
                            else [self.root / "engines/radiance" / pattern.removeprefix("data/")]
-                           if pattern.startswith("data/") else [self.root / "tools/lab/radiance" / pattern])
+                           if pattern.startswith("data/") else [self.root / "layouts/radiance" / pattern])
                 refusal = ("RSC12 config closure changed" if pattern.startswith("configs/")
                            else "data file" if pattern.startswith("data/") else "heat")
             else:
@@ -445,41 +448,41 @@ class RuntimeAssetsTests(unittest.TestCase):
             manifest = json.load(tar.extractfile("bundle.json"))
             for name in assets.SHIPPED_HEAT_SEEDS:
                 member = f"heat/{name}"
-                content = (self.root / "tools/lab/radiance/heat" / name).read_bytes()
+                content = (self.root / "layouts/radiance/heat" / name).read_bytes()
                 self.assertIn(member, asset["file_names"])
                 self.assertEqual(tar.extractfile(member).read(), content)
                 self.assertEqual(manifest["files"][member]["sha256"],
-                                 assets.digest(self.root / "tools/lab/radiance/heat" / name))
+                                 assets.digest(self.root / "layouts/radiance/heat" / name))
         installed = assets.restore(archive, checksum, asset, self.root,
                                    self.path / "heat-install", self.sdk)
         for name in assets.SHIPPED_HEAT_SEEDS:
             self.assertEqual((installed / "heat" / name).read_bytes(),
-                             (self.root / "tools/lab/radiance/heat" / name).read_bytes())
+                             (self.root / "layouts/radiance/heat" / name).read_bytes())
 
     def test_real_heat_seeds_are_committed_sources(self):
         self.assertTrue(assets.SHIPPED_HEAT_SEEDS)
         for name in assets.SHIPPED_HEAT_SEEDS:
-            seed = ROOT.parent / "tools/lab/radiance/heat" / name
+            seed = ROOT.parent / "layouts/radiance/heat" / name
             self.assertEqual(assets.digest(seed), assets.SHIPPED_HEAT_DIGESTS[name])
             assets.check_committed_heat(ROOT.parent, name, seed.read_bytes())
 
     def test_shipped_heat_seeds_follow_the_configs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / assets.CONFIGS_DIR).mkdir(parents=True)
+            (root / serving_layouts.FOLDERS[1]).mkdir(parents=True)
             (root / assets.HEAT_DIR).mkdir(parents=True)
             self.assertEqual(assets.shipped_heat_seeds(root), ())
-            (root / assets.CONFIGS_DIR / "a.yaml").write_text('handoff: {heat: "@bundle/heat/one.hot-first"}\n')
-            (root / assets.CONFIGS_DIR / "b.yaml").write_text('handoff: {heat: "@bundle/heat/one.hot-first"}\n'
-                                                            'x: "@bundle/heat/two.hot-first"\n')
-            (root / assets.CONFIGS_DIR / "c.yaml").write_text("handoff: {}\n")
+            (root / serving_layouts.FOLDERS[1] / "a.yaml").write_text('handoff: {heat: "@layouts/heat/one.hot-first"}\n')
+            (root / serving_layouts.FOLDERS[1] / "b.yaml").write_text('handoff: {heat: "@layouts/heat/one.hot-first"}\n'
+                                                            'x: "@layouts/heat/two.hot-first"\n')
+            (root / serving_layouts.FOLDERS[1] / "c.yaml").write_text("handoff: {}\n")
             self.assertEqual(assets.shipped_heat_seeds(root), ("one.hot-first", "two.hot-first"))
             with self.assertRaisesRegex(assets.BundleError, "absent"):
                 assets.shipped_heat_digests(root)
             (root / assets.HEAT_DIR / "one.hot-first").write_bytes(b"1")
             (root / assets.HEAT_DIR / "two.hot-first").write_bytes(b"2")
             self.assertEqual(set(assets.shipped_heat_digests(root)), {"one.hot-first", "two.hot-first"})
-            (root / assets.CONFIGS_DIR / "b.yaml").unlink()
+            (root / serving_layouts.FOLDERS[1] / "b.yaml").unlink()
             self.assertEqual(assets.shipped_heat_seeds(root), ("one.hot-first",))
 
     def test_heat_digest_changes_invalidate_bundle_reuse_key(self):
@@ -489,7 +492,7 @@ class RuntimeAssetsTests(unittest.TestCase):
             self.assertNotEqual(original, assets.payload_contract_key())
 
     def test_heat_source_missing_or_not_committed_refuses_pack(self):
-        seed = self.root / "tools/lab/radiance/heat" / assets.SHIPPED_HEAT_SEEDS[0]
+        seed = self.root / "layouts/radiance/heat" / assets.SHIPPED_HEAT_SEEDS[0]
         seed.unlink()
         with self.assertRaisesRegex(assets.BundleError, "heat"):
             self.packaged()

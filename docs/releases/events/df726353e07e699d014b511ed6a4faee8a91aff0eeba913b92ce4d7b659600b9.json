@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261224_112526_layout-files-now-live-in-layou_2409",
+  "files": [
+    "layouts/radiance/",
+    "tools/bigcherry/serving_layouts.py",
+    "tools/bigcherry/release/runtime_assets.py",
+    "engines/radiance/components/serving/test_layouts.cmake",
+    "engines/radiance/components/serving/config_loader.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC52",
+    "RSC50"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Serving layouts, heat files and recorded kernel choices moved from engines/radiance and tools/lab into layouts/radiance (production, test, heat, index.toml, graphs.json). The heat marker is @layouts/heat/NAME. Releases pack the same layouts as before; RSC50's placement rules are tests.",
+  "timestamp-utc": "2026-12-24T11:25:26.838425Z",
+  "user-summary-candidate": "Layout files now live in layouts/radiance; heat files are named @layouts/heat/NAME."
+}

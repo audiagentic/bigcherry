@@ -40,24 +40,19 @@ Two things decide how much work a layout needs:
 
 Memory figures are arithmetic over the attention layers in the declared graph at max-num-seqs x max-model-len. They leave out block keys and draft caches.
 
-**Why Qwen4 is 8/8.** No decision is recorded. The configs came with i8 (#2329, #2336, #2974), and the engine refuses anything else: its check allows gqa 6 and 12, and Qwen4 has 8. Selecting 16/8 today ends in `qwen4exp: the packed B16 cache requires H256, GQA6 or GQA12, and page4`.
+**Qwen4 before #3583.** No decision is recorded. The configs came with i8 (#2329, #2336, #2974), and the old engine refused anything else: its check allows gqa 6 and 12, and Qwen4 has 8. Selecting 16/8 then ended in `qwen4exp: the packed B16 cache requires H256, GQA6 or GQA12, and page4`.
 
 **How this was checked.** Each 8/8 layout was declared with 16/8 on patched 2.12 source, without a card. Flash-Next on the R9700 engine resolves to GPU rows for every attention and store step. Flash-Next on two XTX resolves to CPU rows or none. Qwen4 and the XTX ranks of three-card Glimmer are refused at declaration.
 
 ## Steps
 
-Proposed owners; the lead assigns. Steps 1, 2 and 4 do not depend on each other; step 3 needs step 2's model change.
+The sequence below replaces the December 23 estimates. Historical step numbers in the row specifications identify the hardware path. GLM15 owns the three-card implementation. bigcherry-2 owns experimental rows and bigcherry-4 the measurements, subject to lead scheduling.
 
-1. **Flash-Next, R9700 engine.** Owner codex-rum64-212, already RUM66 step 3. No code. Measure flashnext-4gpu with only the cache format changed. 16/8 at eight full 262,144-token sessions needs 39.8 GiB on a 32 GB card, so expect a refusal; then compare both formats at 4 sessions, as RUM66 says. Report the choice to the owner: fewer full-length sessions with 16/8, or 8/8 with eight. The other five layouts with this engine differ only in helpers and follow the same decision after one start each.
-2. **Qwen4, model change and R9700 rows.** Owner codex-nck13 after RSC45, or codex-rum64-212. One PR:
-   a. rad0056: allow gqa 8 in both checks of qwen4exp_fp8 (`b16_geometry` and the one in `declare`).
-   b. rad0056: a draft cache without its own packed kernels is int8 when the main cache is packed. Without this the DFlash2 drafter is given the raw byte type, which no kernel accepts.
-   c. rad0056: build the packed entries of the gqa 8, page 4 unit and add its rows: prefill, decode, decode with rotated gated output. The two store rows for page 4 already exist in libr4d.
-   d. Card run on the R9700 before merge.
-3. **XTX rows at page 4, for Qwen4 and Flash-Next.** Owner bigcherry-2 (libr3d-bc). Two store rows (plain and fused) shared by both models; for Qwen4 gqa 8: prefill, decode, decode with rotated gated output; for Flash-Next gqa 12: prefill, decode, decode with gated output. Qwen4 first: its gqa 8 unit is already built in libr3d-bc. Flash-Next needs the gqa 12 unit added. Card run on both XTX before merge. The Qwen4 part is designed under "Step 3, Qwen4 on two XTX".
-4. **Glimmer on three cards.** GLM09 owns it; do not duplicate. Its remaining work is larger than its last note says: see Detailed Solution.
-5. **Configs.** For each layout that starts, run the acceptance. A layout that passes is ready to change; `kv-cache-dtype` in a production config changes only on the owner's order, in its own PR (RSC50). Do not add a second config per format: flashnext-4gpu-bf16i8 is removed or kept by the decision in step 1.
-6. **NemoChonk.** Reopened on the owner's direction as NCK25. NCK04's KL of 0.0059 compared 16/8 with a BF16 cache on one build. Two BF16 layouts of this model differ by as much, so the figure showed no loss. NCK25 first proves the kernels exact, then scores 16/8 against the native weights.
+1. Price only the next layout from existing logs. Record the shared token limit, rank cache bytes and displaced experts where known. Mark missing figures unknown. No new pricing runs.
+2. Glimmer TP3 goes first under GLM15 step 8. Keep TP2 and packed 27B as controls.
+3. Make one comparison on the R9700 engine, flashnext-4gpu versus flashnext-4gpu-bf16i8 at equal shared capacity. The other helper arrangements follow that result without separate comparisons.
+4. Next choose between Qwen4 TP2 and Flash-Next TP2 by smaller expert displacement at equal capacity. Both use the same two XTX stores. Move the rows and their build inputs from libr3d-bc to libr3d-exp before any #3756 card test. Build without cards and submit the new build ID for review and approval. Do not test df130292. Keep the #3756 hold on card checks for both consumers until cleared. A PR changing the library must repeat selection and unit checks on the resulting build.
+5. After KSR11 step 5, check Qwen4 R9700 in both the production and experimental homes. Track NemoChonk separately through NCK25. Change a production layout only on the owner's decision after the acceptance tests.
 
 ## Detailed Solution & Technical Design
 
@@ -70,7 +65,7 @@ Proposed owners; the lead assigns. Steps 1, 2 and 4 do not depend on each other;
 | Qwen4, R9700 | 256, 8, 4 | libr4d: prefill, decode, gated decode, store, fused store | none |
 | Qwen4, XTX pair | 256, 8, 4 | none | 5, two of them shared with Flash-Next |
 | Glimmer TP3, XTX ranks | 128, 8, 16 | libr3d-bc: store | prefill, decode, window |
-| Glimmer TP3, R9700 rank | 128, 16, 16 | none: the packed gqa 16 rows are in libr3d-bc, which is built for the XTX only | prefill, decode, window, store in libr4d-bc |
+| Glimmer TP3, R9700 rank | 128, 16, 16 | none: the packed gqa 16 rows are in libr3d-bc, which is built for the XTX only | prefill, decode, window, store in libr4d-exp |
 
 ### Little new kernel code
 
@@ -82,7 +77,7 @@ The page-4 store code also exists. libr3d-bc registers only its page-16 form.
 
 The owner asked for Qwen4 with 8-bit weights on two XTX (tensor parallel) and the R9700 as expert helper, with 16/8 cache. Designer and reviewer bigcherry-3, implementer bigcherry-2 after the 2.12.1 bump, helper layout bigcherry-4 (8/8 first).
 
-**Only table rows are missing.**
+**Reuse existing launchers where exported.** Check that libr3d-exp resolves each launcher independently. If a launcher is private, compile its shared source for the experimental library and verify the output.
 
 - No model change. `b16_geometry` accepts gqa 8 and the drafter stays int8 on every card (#3583). Tensor parallel splits query and cache heads alike, so each rank also has gqa 8. The int8 drafter row for the XTX is in libr3d-bc already.
 - No new kernel. libr3d-bc compiles libr4d's `r4d_attn_paged_h256_gqa8_bs4.hip` through its shim. The library of the step 2 test build (a760deb1) already contains the packed instantiations (layout 4, head 256, gqa 8, page 4) for prefill and for one to four split decode, but nothing lists them.
@@ -90,7 +85,7 @@ The owner asked for Qwen4 with 8-bit weights on two XTX (tensor parallel) and th
 
 **The five rows.** Copy constraints, strings, shape hooks and capabilities from `bc_kv_rows.h` (rad0056), not from the int8 rows beside them: the int8 rows have no shape hook, the packed ones do.
 
-| Row in libr3d-bc | Op | Launcher | Limits | Priority, tunable, chain |
+| Row to register in libr3d-exp | Op | Launcher | Limits | Priority, tunable, chain |
 |---|---|---|---|---|
 | attn_prefill_h256_gqa8_bs4_b16i8_bc | attn_paged | r4d_rad_attn_prefill_h256_gqa8_bs4_b16i8 | causal | prefill, none, 0; dynamic split capability |
 | attn_decode_h256_gqa8_bs4_b16i8_bc | attn_paged | r4d_rad_attn_decode_h256_gqa8_bs4_b16i8 | q_len up to 8 | decode, tAttnSplit, 2 |
@@ -156,15 +151,15 @@ For the helper layout this means: state 1,048,576, then check in the log that th
 - Drafters: 27B uses an E4M3 draft cache with its own rows, Glimmer an int8 one. Qwen4 joins the int8 rule in step 2b. Flash-Next drafts from its MTP head, which shares the main cache and its rows.
 - Containers: none has to change. The format is chosen at start.
 - Kernel removals (KSR09, GLM11): the rows added here count as needed from the PR that adds the config, or a configured-layout check will list them as unused. The libr4d gqa 6 page-4 packed rows are not needed by any layout here.
-- Qwen4 on the R9700 has 4 sessions of 393,216 tokens. At 23.0 GiB of cache, more experts move to host memory. If the start is refused or decode slows, report the session count that fits; do not lower it silently.
+- Price Qwen4 on the R9700 at its current shared token limit. Preserve the configured per-session limit and concurrency. Report any capacity refusal and lost expert slots.
 
 ### Three-card Glimmer
 
-GLM09 lists gqa 8 rows as the only thing left. The R9700 rank also has none: it holds 16 query heads on one cache head, and the packed gqa 16 rows are compiled for the XTX only. libr4d has no packed row at head size 128. The window form for that rank must come from the text in libr3d-bc/native, since upstream's window unit has no packed form. After that, the model's own check (gqa 16 only) must allow gqa 8.
+GLM15 step 8 owns both local geometries. See the archived GLM09 design. The R9700 rank also has none: it holds 16 query heads on one cache head, and the packed gqa 16 rows are compiled for the XTX only. libr4d has no packed row at head size 128. The window form for that rank must come from the text in libr3d-bc/native, since upstream's window unit has no packed form. After that, the model's own check (gqa 16 only) must allow gqa 8.
 
 ### Step 3, Flash-Next on two XTX
 
-A start of flashnext-tp2xtx with `bf16_i8` on 2026-12-24 was refused: 52 device bands without a kernel on both ranks. That is 13 attention layers times 4 operations, all at head size 256, 12 queries a cache head, page size 4. Designer and reviewer bigcherry-3, implementer codex-nck13 (proposed to the lead).
+A start of flashnext-tp2xtx with `bf16_i8` on 2026-12-24 was refused: 52 device bands without a kernel on both ranks. That is 13 attention layers times 4 operations, all at head size 256, 12 queries a cache head, page size 4. The five rows are in draft #3756. The table records the starting point.
 
 | Row | State | Work |
 |---|---|---|
@@ -183,15 +178,53 @@ The rotated gated form is not needed: Flash-Next does not use it.
 - the int8 cache reads int8 values and widens them with one scale;
 - the older E4M3 and int4 form has one value scale for each 32 dimensions, which is what 16/8 stores.
 
-The new layout joins them: keys as in the bf16 cache, value codes as in the int8 cache, scales by group of 32. It goes in as a build-time rewrite in libr3d-bc (`native/*.rw`), like the existing ones, with the rows compiled from upstream's own source for this card. A rewrite whose text is not found stops the build, so a version bump cannot drop it silently. The number of queries a cache head is a template argument: the same body then gives Qwen4 its three rows at 8, in a second PR.
+The new layout joins them: keys as in the bf16 cache, value codes as in the int8 cache, scales by group of 32. It goes in as a build-time rewrite in libr3d-exp (`native/*.rw`), like the existing ones, with the rows compiled from upstream's own source for this card. A rewrite whose text is not found stops the build, so a version bump cannot drop it silently. The number of queries a cache head is a template argument: the same body then gives Qwen4 its three rows at 8, in a second PR.
 
 A row of the cache is 784 bytes: 512 of keys, 256 of values, 16 of scales. The R9700's reader for this layout (`bc_b16_prefill_impl.h`, `bc_b16_decode_impl.h`) is the reference for the offsets.
 
-**Where the rows go.** Straight into libr3d-bc, in one PR with a test layout `flashnext-tp2xtx-bf16i8`. They replace nothing, so there is no row to compare against in the engine, and the test-home check does not accept layouts with helpers. The proof is the unit harness, before the merge. KSR11's note that these rows go to the experimental library applied while no layout used them.
+**Where the rows go.** #3756 was developed in libr3d-bc. Move its new rows and private build inputs into libr3d-exp before any further #3756 card test. Keep the unpaired prefill and byte-offset correction. Share source through kernel-shared if needed. Verify the loaded library per operation, including starts with helpers. Production must remain unchanged.
 
 **Memory.** About 1.8 GiB more cache a card at 524,288 shared tokens (estimate, scaled from flashnext-4gpu). About 1,500 experts then move to helpers. The R9700 is full; the 6900 XT has room for about 2,900, but its share slows prompts. The timing against 8/8 must therefore use the same total cache, and state each card's experts.
 
 ## Code Samples & Guidance
+
+### Dispatch and stop conditions by model
+
+```text
+for rank in declared_engine_ranks:
+    shape = local_heads(rank), head_dim, page_size
+    if local_query_heads == 0:
+        require no local attention operation
+        continue
+    if model == Glimmer:
+        if TP2: verify existing packed XTX path
+        if TP3:
+            XTX H128 GQA8 page16 -> existing store + experimental prefill, decode, window
+            R9700 H128 GQA16 page16 -> experimental store, prefill, decode, window
+            use GLM15 timings to decide separate XTX windowed decode at 1/4/8
+            require dynamic split and scratch sized for 392-byte global KV rows
+    if model == FlashNext or model == Qwen4:
+        require H256 page4
+        FlashNext -> GQA12, decode limit 5, sigmoid gated quant group 128
+        Qwen4 -> GQA8, decode limit 8, sigmoid gated Hadamard quant group 128
+        XTX -> libr3d-exp, common plain and fused stores plus three rows per geometry
+        R9700 -> existing stores and FlashNext rows in libr4d
+        Qwen4 R9700 after KSR11 step 5 -> three attention rows in libr4d-exp
+        require causal dynamic prefill and decode with and without gated output
+        outside decode limits -> require a supported wider path or explicit refusal
+        preserve declared draft cache, including Qwen4 DFlash int8
+    if model == NemoChonk:
+        TP1 or owned TP3 (0/0/16) -> R9700 H256 page16, one KV head
+        verify packed writer, sparse prefill, decode, partial pages and block verify
+        keep MTP BF16, require NCK25 K then M then Q
+        future TP2 -> require separate eight-head XTX proof before enabling
+    if model == Qwen27B:
+        keep existing packed rows, BF16 control and current quality gate
+    check actual device selection for every declared operation, including draft
+    reject CPU fallback and a row built for a different card
+```
+
+For Qwen4 R9700 after the move, assert a useful missing-row error in the shipped bundle for packed H256 GQA8 page 4, successful i8 selection and complete experimental selection. For both XTX models compare identical inputs to reference, require wrong-offset and wrong-scale controls to fail, and run stock, packed, packed, stock on the same build. Trace each rank independently. A helper-only card has no trunk attention obligation.
 
 ```text
 # step 2a, qwen4exp_fp8, one test used by probe and declare
@@ -210,7 +243,7 @@ else:                                             dtype = trunk dtype
 #   decode                  q_len <= 8
 #   decode + rotated gate   q_len <= 8, group 128, sigmoid
 
-# step 3, libr3d-bc
+# step 3, libr3d-exp
 kv_store_rows:       two page-4 rows (plain, fused), same launchers as page 16
 attn_gqa8_bs4_rows:  the three rows of 2c over the unit already built
 new gqa-12 page-4 unit, wrapped like the gqa-8 one: prefill, decode, gated decode
@@ -226,7 +259,7 @@ VSOFF = 3*H                             # one f16 scale for each 32 dims: scale(
 fetchV: two code words a key and the group's scale; widen (code * scale) as for int8
 static_assert the other layout bits are off; other instantiations unchanged
 
-rows (libr3d-bc), base = window 0, head_dim 256, gqa 12, block_size 4, q_dtype bf16, kv_dtype bf16_i8
+rows (libr3d-exp), base = window 0, head_dim 256, gqa 12, block_size 4, q_dtype bf16, kv_dtype bf16_i8
   attn_prefill_h256_gqa12_b16i8_bc     base + causal == 1; same split capability as the int8 row
   attn_decode_h256_gqa12_b16i8_bc      base + causal >= 0, q_len <= 5; chained like the int8 row
   attn_decode_gq_h256_gqa12_b16i8_bc   the decode limits + group == 128, act sigmoid; fusion hook
@@ -236,7 +269,7 @@ priorities, tunables and shape hooks: copy from upstream's int8 rows of the same
 ## Files
 
 - engines/radiance/patches/rad0056_b16i8_kv (steps 2a to 2c), rad0120_glm03_kvfirst or the owning Glimmer patch if the private drafter context is removed
-- engines/radiance/components/libr3d-bc: kv_store_rows.cpp, attn_gqa8_bs4_rows.cpp, a gqa 12 page-4 row file, CMakeLists.txt, registry.cpp
+- engines/radiance/components/libr3d-exp: kv_store_rows.cpp, attn_gqa8_bs4_rows.cpp, a gqa 12 page-4 row file, CMakeLists.txt, registry.cpp
 - engines/radiance/components/libr4d-bc (Glimmer R9700 rank, under GLM09)
 - engines/radiance/configs: the 8/8 layouts in the table
 - tools/tests/release and tools/tests/patch: the row-table and declaration tests beside each change
@@ -246,7 +279,7 @@ priorities, tunables and shape hooks: copy from upstream's int8 rows of the same
 
 Smallest disproving tests first, before any card time:
 
-1. Declare the layout with 16/8 and no card. Every attention and store step on every rank must name a GPU row built for that rank's card. A row in the listing is not enough: check that the library holds code for the card (libr3d-bc is XTX only, libr4d and libr4d-bc R9700 only).
+1. Declare the layout with 16/8 and no card. Every attention and store step on every rank must name a GPU row built for that rank's card. A row in the listing is not enough: check that the library holds code for the card (libr3d-exp and libr3d-bc target XTX, libr4d-exp and libr4d-bc target R9700).
 2. Declaration tests: Qwen4 at gqa 8 is accepted, another gqa is still refused, and its drafter cache is int8.
 3. Unit harness for each new row on its card: packed prefill and decode against a double-precision reference, at the level of the int8 row in the same run (relative error about 2e-3 for the Glimmer rows); store read back with keys exact and values within half a code. Include several sequences, partly filled pages and page reuse: NCK04's reader failed on partly filled groups.
 4. One start of each changed layout, the engine's own list of issued rows, and a short coherent reply.
@@ -290,10 +323,10 @@ Risks: the R9700 layouts of Flash-Next and Qwen4 may not have the memory for 16/
 | Quality, 27B and Glimmer | KLD against a bf16 cache, long corpus | 16/8 no further from bf16 than the current format; the 27B gate file also passes. Both met already on the layouts that ship 16/8 |
 | Quality, Flash-Next and Qwen4 | KLD against bf16 with the recorded expert route replayed (rad0044) | the 95% interval of (16/8 minus 8/8) is not above zero |
 | Retrieval | needles at 48K and 100K | no more misses than the current format |
-| Speed | current format: decode at 1, 4 and the layout's own session count; cold prefill at 2K, 8K and 32K; one long-context decode | within the repeat range or better |
+| Speed | current format: decode at 1, 4 and 8 clients where admitted, plus the configured maximum if different; cold prefill at 2K, 8K and 32K; one long-context decode | within the repeat range or better |
 | Capacity | sessions and total cache tokens now | stated beside the result; a cut in sessions needs the owner's decision |
 
-Plain KLD cannot rank formats on Flash-Next, because any change in arithmetic changes some expert choices; Qwen4 also routes experts, so it uses the replay too. Qwen4 quality runs use 4 sessions of 262,144.
+Plain KLD cannot rank formats on Flash-Next, because any change in arithmetic changes some expert choices; Qwen4 also routes experts, so it uses the replay too. Score both formats against BF16 with drafting off and identical text and routes. Restore identical drafting for throughput. Test cold and resumed requests. Do not count queued requests as simultaneous decode. Any decode loss beyond control spread at any measured load keeps i8 as the default on an i8 layout. Report packed as an option only if otherwise qualified.
 
 A layout moves only when it passes. One that fails keeps its format, with the figures and reason in this item. A gain in quality with a loss of speed or sessions goes to the owner as a choice.
 
@@ -322,3 +355,6 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 - 2026-12-23T06:01:23.308575+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T12:19:16.044743+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-24T21:12:39.470983+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T11:09:24.870595+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:acceptance_criteria
+- 2026-12-25T11:10:07.273927+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T11:12:06.373637+00:00 (updated-by): Updated: section:steps, section:detailed_solution

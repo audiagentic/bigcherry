@@ -9,7 +9,7 @@ three cards.
 
 Start from `bc-radiance-2130.1.0` (ea3cd3000, Radiance 2.13.0). Record the
 release and pin again if either moves. Use
-[the TP3 layout](../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml)
+[the TP3 layout](../../layouts/radiance/test/glimmer15-tp3-iq8r.yaml)
 with only the experimental libraries and `kv-cache-dtype: bf16_i8` changed.
 Keep exact TP, IQ8R, stock power, eight sessions sharing the cache, full
 1,048,576-token session capability, block verification with seven drafts,

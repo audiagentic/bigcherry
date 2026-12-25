@@ -46,10 +46,11 @@ class CiBundleTests(unittest.TestCase):
             target.write_bytes(b"runtime data")
         (build / assets.BUILD_METADATA).write_text('{"build_plan_id": "' + PLAN + '"}')
         self.build = build
-        configs = self.root / "engines/radiance/configs"
+        configs = self.root / "layouts/radiance/test"
         configs.mkdir(parents=True)
+        (self.root / "engines/radiance").mkdir(parents=True, exist_ok=True)
         for name in assets.SHIPPED_HEAT_SEEDS:
-            seed = self.root / "tools/lab/radiance/heat" / name
+            seed = self.root / "layouts/radiance/heat" / name
             seed.parent.mkdir(parents=True, exist_ok=True)
             seed.write_bytes(("heat fixture: " + name).encode())
         for name in assets.SHIPPED_DATA:
@@ -93,18 +94,18 @@ class CiBundleTests(unittest.TestCase):
         """The release inputs every Radiance release has: every shipped config YAML, and a build whose engine and
         owner both use edition 3."""
         for name in assets.NATIVE_RELEASE_PROFILES:
-            (self.root / "engines/radiance/configs" / name).write_text("cards: [0]\nmodels: {tiny: {model: tiny.rad}}\n")
+            (self.root / "layouts/radiance/test" / name).write_text("cards: [0]\nmodels: {tiny: {model: tiny.rad}}\n")
         owner = self.build / "components/serving"
         for directory in (self.build, owner):
             directory.mkdir(parents=True, exist_ok=True)
             (directory / "CMakeCache.txt").write_text("BC_SERVING_CONTRACT_VERSION:STRING=3\n")
         (owner / "bin").mkdir(exist_ok=True)
         (owner / "bin/bc-serve").write_bytes((self.build / "radiance_home/bin/bc-serve").read_bytes())
-        return self.root / "engines/radiance/configs" / NATIVE_PROFILE
+        return self.root / "layouts/radiance/test" / NATIVE_PROFILE
 
     def test_pack_requires_matched_engine_owner_and_profile(self):
         opts = {"root": self.root, "work_root": self.work, "sdk": self.sdk}
-        profile = self.root / "engines/radiance/configs" / NATIVE_PROFILE
+        profile = self.root / "layouts/radiance/test" / NATIVE_PROFILE
         native_tag = "bc-radiance-20200.0.0"
         engine_cache = self.build / "CMakeCache.txt"
         owner_cache = self.build / "components/serving/CMakeCache.txt"
@@ -226,10 +227,10 @@ class CiBundleTests(unittest.TestCase):
         with mock.patch.object(assets, "tag_identity", return_value=TREE_ID), \
              mock.patch.object(cb, "tagged_heat",
                                side_effect=lambda root, tag, name:
-                               (self.root / "tools/lab/radiance/heat" / name).read_bytes()), \
+                               (self.root / "layouts/radiance/heat" / name).read_bytes()), \
              mock.patch.object(cb, "tagged_config",
                                side_effect=lambda root, tag, name:
-                               (self.root / "engines/radiance/configs" / name).read_bytes()):
+                               (self.root / "layouts/radiance/test" / name).read_bytes()):
             return cb.verify_publish_candidate(release_tag, stage, root=self.root)
 
     def test_final_upload_gate_verifies_actual_asset_without_sdk(self):
@@ -239,7 +240,7 @@ class CiBundleTests(unittest.TestCase):
         self.assertTrue((stage / receipt["name"]).is_file())
 
     def test_every_release_ships_each_config_and_checks_it_against_the_tag(self):
-        config = self.root / "engines/radiance/configs" / NATIVE_PROFILE
+        config = self.root / "layouts/radiance/test" / NATIVE_PROFILE
         config.write_bytes(b"cards: [0]\r\nmodels: {tiny: {model: tiny.rad}}\r\n")
         opts = {"root": self.root, "work_root": self.work, "sdk": self.sdk}
         member = f"configs/{NATIVE_PROFILE}"
@@ -261,7 +262,7 @@ class CiBundleTests(unittest.TestCase):
             self.verify_staged(candidate, stage)
 
     def test_optional_native_profile_refuses_unknown_or_unsafe_files(self):
-        config = self.root / "engines/radiance/configs" / NATIVE_PROFILE
+        config = self.root / "layouts/radiance/test" / NATIVE_PROFILE
         for bad in (("other.yaml",), (NATIVE_PROFILE, NATIVE_PROFILE)):
             with self.assertRaisesRegex(assets.BundleError, "unapproved or repeated native profile"):
                 assets.runtime_files(self.build, self.root, native_profiles=bad)
@@ -356,10 +357,10 @@ class CiBundleTests(unittest.TestCase):
                                side_effect=lambda root, ref="HEAD", **k: "9" * 64 if ref.endswith(TAG) else "8" * 64), \
              mock.patch.object(cb, "tagged_heat",
                                side_effect=lambda root, tag, name:
-                               (self.root / "tools/lab/radiance/heat" / name).read_bytes()), \
+                               (self.root / "layouts/radiance/heat" / name).read_bytes()), \
              mock.patch.object(cb, "tagged_config",
                                side_effect=lambda root, tag, name:
-                               (self.root / "engines/radiance/configs" / name).read_bytes()), \
+                               (self.root / "layouts/radiance/test" / name).read_bytes()), \
              self.assertRaisesRegex(cb.CiBundleError, "source trees"):
             cb.verify_publish_candidate(TAG, stage, root=self.root)
         self.assertIs(assets.tag_identity, original)
@@ -370,7 +371,7 @@ class CiBundleTests(unittest.TestCase):
         with mock.patch.object(assets, "tag_identity", return_value=TREE_ID), \
              mock.patch.object(cb, "tagged_config",
                                side_effect=lambda root, tag, name:
-                               (self.root / "engines/radiance/configs" / name).read_bytes()), \
+                               (self.root / "layouts/radiance/test" / name).read_bytes()), \
              mock.patch.object(cb, "tagged_heat", return_value=b"altered tagged heat"), \
              self.assertRaisesRegex(cb.CiBundleError, "heat seed differs from tagged source"):
             cb.verify_publish_candidate(TAG, stage, root=self.root)
@@ -450,7 +451,7 @@ class CiBundleTests(unittest.TestCase):
                 return ""
             raise AssertionError(args)
         with mock.patch.object(cb, "_gh", gh), \
-             mock.patch.object(cb, "tagged_config", return_value=(self.root / "engines/radiance/configs" / NATIVE_PROFILE).read_bytes()):
+             mock.patch.object(cb, "tagged_config", return_value=(self.root / "layouts/radiance/test" / NATIVE_PROFILE).read_bytes()):
             self.assertEqual(cb.find_reusable(TAG, root=self.root, rocm_version="7.2.4")[0], old)
             archive = out / receipt["name"]
             archive.write_bytes(archive.read_bytes() + b"corrupt")

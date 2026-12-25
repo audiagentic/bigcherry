@@ -64,7 +64,10 @@ class RuntimeInputsTests(unittest.TestCase):
         self.pinned = pinned
         write(repo, f"{e}/components/kern/kernel.hip", "kernel v1\n")
         write(repo, f"{e}/shim/shim.h", "shim v1\n")
-        write(repo, f"{e}/configs/a.yaml", "cards: [0]\n")
+        write(repo, "layouts/radiance/production/a.yaml", 'cards: [0]\nheat: "@layouts/heat/a.bin"\n')
+        write(repo, "layouts/radiance/test/b.yaml", "cards: [0]\n")
+        write(repo, "layouts/radiance/heat/a.bin", "heat v1\n")
+        write(repo, "layouts/radiance/index.toml", "[test.b]\npacked = false\n")
         write(repo, f"{e}/archs.yaml", "a: 1\n")
         write(repo, "config/release.toml", "x = 1\n")
         write(repo, f"{e}/patches/rad0001_lane/patch.toml", patch_toml("rad0001_lane", 1))
@@ -103,11 +106,24 @@ class RuntimeInputsTests(unittest.TestCase):
         write(self.repo, f"{e}/patches/rad0003_test/patch.py", patch_py("tests/arch_test.cpp", "int test = 1;", "int test = 5;"))
         self.assertEqual(self.digest(), with_test_patch)
 
+    def test_a_layout_the_release_does_not_carry_reuses(self):
+        write(self.repo, "layouts/radiance/test/b.yaml", "cards: [1]\n")
+        self.assertEqual(self.digest(), self.before)
+
+    def test_a_ref_from_before_the_layouts_folder_still_counts_its_configs_and_heat(self):
+        write(self.repo, "engines/radiance/configs/c.yaml", 'heat: "@bundle/heat/c.bin"\n')
+        write(self.repo, "tools/lab/radiance/heat/c.bin", "heat v1\n")
+        first = self.digest()
+        self.assertNotEqual(first, self.before)
+        write(self.repo, "tools/lab/radiance/heat/c.bin", "heat v2\n")
+        self.assertNotEqual(self.digest(), first)
+
     def test_kernel_config_and_lane_changes_do_not_reuse(self):
         e = "engines/radiance"
         seen = {self.before}
         for rel, text in ((f"{e}/components/kern/kernel.hip", "kernel v2\n"), (f"{e}/shim/shim.h", "shim v2\n"),
-                          (f"{e}/configs/a.yaml", "cards: [1]\n"), (f"{e}/archs.yaml", "a: 2\n"), ("config/release.toml", "x = 2\n"),
+                          ("layouts/radiance/production/a.yaml", 'cards: [1]\nheat: "@layouts/heat/a.bin"\n'),
+                          ("layouts/radiance/heat/a.bin", "heat v2\n"), (f"{e}/archs.yaml", "a: 2\n"), ("config/release.toml", "x = 2\n"),
                           (f"{e}/patches/rad0001_lane/patch.py", patch_py("core/engine.cpp", "int engine = 1;", "int engine = 4;"))):
             write(self.repo, rel, text)
             now = self.digest()

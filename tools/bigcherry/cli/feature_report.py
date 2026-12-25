@@ -5,6 +5,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from .. import serving_layouts
 from ..analysis import radiance_features as features
 from ..core import engines, feature_registry, feature_states, paths
 
@@ -33,7 +34,7 @@ def collect(args):
     if args.all:
         if files or args.container:
             raise ValueError("--all cannot be combined with individual inputs")
-        files = sorted((root / "configs").rglob("*.yaml"))
+        files = list(serving_layouts.layout_files(paths.REPO_ROOT))
     if args.container and (files or args.model_root):
         raise ValueError("use --container alone for a pack without a config")
     profiles = []
@@ -137,7 +138,7 @@ def write_page(args):
     from ..analysis import feature_page
 
     root = engines.load(paths.REPO_ROOT, args.engine).recipes_path(paths.REPO_ROOT).parent
-    text = feature_page.render(root / "configs", feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS))
+    text = feature_page.render(serving_layouts.packed_files(paths.REPO_ROOT), feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS))
     (paths.REPO_ROOT / feature_page.PAGE).write_text(text, encoding="utf-8")
     print(feature_page.PAGE)
     return 0

@@ -58,7 +58,7 @@ def compile_dot_oracle(root, hip, binary):
 
 
 def model(name):
-    path = ROOT / f"engines/radiance/configs/candidates/nemochonk-tp3-{name}.yaml"
+    path = ROOT / f"layouts/radiance/test/nemochonk-tp3-{name}.yaml"
     return yaml.safe_load(path.read_text())["models"]["nemochonk"]
 
 

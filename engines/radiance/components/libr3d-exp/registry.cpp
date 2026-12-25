@@ -50,7 +50,8 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     if (i == 0) return &wide;
     if (i < 0) return nullptr;
     const int ds41 = bc_ds41_row_count();
-    return i <= ds41 ? bc_ds41_row_at(i - 1) : bc_packed_row_at(i - 1 - ds41);
+    if (i > ds41) return bc_packed_row_at(i - 1 - ds41);
+    return bc_ds41_row_at(i - 1);
 }
 extern "C" int rad_kernel_concurrent(int i) {
     const auto* k = rad_kernel_at(i);

@@ -29,6 +29,8 @@ KNOWN = Counter(
         "libr2d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> shim/r3_groups.cmake": 1,
         "libr2d-bc/CMakeLists.txt -> wrapper/r4d_moe.hip": 1,
+        # a test-only include: the packed layouts laid out for the serving and worker tests (RSC52), no kernel source
+        "moe-remote/CMakeLists.txt -> serving/test_layouts.cmake": 1,
         "libr2d-exp/CMakeLists.txt -> -include r3_compat.h": 1,
         "libr2d-exp/CMakeLists.txt -> wrapper/${unit}.hip": 1,
         "libr2d-bc/r2_i8_tile_test.hip -> shim/r3_compat.h": 1,

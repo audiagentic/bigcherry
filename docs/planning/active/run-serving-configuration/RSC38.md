@@ -19,10 +19,14 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 
 ## Steps
 
-- 1. Study of bc-serve and upstream's fleet: done 2026-12-22; the split design (helper-less models on upstream's fleet) was rejected by the owner the same day.
-- 2. Proof of at most 20 minutes with today's serve and stop: 27B, Flash-Next, Glimmer, 27B, checking power, sizes and helpers each time and recording swap times.
-- 3. `bc-serve front`: relay, swap state and queue, model list, failed start, idle stop; card-free tests with a fake child, then one card check of the same swaps through the port.
-- 4. Later stage only if wanted: park instead of stop.
+1. [x] Study of bc-serve and upstream's fleet, 2026-12-22. The split design was rejected by the owner the same day.
+2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed in rad0082. Results in the notes. Flash-Next with its helpers was not part of it; step 3d covers it.
+3. [ ] `bc-serve front`.
+   - [x] 3a. Code in #3720: relay, swap queue, model list, API key, failed start, idle stop, tests with a fake child. Reviewed, GO at bee739476. The later commit only merges main.
+   - [ ] 3b. Merge main into #3720 after #3790 (layouts in `layouts/radiance`). No conflicts expected. Two small additions: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. No cards. bigcherry-4. S.
+   - [ ] 3c. **The front keeps conversations over a swap** (design under "Kept caches"). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
+   - [ ] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge #3720.
+4. Later, only if wanted: park instead of stop.
 
 ## Detailed Solution & Technical Design
 
@@ -125,54 +129,133 @@ The owner asked for load-by-name for every model and for conversations to be kep
 
 ## Code Samples & Guidance
 
-`bc-serve front` (design 2 above). One mutex guards the state; `pump` runs after every event.
+The swap queue is built in #3720 (`front.cpp`, `front_queue.h`). This is step 3c only.
 
+### Kept caches
+
+Owner's rules (2026-12-22): at unload the whole VRAM cache goes to the RAM cache. At reload nothing refills VRAM; a request finds its conversation in the RAM cache as usual. A cache too big for RAM is dropped or stored on disk, by option. Several models may keep their caches at once.
+
+The engine does this already with `--prefix-cache-save FILE`: at a normal stop it writes the RAM cache, the newest VRAM conversations (rad0082) and the snapshots; at the next start it loads and deletes the file. With the file in `/dev/shm` this is RAM to RAM. What is missing is somebody to set it.
+
+| Front option | Default | Meaning |
+|---|---|---|
+| `--keep-cache ram`, `disk` or `off` | `ram` | where a stopped model's cache waits |
+| `--keep-cache-overflow drop` or `disk` | `drop` | what happens when it does not fit in RAM |
+
+**How the engine gets the file name.** bc-serve gets `--keep-cache-file FILE` and puts it in the engine admission document, next to `kv_mib` and `checkpoint_slots`. The engine's admission sets `cfg_.prefix_cache_save`. So no layout and no generated YAML changes. A file stated in the layout wins.
+
+**Plan key.** In the engine the option sets `need_kv_host`. On cards with their own memory that changes nothing in the memory plan: `host_pinned` stays 0 and the RAM cache is there anyway. On a machine where CPU and GPU share memory it does change it, because the engine then keeps a separate RAM cache that it would otherwise fold away. So: any card with `unified` set means no automatic file, with one log line. Then the value can stay out of the plan key. With the RAM cache off, no file either.
+
+**One rule above all: the next model must start.** A kept conversation never takes memory that a start needs. When in doubt, drop it.
+
+```text
+room():      min(MemAvailable, free bytes of every memory cgroup above us)   # files in tmpfs are already missing from both
+need(C):     host bytes of C's stored plan: pool, RAM cache, snapshots, tables, reserve    # may be unknown
+own(d):      size of C's own kept file in folder d, else 0     # the engine deletes it after loading, before C saves again
+
+can_save(n, d):   # will C be able to write n bytes to d when it stops? C's own memory is still taken at that moment
+    free bytes of folder d + own(d) >= n
+    and for the RAM folder: need(C) is known and room() + own(d) - need(C) >= n
+
+before starting config C:
+    # 1. give the next model its memory, one file at a time, oldest first
+    for f in kept RAM files except C's, oldest first:
+        if need(C) is known and room() >= need(C): break      # measured again after each file
+        move_to_disk(f) if overflow = disk and it fits, else delete f
+    if C has a kept RAM file and (need(C) is unknown or room() < need(C)):
+        # while the engine loads, the file and C's memory exist together, so own() does not count here
+        move_to_disk(C's file) if overflow = disk and it fits, else delete it; say so
+    # 2. where C will save
+    size  = RAM cache + snapshots of C
+    place = RAM  if keep = ram and can_save(size, RAM folder)
+            disk if (keep = disk or overflow = disk) and can_save(size, disk folder)
+            none otherwise; one log line says why
+    # 3. one path serves loading and saving
+    if place = none:
+        delete C's kept file, if any, and say so; start WITHOUT --keep-cache-file
+        # left in place it would come back at a later start with old conversations
+    else:
+        if C has a kept file in the other folder:
+            disk -> RAM: right before the copy check again: free bytes of the RAM folder >= file size
+                         and room() - file size >= need(C); if not, place = disk, or delete the file when disk cannot save
+            RAM -> disk: move_to_disk; if that fails, delete the file
+        start with --keep-cache-file = C's file name in place
+
+move or copy between folders:
+    write NAME.tmp in the target folder, fsync, rename to NAME, then delete the source
+    any error (full disk, read error): delete NAME.tmp and report failure; the caller decides about the source
 ```
-state: idle | loading(cfg, child) | loaded(cfg, child) | stopping(child)
-waiting: queue of (cfg, client, deadline)
 
-on request(r):
-    cfg = config named by r.model (or its one/default config for a model key)
-    unknown or ambiguous: 404 listing the configs
-    if loaded(cfg) and no waiter wants another config: relay(r)
-    else waiting.add(cfg, r, now + swap_wait); pump()
+Example: C needs 20 GiB, 23 GiB are free, and its own file of 8 GiB lies in RAM with 3 GiB left in that folder. Loading works (23 >= 20). Saving 8 GiB works too: 3 + 8 >= 8, and 23 + 8 - 20 = 11 >= 8. So it stays in RAM.
 
-pump():
-    drop waiters whose client left; 503 + Retry-After those past their deadline
-    if loaded(cur) and waiting.head.cfg != cur and in_flight == 0:
-        control(child).stop(); state = stopping          # normal session stop: power restored, cache saved
-    if stopping and child exited: state = idle
-    if idle and waiting: child = spawn(hold_prefix + [bc-serve serve head.cfg]); state = loading
-    if loading and control(child).state == running: state = loaded; relay every waiter of cfg
-    if loading or loaded and child exited: 503 (the session's reason) to every waiter of cfg; state = idle
+Other programs also use memory, so the numbers are read again right before a copy into RAM. An unreadable or changing cgroup file counts as no room. An unknown need, as at a first start, means no saving to RAM in that run.
 
-relay(r):  in_flight += 1; rewrite r.model to the engine's key; copy bytes both ways to the config's port;
-           client closes -> close upstream (the engine cancels); finally in_flight -= 1; pump()
-waiting stream: an SSE comment at intervals; a later failure is an error event
---idle-stop D: loaded, nothing in flight or waiting for D: stop
-SIGTERM: 503 the waiters, stop the child, exit
-```
+**Files.** Each front has its own folder, so two fronts never touch each other's files: `/dev/shm/bc-front-<uid>-<id>/<config>.kv` and `<work root>/cache/kept/<id>/<config>.kv`. `<id>` is the first 16 characters of the SHA-256 of the absolute run folder, so a restarted front finds its own files. The run folder is already locked by one front. Folder mode 0700, files 0600, because they hold conversations. The front refuses a folder that is a link or has another owner. At its start it removes left-over `.tmp` files in its own folders; `off` removes all kept files there.
 
-Conversations across a swap use upstream's `prefix-cache-save` (writes the host tier and checkpoint snapshots on a graceful stop, loads them at the next start and deletes the file). Ours is only the shutdown drain for our cache method (rad0082), so that entries that live in VRAM alone are copied to the host first, most recently used first, before upstream writes the file:
+**When a file does not match** (new release, other model file, other cache format), the engine starts cold and leaves it. The front removes a file that is still there after its config reached `running`.
 
-```
-Engine::prefix_file_save (upstream), before PrefixCache::save:
-    while the method still has a VRAM-only entry to write back, or copies are queued:
-        plan_writeback (the same call the step loop makes); flush_copies
-    a host tier that fills up keeps the most recently used and drops the rest (one line: kept, dropped, bytes)
-```
+**Stop time.** Writing took about 1.6 s for 4.2 GiB in RAM. The stop grace is 60 s. If the engine has not finished by then it is killed and the conversations are lost, with a warning. The stop itself must still release the cards. A save that fails for lack of space loses the conversations and leaves no `.tmp`; the swap goes on.
+
+**Limit of this design:** after a crash of the engine or the host nothing is kept. That was accepted with the owner's rules.
+
+The refusal in `manifest_writer.cpp` for `checkpoint_share = resumable` stays for a file stated in the layout. For the front's file it becomes: keep nothing, with a warning.
 
 ## Files
 
-
+- #3720: `engines/radiance/components/serving/front.cpp`, `front_catalog.h`, `front_routes.h`, `front_queue_test.cpp`, `front_test.py`, `main.cpp`, `README.md`
+- 3c: a new `front_cache.h` with its test, `front.cpp` (options, before `launch`), `main.cpp` and `session.{h,cpp}` (`--keep-cache-file`), `v2/engine_admission.{h,cpp}` and the patch that applies the admission in the engine, `manifest_writer.cpp` (the refusal)
 
 ## Validation
 
-Each inventory row cites code. Step 3 records measured switch time and speed per model against the single-model start. Implementation slices pass Gate E.
+**Step 3c, without cards.** Fake child, made-up `/proc`, cgroup and free memory, small made-up RAM and disk folders:
 
-Smallest disproving test, before the front is written (one card window of at most 20 minutes, today's `serve` and `stop`, `prefix-cache-save` set in copies of the configs): a Qwen 27B conversation (the `overlap` method), stop, start and stop Glimmer, start the 27B again and continue the conversation. Pass: the last turn's cached prompt tokens cover the conversation so far, the saved file is gone after the load, each stop leaves the cards released and power stock, and the save finishes inside the stop grace.
+| Case | Expected |
+|---|---|
+| Room for all | every config's file is kept in RAM |
+| The next model needs the room | the oldest file goes first; the file of the config about to start goes last |
+| Removing the first file is enough | the second stays |
+| Room is short even without the other files | the next model's own file is dropped, and the start goes on |
+| Overflow `disk` | the file moves to disk and is used at the next start |
+| Reload that just fits: need 20, free 23, own RAM file 8, 3 left in the RAM folder | loaded and saved in RAM, the same file name |
+| The same with free 19 | file dropped or moved to disk, the start goes on |
+| Need unknown (first start, new plan key) | RAM files give way; saves to disk if allowed, else nothing is kept |
+| No place to save, but an old file of this config exists | file deleted, option left out, nothing old comes back at a later start |
+| Too large for the RAM folder | disk or nothing, by option; the start goes on |
+| Kept disk file larger than the RAM folder | used from disk |
+| MemAvailable large, cgroup limit tight | the cgroup decides; files give way |
+| Memory taken by another program between check and copy | the second check stops the copy; disk path used |
+| Disk full while a file moves out of RAM | no `.tmp` left; the file is dropped if the start needs its memory |
+| Disk or RAM folder full while the engine saves | conversations lost with a warning; the swap goes on |
+| Shared CPU and GPU memory | no file, one line says so, plan unchanged |
+| RAM cache off in the layout | no file, one line says so |
+| A file stated in the layout | used unchanged |
+| A file that no longer matches | removed after `running` |
+| Two fronts with different run folders, same config | each sees only its own file; stopping or `off` in one leaves the other's |
+| Front restarted with the same run folder | finds its files |
+| The folder is a link or belongs to another user | refused, nothing deleted |
+| `off` | no file, old ones in this front's folders removed |
+| Plan key and manifest with and without the option | equal |
+| Folder and file mode | 0700 and 0600 |
 
-Stop rules: cached tokens zero or short of the conversation: fix the shutdown drain and rerun before any front code; a stop that leaves cards held or power applied, or a save that does not finish inside the grace: no front until that is fixed. Front: card-free tests with a fake child (queue order, limits, streaming, cancel, failed start, idle stop), then the same swaps through the port, Flash-Next with its helpers included; a swap that needs a hand-written value per model stops the slice.
+**Step 3d, live swaps through the port.** Whole `gpu` lease. Front with `--configs layouts/radiance/production`, an API key, loopback address, a run folder in the task's scratch. Every layout has a stored plan before the window; otherwise the first start also measures. No layout is changed for the test.
+
+| # | Request | Check |
+|---|---|---|
+| 1 | No key | 401; nothing starts |
+| 2 | `qwen27b-tp3-long-q8`, a conversation of about 20,000 tokens, two turns | answer; power profile and cache size equal to a direct start |
+| 3 | `flashnext-4gpu`, streaming, sent while a 27B reply is still running | the 27B reply ends complete; the waiting stream gets comments, then the answer; three helpers run |
+| 4 | `nemochonk-tp3-xtx`, then `glimmer15-tp2-xtx-iq8r`, then `qwen4-tp2-xtx-iq8r`, one short request each | an answer from each; no helper process left after Flash-Next |
+| 5 | `qwen27b-tp3-long-q8` again, third turn | cached prompt tokens at least the two earlier turns less one block, unless the log says that its file gave way |
+| 6 | A request that waits for a swap, client closed | it leaves the queue; no swap for it |
+| 7 | Stop the front | its child stops first; cards released, power as before the test |
+
+For each swap record the seconds from the request to the first token, split into drain, stop with save, start with load, and first token.
+
+**Pass:** all checks hold, no value is written by hand for a model, and the speed of one short reply per model is within its usual spread.
+
+**Stop at once** when a card stays held, power stays applied, or a helper survives its engine.
+
+**Already tested without cards in #3720:** queue order, limits, streaming, cancel, failed start, idle stop, API key.
 
 ## Effort & Risk
 
@@ -233,3 +316,10 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 - 2026-12-22T20:32:45.281829+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T00:37:43.637317+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T00:12:31.847244+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:20:58.224688+00:00 (updated-by): Updated: section:steps, section:files, section:validation
+- 2026-12-25T11:22:00.839013+00:00 (updated-by): Updated: section:steps, section:code_samples, section:files, section:validation
+- 2026-12-25T11:24:06.876922+00:00 (updated-by): Updated: section:code_samples
+- 2026-12-25T11:24:06.984026+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T11:26:31.403276+00:00 (updated-by): Updated: section:code_samples
+- 2026-12-25T11:26:31.536769+00:00 (updated-by): Updated: section:validation
+- 2026-12-25T11:27:02.927285+00:00 (updated-by): Updated: section:validation
