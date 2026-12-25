@@ -53,6 +53,8 @@ Design and review: bigcherry-3. Owners are proposals.
 8. [ ] The default in the engine: one edit, about 20 lines, with its tests. S.
 9. [ ] Card check of the default, then remove `kv-cache-tokens` from the Qwen4 layouts and flashnext-4gpu. S.
 
+Step 7 is done for the pools. Next in it: Qwen4 with `max-model-len: 557056`, cache filled over 90 %, then speed against today's layout.
+
 ## Detailed Solution & Technical Design
 
 ### What "costs no speed" means
@@ -145,6 +147,25 @@ An earlier, larger design (derived and sealed token count, own pools for each ra
 
 - The edit applies to starts by bc-serve and to caches that can lend, and to nothing else. Outside bc-serve no refit follows, and the spare slots would be missing.
 - **flashnext-4gpu still reserves experts for the engine card.** After the first measurement bc-serve asks how many experts the engine card could hold. The report counts the 32 spare slots as room, so 4,049 experts look like 4,081. A second measurement then moves experts between cards and changes the cache a little. No rule is added for this. The card run records both measurements, the final owner map, the cache and the experts read from host memory, and compares speed with today's map. If the new map is slower, `flashnext-4gpu` keeps a stated `kv-cache-tokens`.
+
+**Results of the config-only starts (26 December, release 2130.1.0; pools only, no speed yet).** They correct the table "What configuration gives today".
+
+| Layout, setting | All experts on the cards | Cache, tokens | Longest session | Work memory a card |
+|---|---|---:|---:|---:|
+| Qwen4, two XTX, today (cache 1,048,576) | no, 3,854 of 5,120 | 1,048,688 | 1,048,576 | 2.64 GiB |
+| no cache size, `max-model-len` 262,144 | yes | 701,752 | 262,144 | 0.95 GiB |
+| no cache size, `max-model-len` 425,984 | yes | 635,224 | 425,984 | 1.30 GiB |
+| no cache size, `max-model-len` 598,016 | **no, 0 owned** | - | 598,016 | 1.67 GiB |
+| `kv-cache-tokens` 425,984 | no, 5,041 of 5,120 | 426,048 | 425,984 | 2.64 GiB |
+| flashnext-4gpu, today (524,288) | all but 32 | 524,288 | 524,288 | 1.85 GiB |
+| flashnext-4gpu, `kv-cache-tokens` 851,968 | **no**, 4,350 on the engine card | 852,004 | 524,288 | 1.85 GiB |
+
+- **The length decides the work memory.** On Qwen4 the engine's work buffers grow with the longest session, because of the score table (RSC48). A shorter stated length gives that memory to the cache. The estimate of 435,000 tokens left this out.
+- **For Qwen4, `max-model-len` is the right setting, not `kv-cache-tokens`.** The three points lie on a line: cache = 808,000 - 0.406 x length. Cache and length meet at about 574,000. **`max-model-len: 557056` is the proposal:** about 580,000 tokens of cache, all experts resident, and some 25,000 tokens of margin.
+- **Above that point it breaks at once.** At 598,016 one session no longer fits beside the experts. bc-serve then keeps the host pool and the cards own no expert. The default of step 8 prevents this.
+- **With the default alone** Qwen4 would get about 380,000 tokens, since the work buffers stay sized for 1,048,576. So the layout states its length even after step 8.
+- **RSC48 is worth more than stated before.** With its smaller score table the work memory no longer grows with the length, and Qwen4 could have up to about 800,000 tokens with all experts resident.
+- **flashnext-4gpu:** the engine card also holds the draft head's experts, 5,687 units and not 4,049. The room beside them is about 10.4 GiB, or 610,000 to 630,000 tokens. The layout keeps 524,288 until the default is measured there.
 
 ## Code Samples & Guidance
 
@@ -247,3 +268,4 @@ Risks:
 - 2026-12-25T18:17:33.325766+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-25T18:20:01.433914+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:20:19.661623+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:33:07.722042+00:00 (updated-by): Updated: section:steps, section:detailed_solution
