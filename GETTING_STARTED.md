@@ -9,7 +9,7 @@ Open [GitHub Releases](https://github.com/audiagentic/bigcherry/releases)
 and look for a `bc-radiance` release. The
 [install instructions](docs/reference/engines/radiance/RUNBOOK.md#install-a-verified-release)
 show how to verify and install the runtime. Check the
-[configuration examples](engines/radiance/configs/README.md) for model,
+[configuration examples](layouts/radiance/README.md) for model,
 memory and GPU requirements before choosing a layout. After installation,
 `bc-serve init` can suggest a config for your cards and print the launch
 command. See [configuration setup](docs/reference/engines/radiance/RUNBOOK.md#a-config-for-a-new-host).

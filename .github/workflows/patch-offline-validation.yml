@@ -9,6 +9,7 @@ on:
       - 'engines/llamacpp/patches/**'
       - 'engines/radiance/patches/**'
       - 'engines/radiance/tests/**'
+      - 'layouts/**'
       - 'engines/*/engine.toml'
       - 'tools/tests/patch/**'
       - 'tools/tests/tuning/**'

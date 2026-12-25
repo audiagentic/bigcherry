@@ -127,13 +127,13 @@ NATIVE_ARGS=(--run-dir "$RUN" --model-root "$BC_MODEL_ROOT" --engine-binary "$BU
 # the launcher's default when the v1.17.0 baseline was taken (that run's own copy was lost; this is the 2026-11-18
 # re-recording). perf51 (a different layout's recording) costs ~10% of 256K prefill on flashnext-4gpu
 # (docs/evidence/2026-11-19-flashnext-4gpu-regression). FLASHNEXT_PARITY_HEAT overrides it for a heat comparison.
-HEAT="${FLASHNEXT_PARITY_HEAT:-$REPO/tools/lab/radiance/heat/flashnext-mixed.hot-first}"
+HEAT="${FLASHNEXT_PARITY_HEAT:-$REPO/layouts/radiance/heat/flashnext-mixed.hot-first}"
 [ -f "$HEAT" ] || { echo "flashnext-parity: heat file $HEAT not found" >&2; exit 2; }
 # FLASHNEXT_PARITY_SETS: extra space-separated PATH=VALUE changes for an experiment arm, as YAML paths of the config
 # (models.flashnext.kv-cache-dtype=bf16_i8, x-bigcherry.helper.combine=false); the arm's YAML in OUT records them.
 if [ -n "$NATIVE_CONFIG" ]; then BASE_YAML=$NATIVE_CONFIG
 elif [ -f "$BUILD/configs/flashnext-4gpu.yaml" ]; then BASE_YAML=$BUILD/configs/flashnext-4gpu.yaml
-else BASE_YAML=$REPO/engines/radiance/configs/flashnext-4gpu.yaml; fi
+else BASE_YAML=$REPO/layouts/radiance/production/flashnext-4gpu.yaml; fi
 [ -f "$BASE_YAML" ] || { echo "flashnext-parity: no flashnext-4gpu.yaml for this build" >&2; exit 2; }
 CALIBRATION_FILE=""
 if [ -s "$BC_WORK_ROOT/live-policy-calibration.toml" ]; then

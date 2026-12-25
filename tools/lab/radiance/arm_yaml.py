@@ -176,7 +176,7 @@ def write_arm(base: Path, out: Path, sets: list[str]) -> list[str]:
 
 
 def resolve_bundle_seeds(base: Path, out: Path, bundle_root: Path | None = None) -> None:
-    """Spell out `@bundle/...` against the base config's release.
+    """Spell out `@layouts/...` (`@bundle/...` in releases that predate the layouts folder) against the base config's release.
 
     The engine resolves it against the YAML it reads, so a run's copy outside the release would look beside itself. Only a
     file that exists beside the base is rewritten. Committed lab arms are written by write_arm and keep the reference.
@@ -189,7 +189,7 @@ def resolve_bundle_seeds(base: Path, out: Path, bundle_root: Path | None = None)
             raise ArmError(f"missing release seed: {target}")
         return str(target) if target.is_file() else match[0]
 
-    out.write_text(re.sub(r"@bundle/(?P<rel>heat/[A-Za-z0-9_.-]+)", spell, out.read_text(encoding="utf-8")),
+    out.write_text(re.sub(r"@(?:layouts|bundle)/(?P<rel>heat/[A-Za-z0-9_.-]+)", spell, out.read_text(encoding="utf-8")),
                    encoding="utf-8")
 
 

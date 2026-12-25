@@ -94,7 +94,7 @@ struct NativeEngineSettings {
 // resolver's source of a config's model, ranks, helpers, wire and BigCherry-owned settings.
 struct InspectedConfig {
     std::string name;
-    std::filesystem::path yaml_path;   // the file read; its directory's sibling heat/ holds @bundle/heat seeds
+    std::filesystem::path yaml_path;   // the file read; its directory's sibling heat/ holds @layouts/heat seeds
     std::string sha256;                // digest of the exact bytes the inspector parsed
     std::filesystem::path radiance_home;   // the canonical runtime home that parsed them (a start must keep it)
     std::string model;                 // as authored: absolute, or relative to the model root

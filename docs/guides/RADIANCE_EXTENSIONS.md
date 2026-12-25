@@ -1,7 +1,7 @@
 # Deploying a Radiance model on BigCherry
 
-Use the [native profiles](../../engines/radiance/configs/README.md) as working examples. Start in
-[configs/candidates](../../engines/radiance/configs/candidates/) so a trial cannot replace a shipped default.
+Use the [native profiles](../../layouts/radiance/README.md) as working examples. Start in
+[layouts/radiance/test](../../layouts/radiance/test/) so a trial cannot replace a shipped default.
 Radiance reads server and model settings. The BigCherry owner reads `x-bigcherry`, resolves cards,
 helpers and memory, and launches the selected engine. Passing `explain` checks configuration.
 It cannot establish that a plugin accepts the model or that kernels cover every rank.
@@ -15,7 +15,7 @@ model weights in memory or installed engine. It writes no config or plan.
 
 ```bash
 export PYTHONPATH=tools
-cfg=engines/radiance/configs
+cfg=layouts/radiance/production
 python3 -m bigcherry feature-report
 python3 -m bigcherry feature-report --inventory --json
 python3 -m bigcherry feature-report --container "$MODEL_ROOT/$PACK"
@@ -75,7 +75,7 @@ to one or more feature IDs. An inventory entry may be diagnostic or experimental
 A native implementation and a BC patch can both appear on the same row.
 Compare their actual semantics before keeping a patch during a bump.
 
-For a measured run use the [existing paired tuning receipts](../../engines/radiance/configs/README.md#tuning-qualification-and-configuration-evidence).
+For a measured run use the [existing paired tuning receipts](../../layouts/radiance/README.md#tuning-qualification-and-configuration-evidence).
 Radiance builds the configuration rows for its startup report and
 `/diagnostics` from its own option table. The existing measurement capture
 retains selected performance rows and their sources. Use this command on
@@ -104,10 +104,10 @@ and runtime defaults in their existing owners.
 
 | Existing implementation | Controls | What to verify on a new model |
 |---|---|---|
-| [Glimmer](../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml) | `cards` in TP order, `ranks` by architecture, `tp-wire: exact`, `p2p: "off"`, `tp-ownership` | Match physical devices. `kvfirst` sets the first local KV head, so overlapping slices can copy KV. Verify each query maps to a resident head. Zero owners require explicit plugin support. |
-| [Qwen long](../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml) | Independent `lk`, `lv`, `ffn` counts, `kv-cache-dtype: bf16_i8`, host KV, checkpoint and draft scheduling | Check recurrent state and KV separately. Measure cold fill, prefix reuse, resume after eviction and concurrent decode during prefill. Verify the cache reader, writer and attention kernel agree on dtype. Keep RoPE settings model specific. |
-| [Flash-Next TP2](../../engines/radiance/configs/flashnext-tp2xtx-r9700.yaml) | `placement: expert_tiered`, `helpers`, `handoff.heat`, `prefix-resume` | Only engine ranks count towards TP. Supply a heat file for the exact model and measure routed bytes, hit rate and stalls. A populated helper stanza alone cannot add a missing architecture path. |
-| [Flash-Next four cards](../../engines/radiance/configs/flashnext-4gpu-bf16i8.yaml) | Helper head/tail placement and combine | Verify the helper supports the expert format, input width, activation and reduction. Compare helper off against the same engine ranks and workload. |
+| [Glimmer](../../layouts/radiance/test/glimmer15-tp3-iq8r.yaml) | `cards` in TP order, `ranks` by architecture, `tp-wire: exact`, `p2p: "off"`, `tp-ownership` | Match physical devices. `kvfirst` sets the first local KV head, so overlapping slices can copy KV. Verify each query maps to a resident head. Zero owners require explicit plugin support. |
+| [Qwen long](../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml) | Independent `lk`, `lv`, `ffn` counts, `kv-cache-dtype: bf16_i8`, host KV, checkpoint and draft scheduling | Check recurrent state and KV separately. Measure cold fill, prefix reuse, resume after eviction and concurrent decode during prefill. Verify the cache reader, writer and attention kernel agree on dtype. Keep RoPE settings model specific. |
+| [Flash-Next TP2](../../layouts/radiance/test/flashnext-tp2xtx-r9700.yaml) | `placement: expert_tiered`, `helpers`, `handoff.heat`, `prefix-resume` | Only engine ranks count towards TP. Supply a heat file for the exact model and measure routed bytes, hit rate and stalls. A populated helper stanza alone cannot add a missing architecture path. |
+| [Flash-Next four cards](../../layouts/radiance/test/flashnext-4gpu-bf16i8.yaml) | Helper head/tail placement and combine | Verify the helper supports the expert format, input width, activation and reduction. Compare helper off against the same engine ranks and workload. |
 | [BigCherry gfx1100 plugin](../../engines/radiance/components/libr3d-bc/) | `server.kernels`, per-architecture library, registration, shape and scratch callbacks | Inspect selected rows for decode, verify and prefill. Compare each new shape to libref. A successful link can still leave a reference fallback on the critical path. |
 
 For a new architecture, inspect its declaration, tensor slicing, cache groups, graph and dispatch
@@ -130,7 +130,7 @@ head conversion with packed MXFP4 experts, exact host transfers, BF16 KV and dra
 The first trial requests four slots with a 262,144 token limit and an 8 GiB host pool.
 Measure actual pooled tokens, host movement and peak memory before promising any concurrency.
 
-| Rank | Device | Query / KV | GDP heads | [Pair](../../engines/radiance/configs/candidates/nemochonk-tp3-pair.yaml) dense | [Three](../../engines/radiance/configs/candidates/nemochonk-tp3-three.yaml) dense | Shared rows | Whole experts per layer |
+| Rank | Device | Query / KV | GDP heads | [Pair](../../layouts/radiance/test/nemochonk-tp3-pair.yaml) dense | [Three](../../layouts/radiance/test/nemochonk-tp3-three.yaml) dense | Shared rows | Whole experts per layer |
 |---|---|---|---|---|---|---|---|
 | 0 | XTX | 0 / 0 | 10 | 6144 | 4864 | 1536 | 204 |
 | 1 | XTX | 0 / 0 | 10 | 6144 | 4864 | 1536 | 204 |
@@ -152,7 +152,7 @@ Keep the experimental libraries with their engine.
 PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance \
   --run-id "$BUILD_ID"
 mkdir -p "$RUN"
-cfg="$PWD/engines/radiance/configs/candidates"
+cfg="$PWD/layouts/radiance/test"
 for arm in pair three; do
   name="nemochonk-tp3-$arm"
   "$SERVE" explain "$name" --native-config "$cfg/$name.yaml" \
@@ -179,7 +179,7 @@ rocm-smi --showmeminfo vram --showpids
 ss -ltn 'sport = :18416'
 name="nemochonk-tp3-${ARM:?}"
 "$SERVE" serve "$name" --run-dir "$RUN/session" \
-  --native-config "$PWD/engines/radiance/configs/candidates/$name.yaml" \
+  --native-config "$PWD/layouts/radiance/test/$name.yaml" \
   --model-root "$MODEL_ROOT" --engine-binary "$ENGINE" > "$RUN/server.log" 2>&1 &
 owner=$!
 echo "$owner" > "$RUN/owner.pid"
@@ -214,7 +214,7 @@ exit
    savings including index and scale storage.
 5. Promote a winner only after restart, saturation and same-build quality checks. Retain the
    previous release and config. For rollback, stop the trial owner, verify released memory and
-   restore the prior service under its lease. Use the [R9700 control](../../engines/radiance/configs/candidates/nemochonk-r9700.yaml)
+   restore the prior service under its lease. Use the [R9700 control](../../layouts/radiance/test/nemochonk-r9700.yaml)
    with its matched build for regression checks.
 
 ## Sparse Nano mixed cache experiment
@@ -226,7 +226,7 @@ and 16-token pages. TP1 and the two owned TP3 layouts are supported by the exper
 declaration. Check the selected rows for both decode and prefill.
 
 For historical reproduction at depth three, copy the [archived single-slot YAML](../evidence/2026-12-21-nck04-sparse-i8/nemochonk-r9700-1m-bf16i8.yaml.txt)
-against [its BF16 control](../../engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml).
+against [its BF16 control](../../layouts/radiance/test/nemochonk-r9700-1m.yaml).
 Keep the same executable, checkpoint, batch size and prompt lengths. Use a new session
 directory for every arm. Discard any comparison that silently reuses a different cache.
 See the [preflight and device checklist](../evidence/2026-12-21-nck04-sparse-i8/README.md).
@@ -442,7 +442,7 @@ independent block averages. With only three blocks, retain the raw timings
 and treat intervals spanning zero as inconclusive. The summary requires
 three resident mover reports for every owner. Check quality separately.
 
-The [two-session capacity experiment](../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml)
+The [two-session capacity experiment](../../layouts/radiance/test/nemochonk-tp3-pair-2x1m.yaml)
 uses BF16, 204/204/104 experts and a 16 GiB planning host pool. Run it
 with `--mode load --arm pair --experts 204 --interleave 0 --sizes 1048576 1048576 --output 1024`.
 The owner may reduce the host pool during measurement. Check actual

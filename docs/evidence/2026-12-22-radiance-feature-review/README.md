@@ -41,29 +41,29 @@ The first seven rows are candidates. Context × slots is a pair of ceilings. Bat
 | Preset | TP | Context × slots | Batch | KV | Host | Draft depth | Pipe |
 |---|---:|---:|---:|---|---:|---|---|
 | [nemochonk-r9700-1m-bf16i8](../2026-12-21-nck04-sparse-i8/nemochonk-r9700-1m-bf16i8.yaml.txt) | 1 | 1048576 × 1 | 2048 | bf16_i8 | 0 | 3 | — |
-| [nemochonk-r9700-1m](../../../engines/radiance/configs/candidates/nemochonk-r9700-1m.yaml) | 1 | 1048576 × 1 | 2048 | bf16 | 0 | 3 | — |
-| [nemochonk-r9700-bf16head](../../../engines/radiance/configs/candidates/nemochonk-r9700-bf16head.yaml) | 1 | 262144 × 4 | 2048 | bf16 | 0 | 0 | — |
-| [nemochonk-r9700](../../../engines/radiance/configs/candidates/nemochonk-r9700.yaml) | 1 | 262144 × 4 | 2048 | bf16 | 0 | 3 | — |
-| [nemochonk-tp3-pair-2x1m](../../../engines/radiance/configs/candidates/nemochonk-tp3-pair-2x1m.yaml) | 3 | 1048576 × 2 | 2048 | bf16 | 0 | 0 | — |
-| [nemochonk-tp3-pair](../../../engines/radiance/configs/candidates/nemochonk-tp3-pair.yaml) | 3 | 262144 × 4 | 2048 | bf16 | 0 | 0 | — |
-| [nemochonk-tp3-three](../../../engines/radiance/configs/candidates/nemochonk-tp3-three.yaml) | 3 | 262144 × 4 | 2048 | bf16 | 0 | 0 | — |
-| [flashnext-2xtx-combine](../../../engines/radiance/configs/flashnext-2xtx-combine.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
-| [flashnext-2xtx-rdna2-head](../../../engines/radiance/configs/flashnext-2xtx-rdna2-head.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
-| [flashnext-2xtx-rdna2-tail-combine](../../../engines/radiance/configs/flashnext-2xtx-rdna2-tail-combine.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
-| [flashnext-2xtx-rdna2-tail](../../../engines/radiance/configs/flashnext-2xtx-rdna2-tail.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
-| [flashnext-2xtx](../../../engines/radiance/configs/flashnext-2xtx.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
-| [flashnext-4gpu-bf16i8](../../../engines/radiance/configs/flashnext-4gpu-bf16i8.yaml) | 1 | 262144 × 4 | 2048 | bf16_i8 | — | 3 | — |
-| [flashnext-4gpu](../../../engines/radiance/configs/flashnext-4gpu.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
-| [flashnext-r9700](../../../engines/radiance/configs/flashnext-r9700.yaml) | 1 | 8192 × 1 | 64 | i8 | 0 | 3 | — |
-| [flashnext-tp2xtx-r9700](../../../engines/radiance/configs/flashnext-tp2xtx-r9700.yaml) | 2 | 65536 × 6 | 2048 | i8 | — | 3 | — |
-| [flashnext-tp2xtx](../../../engines/radiance/configs/flashnext-tp2xtx.yaml) | 2 | 131072 × 8 | 2048 | i8 | — | 3 | — |
-| [glimmer15-tp2-xtx-iq8r](../../../engines/radiance/configs/glimmer15-tp2-xtx-iq8r.yaml) | 2 | 262144 × 8 | — | i8 | auto | 7 | — |
-| [glimmer15-tp3-iq8r](../../../engines/radiance/configs/glimmer15-tp3-iq8r.yaml) | 3 | 262144 × 8 | — | i8 | auto | 7 | — |
-| [qwen27b-2xtx](../../../engines/radiance/configs/qwen27b-2xtx.yaml) | 2 | 8192 × 6 | 4096 | bf16_i8 | auto | 3 | on |
-| [qwen27b-tp3-long-q8-bf16](../../../engines/radiance/configs/qwen27b-tp3-long-q8-bf16.yaml) | 3 | 262144 × 8 | 2048 | bf16 | 0 | 3 | on |
-| [qwen27b-tp3-long-q8](../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml) | 3 | 819200 × 8 | 2048 | bf16_i8 | auto | 7 short from 2 | on |
-| [qwen27b-tp3-q8-capacity](../../../engines/radiance/configs/qwen27b-tp3-q8-capacity.yaml) | 3 | 262144 × 8 | 2048 | bf16_i8 | auto | 3 | on |
+| [nemochonk-r9700-1m](../../../layouts/radiance/test/nemochonk-r9700-1m.yaml) | 1 | 1048576 × 1 | 2048 | bf16 | 0 | 3 | — |
+| [nemochonk-r9700-bf16head](../../../layouts/radiance/test/nemochonk-r9700-bf16head.yaml) | 1 | 262144 × 4 | 2048 | bf16 | 0 | 0 | — |
+| [nemochonk-r9700](../../../layouts/radiance/test/nemochonk-r9700.yaml) | 1 | 262144 × 4 | 2048 | bf16 | 0 | 3 | — |
+| [nemochonk-tp3-pair-2x1m](../../../layouts/radiance/test/nemochonk-tp3-pair-2x1m.yaml) | 3 | 1048576 × 2 | 2048 | bf16 | 0 | 0 | — |
+| [nemochonk-tp3-pair](../../../layouts/radiance/test/nemochonk-tp3-pair.yaml) | 3 | 262144 × 4 | 2048 | bf16 | 0 | 0 | — |
+| [nemochonk-tp3-three](../../../layouts/radiance/test/nemochonk-tp3-three.yaml) | 3 | 262144 × 4 | 2048 | bf16 | 0 | 0 | — |
+| [flashnext-2xtx-combine](../../../layouts/radiance/test/flashnext-2xtx-combine.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
+| [flashnext-2xtx-rdna2-head](../../../layouts/radiance/test/flashnext-2xtx-rdna2-head.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
+| [flashnext-2xtx-rdna2-tail-combine](../../../layouts/radiance/test/flashnext-2xtx-rdna2-tail-combine.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
+| [flashnext-2xtx-rdna2-tail](../../../layouts/radiance/test/flashnext-2xtx-rdna2-tail.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
+| [flashnext-2xtx](../../../layouts/radiance/test/flashnext-2xtx.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
+| [flashnext-4gpu-bf16i8](../../../layouts/radiance/test/flashnext-4gpu-bf16i8.yaml) | 1 | 262144 × 4 | 2048 | bf16_i8 | — | 3 | — |
+| [flashnext-4gpu](../../../layouts/radiance/production/flashnext-4gpu.yaml) | 1 | 262144 × 8 | 2048 | i8 | — | 3 | — |
+| [flashnext-r9700](../../../layouts/radiance/test/flashnext-r9700.yaml) | 1 | 8192 × 1 | 64 | i8 | 0 | 3 | — |
+| [flashnext-tp2xtx-r9700](../../../layouts/radiance/test/flashnext-tp2xtx-r9700.yaml) | 2 | 65536 × 6 | 2048 | i8 | — | 3 | — |
+| [flashnext-tp2xtx](../../../layouts/radiance/test/flashnext-tp2xtx.yaml) | 2 | 131072 × 8 | 2048 | i8 | — | 3 | — |
+| [glimmer15-tp2-xtx-iq8r](../../../layouts/radiance/production/glimmer15-tp2-xtx-iq8r.yaml) | 2 | 262144 × 8 | — | i8 | auto | 7 | — |
+| [glimmer15-tp3-iq8r](../../../layouts/radiance/test/glimmer15-tp3-iq8r.yaml) | 3 | 262144 × 8 | — | i8 | auto | 7 | — |
+| [qwen27b-2xtx](../../../layouts/radiance/test/qwen27b-2xtx.yaml) | 2 | 8192 × 6 | 4096 | bf16_i8 | auto | 3 | on |
+| [qwen27b-tp3-long-q8-bf16](../../../layouts/radiance/test/qwen27b-tp3-long-q8-bf16.yaml) | 3 | 262144 × 8 | 2048 | bf16 | 0 | 3 | on |
+| [qwen27b-tp3-long-q8](../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml) | 3 | 819200 × 8 | 2048 | bf16_i8 | auto | 7 short from 2 | on |
+| [qwen27b-tp3-q8-capacity](../../../layouts/radiance/test/qwen27b-tp3-q8-capacity.yaml) | 3 | 262144 × 8 | 2048 | bf16_i8 | auto | 3 | on |
 | [qwen27b-tp3-q8](../../../engines/radiance/configs/qwen27b-tp3-q8.yaml) | 3 | 8192 × 8 | 4096 | bf16_i8 | auto | 7 short from 2 | on |
-| [qwen4-r9700-iq4r](../../../engines/radiance/configs/qwen4-r9700-iq4r.yaml) | 1 | 393216 × 4 | — | i8 | 0 | 7 adaptive | — |
-| [qwen4-tp2-xtx-iq4r](../../../engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml) | 2 | 65536 × 4 | — | i8 | 0 | 3 | — |
-| [qwen4-tp2-xtx-iq8r](../../../engines/radiance/configs/qwen4-tp2-xtx-iq8r.yaml) | 2 | 262144 × 4 | — | i8 | 0 | 3 | — |
+| [qwen4-r9700-iq4r](../../../layouts/radiance/test/qwen4-r9700-iq4r.yaml) | 1 | 393216 × 4 | — | i8 | 0 | 7 adaptive | — |
+| [qwen4-tp2-xtx-iq4r](../../../layouts/radiance/test/qwen4-tp2-xtx-iq4r.yaml) | 2 | 65536 × 4 | — | i8 | 0 | 3 | — |
+| [qwen4-tp2-xtx-iq8r](../../../layouts/radiance/production/qwen4-tp2-xtx-iq8r.yaml) | 2 | 262144 × 4 | — | i8 | 0 | 3 | — |

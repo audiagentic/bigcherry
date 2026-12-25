@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-CONFIGS = Path(__file__).resolve().parents[3] / "engines/radiance/configs/candidates"
+CONFIGS = Path(__file__).resolve().parents[3] / "layouts/radiance/test"
 
 
 def model_config(root, devices, arm, chunk, minimum):

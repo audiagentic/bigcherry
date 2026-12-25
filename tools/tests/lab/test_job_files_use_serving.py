@@ -5,10 +5,11 @@ import re
 import unittest
 from pathlib import Path
 
+from bigcherry import serving_layouts
 from bigcherry.core import paths
 
 LAB = paths.REPO_ROOT / "tools/lab/radiance"
-CONFIGS = paths.REPO_ROOT / "engines/radiance/configs"
+CONFIGS = paths.REPO_ROOT / "layouts/radiance"
 JOBS = sorted(LAB.glob("*.json"))
 RETIRED_KEYS = {"layout", "set", "heat", "histogram", "experiment", "calibration", "live_policy", "calibration_run"}
 
@@ -47,7 +48,7 @@ class NativeJobFileTests(unittest.TestCase):
                     serving = arm["serving"]
                     self.assertEqual(set(serving), {"config", "native_config"})
                     self.assertFalse(RETIRED_KEYS & set(arm))
-                    self.assertTrue((CONFIGS / f"{serving['config']}.yaml").is_file(), serving["config"])
+                    self.assertTrue(serving_layouts.layout_path(paths.REPO_ROOT, serving["config"]).is_file(), serving["config"])
                     self.assertTrue((paths.REPO_ROOT / serving["native_config"]).is_file(), serving["native_config"])
                     seen += 1
         self.assertGreaterEqual(seen, 6)

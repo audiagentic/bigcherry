@@ -139,6 +139,8 @@ Each bump records patches repaired, `pin-bump` runs, stops with their causes, an
 
 2026-12-22 (AEDT): RUM62 merged into this item. Upstream reports still need the owner's approval.
 
+2026-12-25: the bounded IQR row (`moe_gemm_iqr_bounded_bc`, from KSR12) is owned by KSR11, which keeps the experimental inventory. Its `rows.toml` entry names RUM60 since #3791; this item is only the port audit, so repoint it when that file next changes.
+
 Merged from RUM61 (2026-12-22 (AEDT)): the 2.11 decode losses still open on 2.12, as the bump owner reports them (RUM61 keeps the measurements):
 1. GDN ordering behind the unchained paired K-parallel int8 kernel: needs stamps.
 2. Head eligibility changed in 2.12: the ordered bit is unproven.

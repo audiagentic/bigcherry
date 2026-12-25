@@ -26,7 +26,7 @@ inventory snapshot or a semantic acceptance certificate. Read
   reference without a difference. Namespace names in generated C++ are
   not a second wire edition.
 - The deployment authority is each
-  `engines/radiance/configs/NAME.yaml`: upstream native settings plus
+  `layouts/radiance/test/NAME.yaml`: upstream native settings plus
   a typed `x-bigcherry` subtree on the same sealed bytes. The engine
   inspector and `bc-serve explain NAME --native-config ... --json` must
   agree. Resolution root, YAML digest, parser/build identity, ordered

@@ -7,7 +7,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 LAB = REPO / "tools/lab/radiance"
-BASE = REPO / "engines/radiance/configs/qwen27b-2xtx.yaml"
+BASE = REPO / "layouts/radiance/test/qwen27b-2xtx.yaml"
 
 
 def arm_yaml():
