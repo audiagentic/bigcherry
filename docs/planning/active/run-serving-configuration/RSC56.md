@@ -458,6 +458,29 @@ release(L):
 
 **A failed reload.** The net counts a request as freed only when the reload call succeeded; after a failure it waits its limit again, and after three failures in a row the helper stops with a clear line.
 
+**Release, final form (codex's review, 26 December).** This one sketch replaces every earlier `release(L)` in this plan, and the paragraph 'Release against a request in flight' is void.
+
+```text
+release(L):                              # inside a burst, on the lane's own thread
+    done = load(L.done)
+    set_publish_limit(L, done)           # also cancels the claim at done
+    sync stream                          # fronts that saw the limit end without work
+    now = load(L.done)                   # past the limit if a front was released before it saw it
+    collect(L, now)                      # timing and counts of what finished
+    claim is told now, then resumes      # else it continues at the old limit
+    reload(L, "release")                 # the queue is empty here
+    set_publish_limit(L, MAX)
+    drop the open timing sample
+    arm_lane(L)                          # new generation, before anything is queued again
+    L.front = {}; L.done_seen = now; L.next = now + 1
+```
+
+**Why `arm_lane`.** The same sequence numbers are queued a second time. Their fronts write a stamp of generation and sequence when they begin. Without a new generation the stamp of the released front counts for the new one: the net then believes that it has begun, never reloads, and a stopped queue hangs until the engine gives up. The rule holds for every path that drains a lane and queues again: release, park, forced drain. A side lane that only ran empty keeps its generation, because its sequence numbers go on.
+
+**What `reload_lane` answers.** Three results, not a yes or no: reloaded; not done (no such call, a card with MES, or the stream busy); failed. Only 'failed' counts toward the three in a row that stop the helper. 'Not done' leaves the request unfreed, and the net waits its limit again.
+
+**State of the code (`node/rsc56-main-lane`, bigcherry-2):** `release_ahead` already arms the lane again and reads `done` after the drain. `reload_lane` still answers yes or no there.
+
 ## Code Samples & Guidance
 
 ```text
@@ -616,6 +639,8 @@ If 1 client fails, it does not ship. If all pass, the numbers go to the owner, s
 
 Step 15 B, card-free, replaces the case 'the finish refuses a request that the front had let through': a request released before the limit fell is published past the limit and not served again; one stopped by the limit is served again exactly once. A reload that fails once is tried again; three failures in a row stop the helper.
 
+Step 15 B, card-free, final list for the release (the case 'the finish refuses a request' is void): published past the limit and not served again; stopped by the limit and served again once; after a release the net sees a queued front that has not begun as not begun, although the released front of the same number had begun; the claim continues behind `now`; a busy or missing reload does not count as a failure, three failures in a row stop the helper.
+
 ## Effort & Risk
 
 Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are small to medium code, step 6 one patch, step 10 kernel rows.
@@ -719,3 +744,4 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-25T10:19:11.479763+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T15:24:41.148086+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T17:15:43.772419+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:00:04.838028+00:00 (updated-by): Updated: section:detailed_solution, section:validation
