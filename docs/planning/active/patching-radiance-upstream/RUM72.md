@@ -40,15 +40,15 @@ This is design only for now. It builds on RUM70 (public source and build script)
 
 ## Steps
 
-Owners are proposals. Nothing starts before the owner's decisions below and RUM70 step 5.
+The private build can start. RUM70 step 5 landed in #3664. The lead schedules the builders. Public distribution needs a separate decision.
 
-1. **Trial image, not published.** Edited Dockerfile on ROCm 7.2.4, built once from a generated fork branch. Record time, disk use, size, and whether the kernels equal the release's. codex-rum64-212. M.
+1. **Trial image, not published.** Edited Dockerfile on ROCm 7.2.4, built once from a generated fork branch. Record time, disk use, size, and whether the kernels equal the release's. bigcherry-4 under the build lease. M.
 2. **bc-serve in a container**, by hand in the trial image: Flash-Next with helpers, then Glimmer, on the cards. This is the riskiest part, so it comes before the rest. bigcherry-2. M.
-3. **Packaging edits in the generator**, with check C extended. codex-rum64-212. M.
+3. **Packaging edits in the generator**, with check C extended. bigcherry-4. M.
 4. **`bc-serve front`**: RSC38 step 3, with the access rule below. Owner as in RSC38. L, not counted here.
-5. **Compose files, and the page with example configs**, for the three card setups. It includes Flash-Next starting without a heat file (see Examples). codex-nck13, after RSC52 step 1. M.
+5. **Compose files, and the page with example configs**, for the three card setups. It includes Flash-Next starting without a heat file (see Examples). bigcherry-4, after RSC52 step 1. M.
 6. **Feature page** and its checks. bigcherry-4, with RSC49's report. M. It needs no image and can start now.
-7. **Build and publish in CI** for each release. codex-rum64-212. M.
+7. **Build and publish in CI** for each release. bigcherry-4. M.
 8. **Clean-machine test**, then the quick start goes into the public README. bigcherry-4, one card session. S.
 9. **ROCm 10.1**: compare, then move release and image together. Own item when it starts. L.
 
@@ -229,13 +229,17 @@ The quick start must also say where to get each model file. Some of ours were co
 
 Decided on 2026-12-24: our launcher and config sections ship in the image; the mechanisms are like upstream's, not identical; all our features are available and documented.
 
-Open:
+The lead confirmed these private trial inputs on 25 December. Use ROCm 7.2.4, two RX 7900 XTX cards, an R9700 and a 6900 XT. Mount local Flash-Next and Glimmer weights read-only. Use this host with clean isolated mounts if a spare is unavailable. The container may adjust GPU power settings. Record the initial settings and restore them on exit, including failure.
+
+1. bigcherry-4 selects one generated fork release with its matching upstream commit, bundle, checksum and receipt. Work from a disposable checkout. Build locally with the cards hidden. Keep model data, credentials and host layouts out of the image. Capture build time, peak disk use and compressed and unpacked sizes.
+2. Compare the device code by kernel against that release on all three architectures and check the launcher and helper executables. Stop before card use on missing files, a source mismatch or unexplained code differences. Hand bigcherry-2 the local image ID, build log, comparison and launch command.
+3. Under the GPU lease, bigcherry-2 starts Flash-Next with helpers first, then Glimmer. Check health, a known answer, effective ranks and helper activity, stop and restart. Record failure logs and verify clean teardown before changing models. A single-config run can exercise the image while RSC38 is pending. The public clean-machine test still requires the full README flow.
+
+Open publication and infrastructure decisions follow. No registry push, weight upload or public visibility change is part of this trial.
 
 | Decision | Recommendation |
 |---|---|
 | Where the image is published | GitHub's registry, `ghcr.io`, beside the source. CI can publish there without a new key; the owner makes the package public once. Docker Hub is where upstream is, but needs an account and a token in CI |
-| ROCm 7.2.4 first, or wait for 10.1 | 7.2.4 first |
-| Which cards are supported | The three we own |
 | Whether converted model files are published, and where | Decide for each model; licences differ |
 | Where the image is built, if GitHub's runners are too small | After step 1 |
 | A second machine for the clean test | Use one if available. It must have two XTX and an R9700 to cover all but Flash-Next. Otherwise this host with an empty folder and only Docker |
@@ -377,7 +381,7 @@ Risks:
 
 2026-12-24, third direction: layouts are examples in the docs only. The compose folder no longer carries configs, the list of what stays out was made from the planned tree at e977c0a14, and there is no release page or image until the bundle carries no layouts. BigCherry's own repository and its past release bundles are public and do contain the layouts; that is outside this item.
 
-Owner inputs for the private trial. Confirm ROCm 7.2.4 first and coverage of RX 7900 XTX, R9700 and RX 6900 XT. Identify a Docker and driver host for the later clean test with two XTX, an R9700 and a 6900 XT for the four-card helper arm. Supply mounted local model directories for Flash-Next and Glimmer. Confirm whether writable card controls are permitted for power profiles. Use a generated release tag with its matching bundle and compare kernel code, image size, disk use and build time. No publication during the trial. Separately choose the registry (proposed GHCR), permission to make the package public and converted-weight distribution per model. Choose a fallback runner only if the measured build requires one.
+25 December. Private trial inputs confirmed through the lead. Step 1 is ready for bigcherry-4. The registry, visibility and distribution of converted weights remain undecided.
 
 ## Change Log
 
@@ -385,3 +389,4 @@ Owner inputs for the private trial. Confirm ROCm 7.2.4 first and coverage of RX 
 - 2026-12-23T23:54:47.015432+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-24T00:12:31.761245+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-25T10:28:20.536020+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T11:08:26.822608+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
