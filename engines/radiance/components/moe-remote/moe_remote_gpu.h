@@ -28,6 +28,7 @@
 
 /* rad0138 (experiment helper-reload); absent in other builds. */
 extern "C" int rad_stream_reload(hipStream_t st) __attribute__((weak));
+extern "C" int rad_stream_reload_stalled(hipStream_t st, uint64_t sampled) __attribute__((weak));
 extern "C" int rad_stream_progress(hipStream_t st, uint64_t* written, uint64_t* read) __attribute__((weak));
 
 namespace r3_moe_gpu {
@@ -1068,6 +1069,18 @@ public:
     }
     mutable std::mutex reload_count_mu_;
     std::map<std::pair<uint32_t, std::string>, uint64_t> reload_counts_;
+    /* RSC57: a watchdog's reload from another thread, of a queue seen standing at `sampled` with packets pending. False
+     * when the stream's lock was busy: try again. */
+    bool reload_stalled(uint32_t lane, uint64_t sampled) {
+        if (!rad_stream_reload_stalled || lane >= lane_.size()) return true;
+        const int rc = rad_stream_reload_stalled(lane_[lane].stream, sampled);
+        if (rc == 3) return false;
+        if (rc == 0) {
+            std::lock_guard<std::mutex> lock(reload_count_mu_);
+            ++reload_counts_[{lane, "stall"}];
+        }
+        return true;
+    }
     uint64_t slowest_reload_us() const { return slowest_reload_us_.load(); }
     uint64_t reloads() const { return reloads_.load(); }
     /* The lane queue's packets written and read, for a stall report. */

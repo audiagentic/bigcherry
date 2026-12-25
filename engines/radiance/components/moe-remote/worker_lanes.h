@@ -62,7 +62,7 @@ public:
           const WorkerConfig& cfg, const std::vector<bool>& served, Combine& combine)
         : h_(h), map_(map), dev_map_(dev_map), gpu_(gpu), classes_(classes), cfg_(cfg), served_(served),
           combine_(combine), threads_(h->counts.lanes), stats_(h->counts.lanes), watch_(h->counts.lanes),
-          large_(h->counts.lanes),
+          large_(h->counts.lanes), stall_sample_(h->counts.lanes),
           service_(h->counts.lanes, h->slot_count, r3::moe_shm::kSmallClasses) {}
     Lanes(const Lanes&) = delete;
     Lanes& operator=(const Lanes&) = delete;
@@ -146,6 +146,11 @@ private:
         if (now < *next_look) return;
         *next_look = now + std::chrono::milliseconds(100);
         const uint64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+        /* RSC57: the second sample of a standing queue, a look after the first; a busy stream lock is tried again. */
+        for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane) {
+            std::lock_guard<std::mutex> lock(stall_mu_);
+            if (stall_sample_[lane] && gpu_.reload_stalled(lane, stall_sample_[lane] - 1u)) stall_sample_[lane] = 0;
+        }
         for (uint32_t lane = 0; lane < h_->counts.lanes; ++lane) {
             r3::lane_stall::Seen s;
             if (!large_[lane] || !watch_[lane].poll(load(&h_->lane[lane].request_sequence), ms, &s)) continue;
@@ -157,8 +162,10 @@ private:
             uint64_t queued = 0, started = 0;
             if ((s.stage == r3::lane_stall::Stage::Launched || s.stage == r3::lane_stall::Stage::Draining ||
                  s.stage == r3::lane_stall::Stage::Combining) &&
-                gpu_.lane_queue_state(lane, &queued, &started) && started < queued)
-                gpu_.reload_lane(lane, "stall");
+                gpu_.lane_queue_state(lane, &queued, &started) && started < queued) {
+                std::lock_guard<std::mutex> lock(stall_mu_);
+                stall_sample_[lane] = started + 1u;
+            }
             for (uint32_t i = 0; i < h_->counts.lanes; ++i) {
                 uint64_t written = 0, read = 0;
                 if (served_[i] && gpu_.lane_queue_state(i, &written, &read))
@@ -454,5 +461,7 @@ private:
     std::vector<Stats> stats_;
     std::vector<r3::lane_stall::Watch> watch_;
     std::vector<uint8_t> large_;
+    std::mutex stall_mu_;
+    std::vector<uint64_t> stall_sample_;   /* RSC57: read index + 1 of a large lane's queue seen standing */
     r3::service::Stats service_;
 };
