@@ -131,6 +131,12 @@ answered the first request in 0.78 s, and after two idle waits of 60 s in 0.50 a
 small lane and the large lane reload. The hang was seen with four small lanes, which no shipped layout uses; what this
 gives production is the preventive reload and the net.
 
+2026-12-26, fault in the merged watch (codex's review of #3767): each small lane's thread read the clock before the
+watch's lock, so an older time could arrive second, wrap the unsigned age and report a stall at once, using up the one
+real report. Also the second look before a waited reload could come from another thread at
+once. The helper's threads now look through one gate (one at a time, 100 ms apart, the time read inside), and the watch
+drops a look older than the last one.
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
