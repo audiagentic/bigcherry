@@ -157,6 +157,12 @@ patches = []
 description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."
 patches = []
 
+[experiment.prefill-reclaim]
+description = "RUM76: no whole-prompt KV reclaim at admission (rad0136), for the card measurement before promotion."
+patches = [
+  "rad0136_prefill_loan_return",
+]
+
 [experiment.tier-offload]
 description = "RSC26: mixed-card RAM offload work: rad0076 tier kernels per rank, rad0078 /sessions age and fresh reads, rad0079 lost rebinds cut and counted, rad0080 host-restored tokens per request, rad0081 restore verify option, rad0082 cache-method seam (RSC30), rad0083 early prefix publication, off unless asked (RSC30), rad0084 step-time histogram (RSC30), rad0085 recorder (MRC09)."
 patches = [

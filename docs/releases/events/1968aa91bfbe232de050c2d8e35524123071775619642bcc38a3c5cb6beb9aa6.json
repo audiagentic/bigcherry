@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261224_214156_experimental-radiance-patch-th_6463",
+  "files": [
+    "engines/radiance/patches/rad0136_prefill_loan_return/patch.py",
+    "engines/radiance/patches/rad0136_prefill_loan_return/patch.toml",
+    "engines/radiance/recipes.toml",
+    "docs/evidence/2026-12-25-rum76-prefill-loan-return/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM76"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0136 (experiment prefill-reclaim, untested) removes Radiance 2.13.0's reclaim of the lent KV memory for a whole lone prompt at admission; the loan is returned as the prompt grows. Measured: 256K prompt on qwen4-tp2 50.9 s vs 63.0-63.5 s; 128K on flashnext-r9700 710 s vs 788 s; 8-client bursts after long prompts on flashnext-r9700 2.6% lower over 10 waves.",
+  "timestamp-utc": "2026-12-24T21:41:56.094743Z",
+  "user-summary-candidate": "Experimental Radiance patch that restores long-prompt speed lost in 2.13.0 on split and lent-memory layouts. Not yet in the production set."
+}
