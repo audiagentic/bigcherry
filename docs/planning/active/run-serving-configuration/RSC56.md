@@ -144,7 +144,7 @@ The two layouts use different model files (experts in the same format, trunk in 
 
 The helper has up to four small lane classes. bc-serve sets one: drafts + 1 = 4 rows. A lane always runs its full row count, so one 32-row lane would slow a single client.
 
-a. *Settings, same day as step 1.* On the better of B and C: `handoff.small-rows: 16` at 4 clients and `32` at 8. This gives the upper limit of the gain. If neither beats today's setting by 5 %, drop b and look at c alone.
+a. *Settings, same day as step 1.* On the better of B and C: `handoff.small-rows: 16` at 4 clients and `32` at 8. This gives the upper limit of the gain. If neither beats today's setting beyond the spread, drop b and look at c alone.
 
 b. *Config key* `x-bigcherry.handoff.small-lanes`, a rising list of at most four. Default derived: drafts + 1 times 1, 2, 4 and 8 sessions, up to max-num-seqs, so 4, 8, 16, 32 here. The derivation must use the largest draft depth in use. The planner already counts lane memory from this list. More pre-queued chains may bring back the delay in c, so b ships only with c.
 
@@ -163,7 +163,7 @@ b. *Split by time.* The helper receives a row once, whatever the number of its e
 - From the profile of step 1 fit, for each card, a fixed cost a request, a cost for each expert touched and a cost for each row.
 - Simulate prefill (2,048 rows) and decode (4, 16, 32 rows) from the held-out routes.
 - Start from today's plan and swap experts between the pair and the R9700, within the same bytes, while the finishing time falls. Weight prefill and decode by the measured share of time.
-- Go on only if the simulation gives 5 % on one phase and costs none on the other. RHP17 was given up partly because no such bound existed.
+- Go on if the simulation gives a gain on one phase and costs none on the other. RHP17 was given up partly because no such bound existed.
 
 The Qwen4 sweep of 24 December is the warning: a helper given nearly all experts made one client take 19.0 ms in place of 10.4. Flash-Next differs, since its experts do not fit on the pair, but more on the helper is not better by itself.
 
@@ -629,10 +629,10 @@ Related: RSC50 (which layout holds the place), RSC46 and KSR11 (16/8), RSC49 (co
 Smallest test that could disprove each step, before any larger work:
 
 - 1: the run itself. Two starts of one arm must agree within 3 % in ms a step; otherwise repeat before reading a difference.
-- 2a: `small-rows` 16 at 4 clients, 32 at 8. The helper log must show those requests in the small lane. Drop 2b below 5 %.
+- 2a: `small-rows` 16 at 4 clients, 32 at 8. The helper log must show those requests in the small lane. Drop 2b only if there is no gain beyond the spread.
 - 2b: CPU tests for the derived list (1, 2, 6 and 8 sessions; depths 3 and 4; stated values). One client no slower than now.
 - 3a: predicted against logged route shares on held-out text.
-- 3b: the simulation must first reproduce today's measured times within 10 %. Then 5 % predicted, then a card run.
+- 3b: the simulation must first reproduce today's measured times within 10 %. Then a predicted gain, then a card run.
 - 4: one start and one 32K prompt; no helper fault, same greedy reply as piece-by-piece within rounding, faster than the control.
 - 5: replies identical (the exchange is exact); cold 32K beyond the spread.
 - 6: bound first. Without a card: the graph with the setting off is identical to main's; with it on, a count shows exactly one exchange for each block and row range. On cards: deterministic, one request at a time, replies and token scores equal to off; decode unchanged; the start line says it is pipelined. A run without a helper first, then with.

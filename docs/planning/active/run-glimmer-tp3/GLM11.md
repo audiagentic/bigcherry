@@ -343,7 +343,7 @@ Limits: M0 ran on 2.12.1 and timed the hc rows against libgeneric; 2.13's libr3d
 Next, after RSC46's arm U, in this order:
 1. Card-free: from a decode trace or the resolved graph, which hc row Qwen4 issues at 1 to 8 rows, and whether both libraries store the hc weights alike.
 2. One XTX, one short window: the hc rows of libr3d 2.13 against ours at 1, 2, 4, 8, 16, 64 and 2,048 rows, time and error.
-3. Only if the sum over a step is above 1 % of it: a served A B B A on Qwen4. Stop otherwise.
+3. If either row is faster beyond the spread at some row count: a served A B B A on Qwen4 with each row where it wins.
 
 2026-12-26, rule confirmed by the lead: choose by time over the steps a layout really runs, split a range where both sides win, judge 'no regression' on the served run. A kept shim row that is slow anywhere still needs its native replacement noted here.
 
@@ -352,7 +352,7 @@ Next, after RSC46's arm U, in this order:
 | Row | Places a pass | Issued | Result |
 |---|---|---|---|
 | `hc_write_read_e4m3_bc` | 79 | **no** | two cards use the all-reduce that also writes (`ar_hc_write_host`), so the fused read never runs. The 0.7 ms above does not exist here |
-| `hc_read_e4m3_general_bc` | 1 | yes | 15 to 78 us a step at 1 to 8 rows, under 1 %: not worth a change alone |
+| `hc_read_e4m3_general_bc` | 1 | yes | 15 to 78 us a step at 1 to 8 rows, small, but any gain counts: take it with the next change to this row |
 | `hc_read_e4m3_bc` | 80 | yes | about 24 us a launch at 1 to 8 rows, so about 1.9 ms of a 10.5 ms step; 884 us at 2,048 rows, about 71 ms for each 2,048 prompt tokens |
 
 The third row is the one that matters, and its 'kept-faster' is not proven: M0 timed it against libgeneric only. libr3d 2.13 has its own native `hc_read_e4m3` (`r3dh_hc_read.hip`, with the int8 twin Qwen4 needs) which accepts the same shape and was never timed here. Ours has also the larger error, up to 4.1e-2 against 2e-3 to 1.2e-2 for libgeneric.

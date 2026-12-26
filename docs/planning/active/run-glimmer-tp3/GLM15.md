@@ -38,7 +38,7 @@ Design of steps 1 to 3: [native rows for two and three cards](../../../design/gl
 4. [x] **Report step time and tokens a step with 8 clients** in Gate E's load; landed in #3672. bigcherry-4. S, no card.
 5. [ ] Remaining shim rows this model uses, in GLM11's order.
 6. [ ] After builds A–C, finish GLM14’s choice of pieces by message size. codex-rum64-212. M.
-7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step against the required 240, 420 and 630 µs. Stop here without engine integration.
+7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step. The 1% bar used then is withdrawn: any repeatable gain counts. Repeat 17 to 48 rows with the steady benchmark (warm-up, control against itself, both orders). If the gain at 32 rows holds on both cards, integrate it for the rows where it does.
 
 ## Detailed Solution & Technical Design
 
@@ -128,7 +128,7 @@ ts3_exact(a):
 
 The pin and the BF16 element count are shared by all ranks. No model lookup or client-count assumption belongs in this choice. Trial pin `ts_pieces=8,ts_pieces_min=524288,ts_pieces_low=2`, with remaining settings unchanged. One diagnostic start with existing counters records actual message sizes. At 6,656 elements a row include 5, 8, 13, 20, 32, 41, 64 and 78 rows. Exercise the threshold just below, at and above it in host tests. Time 1, 2 and 4 low pieces, slowest rank, reversing order once. Pick one value with no loss at any size or retain stock. Verify bytes on each rank in place and separately, both parities, odd tails and recorded replay. Keep the ascending rank fold. Estimate step savings from the measured size distribution and report what remains unexplained.
 
-**7. Local junction.** Keep the existing all_reduce and add a local `rmsnorm_post_had_quant_i8g` row on gfx1100 and gfx1201. Start with a kernel bench on each at 1, 8, 32 and 64 rows against the three existing launches. Build engine support only when 104 times the saving on the slower card reaches 1% of the matching step (0.24, 0.42 and 0.63 ms for 1, 4 and 8 clients in GLM14). Use the actual eligible count when estimating served savings. The saving comes from two launches per eligible junction. The exchange time is unchanged.
+**7. Local junction.** Keep the existing all_reduce and add a local `rmsnorm_post_had_quant_i8g` row on gfx1100 and gfx1201. Start with a kernel bench on each at 1, 8, 32 and 64 rows against the three existing launches. Build engine support for the row counts where the slower card saves time beyond the spread in both orders. Use the actual eligible count when estimating served savings. The saving comes from two launches per eligible junction. The exchange time is unchanged.
 
 ```text
 declare in museglimmer.cpp:
