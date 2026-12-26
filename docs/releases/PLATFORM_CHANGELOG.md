@@ -1,5 +1,66 @@
 # Changelog
 
+## [2.115.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.114.0...bc-platform-2.115.0) (2026-12-26)
+
+
+### New and changed
+
+* **ci:** open one checklist issue per new Radiance tag ([#3748](https://github.com/audiagentic/bigcherry/issues/3748)) ([3dfccb8](https://github.com/audiagentic/bigcherry/commit/3dfccb82a17922041010d85a1ee73b13b34d6daa))
+* **patch:** promote rad0136_prefill_loan_return ([#3768](https://github.com/audiagentic/bigcherry/issues/3768)) ([247fbe5](https://github.com/audiagentic/bigcherry/commit/247fbe581f5d830c0f475e7e3f64c1ed6941a77e))
+* **patch:** promote rad0140_rsc61_xp_idle ([#3839](https://github.com/audiagentic/bigcherry/issues/3839)) ([59152c0](https://github.com/audiagentic/bigcherry/commit/59152c080d09eba478e61f18038af4eba7b53a34))
+* **radiance:** an unstated RAM cache is at least 1.5 times the card cache (RSC59) ([#3800](https://github.com/audiagentic/bigcherry/issues/3800)) ([946c9b4](https://github.com/audiagentic/bigcherry/commit/946c9b420f972a78e8aaf9b482edbccb2102c216))
+* **radiance:** bump Radiance 2.12.1 to v2.13.0 (ABI 53) ([#3731](https://github.com/audiagentic/bigcherry/issues/3731)) ([f358431](https://github.com/audiagentic/bigcherry/commit/f358431d910aba199d69028cd294845dca2cbc43))
+* **radiance:** copy release binaries to the fork, off unless switched on (RUM70) ([#3794](https://github.com/audiagentic/bigcherry/issues/3794)) ([dec0129](https://github.com/audiagentic/bigcherry/commit/dec0129ddf9d19c81959a7590f3e2bb51a62cccc))
+* **radiance:** generate a local release branch and annotated tag (RUM70) ([#3637](https://github.com/audiagentic/bigcherry/issues/3637)) ([2bb186d](https://github.com/audiagentic/bigcherry/commit/2bb186d465a94f12c307119931a11dec6a182161))
+* **radiance:** let the RDNA2 helper hold IQR experts through upstream's row ([#3683](https://github.com/audiagentic/bigcherry/issues/3683)) ([0187c42](https://github.com/audiagentic/bigcherry/commit/0187c42557cdd08f0ea53ae4a24b163859b261af))
+* **radiance:** packed 16/8 cache rows for Qwen4 on two XTX ship in libr3d-bc (RSC46) ([#3821](https://github.com/audiagentic/bigcherry/issues/3821)) ([a37e21b](https://github.com/audiagentic/bigcherry/commit/a37e21b64dc80ca140136fa1d1d7ef5b6d7d96ba))
+* **radiance:** prepare a test home for an experimental kernel library and check which row it uses (KSR11) ([#3679](https://github.com/audiagentic/bigcherry/issues/3679)) ([0f61b58](https://github.com/audiagentic/bigcherry/commit/0f61b58469241d058f6fcdfc60c91ee9e0f41203))
+* **radiance:** reconcile release source across configured fork hosts (RUM70) ([#3653](https://github.com/audiagentic/bigcherry/issues/3653)) ([3bef833](https://github.com/audiagentic/bigcherry/commit/3bef833dc4f2f3e1830cb929c1436490359cf432))
+* **radiance:** report actual rank memory and classify expert spill ([#3737](https://github.com/audiagentic/bigcherry/issues/3737)) ([4f65e26](https://github.com/audiagentic/bigcherry/commit/4f65e265385560a4954e68b98d018b10306e8151))
+* **radiance:** serve NemoChonk with the host KV tier and a snapshot store sized with it ([#3680](https://github.com/audiagentic/bigcherry/issues/3680)) ([64ba7ef](https://github.com/audiagentic/bigcherry/commit/64ba7efa842e549e8ab6fbb8880130891f86c476))
+* **radiance:** serve the model's maximum or the whole cache on every shipped layout, 8 sessions ([#3632](https://github.com/audiagentic/bigcherry/issues/3632)) ([0401edd](https://github.com/audiagentic/bigcherry/commit/0401eddc9f61931d93bc8fae97c8755065b26940))
+* **radiance:** show effective settings at startup and in status ([#3716](https://github.com/audiagentic/bigcherry/issues/3716)) ([4b7807a](https://github.com/audiagentic/bigcherry/commit/4b7807a3d572acd210957a522176f428c23810be))
+* **radiance:** state the helper's small lanes with x-bigcherry.handoff.small-lanes (RSC56) ([#3842](https://github.com/audiagentic/bigcherry/issues/3842)) ([c6cd16b](https://github.com/audiagentic/bigcherry/commit/c6cd16bb217e89cc7cd3732be170056582dec4cf))
+* **radiance:** the helper worker's lane in use queues ahead and releases its slots (RSC56) ([#3832](https://github.com/audiagentic/bigcherry/issues/3832)) ([f6dc835](https://github.com/audiagentic/bigcherry/commit/f6dc835e8d2b419c5ed3477c67dbc0073b096949))
+* **release:** build from the standalone engine fork and compare release GPU code ([#3664](https://github.com/audiagentic/bigcherry/issues/3664)) ([8c72f25](https://github.com/audiagentic/bigcherry/commit/8c72f25070ac3bed18ed005250a0953e22131092))
+* **serving:** explain helper, drafter and RAM cache readiness at startup ([#3723](https://github.com/audiagentic/bigcherry/issues/3723)) ([25d559f](https://github.com/audiagentic/bigcherry/commit/25d559f2f224d51cfa4aec2f04df5298b2dce86d))
+* **serving:** explain when fused writes prevent requested prefill overlap ([#3728](https://github.com/audiagentic/bigcherry/issues/3728)) ([6809ad6](https://github.com/audiagentic/bigcherry/commit/6809ad60a86f29f8b66958b1dfbd4c1306a25e44))
+* **serving:** fewer measuring rounds on a fresh start (RSC51) ([#3804](https://github.com/audiagentic/bigcherry/issues/3804)) ([9010a8f](https://github.com/audiagentic/bigcherry/commit/9010a8f8de97b113069b7d1cee5d40d3909d74ea))
+* **serving:** show changes since the last successful start ([#3724](https://github.com/audiagentic/bigcherry/issues/3724)) ([91f36e3](https://github.com/audiagentic/bigcherry/commit/91f36e3f90e9bfd9272c7a6bf303344fd0b60a6f))
+* **serving:** turn the RAM cache on for three layouts ([#3771](https://github.com/audiagentic/bigcherry/issues/3771)) ([e1fa557](https://github.com/audiagentic/bigcherry/commit/e1fa55798fcd7385bb5faec8f89dd0467fafd9ed))
+
+
+### Fixes
+
+* **ci:** fetch Radiance source from the reachable mirror ([#3744](https://github.com/audiagentic/bigcherry/issues/3744)) ([8a1c31d](https://github.com/audiagentic/bigcherry/commit/8a1c31d7fd0e0bd99241679e0b08e5721bf507ed))
+* **ci:** name the SSH user in the command ([#3745](https://github.com/audiagentic/bigcherry/issues/3745)) ([f3d7096](https://github.com/audiagentic/bigcherry/commit/f3d7096e433a4f895aa1254e415904bb7efa8833))
+* **ci:** sync the Radiance mirror hourly ([#3746](https://github.com/audiagentic/bigcherry/issues/3746)) ([5df5a89](https://github.com/audiagentic/bigcherry/commit/5df5a89951d6dd3b0896b09b85d338cc63e69831))
+* **platform:** list releases for the fork with the installed GitHub CLI (RUM70) ([#3657](https://github.com/audiagentic/bigcherry/issues/3657)) ([e977c0a](https://github.com/audiagentic/bigcherry/commit/e977c0a14805b16a93618843494c8e6649d0e1e7))
+* **radiance:** a never-issued weight table no longer refuses a helper's prequeue (RSC54) ([#3711](https://github.com/audiagentic/bigcherry/issues/3711)) ([a98920b](https://github.com/audiagentic/bigcherry/commit/a98920b5e1f7eccdd3c88e38018316dcf23f9a85))
+* **radiance:** avoid repeated walks of unprotected cache tails ([#3766](https://github.com/audiagentic/bigcherry/issues/3766)) ([d707c64](https://github.com/audiagentic/bigcherry/commit/d707c640d2e87027825ba4e3ed25e442624a5667))
+* **radiance:** IQR helpers prequeue, and a refused prequeue no longer stops the start (RSC54) ([#3704](https://github.com/audiagentic/bigcherry/issues/3704)) ([0609ce9](https://github.com/audiagentic/bigcherry/commit/0609ce9a868dc7eb8c386bbb36d0624cf9587722))
+* **radiance:** keep layouts and heat data out of fork source tags ([#3659](https://github.com/audiagentic/bigcherry/issues/3659)) ([ac5be13](https://github.com/audiagentic/bigcherry/commit/ac5be13c3c86f40fb69574793aff7dbbacce396f))
+* **radiance:** keep NemoChonk experts resident with eight sessions ([#3710](https://github.com/audiagentic/bigcherry/issues/3710)) ([bcedc04](https://github.com/audiagentic/bigcherry/commit/bcedc046023425875e50b80c3920ab61b7f9736f))
+* **radiance:** link imported cache entries into the prefix tree ([#3719](https://github.com/audiagentic/bigcherry/issues/3719)) ([4d2d33b](https://github.com/audiagentic/bigcherry/commit/4d2d33b130b36f75953773d0eda7a6b48316639d))
+* **radiance:** prune unused dense IQR kernels on gfx1100 and gfx1201 ([#3673](https://github.com/audiagentic/bigcherry/issues/3673)) ([80affde](https://github.com/audiagentic/bigcherry/commit/80affdeb9eebafc4782371f0ceee99d248f4141c))
+* **radiance:** reload a stalled lane queue on a helper without MES (RSC57) ([#3767](https://github.com/audiagentic/bigcherry/issues/3767)) ([c093013](https://github.com/audiagentic/bigcherry/commit/c0930135d409174387562dfa6ac489ba76e8b773))
+* **radiance:** take a helper's stall looks in order (RSC57) ([#3807](https://github.com/audiagentic/bigcherry/issues/3807)) ([990332e](https://github.com/audiagentic/bigcherry/commit/990332e1c844cc78ebc4055940e0406a3e23fe25))
+* **radiance:** wait for helper layer maps to the startup deadline, not 30 seconds ([#3676](https://github.com/audiagentic/bigcherry/issues/3676)) ([8708ab4](https://github.com/audiagentic/bigcherry/commit/8708ab436d1bed574967863eef2ef32868aa90ab))
+* **release:** check experimental names after stripping runtime debug info ([#3687](https://github.com/audiagentic/bigcherry/issues/3687)) ([c5f3a71](https://github.com/audiagentic/bigcherry/commit/c5f3a713f50728312f18cf27861c18f332bbf02b))
+* **release:** omit experimental components from standalone fork builds ([#3670](https://github.com/audiagentic/bigcherry/issues/3670)) ([3198c52](https://github.com/audiagentic/bigcherry/commit/3198c528e129facb972fa84b1d48e4647dc15fd1))
+* **release:** omit experimental sources and describe fork changes by file status ([#3714](https://github.com/audiagentic/bigcherry/issues/3714)) ([2aded4c](https://github.com/audiagentic/bigcherry/commit/2aded4cfbffc2bbcde1794e63091ac87cd1dbc59))
+* **release:** reuse verified Radiance lane builds across pin-bump retries ([#3682](https://github.com/audiagentic/bigcherry/issues/3682)) ([6e2f544](https://github.com/audiagentic/bigcherry/commit/6e2f54419b6f3c1325030ffbef5fafe25677cf69))
+* **serving:** include pipelined prefill in startup history ([#3736](https://github.com/audiagentic/bigcherry/issues/3736)) ([272105e](https://github.com/audiagentic/bigcherry/commit/272105e7422485e0d2644c0ea02817f722dcf1c1))
+* **serving:** require expert counts and remove fixed helper costs ([#3702](https://github.com/audiagentic/bigcherry/issues/3702)) ([15273f1](https://github.com/audiagentic/bigcherry/commit/15273f14c8f45e6a1db83a15a5dfed3125fa59f4))
+
+
+### Performance
+
+* **radiance:** reuse short expert inputs across eight XTX outputs ([#3645](https://github.com/audiagentic/bigcherry/issues/3645)) ([c56ccf3](https://github.com/audiagentic/bigcherry/commit/c56ccf3e732aa3d17dcbb469119e439dc5a1eabf))
+* **radiance:** serve Qwen4's E4M3 gated-residual read from libr3d's unit (RSC46) ([#3835](https://github.com/audiagentic/bigcherry/issues/3835)) ([6f59d9f](https://github.com/audiagentic/bigcherry/commit/6f59d9f55d867bc78dbc775c739b1a6def67f98b))
+* **radiance:** serve Qwen4's int8 prefill and gated decode from upstream's rows (RSC46) ([#3828](https://github.com/audiagentic/bigcherry/issues/3828)) ([5ff8193](https://github.com/audiagentic/bigcherry/commit/5ff819390a92b38234e8f10e322acc2692d0e992))
+* **radiance:** tune the NemoChonk three-card exchange for long prompts ([#3706](https://github.com/audiagentic/bigcherry/issues/3706)) ([642ea66](https://github.com/audiagentic/bigcherry/commit/642ea665d89e229f265fb4422f14519614e1cd66))
+
 ## [2.114.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.113.1...bc-platform-2.114.0) (2026-12-23)
 
 
