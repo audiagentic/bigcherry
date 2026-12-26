@@ -454,7 +454,12 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
                 uint32_t w4[4];
                 if constexpr (KBF) {
                     const auto* row = (const uint8_t*)a.kv + o * (KVP ? 2 : 1);
-                    const uint4 r = *(const uint4*)((const uint16_t*)row + ch * 8);
+                    uint4 r;
+                    // Odd packed H128 slots have only eight-byte alignment (392 bytes per slot).
+                    if constexpr (KI && HEAD_DIM == 128)
+                        __builtin_memcpy(&r, row + ch * 16, sizeof r);
+                    else
+                        r = *(const uint4*)((const uint16_t*)row + ch * 8);
                     w4[0] = D::from_bf16w(r.x); w4[1] = D::from_bf16w(r.y);
                     w4[2] = D::from_bf16w(r.z); w4[3] = D::from_bf16w(r.w);
                 } else {
@@ -487,8 +492,13 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
             kraw_t kraw[KRAW ? NKS : 1];
             if constexpr (KRAW) {
                 #pragma unroll
-                for (int t = 0; t < NKS; ++t)
-                    kraw[t] = *(const kraw_t*)(grow + (16 * t + 8 * h) * (KBF ? 2 : 1));
+                for (int t = 0; t < NKS; ++t) {
+                    const auto* src = grow + (16 * t + 8 * h) * (KBF ? 2 : 1);
+                    if constexpr (KI && HEAD_DIM == 128)
+                        __builtin_memcpy(&kraw[t], src, sizeof(kraw_t));
+                    else
+                        kraw[t] = *(const kraw_t*)src;
+                }
             }
             v8f s = (v8f){0,0,0,0,0,0,0,0};
             #pragma unroll

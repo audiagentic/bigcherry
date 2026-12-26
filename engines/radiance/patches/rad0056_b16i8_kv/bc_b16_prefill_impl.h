@@ -353,8 +353,13 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     const auto* row = (const uint8_t*)a.kv + o * (KVP ? 2 : 1);
                     const uint16_t* g = (const uint16_t*)row + ch * KEL;
                     #pragma unroll
-                    for (int q = 0; q < KEL / 8; ++q)
-                        kreg[p * (KEL / 8) + q] = *(const uint4*)(g + 8 * q);
+                    for (int q = 0; q < KEL / 8; ++q) {
+                        // Packed H128 slots alternate between 16- and 8-byte alignment.
+                        if constexpr (KI && HEAD_DIM == 128)
+                            __builtin_memcpy(&kreg[p * (KEL / 8) + q], g + 8 * q, sizeof(uint4));
+                        else
+                            kreg[p * (KEL / 8) + q] = *(const uint4*)(g + 8 * q);
+                    }
                 } else if (I4R) {
                     // i4r: the chunk's nibbles (sixteen dims in 8 bytes, or eight in 4) and the
                     // key's scale; i6r: and the chunk's high-pair word (the wide fetch only).
