@@ -486,6 +486,17 @@ The mean step looks 3 % worse at four clients, but the arms write different text
 
 A round is only about 100 steps and the arms write different texts, so the text may be the cause. That is not shown. Deciding check, limits set before the run: four clients, 2,048 output tokens each, eight prompts, order A U U A. Arm U passes if the median gap is at most 1 % longer and tokens a second are not more than 1 % lower. If it fails, the removal PR is closed, unless the owner accepts the slower step for the sooner first tokens.
 
+**Result, 2026-12-26: arm U passes, the rows are removed (#3828).** Four clean starts, order U A A U, eight prompts each. Two earlier starts ran beside a CPU job; they were repeated and are not counted (they agree).
+
+| four clients, 2,048 tokens | production | arm U | |
+|---|---|---|---|
+| median gap | 13.88, 13.89 ms | 13.66, 13.65 ms | -1.6 %, shorter for all eight prompts |
+| tokens a second | 1,051, 1,053 | 1,081, 1,043 | +0.9 % |
+
+No faults. The +2.1 % of the 256-token rounds did not hold over longer replies. For later step comparisons use replies of 2,048 tokens.
+
+**The 16/8 verdict of arm C is open again (owner's doubt).** Arm C gave both arms the same number of tokens, so 16/8 held 8.76 GiB of experts a card against 11.54, and the cause of its loss was never isolated. Two starts decide, limits set before the run: Q, 16/8 with production's 11.54 GiB of experts; P, 8/8 with 8.76 GiB. If Q answers a cold 32K prompt as the eighth client in at most 11.0 s with decode steps of at most 35 ms meanwhile, and P is as slow as arm C (12.6 s, 52 ms), memory was the cause. If Q stays slow, the fault is in the 16/8 rows. Flash-Next is repeated with equal expert memory as well (#3798, on hold).
+
 Later and separate: libr3d's gated-residual read, built into libr3d-bc (GLM11, C1).
 
 ## Change Log
