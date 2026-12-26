@@ -18,6 +18,9 @@ The group-32 FP8 quantiser remains active alongside the removal of the group-128
 
 | Operation and row names | Format and sizes | Card | Reason | Restore point |
 | --- | --- | --- | --- | --- |
+| `r4d_rad_gemm_nt_bias` | BF16 vision GEMM | gfx1100 | No descriptor, caller or export in libr3d-bc. The registered m16 launcher still needs m64. | c6abdb904 · libr3d-bc/CMakeLists.txt (`s09_vit_bf16`) |
+| `r4d_try_attn_qsa_pair_ghq_i8` | INT8 paired QSA | gfx1100 | The upstream caller requires page 4 at compile time. This unit's GQA8 caller is built for page 16. | c6abdb904 · libr3d-bc/CMakeLists.txt (`attn_qsa_pair_i8`) |
+| `r4d_rad_embed_attn`, `r4d_nemotron_scratch`, `r4d_embed_attn_h64_wmma_launch` | BF16 embedding attention, H64 | gfx1100 | Only the unregistered embedding unit calls the H64 launcher. Neither unit has an exported entry point. | c6abdb904 · libr3d-bc/CMakeLists.txt (`r4d_nemotron_bf16`, `r4d_attn_embed_h64_bf16`) |
 | `attn_prefill_h256_gqa6_bs4_b16i8`, `attn_decode_h256_gqa6_bs4_b16i8`, `attn_decode_gq_h256_gqa6_bs4_b16i8`, `attn_decode_ghq_h256_gqa6_bs4_b16i8`, `attn_decode_ghq_h256_gqa12_b16i8` | Packed 16/8 attention: H256 GQA6 pages of 4, and the rotated gated GQA12 form | gfx1201 | No layout selected them (the 27B uses pages of 16; Flash-Next gates without rotation) | KSR11 · `a37e21b64:engines/radiance/patches/rad0056_b16i8_kv/bc_kv_rows.h` |
 | `bc_gemm_iqr_gated` | Fused gated IQR projection | gfx1100 | No layout used it. Upstream still provides it | #3673 · `2494a627e:kernel-shared/iqr/iqr_rows.cpp` |
 | `R4D_IQR_FORMS` | Dense IQR table and other non-trellis formats except 4-bit tables with BF16 scales | gfx1100 | No declared dense weight needs these formats | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
