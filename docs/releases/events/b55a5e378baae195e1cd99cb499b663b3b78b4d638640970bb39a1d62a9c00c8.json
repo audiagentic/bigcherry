@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_153921_the-three-card-glimmer-trial-u_2053",
+  "files": [
+    "engines/radiance/components/kernel-shared/packed/decode_h128.inc",
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa8_rows.cpp",
+    "engines/radiance/components/libr4d-bc/native/r4d_attn_paged_window.hip.rw",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend packed XTX GQA8 window decode through 16 queries. Form one R9700 probability vector per pair of 16-column tiles, reducing VGPR usage from 204 to 191 without spills. Preserve global bounds and existing decode code objects. Device timings pending.",
+  "timestamp-utc": "2026-12-26T15:39:21.205223Z",
+  "user-summary-candidate": "The three-card Glimmer trial uses a dedicated short-window path and fewer registers for long prompts."
+}
