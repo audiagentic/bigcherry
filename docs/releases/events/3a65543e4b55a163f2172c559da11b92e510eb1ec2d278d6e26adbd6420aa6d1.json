@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_225010_faster-model-start-from-a-cold_1348",
+  "files": [
+    "engines/radiance/components/moe-remote/expert_reader.h",
+    "engines/radiance/components/moe-remote/expert_reader_test.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC63"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The MoE helper reads the next expert layer's planes ahead in file order with eight direct reads in flight while the current layer uploads; what is not buffered is read as before.",
+  "timestamp-utc": "2026-12-26T22:50:10.487352Z",
+  "user-summary-candidate": "Faster model start from a cold page cache: helper experts are read in parallel with direct I/O."
+}
