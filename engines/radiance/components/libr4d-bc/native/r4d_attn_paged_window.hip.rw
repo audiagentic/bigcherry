@@ -177,3 +177,18 @@ __device__ __forceinline__ uint4 win_ld_u4(const void* p) {
     return v;
 }
 @@ end
+
+# The overlay only needs scratch and the packed H128 GQA16 instance.
+@@ find 1
+extern "C" {
+@@ replace
+extern "C" {
+#ifndef BC_PACKED_WINDOW_ONLY
+@@ end
+
+@@ find 1
+/* Called at declare with no tensors. Partials are capped at kPartBudget (tile, head, split)
+@@ replace
+#endif
+/* Called at declare with no tensors. Partials are capped at kPartBudget (tile, head, split)
+@@ end
