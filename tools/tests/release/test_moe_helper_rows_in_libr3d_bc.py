@@ -1,9 +1,9 @@
 """RCS29 S13: what the gfx1100 MoE helper asks of its card library is served by libr3d-bc (recorded from served starts: moe_gemm_w4a8, had_quant_act_fp8,
-gated_had_quant_fp8, moe_gather_bf16, the down-tile pin and the helper configuration).
+gated_had_quant_fp8, moe_gather_bf16 and the helper configuration).
 
 Pinned here: the two newly owned rows against libr4d's descriptors (fixtures/libr4d_moe_helper_rows.json; refresh after a pin bump with
 `PYTHONPATH=tools python tools/tests/release/test_moe_helper_rows_in_libr3d_bc.py --refresh <radiance source tree>`); the gfx11 helper text copied from libr3
-and the grouped MoE unit's rewrite (against libr3's while it exists); and, in a built plugin, the rows' answers and the pin exports.
+and the grouped MoE unit's rewrite (against libr3's while it exists); and, in a built plugin, the rows' answers.
 """
 import ctypes
 import hashlib
@@ -29,7 +29,6 @@ BC = RAD / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_helper_rows.json"
 ROWS = ["moe_gemm_w4a8", "gated_had_quant_fp8"]
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
-PINS = ("r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile")
 HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 FORM_RECEIPTS = Path(__file__).parent / "fixtures" / "libr4d_moe_form_receipts.json"
@@ -117,14 +116,11 @@ class TakenFromLibr3(unittest.TestCase):
         self.assertEqual(native_text(), json.loads(TEXT.read_text(encoding="utf-8")))
 
 class BuiltPlugin(unittest.TestCase):
-    def test_rows_flags_and_pin_exports(self):
+    def test_rows_and_flags(self):
         if not (SO and Path(SO).is_file()):
             self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but BC_LIBR3D_BC_SO names no built plugin")
             self.skipTest("set BC_LIBR3D_BC_SO to a built libr3d-bc.so")
         lib = ctypes.CDLL(SO)
-        for pin in PINS:
-            self.assertTrue(hasattr(lib, pin), pin)
-
         class Row(ctypes.Structure):
             _fields_ = [("name", ctypes.c_char_p)]
 
@@ -180,7 +176,7 @@ static RadTensor tensor(uint32_t dtype, std::vector<long long> shape) {
     return t;
 }
 
-// argv: plugin native fp16 ahalf probe pin_prefill pin_down_tile; "x" = do not install the setting / never call the pin. stdin: one case a line.
+// argv: plugin native fp16 ahalf probe; "x" = do not install the setting. stdin: one case a line.
 int main(int argc, char** argv) {
     void* so = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!so) { std::fprintf(stderr, "%s\n", dlerror()); return 2; }
@@ -192,13 +188,6 @@ int main(int argc, char** argv) {
         const BcR4dHelperConfig cfg{sizeof(BcR4dHelperConfig), (uint32_t)atoi(argv[2]), (uint32_t)atoi(argv[3]), (uint32_t)atoi(argv[4]), (uint32_t)atoi(argv[5])};
         if (!configure || configure(&cfg) != 0) return 2;
     }
-    const char* pins[] = {"r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"};
-    for (int i = 0; i < 2; ++i)
-        if (std::strcmp(argv[6 + i], "x")) {
-            auto pin = reinterpret_cast<void (*)(int)>(dlsym(so, pins[i]));
-            if (!pin) return 2;
-            pin(atoi(argv[6 + i]));
-        }
     std::string line;
     while (std::getline(std::cin, line)) {
         std::istringstream in(line);
@@ -265,8 +254,8 @@ def build_driver(td):
     return exe
 
 
-def drive(exe, so, lines, setting=("x", "x", "x", "x"), pins=("x", "x")):
-    r = subprocess.run([str(exe), so, *map(str, setting), *map(str, pins)], input="\n".join(lines) + "\n", capture_output=True, text=True)
+def drive(exe, so, lines, setting=("x", "x", "x", "x")):
+    r = subprocess.run([str(exe), so, *map(str, setting)], input="\n".join(lines) + "\n", capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
     out = r.stdout.splitlines()
     assert len(out) == len(lines), (len(out), len(lines))
@@ -293,15 +282,11 @@ def form_lines():
 
 
 def form_receipts(exe, so):
-    """{"setting ..." / "pins ...": the dispatches}: the helper settings' forms and the two pins' values."""
+    """{"setting ..." / "rule": the dispatches}: the helper settings' forms, and the unit's own rule over the two weight forms."""
     out = {f"setting {setting}": drive(exe, so, form_lines(), setting=setting) for setting in FORMS}
     lines = cases((("moe_gemm_w4a8_bc", "w4nl64a8h"), ("moe_gemm_w4a8_bc", "w4a8h")))
-    for pins in PIN_VALUES:
-        out[f"pins {pins}"] = drive(exe, so, lines, setting=(1, 1, 1, 0), pins=pins)
+    out["rule"] = drive(exe, so, lines, setting=(1, 1, 1, 0))
     return out
-
-
-PIN_VALUES = [("x", "x")] + [(f, "x") for f in range(4)] + [("x", t) for t in range(3)]
 
 
 class _Dispatch(unittest.TestCase):
@@ -319,8 +304,8 @@ class _Dispatch(unittest.TestCase):
         cls.td.cleanup()
 
 
-class HelperFormsAndPins(_Dispatch):
-    """fixtures/libr4d_moe_form_receipts.json holds what libr3's rows dispatched for these settings and pins (recorded before libr3 left the tree).
+class HelperForms(_Dispatch):
+    """fixtures/libr4d_moe_form_receipts.json holds what libr3's rows dispatched for these settings (recorded before libr3 left the tree).
     Re-record only for a deliberate change: `... --record-forms <libr3d-bc.so>`."""
 
     @classmethod
@@ -338,14 +323,6 @@ class HelperFormsAndPins(_Dispatch):
                 words = got.split()
                 self.assertEqual((words[0], len(words)), ("0", 3), (setting, got))
                 self.assertEqual((int(words[2].split("|")[-1]) >> 24) & 15, form, (setting, got))
-
-    def test_each_pin_value_and_never_called(self):
-        seen = {pins: self.got[f"pins {pins}"] for pins in PIN_VALUES}
-        base = seen[("x", "x")]
-        self.assertEqual(seen[(0, "x")], base)
-        self.assertEqual(seen[("x", 0)], base)
-        for pins in ((1, "x"), (2, "x"), (3, "x"), ("x", 1), ("x", 2)):
-            self.assertNotEqual(seen[pins], base, f"{pins}: the cases do not show this pin's effect")
 
 
 class ServedInt8DispatchesUnchanged(_Dispatch):

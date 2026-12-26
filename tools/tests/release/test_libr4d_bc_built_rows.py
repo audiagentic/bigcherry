@@ -69,8 +69,7 @@ class BuiltRowTests(unittest.TestCase):
 
     def test_exports_keep_the_keyed_cleanup_and_hide_upstream_symbols(self):
         lib = ctypes.CDLL(str(need_so()), mode=ctypes.RTLD_LOCAL)
-        for required in ("rad_plugin_freed", "rad_kernel_count", "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_chain", "rad_plugin_info",
-                         "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"):
+        for required in ("rad_plugin_freed", "rad_kernel_count", "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_chain", "rad_plugin_info"):
             self.assertTrue(hasattr(lib, required), required)
         for hidden in ("r4d_quant_act_fp8_bc", "r4d_shape_quant_act_fp8", "r4d_dispatch_log"):
             self.assertFalse(hasattr(lib, hidden), f"{hidden} must not be exported")
