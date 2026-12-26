@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_150143_muse-glimmer-with-the-168-kv_7173",
+  "files": [
+    "engines/radiance/components/kernel-shared/packed/qkv.inc",
+    "engines/radiance/components/kernel-shared/packed/qkv.rw",
+    "engines/radiance/components/kernel-shared/packed/qkv_put.inc",
+    "engines/radiance/components/kernel-shared/packed/generate.py",
+    "engines/radiance/components/libr3d-bc/packed_rows.cpp",
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "GLM15 step 1: one launch for q/k norm, rotary and the packed 16/8 cache store at head size 128 (gfx1100 and gfx1201); the packed h128 decode and window rows join the chained list.",
+  "timestamp-utc": "2026-12-26T15:01:43.201319Z",
+  "user-summary-candidate": "Muse Glimmer with the 16/8 KV cache does its norm, rotary and cache write in one kernel launch."
+}
