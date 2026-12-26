@@ -1,6 +1,6 @@
 # The KV tiers copy on the step's stream beside the expert prefetch
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC61
 
 ## Summary
