@@ -424,6 +424,8 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 
 **XTX cleanup.** Replace only the two IQ8R entry points, one unit per PR. Keep both chain-2 forms, including the gated row at small M. Test the same bytes against today's XTX rows, with both activations, optional residual and output, padded strides, zero-valued rows, empty input refusal, and both sides of each launch threshold through 2,048. Compare chained and ordinary issuance with the same pins. Keep the previous row on any loss at a served size. Require a production start and issued row evidence before removal. Other users of the fused unit keep their source.
 
+**Order 3 bench correction.** Require chain 2 in the new row from its first build. Identify the control rows for each device from a three-card start log or device graph. Time the entire chained run from the preceding linear operation through the three local launches to the next linear operation, then replace only the middle three by the local junction. Use the same pins. The 1% step threshold applies to this whole-run difference. Report unchained timings separately for diagnosis only. Distribute rows across workgroups as the current norm does, with each workgroup processing successive rows when the grid is capped. One workgroup handles one row at a time. Native XTX cleanup follows GLM15 step 6.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -443,3 +445,4 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 - 2026-12-25T23:43:14.002276+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:57:32.980087+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T14:30:57.370797+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T14:34:10.687260+00:00 (updated-by): Updated: section:notes
