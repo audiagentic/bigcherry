@@ -23,12 +23,12 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | Model | Precision | Context per session (tokens) | Configured sessions | Deployment topology |
 | --- | --- | ---: | ---: | --- |
 | [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | IQ8R | 930,752 | 8 | 3 engine GPUs (TP3): R9700 + 2 × RX 7900 XTX; no remote helpers |
-| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | FP8 / IQ4R MoE | 262,144 | 8 | 1 engine GPU (TP1): R9700; 3 remote expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
-| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ4R-V4 | 1,048,576 | 4 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
-| [Qwen4-35B-A3B (dual XTX, IQ8R)](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ8R | 262,144 | 4 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
-| [Qwen4-35B-A3B (single GPU)](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md) | IQ4R-V4 | 393,216 | 4 | 1 engine GPU (TP1): Radeon AI PRO R9700; no remote helpers |
+| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | FP8 / IQ4R MoE | 524,288 | 8 | 1 engine GPU (TP1): R9700; 3 remote expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
+| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ4R-V4 | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
+| [Qwen4-35B-A3B (dual XTX, IQ8R)](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ8R | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
+| [Qwen4-35B-A3B (single GPU)](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md) | IQ4R-V4 | 1,048,576 | 8 | 1 engine GPU (TP1): Radeon AI PRO R9700; no remote helpers |
 | [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | IQ8R | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
-| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 4 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700; no remote helpers |
+| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 8 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700; no remote helpers |
 
 For all models, native and extended lengths and what was tested, see
 [Radiance models](docs/reference/engines/radiance/models/README.md).
@@ -37,18 +37,18 @@ These are shipped configuration limits or previously resolved limits for automat
 
 ### Current-release measurements
 
-Published bundle [2121.3.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2121.3.0), 24 December 2026; upstream Radiance 2.12.1 (`60883f8843138c6ba481adb0039cfbe724a920be`). The [exact-release Gate E evidence](docs/evidence/2026-12-24-radiance-2121.3.0/README.md) passed on all six presets.
+Published bundle [2130.1.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.1.0), 25 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](docs/evidence/2026-12-25-radiance-2130.1.0/README.md) passed for the listed presets (archive `d401103f`).
 
 | Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-q8 | 220.1 | 2613 | 159.7 | 533.5 | 66.7 |
-| flashnext-4gpu | 149.9 | 3911 | 136.4 | 203.0 | 25.4 |
-| qwen4-tp2-xtx-iq8r | 291.9 | 5802 | 227.9 | 560.2 | 70.0 |
-| glimmer15-tp2-xtx-iq8r | 271.6 | 2737 | 120.2 | 385.0 | 48.1 |
-| glimmer15-tp3-iq8r | 287.0 | 2279 | 130.6 | 297.4 | 37.2 |
-| nemochonk-tp3-xtx | 197.9 | 3586 | 196.2 | 424.7 | 53.1 |
+| qwen27b-tp3-long-q8 | 205.6 | 2704 | 152.8 | 498.0 | 62.3 |
+| flashnext-4gpu | 167.0 | 3892 | 141.1 | 216.0 | 27.0 |
+| qwen4-tp2-xtx-iq8r | 284.6 | 5802 | 228.9 | 688.9 | 86.1 |
+| glimmer15-tp2-xtx-iq8r | 267.3 | 2717 | 117.4 | 369.6 | 46.2 |
+| glimmer15-tp3-iq8r | 284.1 | 2279 | 127.1 | 325.6 | 40.7 |
+| nemochonk-tp3-xtx | 204.3 | 4090 | 195.8 | 644.1 | 80.5 |
 
-* Aggregate divided by eight submitted requests, not individually measured stream rates; four-slot layouts queue excess requests. Decode and prefill are client wall-time samples, not engine-only rates. Real load uses different prompts from the short samples. KLD, top-1 agreement, draft acceptance and long-context capacity remain unqualified.
+* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
 
 ## Get started
 
