@@ -268,9 +268,12 @@ class CollectiveRows(unittest.TestCase):
         stop = entry.index(";", entry.index("    const long ts_fuse =", start)) + 1
         program = r"""
 #include "rad_abi.h"
+#include <cstdio>
 #include <initializer_list>
+#include <mutex>
 #include "r4d_args.h"
 #define RAD_AR_FN(name) r4d_##name
+#define RAD_AR_TAG "host"   /* the slice prints the floor line once */
 #define R4D_AR_TS_MAX_PIECES 16
 int choose(const RadArgs* a, long elements, long floor) {
     struct { long numel; } c{elements};
