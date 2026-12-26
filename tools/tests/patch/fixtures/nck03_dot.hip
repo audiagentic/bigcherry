@@ -2,12 +2,18 @@
 // This exercises real positive and negative rows even if a graph benchmark
 // happens to select only experts outside the local share.
 #include "bc_nck_dot.h"
+static_assert(!nck_dot::use_pair(304, 5, 0));
+static_assert(!nck_dot::use_pair(304, 5, 4));
+static_assert(!nck_dot::use_pair(303, 5, 20));
+static_assert(nck_dot::use_pair(304, 5, 20));
+static_assert(nck_dot::use_pair(303, 6, 20));
 static_assert(!nck_dot::use_wide(200, 5, 0));
 static_assert(!nck_dot::use_wide(200, 5, 4));
 static_assert(!nck_dot::use_wide(159, 5, 20));
 static_assert(nck_dot::use_wide(160, 5, 20));
 static_assert(nck_dot::use_wide(159, 6, 20));
 }
+#include <initializer_list>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -60,7 +66,7 @@ int verify_products() {
   return errors;
 }
 template <int K, int L, bool F> int run() {
-  constexpr int groups = F ? nck_dot::up_outputs : 1;
+  constexpr int groups = F ? nck_dot::up_outputs : nck_dot::down_outputs;
   constexpr int cols = groups * (256 / L);
   MxMeta m{};
   m.Arows = F ? 1 : 10;
@@ -101,7 +107,7 @@ template <int K, int L, bool F> int run() {
         <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
   else
     nck_dot::dot_decode<K, L, F>
-        <<<dim3(1, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
+        <<<dim3(groups, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
   HIP(hipDeviceSynchronize());
   int errors = 0;
   for (int r = 0; r < 10; r++)
@@ -116,6 +122,32 @@ template <int K, int L, bool F> int run() {
                  qs[r * groups + i / 32]);
       }
     }
+  if constexpr (!F) {
+    // Compare distinct activations and scales in adjacent rows. Exercise
+    // both parities of a hole, an odd run and a zero-filled tail.
+    auto paired = alloc<uint8_t>(10 * cols * 2);
+    for (int i = 0; i <= 10; ++i)
+      off[i] = i <= 4 ? 0 : i == 5 ? 5 : 9;
+    for (int r = 0; r < 10; ++r) {
+      memset(a + r * K, 0x30 + r, K);
+      sc[r * (K / 32)] = (r + 1) / 1024.f;
+    }
+    for (int hole : {-1, 0, 1, 6, 8}) {
+      for (int r = 0; r < 10; ++r)
+        sorted[r] = r == hole ? -1 : r;
+      memset(paired, 0x5a, 10 * cols * 2);
+      nck_dot::dot_decode<K, L, false>
+          <<<dim3(groups, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
+      nck_dot::dot_decode_pair<<<dim3(1, 10), 256>>>(
+          a, sc, w, s, w, s, sorted, off, paired, m);
+      HIP(hipDeviceSynchronize());
+      if (memcmp(out, paired, 10 * cols * 2)) {
+        printf("paired down mismatch at hole %d\n", hole);
+        ++errors;
+      }
+    }
+    HIP(hipFree(paired));
+  }
   HIP(hipFree(w));
   HIP(hipFree(s));
   HIP(hipFree(a));

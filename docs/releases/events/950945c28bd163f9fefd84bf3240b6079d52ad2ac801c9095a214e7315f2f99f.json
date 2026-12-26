@@ -1,0 +1,24 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_171952_an-experimental-xtx-down-proje_5458",
+  "files": [
+    "docs/planning/active/run-nemochonk-tp3/NCK26.md",
+    "engines/radiance/components/libr3d-bc/bc_nck_dot.h",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/patches/rad0146_nck26_down_pair/README.md",
+    "engines/radiance/patches/rad0146_nck26_down_pair/SUMMARY.md",
+    "engines/radiance/patches/rad0146_nck26_down_pair/patch.py",
+    "engines/radiance/patches/rad0146_nck26_down_pair/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/fixtures/nck03_dot.hip",
+    "tools/tests/patch/fixtures/nck26_down.cpp",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add an optional expert count for complete sorted MXFP4 down cohorts in experiment nck26-down-pair. Pair adjacent gfx1100 routes within the same expert above the 76-local-route threshold. Preserve scalar fallback and test output ownership.",
+  "timestamp-utc": "2026-12-26T17:19:52.593326Z",
+  "user-summary-candidate": "An experimental XTX down projection can reuse weights across two routed rows. Production layouts retain the scalar path."
+}
