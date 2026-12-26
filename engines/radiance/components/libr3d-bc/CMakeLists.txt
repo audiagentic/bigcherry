@@ -132,8 +132,9 @@ foreach(u s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn
   list(APPEND dense_gdn_wrappers ${w})
 endforeach()
 # libr4d's fused gate / norm quantiser unit (RCS29 S10) with the store-counter rule of rewrites.txt applied by the rewrite step above.
-# libr4d's gated-residual unit (the rewritten r4d-src copy, native/r4d_hc_bf16.hip.rw) a second time (RCS29 S12): through the compat header alone, no register cap and no E4M3 conversion override (hc_read.hip is the capped copy), which assembles
-# to the same text as libr3's build of the unit for all 512 kernels. The macros rename its extern "C" entry points (suffix _p) so the two copies link together; kernels are in an anonymous namespace.
+# libr4d's gated-residual unit (the rewritten r4d-src copy, native/r4d_hc_bf16.hip.rw) in a wrapper of its own (RCS29 S12): through the compat header alone, no
+# register cap and no E4M3 conversion override, which assembles to the same text as libr3's build of the unit for all 512 kernels. The macros rename its extern "C"
+# entry points (suffix _p); kernels are in an anonymous namespace.
 set(hc_pristine_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/hc_pristine.hip)
 set(hc_p_names r4d_hc_rcp_check r4d_rad_hc_cast_add r4d_rad_hc_cast_route r4d_rad_hc_cast_tgate_add r4d_rad_hc_token_gate_add r4d_rad_hc_token_gate_eval r4d_rad_hc_token_gate_pid r4d_hc_read_pin_decode r4d_hc_read_pin_prefill r4d_rad_hc_enter r4d_rad_hc_project r4d_rad_hc_project_mean r4d_rad_hc_read r4d_rad_hc_read_scratch r4d_rad_hc_write r4d_rad_hc_write_read r4d_rad_mtp_enter r4d_rad_mtp_enter_scratch)
 set(hc_p_content "#include \"bc_gfx11_compat.h\"\n")
@@ -199,7 +200,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${grouped_wrappers}
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${r3d}/r3dh_hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
               "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_prefill.hip" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_decode.hip"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo

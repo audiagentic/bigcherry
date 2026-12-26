@@ -68,7 +68,6 @@ KNOWN = Counter(
         "libr3d-bc/had_quant_act_fp8.hip -> wrapper/r4d_quant_act_fp8.hip": 1,
         "libr3d-bc/harness/attn_bytes.cpp -> serving/bc_engine_settings.h": 1,
         "libr3d-bc/hc_layout.cpp -> wrapper/r4d_fp8_layout.cpp": 1,
-        "libr3d-bc/hc_read.hip -> shim/bc_gfx11_compat.h": 1,
         "libr3d-bc/hc_shapes.cpp -> wrapper/r4d_shapes.cpp": 1,
         "libr3d-bc/layout.cpp -> wrapper/halo_fp8_layout.cpp": 1,
         "libr3d-bc/native/r4d_attn_paged_gqa8.hip.rw -> serving/bc_engine_settings.h": 1,
