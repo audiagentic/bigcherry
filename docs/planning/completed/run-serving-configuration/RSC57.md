@@ -2,7 +2,7 @@
 id: RSC57
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-12-24T18:04:35.971036+00:00'
 breadth: ''
 skill: advanced
@@ -148,6 +148,8 @@ drops a look older than the last one.
 
 2026-12-26, closing. The fix is merged (#3767, #3807). The reports show the cause as far as it is known: a queue of the RX 6900 XT stops launching; why it stops is not known and is not pursued here. 12 of the 20 required starts are done, with four small lanes. The 12 fresh starts of RSC56 with two lanes (4 and 32) on merged code are the ones left; they count here because two lanes are what a layout would use. If all 12 answer, this item closes.
 
+2026-12-26, last card step (bigcherry-4): 12 fresh starts of a flashnext-4gpu copy with small-lanes [4, 32] on a build of main a37e21b64. Every first request and both second requests after 60 s idle were answered (slowest 0.37 s), all three helpers prepared lanes 4 and 32, no fault and no stall. Acceptance is met: 12 starts with four lanes and 12 with two. Closed. No shipped layout states small-lanes.
+
 ## Change Log
 
 - 2026-12-24T18:04:35.971036+00:00 (created-by): Created by bigcherry-3
@@ -156,3 +158,5 @@ drops a look older than the last one.
 - 2026-12-24T18:36:16.543335+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T10:19:11.580954+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.787619+00:00 (state-transition): State: pending → in_progress
+- 2026-12-26T12:27:14.823285+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T12:27:14.916270+00:00 (state-transition): State: in_progress → completed
