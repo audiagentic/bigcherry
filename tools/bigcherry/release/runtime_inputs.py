@@ -230,15 +230,18 @@ def _holds(repo: Path, commit: str) -> bool:
 
 
 def _fetch(repo: Path, url: str, commit: str) -> None:
+    """The commit alone first; then with its history, which the host sends when cutting it off takes it too long."""
+    depth = ["--depth", "1"]
     for pause in (*FETCH_PAUSES, None):
         try:
-            _git(repo, "fetch", "-q", "--depth", "1", url, commit)
+            _git(repo, "fetch", "-q", *depth, url, commit)
             return
         except RuntimeInputsError as exc:
             if pause is None:
                 raise RuntimeInputsError(f"cannot fetch the pinned commit {commit} from {url} after "
                                          f"{len(FETCH_PAUSES) + 1} attempts: {exc}") from exc
             time.sleep(pause)
+            depth = []
 
 
 def upstream_tree(root: Path, engine_dir: Path, pinned: str, scratch: Path) -> Path:

@@ -213,7 +213,7 @@ class UpstreamTreeTests(unittest.TestCase):
 
         with mock.patch.object(ri, "_git", flaky):
             self.assertTrue((self.tree(self.pinned) / "core/a.cpp").is_file())
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(["--depth" in c for c in calls], [True, False, False])
         self.assertEqual([c.args[0] for c in self.sleep.call_args_list], list(ri.FETCH_PAUSES[:2]))
 
     def test_an_absent_commit_fails_and_is_named(self):
