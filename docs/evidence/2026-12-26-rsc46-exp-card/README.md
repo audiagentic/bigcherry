@@ -57,6 +57,33 @@ and four at once). Replies were limited to 64 tokens and were cut off at the thi
 for (ALPHA, BRAVO) are right on all six asks in both arms; the other three were not tested. No ask reused cached tokens
 (`cached_tokens` 0). No errors.
 
+## Equal experts on each XTX
+
+The first comparison gave 16/8 fewer experts (the larger cache took 1.3 GiB on each XTX). Here 8/8 gets the same cache
+bytes (`kv-cache-tokens: 767195`), so both arms hold 11.01 GiB of experts on each XTX. A B B A, same build and home,
+no faults, no errors.
+
+| | 8/8 | 16/8 |
+|---|---:|---:|
+| Cold prompt of 39,701 tokens, s | 18.00, 19.02 | 17.76, 17.44 |
+| 192 output tokens, s | 1.72, 1.72 | 1.70, 1.68 |
+| 8 clients, ms/step (mean of 3) | 67.0, 62.7 | 67.4, 68.4 |
+| 8 clients, drafted tokens/s | 303, 297 | 302, 303 |
+| 4 clients, ms/step | 52.9, 54.5 | 52.4, 52.8 |
+| 1 client, ms/step | 21.24, 21.64 | 21.48, 21.11 |
+
+At equal experts 16/8 shows no speed loss: 8/8 loses its lead when it loses the experts (cold prompt 16.1 s with its own
+cache size, 18.0 and 19.0 s here). The 8-client step reads 4.7 % longer for 16/8, inside the 7 % between the two 8/8
+starts, with the same drafted tokens a second. So the loss above comes from the room the cache takes, not from the rows.
+As shipped, 16/8 still pays that room.
+
+Keys, chat endpoint, thinking off, 256 reply tokens: all five found on all six asks in all four starts (30 of 30 each),
+no cached tokens.
+
+One short answer differs and is not explained. To the raw prompt `Two plus two equals`, every 8/8 start with the
+enlarged cache (three, one of them an earlier start of this script) continues ` five.`; 8/8 with its own cache size and
+every 16/8 start continue ` four.`. The start logs differ in the cache size and in the pool sizes that follow from it.
+
 ## Limits
 
 One model and one layout, two starts an arm. No KLD. No Qwen4 run. Scripts and server logs are in the run folder, not
