@@ -18,6 +18,7 @@ The group-32 FP8 quantiser remains active alongside the removal of the group-128
 
 | Operation and row names | Format and sizes | Card | Reason | Restore point |
 | --- | --- | --- | --- | --- |
+| `attn_prefill_h256_gqa6_bs4_b16i8`, `attn_decode_h256_gqa6_bs4_b16i8`, `attn_decode_gq_h256_gqa6_bs4_b16i8`, `attn_decode_ghq_h256_gqa6_bs4_b16i8`, `attn_decode_ghq_h256_gqa12_b16i8` | Packed 16/8 attention: H256 GQA6 pages of 4, and the rotated gated GQA12 form | gfx1201 | No layout selected them (the 27B uses pages of 16; Flash-Next gates without rotation) | KSR11 · `a37e21b64:engines/radiance/patches/rad0056_b16i8_kv/bc_kv_rows.h` |
 | `bc_gemm_iqr_gated` | Fused gated IQR projection | gfx1100 | No layout used it. Upstream still provides it | #3673 · `2494a627e:kernel-shared/iqr/iqr_rows.cpp` |
 | `R4D_IQR_FORMS` | Dense IQR table and other non-trellis formats except 4-bit tables with BF16 scales | gfx1100 | No declared dense weight needs these formats | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
 | `R4D_IQR_FORMS` | Dense IQR trellises except 5-bit computed codes with FP32 row scales | gfx1100 | Expert formats have separate launchers | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
