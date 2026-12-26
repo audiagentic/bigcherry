@@ -25,6 +25,8 @@ EXPECTED_ROWS = frozenset({
     # RSC46: the packed 16/8 stores and GQA8 readers (packed_rows.cpp)
     "attn_prefill_h256_gqa8_b16i8_bc", "attn_decode_h256_gqa8_b16i8_bc", "attn_decode_ghq_h256_gqa8_b16i8_bc",
     "kv_store_b16i8_bc", "qk_norm_rope_gate_kv_store_b16i8_bc",
+    # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128
+    "qkv_norm_rope_kv_store_h128_b16i8_bc",
     # The owned IQR GEMM rows of gfx1100, from libr4d-bc's sources (one card a library).
     "bc_gemm_iqr_nt_m64", "bc_gemm_iqr_tiled",
     "gdp_gate_norm_had_quant_i8g_bc", "gdp_update_bc",

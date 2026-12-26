@@ -1,7 +1,7 @@
 """The built libr4d-bc.so's row table and hook contract (read from the library, no card; BC_LIBR4D_BC_SO).
 
 Pinned from the previous IQR overlay plugin's own table (the migration qualification compared the two) plus the quantiser row and the owned W4 Gemv and IQ8R rows: the quantiser
-first, the IQR rows, then the Gemv and IQ8R rows, with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
+first, the IQR rows, then the Gemv and IQ8R rows and the fused packed store, with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
 """
 import ctypes
 import os
@@ -36,6 +36,9 @@ EXPECTED = [
     # libr4d's gemm_iq8r_nt_m16 over the unit as rewritten here (no spills above 32 tokens)
     ("gemm_iq8r_nt_m16_bc", "gemm_nt_q", 60, [("K", 3, 256, ""), ("M", 1, 64, ""), ("N", 3, 16, ""), ("dtype", 4, 0, "i8a8h"), ("group", 0, 256, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 1),
+    # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128
+    ("qkv_norm_rope_kv_store_h128_b16i8_bc", "qkv_norm_rope_kv_store", 50,
+     [("head_dim", 0, 128, ""), ("dtype", 4, 0, "bf16"), ("block_size", 2, 1, ""), ("kv_dtype", 4, 0, "bf16_i8")], hooks("launch"), 1),
 ]
 
 
@@ -58,7 +61,7 @@ class BuiltRowTests(unittest.TestCase):
     def test_each_row_is_pinned(self):
         for got, (name, op, priority, constraints, on, concurrent) in zip(self.rows, EXPECTED):
             with self.subTest(row=name):
-                chain = 2 if name in ("moe_gemm_w4a8_gemv_bc", "gemm_iq8r_nt_m16_bc") else 0   # libr4d's answers for the rows they stand in front of
+                chain = 2 if name in ("moe_gemm_w4a8_gemv_bc", "gemm_iq8r_nt_m16_bc", "qkv_norm_rope_kv_store_h128_b16i8_bc") else 0   # libr4d's answers for the rows they stand in front of
                 self.assertEqual((got["op"], got["priority"], got["constraints"], got["hooks"], got["concurrent"], got["chain"]),
                                  (op, priority, constraints, on, concurrent, chain))
                 self.assertEqual((got["domain"], got["n_tunables"], got["capabilities"]), (0, 0, 0))

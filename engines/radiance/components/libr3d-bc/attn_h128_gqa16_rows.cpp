@@ -79,6 +79,8 @@ const RadKernelInfo kOwnB16[] = {
 const char* const kChainedRows[] = {
     "attn_decode_h128_gqa16_i8_bc",
     "attn_window_h128_gqa16_i8kv_bc",
+    "attn_decode_h128_gqa16_b16i8_bc",
+    "attn_window_h128_gqa16_b16i8kv_bc",
 };
 
 }  // namespace
