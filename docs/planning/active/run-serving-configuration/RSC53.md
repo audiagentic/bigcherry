@@ -338,6 +338,8 @@ Risks:
 
 2026-12-26, scope cut on the owner's decision (Steps). The proposals above to change a layout are closed: no.
 
+2026-12-26, step 8 on cards (rad0144, three starts, no cache size stated, one known answer right in each, no fault): `qwen4-tp2-xtx-iq8r` all 5,120 experts a card resident, nothing lent, 371,992 tokens; `flashnext-r9700`, where they do not fit, 18.77 GiB of experts beside one session of 262,144 tokens; `flashnext-4gpu-no-tail` with helpers 19.22 GiB, 1.07 GiB from the host, two measuring rounds. Left: the promotion of rad0144. No shipped layout changes: each one with experts states its size, and the 27B and Glimmer have none.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
