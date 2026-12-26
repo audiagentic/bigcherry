@@ -1,0 +1,10 @@
+schema = 1
+id = "rad0144_rsc53_experts_first"
+order = 144
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC53"]
+requires = []
+conflicts = []
