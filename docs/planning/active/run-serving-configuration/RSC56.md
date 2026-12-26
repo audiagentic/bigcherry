@@ -796,3 +796,7 @@ The card run gets one more case: two small lanes stated and one start with the n
 - 2026-12-25T18:00:04.838028+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:00:56.679327+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T23:36:49.174419+00:00 (updated-by): Updated: section:notes
+
+2026-12-26, step 2b (config key): `x-bigcherry.handoff.small-lanes` (a rising list, at most four) states the helper's small
+lanes and reaches `spec.processes.helper_common.lanes.small_lanes`; refused together with `small-rows`; the planner's lane
+memory counts it. Unstated stays one lane, so no layout changes. A derived default needs the owner's yes.
