@@ -14,6 +14,7 @@ static int packed_decode(const RadArgs* a, RadStream s) {
     }
     return decode_launch<256, GQA, 4, PACKED_OPT, 2>(&r, (hipStream_t)s, G == Gate::none ? nullptr : &gate);
 }
+#if BC_PACKED_GQA == 12
 extern "C" int64_t bc_packed_decode_scratch(const RadArgs* a) {
     return decode_scratch<256, 12, 4, PACKED_OPT>(a, 784);
 }
@@ -23,7 +24,7 @@ extern "C" int bc_packed_decode(const RadArgs* a, RadStream s) {
 extern "C" int bc_packed_decode_gq(const RadArgs* a, RadStream s) {
     return packed_decode<12, Gate::quant>(a, s);
 }
-// Qwen4: 8 queries a cache head.
+#else   // 8 queries a cache head
 extern "C" int64_t bc_packed_decode_g8_scratch(const RadArgs* a) {
     return decode_scratch<256, 8, 4, PACKED_OPT>(a, 784);
 }
@@ -33,3 +34,4 @@ extern "C" int bc_packed_decode_g8(const RadArgs* a, RadStream s) {
 extern "C" int bc_packed_decode_ghq_g8(const RadArgs* a, RadStream s) {
     return packed_decode<8, Gate::had_quant>(a, s);
 }
+#endif

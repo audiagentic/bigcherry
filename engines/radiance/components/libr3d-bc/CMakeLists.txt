@@ -117,13 +117,13 @@ foreach(u model_bf16:r4d_model_bf16 qk_norm:r4d_qk_norm_rope_gate)
   file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"../r4d-src/${src}.hip\"\n")
   list(APPEND kv_store_wrappers ${w})
 endforeach()
-# RSC46: the packed 16/8 cache (bf16_i8, head 256, page 4) readers, built from upstream's XTX attention templates with the rules in
-# native/packed; the stores are the KV-store units above.
-set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/native/packed)
+# RSC46: the packed 16/8 cache (bf16_i8, head 256, page 4) readers at GQA8, built from upstream's XTX attention templates with the rules in
+# kernel-shared/packed; the stores are the KV-store units above.
+set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/packed)
 file(GLOB packed_rules CONFIGURE_DEPENDS ${packed_dir}/*.rw ${packed_dir}/*.inc)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${packed_rules} ${packed_dir}/generate.py
     ${r3d}/r3d_attn_decode_h256.hip ${r3d}/r3d_attn_prefill_h256.hip)
-execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${r3d} ${CMAKE_CURRENT_BINARY_DIR}
+execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${r3d} ${CMAKE_CURRENT_BINARY_DIR} 8
     COMMAND_ERROR_IS_FATAL ANY)
 # libr4d's dense GEMM, gdn and prefetch units (RCS29 S09): unchanged text through the shim headers (libr3 compiles the same text with r3_compat.h only). The chunk-scan unit stays
 # although its row is gone (RUM32 D3-2): it defines r4d_gdn_dims, which the recurrent-update launchers call. The m64 unit stays for the same reason: gemm_bf16_nt_m16's

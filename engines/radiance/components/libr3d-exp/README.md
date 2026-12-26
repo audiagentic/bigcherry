@@ -15,6 +15,11 @@ Use it only in a test home ahead of `libr3d-bc`. No production layout depends on
 
 The 17 DeepSeek and GGML rows come from the upstream descriptor tables.
 The wide IQ8R multi-projection row supplies the experimental rad0109 caller.
+Three RSC46 rows read the packed 16/8 cache at head size 256, page size 4 and GQA12: prefill, decode and gated
+decode, built from upstream's XTX templates by `kernel-shared/packed`. Their two KV stores are in `libr3d-bc`, which a
+layout that selects them must also list. Only the candidate `flashnext-tp2xtx-bf16i8` selects them. On a card
+(26 December 2026) they match their references and are slower than 8/8 when serving, so they stay experimental.
+
 Both XTX plugins build the same K-parallel templates. Only this plugin registers
 the wide multi-projection launcher. The existing gfx11 compatibility headers
 are restricted to the transferred units.

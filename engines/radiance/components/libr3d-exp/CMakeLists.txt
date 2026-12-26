@@ -58,8 +58,15 @@ endforeach()
 set(ds41_ggml_layout "${r4d}/r4d_ds41_ggml_layout.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_planes.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_dequant.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_tables.cpp")
 include(../kernel-shared/gfx1100/i8a8.cmake)
 bc_i8a8_unit("#include \"${CMAKE_CURRENT_SOURCE_DIR}/bc_i8a8_multi_wide.h\"\n")
+# RSC46: the GQA12 packed-cache readers of upstream's XTX attention units (kernel-shared/packed). Their stores are libr3d-bc's.
+set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/packed)
+file(GLOB packed_rules CONFIGURE_DEPENDS ${packed_dir}/*.rw ${packed_dir}/*.inc)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${packed_rules} ${packed_dir}/generate.py
+    ${r3d}/r3d_attn_decode_h256.hip ${r3d}/r3d_attn_prefill_h256.hip)
+execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${r3d} ${CMAKE_CURRENT_BINARY_DIR} 12
+    COMMAND_ERROR_IS_FATAL ANY)
 rad_add_plugin(libr3d-exp kernels
-  SOURCES registry.cpp ds41_rows.cpp ${ds41_ggml_layout} "${r4d}/r4d_layout.cpp" "${r4d}/r4d_iqr_layout.cpp"
+  SOURCES ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip packed_rows.cpp registry.cpp ds41_rows.cpp ${ds41_ggml_layout} "${r4d}/r4d_layout.cpp" "${r4d}/r4d_iqr_layout.cpp"
           "${r4d}/r4d_fuse.cpp" "${r4d}/r4d_shapes.cpp" "${r4d}/r4d_fp8_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp"
           "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${ds41_wrappers} "${i8a8_wrapper}"
