@@ -763,7 +763,7 @@ The card run gets one more case: two small lanes stated, one live expert move, t
 
 - All limits set beforehand are met. The same replies before and after the load in every start, no faults, no stall. A's times agree with an independent start of the production file the same day (19.3, 49.7 and 63.0 ms at 1, 4 and 8 clients).
 - Start C: 24 no-op epoch cycles with two lanes, helpers alive, same replies.
-- Not covered: prompts over a few hundred tokens beside running replies, and hours of use. RSC57's hang came with four lanes; both need one longer start before a production layout uses this.
+- Not run yet, and needed before a production layout uses two lanes: points 2 and 3 of the card list in Validation (12 fresh starts with two idle waits of 60 s; a 32K prompt beside three replying clients). RSC57's hang came at the start of a run with four lanes, so the fresh starts count.
 - With one lane, which is what every layout has today, nothing changes. Next is step 2b, the config key; whether `flashnext-4gpu` uses two lanes is the owner's decision.
 
 ## Change Log
