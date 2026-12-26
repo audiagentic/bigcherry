@@ -30,10 +30,10 @@ extern "C" int bc_rad_gemm_iq8r_multi(const RadArgs*, RadStream);
 extern "C" int bc_rad_gemm_iq8r_m16(const RadArgs*, RadStream);
 
 const RadConstraint narrowShape[] = {
-    RAD_CGE("M", 48), RAD_CLE("M", 64), RAD_CDIV("K", 256), RAD_CDIV("N", 16), RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "i8a8h"),
+    RAD_CGE("M", 33), RAD_CLE("M", 64), RAD_CDIV("K", 256), RAD_CDIV("N", 16), RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "i8a8h"),
 };
 const RadKernelInfo narrow = row("gemm_iq8r_nt_m16_native", "gemm_nt_q",
-        "Native four-wave IQ8R with LDS weight exchange", "48 <= M <= 64, K divisible by 256 and N by 16",
+        "Native four-wave IQ8R with LDS weight exchange", "33 <= M <= 64, K divisible by 256 and N by 16",
         "i8 A with f32 scales, rotated i8 W with bf16 scales, bf16 C", R4D_PRIO_GEMM_I8_M16 + 1,
         narrowShape, (int)(sizeof(narrowShape) / sizeof(narrowShape[0])), bc_rad_gemm_iq8r_m16, r4d_rad_gemm_i8a8_m16_scratch,
         r4d_rad_layout_i8_block, r4d_rad_relayout_i8_block, r4d_rad_unrelayout_i8_block);

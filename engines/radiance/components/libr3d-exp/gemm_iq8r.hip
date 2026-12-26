@@ -1,4 +1,4 @@
-// IQ8R gemm_nt_q on gfx1100 (GLM11): int8 A and int8 W with one scale per row per 256 of K, bf16 C, for 48 to 64 rows of A; every other shape goes to the
+// IQ8R gemm_nt_q on gfx1100 (GLM11): int8 A and int8 W with one scale per row per 256 of K, bf16 C, for 33 to 64 rows of A; every other shape goes to the
 // int8 GEMM unit's launcher. Native gfx11: wave32, the iu8 16x16x16 WMMA over 16-byte rows, sums kept in the instruction's own accumulator layout across a
 // scale group. The weight is read in the frag64 layout the row's layout hook writes (half of each 16-column row in a lane, the other half in lane ^ 16).
 //
@@ -217,7 +217,7 @@ extern "C" int bc_rad_gemm_iq8r_m16(const RadArgs* a, RadStream stream) {
     I8GemmOps g;
     const int rc = i8_gemm_ops(a, &g);
     if (rc != RAD_OK) return rc;
-    const bool mine = g.group == (long long)kGroup && g.M >= 48 && g.M <= 64 && g.a->dtype == RAD_I8 && g.K % kGroup == 0 && g.K / kGroup >= kKW &&
+    const bool mine = g.group == (long long)kGroup && g.M >= 33 && g.M <= 64 && g.a->dtype == RAD_I8 && g.K % kGroup == 0 && g.K / kGroup >= kKW &&
                       g.N % 16 == 0 && g.w_ld == g.K && g.sw_ld == g.nkb &&
                       ((uintptr_t)g.b->data & 15u) == 0 && ((uintptr_t)g.bscale->data & 15u) == 0 && (((uintptr_t)g.y->data) & 15u) == 0 && (((uintptr_t)g.a->data) & 7u) == 0 && (g.a_ld & 7) == 0;
     if (!mine) return r4d_rad_gemm_i8a8_m16(a, stream);

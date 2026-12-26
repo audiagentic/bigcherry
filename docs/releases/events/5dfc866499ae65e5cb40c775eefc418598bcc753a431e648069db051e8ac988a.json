@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_181945_extends-the-experimental-xtx-i_9272",
+  "files": [
+    "engines/radiance/components/libr3d-exp/gemm_iq8r.hip",
+    "engines/radiance/components/libr3d-exp/registry.cpp",
+    "engines/radiance/components/libr3d-exp/row_answers.json",
+    "engines/radiance/components/libr3d-exp/rows.toml"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Allow the experimental gfx1100 IQ8R product at 33 through 47 rows using the existing three-tile kernel. Keep the group, alignment and stride checks and the four-tile dispatch above 48 rows.",
+  "timestamp-utc": "2026-12-26T18:19:45.169352Z",
+  "user-summary-candidate": "Extends the experimental XTX IQ8R row to smaller batches. Production selection stays unchanged."
+}
