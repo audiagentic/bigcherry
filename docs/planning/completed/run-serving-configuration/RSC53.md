@@ -2,7 +2,7 @@
 id: RSC53
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-12-23T22:59:13.643606+00:00'
 breadth: ''
 skill: advanced
@@ -42,7 +42,7 @@ Owner, 2026-12-24: maximum cache means the largest cache that costs no speed. Th
 
 One step is left, the feature itself:
 
-8. [ ] The engine's default when a layout states no cache size: experts first, the cache takes what is left, configuration can override ("Experts first" below). One edit, about 20 lines, with its tests; one start that shows it on a card. bigcherry-4 implements, codex and bigcherry-3 review. No shipped layout changes, since each states its size. S.
+8. [x] The engine's default when a layout states no cache size: experts first, the cache takes what is left, configuration can override ("Experts first" below). One edit, about 20 lines, with its tests; one start that shows it on a card. bigcherry-4 implements, codex and bigcherry-3 review. No shipped layout changes, since each states its size. S.
 
 Dropped with that decision, no feature in them: the NemoChonk size studies (1, 2), step time against cache size for Qwen4 and Flash-Next (4), the 27B memory list (5), setting sizes in layouts (6, 9). Assigning NemoChonk's experts by use at load (3) is a feature the owner asked for; it moved to NCK26 step 7. Step 7 is done; its results stay below for a later question.
 
@@ -340,6 +340,8 @@ Risks:
 
 2026-12-26, step 8 on cards (rad0144, three starts, no cache size stated, one known answer right in each, no fault): `qwen4-tp2-xtx-iq8r` all 5,120 experts a card resident, nothing lent, 371,992 tokens; `flashnext-r9700`, where they do not fit, 18.77 GiB of experts beside one session of 262,144 tokens; `flashnext-4gpu-no-tail` with helpers 19.22 GiB, 1.07 GiB from the host, two measuring rounds. Left: the promotion of rad0144. No shipped layout changes: each one with experts states its size, and the 27B and Glimmer have none.
 
+2026-12-27, closed. Step 8 is done: rad0144 is merged (#3851) and promoted (#3865). It is not in release 2130.3.0, which was cut just before, and goes into the next one. No shipped layout changes.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -357,3 +359,5 @@ Risks:
 - 2026-12-25T20:41:28.450249+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T21:15:23.847084+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T10:06:53.699574+00:00 (state-transition): State: pending → in_progress
+- 2026-12-26T15:09:21.568628+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T15:09:28.324439+00:00 (state-transition): State: in_progress → completed
