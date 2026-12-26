@@ -1,4 +1,4 @@
-// IQ8R gemm_nt_q on gfx1100 (GLM11): int8 A and int8 W with one scale per row per 256 of K, bf16 C, for 33 to 64 rows of A; every other shape goes to the
+// IQ8R gemm_nt_q on gfx1100 (GLM11): int8 A and int8 W with one scale per row per 256 of K, bf16 C, for 17 to 64 rows of A; every other shape goes to the
 // int8 GEMM unit's launcher. Native gfx11: wave32, the iu8 16x16x16 WMMA over 16-byte rows, sums kept in the instruction's own accumulator layout across a
 // scale group. The weight is read in the frag64 layout the row's layout hook writes (half of each 16-column row in a lane, the other half in lane ^ 16).
 //
@@ -6,6 +6,7 @@
 // token tile j in wave order and stores it. NT is the number of 16-row token tiles.
 #include <hip/hip_runtime.h>
 
+#include "r4d_chain.h"
 #include "r4d_common.h"      // preserve the existing launch padding
 #include "r4d_emit.h"        // the launch helper every int8 row uses (host)
 #include "r4d_quant_args.h"  // operand checks of the int8 GEMM family (host)
@@ -73,141 +74,30 @@ __device__ __forceinline__ uint32_t bf16_hi(float f) {
 }
 __device__ __forceinline__ uint32_t bf16_pair(float lo, float hi_) { return __builtin_amdgcn_perm(bf16_hi(hi_), bf16_hi(lo), 0x07060302u); }
 
+// Include the same body directly in both kernels. A separate device helper
+// changes instruction scheduling in the three- and four-tile kernels.
 template <uint32_t NT>
 __global__ __launch_bounds__(kKW * kWave) __attribute__((amdgpu_waves_per_eu(1, (NT == 3u ? 8 : 7))))
 void bc_gemm_iq8r_kpar_kernel(const uint8_t* __restrict__ W, const uint16_t* __restrict__ Sw, const int8_t* __restrict__ A, const float* __restrict__ Sa,
                               uint16_t* __restrict__ C, uint32_t n, uint32_t k, uint32_t m, uint32_t a_ld, uint32_t sa_ld) {
     if (blockIdx.x >= (n >> 4)) return;   // cliff padding
-    const uint32_t tid = threadIdx.x, lane = tid & (kWave - 1u);
-    const uint32_t wave = __builtin_amdgcn_readfirstlane(tid / kWave);
-    const uint32_t col = lane & 15u, half = lane >> 4, rt = blockIdx.x, ngrp = k / kGroup;
-    const bool upper = half != 0u;
-    __shared__ float4 s_red[kKW - 1u][NT][2][kWave];
-
-    uint32_t xoff[NT], xsoff[NT];   // token tile j is rows 16 j .. 16 j + 15; a column past m reads row m - 1
-#pragma unroll
-    for (uint32_t j = 0; j < NT; ++j) {
-        const uint32_t tok = min(j * 16u + col, m - 1u);
-        xoff[j] = tok * a_ld + half * 16u;
-        xsoff[j] = tok * sa_ld * (uint32_t)sizeof(float);
-    }
-    // this block's weight rows: 2048 bytes a 128-K unit, two 1024-byte supertiles of 32 bytes a lane
-    const uint8_t* const wbase = W + (size_t)rt * (k / 128u) * kUnitBytes + lane * kLaneBytes;
-    const uint16_t* const swbase = Sw + (size_t)rt * ngrp * 16u;
-    const uint32_t swoff = half * 8u * (uint32_t)sizeof(uint16_t);
-
-    auto load_sw = [&](uint32_t g) { return *(const u4*)((const uint8_t*)(swbase + (size_t)g * 16u) + swoff); };
-    auto load_sa = [&](uint32_t g, float (&s)[NT]) {
-        const uint8_t* const at = (const uint8_t*)(Sa + g);
-#pragma unroll
-        for (uint32_t j = 0; j < NT; ++j) s[j] = *(const float*)(at + xsoff[j]);
-    };
-    auto load_b = [&](uint32_t j, uint32_t u, u4 (&v)[4]) {
-        const uint8_t* const base = (const uint8_t*)A + (size_t)u * 128u + xoff[j];
-#pragma unroll
-        for (uint32_t p = 0; p < 4u; ++p) v[p] = *(const u4a8*)(base + p * 32u);
-    };
-
-    float out[NT][8];
-#pragma unroll
-    for (uint32_t j = 0; j < NT; ++j)
-#pragma unroll
-        for (uint32_t t = 0; t < 8u; ++t) out[j][t] = 0.0f;
-
-    u4 sw, sw_next;
-    float sa[NT], sa_next[NT];
-    if (wave < ngrp) {
-        sw = load_sw(wave);
-        load_sa(wave, sa);
-    }
-    for (uint32_t g = wave; g < ngrp; g += kKW) {
-        i8x acc[NT];
-#pragma unroll
-        for (uint32_t j = 0; j < NT; ++j) acc[j] = i8x{0, 0, 0, 0, 0, 0, 0, 0};
-#pragma unroll 1
-        for (uint32_t h = 0; h < kGroup / 128u; ++h) {
-            const uint32_t u = g * (kGroup / 128u) + h;
-            u4 wa[4];   // the unit's weight bytes of this lane: two supertiles, two 16-byte loads each
-#pragma unroll
-            for (uint32_t s = 0; s < 2u; ++s) {
-                const uint8_t* const src = wbase + (size_t)u * kUnitBytes + (size_t)s * (kUnitBytes / 2u);
-                wa[2 * s] = __builtin_nontemporal_load((const u4*)src);
-                wa[2 * s + 1] = __builtin_nontemporal_load((const u4*)(src + 16));
-            }
-            u4 bq[2][4];
-            load_b(0u, u, bq[0]);
-#pragma unroll
-            for (uint32_t j = 0; j < NT; ++j) {
-                if (j + 1u < NT) load_b(j + 1u, u, bq[(j + 1u) & 1u]);
-                if (j == NT - 2u && h + 1u == kGroup / 128u && g + kKW < ngrp) {
-                    sw_next = load_sw(g + kKW);
-                    load_sa(g + kKW, sa_next);
-                }
-                i4 b[8];
-                rows_b(bq[j & 1u], upper, b);
-#pragma unroll
-                for (uint32_t ks = 0; ks < 8u; ++ks) {
-                    const uint32_t frag = ks & 3u;   // 8 bytes a k step, four steps a supertile: dwords (0,1) or (2,3) of one of its two loads
-                    const u4& src = wa[((ks >> 2) << 1) + (frag >> 1)];
-                    const uint32_t lo = (frag & 1u) ? src[2] : src[0], hi_ = (frag & 1u) ? src[3] : src[1];
-                    acc[j] = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(true, row_a(lo, hi_, upper), true, b[ks], acc[j], false);
-                }
-            }
-        }
-#pragma unroll
-        for (uint32_t j = 0; j < NT; ++j) {
-            uint32_t v[8];
-            by_row(acc[j], upper, v);
-#pragma unroll
-            for (uint32_t t = 0; t < 4u; ++t) {
-                out[j][2 * t] = __builtin_fmaf((float)(int)v[2 * t], __uint_as_float(sw[t] << 16) * sa[j], out[j][2 * t]);
-                out[j][2 * t + 1] = __builtin_fmaf((float)(int)v[2 * t + 1], __uint_as_float(sw[t] & 0xFFFF0000u) * sa[j], out[j][2 * t + 1]);
-            }
-        }
-        sw = sw_next;
-#pragma unroll
-        for (uint32_t j = 0; j < NT; ++j) sa[j] = sa_next[j];
-    }
-
-#pragma unroll
-    for (uint32_t j = 0; j < NT; ++j) {
-        if (wave != j) {
-            const uint32_t slot = (wave < j) ? wave : (wave - 1u);
-            s_red[slot][j][0][lane] = make_float4(out[j][0], out[j][1], out[j][2], out[j][3]);
-            s_red[slot][j][1][lane] = make_float4(out[j][4], out[j][5], out[j][6], out[j][7]);
-        }
-    }
-    lds_fence_barrier();
-    if (wave >= NT) return;
-    float mine[8], sum[8];
-#pragma unroll
-    for (uint32_t t = 0; t < 8u; ++t) {
-        mine[t] = out[0][t];
-#pragma unroll
-        for (uint32_t j = 1; j < NT; ++j)
-            if (wave == j) mine[t] = out[j][t];
-        sum[t] = 0.0f;
-    }
-#pragma unroll
-    for (uint32_t w = 0; w < kKW; ++w) {   // ascending wave order
-        float4 lo4, hi4;
-        if (w == wave) {
-            lo4 = make_float4(mine[0], mine[1], mine[2], mine[3]);
-            hi4 = make_float4(mine[4], mine[5], mine[6], mine[7]);
-        } else {
-            const uint32_t slot = (w < wave) ? w : (w - 1u);
-            lo4 = s_red[slot][wave][0][lane];
-            hi4 = s_red[slot][wave][1][lane];
-        }
-        sum[0] += lo4.x; sum[1] += lo4.y; sum[2] += lo4.z; sum[3] += lo4.w;
-        sum[4] += hi4.x; sum[5] += hi4.y; sum[6] += hi4.z; sum[7] += hi4.w;
-    }
-    const uint32_t tok = wave * 16u + col;
-    if (tok < m)
-        *(uint4*)(C + (size_t)tok * n + rt * 16u + half * 8u) =
-            make_uint4(bf16_pair(sum[0], sum[1]), bf16_pair(sum[2], sum[3]), bf16_pair(sum[4], sum[5]), bf16_pair(sum[6], sum[7]));
+    constexpr bool Chain = false;
+#include "gemm_iq8r.inc"
 }
 
+template <class CH>
+__global__ __launch_bounds__(kKW * kWave) __attribute__((amdgpu_waves_per_eu(1, 8)))
+void bc_gemm_iq8r_two_kernel(const uint8_t* __restrict__ W, const uint16_t* __restrict__ Sw, const int8_t* __restrict__ A, const float* __restrict__ Sa,
+                              uint16_t* __restrict__ C, uint32_t n, uint32_t k, uint32_t m, uint32_t a_ld, uint32_t sa_ld) {
+    if constexpr (!CH::on) {
+        if (blockIdx.x >= (n >> 4)) return;
+    }
+    constexpr uint32_t NT = 2;
+    constexpr bool Chain = CH::on;
+#include "gemm_iq8r.inc"
+    // The two non-storing waves also participate in the completion barrier.
+    if constexpr (CH::on) r4d_chain_done();
+}
 
 }  // namespace
 
@@ -217,16 +107,18 @@ extern "C" int bc_rad_gemm_iq8r_m16(const RadArgs* a, RadStream stream) {
     I8GemmOps g;
     const int rc = i8_gemm_ops(a, &g);
     if (rc != RAD_OK) return rc;
-    const bool mine = g.group == (long long)kGroup && g.M >= 33 && g.M <= 64 && g.a->dtype == RAD_I8 && g.K % kGroup == 0 && g.K / kGroup >= kKW &&
+    const bool mine = g.group == (long long)kGroup && g.M >= 17 && g.M <= 64 && g.a->dtype == RAD_I8 && g.K % kGroup == 0 && g.K / kGroup >= kKW &&
                       g.N % 16 == 0 && g.w_ld == g.K && g.sw_ld == g.nkb &&
                       ((uintptr_t)g.b->data & 15u) == 0 && ((uintptr_t)g.bscale->data & 15u) == 0 && (((uintptr_t)g.y->data) & 15u) == 0 && (((uintptr_t)g.a->data) & 7u) == 0 && (g.a_ld & 7) == 0;
     if (!mine) return r4d_rad_gemm_i8a8_m16(a, stream);
-    const uint32_t blocks = r4d_cliff_rows((uint32_t)(g.N / 16), 1u, kKW);
+    const bool chain = g.M <= 32 && r4d_chain_rows_ok(g.M) && r4d_geti_or(a, "chain", 0) != 0;
+    const uint32_t blocks = chain ? (uint32_t)(g.N / 16) : r4d_cliff_rows((uint32_t)(g.N / 16), 1u, kKW);
     const uint32_t k = (uint32_t)g.K, a_ld = g.a_ld ? (uint32_t)g.a_ld : k, sa_ld = g.sa_ld ? (uint32_t)g.sa_ld : k / kGroup;
     const auto emit = [&](auto kernel) {
         return r4d_emit(stream, kernel, dim3(blocks), dim3(kKW * kWave), 0u, (const uint8_t*)g.b->data, (const uint16_t*)g.bscale->data,
                         (const int8_t*)g.a->data, (const float*)g.ascale->data, (uint16_t*)g.y->data, (uint32_t)g.N, k, (uint32_t)g.M, a_ld, sa_ld);
     };
-    const int e = g.M <= 48 ? emit(bc_gemm_iq8r_kpar_kernel<3u>) : emit(bc_gemm_iq8r_kpar_kernel<4u>);
+    const int e = g.M > 32 ? (g.M <= 48 ? emit(bc_gemm_iq8r_kpar_kernel<3u>) : emit(bc_gemm_iq8r_kpar_kernel<4u>)) :
+                  chain ? emit(bc_gemm_iq8r_two_kernel<r4dchain>) : emit(bc_gemm_iq8r_two_kernel<R4dUnchained>);
     return e == RAD_OK && hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_SHAPE;
 }

@@ -38,6 +38,15 @@ const RadKernelInfo narrow = row("gemm_iq8r_nt_m16_native", "gemm_nt_q",
         narrowShape, (int)(sizeof(narrowShape) / sizeof(narrowShape[0])), bc_rad_gemm_iq8r_m16, r4d_rad_gemm_i8a8_m16_scratch,
         r4d_rad_layout_i8_block, r4d_rad_relayout_i8_block, r4d_rad_unrelayout_i8_block);
 
+const RadConstraint twoTileShape[] = {
+    RAD_CGE("M", 17), RAD_CLE("M", 32), RAD_CDIV("K", 256), RAD_CDIV("N", 16), RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "i8a8h"),
+};
+const RadKernelInfo twoTile = row("gemm_iq8r_nt_m16_two", "gemm_nt_q",
+        "Native four-wave IQ8R with LDS weight exchange", "17 <= M <= 32, K divisible by 256 and N by 16",
+        "i8 A with f32 scales, rotated i8 W with bf16 scales, bf16 C", R4D_PRIO_GEMM_I8_M16 + 1,
+        twoTileShape, (int)(sizeof(twoTileShape) / sizeof(twoTileShape[0])), bc_rad_gemm_iq8r_m16, r4d_rad_gemm_i8a8_m16_scratch,
+        r4d_rad_layout_i8_block, r4d_rad_relayout_i8_block, r4d_rad_unrelayout_i8_block);
+
 const RadKernelInfo wide = row("gemm_iq8r_multi_m16_bc", "gemm_nt_q_multi",
         "up to five gemm_iq8r_nt_m16 K-parallel tiles in one launch, a block a 16-row tile of one slice's weight; each slice's output is that linear's K-parallel bytes at IQ8R's group",
         "M <= 16; K a multiple of 256; each N a multiple of 16; every y 16-byte aligned", "gemm_iq8r_nt_m16's: i8 A with an f32 scale per (row, 256 K), rotated i8 W with a bf16 scale per ROW per 256 K, bf16 C",
@@ -56,10 +65,11 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
     return &info;
 }
 
-extern "C" int rad_kernel_count() { return 2 + bc_ds41_row_count() + bc_packed_row_count(); }
+extern "C" int rad_kernel_count() { return 3 + bc_ds41_row_count() + bc_packed_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     if (i == 0) return &wide;
-    if (i == rad_kernel_count() - 1) return &narrow;
+    if (i == rad_kernel_count() - 2) return &narrow;
+    if (i == rad_kernel_count() - 1) return &twoTile;
     if (i < 0) return nullptr;
     const int ds41 = bc_ds41_row_count();
     if (i > ds41) return bc_packed_row_at(i - 1 - ds41);
@@ -67,10 +77,10 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
 }
 extern "C" int rad_kernel_concurrent(int i) {
     const auto* k = rad_kernel_at(i);
-    return k && (k == &wide || k == &narrow || bc_ds41_owns(k) || bc_packed_owns(k));
+    return k && (k == &wide || k == &narrow || k == &twoTile || bc_ds41_owns(k) || bc_packed_owns(k));
 }
 extern "C" int rad_kernel_collective(int) { return 0; }
-extern "C" int rad_kernel_chain(int i) { const auto* k = rad_kernel_at(i); return i == 0 ? 2 : k ? bc_packed_chain(k) : 0; }
+extern "C" int rad_kernel_chain(int i) { const auto* k = rad_kernel_at(i); return (k == &wide || k == &twoTile) ? 2 : k ? bc_packed_chain(k) : 0; }
 extern "C" int rad_plugin_uses_generic() { return 1; }
 
 static const RadKernelSchemaSubset& schemas() {

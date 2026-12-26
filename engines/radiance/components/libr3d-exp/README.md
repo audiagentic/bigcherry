@@ -15,6 +15,13 @@ Use it only in a test home ahead of `libr3d-bc`. No production layout depends on
 
 The 17 DeepSeek and GGML rows come from the upstream descriptor tables.
 The wide IQ8R multi-projection row supplies the experimental rad0109 caller.
+
+The native IQ8R product reads one scale per 256 values. The two-tile row covers
+17–32 input rows and can chain with its producer. Every wave must reach the
+completion signal, including waves that only contribute partial sums. The
+33–64 row uses three or four tiles and runs unchained. Both launchers keep
+the existing weight layout and delegate unsupported strides and alignments
+to the int8 GEMM unit.
 Three RSC46 rows read the packed 16/8 cache at head size 256, page size 4 and GQA12: prefill, decode and gated
 decode, built from upstream's XTX templates by `kernel-shared/packed`. Their two KV stores are in `libr3d-bc`, which a
 layout that selects them must also list. Only the candidate `flashnext-tp2xtx-bf16i8` selects them. On a card

@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_194529_the-experimental-xtx-library-c_5982",
+  "files": [
+    "engines/radiance/components/libr3d-exp/README.md",
+    "engines/radiance/components/libr3d-exp/component.toml",
+    "engines/radiance/components/libr3d-exp/gemm_iq8r.hip",
+    "engines/radiance/components/libr3d-exp/gemm_iq8r.inc",
+    "engines/radiance/components/libr3d-exp/registry.cpp",
+    "engines/radiance/components/libr3d-exp/row_answers.json",
+    "engines/radiance/components/libr3d-exp/rows.toml"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add an experimental two-tile gfx1100 IQ8R product for 17\u201332 rows with chained and independent launches. Use the same shared kernel body for larger tiles.",
+  "timestamp-utc": "2026-12-26T19:45:29.313506Z",
+  "user-summary-candidate": "The experimental XTX library can run native IQ8R products at 17 to 32 rows. Production selection stays unchanged."
+}
