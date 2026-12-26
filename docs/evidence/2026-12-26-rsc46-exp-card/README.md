@@ -81,10 +81,27 @@ As shipped, 16/8 still pays that room.
 Keys, chat endpoint, thinking off, 256 reply tokens: all five found on all six asks in all four starts (30 of 30 each),
 no cached tokens.
 
-One short answer differs and is not explained. To the raw prompt `Two plus two equals`, every 8/8 start with the
-enlarged cache (three, one of them an earlier start of this script) continues ` five.`; 8/8 with its own cache size and
-every 16/8 start continue ` four.`. The start logs differ in the cache size and in the pool sizes that follow from it, and
-the expert owner maps differ too: about 2,400 experts are computed by another helper.
+### `Two plus two equals`: a near tie
+
+To the raw prompt `Two plus two equals`, the 8/8 starts with the enlarged cache first continued ` five.`; 8/8 with its own
+cache size and the 16/8 starts continued ` four.`. A further test (one build and home, 40 raw prompts with their 20 best
+tokens' log probabilities, twice, then chat) reads it, by rules set before the run, as a near tie that a change of
+rounding flips. Gap = log probability of ` four` minus the best other token:
+
+| start | cache tokens | experts on the helpers | reply | gap, nats |
+|---|---:|---|---|---:|
+| L1 | 524,288 | 11,706 + 2,966 | ` four` | +0.100 |
+| L2, and L4 (its repeat) | 767,195 | 11,729 + 4,048 | ` five` | -0.158 |
+| L3 | 650,000 | 11,722 + 3,518 | ` five` | -0.116 |
+| P, production `flashnext-4gpu` | its own | 8,987 + 9,050 + 1,354 | ` four` | +0.008 |
+
+- The change from L1 to L2 (0.26) is smaller than the largest change of the other 39 prompts from L1 to L3 (0.80).
+- L2 and L4 agree on every gap and every chat reply. Chat replies are equally right in all five starts.
+- One other raw prompt is as close (`The chemical symbol for gold is`, gaps within 0.1).
+- **A shipped layout can show the same flip**: `flashnext-4gpu` answers ` four` by 0.008.
+- L3 and P do not repeat exactly between their two passes (largest gap difference 0.46 and 0.17); L1, L2 and L4 do.
+
+The test does not separate the cache size from the placement that follows from it; the reading did not call for that.
 
 ## Limits
 
