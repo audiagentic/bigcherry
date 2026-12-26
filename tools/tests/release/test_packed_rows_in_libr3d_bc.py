@@ -1,6 +1,6 @@
-"""RSC46: the packed 16/8 rows for H256 / page 4 live in libr3d-exp and nowhere in the production library.
+"""RSC46: the packed 16/8 rows for H256 / page 4 live in libr3d-bc and take only the bf16_i8 cache.
 
-Their descriptors in the built library are held by row_answers.json (libr3d_exp_rows); this pins the source table."""
+This pins the source table."""
 
 import unittest
 
@@ -8,7 +8,7 @@ from bigcherry.core import paths
 from tools.tests.release import libr4d_rows as lr
 
 COMPONENTS = paths.REPO_ROOT / "engines" / "radiance" / "components"
-SOURCE = COMPONENTS / "libr3d-exp" / "packed_rows.cpp"
+SOURCE = COMPONENTS / "libr3d-bc" / "packed_rows.cpp"
 GQA = {f"attn_{stage}_h256_gqa12_b16i8_bc": "12" for stage in ("prefill", "decode", "decode_gq")}
 GQA |= {f"attn_{stage}_h256_gqa8_b16i8_bc": "8" for stage in ("prefill", "decode", "decode_ghq")}
 ATTN = set(GQA)
@@ -44,12 +44,11 @@ class PackedRows(unittest.TestCase):
             row = text[text.index('{"%s"' % name):]
             self.assertIn("RAD_DOMAIN_DEVICE, %d," % (60 if prefill else 70), row[:400], name)
 
-    def test_the_production_library_has_none_of_them(self):
-        for path in (COMPONENTS / "libr3d-bc").rglob("*.cpp"):
-            text = path.read_text(encoding="utf-8")
-            for name in ATTN | STORE:
-                self.assertNotIn(f'"{name}"', text, path.name)
-        self.assertFalse((COMPONENTS / "libr3d-bc" / "native" / "packed").exists())
+    def test_the_experimental_library_no_longer_holds_them(self):
+        self.assertFalse((COMPONENTS / "libr3d-exp" / "packed_rows.cpp").exists())
+        rows = (COMPONENTS / "libr3d-exp" / "rows.toml").read_text(encoding="utf-8")
+        for name in ATTN | STORE:
+            self.assertNotIn(name, rows)
 
     def test_every_row_takes_only_the_packed_page_four_cache(self):
         for name in ATTN | STORE:
