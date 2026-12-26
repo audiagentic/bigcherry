@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_173753_the-experimental-expert-order_9319",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/plan_cache.cpp",
+    "engines/radiance/components/serving/manifest_writer_v3_test.cpp"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Resolve the experimental expert order path and digest through the generated tuning schema, carry both into the engine manifest and bind the native measurement key to the recording bytes. Exercise a changed recording at one path through the writer.",
+  "timestamp-utc": "2026-12-26T17:37:53.305650Z",
+  "user-summary-candidate": "The experimental expert-order setting is recognized by the launcher. Changing the recording invalidates the prior measurement."
+}

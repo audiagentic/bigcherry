@@ -227,6 +227,25 @@ int main(int argc, char** argv) {
                       common.at("runtime").at("power_save") == false,
                   "x-bigcherry.helper knobs reach helper_common");
         }
+        {   // Exercise the launcher-only keys through layout resolution and the actual writer.
+            const auto recording = temporary.path / "first.json";
+            auto ordered = options;
+            ordered.inspected->x.tuning["expert-order"] = recording.string();
+            const auto resolve_order = [&](const std::string& bytes) {
+                std::ofstream(recording) << bytes;
+                auto trial = inputs;
+                trial.resolved = sv::resolve(ordered, facts);
+                const auto manifest = sv::build_manifest(trial);
+                const auto& tuning = manifest.document.at("spec").at("processes").at("engine").at("tuning");
+                check(tuning.at("expert_order") == recording.string() &&
+                          tuning.at("expert_order_sha256") == sv::sha256_hex(bytes),
+                      "expert recording path or digest lost in the manifest");
+                return sv::plan_key_inputs(trial.resolved.values, facts, sv::container_identity(model), "",
+                                           *trial.native_config);
+            };
+            const auto first = resolve_order("{}");
+            check(first != resolve_order("{ }"), "changed recording reused the native measurement key");
+        }
         const auto measuring = sv::build_manifest(inputs);
         check_snapshot(measuring, wire::PlanUse::measuring, *inputs.native_config, yaml, temporary.path);
         {   // The owner plan alone (what the P1 producer reads) is byte-for-byte the one in the full manifest, and so are the helper settings.

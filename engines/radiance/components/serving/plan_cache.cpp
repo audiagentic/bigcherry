@@ -379,7 +379,9 @@ Json plan_key_inputs(const Json& values, const Json& facts, const std::string& m
                              {"resolution_root", native_config.resolution_root()},
                              {"rank_devices", std::move(devices)}};
     if (!uniform) key["rank_cards"] = rank_cards;
-    // The native YAML digest (above) already covers every tuning option the YAML states.
+    // YAML pins the recording path. Its contents can change without a YAML edit.
+    if (values.contains("tuning") && values.at("tuning").contains("expert_order_sha256"))
+        key["expert_order_sha256"] = values.at("tuning").at("expert_order_sha256");
     return key;
 }
 

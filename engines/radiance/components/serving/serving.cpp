@@ -844,7 +844,11 @@ const std::vector<OptionField>& engine_option_fields() {
             out.push_back(std::move(o));
         }
         for (const auto& f : v2::kFields) {
-            if (f.radiance_option.empty() || f.path.substr(0, kPrefix.size()) != kPrefix) continue;
+            // These two launcher fields reach managed admission through the manifest.
+            // Neither is a native CLI option or an environment setting.
+            const bool order = f.path == "/spec/processes/engine/tuning/expert_order" ||
+                               f.path == "/spec/processes/engine/tuning/expert_order_sha256";
+            if ((!order && f.radiance_option.empty()) || f.path.substr(0, kPrefix.size()) != kPrefix) continue;
             const std::string_view rest = f.path.substr(kPrefix.size());
             const auto slash = rest.find('/');
             if (slash == std::string_view::npos || !kSections.count(std::string(rest.substr(0, slash)))) continue;
