@@ -164,6 +164,8 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 
 2026-12-26, later. Rewritten for the owner's Glimmer focus. New: steps 1 and 2 from a comparison of the start log with int8 and with other models. The design of #3775 is replaced: `libr3d`'s units serve windows too, so the XTX rows need no shim.
 
+2026-12-27 · Step 6. The three-rank exact exchange now accepts ts_pieces_low 1, 2 or 4 below the piece floor. The default stays 1. All 432 rank comparisons were byte equal. With 2 on the Glimmer three-card test layout, control / trial / trial / control on build 870aaa82 gave 3.1%, 3.2–5.2%, 9.9–10.5% and 7.2–7.6% lower ms per step at 1, 2, 4 and 8 clients at matched drafts. The cold prompt medians were 13.59–13.62 s. All answers passed with no faults. The feature was isolated from the attention changes after the run. No shipped layout changed. Measure the other three-rank layouts separately before proposing any pin.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.722499+00:00 (created-by): Created by bigcherry-3
@@ -172,3 +174,4 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 - 2026-12-24T02:57:33.620491+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:12.544409+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:35.066398+00:00 (state-transition): State: pending → in_progress
+- 2026-12-26T20:11:37.464342+00:00 (updated-by): Updated: section:notes
