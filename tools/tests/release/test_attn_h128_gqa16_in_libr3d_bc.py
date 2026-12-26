@@ -144,9 +144,9 @@ class Gqa16Rows(unittest.TestCase):
             short = "_window_" in name
             window = short or "16w_" in name
             decode = "_decode_" in name
-            bounds = [["q_len", "RAD_C_GE", "17" if window else "9", "0"]]
+            bounds = [["q_len", "RAD_C_GE", "64" if window else "9", "0"]]
             if short:
-                bounds = [["q_len", "RAD_C_GE", "9", "0"], ["q_len", "RAD_C_LE", "16", "0"]]
+                bounds = [["q_len", "RAD_C_GE", "9", "0"], ["q_len", "RAD_C_LE", "63", "0"]]
             elif decode:
                 bounds = [["q_len", "RAD_C_LE", "8", "0"]]
             self.assertEqual(row["constraints"], [

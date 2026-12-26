@@ -27,19 +27,19 @@ Everything at head size 128, page 16, `q_dtype` bf16, `kv_dtype` bf16_i8. One ca
 |---|---|---|---|
 | `qkv_norm_rope_kv_store_h128_b16i8_bc` | both | as `qkv_norm_rope_kv_store_i8` at head size 128 | `libgeneric/gen_qkv_norm_rope.hip` |
 | `attn_prefill_h128_gqa{8,16}_b16i8_bc` | XTX | window 0, causal | `libr3d/r3d_attn_prefill_h256.hip` |
-| `attn_prefill_h128_gqa{8,16}w_b16i8_bc` | XTX | causal window, from 17 queries | the same, `WIN` 1 |
+| `attn_prefill_h128_gqa{8,16}w_b16i8_bc` | XTX | causal window, from 17 queries for GQA8 and 64 for GQA16 | the same, `WIN` 1 |
 | `attn_decode_h128_gqa{8,16}_b16i8_bc` | XTX | window 0, `q_len` at most 8 | `libr3d/r3d_attn_decode_h256.hip` |
 | `attn_decode_h128_gqa{8,16}w_b16i8_bc` | XTX | causal window, GQA8 through 16 and GQA16 through 8 | the same, `WIN` 1 |
 | `attn_prefill_h128_gqa16_b16i8_bc`, `attn_decode_h128_gqa16_b16i8_bc` | R9700 | window 0 | `libr4d/r4d_attn_paged_h128_gqa16.hip`, packed form of rad0056 |
-| `attn_window_h128_gqa16_b16i8kv_bc` | XTX | causal window, 9–16 queries | scalar path in the existing window unit |
+| `attn_window_h128_gqa16_b16i8kv_bc` | XTX | causal window, 9–63 queries | scalar path in the existing window unit |
 | `attn_window_h128_gqa16_b16i8kv_bc` | R9700 | window at least 1 | `libr4d/r4d_attn_paged_window.hip` with the packed rules we have |
 | `kv_store_page16_h128_b16i8_bc` | R9700 | packed store | `libr4d/r4d_model_bf16.hip`; needed where the fused row does not match |
 
 The trunk always asks with `causal` 1 and the drafter keeps its own int8 cache, so no row for non-causal packed attention is needed. The
 rows must not accept it.
 
-On XTX, keep the scalar window kernel for GQA16 at 9–16 queries. At 9–16 queries the native window prefill took
-2.2–2.6 times as long as the scalar row in paired tests. The scalar kernel loads whole pages, so it can use
+On XTX, keep the scalar window kernel for GQA16 at 9–63 queries. At 65,536 and 262,144 tokens the native window prefill took
+1.2–2.7 times as long at the measured points in this band. At 64 queries it took 0.51–0.66 times as long across all three contexts. The scalar kernel loads whole pages, so it can use
 aligned transfers despite the 392-byte slot pitch. Exclude the packed matrix path from this launcher.
 
 ### XTX: extend the generator of #3821
@@ -126,7 +126,7 @@ A page has 392/260 of the int8 size. The three-card layout then holds about 2.45
 ## Checks
 
 1. **Without a card.** Built-library tests: row table, the chained list, and the shim rows gone where replaced. For native XTX packed rows,
-   assert exactly one causal match and no noncausal match at 8, 9, 16 and 17.
+   assert exactly one causal match and no noncausal match at 8, 9, 16, 17, 63 and 64.
    Declare the four Glimmer cases (two and three cards, int8 and 16/8) and compare the selected rows: only 16/8 changes,
    and no attention or store step falls to `libref`. The spill count of every new kernel is 0 or the reason is stated.
 2. **Bytes of the store, first on the card.** The fused launch against the five launches: q, k and cache bytes identical, with a zero group,
@@ -158,4 +158,4 @@ A and B are independent. C needs B's generator. Rows start in `libr3d-exp` only 
 
 Build A and B from one base. Keep the int8 tables unchanged. For packed causal queries select exactly one row at 8 and 9 queries for each of window zero and window positive. Reject noncausal queries. Only global prefill advertises dynamic splitting. Compare the window kernel with prefetch 2 before choosing the form.
 
-In one leased XTX session, check correctness at one row, 2,048 rows and a window starting inside a page first. Stop on any mismatch. Run the remaining reference and mutant cases above before timing. Check the issued kernel names in the log. Compare with A at 1–8, 9–16 and 2,048 rows over 8K to 256K context. Keep the shim for any band where the native row loses and record the exception in the PR. The production two-card start must give correct replies without faults and a median step no slower than A. Step C copies only the three-card test layout and changes its cache type.
+In one leased XTX session, check correctness at one row, 2,048 rows and a window starting inside a page first. Stop on any mismatch. Run the remaining reference and mutant cases above before timing. Check the issued kernel names in the log. Compare with A at 1–8, 9–63, 64 and 2,048 rows over 8K to 256K context. Keep the shim for any band where the native row loses and record the exception in the PR. The production two-card start must give correct replies without faults and a median step no slower than A. Step C copies only the three-card test layout and changes its cache type.
