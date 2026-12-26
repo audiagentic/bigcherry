@@ -81,6 +81,25 @@ class B16I8KvTests(unittest.TestCase):
             if patch.create:
                 self.assertEqual(patch.edits[0].text, (PATCHES / PACKAGE / Path(path).name).read_text(), path)
 
+    def test_the_rows_of_the_libr4d_table_are_these(self):
+        """A shipped library gains or loses a row only on purpose (KSR11): the patch's rows are listed here by name."""
+        cxx = shutil.which("c++")
+        if cxx is None:
+            self.skipTest("a host C++ compiler is required")
+        text = subprocess.check_output(
+            [cxx, "-E", "-P", "-x", "c++", "-DBC_KV_ROWS", str(Path(__file__).resolve().parents[3] / "engines/radiance/patches" / PACKAGE / "bc_kv_rows.h")],
+            text=True)
+        names = ["".join(re.findall(r'"([^"]*)"', literals))
+                 for literals in re.findall(r'\{\s*((?:"[^"]*"\s*)+),', text)]
+        gqa8 = [f"attn_{stage}_h256_gqa8_bs4_b16i8" for stage in ("prefill", "decode", "decode_ghq")]
+        gqa12 = [f"attn_{stage}_h256_gqa12_b16i8" for stage in ("prefill", "decode", "decode_gq")]
+        self.assertEqual(sorted(names), sorted(gqa8 + gqa12 + [
+            "attn_prefill_h256_gqa6_b16i8", "attn_decode_h256_gqa6_b16i8",
+            "kv_store_b16i8", "qk_norm_rope_gate_kv_store_b16i8",
+            "kv_store_page16_b16i8", "qk_norm_rope_gate_kv_store_page16_b16i8",
+            "attn_decode_h128_gqa4_fp8kv",
+        ]))
+
     def test_replay_rows_shapes_and_runtime_fixture(self):
         checkout = radiance_checkout()
         if checkout is None:
