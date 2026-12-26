@@ -761,7 +761,7 @@ Sources of the figures, for whoever repeats them:
 - **A move of experts stops the helper.** `Claim::retarget` sets the last queued sequence to 0. A side lane queues nothing afterwards, so its next park cancels at a sequence above 0, the claim refuses, and the helper stops. Earlier every lane refilled at once, so this could not happen. The claim must accept a cancel while nothing has been queued since the move. The unit test holds: park, retarget, park with an empty queue, queue again.
 - **`use_` has the wrong size.** It has `kLaneSlots` entries, the ring depth of 4, and is indexed by slot, which is ranks times helpers. No layout here passes 4; two ranks with three helpers would write past it. It must have one entry for each slot.
 
-The card run gets one more case: two small lanes stated, one live expert move, then a burst that uses only one of the lanes. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
+The card run gets one more case: two small lanes stated and one start with the no-op epoch cycle on, whose commits call `retarget_bank`. A live expert move is not run: pre-queued lanes and moves exclude each other (`qualifies` in `r3_moe_worker.cpp` asks for no placement policy and no forced moves), so the CPU test covers that path. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
 
 ## Change Log
 
