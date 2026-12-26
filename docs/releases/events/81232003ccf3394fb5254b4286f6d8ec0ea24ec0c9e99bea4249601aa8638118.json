@@ -1,0 +1,23 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261226_150736_added-an-experimental-benchmar_6641",
+  "files": [
+    "tools/lab/radiance/glm11-junction/bench.cpp",
+    "tools/lab/radiance/glm11-junction/build.sh",
+    "tools/lab/radiance/glm11-junction/junction.h",
+    "tools/lab/radiance/glm11-junction/junction.hip",
+    "tools/lab/radiance/glm11-junction/link.py",
+    "tools/lab/radiance/glm11-junction/report.py",
+    "tools/lab/radiance/glm11-junction/test_report.py",
+    "tools/lab/radiance/glm11-junction/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "GLM11",
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a lab-only chained post-norm, residual add and rotated IQ8R quantizer for gfx1100 and gfx1201. Compare the device bytes and paired whole-chain timings with the declared rows.",
+  "timestamp-utc": "2026-12-26T15:07:36.936979Z",
+  "user-summary-candidate": "Added an experimental benchmark for combining three operations in Glimmer. Serving settings are unchanged."
+}

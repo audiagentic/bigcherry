@@ -629,6 +629,14 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/lab/radiance/heat-placement/heat-watch.py` | **TRANSITIONAL** | `radiance` lab topic file; RHP05 stage A, recommend-only: beside a server started with --record-heat it judges the last --window seconds of live routes with heat-drift.py every --every seconds and, when a re-rank is advised, writes the re-ranked hot-first file and prints the restart command (never restarts itself). |
 | `tools/lab/radiance/heat-placement/rhp01-evidence-off.json` | **TRANSITIONAL** | `radiance` lab topic file; RHP01 diagnostics-off experiment input for the coverage runner. |
 | `tools/lab/radiance/heat-placement/rhp01-evidence-on.json` | **TRANSITIONAL** | `radiance` lab topic file; RHP01 diagnostics-on experiment input for the coverage runner. |
+| `tools/lab/radiance/glm11-junction/README.md` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
+| `tools/lab/radiance/glm11-junction/bench.cpp` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
+| `tools/lab/radiance/glm11-junction/build.sh` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
+| `tools/lab/radiance/glm11-junction/junction.h` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
+| `tools/lab/radiance/glm11-junction/junction.hip` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
+| `tools/lab/radiance/glm11-junction/link.py` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
+| `tools/lab/radiance/glm11-junction/report.py` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
+| `tools/lab/radiance/glm11-junction/test_report.py` | **TRANSITIONAL** | GLM11 and GLM15 local junction benchmark. Retire after the integration decision. |
 | `tools/lab/radiance/ltx-tp3/README.md` | **TRANSITIONAL** | LTX-2.5 TP3 native card-free reference and mock-test evidence only; see docs/design/ltx25-iq8r-tp3.md. |
 | `tools/lab/radiance/ltx-tp3/CMakeLists.txt` | **TRANSITIONAL** | LTX-2.5 TP3 native card-free reference and mock-test evidence only; see docs/design/ltx25-iq8r-tp3.md. |
 | `tools/lab/radiance/ltx-tp3/ltx_tp3_reference.h` | **TRANSITIONAL** | LTX-2.5 TP3 native card-free reference and mock-test evidence only; see docs/design/ltx25-iq8r-tp3.md. |
