@@ -593,7 +593,7 @@ G8_BYTE_ENTRIES(i6r, 388, O_KVI6R, RAD_KVQ_NONE)
                  r"""#undef G8_I8_ENTRIES
 #endif
 """,
-                 r"""#if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 6 || R4D_ATTN_GQA == 8 || R4D_ATTN_GQA == 12)
+                 r"""#if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 8 || R4D_ATTN_GQA == 12)
 G8_BYTE_ENTRIES(b16i8, (16 * R4dKvBytes<RAD_KVQ_B16I8>::row16), 0, RAD_KVQ_B16I8)
 #endif
 #undef G8_BYTE_ENTRIES
@@ -787,16 +787,10 @@ extern "C" int r4d_rad_kv_store_b16i8(const RadArgs* a, RadStream stream) {
         _replace("r4d-plugin-h-1",
                  r"""int     r4d_rad_attn_prefill_h256_gqa12_i8(const RadArgs*, RadStream);
 """,
-                 r"""int     r4d_rad_attn_prefill_h256_gqa6_b16i8(const RadArgs*, RadStream);
-int64_t r4d_rad_attn_prefill_h256_gqa6_b16i8_scratch(const RadArgs*);
-int     r4d_rad_attn_decode_h256_gqa6_b16i8(const RadArgs*, RadStream);
-int64_t r4d_rad_attn_decode_h256_gqa6_b16i8_scratch(const RadArgs*);
-int     r4d_rad_attn_prefill_h256_gqa6_page16_b16i8(const RadArgs*, RadStream);
+                 r"""int     r4d_rad_attn_prefill_h256_gqa6_page16_b16i8(const RadArgs*, RadStream);
 int64_t r4d_rad_attn_prefill_h256_gqa6_page16_b16i8_scratch(const RadArgs*);
 int     r4d_rad_attn_decode_h256_gqa6_page16_b16i8(const RadArgs*, RadStream);
 int64_t r4d_rad_attn_decode_h256_gqa6_page16_b16i8_scratch(const RadArgs*);
-int     r4d_rad_attn_decode_gq_h256_gqa6_b16i8(const RadArgs*, RadStream);
-int     r4d_rad_attn_decode_ghq_h256_gqa6_b16i8(const RadArgs*, RadStream);
 int     r4d_rad_attn_decode_h128_gqa4_fp8(const RadArgs*, RadStream);
 int     r4d_rad_attn_prefill_h256_gqa8_bs4_b16i8(const RadArgs*, RadStream);
 int64_t r4d_rad_attn_prefill_h256_gqa8_bs4_b16i8_scratch(const RadArgs*);

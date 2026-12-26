@@ -33,8 +33,8 @@ Gate E on 2130.1.0:
 Design of steps 1 to 3: [native rows for two and three cards](../../../design/glimmer-tp3-packed-kv.md). Design and review: bigcherry-3. Card checks: bigcherry-4.
 
 1. [ ] **One launch for norm, rotary and cache write at 16/8, and chained attention rows.** Production on two cards. bigcherry-2. M.
-2. [ ] **Native 16/8 attention rows for 16 queries a cache head on the XTX**, with the split of long prompt steps. Three shim rows leave. Production on two cards; also GLM11's largest item for this model. bigcherry-2. M.
-3. [ ] **16/8 on three cards:** the same rows for 8 queries, the R9700's rows from its own source, the plugin's check, a test layout. bigcherry-2. M.
+2. [ ] **Native 16/8 attention rows for 16 queries a cache head on the XTX**, with the split of long prompt steps. Three shim rows leave. Production on two cards; also GLM11's largest item for this model. codex-rum64-212. M.
+3. [ ] **16/8 on three cards:** the same rows for 8 queries, the R9700's rows from its own source, the plugin's check, a test layout. codex-rum64-212. M.
 4. [ ] **Report step time and tokens a step with 8 clients** in Gate E's load; the tool measures both and drops them. bigcherry-4. S, no card.
 5. [ ] Remaining shim rows this model uses, in GLM11's order.
 6. [ ] Deferred: exchange, finish GLM14's choice of pieces by message size. codex-rum64-212. M.
@@ -159,6 +159,8 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 2026-12-25. One remaining step, ordered by the owner: the 16/8 rows for three cards (step 8, design merged in #3775). Two kernel timings by bigcherry-4 first, then the kernels by bigcherry-2, then the decision run against two cards. The run with shorter drafts goes along in the same card time. Steps 3 to 7 are taken up only if the decision run is lost.
 
 2026-12-26. Cut to features on the owner's decision. This replaces the remaining step of 25 December: no kernel comparison between layouts, no decision run.
+
+2026-12-27. codex-rum64-212 reviewed the plan: order confirmed, details added to the design's checks. By the lead's order, relayed from the owner, Codex takes the complex steps: 2 and 3 move to codex-rum64-212, step 1 stays with bigcherry-2.
 
 2026-12-26, later. Rewritten for the owner's Glimmer focus. New: steps 1 and 2 from a comparison of the start log with int8 and with other models. The design of #3775 is replaced: `libr3d`'s units serve windows too, so the XTX rows need no shim.
 

@@ -64,6 +64,8 @@ patches = [
   "rad0137_helper_code_preload",
   "rad0138_stream_reload",
   "rad0140_rsc61_xp_idle",
+  "rad0143_rsc61_kv_on_step",
+  "rad0144_rsc53_experts_first",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -155,6 +157,14 @@ patches = ["rad0091_f1_native_routed_test"]
 
 [experiment.route-report-opt-out]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
+patches = []
+
+[experiment.rsc53-experts-first]
+description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."
+patches = []
+
+[experiment.rsc61-kv-on-step]
+description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."
 patches = []
 
 [experiment.rsc61-xp-idle]

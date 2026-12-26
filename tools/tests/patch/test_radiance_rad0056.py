@@ -81,6 +81,25 @@ class B16I8KvTests(unittest.TestCase):
             if patch.create:
                 self.assertEqual(patch.edits[0].text, (PATCHES / PACKAGE / Path(path).name).read_text(), path)
 
+    def test_the_rows_of_the_libr4d_table_are_these(self):
+        """A shipped library gains or loses a row only on purpose (KSR11): the patch's rows are listed here by name."""
+        cxx = shutil.which("c++")
+        if cxx is None:
+            self.skipTest("a host C++ compiler is required")
+        text = subprocess.check_output(
+            [cxx, "-E", "-P", "-x", "c++", "-DBC_KV_ROWS", str(Path(__file__).resolve().parents[3] / "engines/radiance/patches" / PACKAGE / "bc_kv_rows.h")],
+            text=True)
+        names = ["".join(re.findall(r'"([^"]*)"', literals))
+                 for literals in re.findall(r'\{\s*((?:"[^"]*"\s*)+),', text)]
+        gqa8 = [f"attn_{stage}_h256_gqa8_bs4_b16i8" for stage in ("prefill", "decode", "decode_ghq")]
+        gqa12 = [f"attn_{stage}_h256_gqa12_b16i8" for stage in ("prefill", "decode", "decode_gq")]
+        self.assertEqual(sorted(names), sorted(gqa8 + gqa12 + [
+            "attn_prefill_h256_gqa6_b16i8", "attn_decode_h256_gqa6_b16i8",
+            "kv_store_b16i8", "qk_norm_rope_gate_kv_store_b16i8",
+            "kv_store_page16_b16i8", "qk_norm_rope_gate_kv_store_page16_b16i8",
+            "attn_decode_h128_gqa4_fp8kv",
+        ]))
+
     def test_replay_rows_shapes_and_runtime_fixture(self):
         checkout = radiance_checkout()
         if checkout is None:
@@ -126,17 +145,17 @@ class B16I8KvTests(unittest.TestCase):
                 self.assertIn('("kv_dtype"), RAD_C_IN, 0, ("bf16_i8")', match)
                 if row in ("Prefill", "Decode", "Gate"):
                     self.assertIn('("gqa"), RAD_C_EQ, (long long)(12)', match)
-            for stage in ("prefill", "decode", "decode_gq", "decode_ghq"):
+            for stage in ("prefill", "decode", "decode_gq"):
                 symbol = f"r4d_rad_attn_{stage}_h256_gqa12_b16i8"
                 self.assertGreaterEqual(len(re.findall(rf"\b{symbol}\b", expanded)), 2, symbol)
-            for page, geo, sym in ((4, "h256_gqa6_bs4", "h256_gqa6"), (16, "h256_gqa6", "h256_gqa6_page16")):
-                stages = ("prefill", "decode", "decode_gq", "decode_ghq") if page == 4 else ("prefill", "decode")
-                for stage in stages:
-                    row = f"attn_{stage}_{geo}_b16i8"
-                    match = constraints(f"c_{row}")
-                    self.assertIn(f'("block_size"), RAD_C_EQ, (long long)({page})', match)
-                    self.assertIn('("gqa"), RAD_C_EQ, (long long)(6)', match)
-                    self.assertGreaterEqual(len(re.findall(rf"\br4d_rad_attn_{stage}_{sym}_b16i8\b", expanded)), 2, row)
+            for stage in ("prefill", "decode"):
+                row = f"attn_{stage}_h256_gqa6_b16i8"
+                match = constraints(f"c_{row}")
+                self.assertIn('("block_size"), RAD_C_EQ, (long long)(16)', match)
+                self.assertIn('("gqa"), RAD_C_EQ, (long long)(6)', match)
+                self.assertGreaterEqual(len(re.findall(rf"\br4d_rad_attn_{stage}_h256_gqa6_page16_b16i8\b", expanded)), 2, row)
+            # KSR11: rows no layout selects are gone, rows, constraints and chain entries alike.
+            self.assertNotRegex(owned, r"_gqa6_bs4_b16i8|attn_decode_ghq_h256_gqa12")
             for stage in ("prefill", "decode", "decode_ghq"):
                 row = f"attn_{stage}_h256_gqa8_bs4_b16i8"
                 match = constraints(f"c_{row}")

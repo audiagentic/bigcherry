@@ -2,7 +2,7 @@
 id: KSR11
 order: 0
 plan: tuning-kernel-specialisation
-state: in_progress
+state: completed
 created-at: '2026-12-23T22:42:42.320513+00:00'
 breadth: ''
 skill: advanced
@@ -72,10 +72,10 @@ One PR each. Steps 1 to 3 in order; 4 to 7 in any order after 3. Owners, confirm
 2. **libr3d-exp** with the 17 DeepSeek and GGML rows and `gemm_iq8r_multi_m16_bc`, its rows file, and the CI stage. KSR10 is closed as superseded in this PR. M.
 3. **Test home and row check**: the command that prepares a test run and proves which row it used. S.
 4. **libr2d-exp**: the four NemoChonk helper rows. S.
-5. **rad0056**: delete its five unused rows. The three Qwen4 16/8 rows stay in the shipped library: the owner released Qwen4 16/8 for general use on 26 December (RSC46), so libr4d-exp is not needed here. S.
+5. [x] **rad0056**: delete its five unused rows. The three Qwen4 16/8 rows stay in the shipped library: the owner released Qwen4 16/8 for general use on 26 December (RSC46), so libr4d-exp is not needed here. S. Done, 26 December: libr4d.so 234,479,472 to 234,312,840 bytes (166,632 less); `kernel_code_compare` 22,166 kernels unchanged, 0 added, 10 removed (the page-4, 6-query ones); no band of the 12 configurations in `graphs.json` was covered by a removed row. The rotated 12-query row's kernels come with the launch function that the non-rotated row also uses, so they stay.
 6. **Delete `bc_gemm_iqr_gated`** on both cards, together with KSR09 steps 3 and 4. Owner codex-rum64-212, who owns kernel-shared/iqr.
 7. [x] **Lab clean-up**: delete the programs named above and repair links. S. Suitable for a local model. Done: programs deleted in #3660; the one link left to a deleted program repaired afterwards.
-8. **Gate**: extend the row test so that a row no layout or helper uses fails in a shipped library. Last, when the inventory is clean. S.
+8. **Gate**: dropped, 26 December. A list of each row's user, kept by hand, would show that someone wrote a user down, not that a row is used, and it goes stale. The built-library tests already pin the rows of libr3d-bc, libr4d-bc and libr2d-bc, the rad0056 test now pins its rows, and rule 11 of KERNEL_LIBRARIES.md sends unproven rows to the experimental library. A PR that adds a row to a shipped library names its user (rule 8).
 
 9. **Index of removed kernels**, and a step in the new-model guide that reads it first. Owner codex-rum64-212, after #3664; it also owns step 6, the largest single removal. One docs PR, independent of steps 1 to 8. S.
 
@@ -295,7 +295,7 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 
 ## Acceptance Criteria
 
-- No row in a shipped library that no production, test or local serving layout and no helper uses, apart from `ar_twoshot_8rank_exact_host` and the Qwen4 16/8 rows, which the owner released for general use. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 9, plus rows promoted meanwhile.
+- No row in a shipped library that no production, test or local serving layout and no helper uses, as of the inventory of 24 December with step 5 applied, apart from `ar_twoshot_8rank_exact_host` and the Qwen4 16/8 rows, which the owner released for general use. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 13, plus rows promoted meanwhile.
 - No release archive, installed tree or release record names an experimental library; tests hold this.
 - One command prepares a test run, and a run in which anything but the named row changed is refused.
 - Every experimental row names an open plan item or an owner hold.
@@ -321,3 +321,4 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 - 2026-12-24T02:49:25.650688+00:00 (state-transition): State: pending → in_progress
 - 2026-12-24T18:49:49.303195+00:00 (updated-by): Updated: section:steps
 - 2026-12-25T10:23:58.602458+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T12:35:17.560996+00:00 (state-transition): State: in_progress → completed

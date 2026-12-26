@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261226_123517_unused-packed-cache-kernels-fo_5496",
+  "files": [
+    "engines/radiance/patches/rad0056_b16i8_kv/bc_kv_rows.h",
+    "engines/radiance/patches/rad0056_b16i8_kv/patch.py",
+    "tools/tests/patch/test_radiance_rad0056.py",
+    "docs/reference/engines/radiance/REMOVED_KERNELS.md",
+    "docs/reference/engines/radiance/KERNEL_LIBRARIES.md"
+  ],
+  "plan-item-ids": [
+    "KSR11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "KSR11: removed five packed 16/8 rows of rad0056 that no layout selected; libr4d.so 166,632 bytes smaller, 22,166 kernels unchanged; the rows rad0056 adds are pinned by name in its test.",
+  "timestamp-utc": "2026-12-26T12:35:17.314756Z",
+  "user-summary-candidate": "Unused packed-cache kernels for the R9700 were removed; no model changes."
+}
