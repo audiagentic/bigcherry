@@ -1500,7 +1500,7 @@ private:
 
     /* The libraries as one ordered registry set (helper_plugin_set.h): the registry loads, orders, checks and opens them, takes the
      * generic build by its marker, and closes them on any refusal. The helper configuration reaches each provider after the set is
-     * loaded and before any callback runs. The IQ2 layout row is the first provider's; */
+     * loaded and before any callback runs. The IQ2 layout row is the first provider's. */
     bool load_plugin() {
         const auto& conf = r3_serving::settings();
         r3_serving::HelperPluginPlan plan;
