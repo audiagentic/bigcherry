@@ -752,6 +752,20 @@ Sources of the figures, for whoever repeats them:
 
 The card run gets one more case: two small lanes stated, one live expert move, then a burst that uses only one of the lanes. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
 
+**Step B card run, 2026-12-26: passes.** `flashnext-4gpu`, order A B B A; A = `main` with one small lane of 4 rows, B = step B with lanes of 4 and 32 rows. Mean of two starts, milliseconds a step (words / code prompts):
+
+| clients | A | B | change | tokens a second, words |
+|---|---|---|---|---|
+| 1 | 19.3 / 19.5 | 19.2 / 19.5 | -0.2 / -0.1 % | 134 to 134 |
+| 2 | 43.2 / 40.4 | 23.3 / 24.4 | -46 / -40 % | 133 to 215 |
+| 4 | 44.1 / 48.3 | 28.9 / 29.2 | -35 / -40 % | 231 to 345 |
+| 8 | 55.3 / 65.7 | 42.3 / 43.4 | -24 / -34 % | 364 to 448 |
+
+- All limits set beforehand are met. The same replies before and after the load in every start, no faults, no stall. A's times agree with an independent start of the production file the same day (19.3, 49.7 and 63.0 ms at 1, 4 and 8 clients).
+- Start C: 24 no-op epoch cycles with two lanes, helpers alive, same replies.
+- Not run yet, and needed before a production layout uses two lanes: points 2 and 3 of the card list in Validation (12 fresh starts with two idle waits of 60 s; a 32K prompt beside three replying clients). RSC57's hang came at the start of a run with four lanes, so the fresh starts count.
+- With one lane, which is what every layout has today, nothing changes. Next is step 2b, the config key; whether `flashnext-4gpu` uses two lanes is the owner's decision.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
