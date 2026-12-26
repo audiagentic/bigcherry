@@ -94,6 +94,13 @@ state = "new"
 checked = ""
 evidence = ""
 
+[test.glimmer15-tp3-iq8r-bf16i8]
+question = "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), BF16 keys and int8 values, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens"
+plan = "GLM15"
+state = "new"
+checked = ""
+evidence = ""
+
 [test.nemochonk-r9700-1m]
 question = "NemoChonk Nano 95B-A7B IQ8R TP1 R9700 BF16 cache single 1M slot"
 plan = "RSC50"

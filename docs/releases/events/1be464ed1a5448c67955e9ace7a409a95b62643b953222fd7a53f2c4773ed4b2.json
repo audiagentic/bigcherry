@@ -1,0 +1,34 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_134309_add-a-test-layout-for-glimmer_7324",
+  "files": [
+    "engines/radiance/components/kernel-shared/packed/decode_h128.inc",
+    "engines/radiance/components/kernel-shared/packed/prefill_h128.inc",
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_window.hip.rw",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/attn_h128_gqa16_b16.inc",
+    "engines/radiance/components/libr4d-bc/component.toml",
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp",
+    "engines/radiance/components/libr4d-bc/native/r4d_attn_paged_window.hip.rw",
+    "engines/radiance/components/libr4d-bc/packed_global.hip",
+    "engines/radiance/patches/rad0056_b16i8_kv/bc_b16_decode_impl.h",
+    "engines/radiance/patches/rad0056_b16i8_kv/bc_b16_prefill_impl.h",
+    "engines/radiance/patches/rad0056_b16i8_kv/patch.py",
+    "layouts/radiance/index.toml",
+    "layouts/radiance/test/glimmer15-tp3-iq8r-bf16i8.yaml",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_prefill_built_so.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py",
+    "tools/tests/release/test_libr4d_bc_rows.py"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Allow packed H128 GQA8 Glimmer declarations and supply page-16 attention on XTX and GQA16 attention and store on R9700 for the three-rank test layout.",
+  "timestamp-utc": "2026-12-26T13:43:09.689269Z",
+  "user-summary-candidate": "Add a test layout for Glimmer on three cards with BF16 keys and INT8 values. Production layouts stay unchanged."
+}
