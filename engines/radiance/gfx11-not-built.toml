@@ -92,3 +92,9 @@ reason = "upstream libr3d's own rows serve Qwen4 on gfx11 (RSC46); libr3d-bc's r
 units = [
     "r4d_attn_paged_h256_gqa8_bs4",
 ]
+
+[[group]]
+reason = "GLM11: no gfx11 row or exported launcher reaches these units, including the embed launcher's private H64 dependency"
+units = [
+    "r4d_attn_embed_h64_bf16", "r4d_attn_qsa_pair_i8", "r4d_nemotron_bf16", "r4d_vit_bf16",
+]

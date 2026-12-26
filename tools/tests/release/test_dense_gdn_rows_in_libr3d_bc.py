@@ -159,7 +159,7 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_units_are_built_unchanged(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        for wrapper in ("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "s09_vit_bf16:r4d_vit_bf16",
+        for wrapper in ("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state",
                         "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_prefetch:r4d_prefetch"):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)
