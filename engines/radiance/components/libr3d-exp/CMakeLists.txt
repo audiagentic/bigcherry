@@ -69,7 +69,7 @@ rad_add_plugin(libr3d-exp kernels
   SOURCES ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip packed_rows.cpp registry.cpp ds41_rows.cpp ${ds41_ggml_layout} "${r4d}/r4d_layout.cpp" "${r4d}/r4d_iqr_layout.cpp"
           "${r4d}/r4d_fuse.cpp" "${r4d}/r4d_shapes.cpp" "${r4d}/r4d_fp8_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp"
           "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
-  HIP_SOURCES ${ds41_wrappers} "${i8a8_wrapper}"
+  HIP_SOURCES gemm_iq8r.hip ${ds41_wrappers} "${i8a8_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
            ${RADIANCE_SRC}/libhalo ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${RADIANCE_SRC})

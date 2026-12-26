@@ -1,0 +1,20 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261226_134332_adds-an-experimental-xtx-matri_6883",
+  "files": [
+    "docs/planning/active/run-glimmer-tp3/GLM11.md",
+    "engines/radiance/components/libr3d-exp/CMakeLists.txt",
+    "engines/radiance/components/libr3d-exp/component.toml",
+    "engines/radiance/components/libr3d-exp/gemm_iq8r.hip",
+    "engines/radiance/components/libr3d-exp/registry.cpp",
+    "engines/radiance/components/libr3d-exp/row_answers.json",
+    "engines/radiance/components/libr3d-exp/rows.toml"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Stage the GLM11 native four-wave IQ8R kernel from 746db80c9 in libr3d-exp for 48 through 64 token rows. Preserve the existing launcher for unsupported pitches and alignments. Record the lower-row analysis and the gated chain constraint.",
+  "timestamp-utc": "2026-12-26T13:43:32.033586Z",
+  "user-summary-candidate": "Adds an experimental XTX matrix kernel for comparison without changing deployed layouts."
+}

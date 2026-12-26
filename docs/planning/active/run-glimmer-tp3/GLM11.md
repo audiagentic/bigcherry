@@ -257,6 +257,23 @@ The only registered row using the generated fused unit is gated_had_quant_fp8_bc
 
 First disprove on one row with optional Y against the installed library. Stop on any byte or scale difference, spill, PCIe error or repeatable served-shape slowdown. Compare both arms on leased GPU3 under identical limits, covering short decode through the largest helper prefill. Check retained device functions offline.
 
+### IQ8R narrow GEMM, 48 to 64 token rows
+
+Port the LDS weight exchange from 746db80c9 into libr3d-exp for a same-build check. The earlier five rounds found slower shapes at 33 and 40 rows, so keep the existing launcher below 48. On gfx1100 each workgroup computes 16 output columns. Four waves take interleaved groups of 256 K elements, then reduce in wave order. Both implementations use this split, including the slower cases at 40. Chain eligibility currently ends at 32 rows.
+
+```text
+validate operands with i8_gemm_ops
+if outside [48,64] or alignment, pitch, group or tile constraints fail:
+    use existing int8 launcher
+else:
+    use ceil(M / 16) token tiles per block
+    load weight halves, exchange via ds_bpermute
+    accumulate WMMA in native order and scale per group
+    reduce partial sums in the existing order, store BF16
+```
+
+Check 256 by 5120 at M=48 first and a 40-row control. Reject any byte change, extra spill or slower served shape beyond noise. Require equality across 48 through 64 plus 8 and 40, alternating timings at 48, 49, 56 and 64, and a Glimmer start before production. Move the kernel only on success. Investigate the lower bands separately.
+
 ## Code Samples & Guidance
 
 ```
@@ -277,6 +294,16 @@ convert(unit):
   time(new) <= time(old) on every reached shape
   remove wrapper; remove header if unused; guard list (KSR06) shrinks
   compare kernel choice per rank for shipped and served configs
+```
+
+After 48–64 passes, assess 1–16 and 17–32 separately. Test N=128, 512 and 2048 at K=6656 first. Compare 1, 2, 4, 8, 9, 16, 17 and 32 rows with chain both off and active.
+
+```text
+choose one token tile up to 16 rows and two up to 32
+use four waves with interleaved K groups and existing activation load order
+if chained: launch exactly N/16 blocks and wait before first dependent load
+perform native WMMA and wave-order reduction
+if chained: all waves participate in completion, including waves without stores
 ```
 
 ## Files
@@ -399,6 +426,10 @@ Next, C1 as designed: libr3d-bc compiles `libr3d/r3dh_hc_read.hip` itself, witho
 
 Rule for each: chosen by time over the steps the layout runs, one PR a unit, and a start of the production layout before the old row leaves. No new unit goes through the shim: the 16/8 rows for three cards (GLM15 step 3) use `libr3d`'s and `libr4d`'s own sources.
 
+2026-12-27, order 2. At 33 and 40 rows the two kernels have equal K splits, wave counts and tile padding. The LDS exchange timings in 746db80c9 show two and four shapes respectively slower in every round. Keep 33–47 unchanged.
+
+Order 3. Do not hand small steps to libr3d's gated_had_quant_iq8r. Its chain flag is zero in 2.13. Only gate_had_quant_iq8r with separate operands chains. The packed gate/up row in libr3d-bc has chain 2.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -417,3 +448,5 @@ Rule for each: chosen by time over the steps the layout runs, one PR a unit, and
 - 2026-12-25T23:32:48.093219+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:43:14.002276+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:57:32.980087+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T13:36:43.952080+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-26T13:42:21.791983+00:00 (updated-by): Updated: section:code_samples, section:notes
