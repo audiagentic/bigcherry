@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0146_nck26_down_pair"
+order = 146
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["NCK26"]
+requires = ["rad0126_nck06_nemochonk"]
+conflicts = []
+architectures = ["common"]

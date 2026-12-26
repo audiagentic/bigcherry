@@ -284,6 +284,10 @@ patches = []
 description = "GLM04: museglimmer honours --tp-ownership (uneven TP3 with a copied KV head); untested on cards."
 patches = []
 
+[experiment.nck26-down-pair]
+description = "NCK26: let the sorted MXFP4 down projection reuse weights for adjacent routes on gfx1100."
+patches = ["rad0146_nck26_down_pair"]
+
 [experiment.nck06-tp3]
 description = "Nano TP3 ownership is included in serving-core."
 patches = []
