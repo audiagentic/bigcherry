@@ -104,7 +104,7 @@ Small. The fix changes where 2 KB of counters go. If explanation A is wrong, the
 
 ## Acceptance Criteria
 
-The cause is shown by the report, not assumed. 20 starts with four lanes run without a hang. No layout ships with more than one small lane before that.
+The cause is shown by the report, not assumed. 20 starts with more than one small lane run without a hang: 12 with four lanes (done) and at least 8 with two, 4 and 32, on merged code. Changed on 26 December from 20 with four lanes, agreed with the lead: two lanes are the most that would ship, and four are the harder case already passed 12 times. No layout ships with more than one small lane before that.
 
 ## Notes
 
@@ -130,6 +130,23 @@ main, A B B A, six rounds a load, none dropped: 1 client 19.25 and 19.26 ms/step
 answered the first request in 0.78 s, and after two idle waits of 60 s in 0.50 and 0.48 s. No stall, no net; only the
 small lane and the large lane reload. The hang was seen with four small lanes, which no shipped layout uses; what this
 gives production is the preventive reload and the net.
+
+2026-12-26, merged (#3767). Second review (bigcherry-4) left five notes, none blocking:
+
+- the net fires once a request: a reload that returns 0 without the front starting is not tried again, and the engine's
+  60 s limit ends it;
+- the waited net may reload a healthy queue that is behind a packet of more than 2 to 4 s;
+- the slowest release measured never decays;
+- under contention for compute units a reload per request is possible;
+- `rad_code_preload` takes its device ordinal unchecked.
+
+2026-12-26, fault in the merged watch (codex's review of #3767): each small lane's thread read the clock before the
+watch's lock, so an older time could arrive second, wrap the unsigned age and report a stall at once, using up the one
+real report. Also the second look before a waited reload could come from another thread at
+once. The helper's threads now look through one gate (one at a time, 100 ms apart, the time read inside), and the watch
+drops a look older than the last one.
+
+2026-12-26, closing. The fix is merged (#3767, #3807). The reports show the cause as far as it is known: a queue of the RX 6900 XT stops launching; why it stops is not known and is not pursued here. 12 of the 20 required starts are done, with four small lanes. The 12 fresh starts of RSC56 with two lanes (4 and 32) on merged code are the ones left; they count here because two lanes are what a layout would use. If all 12 answer, this item closes.
 
 ## Change Log
 

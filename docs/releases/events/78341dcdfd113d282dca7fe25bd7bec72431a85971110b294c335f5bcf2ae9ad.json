@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_144549_a-fresh-start-measures-fewer-t_1222",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/manifest_writer.h",
+    "engines/radiance/components/serving/stored_manifest_cache.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache.h",
+    "engines/radiance/components/serving/v2/p1_producer.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache_test.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC51"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve: a fresh start no longer reserves engine experts when that leaves a helper with none, and begins with the host pool the last measurement of the named config needed (a per-config record of the engine's embedding and staging bytes; a refused prediction falls back to the configured pool once).",
+  "timestamp-utc": "2026-12-25T14:45:49.433099Z",
+  "user-summary-candidate": "A fresh start measures fewer times before it serves; the served plan is the same."
+}

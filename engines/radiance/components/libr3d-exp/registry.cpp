@@ -8,6 +8,10 @@
 int bc_ds41_row_count();
 const RadKernelInfo* bc_ds41_row_at(int);
 int bc_ds41_owns(const RadKernelInfo*);
+int bc_packed_row_count();
+const RadKernelInfo* bc_packed_row_at(int);
+int bc_packed_owns(const RadKernelInfo*);
+int bc_packed_chain(const RadKernelInfo*);
 namespace {
 /* gemm_nt_q_multi at IQ8R's group (bc_i8a8_multi_wide.h): the q/gate, k and v projections of one attention layer in one launch. */
 const RadConstraint kIq8rMulti[] = {
@@ -41,18 +45,20 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
     return &info;
 }
 
-extern "C" int rad_kernel_count() { return bc_ds41_row_count() + 1; }
+extern "C" int rad_kernel_count() { return 1 + bc_ds41_row_count() + bc_packed_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     if (i == 0) return &wide;
     if (i < 0) return nullptr;
+    const int ds41 = bc_ds41_row_count();
+    if (i > ds41) return bc_packed_row_at(i - 1 - ds41);
     return bc_ds41_row_at(i - 1);
 }
 extern "C" int rad_kernel_concurrent(int i) {
     const auto* k = rad_kernel_at(i);
-    return k && (k == &wide || bc_ds41_owns(k));
+    return k && (k == &wide || bc_ds41_owns(k) || bc_packed_owns(k));
 }
 extern "C" int rad_kernel_collective(int) { return 0; }
-extern "C" int rad_kernel_chain(int i) { return i == 0 ? 2 : 0; }
+extern "C" int rad_kernel_chain(int i) { const auto* k = rad_kernel_at(i); return i == 0 ? 2 : k ? bc_packed_chain(k) : 0; }
 extern "C" int rad_plugin_uses_generic() { return 1; }
 
 static const RadKernelSchemaSubset& schemas() {

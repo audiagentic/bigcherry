@@ -6,7 +6,7 @@ On a card the driver runs without MES, a program can have a stream queue reloade
 
 ## Outcome
 
-Not yet promoted.
+In `serving-core` (#3767). Figures: [SUMMARY.md](SUMMARY.md).
 
 ## Detail
 

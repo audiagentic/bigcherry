@@ -63,6 +63,7 @@ patches = [
   "rad0136_prefill_loan_return",
   "rad0137_helper_code_preload",
   "rad0138_stream_reload",
+  "rad0140_rsc61_xp_idle",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -166,7 +167,6 @@ patches = [
 [experiment.rsc61-xp-idle]
 description = "RSC61 fix 1: the expert prefetch idles while there is nothing to fetch."
 patches = [
-  "rad0140_rsc61_xp_idle",
 ]
 
 [experiment.tier-rank-kernels]

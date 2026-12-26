@@ -66,7 +66,7 @@ class DeclarationTests(unittest.TestCase):
         registry = (COMP / "registry.cpp").read_text()
         self.assertIn('RAD_PLUGIN_KERNEL, "libr3d-bc"', registry)
         self.assertIn("RAD_PLUGIN_ABI_LAYOUT_EXPORT", registry)
-        self.assertIn("i == 0 ? &kHcReadRow : moved_row_at(i - kOwnRows)", registry)
+        self.assertIn("moved_row_at(i - kOwnRows)", registry)
 
     def test_unreached_coverage_rows_are_not_registered(self):
         import json

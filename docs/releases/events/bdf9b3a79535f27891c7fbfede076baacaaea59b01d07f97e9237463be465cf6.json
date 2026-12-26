@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_075803_a-tail-placement-layout-no-lon_8353",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/manifest_writer.h"
+  ],
+  "plan-item-ids": [
+    "RSC51"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The engine-first probe also reads the planned owner map: a helper with no experts (a tail placement plans one without refusing) makes the reservation unplannable.",
+  "timestamp-utc": "2026-12-26T07:58:03.755850Z",
+  "user-summary-candidate": "A tail-placement layout no longer spends a second measurement on a reservation that would leave a helper without experts."
+}

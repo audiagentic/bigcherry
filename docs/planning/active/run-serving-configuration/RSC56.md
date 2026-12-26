@@ -69,6 +69,19 @@ The limits, in order:
 
 ## Steps
 
+**Owner, 26 December 2026: the work is about adding features, not about layouts. This list replaces the order below; the tables stay as the record of the estimates.**
+
+| Step | What it adds | State |
+|---|---|---|
+| Decode 2 | The helper's lanes queue ahead (#3832), key `small-lanes` (#3842) | Merged; the key in review; then 12 fresh starts, no timing |
+| P5 | Engine and helper code: two pieces of a prompt at once | Next, codex-rum64-212 |
+| P2, P7 | Owner planner: the coldest experts on the RX 6900 XT, more work on the R9700. Needs decode 3's recording | Deferred |
+| P6 | Faster `hc_read` and dense matrix kernels on the XTX | Deferred |
+| Decode 8 | Proof that a conversation returns from the RAM cache on this layout | Deferred, with a start that is needed anyway |
+| Decode 10 | 16/8 rows for two XTX | Merged as an experiment (#3798) |
+
+Dropped, settings or comparisons only: P4, decode 4, 7, 9 and 11. A code step is shown on a card against the build before it, not against flashnext-4gpu.
+
 Each step is its own run or PR and keeps the best setting so far. Gains are estimates until measured.
 
 ### Prompts
@@ -413,6 +426,102 @@ So the second armed lane costs time **on the card**, in the kernels of the lane 
 
 **What this changes in step B.** Rule 2 is the one that counts: only one lane may have work queued ahead. Rule 1, one thread for all lanes, is not needed for speed; build it only if it makes the release simpler. For rule 5 the gain on late starts is not shown: large requests start equally late with one and two lanes armed, and a run without any armed lane was not made. For one client the 32-row lane served about 40 of 28,000 requests, so it need not be armed there.
 
+### 15 B on the code after RSC57 (26 December)
+
+Step B is next after RSC57 has merged; bigcherry-2 writes it, card-free first. RSC57 changed `worker_lanes.h`, and step B empties queues inside a burst, which is what the RX 6900 XT does not take well. These points add to section 15 and to its pseudocode; where they differ, they hold.
+
+**The list is two lanes, taken from what is known, not from a table.** `base` = largest draft depth + 1 (4 here). Lanes: `base`, and `min(base x max-num-seqs, 256 / top_k)`. The second limit is the sorting kernel's (`kNativeSortSlots`), 32 rows here. If both are equal there is one lane. This replaces the list of four in step 2 b and in its code sample.
+
+**A queue that has run empty.** A side lane (any lane that is not the main one) has an empty queue most of the time. On a card without MES the next packets may then not start (RSC57).
+
+- `release()` ends with the stream drained: `reload_lane(lane, "release")`, before the limit opens again.
+- A side lane that has been empty for 100 times the slowest reload is reloaded once, as the large lane does today. Requests that follow each other never pay.
+- The net stays on for every small lane. For a request queued on arrival the clock starts when it is queued, not when the engine published it: `front.open(seq, time queued)`.
+- The `first` reload at start applies to every lane, also to one that is never the main lane.
+
+**What a side lane sees.** At four clients the trunk sends 16 rows, 48 requests a step, and the drafter 4 rows, 3 requests a step. So the 4-row lane gets 3 requests in every step while the 32-row lane is the main one. This is normal traffic, not a change of load, and the rule 'more than half of the last two steps' handles it: 96 against 6. Expected cost: 3 x 0.15 ms = 0.45 ms of about 30 ms. If the card run shows more than 2 % between step B and the list 4 and 32 with both armed, the engine sends the drafter's rows to the trunk's lane instead. Not built before that.
+
+**Release against a request in flight.** The front and the finish both check the publish limit. A request that passed the front before the limit fell may be refused at the finish. It then stays unanswered, `done` does not move, and `L.next = done + 1` serves it again. The rows are written twice with the same values; the engine reads them only after `done`. The CPU test must contain this case by name.
+
+**One thread or one for each lane.** The pseudocode with one thread for each slot stays the preferred form, since only one place then decides which lane is the main one. It takes over the 100 ms look at the large lanes (`watch_large`) once, not once a lane.
+
+**Between bursts** every lane parks as today, main or not.
+
+```text
+# changes to the pseudocode of step 15 B
+for L in lanes:
+    ...
+    if L is not main and L.queue empty and idle(L) > 100 * slowest_reload and not L.reloaded:
+        reload(L, "idle"); L.reloaded = true          # cleared by the next enqueue
+    oldest = done + 1
+    if oldest < L.next and pub >= oldest:              # queued and asked for
+        L.front.open(oldest, max(time queued, time seen))
+        net as today (front_behind, overdue, reload "net")
+
+release(L):
+    claim.cancel(done); set_publish_limit(done); sync stream
+    reload(L, "release")
+    claim.resume(); set_publish_limit(MAX)
+    L.next = load(done) + 1; L.front = {}
+```
+
+**Log.** One line at start with the lanes and why; at the end for each lane: requests served as the main lane and as a side lane, changes of the main lane, releases.
+
+**Correction to 'Release against a request in flight' (bigcherry-2, checked in the code).** Only the front checks the publish limit in the pre-queued path; `native_dynamic_finish` takes no limit. So a request whose front was released before it saw the lower limit is computed and published, and `done` moves past the limit. It is not refused and not served twice. A request whose front saw the limit is not computed and is served again. `release()` therefore reads `done` after the stream has drained, tells the claim that number before it resumes, and continues with `done + 1`. The CPU test holds both cases: published past the limit, and stopped by it.
+
+**A failed reload.** The net counts a request as freed only when the reload call succeeded; after a failure it waits its limit again, and after three failures in a row the helper stops with a clear line.
+
+**Release, final form (codex's review, 26 December).** This one sketch replaces every earlier `release(L)` in this plan, and the paragraph 'Release against a request in flight' is void.
+
+```text
+release(L):                              # inside a burst, on the lane's own thread
+    done = load(L.done)
+    set_publish_limit(L, done)           # also cancels the claim at done
+    sync stream                          # fronts that saw the limit end without work
+    now = load(L.done)                   # past the limit if a front was released before it saw it
+    collect(L, now)                      # timing and counts of what finished
+    claim is told now, then resumes      # else it continues at the old limit
+    reload(L, "release")                 # the queue is empty here
+    set_publish_limit(L, MAX)
+    drop the open timing sample
+    arm_lane(L)                          # new generation, before anything is queued again
+    L.front = {}; L.done_seen = now; L.next = now + 1
+```
+
+**Why `arm_lane`.** The same sequence numbers are queued a second time. Their fronts write a stamp of generation and sequence when they begin. Without a new generation the stamp of the released front counts for the new one: the net then believes that it has begun, never reloads, and a stopped queue hangs until the engine gives up. The rule holds for every path that drains a lane and queues again: release, park, forced drain. A side lane that only ran empty keeps its generation, because its sequence numbers go on.
+
+**What `reload_lane` answers.** Three results, not a yes or no: reloaded; not done (no such call, a card with MES, or the stream busy); failed. Only 'failed' counts toward the three in a row that stop the helper. 'Not done' leaves the request unfreed, and the net waits its limit again.
+
+**State of the code (`node/rsc56-main-lane`, bigcherry-2):** `release_ahead` already arms the lane again and reads `done` after the drain. `reload_lane` still answers yes or no there.
+
+**The final form as built (`node/rsc56-main-lane`, 2451c8219; `lane_in_use.h` and `release_ahead`).** Where the sketch above differs, this holds.
+
+```text
+done = load(L.done); limit(done); drain
+now = load(L.done)
+if now != done:
+    limit(now); drain                    # setting a limit clears the claim's drained mark
+collect(now)
+reload(L, "release")
+limit(MAX)                               # this resumes the claim, once
+drop the open timing sample
+arm_lane(L)                              # before any new enqueue, also as a side lane in the same burst
+done_seen = now; next = now + 1
+```
+
+`reload_lane` answers `Done`, `NotHere` (no such call in the build, or a card with MES) or `Failed`; the status line above that says yes or no is out of date. There is no busy answer: the call waits for the stream's lock. Only `Failed` counts toward the three in a row. The watchdog's own call from another thread (`reload_stalled`) can find the lock busy; it is tried again at the next look and is not part of this count.
+
+**Built on `node/rsc56-main-lane`, 26 December** (not yet built as a lane or run on a card): rules 2 to 4, the release
+in its final form, the reload rules and the log lines (`worker_lanes.h`, `lane_in_use.h`, `lane_reload.h`). Rule 1 and
+rule 5 are not built. The two-lane list derived from the drafts and sessions is not in this change: it would give every
+layout a second lane at once, and the planner does not yet count a lane's program memory. The card run states the list
+in a test helper profile; the derived list follows with its own measurement.
+
+Scope of this change, agreed with bigcherry-3: with the one small lane every layout has today nothing changes (same lane
+list, same number of requests queued ahead; `lane_in_use_test` holds the queue rule to the old one, the card run holds
+the replies). A second lane is off unless `small_lanes` states it. The derived list comes after the card figures and
+after the planner counts each lane's program memory.
+
 ## Code Samples & Guidance
 
 ```text
@@ -557,6 +666,22 @@ Decode step 2 (section 15):
 - B: CPU test with a fake lane for: a request arriving at every point of release(), a change of load, a rare lane, prompt between decode steps, stop and drain at each point; no request lost or served twice. Then arms today, 32 and B as above, with 1 to 8 to 1 clients in one run, and a 32K prompt no slower.
 - Memory: a start of flashnext-tp2xtx with 16 rows, which fails today, must succeed.
 
+**Step 15 B, after RSC57.**
+
+Card-free, with the fake lane, in addition to the cases named under B: the finish refuses a request that the front had let through (served again, once visible to the engine); a side lane with 3 requests in every step for 1,000 steps never becomes the main lane; a side lane empty for longer than the limit is reloaded once; the net fires for a request queued on arrival and not started; two lanes from the rule for 1, 2, 6 and 8 sessions, depths 3 and 4, top_k 8 and 16; planner memory includes the lane programs.
+
+On cards, one lease of about 45 minutes, only after GLM15's timings have had their turn:
+
+1. flashnext-4gpu, arms: today (one lane), step B. Clients 1, 2, 4, 8, then 1 again, in one start; order today, B, B, today. Pass: at 1 client B at most 1.5 % slower and the same replies as today; at 2 clients not slower; at 4 and 8 clients at least 15 % less time a step at the same number of drafts.
+2. 12 fresh starts of B with a first request each, and two idle waits of 60 s: no stall, no request over 3 s; nets are counted.
+3. One 32K prompt during decode of three clients: not slower than today.
+
+If 1 client fails, it does not ship. If all pass, the numbers go to the owner, since a production layout changes.
+
+Step 15 B, card-free, replaces the case 'the finish refuses a request that the front had let through': a request released before the limit fell is published past the limit and not served again; one stopped by the limit is served again exactly once. A reload that fails once is tried again; three failures in a row stop the helper.
+
+Step 15 B, card-free, final list for the release (the case 'the finish refuses a request' is void): published past the limit and not served again; stopped by the limit and served again once; after a release the net sees a queued front that has not begun as not begun, although the released front of the same number had begun; the claim continues behind `now`; a busy or missing reload does not count as a failure, three failures in a row stop the helper.
+
 ## Effort & Risk
 
 Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are small to medium code, step 6 one patch, step 10 kernel rows.
@@ -576,46 +701,9 @@ Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are sm
 
 ## Acceptance Criteria
 
-Pass figures against flashnext-4gpu measured in the same block, with today's figures for scale:
-
-| Load | flashnext-4gpu now | Needed to take the place | Aim |
-|---|---|---|---|
-| 1 client | 19.5 ms a step, 143 tok/s | no slower than 4gpu beyond the spread | 18.5 ms |
-| 4 clients | 50.5 ms, 184 tok/s | at least 5 % less a step | 40 ms |
-| 8 clients | 64.0 ms, 295 tok/s | at least 5 % less a step | 52 ms |
-| Cold 32K and 128K prompt | about 3,500 tok/s | no slower | 3,500 tok/s; 2,600 is where the stop rule applies |
-| Shared cache | 524,288 tokens | the same, no experts read from host memory | the same at 16/8 |
-
-- The aims are targets, not forecasts. The estimates in this item do not reach the prompt figure without step 3b.
-- ms a step is the measure; tok/s is reported with accepted tokens a step, since it follows the text.
-- Each step has a result in docs/evidence, including those that lost, and every kept setting was seen acting in a log.
-- The owner gets one table with both layouts. The place changes only on the owner's order.
-
-Prompt figures, replacing the row for cold prompts above:
-
-| Point | tok/s, 32K prompt |
-|---|---:|
-| Today | 2,800 |
-| Needed to take the place | no slower than flashnext-4gpu in the same block (3,500 today) |
-| Aim after P3 | 4,000 |
-| Aim after P4 | 5,000 |
-| Limit of the pair's present kernels | 6,900; about 8,000 with P5 |
-
-The rule that 2,600 tok/s ends the prompt work is withdrawn. Every result states which of the parts in the description now sets the speed.
-
-
-Aims after the profile of 25 December, replacing the prompt table above:
-
-| Point | tok/s, 32K prompt |
-|---|---:|
-| Today, text that suits the ranking / other text | 2,800 / 2,400 |
-| Needed to take the place | no slower than flashnext-4gpu in the same block, on two kinds of text (3,560 on the first) |
-| Aim after P2 | 2,800 on both |
-| Aim after P5 | 3,900 |
-| Aim after P6 | 4,300 |
-| Limit of the present kernels | 4,700; about 5,300 with P7 |
-
-Every prompt figure is given for two kinds of text from now on.
+- Each code step above is merged and available by configuration, or has a recorded reason why it stopped.
+- Each step: replies unchanged, no fault, and no slower than the build before it.
+- No production layout changes. The former target, taking flashnext-4gpu's place, is dropped with the owner's decision of 26 December; its figures are in this file's history.
 
 ## Notes
 
@@ -644,6 +732,29 @@ Sources of the figures, for whoever repeats them:
 
 2026-12-25. One remaining step: the P5 replay without a card (#3738), bigcherry-4, last in its queue. P5 is the only step that can pass flashnext-4gpu on prompts. Replay passes: build it. Replay fails: tell the owner that four cards stay ahead, and close. P2, P4, P6 and P7 are not worked on before that.
 
+2026-12-26, step 15 B reviewed (bigcherry-3, `node/rsc56-main-lane` at 39f85905e). The release, the claim, the fronts and the path with one small lane are right. Two faults, both to fix before the build:
+
+- **A move of experts stops the helper.** `Claim::retarget` sets the last queued sequence to 0. A side lane queues nothing afterwards, so its next park cancels at a sequence above 0, the claim refuses, and the helper stops. Earlier every lane refilled at once, so this could not happen. The claim must accept a cancel while nothing has been queued since the move. The unit test holds: park, retarget, park with an empty queue, queue again.
+- **`use_` has the wrong size.** It has `kLaneSlots` entries, the ring depth of 4, and is indexed by slot, which is ranks times helpers. No layout here passes 4; two ranks with three helpers would write past it. It must have one entry for each slot.
+
+The card run gets one more case: two small lanes stated and one start with the no-op epoch cycle on, whose commits call `retarget_bank`. A live expert move is not run: pre-queued lanes and moves exclude each other (`qualifies` in `r3_moe_worker.cpp` asks for no placement policy and no forced moves), so the CPU test covers that path. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
+
+**Step B card run, 2026-12-26: passes.** `flashnext-4gpu`, order A B B A; A = `main` with one small lane of 4 rows, B = step B with lanes of 4 and 32 rows. Mean of two starts, milliseconds a step (words / code prompts):
+
+| clients | A | B | change | tokens a second, words |
+|---|---|---|---|---|
+| 1 | 19.3 / 19.5 | 19.2 / 19.5 | -0.2 / -0.1 % | 134 to 134 |
+| 2 | 43.2 / 40.4 | 23.3 / 24.4 | -46 / -40 % | 133 to 215 |
+| 4 | 44.1 / 48.3 | 28.9 / 29.2 | -35 / -40 % | 231 to 345 |
+| 8 | 55.3 / 65.7 | 42.3 / 43.4 | -24 / -34 % | 364 to 448 |
+
+- All limits set beforehand are met. The same replies before and after the load in every start, no faults, no stall. A's times agree with an independent start of the production file the same day (19.3, 49.7 and 63.0 ms at 1, 4 and 8 clients).
+- Start C: 24 no-op epoch cycles with two lanes, helpers alive, same replies.
+- Not run yet, and needed before a production layout uses two lanes: points 2 and 3 of the card list in Validation (12 fresh starts with two idle waits of 60 s; a 32K prompt beside three replying clients). RSC57's hang came at the start of a run with four lanes, so the fresh starts count.
+- With one lane, which is what every layout has today, nothing changes. Next is step 2b, the config key; whether `flashnext-4gpu` uses two lanes is the owner's decision.
+
+2026-12-26, on the owner's decision that the work is about features and not layouts: the comparison of a 32K prompt beside three replying clients is dropped, and no layout states two lanes unless the owner asks. The feature is the key `small-lanes` (#3842). The 12 fresh starts with two lanes stay, as the proof that it is safe to use (RSC57).
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -658,3 +769,12 @@ Sources of the figures, for whoever repeats them:
 - 2026-12-24T16:33:57.702861+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-12-24T18:36:16.424872+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T10:19:11.479763+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T15:24:41.148086+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T17:15:43.772419+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:00:04.838028+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-25T18:00:56.679327+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T23:36:49.174419+00:00 (updated-by): Updated: section:notes
+
+2026-12-26, step 2b (config key): `x-bigcherry.handoff.small-lanes` (a rising list, at most four) states the helper's small
+lanes and reaches `spec.processes.helper_common.lanes.small_lanes`; refused together with `small-rows`; the planner's lane
+memory counts it. Unstated stays one lane, so no layout changes. A derived default needs the owner's yes.

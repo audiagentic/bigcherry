@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_182129_a-second-small-helper-lane-no_2021",
+  "files": [
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/lane_in_use.h",
+    "engines/radiance/components/moe-remote/lane_reload.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A helper with several small lanes arms only the main one; the others queue a request when it arrives, and a lane that loses the main role releases its queued waits inside the burst. One small lane behaves as before.",
+  "timestamp-utc": "2026-12-25T18:21:29.195372Z",
+  "user-summary-candidate": "A second small helper lane no longer slows a single client by keeping both armed."
+}

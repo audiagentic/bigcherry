@@ -31,10 +31,12 @@ Owner, 2026-12-25: are our features mostly model specific; if so, plan what can 
 
 1. [x] Feature table and classes, checked against start logs: bigcherry-3.
 2. [x] Review of this design by the lead.
-3. [ ] **RAM cache size**, in bc-serve. One PR. bigcherry-2. S.
-4. [ ] **Drafter window in snapshots**, one small radiance patch. One PR. bigcherry-2. S.
+3. [x] **RAM cache size**, in bc-serve: merged (#3800).
+4. [x] **Drafter window in snapshots**: merged as an experiment, off by default (#3802, rad0142).
+5. [ ] Two card starts, joined to other runs on those layouts: `flashnext-4gpu-bf16i8` with no RAM cache stated (about 15.5 GiB must fit beside three helpers, else that layout states 12288), and `qwen4-tp2-xtx-iq8r-r9700-helper` with nothing stated (decision `on`, the drafter line in the slot log, a prefix hit without a draft refill). bigcherry-4.
+6. [ ] Promote rad0142 after its start passes: bigcherry-2.
 
-Both can be written without cards. Neither changes a production layout, which the tests show. Review: codex-rum64-212 for the design, bigcherry-3 for the code.
+No code is left to write before step 5. Neither change touches a production layout. Review: codex-rum64-212 for the design, bigcherry-3 for the code.
 
 Parked by the lead: trials 3 to 12 and their rules. Dropped until the owner asks: the shared pipelining driver and `bigcherry onboard`. The start report is RSC55.
 
@@ -177,6 +179,10 @@ Small. Risks:
 
 2026-12-25, scope and pseudocode cut to the two proven defaults after codex's review. The earlier pseudocode still switched on parked rules and warned when a layout said off. The rule engine, its component and its tests are not built: two decisions do not need one. The correction of flip 1 above changes with it: the int8 Flash-Next layouts do not have to state 12288, because the default is now never less than that. So this needs no change to a production layout and no owner's order. The sections on the other flips, helpers, pipelining, onboarding and generated kernels stay as a record and are not work to do.
 
+2026-12-26, correction on rule 2 (drafter window in snapshots). The statement above that `qwen4-r9700-iq4r` is the only layout it could reach is wrong. Five more test layouts have the block drafter and state nothing: `qwen4-r9700-iq4r-2xtx-helpers`, `qwen4-r9700-iq8r-2xtx-helpers`, `qwen4-tp2-xtx-iq4r-r9700-helper`, `qwen4-tp2-xtx-iq8r-r9700-helper` and `qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers`. They take the new default. Their checkpoint slot grows, so the engine refuses a stored plan once (`BC_CFG_PLAN_MISMATCH`, checkpoint slot) and bc-serve drops that entry and measures again. No production layout changes: the two with this drafter beside linear state already state `true`. The card start for rule 2 is `qwen4-tp2-xtx-iq8r-r9700-helper` with nothing stated: decision `on`, the drafter line in the slot log, a prefix hit without a draft refill.
+
+Rule 1 is reviewed (#3800): under a site hard cap on the RAM cache the default stays 12,288 MiB. Rule 2 is reviewed as an experiment (#3802); it becomes a default after its card start.
+
 ## Change Log
 
 - 2026-12-24T20:43:14.192463+00:00 (created-by): Created by agent
@@ -188,3 +194,5 @@ Small. Risks:
 - 2026-12-25T11:10:39.147597+00:00 (updated-by): Updated: section:steps, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-25T11:10:39.222960+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:16:05.848874+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:effort_risk
+- 2026-12-25T13:56:29.351009+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T23:36:49.020736+00:00 (updated-by): Updated: section:steps

@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0140_rsc61_xp_idle"
 order = 140
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"
