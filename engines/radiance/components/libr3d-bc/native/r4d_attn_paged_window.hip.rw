@@ -88,22 +88,19 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
 #ifdef BC_WIN_NATIVE_LAUNCH
             if constexpr (NAT) {
                 /* oacc stays in the native layout until the epilogue: corr is the same in a lane and in lane ^ 16 */
-                bcg_v16h p11[KV8 == 3 ? HD / 32 : 1];
-#pragma unroll
-                for (int sg = 0; sg < (KV8 == 3 ? HD / 32 : 1); ++sg)
-                    p11[sg] = __builtin_bit_cast(bcg_v16h, bcg_frag_12_to_11(__builtin_bit_cast(bcg_u4, KV8 == 3 ? pfg[sg] : pf), (unsigned)lane));
+                const bcg_v16h p11 = __builtin_bit_cast(bcg_v16h, bcg_frag_12_to_11(__builtin_bit_cast(bcg_u4, pf), (unsigned)lane));
                 const unsigned char* row = vb + (sl * DQ + n) * VS;
                 const bcg_v8f zero = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 #pragma unroll
                 for (int mc = 0; mc < DQ / 16; ++mc)
                     oacc[mc] = __builtin_bit_cast(win_v8f, __builtin_bit_cast(bcg_v8f, oacc[mc]) +
-                               bcg_mma16_f16(__builtin_bit_cast(bcg_v16h, perm_row16_gfx11_bc(row + mc * 16 * VS)), p11[KV8 == 3 ? (sl * DQ + mc * 16) / 32 : 0], zero));
+                               bcg_mma16_f16(__builtin_bit_cast(bcg_v16h, perm_row16_gfx11_bc(row + mc * 16 * VS)), p11, zero));
             } else
 #endif
 #pragma unroll
             for (int mc = 0; mc < DQ / 16; ++mc)
                 oacc[mc] = wmma_f16(__builtin_bit_cast(win_v8h, *(const uint4*)(va + mc * 16 * VS)),
-                                    KV8 == 3 ? pfg[(sl * DQ + mc * 16) / 32] : pf, oacc[mc]);
+                                    pf, oacc[mc]);
 @@ end
 
 @@ find 1
@@ -124,7 +121,7 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
                        dim3(kWThreads), (hipStream_t)stream, W);
 @@ replace
 #ifdef BC_WIN_NATIVE_LAUNCH
-            if constexpr (HD == 128 && (KV8 == 2 || KV8 == 3)) {
+            if constexpr (HD == 128 && KV8 == 2) {
                 if (bc_engine_settings_snapshot().attn_native) {
                     R4D_KLAUNCH(R4D_KNAME(attn_wmma_kernel<HD, GQA, KV8, true>), dim3((unsigned)ntw, (unsigned)kvh, 1u),
                                dim3(kWThreads), (hipStream_t)stream, W);

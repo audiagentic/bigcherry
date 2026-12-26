@@ -47,8 +47,6 @@ EXPECTED = [
     ("attn_decode_h128_gqa16_b16i8_bc", "attn_paged", 70,
      GLIMMER + [("q_len", 1, 8, ""), ("window", 0, 0, "")], hooks("launch", "opd_shape", "scratch", "tunables"), 1),
     ("attn_window_h128_gqa16_b16i8kv_bc", "attn_paged", 50, GLIMMER + [("window", 2, 1, "")], hooks("launch", "opd_shape", "scratch"), 1),
-    ("kv_store_page16_h128_b16i8_bc", "kv_store", 50,
-     [("block_size", 0, 16, ""), ("head_dim", 0, 128, ""), ("kv_dtype", 4, 0, "bf16_i8")], hooks("launch", "opd_shape"), 1),
 ]
 
 

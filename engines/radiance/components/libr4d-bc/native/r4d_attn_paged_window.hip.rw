@@ -41,9 +41,9 @@
 @@ replace
     constexpr int CW = 16 / ESZ;                  /* cache elements one 16-byte load carries */
     constexpr int NCH = HD / CW;                  /* such chunks a head */
-    constexpr int nchk_gfx11_bc = KV8 == 3 ? HD / 8 : NCH; /* K's chunks: 16/8 has bf16 K and int8 V */
-    constexpr int kvv_gfx11_bc = KV8 == 3 ? 2 : KV8;       /* V's byte form */
-    constexpr int NKI = 16 * nchk_gfx11_bc;                /* K items a tile: (key, chunk) */
+    constexpr int key_chunks = KV8 == 3 ? HD / 8 : NCH; /* K's chunks: 16/8 has bf16 K and int8 V */
+    constexpr int value_format = KV8 == 3 ? 2 : KV8;       /* V's byte form */
+    constexpr int NKI = 16 * key_chunks;                /* K items a tile: (key, chunk) */
 @@ end
 
 @@ find 1
@@ -74,7 +74,7 @@
 @@ find 2
                 const int key = idx / NCH, ch = idx - key * NCH;
 @@ replace
-                const int key = idx / nchk_gfx11_bc, ch = idx - key * nchk_gfx11_bc;
+                const int key = idx / key_chunks, ch = idx - key * key_chunks;
 @@ end
 
 @@ find 1
@@ -121,8 +121,8 @@
                         kv8x4<KV8>(ia[q], fa);
                         kv8x4<KV8>(ib[q], fb);
 @@ replace
-                        kv8x4<kvv_gfx11_bc>(ia[q], fa);
-                        kv8x4<kvv_gfx11_bc>(ib[q], fb);
+                        kv8x4<value_format>(ia[q], fa);
+                        kv8x4<value_format>(ib[q], fb);
 @@ end
 
 @@ find 1
@@ -155,4 +155,13 @@
     if (kv->dtype != (uint32_t)(KV8 ? RAD_I8 : RAD_BF16)) return RAD_E_DTYPE;
 @@ replace
     if (kv->dtype != (uint32_t)(KV8 == 3 ? RAD_U8 : KV8 ? RAD_I8 : RAD_BF16)) return RAD_E_DTYPE;
+@@ end
+
+@@ find 1
+            for (int mc = 0; mc < DQ / 16; ++mc)
+                oacc[mc] = wmma_f16(__builtin_bit_cast(win_v8h, *(const uint4*)(va + mc * 16 * VS)), pf, oacc[mc]);
+@@ replace
+            for (int mc = 0; mc < DQ / 16; ++mc)
+                oacc[mc] = wmma_f16(__builtin_bit_cast(win_v8h, *(const uint4*)(va + mc * 16 * VS)),
+                                    KV8 == 3 ? pfg[(sl * DQ + mc * 16) / 32] : pf, oacc[mc]);
 @@ end

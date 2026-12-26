@@ -67,9 +67,6 @@ const RadConstraint kWindowB16[] = {
     RAD_CGE("window", 1), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 16), RAD_CEQ("block_size", 16),
     RAD_CEQ("causal", 1), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"),
 };
-const RadConstraint k_kv_store_page16_h128_b16i8[] = {
-    RAD_CEQ("head_dim", 128), RAD_CEQ("block_size", 16), RAD_CIN("kv_dtype", "bf16_i8"),
-};
 const int64_t kSplits[] = {0, 8, 16, 32, 64};
 const RadTunable tAttnSplit[] = {
     {"splits", kSplits, 5, 0, "split-KV segments per sequence. 0 = libr4d's split law"},
@@ -87,10 +84,6 @@ const RadKernelInfo kGlimmer[] = {
      "head_dim 128, 16 queries per KV head, page 16", "bf16 query, bf16_i8 cache, bf16 output",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_WINDOW, kWindowB16, (int)(sizeof(kWindowB16) / sizeof(kWindowB16[0])), nullptr, 0, nullptr, nullptr, nullptr,
      bc_rad_attn_window_h128_gqa16_b16i8, r4d_rad_attn_window_h128_scratch, nullptr, nullptr, r4d_shape_attn_paged},
-    {"kv_store_page16_h128_b16i8_bc", "kv_store", "attn",
-     "Resident packed KV store", "H128/page16", "bf16_i8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_kv_store_page16_h128_b16i8, (int)(sizeof(k_kv_store_page16_h128_b16i8) / sizeof(k_kv_store_page16_h128_b16i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_kv_store_b16i8, nullptr, nullptr, nullptr, r4d_shape_kv_store, nullptr, nullptr, 0},
 };
 constexpr int kGlimmerCount = sizeof(kGlimmer) / sizeof(kGlimmer[0]);
 }  // namespace
@@ -112,10 +105,10 @@ int bc_extra_row_concurrent(int i) { return i >= bc_iqr_row_count() ? 1 : 0; }
 int bc_extra_row_chain(int i) {
     const auto* row = bc_extra_row_at(i);
     if (!row || i < bc_iqr_row_count()) return 0;
-    if (row == &kGlimmer[0] || row == &kGlimmer[3]) return 0;  // prefill and standalone store
+    if (row == &kGlimmer[0]) return 0;  // global prefill
     return 2;
 }
 
-static const char* const kOps[] = {"moe_gemm_q", "qkv_norm_rope_kv_store", "attn_paged", "kv_store"};
+static const char* const kOps[] = {"moe_gemm_q", "qkv_norm_rope_kv_store", "attn_paged"};
 int bc_extra_op_count() { return sizeof(kOps) / sizeof(kOps[0]); }
 const char* bc_extra_op_at(int i) { return i >= 0 && i < bc_extra_op_count() ? kOps[i] : nullptr; }
