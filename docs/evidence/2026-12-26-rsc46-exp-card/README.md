@@ -50,6 +50,12 @@ Drafts a step are about equal (8 clients: 21.0, 20.3 against 20.1, 20.6).
 The likely cause of the loss, not isolated by a run of its own: the larger cache leaves room for 1.3 GiB fewer experts
 on each XTX, so more work goes to the helpers.
 
+## Planted keys on the long prompt
+
+A further 16/8 and 8/8 start: a prompt of 40,068 tokens with five keys planted in it, asked six times (alone, again, and
+four at once). Both find the same two of the five on every ask, with no error. 16/8 reads this prompt as 8/8 does; the
+model finds few of these keys in either, so this is a comparison and no measure of recall.
+
 ## Limits
 
 One model and one layout, two starts an arm. No KLD. No Qwen4 run. Scripts and server logs are in the run folder, not
