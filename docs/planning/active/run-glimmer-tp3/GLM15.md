@@ -38,7 +38,7 @@ Design of steps 1 to 3: [native rows for two and three cards](../../../design/gl
 4. [x] **Report step time and tokens a step with 8 clients** in Gate E's load; landed in #3672. bigcherry-4. S, no card.
 5. [ ] Remaining shim rows this model uses, in GLM11's order.
 6. [ ] After builds A–C, finish GLM14’s choice of pieces by message size. codex-rum64-212. M.
-7. [ ] Join the three local operations after the exchange. bigcherry-2. M. Benchmark the kernel first.
+7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step against the required 240, 420 and 630 µs. Stop here without engine integration.
 
 ## Detailed Solution & Technical Design
 
@@ -216,3 +216,4 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 - 2026-12-26T14:08:46.763940+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-26T14:12:51.030394+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation
 - 2026-12-26T14:32:35.698840+00:00 (updated-by): Updated: section:code_samples
+- 2026-12-26T16:18:45.226972+00:00 (updated-by): Updated: section:steps
