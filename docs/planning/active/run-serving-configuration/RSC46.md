@@ -497,6 +497,21 @@ No faults. The +2.1 % of the 256-token rounds did not hold over longer replies. 
 
 **The 16/8 verdict of arm C is open again (owner's doubt).** Arm C gave both arms the same number of tokens, so 16/8 held 8.76 GiB of experts a card against 11.54, and the cause of its loss was never isolated. Two starts decide, limits set before the run: Q, 16/8 with production's 11.54 GiB of experts; P, 8/8 with 8.76 GiB. If Q answers a cold 32K prompt as the eighth client in at most 11.0 s with decode steps of at most 35 ms meanwhile, and P is as slow as arm C (12.6 s, 52 ms), memory was the cause. If Q stays slow, the fault is in the 16/8 rows. Flash-Next is repeated with equal expert memory as well (#3798, on hold).
 
+**Q and P, 2026-12-26: neither is slow, so arm C's "no" is withdrawn.**
+
+| start | experts a card | cold 32K as eighth | step meanwhile |
+|---|---|---|---|
+| production, 8/8 (four starts) | 11.54 GiB | 10.69 to 10.95 s | 28.1 to 32.6 ms |
+| arm C, 16/8 | 8.76 GiB | 12.59 s | 52.5 ms |
+| Q, 16/8 | 11.50 GiB | 10.97 s | 29.2 ms |
+| P, 8/8 | 8.78 GiB | 10.88 s | 28.5 ms |
+
+- Q meets its limits: no sign of a fault in the 16/8 rows. P is not slow: fewer experts are not the cause either. Arm C's 12.59 s is one reading that nothing reproduces yet.
+- The median gap of 16/8 equals 8/8 at one, four and eight clients (10.52, 15.4, 23.7 ms). The loss of 5 % at eight clients was fewer accepted drafts in three rounds of 256 tokens, not speed.
+- Known answers 5 of 5 in every request of both starts.
+
+Next: arm C's start twice more, with three eighth-client readings each. 16/8 is as fast as 8/8 if their median is at most 11.0 s and the four-client gap over 2,048-token replies is at most 1 % above arm U. Then quality (KL at 4 x 262,144) decides, since better quality is the only purpose of 16/8.
+
 Later and separate: libr3d's gated-residual read, built into libr3d-bc (GLM11, C1).
 
 ## Change Log

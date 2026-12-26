@@ -383,6 +383,8 @@ The third row is the one that matters, and its 'kept-faster' is not proven: M0 t
 
 Next, C1 as designed: libr3d-bc compiles `libr3d/r3dh_hc_read.hip` itself, without a shim header, and serves two rows from it: `hc_read_e4m3_bc` with upstream's general constraints, which also covers `hc_read_e4m3_general_bc`, and `hc_write_read_e4m3_bc`. No layout changes. First check: same time and output as libr3d's own row in the kernel bench. Then the served run against the build without the two int8 attention rows, judged on first tokens and the median gap between updates, with a cold 128-token prompt because of the 128-row point.
 
+2026-12-26, bench: built this way, both rows equal libr3d's in output and in time (within 0.7 %) at every size from 1 to 2,048 rows, one XTX, order a b b a. Without cards: in the Qwen4 layouts only the gated-residual reads change rows. The served run is next.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
