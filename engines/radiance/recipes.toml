@@ -157,7 +157,7 @@ description = "The MoeQ block's end-of-step routing report can be turned off (ra
 patches = []
 
 [experiment.rsc53-experts-first]
-description = "RSC53: the KV cache takes what every expert leaves (the rule and its host tests)."
+description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."
 patches = [
   "rad0144_rsc53_experts_first",
 ]

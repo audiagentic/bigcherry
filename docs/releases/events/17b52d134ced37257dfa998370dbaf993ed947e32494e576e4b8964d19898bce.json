@@ -12,7 +12,7 @@
     "RSC53"
   ],
   "status": "unreleased",
-  "technical-summary": "rad0144 (untested, experiment rsc53-experts-first): the pure rule for the KV cache size when every expert is loaded first, with table tests in place_test. Nothing calls it yet.",
+  "technical-summary": "rad0144 (untested, experiment rsc53-experts-first): experts first is the KV cache size for a bc-serve start of an expert-tiered layout that states no kv-cache-tokens (lending cache, equal experts a rank): the rule, its use in Engine::plan and host tests.",
   "timestamp-utc": "2026-12-25T18:12:14.432510Z",
-  "user-summary-candidate": "Internal: first piece of sizing the cache from what the experts leave."
+  "user-summary-candidate": "A layout that states no cache size keeps every expert on the cards where they fit and gives the cache the rest."
 }
