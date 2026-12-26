@@ -478,6 +478,14 @@ The mean step looks 3 % worse at four clients, but the arms write different text
 
 **Result: open.** First tokens are 6 to 8 % sooner, also with seven other clients, but the four-client step is over the 1 % limit. Six rounds of different texts are few, so it is measured again: ten four-client rounds with ten prompts in every start of the next window, production starts included, judged on the same median. The PR that takes the two int8 rows out of libr3d-bc is prepared as a draft and waits for this. If the step stays above 1 %, the trade goes to the owner.
 
+**Second window, U A A U, 26 rounds an arm: over the limit, cause unknown.** Median gap at four clients 15.33 ms in production, 15.65 ms in arm U, **+2.1 %**; one client +0.2 %, eight +0.3 %. First tokens again about 6 % sooner. The rows do not explain it:
+
+- The gated row was timed alone on one XTX at 4 to 2,048 one-query sequences (512 and 2,048 tokens). Upstream's is faster at every size: 0.53 to 0.71 of our time below 32 sequences, 0.09 at 32, 0.76 and 0.84 at 2,048.
+- The prefill row takes 9 or more queries a sequence; a four-client decode step has at most 4.
+- In the ten-prompt series tokens a second are the same (-0.3 %, standard error 0.9), and the gap changes by -1.8 to +5.6 % depending on the prompt.
+
+A round is only about 100 steps and the arms write different texts, so the text may be the cause. That is not shown. Deciding check, limits set before the run: four clients, 2,048 output tokens each, eight prompts, order A U U A. Arm U passes if the median gap is at most 1 % longer and tokens a second are not more than 1 % lower. If it fails, the removal PR is closed, unless the owner accepts the slower step for the sooner first tokens.
+
 Later and separate: libr3d's gated-residual read, built into libr3d-bc (GLM11, C1).
 
 ## Change Log
