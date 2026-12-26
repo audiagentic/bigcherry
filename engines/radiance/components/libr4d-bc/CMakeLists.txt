@@ -80,7 +80,9 @@ target_compile_definitions(libr4d-bc PRIVATE BC_PLUGIN_NAME="libr4d-bc" BC_PLUGI
 target_link_libraries(libr4d-bc PRIVATE ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME})
 # The compiled upstream units define many symbols of their own (r4d_shape_*, r4d_fuse_*, r4d_hsimd_*, the included quantiser's r4d_* entry points): the plugin exports
 # only the plugin ABI and what the IQR overlay exported before them (exports.map).
-target_link_options(libr4d-bc PRIVATE "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+target_link_options(libr4d-bc PRIVATE
+  "LINKER:--no-undefined"
+  "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 set_property(TARGET libr4d-bc APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 
 # The built-plugin test: the row table and hook contract of the BUILT libr4d-bc.so (a declared component test, component.toml [test] targets). The lane's component-tests

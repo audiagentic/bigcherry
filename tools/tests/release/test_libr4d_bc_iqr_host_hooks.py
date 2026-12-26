@@ -48,6 +48,7 @@ class Libr4dBcIqrHostHooks(unittest.TestCase):
         self.assertIn("${r4d}/r4d_shapes.cpp", cmake)
 
     def test_export_boundary_is_pinned(self):
+        self.assertIn("LINKER:--no-undefined", (COMP / "CMakeLists.txt").read_text(encoding="utf-8"))
         self.assertIn("local:", (COMP / "exports.map").read_text(encoding="utf-8"))
 
 
