@@ -8,8 +8,8 @@ import os
 import unittest
 from pathlib import Path
 
-from tools.tests.release.built_rows import helper_w4_selection
-from tools.tests.release.test_libr4d_bc_iqr_rows import rows
+from tools.tests.release.built_rows import FUSED_B16_SHAPE_PARAMS, helper_w4_selection, operand_shape
+from tools.tests.release.test_libr4d_bc_iqr_rows import Info, rows
 
 SO = os.environ.get("BC_LIBR4D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
@@ -38,7 +38,7 @@ EXPECTED = [
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 1),
     # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128
     ("qkv_norm_rope_kv_store_h128_b16i8_bc", "qkv_norm_rope_kv_store", 50,
-     [("head_dim", 0, 128, ""), ("dtype", 4, 0, "bf16"), ("block_size", 2, 1, ""), ("kv_dtype", 4, 0, "bf16_i8")], hooks("launch"), 1),
+     [("head_dim", 0, 128, ""), ("dtype", 4, 0, "bf16"), ("block_size", 2, 1, ""), ("kv_dtype", 4, 0, "bf16_i8")], hooks("launch", "opd_shape"), 1),
 ]
 
 
@@ -69,6 +69,16 @@ class BuiltRowTests(unittest.TestCase):
     def test_the_helpers_w4_selection_takes_the_gemv_row(self):
         rows_ = [(r["name"], r["priority"], r["constraints"]) for r in self.rows if r["op"] == "moe_gemm_q"]
         self.assertEqual(helper_w4_selection(rows_), {"gu": "moe_gemm_w4a8_gemv_bc", "dn": "moe_gemm_w4a8_gemv_bc"})
+
+    def test_the_fused_packed_store_describes_a_packed_cache(self):
+        """Operand 7 is the cache: U8 rows of 392 bytes, not the 2 * head_dim elements of the unpacked forms."""
+        lib = ctypes.CDLL(str(need_so()), mode=ctypes.RTLD_LOCAL)
+        lib.rad_kernel_at.restype = ctypes.POINTER(Info)
+        lib.rad_kernel_at.argtypes = [ctypes.c_int]
+        row = next(lib.rad_kernel_at(i)[0] for i in range(lib.rad_kernel_count())
+                   if lib.rad_kernel_at(i)[0].name == b"qkv_norm_rope_kv_store_h128_b16i8_bc")
+        dtype, shape = operand_shape(row.opd_shape, FUSED_B16_SHAPE_PARAMS, 7)
+        self.assertEqual((dtype, shape[1:]), (9, [2, 16, 392]))
 
     def test_exports_keep_the_keyed_cleanup_and_hide_upstream_symbols(self):
         lib = ctypes.CDLL(str(need_so()), mode=ctypes.RTLD_LOCAL)

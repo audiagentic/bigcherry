@@ -46,7 +46,7 @@ const RadKernelInfo kQkvStoreH128B16Row = {
     "qkv_norm_rope_kv_store_h128_b16i8_bc", "qkv_norm_rope_kv_store", "attn",
     "q/k norms, rotary and packed 16/8 cache store in one launch", "H128, v_norm 0 or 1", "bf16 q/k/v, bf16_i8 cache",
     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kQkvStoreH128B16, (int)(sizeof(kQkvStoreH128B16) / sizeof(kQkvStoreH128B16[0])), nullptr, 0, nullptr, nullptr, nullptr,
-    bc_packed_qkv_store_h128, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0,
+    bc_packed_qkv_store_h128, nullptr, nullptr, nullptr, r4d_shape_qkv_norm_rope_kv_store, nullptr, nullptr, 0,
 };
 
 }  // namespace

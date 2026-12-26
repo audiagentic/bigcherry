@@ -13,7 +13,8 @@ import sys
 import unittest
 from pathlib import Path
 
-from tools.tests.release.built_rows import helper_w4_selection
+from tools.tests.release.built_rows import helper_w4_selection, FUSED_B16_SHAPE_PARAMS, operand_shape
+from tools.tests.release.test_libr4d_bc_iqr_rows import Info
 from tools.tests.release.test_libr3d_bc_had_quant_rows import Constraint, Row
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
@@ -153,6 +154,15 @@ class PinnedRows(unittest.TestCase):
         rows = [(n, self.rows[n]["priority"], self.rows[n]["constraints"]) for n in names
                 if self.rows[n]["op"] == "moe_gemm_q" and self.rows[n]["domain"] == 0]
         self.assertEqual(helper_w4_selection(rows), {"gu": "moe_gemm_w4a8_gemv_bc", "dn": "moe_gemm_w4a8_gemv_bc"})
+
+    def test_the_fused_packed_store_describes_a_packed_cache(self):
+        """Operand 7 is the cache: U8 rows of 392 bytes, not the 2 * head_dim elements of the unpacked forms."""
+        lib = _load(SO)
+        lib.rad_kernel_at.restype = ctypes.POINTER(Info)
+        row = next(lib.rad_kernel_at(i)[0] for i in range(lib.rad_kernel_count())
+                   if lib.rad_kernel_at(i)[0].name == b"qkv_norm_rope_kv_store_h128_b16i8_bc")
+        dtype, shape = operand_shape(row.opd_shape, FUSED_B16_SHAPE_PARAMS, 7)
+        self.assertEqual((dtype, shape[1:]), (9, [2, 16, 392]))
 
     def test_every_row_answers_as_pinned(self):
         pinned = json.loads(ANSWERS.read_text(encoding="utf-8"))
