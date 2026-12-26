@@ -72,7 +72,7 @@ One PR each. Steps 1 to 3 in order; 4 to 7 in any order after 3. Owners, confirm
 2. **libr3d-exp** with the 17 DeepSeek and GGML rows and `gemm_iq8r_multi_m16_bc`, its rows file, and the CI stage. KSR10 is closed as superseded in this PR. M.
 3. **Test home and row check**: the command that prepares a test run and proves which row it used. S.
 4. **libr2d-exp**: the four NemoChonk helper rows. S.
-5. **libr4d-exp**: the three Qwen4 16/8 rows, taken out of rad0056; the five unused rows of rad0056 are deleted in the same PR. M.
+5. **rad0056**: delete its five unused rows. The three Qwen4 16/8 rows stay in the shipped library: the owner released Qwen4 16/8 for general use on 26 December (RSC46), so libr4d-exp is not needed here. S.
 6. **Delete `bc_gemm_iqr_gated`** on both cards, together with KSR09 steps 3 and 4. Owner codex-rum64-212, who owns kernel-shared/iqr.
 7. [x] **Lab clean-up**: delete the programs named above and repair links. S. Suitable for a local model. Done: programs deleted in #3660; the one link left to a deleted program repaired afterwards.
 8. **Gate**: extend the row test so that a row no layout or helper uses fails in a shipped library. Last, when the inventory is clean. S.
@@ -271,7 +271,7 @@ Smallest test that could disprove the design, first: build a fixture component w
 Step 2, 4 and 5, for each move:
 - `kernel_code_compare`, old library against the new pair: no kernel added, changed or missing, apart from the rows listed for deletion.
 - Declared graph of every layout and rank that loads the library, before and after: identical in rows, sizes and stored forms.
-- Step 5 also needs a start of qwen4-r9700-iq4r with 16/8 from the test home: it must select the three moved rows. Without the experimental library the same start must stop with the missing operations named.
+- Step 5, without a card: qwen4-r9700-iq4r declared with 16/8 selects the same three rows as before the deletion.
 - Step 4: list the kernels a helper start loads on the RX 6900 XT for Flash-Next, before and after: identical.
 
 Step 3: a test run with a copy of a shipped row under a new name. The row check must accept that one row, and refuse the run when a second experimental row is active.
@@ -295,7 +295,7 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 
 ## Acceptance Criteria
 
-- No row in a shipped library that no production, test or local serving layout and no helper uses, apart from `ar_twoshot_8rank_exact_host`. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 9, plus rows promoted meanwhile.
+- No row in a shipped library that no production, test or local serving layout and no helper uses, apart from `ar_twoshot_8rank_exact_host` and the Qwen4 16/8 rows, which the owner released for general use. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 9, plus rows promoted meanwhile.
 - No release archive, installed tree or release record names an experimental library; tests hold this.
 - One command prepares a test run, and a run in which anything but the named row changed is refused.
 - Every experimental row names an open plan item or an owner hold.
@@ -310,6 +310,8 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 2026-12-24 (AEDT): step 9 added on the owner's decision, passed on by the lead: an index, not a library of deprecated kernels.
 
 25 December reconciliation. Step 6 landed in #3673 and step 9 in #3667. Next, bigcherry-4 coordinates libr4d-exp with GLM09 and moves the three Qwen4 16/8 rows there in step 5. Leave packed implementation headers patch-provided. Delete the five unused rows and their instantiations, remove corresponding chain entries, test for dangling chain entries and record the code size delta. Step 8 must count production rows alone when checking a shipped layout.
+
+2026-12-26. Steps 1 to 4, 6, 7 and 9 are done. Left: step 5, now only a deletion, and step 8, the gate; both without a card, and they fit one PR. The text above about moving three rows to libr4d-exp no longer applies.
 
 ## Change Log
 
