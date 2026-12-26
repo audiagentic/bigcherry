@@ -295,7 +295,7 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 
 ## Acceptance Criteria
 
-- No row in a shipped library that no production, test or local serving layout and no helper uses, as of the inventory of 24 December with step 5 applied, apart from `ar_twoshot_8rank_exact_host` and the Qwen4 16/8 rows, which the owner released for general use. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 9, plus rows promoted meanwhile.
+- No row in a shipped library that no production, test or local serving layout and no helper uses, as of the inventory of 24 December with step 5 applied, apart from `ar_twoshot_8rank_exact_host` and the Qwen4 16/8 rows, which the owner released for general use. Expected rows: libr3d-bc 80, libr4d-bc 5, libr2d-bc 6, rad0056 13, plus rows promoted meanwhile.
 - No release archive, installed tree or release record names an experimental library; tests hold this.
 - One command prepares a test run, and a run in which anything but the named row changed is refused.
 - Every experimental row names an open plan item or an owner hold.
