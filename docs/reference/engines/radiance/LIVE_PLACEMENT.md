@@ -69,7 +69,7 @@ measured under other power or helper settings can describe them less accurately.
 `engines/radiance/components/serving/live_policy_calibration.md` for the one-off migration of version 1 rows. The
 `bigcherry calibration list|show|validate` commands check a store with the same key rule.
 
-**Fresh calibration on the affected native helper path cannot produce a usable record.** Two required timing measurements are missing, so sending more traffic will not complete it. Complete matching records still work; use `bc-serve explain CONFIG` to check which record is selected without starting the server. See [RUM54](../../../planning/completed/patching-radiance-upstream/RUM54.md).
+**Fresh calibration on the affected native helper path cannot produce a usable record.** Two required timing measurements are missing (`tail_lane_service_ns_per_s` and `tail_lane_row_ns`), so sending more traffic will not complete it. Complete matching records still work; use `bc-serve explain CONFIG` to check which record is selected without starting the server. Cause: [RUM54](../../../planning/completed/patching-radiance-upstream/RUM54.md); the fix is step 0 of [RSC27](../../../planning/active/run-serving-configuration/RSC27.md).
 
 **Calibration producer (for builds with working calibration).** A normal `bc-serve serve CONFIG` start only reads a complete matching
 record from the calibration store through `derive_manifest_live_policy`, or leaves the policy off; it takes no calibration option.
