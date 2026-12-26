@@ -22,7 +22,7 @@ also covers an unfamiliar container and verified diagnostics from a run.
 - **[Simplify model setup.](FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
 - **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
-Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists current patch packages and their metadata states, excluding archived patches, and ten components. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
+Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists 73 current patch packages (54 validated, 14 untested and five diagnostic) and ten components, excluding archived patches. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
 [Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
 
 ## Primary model performance
@@ -44,6 +44,7 @@ Published bundle [2130.1.0](https://github.com/audiagentic/bigcherry/releases/ta
 | nemochonk-tp3-xtx | 204.3 | 4090 | 195.8 | 644.1 | 80.5 |
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
+
 For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md), [Muse Glimmer](models/muse-glimmer-1.5-30b.md) and [NemoChonk](models/nemochonk-nano-95b-a7b.md).
 
 
