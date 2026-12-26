@@ -6,7 +6,7 @@ A program can load the code of its own kernels before the first launch; the Radi
 
 ## Outcome
 
-Not yet promoted.
+In `serving-core` (#3767). Figures: [SUMMARY.md](SUMMARY.md).
 
 ## Detail
 
