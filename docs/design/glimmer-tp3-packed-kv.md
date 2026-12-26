@@ -100,7 +100,8 @@ launch: kv->dtype RAD_U8 and shape[3] == 392 select form 4; refuse any other hea
 
 The int8 form's scale is one for each head and rounds to nearest. The packed codec has one for each 32 values and rounds up. Take the functions of
 `r4d_b16_kv.h`; do not adapt the int8 text. The plugin needs no change: it asks for the fused operation with the cache type as a parameter and
-falls back to the five launches when no row answers.
+falls back to the five launches when no row answers. The row has no shape callback, like upstream's
+int8 row: upstream's callback for this operation gives a cache row of 256 values, which is wrong for 392 bytes, so it must not be reused.
 
 The unit is generated into `kernel-shared/packed` and compiled in `libr3d-bc` and in `libr4d-bc`, each for its own card. Upstream's
 `libgeneric` is not patched.
@@ -122,12 +123,12 @@ A page has 392/260 of the int8 size. The three-card layout then holds about 2.45
 
 ## Checks
 
-1. **Without a card.** Built-library tests: row table, no two rows of one library match the same shape, the chained list, and the two shim
-   rows gone where replaced. Declare the four Glimmer cases (two and three cards, int8 and 16/8) and compare the selected rows: only 16/8 changes,
+1. **Without a card.** Built-library tests: row table, the chained list, and the shim rows gone where replaced. Prefill (window 0) and decode
+   both match up to 8 rows, as in upstream's table; the test states that decode wins there by priority, and that no other two rows overlap. Declare the four Glimmer cases (two and three cards, int8 and 16/8) and compare the selected rows: only 16/8 changes,
    and no attention or store step falls to `libref`. The spill count of every new kernel is 0 or the reason is stated.
 2. **Bytes of the store, first on the card.** The fused launch against the five launches: q, k and cache bytes identical, with a zero group,
-   a NaN, a negative slot and a partial last page.
-3. **Attention rows** in the unit harness against double precision: 1, 7, 8, 9, 17 and 2,048 rows; context around 16, 2,048, 65,536 and
+   a NaN, a negative slot and a partial last page; with and without a rotary; chained and not, at 1, 64 and 65 rows.
+3. **Attention rows** in the unit harness against double precision: 1, 7, 8, 9, 16, 17 and 2,048 rows; context around 16, 2,048, 65,536 and
    262,144; shuffled pages; a window that starts inside a page; the split on and off. Error at most that of the row it replaces. Two mutants must
    fail: a row size of 260 and a scale index off by one.
 4. **Time of one kernel** next to the row it replaces, at 1, 8 and 2,048 rows and 8K, 64K and 256K context. A row that is slower at a step the

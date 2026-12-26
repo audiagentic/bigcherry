@@ -1,0 +1,22 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261226_133530_drops-unused-vision-paired-at_4439",
+  "files": [
+    "docs/evidence/2026-12-27-glm11-reach/README.md",
+    "docs/reference/engines/radiance/REMOVED_KERNELS.md",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/dense_gdn_rows.cpp",
+    "engines/radiance/gfx11-not-built.toml",
+    "tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_libr3d_bc_skeleton.py"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove four generated gfx1100 translation units with no external caller or row registration. Update the composition exclusions, coupling contract and boundary checks. Document Glimmer reach and the linked dependency check.",
+  "timestamp-utc": "2026-12-26T13:35:30.344158Z",
+  "user-summary-candidate": "Drops unused vision, paired attention and embedding code from the XTX plugin while preserving its registered operations."
+}
