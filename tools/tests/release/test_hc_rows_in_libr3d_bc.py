@@ -24,7 +24,9 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_hc_rows.json"
 ROWS = ["hc_read_bf16", "hc_write_read_e4m3", "hc_read_e4m3"]
-ROW_MAP = {("hc_read_e4m3_general_bc" if n == "hc_read_e4m3" else n + "_bc"): n for n in ROWS}
+# The one row still libr4d's; the E4M3 rows are libr3d's (test_the_e4m3_rows_are_libr3ds).
+ROW_MAP = {"hc_read_bf16_bc": "hc_read_bf16"}
+E4M3 = {"hc_read_e4m3_bc": ("r3d_rad_hc_read", "r3d_shape_hc_read"), "hc_write_read_e4m3_bc": ("r3d_rad_hc_write_read", "r3d_shape_hc_write_read")}
 HAVE_SRC = lr.R4D.is_file()
 
 
@@ -34,6 +36,10 @@ def extract():
     enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
     return {"rows": rows, "priority_values": prio, **lr.lists(src, ROWS)}
+
+
+def libr4d_only(rows):
+    return {k: v for k, v in rows.items() if k in ROW_MAP}
 
 
 def unsuffixed(rows):
@@ -56,8 +62,8 @@ class HcRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = unsuffixed(lr.owned_rows(self.path))
-        self.assertEqual(len(owned), 3)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        self.assertEqual(sorted(owned), sorted([*ROW_MAP, *E4M3]))
+        lr.pp_compare(self, libr4d_only(owned), {n: self.fx["rows"][n] for n in ROW_MAP.values()}, ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
@@ -67,15 +73,13 @@ class HcRows(unittest.TestCase):
             "priority": ("R4D_PRIO_ONLY, k_hc_read_bf16", "R4D_PRIO_ATTN_DECODE, k_hc_read_bf16"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
             "constraint value": ('RAD_CGE("hc", 2), RAD_CLE("hc", 4)', 'RAD_CGE("hc", 2), RAD_CLE("hc", 8)'),
-            "constraint kind": ('RAD_CDIV("lowrank", 64)', 'RAD_CEQ("lowrank", 64)'),
-            "constraint dtype": ('RAD_CIN("mix", "e4m3")', 'RAD_CIN("mix", "bf16")'),
+            "constraint kind": ('RAD_CGE("lowrank", 1)', 'RAD_CEQ("lowrank", 1)'),
+            "constraint dtype": ('RAD_CIN("mix", "bf16")', 'RAD_CIN("mix", "f32")'),
             "declared count": ("(int)(sizeof(k_hc_read_bf16) / sizeof(k_hc_read_bf16[0]))", "1"),
             "launch callback": ("r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, nullptr,", "r4d_rad_hc_write_p, r4d_rad_hc_read_scratch_p, nullptr,"),
             "scratch callback": ("r4d_rad_hc_read_p, r4d_rad_hc_read_scratch_p, nullptr,", "r4d_rad_hc_read_p, nullptr, nullptr,"),
-            "layout hook": ("r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_read", "nullptr, r4d_rad_relayout_hc_e4m3, r4d_shape_hc_read"),
-            "operand shape": ("r4d_shape_hc_read, r4d_rad_unrelayout_hc_e4m3", "nullptr, r4d_rad_unrelayout_hc_e4m3"),
-            "unrelayout hook": ("r4d_rad_unrelayout_hc_e4m3, nullptr, 0}", "nullptr, nullptr, 0}"),
-            "capabilities": ("r4d_rad_unrelayout_hc_e4m3, nullptr, 0}", "r4d_rad_unrelayout_hc_e4m3, nullptr, 1}"),
+            "operand shape": ("nullptr, nullptr, r4d_shape_hc_read,", "nullptr, nullptr, nullptr,"),
+            "capabilities": ("r4d_shape_hc_read, nullptr, nullptr, 0}", "r4d_shape_hc_read, nullptr, nullptr, 1}"),
         }
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             for what, (old, new) in mutations.items():
@@ -83,7 +87,7 @@ class HcRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, unsuffixed(lr.owned_rows(p)), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, libr4d_only(unsuffixed(lr.owned_rows(p))), {n: self.fx["rows"][n] for n in ROW_MAP.values()}, ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
@@ -103,7 +107,7 @@ class HcRows(unittest.TestCase):
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_hc_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
 
     def test_the_rename_list_is_every_extern_c_entry_of_the_unit(self):
-        """The wrapper renames every extern "C" function the pinned unit defines; a new one after a pin bump would clash with hc_read.hip's copy at link time."""
+        """The wrapper renames every extern "C" function the pinned unit defines; the list in CMakeLists.txt must name each."""
         self._need_source()
         text = (lr.SRC / "libr4d" / "r4d_hc_bf16.hip").read_text(encoding="utf-8")
         defined = set(re.findall(r'extern "C"\s+[A-Za-z0-9_ *]+?\b([A-Za-z0-9_]+)\(', text))
@@ -111,21 +115,25 @@ class HcRows(unittest.TestCase):
         renamed = set(re.search(r"set\(hc_p_names ([^)]*)\)", cm).group(1).split())
         self.assertEqual(sorted(defined), sorted(renamed))
 
-    def test_concurrent_and_chain_answers_follow_libr4d(self):
-        for n in ROWS:
-            self.assertTrue(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 1 for {n}: it needs an owns term in registry.cpp")
+    def test_the_e4m3_rows_are_libr3ds(self):
+        """libr3d's launch, scratch, weight hooks, shapes and constraints (its cHcReadE4m3), concurrent 1 and chain 1."""
         text = self.path.read_text(encoding="utf-8")
-        owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
-        # chained by libr4d from 2.7.0 and not measured on gfx11: left unchained, as the qualified build answered (libr3d_bc_row_answers.json)
-        unmeasured = {"hc_read_bf16", "hc_write_read_e4m3"}
-        self.assertLessEqual(unmeasured, set(self.fx["chained"]))
-        self.assertEqual(sorted(owned), sorted(("hc_read_e4m3_general" if n == "hc_read_e4m3" else n) for n in self.fx["chained"] if n not in unmeasured))
+        for name, (launch, shape) in E4M3.items():
+            row = text.split(f'{{"{name}"')[1].split("},\n")[0]
+            self.assertIn(f"{launch}, r3d_rad_hc_read_scratch, halo_rad_layout_hc_e4m3, halo_rad_relayout_hc_e4m3, {shape}, halo_rad_unrelayout_hc_e4m3", row)
+        ours = text.split("k_hc_read_e4m3[] = {")[1].split("};")[0]
+        want = lambda s, p: re.sub(r"\s+", "", s).replace(p, "C_")
+        upstream = lr.SRC / "libr3d" / "r3d_rows.cpp"
+        if upstream.is_file():
+            theirs = upstream.read_text(encoding="utf-8").split("cHcReadE4m3[] = {")[1].split("};")[0]
+            self.assertEqual(want(ours.split("\n", 1)[1], "RAD_C"), want(theirs, "C_"))
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
-        self.assertNotIn("bc_hc_owns", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
+        self.assertIn("bc_hc_chain(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_hc_chain(k)", reg.split("rad_kernel_chain")[1])
+        self.assertIn('for (const char* n : kChainedRows) if (std::strcmp(k->name, n) == 0) return 1;', text)
 
     def test_the_second_copy_of_the_unit_is_plain(self):
-        """units/hc_pristine.hip is the compat header and the unit, with every extern "C" entry renamed _p: no register cap, no conversion override. (hc_read.hip is the capped copy.)"""
+        """units/hc_pristine.hip is the compat header and the unit, with every extern "C" entry renamed _p: no register cap, no conversion override."""
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("units/hc_pristine.hip"), 1)
         self.assertIn('"#include \\"bc_gfx11_compat.h\\"\\n"', cm)

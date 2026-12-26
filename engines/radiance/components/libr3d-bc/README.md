@@ -16,7 +16,10 @@ It also builds the owned IQR GEMM rows (`bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_tiled
 `n % 128 == 0`) is libr4d's entry from `r4d_quant_act_fp8.hip`, as in libr3: its scales leave the sqrt(128) of the unnormalised transform to the
 stored weight scale. An earlier own launcher over libr3d's kernel divided it out a second time (docs/evidence/2026-12-08-rcs29-had-quant-fp8-scale).
 
-Also registered (RCS29): `hc_read_e4m3_bc` and
+`hc_read_e4m3_bc` and `hc_write_read_e4m3_bc` are upstream libr3d's rows, unit and hooks, registered here so that they are reached ahead of
+`libgeneric_gfx11` (GLM11 C1).
+
+Also registered (RCS29):
 `gemm_i8a8_*_bc` / `gemm_iq8r_*_bc` rows over libr4d's `r4d_gemm_i8a8` unit with libr4d's own layout hooks
 (`i8a8_rows.cpp`, `i8a8.hip` generated in the build). That unit is built from a copy of libr4d made by
 `engines/radiance/rewrite/r3_rewrite.py` with the block rules in `native/` (12 statement-level blocks in the unit, 2 in the
@@ -58,8 +61,6 @@ the library order above. Compare IQ8R layout and numerical hashes against
 the engine reference across representative N/K, split_n and TP ranks;
 then validate cold/warm latency, throughput and mixed decode/prefill.
 Until then this row must not be reported as engine-qualified.
-
-The three `attn_*_h256_gqa8_bs4_i8_bc` rows (`attn_gqa8_bs4_rows.cpp`) retain int8 prefill, decode and gated Hadamard decode. They compile libr4d’s unchanged gqa-8 unit through the shim; chain 2 applies only to plain decode.
 
 The seven rows of `attn_decode_rows.cpp` retain gqa-6 page-16 prefill/decode, gqa-6 and gqa-4 E4M3 decode, gqa-6 and gqa-4 bf16 decode and windowed gqa-8 int8 decode. The shared scratch dispatcher still references all four geometry units, so their wrappers remain linked.
 

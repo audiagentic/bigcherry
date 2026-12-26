@@ -155,7 +155,6 @@ class Gqa8Rows(unittest.TestCase):
 
     def test_unit_is_built_unchanged_with_libr4ds_fusion_hooks(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa8_bs4.hip"), 1)
         # the one rewrite of the shared body changes only what BC_G8_NATIVE_LAUNCH guards (GLM11), which the h128 gqa-16 and gqa-8 wrappers alone define
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa8*")), ["r4d_attn_paged_gqa8.hip.rw"])
         self.assertEqual(cm.count("#define BC_G8_NATIVE_LAUNCH"), 2)

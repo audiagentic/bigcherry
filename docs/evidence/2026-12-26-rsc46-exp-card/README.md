@@ -3,8 +3,9 @@
 Card run of #3798, 2026-12-26, approved by the owner. Build `a75347076db8e6f5e0c0718c391eb5b9` (head of the branch). Its `libr3d-exp.so` has the
 same kernel code as the reviewed build `0173656d9ded0e8bb99fc462d1b794c9` (2,726 symbols, none changed, added or removed).
 
-**Result: correct, and slower when serving. It does not ship.** The replayed-route quality run was not started, as the
-speed step failed.
+**Result: correct. At its own settings it serves slower than 8/8, because the larger cache takes room from the experts;
+at equal experts no loss is shown ([below](#equal-experts-on-each-xtx)).** The rows stay experimental and no layout uses
+them. The replayed-route quality run was not started.
 
 ## Kernels alone ([kernel-results.txt](kernel-results.txt))
 
@@ -82,7 +83,8 @@ no cached tokens.
 
 One short answer differs and is not explained. To the raw prompt `Two plus two equals`, every 8/8 start with the
 enlarged cache (three, one of them an earlier start of this script) continues ` five.`; 8/8 with its own cache size and
-every 16/8 start continue ` four.`. The start logs differ in the cache size and in the pool sizes that follow from it.
+every 16/8 start continue ` four.`. The start logs differ in the cache size and in the pool sizes that follow from it, and
+the expert owner maps differ too: about 2,400 experts are computed by another helper.
 
 ## Limits
 
