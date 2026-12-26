@@ -29,6 +29,7 @@ struct Plan {
     std::vector<Extent> extents;                     /* ascending, disjoint */
     std::vector<Piece> pieces;                       /* the extents cut to at most max_piece */
     uint64_t bytes = 0;                              /* buffer bytes */
+    bool over_cap = false;                           /* some extents were left out */
 };
 
 /* The planes rounded out to `align`, sorted, neighbours whose rounded ranges touch or overlap joined, then cut. An
@@ -51,6 +52,7 @@ inline Plan plan_reads(std::vector<Range> planes, uint32_t max_piece, uint32_t a
         p.extents[kept].at = p.bytes;
         p.bytes += p.extents[kept].len;
     }
+    p.over_cap = kept < p.extents.size();
     p.extents.resize(kept);
     for (const Extent& e : p.extents)
         for (uint64_t done = 0; done < e.len; done += max_piece)
@@ -72,6 +74,12 @@ public:
         cancel();
         layer_ = layer;
         plan_ = plan_reads(std::move(planes), kMaxPiece, kAlign, kBufferCap);
+        if (plan_.over_cap) {
+            static std::atomic<bool> said{false};
+            if (!said.exchange(true))
+                std::fprintf(stderr, "r3_moe_worker: expert read ahead: layer %u passes the %llu-byte buffer; the rest is read as before\n",
+                             layer, static_cast<unsigned long long>(kBufferCap));
+        }
         struct stat st{};
         if (!plan_.bytes || ::fstat(fd, &st) != 0) return;
         if (plan_.bytes > capacity_) {

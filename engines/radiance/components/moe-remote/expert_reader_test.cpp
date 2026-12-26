@@ -18,7 +18,7 @@ int main() {
            p.pieces[2].off == 69632 && p.pieces[2].at == 8192);
     /* Over the cap: the extent and every later one is left to the old read. */
     const Plan capped = plan_reads({{0, 4096}, {100000, 9000}, {300000, 1}}, 4096, 4096, 8192);
-    assert(capped.extents.size() == 1 && capped.bytes == 4096 && capped.pieces.size() == 1);
+    assert(capped.extents.size() == 1 && capped.bytes == 4096 && capped.pieces.size() == 1 && capped.over_cap && !p.over_cap);
 
     const char* dir = std::getenv("BC_WORK_ROOT");
     std::string path = std::string(dir && *dir ? dir : ".") + "/expert_reader_test.XXXXXX";
