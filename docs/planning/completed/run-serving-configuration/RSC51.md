@@ -2,7 +2,7 @@
 id: RSC51
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-23T22:50:03.083505+00:00'
 breadth: ''
 skill: intermediate
@@ -35,7 +35,7 @@ A start that reuses a stored plan is not affected. A new release alone does not 
 
 1. [x] **Do not reserve experts when that leaves a helper with none.** Five rounds become two on flashnext-4gpu. S.
 2. [x] **Start with the pool the last measurement of this configuration needed.** Two rounds become one once a measurement has written the configuration's record. S.
-3. [ ] One fresh start of flashnext-4gpu on cards, added to a start that is needed anyway.
+3. [x] One fresh start of flashnext-4gpu on cards, added to a start that is needed anyway.
 
 Both in one PR, bc-serve only, no radiance patch. bigcherry-4 builds; steps 1 and 2 need no cards. Design review: codex-rum64-212. Code review: bigcherry-3.
 
@@ -131,11 +131,11 @@ Small. The served plan does not change, so there is no speed to measure.
 
 ## Acceptance Criteria
 
-- [ ] A fresh start of flashnext-4gpu measures at most twice, and once when the configuration's record predicts the pool correctly.
-- [ ] A wrong prediction costs at most one round more than main, and never fails a start that main would complete.
-- [ ] No `engine_first_fallback` warning on that start.
-- [ ] The served plan is the same as before the change.
-- [ ] No rule reads a model or layout name, and no new constant.
+- [x] A fresh start of flashnext-4gpu measures at most twice, and once when the configuration's record predicts the pool correctly.
+- [x] A wrong prediction costs at most one round more than main, and never fails a start that main would complete.
+- [x] No `engine_first_fallback` warning on that start.
+- [x] The served plan is the same as before the change.
+- [x] No rule reads a model or layout name, and no new constant.
 
 ## Notes
 
@@ -144,6 +144,8 @@ No work at first (team lead, 2026-12-23). Later the same day the lead asked for 
 Recorded first as RSC50; renumbered because another open change takes that ID.
 
 2026-12-25, bigcherry-3: designed from the logs of the starts on 23 to 25 December; no new runs. Two causes found: the reservation that leaves a helper empty (rounds 3 to 5) and the first pool (round 1). The second point of the lead's request, accepting a small correction of the reservation, is dropped; the reason is in the design.
+
+**Closed, 2026-12-26 (#3804).** `flashnext-4gpu` from an empty work root: 2 measurements and 220 s, where the release took 5 and 421 s; the next start 1 measurement and 145 s. Log and receipt name the reason (helper 2 would own no experts), no `engine_first_fallback`, the owner map, the host pool of 12,034 MiB and the cache bytes as before, a right answer, no fault. The first card start of the change failed: the planner accepts an empty helper under a tail placement, so the check now reads the drafted owner map, with a test on the real planner. The other rows of the table are covered by the component tests.
 
 ## Change Log
 
@@ -154,3 +156,4 @@ Recorded first as RSC50; renumbered because another open change takes that ID.
 - 2026-12-25T11:17:50.340865+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
 - 2026-12-25T13:07:03.436612+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:acceptance_criteria
 - 2026-12-25T14:45:49.337564+00:00 (updated-by): Updated: section:steps
+- 2026-12-26T11:31:01.957826+00:00 (state-transition): State: pending → completed

@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_071429_starts-with-the-ram-cache-on-a_9970",
+  "files": [
+    "README.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/patch.toml",
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/evidence/promotion.json",
+    "engines/radiance/recipes.toml",
+    "releases/evidence/rad0140_rsc61_xp_idle-promotion.md",
+    "docs/reviews/radiance-upstream-2026-11-18/footprint.json",
+    "docs/reviews/radiance-upstream-2026-11-18/footprint.md"
+  ],
+  "plan-item-ids": [
+    "RSC61"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promote rad0140_rsc61_xp_idle: the next-layer expert prefetch makes no prediction while every expert the card computes is on it.",
+  "timestamp-utc": "2026-12-26T07:14:29.173843Z",
+  "user-summary-candidate": "Starts with the RAM cache on are no longer slow in their first prompts on single-engine-card layouts."
+}
