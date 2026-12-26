@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261225_172609_a-fresh-start-no-longer-runs-e_8849",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/manifest_writer.h",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC51"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC51: the owner planner refuses (never counts 0) a helper left with no expert; that refusal is now typed and ends engine-first with helper_would_be_empty, its reason in the log and receipt. A measured writer's refusal on a predicted host pool now falls back to the configured pool.",
+  "timestamp-utc": "2026-12-25T17:26:09.571639Z",
+  "user-summary-candidate": "A fresh start no longer runs extra measuring rounds and a false warning when reserving engine experts would leave a helper empty."
+}
