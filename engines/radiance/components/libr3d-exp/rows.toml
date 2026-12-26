@@ -71,10 +71,13 @@ plan = "KSR11"
 hold = "owner: DeepSeek is deferred, keep the code"
 
 [row.attn_prefill_h256_gqa12_b16i8_bc]
-plan = "RSC46"
+plan = "KSR11"
+hold = "16/8 readers at 12 queries a cache head (Flash-Next, RSC46 closed): no layout uses them"
 
 [row.attn_decode_h256_gqa12_b16i8_bc]
-plan = "RSC46"
+plan = "KSR11"
+hold = "16/8 readers at 12 queries a cache head (Flash-Next, RSC46 closed): no layout uses them"
 
 [row.attn_decode_gq_h256_gqa12_b16i8_bc]
-plan = "RSC46"
+plan = "KSR11"
+hold = "16/8 readers at 12 queries a cache head (Flash-Next, RSC46 closed): no layout uses them"
