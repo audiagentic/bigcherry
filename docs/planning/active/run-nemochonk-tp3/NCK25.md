@@ -28,7 +28,9 @@ Design and review: bigcherry-3. Implementation: bigcherry-4.
 5. [ ] Test F: measure the rounding error per layer on real cache pages and score the alternative scalings on the CPU.
 6. [ ] Test Q: paired quality against the native weights, on the 16 short documents and on long ones.
 7. [ ] Decide with the table. If needed, build the one scaling that test F ranks best and repeat 2, 3 and 6.
-8. [ ] Speed, retrieval and capacity on the shipped layout, then hand the result to NCK22 step 6 and RSC46 step 6.
+8. [ ] One start of NemoChonk with 16/8: the packed rows issued, three facts found at 32K, known answers right, no fault.
+
+Steps 5 to 7 are deferred: they choose a format or another scaling, and NemoChonk keeps BF16. They come back only if test M shows a fault of the rounding itself.
 
 ## Detailed Solution & Technical Design
 
@@ -174,15 +176,14 @@ Large. The likely outcomes are an exact result for the repaired reader, or a fau
 ## Acceptance Criteria
 
 - Tests K and M are exact, or each difference has a named cause and a fix.
-- Test Q passes on both document sets, or the measured loss is with the owner.
-- Three facts are found at 32K and 262K, cold and after a prefix resume.
-- Decode at 1, 4 and 8 sessions and cold prefill at 32K and 128K are not slower than BF16 beyond the repeat range (order A B B A). Draft acceptance is reported.
-- Cache bytes and free memory on the R9700 are stated for both formats.
-- NCK22 step 6 and RSC46 step 6 carry the result.
+- NemoChonk starts with `kv-cache-dtype: bf16_i8` on a normal build, with right answers and no fault.
+- The shipped layout keeps BF16. No speed or format comparison is planned.
 
 ## Notes
 
 2026-12-24 (AEDT). Opened on the owner's direction. NCK04 stays closed as the record of the first attempt; its rejection of 16/8 no longer stands as a quality finding. The same weakness applies to its FP8 result, which is not reopened here because the owner wants 16/8.
+
+2026-12-26. Owner, 26 December 2026: the work is about adding features, not about layouts. This item ends when the packed rows are exact and can be selected.
 
 ## Change Log
 
