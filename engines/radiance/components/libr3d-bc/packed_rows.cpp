@@ -59,9 +59,9 @@ const RadKernelInfo kRows[] = {
      "Resident packed KV store", "H256/page4", "bf16_i8",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_qk_norm_rope_gate_kv_store_b16i8, (int)(sizeof(k_qk_norm_rope_gate_kv_store_b16i8) / sizeof(k_qk_norm_rope_gate_kv_store_b16i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_qk_norm_rope_gate_kv_store, nullptr, nullptr, nullptr, r4d_shape_qk_norm_rope_gate_kv_store, nullptr, r4d_fuse_qk_norm_rope_gate_kv_store, 0},
-    /* GLM15: two cache heads of this shape are what Muse Glimmer asks for; five launches otherwise. */
+    /* GLM15: one launch for what is otherwise five (two norms, two rotaries, the cache write). */
     {"qkv_norm_rope_kv_store_h128_b16i8_bc", "qkv_norm_rope_kv_store", "attn",
-     "q/k norms, rotary and packed 16/8 cache store in one launch", "H128, v_norm 0 or 1", "bf16 q/k/v, bf16_i8 cache",
+     "q/k norms, rotary and packed 16/8 cache store in one launch", "H128, v_norm 0 or 1; v_from_k refused", "bf16 q/k/v, bf16_i8 cache",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_qkv_norm_rope_kv_store_h128_b16i8, (int)(sizeof(k_qkv_norm_rope_kv_store_h128_b16i8) / sizeof(k_qkv_norm_rope_kv_store_h128_b16i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
      bc_packed_qkv_store_h128, nullptr, nullptr, nullptr, r4d_shape_qkv_norm_rope_kv_store, nullptr, nullptr, 0},
 };
