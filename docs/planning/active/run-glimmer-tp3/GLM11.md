@@ -379,7 +379,9 @@ The third row is the one that matters, and its 'kept-faster' is not proven: M0 t
 
 `hc_read_e4m3_general_bc` (one place a pass) loses at every size, 0.19 to 0.94. The error is the same on both sides (1.0e-2 to 1.5e-2), so the accuracy remark above does not hold against libr3d. Times 80 places: about 0.2 ms a step at one client, 0.35 ms at four, nothing at eight, and 30 ms for each 2,048 prompt tokens, about 0.5 s of a cold 32K. These are kernel times, not served speed. The loss at 128 rows is about 3.5 ms, once in a prompt whose last piece has about that length.
 
-Next: the served run, arm V (RSC46): the build without the two int8 attention rows, against the same without the three hc e4m3 rows as well.
+**Removing our rows does not select libr3d's.** The first build for the served run (arm V) only dropped the three rows. Its start gave all hc bands to `libgeneric_gfx11`, which every XTX layout lists before libr3d, and that row takes 1.06 to 4.5 times our time. It was not timed. The list is not reordered (wrong Qwen4 output on 2026-12-07, finding 2 above).
+
+Next, C1 as designed: libr3d-bc compiles `libr3d/r3dh_hc_read.hip` itself, without a shim header, and serves two rows from it: `hc_read_e4m3_bc` with upstream's general constraints, which also covers `hc_read_e4m3_general_bc`, and `hc_write_read_e4m3_bc`. No layout changes. First check: same time and output as libr3d's own row in the kernel bench. Then the served run against the build without the two int8 attention rows, judged on first tokens and the median gap between updates, with a cold 128-token prompt because of the 128-row point.
 
 ## Change Log
 
