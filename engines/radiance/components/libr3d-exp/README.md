@@ -2,7 +2,7 @@
 
 ## Summary
 
-Isolates 18 experimental RX 7900 XTX kernel rows, including DeepSeek, GGML and wide IQ8R projections.
+Isolates experimental RX 7900 XTX kernel rows, including DeepSeek, GGML and wide IQ8R projections.
 
 ## Outcome
 

@@ -81,3 +81,7 @@ hold = "slower than the int8 cache when serving; only a test layout selects them
 [row.attn_decode_gq_h256_gqa12_b16i8_bc]
 plan = "RSC46"
 hold = "slower than the int8 cache when serving; only a test layout selects them"
+
+[row.gemm_iq8r_nt_m16_native]
+plan = "GLM11"
+hold = "Native four-wave IQ8R at M=48..64 awaiting byte and timing checks"
