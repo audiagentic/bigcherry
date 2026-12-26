@@ -163,6 +163,12 @@ patches = [
   "rad0144_rsc53_experts_first",
 ]
 
+[experiment.rsc61-kv-on-step]
+description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."
+patches = [
+  "rad0143_rsc61_kv_on_step",
+]
+
 [experiment.rsc61-xp-idle]
 description = "RSC61 fix 1: the expert prefetch idles while there is nothing to fetch."
 patches = [
