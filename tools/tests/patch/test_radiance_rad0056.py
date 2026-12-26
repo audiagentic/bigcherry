@@ -126,17 +126,17 @@ class B16I8KvTests(unittest.TestCase):
                 self.assertIn('("kv_dtype"), RAD_C_IN, 0, ("bf16_i8")', match)
                 if row in ("Prefill", "Decode", "Gate"):
                     self.assertIn('("gqa"), RAD_C_EQ, (long long)(12)', match)
-            for stage in ("prefill", "decode", "decode_gq", "decode_ghq"):
+            for stage in ("prefill", "decode", "decode_gq"):
                 symbol = f"r4d_rad_attn_{stage}_h256_gqa12_b16i8"
                 self.assertGreaterEqual(len(re.findall(rf"\b{symbol}\b", expanded)), 2, symbol)
-            for page, geo, sym in ((4, "h256_gqa6_bs4", "h256_gqa6"), (16, "h256_gqa6", "h256_gqa6_page16")):
-                stages = ("prefill", "decode", "decode_gq", "decode_ghq") if page == 4 else ("prefill", "decode")
-                for stage in stages:
-                    row = f"attn_{stage}_{geo}_b16i8"
-                    match = constraints(f"c_{row}")
-                    self.assertIn(f'("block_size"), RAD_C_EQ, (long long)({page})', match)
-                    self.assertIn('("gqa"), RAD_C_EQ, (long long)(6)', match)
-                    self.assertGreaterEqual(len(re.findall(rf"\br4d_rad_attn_{stage}_{sym}_b16i8\b", expanded)), 2, row)
+            for stage in ("prefill", "decode"):
+                row = f"attn_{stage}_h256_gqa6_b16i8"
+                match = constraints(f"c_{row}")
+                self.assertIn('("block_size"), RAD_C_EQ, (long long)(16)', match)
+                self.assertIn('("gqa"), RAD_C_EQ, (long long)(6)', match)
+                self.assertGreaterEqual(len(re.findall(rf"\br4d_rad_attn_{stage}_h256_gqa6_page16_b16i8\b", expanded)), 2, row)
+            # KSR11: rows no layout selects are gone, rows, constraints and chain entries alike.
+            self.assertNotRegex(owned, r"_gqa6_bs4_b16i8|attn_decode_ghq_h256_gqa12")
             for stage in ("prefill", "decode", "decode_ghq"):
                 row = f"attn_{stage}_h256_gqa8_bs4_b16i8"
                 match = constraints(f"c_{row}")
