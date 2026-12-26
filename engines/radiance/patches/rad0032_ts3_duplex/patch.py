@@ -198,7 +198,7 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
         "    if (ts_pieces < 1 || ts_pieces > R4D_AR_TS_MAX_PIECES) return RAD_E_INVAL;\n"
         "    static std::once_flag said_floor;\n"
         "    std::call_once(said_floor, [&] {\n"
-        '        std::fprintf(stderr, "[r4d] 3-rank two-shot pieces: %d from %ld elements, below it %d from %ld, else 1\\n",\n'
+        '        std::fprintf(stderr, "[" RAD_AR_TAG "] 3-rank two-shot pieces: %d from %ld elements, below it %d from %ld, else 1\\n",\n'
         "                     (int)RAD_AR_FN(cfg_ar_ts_pieces)(a), ts_floor,\n"
         "                     (int)RAD_AR_FN(cfg_ar_ts_pieces_low)(a), (long)RAD_AR_FN(cfg_ar_ts_pieces_low_min)(a));\n"
         "    });\n"
