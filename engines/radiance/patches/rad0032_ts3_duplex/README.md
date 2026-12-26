@@ -15,6 +15,7 @@ two-shot as axes of the all-reduce rows, default off, pinned per run with `--tun
 | axis | values (default) | effect |
 |---|---|---|
 | `ts_pieces` | 1, 2, 4, 8, 16 (1) | each block's words run as a pipeline of pieces (upstream's PIECED kernel): a rank sends piece j + 1 and assembles piece j - 1 while its peers reduce piece j, instead of idling |
+| `ts_pieces_low` | 1, 2, 4 (1) | pieces per block below the floor. GLM15 tests this setting without changing any layout. |
 | `ts_pieces_min` | 0, 524288 ... 8388608 (0) | elements from which `ts_pieces` applies; 0 is the instance's floor (upstream's 262144) |
 | `ts_fuse` | 0, 1 (0) | in a step that both sends and assembles (three pieces or more), the two run as one loop: each pass loads one word from the exchange and stores one to it |
 | `ts_duplex` | 0, 1 (0) | where the settled link weights apply, upstream's duplex table (`r4d_ar_weights_duplex`) instead, if its shard pair fits the slot: here 64,64,0 for 4,4,1, so the card behind the narrow link owns no shard and does no fold |
@@ -55,7 +56,7 @@ lengths. The int8 12-run stress is in VTP36.md.
   kernel argument `ts_fuse`, and `r4d_ar_twoshot_3rank_exact_wp` (shard table, pieces, fuse). The split and ring forms
   and the other world sizes are untouched.
 - `r4d_ar_entry.hip`: the duplex table settled beside the link weights at three ranks; the launch reads the axes.
-  `ts_pieces` applies from the piece floor, `ts_fuse` from three pieces.
+  `ts_pieces_low` applies below the piece floor and `ts_pieces` at or above it. The selected count must exceed two for `ts_fuse` to act.
 - `r4d_rows.cpp`, `r4d_args.h`: the axes on every all-reduce tunable table (as `ts_min`), so one pin is legal for every
   row the op resolves to.
 - Source-pinned to radiance v1.17.0 (19d4e8fe); after rad0021 and rad0024. The rad0031 diagnostic used to collect historical phase evidence is archived, not a serving dependency.
