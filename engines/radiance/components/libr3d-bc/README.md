@@ -74,3 +74,14 @@ beat the stock row, which is 3.7-6.5x slower at M <= 24) it runs the streaming G
 `moe_gemm_w4a8_bc`. The launch is shared with libr2d-bc and libr4d-bc (`libr2d-bc/r2_w4_gemv_launch.h`).
 The row declares no ceiling on M, on purpose: the remote-MoE helper selects its `moe_gemm_q` row once, at its row capacity, and launches it at
 every row count, so the band is chosen inside `launch` (the same in libr4d-bc).
+
+## Packed 16/8 cache at head 256, page 4 (RSC46)
+
+Five rows read and write a `bf16_i8` cache (BF16 keys, INT8 values): two KV stores, and prefill, decode and rotated
+gated decode at GQA8 (Qwen4), built from upstream's XTX attention templates by `kernel-shared/packed`. They take only
+`bf16_i8`, so a layout with another cache format never reaches them. No production layout uses `bf16_i8` at head 256, page 4
+(the 27B and Glimmer use it at other shapes). Served on Qwen4 and Flash-Next at these shapes it is slower than `i8` at
+its own settings, because an entry takes 46 % more memory and leaves less room for experts. On Qwen4 it is closer to a
+BF16 cache than `i8`, by a twentieth of the arithmetic noise (RSC46). Set
+`kv-cache-dtype: bf16_i8` to use it.
+

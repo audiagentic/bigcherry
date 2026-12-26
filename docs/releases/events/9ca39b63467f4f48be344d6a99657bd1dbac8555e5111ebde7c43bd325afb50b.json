@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_110045_qwen4-on-two-rx-7900-xtx-can-r_4216",
+  "files": [
+    "engines/radiance/components/libr3d-bc/packed_rows.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/kernel-shared/packed/generate.py",
+    "engines/radiance/components/libr3d-exp/packed_rows.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc ships five packed 16/8 (bf16_i8) rows at head 256 page 4: two KV stores and GQA8 prefill, decode and rotated gated decode; GQA12 readers stay in libr3d-exp and use these stores.",
+  "timestamp-utc": "2026-12-26T11:00:45.381331Z",
+  "user-summary-candidate": "Qwen4 on two RX 7900 XTX can run with kv-cache-dtype bf16_i8 on a normal build; shipped layouts are unchanged."
+}

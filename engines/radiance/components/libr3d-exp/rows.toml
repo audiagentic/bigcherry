@@ -78,9 +78,3 @@ plan = "RSC46"
 
 [row.attn_decode_gq_h256_gqa12_b16i8_bc]
 plan = "RSC46"
-
-[row.kv_store_b16i8_bc]
-plan = "RSC46"
-
-[row.qk_norm_rope_gate_kv_store_b16i8_bc]
-plan = "RSC46"
