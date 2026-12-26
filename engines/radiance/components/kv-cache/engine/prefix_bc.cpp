@@ -980,12 +980,14 @@ int64_t PrefixCache::bc_evict_lru(int64_t n) {
     return reclaim(q, walk.yielded, walk.clean);
 }
 
+bool PrefixCache::bc_keeps_copies() const { return tiers_ && tiers_->host_on() && demotable_; }
+
 int64_t PrefixCache::bc_trim_sparing(int64_t n_entries,
                                   const std::unordered_set<BlockHash, BlockHashHash>* spare,
                                   bc::kv_cache::ReclaimReason reason) {
     /* Tiers attached but off count as no tiers: no copy will ever land, so do not wait for one.
      * With tiers a trim only demotes, waiting for a copy in flight; without them it evicts. */
-    const bool demotes = tiers_ && tiers_->host_on() && demotable_;
+    const bool demotes = bc_keeps_copies();
     ResidentWalk walk(*this, spare, demotes);
     struct Spare {
         PrefixCache& c;

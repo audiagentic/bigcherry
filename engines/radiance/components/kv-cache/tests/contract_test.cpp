@@ -2058,7 +2058,38 @@ static void sweep_long_tail() {
     }
 }
 
+/* A remembered answer, either way, lasts only for its epoch: what gets pinned or released later is seen in the next. */
+static void descendant_protected_across_epochs() {
+    using Access = CacheMethodTestAccess;
+    g_case = "descendant_protected across epochs";
+    Cache x(true, 64, groups(), 128);
+    const auto keys = Cache::keys(0, 64);
+    x.publish(0, 64);
+    Access::new_epoch(x.pc);
+    CHECK(!Access::descendant_protected(x.pc, keys[0]));
+    Access::pin(x.pc, keys[40]);
+    Access::new_epoch(x.pc);
+    CHECK(Access::descendant_protected(x.pc, keys[0]));
+    CHECK(Access::descendant_protected(x.pc, keys[39]));
+    CHECK(!Access::descendant_protected(x.pc, keys[41]));   /* nothing below the pin is in use */
+    Access::unpin(x.pc, keys[40]);
+    Access::new_epoch(x.pc);
+    CHECK(!Access::descendant_protected(x.pc, keys[0]));
+}
+
+/* What the scheduler may clear ahead of need: only where the RAM cache is on and takes this model's groups. */
+static void keeps_copies() {
+    g_case = "keeps copies";
+    Cache off(false), on(true);
+    CHECK(!off.pc.bc_keeps_copies());
+    CHECK(on.pc.bc_keeps_copies());
+    CacheMethodTestAccess::set_demotable(on.pc, false);     /* a group that cannot go to RAM */
+    CHECK(!on.pc.bc_keeps_copies());
+}
+
 int main() {
+    keeps_copies();
+    descendant_protected_across_epochs();
     sweep_long_tail();
     writeback_decisions();
     victims();

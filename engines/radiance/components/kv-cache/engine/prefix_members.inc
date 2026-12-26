@@ -42,6 +42,9 @@ public:
     /* The scheduler's reserve for a cached group, in free blocks (IPrefixCache::note_reserve); reserve_entries() is
      * the most over the groups, in entries. */
     void note_reserve(int32_t group, int64_t blocks);
+    /* Whether what leaves ahead of need keeps a copy in RAM (IPrefixCache::keeps_copies): the RAM cache is on and takes
+     * this model's groups. It says the cache can demote, not that a full RAM cache takes every entry. */
+    bool bc_keeps_copies() const;
     int64_t reserve_entries() const;
     /* ---------------- copies to the host ----------------
      *
