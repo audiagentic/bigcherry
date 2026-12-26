@@ -6,6 +6,7 @@
 #include "calibration.h"
 #include "config_loader.h"
 #include "experts.h"
+#include "expert_identity.h"
 #include "ledger.h"
 #include "live_policy.h"
 #include "live_policy_ingest.h"
@@ -53,6 +54,7 @@
 #endif
 #include <cstdlib>
 #include <filesystem>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <future>
@@ -1097,6 +1099,16 @@ void measured_plan_cache(Fixture& t) {
     bc::test::write_rad(model, 2, 8, 128, 128, {});
     const std::string id = sv::container_identity(model);
     assert(id.size() == 64 && sv::container_identity(model) == id);
+    // A recording from the mapped engine must pass the launcher's file identity check.
+    {
+        std::ifstream in(model, std::ios::binary);
+        std::vector<uint8_t> bytes(fs::file_size(model));
+        in.read(reinterpret_cast<char*>(bytes.data()), bytes.size());
+        assert(in && bytes.size() >= sizeof(RadFileHeader));
+        RadFileHeader header{};
+        std::memcpy(&header, bytes.data(), sizeof header);
+        assert(sv::expert_container_identity(bytes.data(), bytes.size(), header) == id);
+    }
     // Where the file sits and when it was touched are not part of it: a moved model keeps its stored plan.
     const auto moved = t.root / "moved" / "other-name.rad";
     std::filesystem::create_directories(moved.parent_path());
