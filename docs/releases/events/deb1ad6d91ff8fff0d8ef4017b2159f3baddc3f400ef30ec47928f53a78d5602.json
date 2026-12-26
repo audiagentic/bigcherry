@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_161228_prepared-the-assignment-calcul_2133",
+  "files": [
+    "engines/radiance/components/serving/expert_order.h",
+    "engines/radiance/components/serving/expert_recording.h",
+    "engines/radiance/components/serving/expert_split_test.cpp",
+    "engines/radiance/components/serving/CMakeLists.txt"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add host-side validation of final expert statistics and deterministic use balancing within fixed rank capacities. Exercise rank totals, overflow, dense gaps, and malformed recordings.",
+  "timestamp-utc": "2026-12-26T16:12:28.111785Z",
+  "user-summary-candidate": "Prepared the assignment calculation for load-time expert balancing. Layouts and runtime behavior remain unchanged."
+}

@@ -1,5 +1,6 @@
 // The plan-time expert-split check: the engine's own grammar, refused before the engine loads.
 #include "expert_split.h"
+#include "expert_recording.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -14,7 +15,58 @@ static bool refused_with(const std::string& list, int tp, int64_t experts, const
     return expert_split_refusal(list, tp, experts).find(fragment) != std::string::npos;
 }
 
+static void test_expert_order() {
+    using bc::serving::balance_experts;
+    const std::vector<uint64_t> use{5, 10, 20, 10, 0, 5};
+    const std::vector<int64_t> slots{2, 3, 1};
+    const auto order = balance_experts(use, slots);
+    expect(order.before == std::vector<uint64_t>{15, 30, 5}, "original use by rank");
+    expect(order.after == std::vector<uint64_t>{20, 20, 10}, "skip a full rank, break ties by rank");
+    expect(order.checkpoint_id == std::vector<int32_t>{2, 4, 1, 0, 5, 3}, "rank windows and deterministic IDs");
+    const auto wide = balance_experts({1ULL << 54, (1ULL << 54) + 1, 1, 0}, {2, 2});
+    expect(wide.checkpoint_id == std::vector<int32_t>{1, 3, 0, 2}, "integer heat above double precision");
+
+    auto rejects = [](std::vector<uint64_t> heat, std::vector<int64_t> size) {
+        try { balance_experts(heat, size); }
+        catch (const std::invalid_argument&) { return true; }
+        catch (const std::overflow_error&) { return true; }
+        return false;
+    };
+    expect(rejects({1}, {1, 1}) && rejects({1, 2, 3}, {1, 1}) && rejects({1, 1}, {0, 2}) &&
+           rejects({0, 0}, {1, 1}) && rejects({UINT64_MAX, 1}, {1, 1}), "reject invalid counts and splits");
+}
+
+static void test_recording() {
+    using Json = nlohmann::json;
+    const auto snapshot = Json::parse(R"({
+        "format":"radiance-expert-stats/1","final":true,"model":"fixture","arch":"fixture-arch",
+        "tp":2,"n_layers":3,"n_trunk_layers":3,"n_experts":4,"layer_experts":[4,0,4],
+        "ranks":{"credited":[2,2],"unmapped":[0,0],"unclassified":[0,0],"dropped":[0,0]},
+        "map":["container","none","container"],"counts":{"decode":[[2,1,0,7],[],[1,1,1,1]]},
+        "selections":{"decode":[10,0,4]}})");
+    auto read = [](const Json& input) {
+        return bc::serving::expert_recording(input, "fixture-arch", "fixture", {4,0,4}, {2,2});
+    };
+    const auto plan = read(snapshot);
+    expect(plan.labels == std::vector<std::vector<int32_t>>{{3,2,0,1},{},{0,2,1,3}}, "layer orders");
+    expect(plan.before == std::vector<uint64_t>{5,9} && plan.after == std::vector<uint64_t>{9,5},
+           "sum observed use across layers, including dense gaps");
+    for (const auto& mutation : std::vector<std::pair<std::string, Json>>{
+             {"/arch","other"}, {"/model","other"}, {"/final",false}, {"/n_trunk_layers",2},
+             {"/layer_experts/2",3}, {"/n_experts",8}, {"/map/0","rank"},
+             {"/counts/decode/0/2",-1}, {"/counts/decode/0/1",1.5}, {"/selections/decode/0",9},
+             {"/ranks/dropped/0",1}, {"/ranks/credited/1",0}, {"/counts/decode/0",Json::array()}}) {
+        Json bad = snapshot;
+        bad[Json::json_pointer(mutation.first)] = mutation.second;
+        bool refused = false;
+        try { read(bad); } catch (const std::invalid_argument&) { refused = true; }
+        expect(refused, mutation.first.c_str());
+    }
+}
+
 int main() {
+    test_recording();
+    test_expert_order();
     expect(expert_split_refusal("128,128", 2, 256).empty(), "an even TP2 split is accepted");
     expect(expert_split_refusal("96,96,64", 3, 256).empty(), "an uneven TP3 split is accepted");
     expect(expert_split_refusal("108,84,108,84", 4, 384).empty(), "the engine's own example is accepted");
