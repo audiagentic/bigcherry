@@ -167,9 +167,9 @@ int main() {
             s.effective_values["engine"][name] = value;
             changed("engine." + name);
         }
-        for (const char* name : {"tp_ownership", "expert_split", "state_cache_dtype", "p2p", "pipelined_prefill",
+        for (const char* name : {"tp_ownership", "expert_split", "expert_order_sha256", "state_cache_dtype", "p2p", "pipelined_prefill",
                                  "pipelined_prefill_min_rows", "prefill_interleave"}) {
-            s.effective_values["tuning"][name] = "other";
+            s.effective_values["tuning"][name] = std::string(name) == "expert_order_sha256" ? std::string(64, 'a') : "other";
             changed(std::string("tuning.") + name);
         }
         s.effective_values["tuning"]["expert_split"] = "128,128";

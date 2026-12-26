@@ -79,6 +79,9 @@ class NemoRanks(unittest.TestCase):
     def test_ownership(self):
         self.chain("nck06-tp3")
 
+    def test_expert_order(self):
+        self.chain("nck26-expert-order")
+
     def test_packed_sparse(self):
         self.chain("nck04-sparse-i8")
 
@@ -256,6 +259,7 @@ class NemoRanks(unittest.TestCase):
                     "-I" + str(root / "inc"),
                     "-I" + str(root / "abi"),
                     str(fixture),
+                    *(["-DNCK_ORDER_TRIAL"] if experiment == "nck26-expert-order" else []),
                     "-ldl",
                     "-o",
                     str(exe),
@@ -339,6 +343,9 @@ RANKS = r"""
         }
         ctx.tp_ownership=std::getenv("NCK_SPEC");
         ctx.expert_split=std::getenv("NCK_EXPERTS");
+#ifdef NCK_ORDER_TRIAL
+        test_order_enabled = !std::getenv("NCK_REMOTE");
+#endif
         REQUIRE_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_OK);
         auto& m=*mistrallarge5::models[rank];
         if (std::getenv("NCK_REMOTE")) {
@@ -356,6 +363,33 @@ RANKS = r"""
             CHECK_EQ(weight.span_lo,m.g.vocab_off);
             CHECK_EQ(weight.span_hi,m.g.vocab_off+m.g.n_vocab);
         }
+#ifdef NCK_ORDER_TRIAL
+        if (test_order_enabled) {
+            int changed = 0;
+            for (const auto& w : b.weights) if (!w.row_order.empty()) {
+                REQUIRE_EQ(w.row_order.size(), (size_t)m.s.moe.experts);
+                for (int e = 0; e < m.s.moe.experts; ++e)
+                    CHECK_EQ(w.row_order[e], m.s.moe.experts - 1 - e);
+                ++changed;
+            }
+            CHECK_EQ(changed, 2 * m.s.n_moe);
+            int routed = 0;
+            for (const auto& layer : m.layers) {
+                const auto& experts = layer.moe.moe;
+                if (experts.w_gu.empty()) continue;
+                ++routed;
+                REQUIRE_EQ(experts.w_gu.size(), (size_t)m.moe_cfg.n_expert);
+                for (int e = 0; e < m.moe_cfg.n_expert; ++e) {
+                    const auto id = m.s.moe.experts - 1 - m.moe_cfg.expert_base - e;
+                    CHECK_EQ(experts.gid(e), id);
+                    const auto suffix = "." + std::to_string(id) + ".weight";
+                    CHECK(b.weights.at(experts.w_gu[e]-1).name.ends_with(suffix));
+                    CHECK(b.weights.at(experts.w_dn[e]-1).name.ends_with(suffix));
+                }
+            }
+            CHECK_EQ(routed, m.s.n_moe);
+        } else CHECK(m.order.empty());
+#endif
         CHECK_EQ(m.moe_cfg.expert_base,rank*204);
         CHECK_EQ(m.moe_cfg.n_expert,rank==2 ? 104 : 204);
         const bool empty = std::string(ctx.tp_ownership).find("lk=12") != std::string::npos;

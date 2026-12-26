@@ -1,4 +1,5 @@
 #include "config_loader.h"
+#include "expert_input.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -125,6 +126,8 @@ Json inspected_as_layout(const InspectedConfig& c, const fs::path& model_root) {
         for (const auto& [key, value] : table->items()) {
             out[underscored(key)] = value;
         }
+        if (table == &x.tuning && out.contains("expert_order"))
+            out["expert_order_sha256"] = sha256_hex(expert_input_bytes(out.at("expert_order").get<std::string>()));
         effective[name] = out;
     }
     return config_as_layout(effective, model_root, c.yaml_path);

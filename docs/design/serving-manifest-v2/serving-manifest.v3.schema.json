@@ -1652,6 +1652,16 @@
                       "description": "The narrowest pipelined prefill step, rows; 0 is the plugin's own (`--pipelined-prefill-min-rows`, BigCherry rad0020; amendment 18).",
                       "$ref": "#/$defs/uint"
                     },
+                    "expert_order": {
+                      "description": "Absolute path to a final expert-stats recording with its model_digest, set by x-bigcherry.tuning.expert-order. Requires a whole-expert split.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "expert_order_sha256": {
+                      "description": "Digest of the recording bytes at resolution. Derived by the launcher.",
+                      "type": "string",
+                      "minLength": 64
+                    },
                     "tune_pin": {
                       "description": "Kernel tune pin, radiance's own `RADIANCE_TUNE` text: `op:key=value[,key=value][;op:...]`, stated as `x-bigcherry.tuning.tune-pin` and exported to the engine process only. The engine refuses an axis or value a kernel does not offer.",
                       "type": "string",

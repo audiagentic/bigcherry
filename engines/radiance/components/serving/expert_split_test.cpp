@@ -1,6 +1,7 @@
 // The plan-time expert-split check: the engine's own grammar, refused before the engine loads.
 #include "expert_split.h"
 #include "expert_recording.h"
+#include "expert_input.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -47,7 +48,24 @@ static void test_recording() {
     auto read = [](const Json& input) {
         return bc::serving::expert_recording(input, "fixture-arch", "fixture", {4,0,4}, {2,2});
     };
-    const auto plan = read(snapshot);
+    auto raw = snapshot;
+    raw["model_digest"] = "artifact";
+    raw["uptime"] = 12.25;
+    const auto bytes = raw.dump();
+    const auto hash = bc::serving::sha256_hex(bytes);
+    using bc::serving::frozen_expert_input;
+    const auto frozen = frozen_expert_input(bytes, hash, "artifact");
+    expect(frozen == snapshot, "only integer decode data reaches the admission");
+    auto rejects = [](const std::string& text, const std::string& digest, const std::string& model) {
+        try { frozen_expert_input(text, digest, model); }
+        catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    const auto duplicate = R"({"final":false,)" + bytes.substr(1);
+    expect(rejects(duplicate, bc::serving::sha256_hex(duplicate), "artifact") &&
+           rejects(bytes + " ", hash, "artifact") && rejects(bytes, hash, "other"),
+           "duplicate keys, changed recording or different model artifact");
+    const auto plan = read(frozen);
     expect(plan.labels == std::vector<std::vector<int32_t>>{{3,2,0,1},{},{0,2,1,3}}, "layer orders");
     expect(plan.before == std::vector<uint64_t>{5,9} && plan.after == std::vector<uint64_t>{9,5},
            "sum observed use across layers, including dense gaps");

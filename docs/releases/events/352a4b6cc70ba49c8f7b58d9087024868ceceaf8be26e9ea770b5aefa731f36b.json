@@ -1,0 +1,36 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_164541_an-experimental-layout-setting_8886",
+  "files": [
+    "engines/radiance/components/serving/expert_extension.h",
+    "engines/radiance/components/serving/expert_identity.h",
+    "engines/radiance/components/serving/expert_input.h",
+    "engines/radiance/patches/rad0145_expert_order/README.md",
+    "engines/radiance/patches/rad0145_expert_order/SUMMARY.md",
+    "engines/radiance/patches/rad0145_expert_order/patch.py",
+    "engines/radiance/patches/rad0145_expert_order/patch.toml",
+    "docs/design/serving-manifest-v2/serving-fields.md",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json",
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/bc_serving_managed_bind.cpp",
+    "engines/radiance/components/serving/config_loader.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/expert_split_test.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache_test.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.h",
+    "engines/radiance/components/serving/v2/native_config_manifest_test.cpp",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Seal model-bound decode counts into managed admission, key the measurement on the recording digest and apply whole-expert and router permutations together in the NCK26 experiment.",
+  "timestamp-utc": "2026-12-26T16:45:41.487759Z",
+  "user-summary-candidate": "An experimental layout setting balances recorded expert use without changing how many experts each card receives."
+}

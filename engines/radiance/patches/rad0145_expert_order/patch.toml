@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0145_expert_order"
+order = 145
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["NCK26"]
+requires = ["rad0126_nck06_nemochonk", "rad0070_managed_native_entry"]
+conflicts = []
+tags = ["tensor-parallel"]
+architectures = ["mistrallarge5"]
+units = []

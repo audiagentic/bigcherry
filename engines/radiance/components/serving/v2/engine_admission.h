@@ -19,6 +19,7 @@
 namespace bc::serving {
 
 struct EngineAdmission {
+    std::optional<nlohmann::json> expert_order; // frozen counts, no path passed to plugins
     bool measuring = false;               // the measuring start (rad0011 --plan-memory): no expected plan exists yet
     std::vector<std::string> bdfs;        // the ordered engine rank devices, as BDFs
     std::optional<std::vector<std::string>> rank_devices;

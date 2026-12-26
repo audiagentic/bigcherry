@@ -48,6 +48,11 @@ int bc_serving_managed_bind(rad::fleet::FleetConfig* fleet) {
     const bc::serving::EngineAdmission* admitted = bc_serving_managed_admission();
     if (!admitted) return 0;   // the stock entry
     const bc::serving::EngineAdmission& a = *admitted;
+#ifndef BC_EXPERT_ORDER
+    if (a.expert_order) return refuse("expert-order requires a build with the experimental load-order extension");
+#else
+    if (a.expert_order && a.handoff) return refuse("expert-order cannot be combined with helper placement");
+#endif
     // The single-model contract of a managed start. Anything else is a different product (Fleet's broker, parking, a
     // second model) that this owner does not admit.
     if (fleet->models.size() != 1) return refuse("exactly one model is served; the file names " + std::to_string(fleet->models.size()));

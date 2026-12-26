@@ -13,6 +13,7 @@
 #include "calibration_watch.h"
 #include "recorder_capture.h"
 #include "engine_admission.h"
+#include "expert_input.h"
 #include "manifest_writer.h"
 #include "v2/helper_settings.h"
 #include "plan_cache.h"
@@ -206,8 +207,14 @@ EngineInputs engine_inputs(const v2::Manifest& manifest, bool measuring,
                            std::optional<EngineAdmission::Quality> quality = std::nullopt) {
     const auto native = v2::native_config_view(manifest);
     if (!native) throw PlanFailed("native engine start: the admitted manifest carries no native YAML snapshot");
-    const auto admission = engine_admission_from_manifest(manifest, measuring, std::move(quality));
+    auto admission = engine_admission_from_manifest(manifest, measuring, std::move(quality));
     if (!admission) throw PlanFailed(v2::render_human("native engine admission", admission.error()));
+    if (const auto& t = manifest.spec.processes.engine.tuning; t && (t->expert_order || t->expert_order_sha256)) {
+        if (!t->expert_order || !t->expert_order_sha256 || !t->expert_split || admission.value().handoff)
+            throw PlanFailed("expert-order requires a pinned recording, expert-split and no helpers");
+        admission.value().expert_order = frozen_expert_input(expert_input_bytes(*t->expert_order),
+            *t->expert_order_sha256, container_identity(manifest.spec.intent.model));
+    }
     return {std::make_shared<PinnedManifest>(std::string(native->yaml_utf8)),
             std::make_shared<PinnedManifest>(engine_admission_to_json(admission.value()).dump())};
 }

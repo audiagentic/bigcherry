@@ -33,7 +33,7 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
         {"helper", {{"combine", Kind::boolean}, {"combine-min-rows", Kind::integer},
                     {"combine-threads", Kind::integer}, {"power-save", Kind::boolean}, {"count", Kind::integer},
                     {"engine-ranks", Kind::integer}}},
-        {"tuning", {{"tune-pin", Kind::text}}},
+        {"tuning", {{"tune-pin", Kind::text}, {"expert-order", Kind::text}}},
         {"diagnostics", {{"probe-buffers", Kind::text}, {"log-level", Kind::text}, {"op-oracle", Kind::text},
                          {"op-oracle-from", Kind::text}, {"op-oracle-max", Kind::text},
                          {"aql-stamp", Kind::text}, {"aql-stamp-out", Kind::text}}},

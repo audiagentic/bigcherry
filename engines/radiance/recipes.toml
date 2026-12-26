@@ -303,3 +303,7 @@ patches = ["rad0142_draft_window_default"]
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
 patches = ["rad0133_kv_ranked_cuts"]
+
+[experiment.nck26-expert-order]
+description = "NCK26: balance recorded expert use within the stated rank counts at load."
+patches = ["rad0145_expert_order"]

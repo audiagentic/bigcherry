@@ -25,6 +25,7 @@ Json engine_admission_to_json(const EngineAdmission& a) {
                      {"moe_native", a.moe_native}, {"moe_fp16", a.moe_fp16}, {"moe_ahalf", a.moe_ahalf},
                      {"fuse_stage", a.fuse_stage},
                      {"attn_native", a.attn_native}};
+    if (a.expert_order) settings["expert_order"] = *a.expert_order;
     Json env = Json::object();
     for (const auto& [name, value] : a.env) env[name] = value;
     return {{"kind", "bigcherry.engine-admission/v1"},
@@ -100,6 +101,11 @@ v2::Result<EngineAdmission> engine_admission_from_json(const Json& j) {
                         a.measuring ? "a measuring start has no plan to admit" : "a serving start needs the plan to admit"};
         {
             Wire s(w.at("settings"), "engine_admission.settings");
+            if (j.at("settings").contains("expert_order")) {
+                a.expert_order = s.at("expert_order");
+                if (!a.expert_order->is_object())
+                    throw Fault{v2::ConfigErrorCode::invalid_type, s.path("expert_order"), "expected expert counts"};
+            }
             a.handoff = s.boolean("handoff");
             a.skip_owned = s.boolean("skip_owned");
             a.shadow = s.boolean("shadow");

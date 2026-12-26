@@ -2471,6 +2471,20 @@ ref = "uint"
 doc = "The narrowest pipelined prefill step, rows; 0 is the plugin's own (`--pipelined-prefill-min-rows`, BigCherry rad0020; amendment 18)."
 
 [[field]]
+path = "/spec/processes/engine/tuning/expert_order"
+optional = true
+kind = "string"
+min_length = 1
+doc = "Absolute path to a final expert-stats recording with its model_digest, set by x-bigcherry.tuning.expert-order. Requires a whole-expert split."
+
+[[field]]
+path = "/spec/processes/engine/tuning/expert_order_sha256"
+optional = true
+kind = "string"
+min_length = 64
+doc = "Digest of the recording bytes at resolution. Derived by the launcher."
+
+[[field]]
 path = "/spec/processes/engine/tuning/tune_pin"
 optional = true
 env_setting = "RADIANCE_TUNE"
