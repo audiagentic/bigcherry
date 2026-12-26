@@ -8,6 +8,6 @@ backend = "agnostic"
 plan-ids = ["RSC63"]
 requires = []
 conflicts = []
-tags = ["startup", "ngram"]
+tags = ["optimization"]
 architectures = []
 units = []
