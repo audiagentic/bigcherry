@@ -160,8 +160,7 @@ patches = []
 
 [experiment.rsc53-experts-first]
 description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."
-patches = [
-]
+patches = []
 
 [experiment.rsc61-kv-on-step]
 description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."
