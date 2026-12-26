@@ -498,6 +498,17 @@ done_seen = now; next = now + 1
 
 `reload_lane` answers `Done`, `NotHere` (no such call in the build, or a card with MES) or `Failed`; the status line above that says yes or no is out of date. There is no busy answer: the call waits for the stream's lock. Only `Failed` counts toward the three in a row. The watchdog's own call from another thread (`reload_stalled`) can find the lock busy; it is tried again at the next look and is not part of this count.
 
+**Built on `node/rsc56-main-lane`, 26 December** (not yet built as a lane or run on a card): rules 2 to 4, the release
+in its final form, the reload rules and the log lines (`worker_lanes.h`, `lane_in_use.h`, `lane_reload.h`). Rule 1 and
+rule 5 are not built. The two-lane list derived from the drafts and sessions is not in this change: it would give every
+layout a second lane at once, and the planner does not yet count a lane's program memory. The card run states the list
+in a test helper profile; the derived list follows with its own measurement.
+
+Scope of this change, agreed with bigcherry-3: with the one small lane every layout has today nothing changes (same lane
+list, same number of requests queued ahead; `lane_in_use_test` holds the queue rule to the old one, the card run holds
+the replies). A second lane is off unless `small_lanes` states it. The derived list comes after the card figures and
+after the planner counts each lane's program memory.
+
 ## Code Samples & Guidance
 
 ```text
@@ -750,7 +761,7 @@ Sources of the figures, for whoever repeats them:
 - **A move of experts stops the helper.** `Claim::retarget` sets the last queued sequence to 0. A side lane queues nothing afterwards, so its next park cancels at a sequence above 0, the claim refuses, and the helper stops. Earlier every lane refilled at once, so this could not happen. The claim must accept a cancel while nothing has been queued since the move. The unit test holds: park, retarget, park with an empty queue, queue again.
 - **`use_` has the wrong size.** It has `kLaneSlots` entries, the ring depth of 4, and is indexed by slot, which is ranks times helpers. No layout here passes 4; two ranks with three helpers would write past it. It must have one entry for each slot.
 
-The card run gets one more case: two small lanes stated, one live expert move, then a burst that uses only one of the lanes. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
+The card run gets one more case: two small lanes stated and one start with the no-op epoch cycle on, whose commits call `retarget_bank`. A live expert move is not run: pre-queued lanes and moves exclude each other (`qualifies` in `r3_moe_worker.cpp` asks for no placement policy and no forced moves), so the CPU test covers that path. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
 
 **Step B card run, 2026-12-26: passes.** `flashnext-4gpu`, order A B B A; A = `main` with one small lane of 4 rows, B = step B with lanes of 4 and 32 rows. Mean of two starts, milliseconds a step (words / code prompts):
 
