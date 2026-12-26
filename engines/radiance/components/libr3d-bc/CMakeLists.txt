@@ -199,7 +199,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${grouped_wrappers}
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${r3d}/r3dh_hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
               "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_prefill.hip" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_decode.hip"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo
