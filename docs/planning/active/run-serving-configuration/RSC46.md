@@ -541,7 +541,8 @@ Next: arm C's start twice more, with three eighth-client readings each. 16/8 is 
 
 - 16/8 minus 8/8: -0.000053, 95 % interval -0.000061 to -0.000038, closer in 9 of 11 documents. Point 4 passes.
 - The difference is a twentieth of the arithmetic noise. The cost is a 13.5 to 25 % slower cold 32K prompt beside seven long conversations and 46 % more memory an entry.
-- Both formats are measured, so the owner has one choice. Recommendation: Qwen4 stays 8/8. Until the owner decides, production does not change and #3821 stays a draft.
+- **Owner's decision, 2026-12-26: merge the rows for general use; production stays 8/8.** The three GQA8 attention rows and the two packed stores they need move from libr3d-exp to libr3d-bc (#3821), so `kv-cache-dtype: bf16_i8` works for Qwen4 on a normal build. No layout and no default changes.
+- Before the merge: the five production layouts select the same kernels as before; the rows exist in one library only; one Qwen4 start with 16/8 on a normal build issues all five rows, answers the known questions and has no fault; one production start is unchanged.
 
 ## Change Log
 
