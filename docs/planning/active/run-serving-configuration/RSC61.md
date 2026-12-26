@@ -335,6 +335,19 @@ Counting wide passes toward the rest is not the way: at several clients flashnex
 
 About 50 minutes in two leases. Only after E passes is the RAM cache for the two R9700 layouts put to the owner.
 
+**Result of E so far (26 December): point 4 passes; points 1 to 3 are open, so fix 2 stays an experiment.** One start each, median of three rounds, old to new:
+
+| | 1 client | 4 clients | 8 clients |
+|---|---|---|---|
+| `flashnext-4gpu` | 19.30 to 19.46 ms (+0.8 %) | 49.66 to 49.71 (+0.1 %) | 62.99 to 62.74 (-0.4 %) |
+| `flashnext-r9700` | 40.03 to 40.09 ms (+0.1 %) | 102.5 to 94.7 | 173.6 to 173.6 (0.0 %) |
+
+- The four-client figure of `flashnext-r9700` is no gain: the rounds overlap (old 94.1 and 102.5, new 94.7 and 91.2 after the first).
+- In `flashnext-4gpu` every expert is on a card, so the prefetch was idle. The run shows that fix 2 does no harm there, not that it helps.
+- Known answers on `flashnext-r9700`: fix 1 alone with the RAM cache off 14 of 14 long and 14 of 14 short; both fixes with the RAM cache on the same, with identical texts. No faults. This was the last open point for promoting fix 1 (rad0140).
+- No conversation was brought back from the RAM cache and no copy was verified in these starts (`verify_checked` 0). Points 2 and 3 therefore run on `flashnext-r9700`: RAM cache off, old, new, with a 262,144-token cache and `kv-tier-verify`.
+- Point 1, the 4 % that fix 2 is meant to remove, was dropped with the other `qwen4-r9700-iq4r` cases while the experts-first work changes that layout. It is needed before the RAM cache goes on in the two R9700 layouts, and before fix 2 leaves the experiment.
+
 ## Effort & Risk
 
 Test build and fix 1 small. Fix 2 medium to large: a mistake in the order of compute stream and DMA engine corrupts cached conversations. It is built only when a measurement calls for it. Card time about one hour for part A.
