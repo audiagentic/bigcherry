@@ -141,6 +141,22 @@ class Gqa8Rows(unittest.TestCase):
         if want != have:
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py --refresh <radiance source tree>"))
 
+    def test_packed_query_bands(self):
+        rows = lr.owned_rows(BC / "attn_h128_gqa8_rows.cpp", "kOwnB16")
+        self.assertEqual(len(rows), 4)
+        for name, row in rows.items():
+            window = "gqa8w_" in name
+            decode = "_decode_" in name
+            limit = 16 if window else 8
+            bounds = [c for c in row["constraints"] if c[0] in ("window", "q_len", "causal")]
+            self.assertEqual(bounds, [
+                ["window", "RAD_C_GE" if window else "RAD_C_EQ", str(int(window)), "0"],
+                ["causal", "RAD_C_EQ", "1", "0"],
+                ["q_len", "RAD_C_LE" if decode else "RAD_C_GE", str(limit if decode else limit + 1), "0"],
+            ], name)
+            self.assertEqual(row["scratch"], row["launch"] + "_scratch" if decode or not window else "0")
+            self.assertEqual(row["capabilities"], "1ull << 0" if not (window or decode) else "0")
+
     def test_concurrent_and_chain_answers_follow_libr4d(self):
         for n in ROWS:
             self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 0 for {n}")

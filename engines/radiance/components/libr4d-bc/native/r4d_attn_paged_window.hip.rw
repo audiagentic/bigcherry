@@ -126,26 +126,6 @@
 @@ end
 
 @@ find 1
-        /* ---- O^T += V^T * P^T in f16: A = V^T rows (dim n of the chunk), keys 8h .. 8h + 7 */
-@@ replace
-        /* 16/8: a key's row of V codes enters at its probability times the V scale of its 32-value group, so one P per group */
-        win_v8h pfg[KV8 == 3 ? HD / 32 : 1];
-        if constexpr (KV8 == 3) {
-#pragma unroll
-            for (int sg = 0; sg < HD / 32; ++sg)
-#pragma unroll
-                for (int e = 0; e < 8; ++e) {
-                    /* a masked key's scale is whatever its slot holds: its zero stays zero */
-                    const float pe = (float)pf[e];
-                    const unsigned w = s_sc[2 * (8 * h + e) + (sg >> 1)];
-                    const float vs = (float)__builtin_bit_cast(_Float16, (unsigned short)((sg & 1) ? w >> 16 : w & 0xffffu));
-                    pfg[sg][e] = pe != 0.0f ? (_Float16)(pe * vs) : (_Float16)0.0f;
-                }
-        }
-        /* ---- O^T += V^T * P^T in f16: A = V^T rows (dim n of the chunk), keys 8h .. 8h + 7 */
-@@ end
-
-@@ find 1
     constexpr int SLOT_E = 2 * HD + (KV8 == 2 ? 4 : 0);
 @@ replace
     constexpr int SLOT_E = KV8 == 3 ? 3 * HD + HD / 16 : 2 * HD + (KV8 == 2 ? 4 : 0);
@@ -158,12 +138,31 @@
 @@ end
 
 @@ find 1
+#pragma unroll
             for (int mc = 0; mc < DQ / 16; ++mc)
                 oacc[mc] = wmma_f16(__builtin_bit_cast(win_v8h, *(const uint4*)(va + mc * 16 * VS)), pf, oacc[mc]);
 @@ replace
-            for (int mc = 0; mc < DQ / 16; ++mc)
+            // A V scale covers two adjacent 16-column tiles. Keep just their shared vector live.
+            static_assert(KV8 != 3 || DQ % 32 == 0);
+            win_v8h pfg;
+#pragma unroll
+            for (int mc = 0; mc < DQ / 16; ++mc) {
+                if constexpr (KV8 == 3) {
+                    if (mc % 2 == 0) {
+                        const int sg = (sl * DQ + mc * 16) / 32;
+#pragma unroll
+                        for (int e = 0; e < 8; ++e) {
+                            const float pe = (float)pf[e];
+                            const unsigned w = s_sc[2 * (8 * h + e) + (sg >> 1)];
+                            const float vs = (float)__builtin_bit_cast(_Float16, (unsigned short)((sg & 1) ? w >> 16 : w & 0xffffu));
+                            // A masked slot may hold an arbitrary scale.
+                            pfg[e] = pe != 0.0f ? (_Float16)(pe * vs) : (_Float16)0.0f;
+                        }
+                    }
+                }
                 oacc[mc] = wmma_f16(__builtin_bit_cast(win_v8h, *(const uint4*)(va + mc * 16 * VS)),
-                                    KV8 == 3 ? pfg[(sl * DQ + mc * 16) / 32] : pf, oacc[mc]);
+                                    KV8 == 3 ? pfg : pf, oacc[mc]);
+            }
 @@ end
 
 # The packed slot pitch is 392 bytes. A 16-byte load from either K or V

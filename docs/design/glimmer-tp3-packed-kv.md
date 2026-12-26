@@ -54,7 +54,7 @@ prefill_h128.inc, one launcher per (GQA in 8, 16) x (WIN in 0, 1):
 decode_h128.inc, the same four:
     OPT = R3DH_D_OPT & ~O_PF8 & ~O_FOLDQ
     decode_common<128, GQA, 16, OPT, WIN>(a, &r, 392)
-    decode_launch<128, GQA, 16, OPT, 2, WIN, GQA == 16 ? 128 : 64>
+    decode_launch<128, GQA, 16, OPT, 2, WIN, (GQA == 16 || WIN) ? 128 : 64>
 ```
 
 `O_FOLDQ` stays off: folding the scale into the query costs accuracy on this cache. The two prefill rows without a window carry the scratch callback
@@ -154,3 +154,14 @@ A and B are independent. C needs B's generator. Rows start in `libr3d-exp` only 
 Build A and B from one base. Keep the int8 tables unchanged. For packed causal queries select exactly one row at 8 and 9 queries for each of window zero and window positive. Reject noncausal queries. Only global prefill advertises dynamic splitting. Compare the window kernel with prefetch 2 before choosing the form.
 
 In one leased XTX session, check correctness at one row, 2,048 rows and a window starting inside a page first. Stop on any mismatch. Run the remaining reference and mutant cases above before timing. Check the issued kernel names in the log. Compare with A at 1–8, 9–16 and 2,048 rows over 8K to 256K context. Keep the shim for any band where the native row loses and record the exception in the PR. The production two-card start must give correct replies without faults and a median step no slower than A. Step C copies only the three-card test layout and changes its cache type.
+
+### Step C window timing follow-up
+
+On the XTX, GQA8 window prefill cost 4.47–5.92 times the int8 query-row kernel at the measured 9 and 16 query endpoints.
+Use eight decode tiles for 9–16 queries, then prefill from 17. Global GQA8 still switches at 9.
+Compare 1–17 queries with int8 in both orders. Include 1, 8, 9, 15 and 16 in the reference checks.
+
+On the R9700, packed window attention took about 1.6 times the int8 time at 1,024 and 2,048 rows at 64K context.
+Keep the scaled probabilities for one 32-value group across its two matrix operations. The device compile drops from
+204 vector registers to 191 without spilling. Compare output bits with the previous packed row before timing 512, 1,024
+and 2,048 rows again. Keep the distinct scales and masked keys in the reference cases.
