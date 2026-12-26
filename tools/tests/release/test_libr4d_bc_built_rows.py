@@ -38,7 +38,7 @@ EXPECTED = [
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 1),
     # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128
     ("qkv_norm_rope_kv_store_h128_b16i8_bc", "qkv_norm_rope_kv_store", 50,
-     [("head_dim", 0, 128, ""), ("dtype", 4, 0, "bf16"), ("block_size", 2, 1, ""), ("kv_dtype", 4, 0, "bf16_i8")], hooks("launch", "opd_shape"), 1),
+     [("block_size", 2, 1, ""), ("dtype", 4, 0, "bf16"), ("head_dim", 0, 128, ""), ("kv_dtype", 4, 0, "bf16_i8")], hooks("launch", "opd_shape"), 1),
 ]
 
 
