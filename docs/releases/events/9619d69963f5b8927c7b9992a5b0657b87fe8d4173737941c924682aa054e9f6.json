@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_125206_internal-helper-kernels-now-u_7720",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/libr2d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "tools/bigcherry/serving/s8_lab.py"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed the grouped MoE unit's prefill-form and down-tile launch pins from the remote-MoE helper and three kernel libraries. handoff.moe_down_tile and kernels/moe_form stay accepted and unused. Timed equal with the down-tile pin on and off on flashnext-4gpu.",
+  "timestamp-utc": "2026-12-26T12:52:06.259113Z",
+  "user-summary-candidate": "Internal: helper kernels now use the shared unit's own launch rules; two helper settings no longer do anything."
+}
