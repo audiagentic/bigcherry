@@ -1,0 +1,28 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261224_114725_serve-several-configurations-o_4568",
+  "files": [
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/components/serving/component.toml",
+    "engines/radiance/components/serving/config_loader.cpp",
+    "engines/radiance/components/serving/config_loader.h",
+    "engines/radiance/components/serving/front.cpp",
+    "engines/radiance/components/serving/front.h",
+    "engines/radiance/components/serving/front_catalog.h",
+    "engines/radiance/components/serving/front_queue.h",
+    "engines/radiance/components/serving/front_queue_test.cpp",
+    "engines/radiance/components/serving/front_routes.h",
+    "engines/radiance/components/serving/front_test.py",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/session_control.h"
+  ],
+  "plan-item-ids": [
+    "RSC38"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add bc-serve front with authenticated model discovery, FIFO routing, SSE waiting, managed serve child lifecycle, and card-free fake-owner tests.",
+  "timestamp-utc": "2026-12-24T11:47:25.719772Z",
+  "user-summary-candidate": "Serve several configurations on one port and switch models after running requests finish."
+}
