@@ -1,219 +1,148 @@
-# Glimmer 1.5 on three cards with BF16 keys and int8 values
+# Glimmer with BF16 keys and int8 values: native rows for two and three cards
 
-GLM09 and GLM15 step 8. The first deliverable is a private layout in which
-every rank stores and reads the packed cache on its own GPU. Keep the shipped
-layout on int8 until qualification. GLM15 step 9 decides whether to prefer
-three cards.
+Plan: [GLM15](../planning/active/run-glimmer-tp3/GLM15.md) steps 1 to 4. Rewritten on 26 December 2026; it replaces the design of #3775,
+which built on the shim units and gated the work on comparisons between layouts.
 
-## Baseline and missing work
+## What is missing
 
-Start from `bc-radiance-2130.1.0` (ea3cd3000, Radiance 2.13.0). Record the
-release and pin again if either moves. Use
-[the TP3 layout](../../layouts/radiance/test/glimmer15-tp3-iq8r.yaml)
-with only the experimental libraries and `kv-cache-dtype: bf16_i8` changed.
-Keep exact TP, IQ8R, stock power, eight sessions sharing the cache, full
-1,048,576-token session capability, block verification with seven drafts,
-auto:1 interleave and eight exchange pieces. Keep the
-[copied KV head](glimmer15-tp3-copied-kv-head.md) and FFN split.
+The production layout (two XTX, 16/8) works, but it lost four things that int8 has. Read from a start log of 2130.1.0 and the row tables:
 
-| Rank | Target | First KV head | Query heads | FFN rows | New device rows |
-|---|---|---:|---:|---:|---|
-| 0, 1 | gfx1100 | 0 | 8 each | 7424 each | global prefill, global decode, window |
-| 2 | gfx1201 | 1 | 16 | 5120 | global prefill, global decode, window, store |
-
-Each rank has one local KV head. Ranks 0 and 1 write independent copies.
-The GLM11 H128 card work (`card-m16.sh`, `decl-m16`, M1) exercised int8
-on TP3. It also showed that a broad prefill row in an earlier library can
-take decode work. The packed GQA16 rows in `libr3d-bc` serve TP2 on gfx1100.
-They cannot serve rank 2. The existing XTX
-`kv_store_page16_h128_b16i8_bc` already matches both XTX ranks. Reuse it.
-Plan seven registrations plus an eighth if XTX windowed decode needs it.
-
-## Measure before writing the window rows
-
-Use the released libraries and stock power. Save the device, selected rows,
-launch counts, timing spread and raw samples. Alternate order across repeats.
-
-1. On XTX compare `libr3d`'s general `attn_window_h128_gqa8_i8kv` against
-   the current causal split decoder `attn_decode_h128_gqa8w_i8` at q_len
-   1, 4 and 8, with one and eight sequences and both filling and full
-   2,048-token windows. Use identical pages and check outputs. If the
-   general row is slower beyond repeat spread in any cell, add
-   `attn_decode_h128_gqa8w_b16i8_bc` with packed split scratch and merge.
-   Give it causal positive-window lengths 1–8 and decode priority. Keep the
-   general window row for longer causal queries and all noncausal ones.
-   Verify those predicates are disjoint or that decode wins in the same
-   plugin. Settle this before writing the XTX window path.
-2. Confirm chaining is active in the int8 start log. Compare normal R9700
-   operation with one run setting
-   `RADIANCE_R4D_CHAIN_SKIP=attn_decode_h128_gqa16_i8,attn_window_h128_gqa16_i8kv`.
-   Check that the two rows actually run plain. Repeat in reverse order and
-   compare ms/step at matched widths. If chaining is inactive, record that
-   and make no inference about its benefit. XTX global
-   `attn_decode_h128_gqa8_i8_bc` can also chain. The new packed rows start
-   unchained. If skipping chains costs time outside repeat spread, include
-   equivalent packed chains and validate plain against chained before the
-   served matrix.
-3. Count actual GPU launches per rank for the same decode step, first in
-   int8 and then in packed qualification. Separate attention, merges and
-   cache writes. Int8 can use `qkv_norm_rope_kv_store_i8`. Packed norm,
-   rotary and store can take up to five launches per layer per rank.
-   Record the selected fusion and chain state alongside those counts.
-   Defer packed store fusion beyond the first build.
-
-## Build order
-
-1. Capture the released int8 per-rank declarations, selected libraries,
-   row names, scratch and memory plans. Reproduce the packed refusal on an
-   eight-query rank. In the private composition change `b16-muse-groups` in
-   `patches/rad0056_b16i8_kv/patch.py` to accept local GQA 8 or 16 for
-   `RAD_KVQ_B16I8`, H128. Keep both full and window layout assignments and
-   the independent drafter geometry. Update the message and the embedded
-   `museglimmer_test.cpp` cases. Reject other packed kinds, head sizes and
-   unsupported ratios. Require all device rows to resolve before serving.
-2. Build XTX rows in `components/libr3d-exp`. Create or reuse a gfx1201-only
-   `components/libr4d-exp` with `experimental = true`, separate registry,
-   export map and built-plugin tests. Use the existing experimental component
-   recipe convention. Load each experiment first on its own architecture
-   only in the private run. Share layout definitions through kernel-shared
-   where needed. Compile each card's own code without linking another card's
-   plugin. Check the normal package excludes both experiments.
-3. Register the following rows. Use the corresponding suffixes
-   `h128_gqa8_b16i8_bc` and `h128_gqa16_b16i8_bc` for global attention and
-   `b16i8kv_bc` for window, following `attn_h128_gqa16_rows.cpp`. Record the
-   plugin with the name because other targets reuse names.
-
-| Operation | Match in addition to H128, block 16 and bf16_i8 | Callback contract |
+| Lost with 16/8 | int8 | 16/8 today |
 |---|---|---|
-| attn_paged decode | local GQA, BF16 query, window 0, q_len 1–8, either causal flag | decode priority, split tunable, matching scratch size and merge |
-| attn_paged prefill | local GQA, BF16 query, window 0, causal, q_len ≥ 9 | query-tiled chunks, split scratch and dynamic split capability |
-| attn_paged window | local GQA, BF16 query, positive window, either causal flag, any positive q_len | window launch including split and merge |
-| kv_store on gfx1201 | packed layout, no query-head constraint | store priority and kv_store shape callback |
+| Query and key norms, rotary and cache write in one launch | `qkv_norm_rope_kv_store_i8`, one launch a layer | five launches on the 39 layers with a rotary (`rmsnorm` twice, `rope` twice, `kv_store`), three on the 13 without |
+| Chained launch of the decode and window rows | both are in `kChainedRows` | neither is |
+| Split of a prompt step along the context | scratch callback and `RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT` | neither |
+| Native attention | prefill and decode include `libr3d`'s own units | `libr4d`'s units through the shim headers |
 
-   Use the same paged shape callback as TP2. Check declaration as well as
-   runtime selection for variable lengths. If a declaration lacks a length,
-   preserve TP2's broad causal prefill and higher decode priority within the
-   same plugin. If the graph requests noncausal global lengths above eight,
-   stop and specify the additional coverage before widening a predicate.
-   Never route a draft through a causal-only row.
+The fused launch removes 182 launches from every step. What a launch costs here has not been measured, so no gain is claimed.
 
-4. Implement the global launches following
-   `attn_h128_gqa16_b16.inc`. Instantiate the shared GQA8 body at the
-   correct compile-time ratio in separate translation units. For gfx1100
-   use the native exact path in `native/r4d_attn_paged_gqa8.hip.rw`.
-   For gfx1201 use the native `libr4d/r4d_attn_paged_h128_gqa16.hip`
-   geometry with the split path enabled. Disable O_FOLDQ on both. Check
-   generated ISA for the target's matrix instructions.
+On three cards 16/8 does not start at all: the plugin refuses it unless each rank has 16 queries a cache head, and the XTX ranks have 8.
+The R9700 rank has 16 but no packed row in any library for its card.
 
-   Both global prefill descriptors must supply a scratch callback using
-   `g8_prefill_h128_scratch(a, 392)` in the matching geometry and advertise
-   `RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT`. The TP2 packed descriptor omits
-   both. Use the int8 descriptor pattern with the packed stride so recorded
-   passes adapt the launch to context length. Test 64, 256 and 2,048 query
-   rows at 64K and 256K context, including replay across a split change.
-   Compare split and unsplit results bytewise or within harness limits. Avoid duplicate
-   Q·K computation across waves. Keep the original int8 and TP2 entries.
-5. For the 39 window layers use the packed branch of
-   `native/r4d_attn_paged_window.hip.rw` as the layout specification.
-   Instantiate `launch_attn<128,8,3>` on XTX. Port the packed addressing
-   and scale reads onto the native gfx1201 window body for
-   `launch_attn<128,16,3>`. Cover the small-tile and WMMA paths.
-   The other 13 layers use global attention. For the R9700 store compile
-   the rad0056 H128 specialization of `r4d_rad_kv_store_b16i8` locally.
-   Check that the plugin resolves its own callbacks with no missing symbols.
+## Rows
 
-## Byte contract and dispatch
+Everything at head size 128, page 16, `q_dtype` bf16, `kv_dtype` bf16_i8. One cache head on each rank.
 
-Use the existing packed codec and slot map. A token per local head has
-256 bytes of BF16 K, 128 signed V bytes and four FP16 scales for groups
-of 32 V elements. The row is 392 bytes (eight 49-byte units), page payload
-6,272 bytes. Maintain byte addressing even though queries are BF16.
+| Row | Cards | Match | Built from |
+|---|---|---|---|
+| `qkv_norm_rope_kv_store_h128_b16i8_bc` | both | as `qkv_norm_rope_kv_store_i8` at head size 128 | `libgeneric/gen_qkv_norm_rope.hip` |
+| `attn_prefill_h128_gqa{8,16}_b16i8_bc` | XTX | window 0, causal | `libr3d/r3d_attn_prefill_h256.hip` |
+| `attn_prefill_h128_gqa{8,16}w_b16i8_bc` | XTX | window at least 1, causal, `q_len` at least 9 | the same, `WIN` 1 |
+| `attn_decode_h128_gqa{8,16}_b16i8_bc` | XTX | window 0, `q_len` at most 8 | `libr3d/r3d_attn_decode_h256.hip` |
+| `attn_decode_h128_gqa{8,16}w_b16i8_bc` | XTX | window at least 1, causal, `q_len` at most 8 | the same, `WIN` 1 |
+| `attn_prefill_h128_gqa16_b16i8_bc`, `attn_decode_h128_gqa16_b16i8_bc` | R9700 | window 0 | `libr4d/r4d_attn_paged_h128_gqa16.hip`, packed form of rad0056 |
+| `attn_window_h128_gqa16_b16i8kv_bc` | R9700 | window at least 1 | `libr4d/r4d_attn_paged_window.hip` with the packed rules we have |
+| `kv_store_page16_h128_b16i8_bc` | R9700 | packed store | `libr4d/r4d_model_bf16.hip`; needed where the fused row does not match |
+
+The trunk always asks with `causal` 1 and the drafter keeps its own int8 cache, so no row for non-causal packed attention is needed. The
+rows must not accept it.
+
+`libr3d`'s two units take the window as a template option. So the XTX needs neither the shim's window unit nor a new kernel for windowed
+decode. With 16 queries a head the same rows replace production's three shim rows; that is GLM11's largest item for this model.
+
+### XTX: extend the generator of #3821
+
+`kernel-shared/packed/generate.py` already makes the packed form at head size 256 from the same two units. Extend it by shape:
 
 ```text
-row = page_base[physical_page] + slot_in_page * 392   # one local KV head
-key[d] = read_bf16(row + 2*d)
-value[d] = read_i8(row + 256 + d) * read_f16(row + 384 + 2*(d // 32))
-if window > 0 and XTX and specialized and causal and q_len <= 8:
-    use packed windowed decode
-else if window > 0: use packed window
-else if q_len <= 8: use packed split decode
-else if causal: use packed global prefill
-else: require a separately qualified row
+layout.rw:  static_assert accepts (HEAD_DIM 256, BS 4) or (HEAD_DIM 128, BS 16)
+            # offsets are already in terms of HEAD_DIM: V codes at 2*HD, scales at 3*HD, row 49*HD/16 = 392 bytes
+generate.py LIBR3D OUT 8|12|h128
+prefill_h128.inc, one launcher per (GQA in 8, 16) x (WIN in 0, 1):
+    fill_paged_row(a, &r, 128, 392); refuse unless block_size == 16 and q_heads == GQA * kv_heads
+    if !WIN: r3dh_prefill_split_setup<G8_P_NWARPS, G8_P_TILE, 128, GQA>(a, &r)
+    r3dh_prefill_launch<G8_P_NWARPS, G8_P_TILE, 128, GQA, 16, 2, G8_P_OPT_128 & ~O_FOLDQ, WIN>
+decode_h128.inc, the same four:
+    OPT = R3DH_D_OPT & ~O_PF8 & ~O_FOLDQ
+    decode_common<128, GQA, 16, OPT, WIN>(a, &r, 392)
+    decode_launch<128, GQA, 16, OPT, 2, WIN, GQA == 16 ? 128 : 64>
 ```
 
-Apply the real page and head strides. In global decode pass the same packed
-row size to scratch and launch. Use the per-sequence query count for the
-dispatch test. Eight simultaneous eight-row verifies remain eight-row
-verifies. The raw ratio to int8 is 392/260. Price the 2,048-token sliding
-windows separately from the global pages and include snapshots, draft,
-scratch and host tier in the measured plans. Stop for a shorter session,
-new spill or allocation failure. Check the measured shared token
-capacity against the GLM15 estimate of about 2.45 million tokens on TP3
-and 1.57 million on TP2 packed. Explain differences using the rank plans.
+`O_FOLDQ` stays off: folding the scale into the query costs accuracy on this cache. The two prefill rows without a window carry the scratch callback
+`r3dh_prefill_scratch<..., 128, GQA>(a, 392)` and the dynamic split capability. All four decode rows go into `kChainedRows`.
 
-## Evidence before promotion
+**Compile probe, 26 December 2026** (device code only, nothing has run on a card). All eight launchers compile for gfx1100 from the extended
+generator. VGPRs spilled:
 
-- **First disproof, CPU only.** Run the model tests and built-plugin callback
-  tests, then resolve the real three rank graphs for prefill, decode and
-  verify. Check page 16, local heads, packed storage and both window states.
-  Remove each required row in turn and require the coverage check to fail
-  even if libref answers. Diff the other shipped declarations, including
-  TP2 packed and TP3 int8. Stop on any unexpected change.
-- **Device correctness.** On each architecture run the unit harness with
-  nonzero signed data, different scales per group, shuffled pages, sentinel
-  padding and a partial last page. Check store bytes against the reference
-  codec, then feed the same packed bytes to device and reference readers.
-  Compare each callback against libref or an independent unpacked FP32
-  attention calculation with the existing harness limits. Include lengths
-  1, 7, 8, 9, 15, 16, 17, a chunk and a ragged batch, contexts around
-  16 and 2,048, and split and unsplit reductions. Check causal masking and
-  noncausal cases within the table. Deliberately use a 260-byte stride and
-  a wrong V scale index in separate negative controls. Both must fail.
-  Stop on nonfinite output, guard damage, a mismatch or an undetected mutant.
-- **Cost.** Record VGPRs, scratch, spills and selected symbols. Check unchanged
-  functions with the kernel code comparator. Alternate packed and int8 on
-  each card at 8K, 64K and 256K with cold data, identical query lengths and
-  the real window. Investigate any spill or global slowdown beyond 392/260
-  before promotion. Compare window time at the same visible length.
-- **R9700 timing gate before serving.** Time global and window decode
-  separately at eight query rows against the corresponding int8 rows on
-  gfx1201. Use the chain decision above and repeat noisy cells.
-  Full-window decode at every context and global decode at 8K must take
-  at most 1.05 times the int8 time. For global decode at 64K and 256K,
-  allow up to 392/260 times int8 because each layer reads the entire
-  context. Apply this byte ratio at 8K only if the int8 control timings
-  around 8K already show time proportional to context length. Record the
-  supporting measurements. Where the byte ratio applies, record slowdowns
-  above 1.05 up to that limit and continue. Stop and fix any path above
-  its applicable limit before serving.
+| Kernel | No window | Window |
+|---|---:|---:|
+| Prefill, 8 and 16 queries | 2 and 2 | 11 and 10 |
+| Decode, 1, 4 or 8 warps | 0 | 0 |
+| Decode, 2 or 3 warps, plain and chained | 0 (16 queries; 8 not built) | 3 to 16 |
 
-  For each format at 8K, 64K and 256K, report the estimated attention
-  time per step as `39 × full-window time + 13 × global time` using
-  per-layer timings at that context. The served matrix decides the
-  end-to-end result.
-- **Served result.** Freeze the best known GLM15 steps 1–6 TP3 int8 settings,
-  including any qualified short-draft rule, across all four arms. Record
-  differences from the release layout used for bring-up. Change only KV
-  format and required plugins. Repeat int8, packed, packed, int8 with independent
-  starts and identical texts. Record wall prefill tokens/s, total decode
-  tokens/s, ms/step, acceptance, first token, longest pause, cold and resumed
-  turns, generation faults and actual placement. Use 1, 2, 4 and 8 clients
-  at 1K, 8K, 33K and 132K. Treat differences inside repeat spread as
-  inconclusive. Verify a full-length start and long-context recall.
-  With drafting off, use TP2 BF16 KV as the common quality reference
-  for both TP3 arms. Verify `libr3d` device selection of
-  `attn_prefill_h128_gqa16_bf16kv`, `attn_decode_h128_gqa16_bf16kv` and
-  `attn_window_h128_gqa16_bf16kv` for the applicable shapes and confirm
-  GPU stores. Reject any libref fallback. Record a TP2 BF16 repeat and
-  disclose the rank difference when interpreting the scores.
-  Score identical positions on the
-  [GLM09 corpus](../evidence/2026-12-22-glimmer-kv-kld/). Report mean and
-  tail KLD, top-1 agreement and perplexity ratio. Require packed mean KLD
-  no worse than int8 and investigate tail or recall regressions.
-- **Promotion is separate.** Review the evidence, then move the qualified
-  rows to `libr3d-bc` and `libr4d-bc`, remove duplicate experimental
-  registrations, land the model gate with its coverage and repeat selection
-  and smoke checks on the production build. Change the layout only after
-  those pass. For step 9 repeat the served matrix against TP2 packed at each
-  layout's best settings. Prefer TP3 only if it matches or beats TP2 in every
-  cell and wins at least one.
+Two things follow. The generator cuts the source before `libr3d`'s `G8_P_*` constants, so the launcher file must take that block over (`between`,
+as decode does for its helpers). And the prefill rows should first be tried with K prefetch 2, which upstream uses at head size 256 to avoid a
+spill; keep the faster form.
+
+### R9700: its own source, no shim
+
+- rad0056 allows head size 128 only in the shim build: the `#else` branch of two `static_assert`s, in `bc_b16_prefill_impl.h` and
+  `bc_b16_decode_impl.h`, must accept it too. With that change the global rows compile for gfx1201 without a spill, and so does the window row
+  (the same probe).
+- Global rows: `attn_h128_gqa16_b16.inc` as it is, after `libr4d`'s own unit. Move the file to `kernel-shared/packed`; add the scratch
+  callback `g8_prefill_h128_scratch(a, 392)` and the split capability.
+- Window row: apply the packed rules (`KV8` 3) of `native/r4d_attn_paged_window.hip.rw` without `BC_WIN_NATIVE_LAUNCH`, so the gfx11 blocks
+  drop out. Split the file in two, packed rules in `kernel-shared/packed` and gfx11 rules in `libr3d-bc`. The second part and its unit go when
+  the XTX rows above replace the shim row and no other row needs it.
+- The rows live in `libr4d-bc`, which every layout with this card lists first.
+
+### One launch for norm, rotary and store
+
+```text
+rules on gen_qkv_norm_rope.hip, new form KV == 4 (HD 128 only, VK false):
+    ROW = 392
+    K: write the 128 bf16 values as they are at r0
+    V: four groups of 32 at r0 + 256; for each group
+         amax = max |v| over the wave; bits = r4d_b16_scale_bits(amax); code = r4d_b16_i8_code(v, scale)
+         scale to r0 + 384 + 2 * group
+launch: kv->dtype RAD_U8 and shape[3] == 392 select form 4; refuse any other head size
+```
+
+The int8 form's scale is one for each head and rounds to nearest. The packed codec has one for each 32 values and rounds up. Take the functions of
+`r4d_b16_kv.h`; do not adapt the int8 text. The plugin needs no change: it asks for the fused operation with the cache type as a parameter and
+falls back to the five launches when no row answers.
+
+The unit is generated into `kernel-shared/packed` and compiled in `libr3d-bc` and in `libr4d-bc`, each for its own card. Upstream's
+`libgeneric` is not patched.
+
+### Plugin gate
+
+In rad0056, edit `b16-muse-groups`: accept 8 or 16 queries a cache head. Keep the refusal of other counts, head sizes and packed kinds, change the
+message, and extend `museglimmer_test` with 8 (accepted) and 4 (refused).
+
+## Bytes
+
+```text
+row   = page_base[physical_page] + slot_in_page * 392        # one cache head; a page holds 6,272 bytes
+K[d]  = bf16 at row + 2 * d
+V[d]  = int8 at row + 256 + d, times f16 at row + 384 + 2 * (d // 32)
+```
+
+A page has 392/260 of the int8 size. The three-card layout then holds about 2.45 million tokens, against 1.57 million on two cards.
+
+## Checks
+
+1. **Without a card.** Built-library tests: row table, no two rows of one library match the same shape, the chained list, and the two shim
+   rows gone where replaced. Declare the four Glimmer cases (two and three cards, int8 and 16/8) and compare the selected rows: only 16/8 changes,
+   and no attention or store step falls to `libref`. The spill count of every new kernel is 0 or the reason is stated.
+2. **Bytes of the store, first on the card.** The fused launch against the five launches: q, k and cache bytes identical, with a zero group,
+   a NaN, a negative slot and a partial last page.
+3. **Attention rows** in the unit harness against double precision: 1, 7, 8, 9, 17 and 2,048 rows; context around 16, 2,048, 65,536 and
+   262,144; shuffled pages; a window that starts inside a page; the split on and off. Error at most that of the row it replaces. Two mutants must
+   fail: a row size of 260 and a scale index off by one.
+4. **Time of one kernel** next to the row it replaces, at 1, 8 and 2,048 rows and 8K, 64K and 256K context. A row that is slower at a step the
+   layout runs is not selected there.
+5. **One start of each layout:** right answers, a cold 32K prompt, eight clients, no fault, and the log names the new rows. The two-card run
+   is compared with the release because production changes; the median step may not get slower.
+
+Quality needs no new KLD run if check 3 holds: the cache bytes and the arithmetic are those of GLM09's measurement.
+
+## Order
+
+| PR | Content | Reaches |
+|---|---|---|
+| A | fused store, both cards; chained list for the present packed rows | production on two cards |
+| B | XTX rows at 16 queries, with split; three shim rows leave | production on two cards |
+| C | XTX rows at 8 queries, R9700 rows, plugin gate, test layout `glimmer15-tp3-iq8r-bf16i8` | three cards |
+
+A and B are independent. C needs B's generator. Rows start in `libr3d-exp` only if their check 3 is not yet run when the PR is ready.

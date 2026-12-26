@@ -1,5 +1,5 @@
-// RSC46: the packed 16/8 cache rows for H256 / page 4: two KV stores and, at GQA12, prefill and decode (Flash-Next on two XTX).
-// The attention launchers are built from upstream's own XTX templates (native/packed); the store launchers are libr4d's.
+// RSC46: the packed 16/8 cache readers at H256 / page 4 and GQA12 (Flash-Next on two XTX), built from upstream's own XTX templates
+// (kernel-shared/packed). The stores they need are libr3d-bc's.
 #include <cstring>
 #include "rad_abi.h"
 #include "r4d_plugin.h"
@@ -23,14 +23,6 @@ const RadConstraint packed_decode_gq[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 12), RAD_CEQ("block_size", 4),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"), RAD_CGE("causal", 0), RAD_CLE("q_len", 5), RAD_CEQ("group", 128), RAD_CIN("act", "sigmoid"),
 };
-const RadConstraint k_kv_store_b16i8[] = {
-    RAD_CEQ("head_dim", 256), RAD_CEQ("block_size", 4), RAD_CIN("kv_dtype", "bf16_i8"),
-};
-
-const RadConstraint k_qk_norm_rope_gate_kv_store_b16i8[] = {
-    RAD_CEQ("head_dim", 256), RAD_CEQ("block_size", 4), RAD_CIN("kv_dtype", "bf16_i8"), RAD_CIN("q_dtype", "bf16"),
-};
-
 const RadKernelInfo kRows[] = {
     {"attn_prefill_h256_gqa12_b16i8_bc", "attn_paged", "attn",
      "Native packed KV prefill", "H256/GQA12/page4", "bf16_i8",
@@ -47,19 +39,10 @@ const RadKernelInfo kRows[] = {
      RAD_DOMAIN_DEVICE, 70, packed_decode_gq, (int)(sizeof(packed_decode_gq) / sizeof(packed_decode_gq[0])), nullptr, 0, nullptr, nullptr, nullptr,
      bc_packed_decode_gq, bc_packed_decode_scratch, nullptr, nullptr, r4d_shape_attn_paged_gate_quant, nullptr,
      r4d_fuse_attn_paged_gate_quant, 0},
-    {"kv_store_b16i8_bc", "kv_store", "attn",
-     "Resident packed KV store", "H256/page4", "bf16_i8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_kv_store_b16i8, (int)(sizeof(k_kv_store_b16i8) / sizeof(k_kv_store_b16i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_kv_store_b16i8, nullptr, nullptr, nullptr, r4d_shape_kv_store, nullptr, nullptr, 0},
-    {"qk_norm_rope_gate_kv_store_b16i8_bc", "qk_norm_rope_gate_kv_store", "attn",
-     "Resident packed KV store", "H256/page4", "bf16_i8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_qk_norm_rope_gate_kv_store_b16i8, (int)(sizeof(k_qk_norm_rope_gate_kv_store_b16i8) / sizeof(k_qk_norm_rope_gate_kv_store_b16i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_qk_norm_rope_gate_kv_store, nullptr, nullptr, nullptr, r4d_shape_qk_norm_rope_gate_kv_store, nullptr, r4d_fuse_qk_norm_rope_gate_kv_store, 0},
 };
 
 const char* const kChainedRows[] = {
     "attn_decode_h256_gqa12_b16i8_bc",
-    "qk_norm_rope_gate_kv_store_b16i8_bc",
 };
 }  // namespace
 

@@ -69,6 +69,19 @@ The limits, in order:
 
 ## Steps
 
+**Owner, 26 December 2026: the work is about adding features, not about layouts. This list replaces the order below; the tables stay as the record of the estimates.**
+
+| Step | What it adds | State |
+|---|---|---|
+| Decode 2 | The helper's lanes queue ahead (#3832), key `small-lanes` (#3842) | Merged; the key in review; then 12 fresh starts, no timing |
+| P5 | Engine and helper code: two pieces of a prompt at once | Next, codex-rum64-212 |
+| P2, P7 | Owner planner: the coldest experts on the RX 6900 XT, more work on the R9700. Needs decode 3's recording | Deferred |
+| P6 | Faster `hc_read` and dense matrix kernels on the XTX | Deferred |
+| Decode 8 | Proof that a conversation returns from the RAM cache on this layout | Deferred, with a start that is needed anyway |
+| Decode 10 | 16/8 rows for two XTX | Merged as an experiment (#3798) |
+
+Dropped, settings or comparisons only: P4, decode 4, 7, 9 and 11. A code step is shown on a card against the build before it, not against flashnext-4gpu.
+
 Each step is its own run or PR and keeps the best setting so far. Gains are estimates until measured.
 
 ### Prompts
@@ -688,46 +701,9 @@ Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are sm
 
 ## Acceptance Criteria
 
-Pass figures against flashnext-4gpu measured in the same block, with today's figures for scale:
-
-| Load | flashnext-4gpu now | Needed to take the place | Aim |
-|---|---|---|---|
-| 1 client | 19.5 ms a step, 143 tok/s | no slower than 4gpu beyond the spread | 18.5 ms |
-| 4 clients | 50.5 ms, 184 tok/s | at least 5 % less a step | 40 ms |
-| 8 clients | 64.0 ms, 295 tok/s | at least 5 % less a step | 52 ms |
-| Cold 32K and 128K prompt | about 3,500 tok/s | no slower | 3,500 tok/s; 2,600 is where the stop rule applies |
-| Shared cache | 524,288 tokens | the same, no experts read from host memory | the same at 16/8 |
-
-- The aims are targets, not forecasts. The estimates in this item do not reach the prompt figure without step 3b.
-- ms a step is the measure; tok/s is reported with accepted tokens a step, since it follows the text.
-- Each step has a result in docs/evidence, including those that lost, and every kept setting was seen acting in a log.
-- The owner gets one table with both layouts. The place changes only on the owner's order.
-
-Prompt figures, replacing the row for cold prompts above:
-
-| Point | tok/s, 32K prompt |
-|---|---:|
-| Today | 2,800 |
-| Needed to take the place | no slower than flashnext-4gpu in the same block (3,500 today) |
-| Aim after P3 | 4,000 |
-| Aim after P4 | 5,000 |
-| Limit of the pair's present kernels | 6,900; about 8,000 with P5 |
-
-The rule that 2,600 tok/s ends the prompt work is withdrawn. Every result states which of the parts in the description now sets the speed.
-
-
-Aims after the profile of 25 December, replacing the prompt table above:
-
-| Point | tok/s, 32K prompt |
-|---|---:|
-| Today, text that suits the ranking / other text | 2,800 / 2,400 |
-| Needed to take the place | no slower than flashnext-4gpu in the same block, on two kinds of text (3,560 on the first) |
-| Aim after P2 | 2,800 on both |
-| Aim after P5 | 3,900 |
-| Aim after P6 | 4,300 |
-| Limit of the present kernels | 4,700; about 5,300 with P7 |
-
-Every prompt figure is given for two kinds of text from now on.
+- Each code step above is merged and available by configuration, or has a recorded reason why it stopped.
+- Each step: replies unchanged, no fault, and no slower than the build before it.
+- No production layout changes. The former target, taking flashnext-4gpu's place, is dropped with the owner's decision of 26 December; its figures are in this file's history.
 
 ## Notes
 
@@ -798,3 +774,7 @@ The card run gets one more case: two small lanes stated and one start with the n
 - 2026-12-25T18:00:04.838028+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T18:00:56.679327+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T23:36:49.174419+00:00 (updated-by): Updated: section:notes
+
+2026-12-26, step 2b (config key): `x-bigcherry.handoff.small-lanes` (a rising list, at most four) states the helper's small
+lanes and reaches `spec.processes.helper_common.lanes.small_lanes`; refused together with `small-rows`; the planner's lane
+memory counts it. Unstated stays one lane, so no layout changes. A derived default needs the owner's yes.

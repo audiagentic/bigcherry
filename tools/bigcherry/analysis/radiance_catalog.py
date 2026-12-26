@@ -175,7 +175,7 @@ NOT_FEATURES = {
     "x.schema": "file format", "x.description": "text", "x.recommended": "label", "x.variant-of": "label",
     "x.differs": "label",
     "x.service.objective": "launcher scheduling preference", "x.service.quality": "launcher cache policy",
-    "x.service.retention": "launcher cache retention", "x.handoff.shm": "mailbox name", "x.handoff.max-rows": "mailbox size", "x.handoff.small-rows": "mailbox lane size",
+    "x.service.retention": "launcher cache retention", "x.handoff.shm": "mailbox name", "x.handoff.max-rows": "mailbox size", "x.handoff.small-lanes": "small lane sizes", "x.handoff.small-rows": "mailbox lane size",
     "x.handoff.moe-down-tile": "fixed helper setting", "x.handoff.skip-owned": "fixed helper setting",
     "x.handoff.placement": "derived from the helper list",
     "x.helper.count": "derived", "x.helper.index": "derived", "x.helper.engine-ranks": "derived",

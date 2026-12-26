@@ -44,7 +44,7 @@ One step is left, the feature itself:
 
 8. [ ] The engine's default when a layout states no cache size: experts first, the cache takes what is left, configuration can override ("Experts first" below). One edit, about 20 lines, with its tests; one start that shows it on a card. bigcherry-4 implements, codex and bigcherry-3 review. No shipped layout changes, since each states its size. S.
 
-Dropped with that decision, no feature in them: the NemoChonk size studies (1, 2, 3), step time against cache size for Qwen4 and Flash-Next (4), the 27B memory list (5), setting sizes in layouts (6, 9). Step 7 is done; its results stay below for a later question.
+Dropped with that decision, no feature in them: the NemoChonk size studies (1, 2), step time against cache size for Qwen4 and Flash-Next (4), the 27B memory list (5), setting sizes in layouts (6, 9). Assigning NemoChonk's experts by use at load (3) is a feature the owner asked for; it moved to NCK26 step 7. Step 7 is done; its results stay below for a later question.
 
 ## Detailed Solution & Technical Design
 
@@ -337,6 +337,8 @@ Risks:
 - For step 8 (the default for layouts that state nothing): with all experts resident the least chunk is 64 tokens, so such a layout needs this setting too when several long prompts arrive together.
 
 2026-12-26, scope cut on the owner's decision (Steps). The proposals above to change a layout are closed: no.
+
+2026-12-26, step 8 on cards (rad0144, three starts, no cache size stated, one known answer right in each, no fault): `qwen4-tp2-xtx-iq8r` all 5,120 experts a card resident, nothing lent, 371,992 tokens; `flashnext-r9700`, where they do not fit, 18.77 GiB of experts beside one session of 262,144 tokens; `flashnext-4gpu-no-tail` with helpers 19.22 GiB, 1.07 GiB from the host, two measuring rounds. Left: the promotion of rad0144. No shipped layout changes: each one with experts states its size, and the 27B and Glimmer have none.
 
 ## Change Log
 

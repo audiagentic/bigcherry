@@ -387,6 +387,18 @@ Next, C1 as designed: libr3d-bc compiles `libr3d/r3dh_hc_read.hip` itself, witho
 
 **C1 result, 2026-12-26:** the served run passes (W U U W, figures in RSC46): median gap -0.6 %, cold 32K prompt 8.60 against 9.32 s, no faults. PR #3835 lands it after a second review.
 
+2026-12-26 (AEDT), bigcherry-3: **order for the owner's Glimmer focus.** The rows of ours that production Glimmer (two XTX, 16/8) selects, from a start log of 2130.1.0, `layouts/radiance/graphs.json` and the row tables on main (the logits and tiled IQ8R rows are gone already). These come before other models' rows:
+
+| Order | Rows | Why here | What to do |
+|---:|---|---|---|
+| 1 | prefill, decode and window attention at 16/8 (`attn_*_h128_gqa16_b16i8*_bc`) | all 52 layers; attention was about 35 % of a 128K prompt (GLM10's profile, older build) | GLM15 step 2: `libr3d`'s own units with the packed rules of #3821. The three shim rows leave. The int8 window row follows when no layout or test needs it |
+| 2 | `gemm_iq8r_nt_m16_bc` | every product with up to 64 rows, so every decode step. Upstream's row took up to 4.5 times as long (M0), so deleting it is no way out | native kernel. A first version is on `node/glm11-iq8r-native` and did not pass its stop rule; read why before writing a second |
+| 3 | `gated_had_quant_iq8r_bc`, `rmsnorm_had_quant_iq8r_bc` | up to 2,048 rows, each layer | M0: ours is faster from 32 rows for the first and nearly everywhere for the second. Native text, same split |
+| 4 | `gemm_bf16_nt_m16_bc`, `gemm_w2a8_nt_bc`, `prefetch_bc` | small shares | B1 and B5 above; the first is narrowed to 9 to 16 rows |
+| 5 | `ar_oneshot_2rank_exact_host`, `ar_gather_2rank_host` | about 30 % of a prompt (GLM10) | class D, one source for both cards; agree with the owner of the R9700 side |
+
+Rule for each: chosen by time over the steps the layout runs, one PR a unit, and a start of the production layout before the old row leaves. No new unit goes through the shim: the 16/8 rows for three cards (GLM15 step 3) use `libr3d`'s and `libr4d`'s own sources.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2

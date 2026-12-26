@@ -1,6 +1,6 @@
 # The expert prefetch idles while there is nothing to fetch
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC61
 
 ## Summary

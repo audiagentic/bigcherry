@@ -72,15 +72,12 @@ hold = "owner: DeepSeek is deferred, keep the code"
 
 [row.attn_prefill_h256_gqa12_b16i8_bc]
 plan = "RSC46"
+hold = "slower than the int8 cache when serving; only a test layout selects them"
 
 [row.attn_decode_h256_gqa12_b16i8_bc]
 plan = "RSC46"
+hold = "slower than the int8 cache when serving; only a test layout selects them"
 
 [row.attn_decode_gq_h256_gqa12_b16i8_bc]
 plan = "RSC46"
-
-[row.kv_store_b16i8_bc]
-plan = "RSC46"
-
-[row.qk_norm_rope_gate_kv_store_b16i8_bc]
-plan = "RSC46"
+hold = "slower than the int8 cache when serving; only a test layout selects them"

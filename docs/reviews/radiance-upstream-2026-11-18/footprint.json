@@ -58,7 +58,8 @@
       "rad0134_device_band_gate",
       "rad0136_prefill_loan_return",
       "rad0137_helper_code_preload",
-      "rad0138_stream_reload"
+      "rad0138_stream_reload",
+      "rad0140_rsc61_xp_idle"
     ],
     "radiance-diag": [
       "rad0016_vtp14_rank_code_selection",
@@ -115,7 +116,8 @@
       "rad0134_device_band_gate",
       "rad0136_prefill_loan_return",
       "rad0137_helper_code_preload",
-      "rad0138_stream_reload"
+      "rad0138_stream_reload",
+      "rad0140_rsc61_xp_idle"
     ],
     "radiance-native": [],
     "radiance-routing-evidence": [
@@ -172,7 +174,8 @@
       "rad0134_device_band_gate",
       "rad0136_prefill_loan_return",
       "rad0137_helper_code_preload",
-      "rad0138_stream_reload"
+      "rad0138_stream_reload",
+      "rad0140_rsc61_xp_idle"
     ],
     "radiance-vtp44-evidence": [
       "rad0016_vtp14_rank_code_selection",
@@ -229,20 +232,21 @@
       "rad0134_device_band_gate",
       "rad0136_prefill_loan_return",
       "rad0137_helper_code_preload",
-      "rad0138_stream_reload"
+      "rad0138_stream_reload",
+      "rad0140_rsc61_xp_idle"
     ]
   },
   "totals": {
-    "composed_patches": 58,
-    "edits": 914,
-    "anchors": 888,
-    "upstream_anchors": 878,
-    "created_target_anchors": 10,
-    "anchor_sites": 894,
-    "anchor_bytes": 131051,
-    "inserted_bytes": 726763,
+    "composed_patches": 59,
+    "edits": 938,
+    "anchors": 912,
+    "upstream_anchors": 900,
+    "created_target_anchors": 12,
+    "anchor_sites": 918,
+    "anchor_bytes": 135850,
+    "inserted_bytes": 745547,
     "created_edits": 26,
-    "upstream_files": 119
+    "upstream_files": 122
   },
   "patches": [
     {
@@ -865,6 +869,46 @@
       "anchor_sites": 24,
       "anchor_bytes": 5927,
       "inserted_bytes": 28914,
+      "created_edits": 0
+    },
+    {
+      "patch": "rad0140_rsc61_xp_idle",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/engine.cpp",
+        "core/engine_priv.h",
+        "core/place/bc_moe_remote.cpp",
+        "core/place/bc_moe_remote_engine.h",
+        "core/place/mover.h",
+        "core/runtime/ctx.h",
+        "core/runtime/xp_state.h",
+        "core/runtime/xprefetch.cpp",
+        "core/runtime/xprefetch.h",
+        "tests/place_test.cpp"
+      ],
+      "upstream_files": [
+        "core/engine.cpp",
+        "core/engine_priv.h",
+        "core/place/mover.h",
+        "core/runtime/ctx.h",
+        "core/runtime/xp_state.h",
+        "core/runtime/xprefetch.cpp",
+        "core/runtime/xprefetch.h",
+        "tests/place_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 24,
+      "anchors": 24,
+      "upstream_anchors": 22,
+      "created_target_anchors": 2,
+      "anchor_sites": 24,
+      "anchor_bytes": 4799,
+      "inserted_bytes": 18784,
       "created_edits": 0
     },
     {
@@ -2231,13 +2275,14 @@
         "rad0079_tier_rebind_lost",
         "rad0080_tier_host_tokens",
         "rad0082_kv_cache_method",
-        "rad0083_prefix_early_publish"
+        "rad0083_prefix_early_publish",
+        "rad0140_rsc61_xp_idle"
       ],
-      "anchors": 33,
-      "anchor_sites": 33,
-      "anchor_bytes": 5624,
-      "inserted_bytes": 15456,
-      "patch_count": 9
+      "anchors": 34,
+      "anchor_sites": 34,
+      "anchor_bytes": 5726,
+      "inserted_bytes": 16378,
+      "patch_count": 10
     },
     {
       "path": "tests/config_test.cpp",
@@ -2426,6 +2471,21 @@
       "patch_count": 5
     },
     {
+      "path": "core/runtime/ctx.h",
+      "patch_ids": [
+        "rad0002_moe_remote_handoff",
+        "rad0044_expert_route_record_replay",
+        "rad0055_step_phase_trace",
+        "rad0102_native_device_weight_tables",
+        "rad0140_rsc61_xp_idle"
+      ],
+      "anchors": 15,
+      "anchor_sites": 15,
+      "anchor_bytes": 885,
+      "inserted_bytes": 6503,
+      "patch_count": 5
+    },
+    {
       "path": "tests/sched_fakes.h",
       "patch_ids": [
         "rad0073_growth_error_status",
@@ -2439,20 +2499,6 @@
       "anchor_bytes": 962,
       "inserted_bytes": 2563,
       "patch_count": 5
-    },
-    {
-      "path": "core/runtime/ctx.h",
-      "patch_ids": [
-        "rad0002_moe_remote_handoff",
-        "rad0044_expert_route_record_replay",
-        "rad0055_step_phase_trace",
-        "rad0102_native_device_weight_tables"
-      ],
-      "anchors": 14,
-      "anchor_sites": 14,
-      "anchor_bytes": 818,
-      "inserted_bytes": 6277,
-      "patch_count": 4
     },
     {
       "path": "arch/common/rad_block_gdn_q.h",
@@ -2816,6 +2862,19 @@
       "patch_count": 3
     },
     {
+      "path": "core/engine_priv.h",
+      "patch_ids": [
+        "rad0074_session_beyond_pool",
+        "rad0082_kv_cache_method",
+        "rad0140_rsc61_xp_idle"
+      ],
+      "anchors": 3,
+      "anchor_sites": 3,
+      "anchor_bytes": 177,
+      "inserted_bytes": 417,
+      "patch_count": 3
+    },
+    {
       "path": "tests/arch_fakes.h",
       "patch_ids": [
         "rad0002_moe_remote_handoff",
@@ -2862,6 +2921,18 @@
       "anchor_sites": 6,
       "anchor_bytes": 1923,
       "inserted_bytes": 2907,
+      "patch_count": 2
+    },
+    {
+      "path": "tests/place_test.cpp",
+      "patch_ids": [
+        "rad0134_device_band_gate",
+        "rad0140_rsc61_xp_idle"
+      ],
+      "anchors": 6,
+      "anchor_sites": 6,
+      "anchor_bytes": 411,
+      "inserted_bytes": 8930,
       "patch_count": 2
     },
     {
@@ -2913,6 +2984,18 @@
       "patch_count": 2
     },
     {
+      "path": "core/place/mover.h",
+      "patch_ids": [
+        "rad0074_session_beyond_pool",
+        "rad0140_rsc61_xp_idle"
+      ],
+      "anchors": 3,
+      "anchor_sites": 3,
+      "anchor_bytes": 192,
+      "inserted_bytes": 1860,
+      "patch_count": 2
+    },
+    {
       "path": "core/server/metrics.h",
       "patch_ids": [
         "rad0036_prefill_governor",
@@ -2934,18 +3017,6 @@
       "anchor_sites": 2,
       "anchor_bytes": 127,
       "inserted_bytes": 803,
-      "patch_count": 2
-    },
-    {
-      "path": "core/engine_priv.h",
-      "patch_ids": [
-        "rad0074_session_beyond_pool",
-        "rad0082_kv_cache_method"
-      ],
-      "anchors": 2,
-      "anchor_sites": 2,
-      "anchor_bytes": 135,
-      "inserted_bytes": 274,
       "patch_count": 2
     },
     {
@@ -3060,6 +3131,17 @@
       "anchor_sites": 10,
       "anchor_bytes": 683,
       "inserted_bytes": 2497,
+      "patch_count": 1
+    },
+    {
+      "path": "core/runtime/xprefetch.cpp",
+      "patch_ids": [
+        "rad0140_rsc61_xp_idle"
+      ],
+      "anchors": 9,
+      "anchor_sites": 9,
+      "anchor_bytes": 3302,
+      "inserted_bytes": 2994,
       "patch_count": 1
     },
     {
@@ -3217,6 +3299,17 @@
       "patch_count": 1
     },
     {
+      "path": "core/runtime/xp_state.h",
+      "patch_ids": [
+        "rad0140_rsc61_xp_idle"
+      ],
+      "anchors": 3,
+      "anchor_sites": 3,
+      "anchor_bytes": 630,
+      "inserted_bytes": 181,
+      "patch_count": 1
+    },
+    {
       "path": "core/server/front.cpp",
       "patch_ids": [
         "rad0078_sessions_fresh"
@@ -3371,17 +3464,6 @@
       "patch_count": 1
     },
     {
-      "path": "tests/place_test.cpp",
-      "patch_ids": [
-        "rad0134_device_band_gate"
-      ],
-      "anchors": 2,
-      "anchor_sites": 2,
-      "anchor_bytes": 146,
-      "inserted_bytes": 1855,
-      "patch_count": 1
-    },
-    {
       "path": "arch/mistrallarge5/rad_block_ml5_mtp.h",
       "patch_ids": [
         "rad0126_nck06_nemochonk"
@@ -3481,17 +3563,6 @@
       "patch_count": 1
     },
     {
-      "path": "core/place/mover.h",
-      "patch_ids": [
-        "rad0074_session_beyond_pool"
-      ],
-      "anchors": 1,
-      "anchor_sites": 1,
-      "anchor_bytes": 38,
-      "inserted_bytes": 116,
-      "patch_count": 1
-    },
-    {
       "path": "core/plugin/testplugin/CMakeLists.txt",
       "patch_ids": [
         "rad0048_abi44_kv_contract"
@@ -3522,6 +3593,17 @@
       "anchor_sites": 1,
       "anchor_bytes": 72,
       "inserted_bytes": 81,
+      "patch_count": 1
+    },
+    {
+      "path": "core/runtime/xprefetch.h",
+      "patch_ids": [
+        "rad0140_rsc61_xp_idle"
+      ],
+      "anchors": 1,
+      "anchor_sites": 1,
+      "anchor_bytes": 122,
+      "inserted_bytes": 3818,
       "patch_count": 1
     },
     {
