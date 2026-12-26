@@ -44,7 +44,7 @@ One step is left, the feature itself:
 
 8. [ ] The engine's default when a layout states no cache size: experts first, the cache takes what is left, configuration can override ("Experts first" below). One edit, about 20 lines, with its tests; one start that shows it on a card. bigcherry-4 implements, codex and bigcherry-3 review. No shipped layout changes, since each states its size. S.
 
-Dropped with that decision, no feature in them: the NemoChonk size studies (1, 2, 3), step time against cache size for Qwen4 and Flash-Next (4), the 27B memory list (5), setting sizes in layouts (6, 9). Step 7 is done; its results stay below for a later question.
+Dropped with that decision, no feature in them: the NemoChonk size studies (1, 2), step time against cache size for Qwen4 and Flash-Next (4), the 27B memory list (5), setting sizes in layouts (6, 9). Assigning NemoChonk's experts by use at load (3) is a feature the owner asked for; it moved to NCK26 step 7. Step 7 is done; its results stay below for a later question.
 
 ## Detailed Solution & Technical Design
 

@@ -37,7 +37,11 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
 4. [ ] Candidate 3: `moe_mx_pre_kernel`, the down projection for prompts.
 5. [ ] Candidate 4: GDP scan for prompts.
 6. [ ] After each merged fix: trace again and reorder.
-7. [ ] Retune the expert split (NCK23 step 5).
+7. [ ] **Assign experts to the cards by use, at load** (a feature the owner asked for; from RSC53 step 3). Today the engine splits experts by count. It gains an optional order: a heat file named by the layout, from which it hands out the same counts by use while loading, with the router rows and bias reordered together. The file comes from the usual heat recording. No file: exactly today's assignment. Deferred, no owner yet; it does not wait for steps 2 to 6.
+   - Without a card: each expert has one card, the counts stay as stated, an unknown or incomplete file is refused, no file gives today's map.
+   - On a card, one start: the assignment as planned and known answers right. Outputs equal those of a container reordered the same way.
+
+Dropped: retuning the split of the shipped layout (NCK23 step 5).
 
 ## Detailed Solution & Technical Design
 
@@ -245,6 +249,8 @@ Large, in separate small PRs. Candidate 1 is medium.
 2026-12-24 (AEDT). Scan and list by bigcherry-1 (register counts read from the built libraries). Operation times: the same profile as NCK23, 128 one-client steps, 95 eight-client steps, 27 prompt passes. Precedents: docs/evidence/2026-12-22-iq8r-kpar-spill-gfx1201 (spill fix), docs/evidence/2026-12-22-iq8r-kpar-64-gfx11 (wrong tile, 2.5 to 3.3 times faster without touching a kernel), docs/evidence/2026-12-23-nck24-gate.
 
 2026-12-24. [Up projection measurements](../../../evidence/2026-12-23-nck26-up/README.md) cover the two rejected dispatches and the selected 40 expected local rows. All 1,336 comparisons were exact. Fixed-depth greedy batches matched 1,920 tokens. Eight-client adaptive MTP improved from 544 to 599 tok/s at temperature zero and from 533 to 599 at temperature one. Two clients at temperature zero lost 0.9% within repeat variation. Next measure down separately, then test sharing weights across rows.
+
+2026-12-26. Owner, 26 December 2026: the work is about adding features, not about layouts. The kernel steps stay. Step 7 is now the assignment by use at load; the retune of the shipped layout is dropped.
 
 ## Change Log
 
