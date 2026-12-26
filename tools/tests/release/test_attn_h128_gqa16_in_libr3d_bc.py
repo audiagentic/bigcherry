@@ -1,10 +1,6 @@
-"""GLM02: Muse Glimmer's attention rows at head_dim 128 and sixteen queries per kv head (two ranks: one kv head and its 16 query heads a card) are served by libr3d-bc
-from libr4d's units r4d_attn_paged_h128_gqa16 (global prefill and decode) and r4d_attn_paged_window (the any-window row), built unchanged.
-
-Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_h128_gqa16_rows.json, extracted from
-the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py --refresh <radiance
-source tree>`); the one tunable table and its values; libr4d's concurrent and chain answers (four decode and window rows are chained); and that the units are built
-unchanged (two wrappers, no rewrite block)."""
+"""GLM02 and GLM15. Check the GQA16 int8 rows against the pinned descriptors
+and check the packed global, window and scalar bands independently.
+Refresh the int8 fixture with --refresh <radiance source tree> after a pin bump."""
 import json
 import os
 import re
@@ -134,19 +130,63 @@ class Gqa16Rows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",', text.split("kChainedRows[] = {")[1].split("};")[0])
         # the int8 rows follow libr4d; the packed decode and window rows are our own (GLM15), chained like them
-        packed = ["attn_decode_h128_gqa16_b16i8", "attn_window_h128_gqa16_b16i8kv"]
+        packed = ["attn_decode_h128_gqa16_b16i8", "attn_decode_h128_gqa16w_b16i8", "attn_window_h128_gqa16_b16i8kv"]
         self.assertEqual(owned, self.fx["chained"] + packed)
         self.assertEqual(len(self.fx["chained"]), 2)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_h128_gqa16_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_h128_gqa16_chain(k)", reg.split("rad_kernel_chain")[1])
 
-    def test_units_are_built_unchanged(self):
+    def test_packed_native_dispatch(self):
+        rows = lr.owned_rows(self.path, "kOwnB16")
+        self.assertEqual(len(rows), 5)
+        for name, row in rows.items():
+            short = "_window_" in name
+            window = short or "16w_" in name
+            decode = "_decode_" in name
+            bounds = [["q_len", "RAD_C_GE", "64" if window else "9", "0"]]
+            if short:
+                bounds = [["q_len", "RAD_C_GE", "9", "0"], ["q_len", "RAD_C_LE", "63", "0"]]
+            elif decode:
+                bounds = [["q_len", "RAD_C_LE", "8", "0"]]
+            self.assertEqual(row["constraints"], [
+                ["window", "RAD_C_GE" if window else "RAD_C_EQ", str(int(window)), "0"],
+                ["head_dim", "RAD_C_EQ", "128", "0"], ["gqa", "RAD_C_EQ", "16", "0"],
+                ["block_size", "RAD_C_EQ", "16", "0"], ["causal", "RAD_C_EQ", "1", "0"],
+                *bounds,
+                ["q_dtype", "RAD_C_IN", "0", "bf16"], ["kv_dtype", "RAD_C_IN", "0", "bf16_i8"],
+            ])
+            if short:
+                self.assertEqual(row["launch"], "bc_rad_attn_window_h128_gqa16_b16i8")
+                self.assertEqual(row["scratch"], "r4d_rad_attn_window_h128_scratch")
+                self.assertEqual(row["capabilities"], "0")
+                continue
+            self.assertEqual(row["launch"], "bc_rad_" + name[:-3])
+            self.assertEqual(row["scratch"], row["launch"] + "_scratch" if decode or not window else "0")
+            self.assertEqual(row["capabilities"], "1ull << 0" if not (window or decode) else "0")
+
+    def test_packed_causal_coverage(self):
+        rows = lr.owned_rows(self.path, "kOwnB16")
+        for window in (0, 1, 2048):
+            for q in (*range(1, 66), 2048):
+                for causal in (0, 1):
+                    shape = {"window": window, "causal": causal, "q_len": q}
+                    matches = []
+                    for name, row in rows.items():
+                        if all({
+                            "RAD_C_EQ": shape[key] == int(v),
+                            "RAD_C_LE": shape[key] <= int(v),
+                            "RAD_C_GE": shape[key] >= int(v),
+                        }[op] for key, op, v, _ in row["constraints"] if key in shape):
+                            matches.append(name)
+                    self.assertEqual(len(matches), causal, (shape, matches))
+
+    def test_window_wrapper(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_h128_gqa16.hip\\"'), 1)
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_window.hip\\"'), 1)
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa16*")), [])
-        # the window unit's one rewrite (GLM11) changes only what BC_WIN_NATIVE_LAUNCH guards, which its wrapper alone defines
+        # Only the window wrapper enables the packed scalar launcher.
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*window*")), ["r4d_attn_paged_window.hip.rw"])
         self.assertEqual(cm.count("#define BC_WIN_NATIVE_LAUNCH"), 1)
         sharing = (ENGINE / "patches" / "unit-sharing.toml").read_text(encoding="utf-8")
