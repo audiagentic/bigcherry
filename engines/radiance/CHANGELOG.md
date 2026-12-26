@@ -1,5 +1,30 @@
 # Changelog
 
+## [2130.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.1.0...bc-radiance-2130.2.0) (2026-12-26)
+
+
+### New and changed
+
+* **patch:** promote rad0140_rsc61_xp_idle ([#3839](https://github.com/audiagentic/bigcherry/issues/3839)) ([59152c0](https://github.com/audiagentic/bigcherry/commit/59152c080d09eba478e61f18038af4eba7b53a34))
+* **radiance:** an unstated RAM cache is at least 1.5 times the card cache (RSC59) ([#3800](https://github.com/audiagentic/bigcherry/issues/3800)) ([946c9b4](https://github.com/audiagentic/bigcherry/commit/946c9b420f972a78e8aaf9b482edbccb2102c216))
+* **radiance:** packed 16/8 cache rows for Qwen4 on two XTX ship in libr3d-bc (RSC46) ([#3821](https://github.com/audiagentic/bigcherry/issues/3821)) ([a37e21b](https://github.com/audiagentic/bigcherry/commit/a37e21b64dc80ca140136fa1d1d7ef5b6d7d96ba))
+* **radiance:** state the helper's small lanes with x-bigcherry.handoff.small-lanes (RSC56) ([#3842](https://github.com/audiagentic/bigcherry/issues/3842)) ([c6cd16b](https://github.com/audiagentic/bigcherry/commit/c6cd16bb217e89cc7cd3732be170056582dec4cf))
+* **radiance:** the helper worker's lane in use queues ahead and releases its slots (RSC56) ([#3832](https://github.com/audiagentic/bigcherry/issues/3832)) ([f6dc835](https://github.com/audiagentic/bigcherry/commit/f6dc835e8d2b419c5ed3477c67dbc0073b096949))
+* **serving:** fewer measuring rounds on a fresh start (RSC51) ([#3804](https://github.com/audiagentic/bigcherry/issues/3804)) ([9010a8f](https://github.com/audiagentic/bigcherry/commit/9010a8f8de97b113069b7d1cee5d40d3909d74ea))
+* **serving:** turn the RAM cache on for three layouts ([#3771](https://github.com/audiagentic/bigcherry/issues/3771)) ([e1fa557](https://github.com/audiagentic/bigcherry/commit/e1fa55798fcd7385bb5faec8f89dd0467fafd9ed))
+
+
+### Fixes
+
+* **radiance:** reload a stalled lane queue on a helper without MES (RSC57) ([#3767](https://github.com/audiagentic/bigcherry/issues/3767)) ([c093013](https://github.com/audiagentic/bigcherry/commit/c0930135d409174387562dfa6ac489ba76e8b773))
+* **radiance:** take a helper's stall looks in order (RSC57) ([#3807](https://github.com/audiagentic/bigcherry/issues/3807)) ([990332e](https://github.com/audiagentic/bigcherry/commit/990332e1c844cc78ebc4055940e0406a3e23fe25))
+
+
+### Performance
+
+* **radiance:** serve Qwen4's E4M3 gated-residual read from libr3d's unit (RSC46) ([#3835](https://github.com/audiagentic/bigcherry/issues/3835)) ([6f59d9f](https://github.com/audiagentic/bigcherry/commit/6f59d9f55d867bc78dbc775c739b1a6def67f98b))
+* **radiance:** serve Qwen4's int8 prefill and gated decode from upstream's rows (RSC46) ([#3828](https://github.com/audiagentic/bigcherry/issues/3828)) ([5ff8193](https://github.com/audiagentic/bigcherry/commit/5ff819390a92b38234e8f10e322acc2692d0e992))
+
 ## [2130.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.0.0...bc-radiance-2130.1.0) (2026-12-25)
 
 

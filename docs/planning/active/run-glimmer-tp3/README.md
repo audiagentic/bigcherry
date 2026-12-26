@@ -25,6 +25,9 @@ Design: [Glimmer 1.5 TP3 with a copied KV head](../../../design/glimmer15-tp3-co
 | [GLM08](../../completed/run-glimmer-tp3/GLM08.md) | Optional: token table and tower on the R9700 | GLM07 | yes |
 | [GLM13](../../completed/run-glimmer-tp3/GLM13.md) | **Stopped** (25 December): Bound overlapped TP2 drafting before implementation | GLM02, FMTP01–04 | no |
 
+**Open now (26 December 2026), in this order:** [GLM15](GLM15.md) steps 1 to 3 (one launch for the cache write, native 16/8 attention, 16/8 on three
+cards), then [GLM11](GLM11.md)'s remaining rows for this model.
+
 GLM03-GLM05 run alongside GLM02 once the RUM53 candidate exists. Critical path: RUM53, GLM02 and GLM05, GLM06.
 
 ## Existing dependencies and boundaries
