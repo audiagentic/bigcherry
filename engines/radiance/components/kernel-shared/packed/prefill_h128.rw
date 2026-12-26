@@ -3,7 +3,7 @@
 #include <hip/hip_runtime.h>
 @@ replace
 #include <hip/hip_runtime.h>
-static __device__ __forceinline__ uint4 packed_key128(const void* p) {
+static __device__ __forceinline__ uint4 packed_key128_gfx11_bc(const void* p) {
     uint4 v;
     __builtin_memcpy(&v, __builtin_assume_aligned(p, 8), sizeof v);
     return v;
@@ -12,5 +12,5 @@ static __device__ __forceinline__ uint4 packed_key128(const void* p) {
 @@ find 1
                         kreg[p * (KEL / 8) + q] = *(const uint4*)(g + 8 * q);
 @@ replace
-                        kreg[p * (KEL / 8) + q] = packed_key128(g + 8 * q);
+                        kreg[p * (KEL / 8) + q] = packed_key128_gfx11_bc(g + 8 * q);
 @@ end
