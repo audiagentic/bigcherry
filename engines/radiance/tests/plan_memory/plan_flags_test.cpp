@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
     short_kv.vram.kv_resolved = 1;   // far below one session: reported, not refused (RSC17)
     err = captured(scratch, [&] { rc = bc_plan::check(short_kv); });
     check(rc == 0 && err.find("plan check: admitted") != std::string::npos &&
-              err.find("0.00 times one full-length session") != std::string::npos,
+              err.find("0.00 times the cache's minimum") != std::string::npos,
           "a KV pool below one session is admitted and reported: " + err);
 
     v2::EnginePlan oversize = live;
