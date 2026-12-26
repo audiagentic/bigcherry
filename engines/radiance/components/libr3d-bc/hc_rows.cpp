@@ -23,9 +23,9 @@ int64_t r3d_rad_hc_read_scratch(const RadArgs*);
 int halo_rad_layout_hc_e4m3(const RadParam*, int, int, const RadEncoding*, const int*, const RadTensor*, int, RadLayout*);
 int halo_rad_relayout_hc_e4m3(const RadParam*, int, int, const RadEncoding*, const int*, const RadTensor*, int, void*, int64_t);
 int halo_rad_unrelayout_hc_e4m3(const RadParam*, int, int, const RadEncoding*, const int*, const void*, int64_t, const RadTensor*, int);
-}
 int r3d_shape_hc_read(const RadParam*, int, int, RadOpdDesc*);
 int r3d_shape_hc_write_read(const RadParam*, int, int, RadOpdDesc*);
+}
 
 namespace {
 
