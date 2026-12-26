@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_140553_a-start-that-states-no-cache-s_7019",
+  "files": [
+    "engines/radiance/patches/rad0144_rsc53_experts_first/patch.toml",
+    "engines/radiance/recipes.toml",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "RSC53"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0144 promoted to serving-core: a bc-serve start with no stated kv-cache-tokens keeps every expert on the cards where they fit beside one session and gives the KV cache the rest; where they do not fit, experts come first and the cache keeps one session.",
+  "timestamp-utc": "2026-12-26T14:05:53.555076Z",
+  "user-summary-candidate": "A start that states no cache size now keeps the experts on the cards first and gives the KV cache the rest; shipped layouts do not change."
+}
