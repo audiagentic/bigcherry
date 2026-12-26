@@ -118,10 +118,14 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 6)   # the quantiser row, two IQR rows, W4 Gemv, IQ8R and the packed store
-        self.assertEqual(lib.rad_kernel_schema_count(), 3)   # had_quant_act_fp8, moe_gemm_q and qkv_norm_rope_kv_store
+        self.assertEqual(lib.rad_kernel_count(), 10)   # the quantiser row, two IQR rows, W4 Gemv, IQ8R and the packed store
+        self.assertEqual(lib.rad_kernel_schema_count(), 5)   # had_quant_act_fp8, moe_gemm_q and qkv_norm_rope_kv_store
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(6))
+        self.assertFalse(lib.rad_kernel_at(10))
+        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(6, 10)], [
+            b"attn_prefill_h128_gqa16_b16i8_bc", b"attn_decode_h128_gqa16_b16i8_bc",
+            b"attn_window_h128_gqa16_b16i8kv_bc", b"kv_store_page16_h128_b16i8_bc"])
+        self.assertEqual([lib.rad_kernel_chain(i) for i in range(6, 10)], [0, 2, 2, 0])
         self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 6)],
                          [b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_tiled", b"moe_gemm_w4a8_gemv_bc", b"gemm_iq8r_nt_m16_bc",
                           b"qkv_norm_rope_kv_store_h128_b16i8_bc"])

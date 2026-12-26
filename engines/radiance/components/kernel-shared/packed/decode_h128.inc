@@ -19,3 +19,15 @@ extern "C" int bc_rad_attn_decode_h128_gqa16_b16i8(const RadArgs* a, RadStream s
 extern "C" int bc_rad_attn_decode_h128_gqa16w_b16i8(const RadArgs* a, RadStream s) {
     return packed_decode_h128<16, 1>(a, s);
 }
+extern "C" int64_t bc_rad_attn_decode_h128_gqa8_b16i8_scratch(const RadArgs* a) {
+    return decode_scratch<128, 8, 16, PACKED_OPT>(a, 392);
+}
+extern "C" int64_t bc_rad_attn_decode_h128_gqa8w_b16i8_scratch(const RadArgs* a) {
+    return decode_scratch<128, 8, 16, PACKED_OPT, 1>(a, 392);
+}
+extern "C" int bc_rad_attn_decode_h128_gqa8_b16i8(const RadArgs* a, RadStream s) {
+    return packed_decode_h128<8, 0>(a, s);
+}
+extern "C" int bc_rad_attn_decode_h128_gqa8w_b16i8(const RadArgs* a, RadStream s) {
+    return packed_decode_h128<8, 1>(a, s);
+}

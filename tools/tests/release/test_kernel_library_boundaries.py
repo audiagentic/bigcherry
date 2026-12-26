@@ -76,6 +76,8 @@ KNOWN = Counter(
         "libr3d-bc/r3_moe_settings.h -> serving/bc_engine_settings.h": 1,
         "libr3d-bc/r3_moe_settings.h -> shim/bc_helper_config.h": 1,
         "libr3d-bc/w4_gemv_row.hip -> libr2d-bc/r2_w4_gemv_launch.h": 1,
+        "libr4d-bc/CMakeLists.txt -> ../r4d-src/r4d_attn_paged_window.hip": 1,
+        "libr4d-bc/packed_global.hip -> wrapper/r4d_attn_paged_h128_gqa16.hip": 1,
         "libr4d-bc/CMakeLists.txt -> libr2d-bc/r2_w4_rows_contract.cpp": 1,
         "libr4d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,
         "libr4d-bc/CMakeLists.txt -> shim/r3_groups.cmake": 1,

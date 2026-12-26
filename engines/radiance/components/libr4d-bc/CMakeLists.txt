@@ -60,10 +60,13 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${packed_rules} $
 execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${RADIANCE_SRC} ${CMAKE_CURRENT_BINARY_DIR} qkv
     COMMAND_ERROR_IS_FATAL ANY)
 set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip PROPERTIES INCLUDE_DIRECTORIES "${RADIANCE_SRC}/libgeneric;${RADIANCE_SRC}/kernelcommon")
+set(window_unit ${CMAKE_CURRENT_BINARY_DIR}/units/packed_window.hip)
+file(GENERATE OUTPUT ${window_unit} CONTENT "#include \"../r4d-src/r4d_attn_paged_window.hip\"\nextern \"C\" int bc_rad_attn_window_h128_gqa16_b16i8(const RadArgs* a, RadStream s) { return r4d_win::launch_attn<128, 16, 3>(a, s); }\n")
 rad_add_plugin(libr4d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/host/registry.cpp" "${r4d}/r4d_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp"
               ${r4d}/r4d_iqr_layout.cpp ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_fuse.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg_gemm.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
-  HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip" ${moe_unit} "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip"
+  HIP_SOURCES packed_global.hip ${window_unit} ${r4d}/r4d_model_bf16.hip
+              "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip" ${moe_unit} "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip"
               ${r4d}/r4d_keyed.hip ${r4d_rw}/r4d_gemm_i8a8.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip
   GPU_TARGETS gfx1201
   INCLUDES    ${CMAKE_CURRENT_SOURCE_DIR} ${r4d} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)   # the gfx11 instruction stand-ins (bc_gfx11_i8.h)
