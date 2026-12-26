@@ -478,7 +478,7 @@ The mean step looks 3 % worse at four clients, but the arms write different text
 
 **Result: open.** First tokens are 6 to 8 % sooner, also with seven other clients, but the four-client step is over the 1 % limit. Six rounds of different texts are few, so it is measured again: ten four-client rounds with ten prompts in every start of the next window, production starts included, judged on the same median. The PR that takes the two int8 rows out of libr3d-bc is prepared as a draft and waits for this. If the step stays above 1 %, the trade goes to the owner.
 
-Later and separate: arm V, the same build without our three hc e4m3 rows as well (GLM11), order V U U V, judged on first tokens and this median.
+Later and separate: libr3d's gated-residual read, built into libr3d-bc (GLM11, C1).
 
 ## Change Log
 
