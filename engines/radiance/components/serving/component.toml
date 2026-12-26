@@ -16,8 +16,8 @@ targets = ["bc_lab_trace_experiment_test", "bc_limits_test", "bc_session_host_st
 # Names crossing the Radiance build/runtime boundary. The core coupling gate
 # checks literals and source inventory; RUM02-07 own the eventual migration.
 [coupling]
-upstream-headers = ["rad_abi.h", "rad_encoding.h", "rad_format.h", "rad_types.h"]
-upstream-files = ["abi/rad_abi.h", "abi/rad_encoding.h", "abi/rad_format.h", "abi/rad_types.h"]
+upstream-headers = ["rad_expert_split.h", "rad_abi.h", "rad_encoding.h", "rad_format.h", "rad_types.h"]
+upstream-files = ["abi/rad_expert_split.h", "abi/rad_abi.h", "abi/rad_encoding.h", "abi/rad_format.h", "abi/rad_types.h"]
 upstream-source-globs = []
 patch-provided-files = []
 protocol-flags = ["--bc-admission-fd", "--bc-heat-launch-nonce", "--bc-step-phase-dir", "--manifest", "--measuring", "--plan-memory", "--plan-memory-ranks", "--role", "--settings-fd"]

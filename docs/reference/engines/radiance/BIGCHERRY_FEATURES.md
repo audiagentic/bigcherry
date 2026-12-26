@@ -449,6 +449,7 @@ On by itself; there is no key.
 
 In the source, for measurements and trials. They are not ordinary features.
 
+- **Balance expert use at load** (experiment): Assign experts using a previous recording while keeping each card's expert count.
 - **Uneven helper counts** (experiment): Adds workers of different speeds.
 - **Partial draft replay** (experiment): Replays rejected draft positions.
 - **Expert route replay** (diagnostic): Replays a recorded expert route to compare two settings.
