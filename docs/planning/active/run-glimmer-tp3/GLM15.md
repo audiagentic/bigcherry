@@ -112,6 +112,57 @@ step 4, gate_e_load.py:
     # per_step8 counts all clients together
 ```
 
+### Exchange implementation after steps 1–4
+
+Plan only. Keep both changes private until reviewed and measured. Compare on the same boot, at the same power and clocks, with the same weights, 16/8 cache, drafts, batch limits and prompt schedule. Record the layout and build IDs. The shipped three-rank layout pins eight pieces above the threshold, despite GLM14's closing note saying four. Read the actual pin and effective piece count in each arm.
+
+**6. Choose by the size all ranks see.** First reproduce GLM14's two-piece arm as an opt-in experiment. The size is the actual BF16 element count in the three-rank exact two-shot entry in `kernelcommon/rad_ar_entry.h` (rad0032, rad0033), before word conversion. No choice based on a rank's local shard, link timing, queue depth or number of clients. Track one histogram per rank in a diagnostic run outside timings. Include ordinary decode, verification, mixed steps, prefill and replay. Count recorded launches at execution as well as first declaration. Compare the tuples (ordinal, elements, algorithm, effective pieces, block count, shard offsets) across ranks.
+
+```text
+before recording, require the same version and enabled policy on all three ranks
+if missing or mixed, keep the existing all_reduce everywhere
+at the existing three-rank two-shot call:
+    keep the slot check, weighted split, duplex choice, once and exact fold
+    pieces = current threshold and pin result
+    if opted in and exact BF16 host and matched Glimmer TP3 layout:
+        if 53248 <= c.numel <= 425984 and c.numel % 53248 == 0:
+            pieces = 2
+    validate as today, cap against the common longest shard as today
+    fuse = requested and pieces > 2
+    launch with the same fence, sequence and parity protocol
+```
+
+The eight measured sizes are candidates. Keep stock for all others, including large prefill and smaller tails. Both plugins must consume the same policy from a shared build input. The existing pin alone cannot express a middle interval. Include policy identity in recorded graph reuse or restart cleanly for each arm. Before choosing a smaller table, time stock and two pieces at every observed size with order reversed. Freeze the table before held-out comparisons. Use the slowest rank per exchange and sum savings weighted by actual counts per step. Report the unexplained residual against wall time, including the old 5.5 ms result at eight clients.
+
+Check byte identity on all ranks for in-place and separate buffers, ascending-rank FP32 accumulation, zero-length owner shards, odd shard tails, both parities, repeated replay and sizes just either side of the table, 262144 and the one-shot cut. Test rank disagreement before launch. No device-local fallback after a peer publishes. A hang, timeout, fault, lost word or byte mismatch ends the trial.
+
+**7. Join the Glimmer junction only where there is time to save.** With step 6 fixed, profile TP2 and TP3 at equal actual rows. Identify the issued operations at both layer boundaries. Count exchange, post RMS, residual add, next RMS and IQ8R packing separately and measure the gaps. The target in `arch/museglimmer/museglimmer.cpp` is `ar_rmsnorm_post_had_quant_i8g`. The similarly named operation without post lacks the first norm. Check the actual TP2 selection on both ranks. Budget the maximum saving from eligible junctions only. If the avoidable time is inside control spread, stop before building. Report the remaining gap to TP2 at eight clients using its current tokens per step.
+
+Use the existing `MuseJunction` contract and the row arithmetic of `sandwich_iq8r_row_lds` in `libr4d/r4d_fused_quant.hip`. A straight three-rank instantiation of the wide kernel sends to both peers and loses the weighted two-shot advantage. First keep the exact collective as is and join only its local tail in a second kernel on the same stream. This gives one declared operation and two launches, with a stream boundary guaranteeing the whole row is available. Do not wait on other blocks from a new tail grid inside the exchange. A single-launch variant needs a separate review of forward progress and occupancy.
+
+```text
+declare only with host mailbox and all three ranks offering the same tested band
+    exact wire, BF16, IQ8R group 256, rotated inputs, calibration off
+    preserve existing width, weight, projection and next-layer checks
+    sp = 0, no sequence parallelism, full residual on every rank
+    j_am only with rotated gate/up, j_ma only with a fully rotated next input
+    final layer has no j_ma
+if outside band or any prerequisite missing: use today's unjoined path on all ranks
+otherwise:
+    issue existing exact in-place sum(x) with the same message policy and pins
+    on that stream, per row:
+        stage the finished BF16 sum
+        post = post_norm(sum, wp, post_eps)
+        residual = add(residual, post)
+        normalized = pre_norm(residual, w, eps)
+        q8, s8 = rotate128_each_half_then_quantize256(normalized)
+    publish complete residual before drafter taps, suppress only the consumed next norm
+```
+
+Expose matching experimental host rows on gfx1100 and gfx1201, including collective metadata, window initialization, scratch size, stream lifetime and shape hooks. Derive the same pins as the original all_reduce explicitly, since the fused op has another name. Keep the unjoined path for missing support before recording. Once launched, propagate errors. Compare the exact intermediate BF16 rounding points with the unjoined reference, then check the residual, codes, scales and tapped values byte for byte including zeros, near rounding boundaries, padded strides and last-layer fallback. Exercise recording, replay and control-to-trial restarts. Keep chain off until the two launches have been proven as a unit.
+
+**Decision for each step separately.** Warm the start request first. Use distinct fixed prompts in a fixed arrival order. Run control against itself first. If greedy tokens differ, record the first divergent position and actual batch membership and stop. Then run control, trial, trial, control on held-out prompts in the same boot, with fresh starts and cold prefixes. Compare 1, 4 and 8 clients, a cold 32K prompt and a resumed prompt beside decode. Require identical token IDs and no faults. Report step time at equal verification rows, tokens per step, throughput, prefill and first-token latency. Both trials must improve eight-client throughput beyond the measured control spread, with no regression outside spread elsewhere. Report TP3 against contemporary TP2 separately. Do not attribute a token acceptance change to a faster exchange. Keep stock on a miss or inconclusive controls.
+
 ## Files
 
 - engines/radiance/components/kernel-shared/packed: generator, rules and launchers
@@ -172,3 +223,4 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 - 2026-12-24T02:57:33.620491+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:12.544409+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:35.066398+00:00 (state-transition): State: pending → in_progress
+- 2026-12-26T14:08:46.763940+00:00 (updated-by): Updated: section:code_samples
