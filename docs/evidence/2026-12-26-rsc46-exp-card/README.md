@@ -52,9 +52,10 @@ on each XTX, so more work goes to the helpers.
 
 ## Planted keys on the long prompt
 
-A further 16/8 and 8/8 start: a prompt of 40,068 tokens with five keys planted in it, asked six times (alone, again, and
-four at once). Both find the same two of the five on every ask, with no error. 16/8 reads this prompt as 8/8 does; the
-model finds few of these keys in either, so this is a comparison and no measure of recall.
+A further 16/8 and 8/8 start: a raw prompt of 40,068 tokens with five keys planted in it, asked six times (alone, again,
+and four at once). Replies were limited to 64 tokens and were cut off at the third key. The two keys each reply had room
+for (ALPHA, BRAVO) are right on all six asks in both arms; the other three were not tested. No ask reused cached tokens
+(`cached_tokens` 0). No errors.
 
 ## Limits
 
