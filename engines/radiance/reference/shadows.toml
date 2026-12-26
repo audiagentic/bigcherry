@@ -103,7 +103,7 @@ row = "hc_write_read_e4m3_bc"
 upstream = "libr3d"
 slice = 3
 status = "kept-list-order"
-evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: within 0.7 % of libr3d's row, equal error. Against libgeneric_gfx11 only our earlier row is timed: 0.60 / 0.80 / 1.40 (min / median / max) at steps 8 and 16 (docs/evidence/2026-12-23-glm11-m0), so libgeneric_gfx11 may be faster there; this unit against it is not timed"
+evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: within 0.7 % of libr3d's row, equal error. Against libgeneric_gfx11 only our earlier row is timed: 0.60 / 0.80 / 1.40 (min / median / max) at steps 8 and 16 (docs/evidence/2026-12-23-glm11-m0), so libgeneric_gfx11 may be faster there. Declared, not issued on the two-card layouts; time against libgeneric not measured (a one-card layout that issues it needs that comparison first)"
 
 [[shadow]]
 library = "libr3d-bc"
