@@ -21,7 +21,7 @@ ABI_EXPORTS = {
     "rad_kernel_chain", "rad_plugin_uses_generic",
 }
 # The moe helper's configuration entry points (RCS29): libr4d's bc_helper_config.h, the symbols libr3 exports for the helper (shim/bc_helper_config.cpp).
-HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config", "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"}
+HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config"}
 
 I8A8_UPSTREAM = ["libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h"]
 

@@ -39,7 +39,7 @@ endif()
 set(moe_unit ${CMAKE_CURRENT_BINARY_DIR}/units/moe_unit.hip)
 # The unit defines the form and down-tile pins the remote-MoE helper resolves; this library builds hidden, so the declarations ahead of the include give them default
 # visibility (libr2d-bc and libr3d-bc do the same).
-file(GENERATE OUTPUT ${moe_unit} CONTENT "extern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_prefill(int);\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_down_tile(int);\n#if !defined(__HIP_DEVICE_COMPILE__) || defined(__gfx1201__)\n#include <r4d_moe.hip>\n#endif\n")
+file(GENERATE OUTPUT ${moe_unit} CONTENT "#if !defined(__HIP_DEVICE_COMPILE__) || defined(__gfx1201__)\n#include <r4d_moe.hip>\n#endif\n")
 set_source_files_properties(${moe_unit} PROPERTIES COMPILE_OPTIONS "${moe_flags}")
 # libr4d's int8 GEMM unit, from a copy with this component's block rules applied (native/*.rw): the build tree only, libr4d's sources are not edited.
 set(r4d_rw ${CMAKE_CURRENT_BINARY_DIR}/r4d-src)
