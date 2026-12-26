@@ -158,9 +158,8 @@ description = "The MoeQ block's end-of-step routing report can be turned off (ra
 patches = []
 
 [experiment.rsc61-kv-on-step]
-description = "RSC61 fix 2 on fix 1: the KV tiers copy on the step's stream where the expert prefetch is open."
+description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."
 patches = [
-  "rad0140_rsc61_xp_idle",
   "rad0143_rsc61_kv_on_step",
 ]
 
