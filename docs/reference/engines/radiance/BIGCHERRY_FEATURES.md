@@ -449,6 +449,7 @@ On by itself; there is no key.
 
 In the source, for measurements and trials. They are not ordinary features.
 
+- **Paired expert down projection** (experiment): Two adjacent rows for the same expert share weight reads on compatible XTX cards.
 - **Uneven helper counts** (experiment): Adds workers of different speeds.
 - **Partial draft replay** (experiment): Replays rejected draft positions.
 - **Expert route replay** (diagnostic): Replays a recorded expert route to compare two settings.
