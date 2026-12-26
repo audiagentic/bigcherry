@@ -23,7 +23,7 @@ workgroup packing thresholds. It checks the codes, shared scales and unrotated B
 A mismatch stops before timing. At 65 rows and above both implementations issue an ordinary kernel
 even when chaining is requested.
 
-Timing compares the two row launches at 5,120 and 7,424 columns in four ABBA rounds.
+Timing compares the two row launches at 5,120, 7,424 and 9,984 columns in four ABBA rounds.
 Discard the first round. Compare the medians of the six samples per arm separately at each size
-and chain setting. Retain the production row on a repeatable loss. The row lookup and microbenchmark
+and chain setting. Decide on the served SiLU width of 9,984 at 1, 8, 16, 32, 64, 128, 256, 512, 1,024 and 2,048 rows. Retain the production row on a repeatable loss. The row lookup and microbenchmark
 do not establish selection in a served model. Require a live start with issuance evidence before promotion.

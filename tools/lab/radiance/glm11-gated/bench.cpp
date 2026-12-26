@@ -204,13 +204,15 @@ int main(int argc, char **argv) {
         for (bool chain : {false, true}) {
             rad_dev_chain_infer(chain ? 2 : 0);
             require(bool(rad::aql::chains(stream)) == chain, "chain mode");
-            for (unsigned m : {1, 2, 4, 5, 8, 16, 32, 33, 64, 65, 72, 73, 120, 121, 255, 256, 257, 2048}) {
+            for (unsigned m :
+                 {1, 2, 4, 5, 8, 16, 32, 33, 64, 65, 72, 73, 120, 121, 128, 255, 256, 257, 512, 1024, 2048}) {
                 if (timing) {
-                    if (m == 1 || m == 8 || m == 16 || m == 32 || m == 64 || m == 2048)
-                        for (unsigned n : {5120, 7424})
+                    if (m == 1 || m == 8 || m == 16 || m == 32 || m == 64 || m == 128 || m == 256 ||
+                        m == 512 || m == 1024 || m == 2048)
+                        for (unsigned n : {5120, 7424, 9984})
                             run(a, b, m, n, 0, false, 0, chain, true);
                 } else
-                    for (unsigned n : {256, 512, 2048, 4096, 5120, 7424, 8192})
+                    for (unsigned n : {256, 512, 2048, 4096, 5120, 7424, 8192, 9984})
                         for (int mode : {0, 1, 3})
                             for (bool output : {false, true})
                                 for (unsigned pad : {0u, 4u})
