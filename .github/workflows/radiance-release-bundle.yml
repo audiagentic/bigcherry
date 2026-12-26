@@ -40,7 +40,7 @@ jobs:
     # Other releases (bc-platform-*, llama.cpp) are not radiance runtimes.
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'bc-radiance-')
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       lane: ${{ steps.plan.outputs.lane }}
