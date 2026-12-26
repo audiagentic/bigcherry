@@ -19,7 +19,7 @@ from bigcherry.core import paths
 
 LIST = paths.REPO_ROOT / "engines" / "radiance" / "reference" / "shadows.toml"
 LIBRARIES = ("libr3d-bc", "libr4d-bc", "libr2d-bc")
-STATUSES = ("unmeasured", "kept-faster", "kept-slower-upstream", "kept-accuracy")
+STATUSES = ("unmeasured", "kept-faster", "kept-slower-upstream", "kept-accuracy", "kept-list-order")
 
 
 class _Row(ctypes.Structure):  # the first two members of RadKernelInfo (abi/rad_abi.h)

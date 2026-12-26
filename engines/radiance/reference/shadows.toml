@@ -3,14 +3,16 @@
 # on an unlisted shadow and on an entry that shadows nothing any more (a bump that drops or adds an upstream row shows up).
 # A row leaves our library when upstream is not slower beyond the repeat spread and its output is within the unit's accuracy
 # bound. A row kept although slower records the measured number here. `slice` is the planned review (kernel-layout design).
+# kept-list-order: the row is upstream's own unit built into our library, because the layouts list libgeneric_gfx11 before libr3d; it
+# leaves when libgeneric_gfx11's row for that band is no slower or the list order changes.
 
 [[shadow]]
 library = "libr3d-bc"
 row = "hc_read_e4m3_bc"
 upstream = "libr3d"
 slice = 3
-status = "kept-faster"
-evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: libr3d's own unit, equal to its row in time and error; kept because libgeneric_gfx11 is listed before libr3d, so the band would not reach libr3d's row"
+status = "kept-list-order"
+evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: within 0.7 % of libr3d's row, equal error. libgeneric_gfx11's row took 1.06 / 3.12 / 4.48 times (min / median / max) as long as our earlier row (docs/evidence/2026-12-23-glm11-m0)"
 
 [[shadow]]
 library = "libr3d-bc"
@@ -100,8 +102,8 @@ library = "libr3d-bc"
 row = "hc_write_read_e4m3_bc"
 upstream = "libr3d"
 slice = 3
-status = "kept-faster"
-evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: libr3d's own unit, equal to its row in time and error; kept because libgeneric_gfx11 is listed before libr3d, so the band would not reach libr3d's row"
+status = "kept-list-order"
+evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: within 0.7 % of libr3d's row, equal error. Against libgeneric_gfx11 only our earlier row is timed: 0.60 / 0.80 / 1.40 (min / median / max) at steps 8 and 16 (docs/evidence/2026-12-23-glm11-m0), so libgeneric_gfx11 may be faster there; this unit against it is not timed"
 
 [[shadow]]
 library = "libr3d-bc"
