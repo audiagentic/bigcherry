@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (74)
+## Engine patches (75)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -87,6 +87,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0140_rsc61_xp_idle](../../../../engines/radiance/patches/rad0140_rsc61_xp_idle/SUMMARY.md) | `validated` | While every expert this card computes itself is on the card, the next-layer expert prefetch makes no prediction and puts nothing on its queue; when one leaves the card it goes on where it was. Layers passed that way count toward its rest like predictions of which nothing was used, so the rest comes when it did before. Its queue parks a barrier at every routed layer, which slows a compute queue that shares its pipe: on qwen4-r9700-iq4r a start was 53 % slower in its first prompts with nothing to fetch (RSC61). Replies do not change. |
 | [rad0142_draft_window_default](../../../../engines/radiance/patches/rad0142_draft_window_default/SUMMARY.md) | `untested` | A block drafter keeps its own window in the checkpoint slots without a line in the layout. |
 | [rad0143_rsc61_kv_on_step](../../../../engines/radiance/patches/rad0143_rsc61_kv_on_step/SUMMARY.md) | `validated` | Where one rank's expert prefetch is open, the KV tiers copy on the compute stream, one batch beside a step (a flush or a save keeps its size), and open no queue of their own. With both queues open the decode step was about 4 % slower on qwen4-r9700-iq4r at four requests. Tensor-parallel ranks and engines that hand KV to another keep their queue. Replies do not change. |
+| [rad0144_rsc53_experts_first](../../../../engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md) | `validated` | For a `bc-serve` start of an expert-tiered layout with no stated `kv-cache-tokens`, a lending cache and equal experts on every rank: when every expert, with the mover's spare slots, fits beside one batch a session (or one stated `max-model-len`), the plan keeps them all on the cards and the cache takes the rest. When they do not fit, the experts come first and the cache keeps one session. A stated `kv-cache-tokens`, uneven ranks, a fleet claim and an engine started without `bc-serve` are as before. |
 
 ## Components (10)
 
