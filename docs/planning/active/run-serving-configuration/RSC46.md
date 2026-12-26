@@ -531,6 +531,18 @@ Next: arm C's start twice more, with three eighth-client readings each. 16/8 is 
 
 **Arm W, 2026-12-26: libr3d's gated-residual read passes (GLM11 C1, #3835).** Order W U U W against arm U: median gap 13.60 and 13.58 ms against 13.68 and 13.66 (-0.6 %), cold 128 tokens -0.7 %, cold 32K 8.60 against 9.32 s, eighth client median 9.93 against 10.21 s, no faults.
 
+**Quality result, 2026-12-26: 16/8 is closer to BF16 than 8/8, by very little.** One build (#3821 with rad0044), one sequence, expert route recorded once and replayed in every arm, 11 documents (three of 36,795 to 40,025 positions), 138,624 positions, no faults. Self checks 1.8e-7 and 7.7e-7.
+
+| arm against BF16 | mean KLD | p99 | same first choice |
+|---|---|---|---|
+| BF16 with another prompt chunk (arithmetic noise) | 0.001082 | 0.00645 | 98.20 % |
+| 16/8 | 0.001174 | 0.00686 | 98.17 % |
+| 8/8 | 0.001226 | 0.00723 | 98.12 % |
+
+- 16/8 minus 8/8: -0.000053, 95 % interval -0.000061 to -0.000038, closer in 9 of 11 documents. Point 4 passes.
+- The difference is a twentieth of the arithmetic noise. The cost is a 13.5 to 25 % slower cold 32K prompt beside seven long conversations and 46 % more memory an entry.
+- Both formats are measured, so the owner has one choice. Recommendation: Qwen4 stays 8/8. Until the owner decides, production does not change and #3821 stays a draft.
+
 ## Change Log
 
 - 2026-12-23T03:21:43.232620+00:00 (created-by): Created by agent
