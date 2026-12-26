@@ -149,7 +149,7 @@ step:
     expose the completed residual to drafter taps
 ```
 
-Keep all intermediate BF16 rounding points and use the existing IQ8R rotation and group scale. Compare residual, codes and scales byte for byte with the separate operations and across both cards. Include zero rows, padded strides, 1–64 and 2,048 rows, last-layer fallback and recorded passes. Start with chaining disabled.
+Keep all intermediate BF16 rounding points and use the existing IQ8R rotation and group scale. Compare residual, codes and scales byte for byte with the separate operations and across both cards. Include zero rows, padded strides, 1–64 and 2,048 rows, last-layer fallback and recorded passes. Require chain 2 in the new row from its first build. Identify the control rows for each device from a three-card start log or device graph. Time the entire chained run from the preceding linear operation through the three local launches to the next linear operation, then replace only the middle three by the local junction. Use the same pins. The 1% step threshold applies to this whole-run difference. Report unchained timings separately for diagnosis only. Distribute rows across workgroups as the current norm does, with each workgroup processing successive rows when the grid is capped.
 
 **Decide each change separately.** One GPU lease per step. Use the same boot, settings, weights, draft depth and fixed arrival schedule with distinct prompts. Complete the startup request first. Run control, trial, trial, control at 1, 4 and 8 clients plus a cold 32K prompt. Require token identity for one client. At four and eight the control runs themselves differed in GLM14 as batch membership moved. Record differing replies there and require the byte checks above. Stop on any fault. Report step time, tokens per step, throughput and prefill. Both trials must improve eight-client throughput beyond control spread with no loss beyond spread elsewhere. Give a separate yes or no for each step. No other layouts enter the trial.
 
@@ -215,3 +215,4 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 - 2026-12-25T10:19:35.066398+00:00 (state-transition): State: pending → in_progress
 - 2026-12-26T14:08:46.763940+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-26T14:12:51.030394+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation
+- 2026-12-26T14:32:35.698840+00:00 (updated-by): Updated: section:code_samples
