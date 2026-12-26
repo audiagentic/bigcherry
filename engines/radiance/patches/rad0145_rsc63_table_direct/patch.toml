@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0145_rsc63_table_direct"
+order = 145
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC63"]
+requires = []
+conflicts = []
+tags = ["startup", "ngram"]
+architectures = []
+units = []
