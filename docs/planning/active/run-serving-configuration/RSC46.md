@@ -497,7 +497,7 @@ No faults. The +2.1 % of the 256-token rounds did not hold over longer replies. 
 
 **The 16/8 verdict of arm C is open again (owner's doubt).** Arm C gave both arms the same number of tokens, so 16/8 held 8.76 GiB of experts a card against 11.54, and the cause of its loss was never isolated. Two starts decide, limits set before the run: Q, 16/8 with production's 11.54 GiB of experts; P, 8/8 with 8.76 GiB. If Q answers a cold 32K prompt as the eighth client in at most 11.0 s with decode steps of at most 35 ms meanwhile, and P is as slow as arm C (12.6 s, 52 ms), memory was the cause. If Q stays slow, the fault is in the 16/8 rows. Flash-Next is repeated with equal expert memory as well (#3798, on hold).
 
-**Q and P, 2026-12-26: neither is slow, so arm C's "no" is withdrawn.**
+**Q and P, 2026-12-26: neither is slow, so arm C's "no" is withdrawn.** (Overtaken the same day by the repeats below.)
 
 | start | experts a card | cold 32K as eighth | step meanwhile |
 |---|---|---|---|
@@ -512,7 +512,20 @@ No faults. The +2.1 % of the 256-token rounds did not hold over longer replies. 
 
 Next: arm C's start twice more, with three eighth-client readings each. 16/8 is as fast as 8/8 if their median is at most 11.0 s and the four-client gap over 2,048-token replies is at most 1 % above arm U. Then quality (KL at 4 x 262,144) decides, since better quality is the only purpose of 16/8.
 
-Later and separate: libr3d's gated-residual read, built into libr3d-bc (GLM11, C1).
+**Result, 2026-12-26: 16/8 is slower on Qwen4 when eight long conversations run; the section above on Q and P is corrected.**
+
+| start | experts a card | cold 32K as eighth, three trials | median |
+|---|---|---|---|
+| 8/8 (arm U, two starts) | 11.5 GiB | 10.15 10.28 10.08; 10.14 10.30 10.42 s | 10.21 s |
+| 16/8, 718,868 tokens (Q repeated) | 11.50 GiB | 11.03 11.82 11.59 s | 11.59 s, +13.5 % (limit 3 %) |
+| 16/8, 1,048,652 tokens (arm C repeated twice) | 8.76 GiB | 11.98 12.80 13.17; 12.15 12.79 13.13 s | 12.80 s, +25 % |
+
+- Arm C's slow reading is reproduced, and Q's single fast reading was its best case. P was a poor control: the cache no live request holds is lent to the experts, so 8/8 with a large cache is not short of memory.
+- Where 16/8 is not slower: median gap at four clients over 2,048-token replies 13.67 to 13.68 ms against 13.66; a cold 32K prompt alone 9.30 and 9.34 s against 9.29 to 9.34 s. The attention and store rows run in those cases too, so slow rows are not the cause. Known answers 5 of 5.
+- Most likely cause: an entry takes 33.12 KiB against 22.66, so eight long conversations leave less card memory for experts and more of them are copied from host memory. Q repeated copied 608 GiB to a card against 495 to 499 in the 8/8 starts of the same session, and 30 % more experts were promoted. The experts on the card at the time of the prompt are not recorded, so this is not proven directly.
+- 16/8 therefore fails the speed condition for the default on this layout. A smaller cache does not avoid it. The remaining question is quality: KLD with the expert route replayed (point 4 of C), as the last Qwen4 step. The owner then gets one choice: better quality with a slower long prompt under full load, or 8/8 as now.
+
+**Arm W, 2026-12-26: libr3d's gated-residual read passes (GLM11 C1, #3835).** Order W U U W against arm U: median gap 13.60 and 13.58 ms against 13.68 and 13.66 (-0.6 %), cold 128 tokens -0.7 %, cold 32K 8.60 against 9.32 s, eighth client median 9.93 against 10.21 s, no faults.
 
 ## Change Log
 
