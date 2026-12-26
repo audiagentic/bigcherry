@@ -1,0 +1,10 @@
+schema = 1
+id = "rad0143_rsc61_kv_on_step"
+order = 143
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC61"]
+requires = []
+conflicts = []
