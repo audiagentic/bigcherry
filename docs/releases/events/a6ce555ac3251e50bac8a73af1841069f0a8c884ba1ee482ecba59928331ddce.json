@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_134407_on-qwen4-r9700-iq4r-switching_2950",
+  "files": [
+    "engines/radiance/patches/rad0143_rsc61_kv_on_step/patch.toml",
+    "engines/radiance/recipes.toml",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "RSC61"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0143 promoted to serving-core: with one rank's expert prefetch open and the mover on the compute stream, the KV tiers copy on that stream, one batch beside a step, and open no queue of their own.",
+  "timestamp-utc": "2026-12-26T13:44:07.899913Z",
+  "user-summary-candidate": "On qwen4-r9700-iq4r, switching the RAM cache on no longer slows each decode step by about 4 % at four requests."
+}

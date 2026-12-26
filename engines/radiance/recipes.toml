@@ -64,6 +64,7 @@ patches = [
   "rad0137_helper_code_preload",
   "rad0138_stream_reload",
   "rad0140_rsc61_xp_idle",
+  "rad0143_rsc61_kv_on_step",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -159,9 +160,7 @@ patches = []
 
 [experiment.rsc61-kv-on-step]
 description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."
-patches = [
-  "rad0143_rsc61_kv_on_step",
-]
+patches = []
 
 [experiment.rsc61-xp-idle]
 description = "RSC61 fix 1: the expert prefetch idles while there is nothing to fetch."
