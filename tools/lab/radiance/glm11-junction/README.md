@@ -28,12 +28,13 @@ The link script uses the lane's Ninja commands for rad-kbench so AQL sees
 the same exported HIP symbols. Only use a trusted local build. It writes
 a separate executable under OUT. Use absolute paths.
 
-Under the GPU lease run once with each card visible alone as device zero.
+Reserve the whole GPU lease for the first run on each architecture. A hang
+can interrupt jobs on other cards. Expose only the card under test as device zero.
 Set arch to the corresponding name above and use new output paths.
 
 ```bash
 set -eo pipefail
-"$OUT/bench" "$BUILD/radiance_home/kernels" "$OUT/junction-$arch.so" "$arch" \
+timeout 900 "$OUT/bench" "$BUILD/radiance_home/kernels" "$OUT/junction-$arch.so" "$arch" \
     "$OUT/$arch.bin" | tee "$OUT/$arch.log"
 ```
 
@@ -59,9 +60,7 @@ before engine integration. It does not establish a served gain.
 
 The four control callbacks on each card advertise chain 2. The benchmark
 requests the production chained path. In particular the current m16 GEMM
-checks r4d_chain_rows_ok and can fall back to ordinary launches above 32
-rows. Preserve that behavior on both sides at 64. Record the actual packet
-forms when interpreting the 64-row result. Do not claim that every packet
-chained just because the stream accepted chaining. The timed case uses FP32
+checks r4d_chain_rows_ok. At 64 rows the linear operations run unchained in
+both arms. Judge the measured result with that 32-row limit unchanged. The timed case uses FP32
 gains and reuses the input buffer for the post-norm and BF16 output, as in
 the three-rank graph. Discard the lab after the integration decision.
