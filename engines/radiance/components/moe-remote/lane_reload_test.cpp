@@ -10,6 +10,17 @@ static int failures = 0;
 int main() {
     /* The park released fronts up to 112 of generation 1; generation 2 queued 109 again and it has not started. */
     CHECK(behind(stamp(1, 112), 2, 109));
+    /* RSC56 step B, a release inside a burst: done 108, the released fronts had begun up to 112. Without a new arm their
+     * stamp answers for 109 queued again and the net never fires; so the lane is armed again before it re-queues. */
+    CHECK(!behind(stamp(2, 112), 2, 109));
+    CHECK(behind(stamp(2, 112), 3, 109));
+    CHECK(behind(stamp(2, 109), 3, 109));   /* nor does the released front of the same number answer for it */
+    /* A call that did nothing waits the bound again and counts as no failure. */
+    Watch idle;
+    idle.open(5, 0);
+    idle.waited(10000000);
+    CHECK(!idle.overdue(10000001, 100) && idle.failed == 0 && !idle.freed);
+    CHECK(idle.overdue(20000000, 100));
     CHECK(!behind(stamp(2, 109), 2, 109));
     CHECK(!behind(stamp(2, 110), 2, 109));
     CHECK(behind(stamp(2, 108), 2, 109));
@@ -53,6 +64,25 @@ int main() {
     CHECK(w.slowest_release == 20);           /* a freed request is not a normal wait */
     w.open(7, 9000000);
     CHECK(w.overdue(9000171, 170));
+
+
+    /* A fake lane whose reload call fails: the request stays unfreed, waits its bound again, and the third failure in a
+     * row stops the helper. */
+    Watch failing;
+    failing.open(5, 0);
+    const uint64_t late = 10000000;
+    CHECK(failing.overdue(late, 100));
+    CHECK(!failing.reloaded(false, late) && !failing.freed);
+    CHECK(!failing.overdue(late + 1, 100));
+    CHECK(failing.overdue(2 * late, 100));
+    CHECK(!failing.reloaded(false, 2 * late));
+    CHECK(failing.reloaded(false, 3 * late));
+    /* One that succeeds frees the request and starts the count again. */
+    Watch ok;
+    ok.open(5, 0);
+    CHECK(!ok.reloaded(false, late));
+    CHECK(!ok.reloaded(true, 2 * late) && ok.freed && ok.failed == 0);
+    CHECK(!ok.overdue(3 * late, 100));
 
     if (failures) return 1;
     std::puts("lane_reload: all cases pass");
