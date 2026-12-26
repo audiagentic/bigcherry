@@ -32,19 +32,14 @@ The loss with several clients has not been traced. A larger batch gives each car
 
 ## Steps
 
-Design and review: bigcherry-3. This work comes after the other model work. The card runs use free gaps.
+**Owner, 26 December 2026: the work is about adding features, not about layouts.** Design and review: bigcherry-3.
 
-1. **Report step time and tokens a step with 8 clients** in Gate E's load. The tool measures both and drops them. bigcherry-4. S, no card.
-2. **First card run: shorter drafts from two clients on** (`draft-short-from: 2`), two and three cards, A B B A. bigcherry-4. S, settings only.
-3. **Trace** two and three cards at 1, 4 and 8 clients, and one 1,000-token prompt. Per card: attention, feed-forward, exchange and waiting. bigcherry-4. S.
-4. **Feed-forward split** with less on the R9700, if the trace shows the XTX waiting for it. bigcherry-4. S.
-5. **Prompt step of 8,192** with the exchange kept short for running replies. bigcherry-4. Settings only. S.
-6. **Exchange:** finish GLM14's choice of pieces by message size. codex-rum64-212. M.
-7. **Joined exchange and normalisation for three ranks.** bigcherry-2, only if the trace shows it is worth it. M.
-8. **16/8 rows for three cards.** bigcherry-2, as GLM09 and RSC50 plan. L.
-9. **Decision run** against the two-card layout, both at 16/8 and each with its best settings. bigcherry-4.
+1. [ ] **16/8 rows for three cards** (step 8 before; design merged in #3775). bigcherry-2. L. The next step.
+2. [ ] **Report step time and tokens a step with 8 clients** in Gate E's load; the tool measures both and drops them. bigcherry-4. S, no card.
+3. [ ] Deferred: exchange, finish GLM14's choice of pieces by message size. codex-rum64-212. M.
+4. [ ] Deferred: joined exchange and normalisation for three ranks. bigcherry-2. M. A trace of two and three cards comes first and only if this is taken up.
 
-Steps 1 to 6 come before the rows of step 8. They show whether three cards can win at all.
+Dropped, settings or comparisons only: shorter drafts, the feed-forward split, the prompt step of 8,192 and the decision run against two cards. Step numbers in the design below are the old ones.
 
 ## Detailed Solution & Technical Design
 
@@ -188,13 +183,9 @@ step 4, split:
 
 ## Validation
 
-Smallest disproving test: step 2, one card session with settings only. If half the rows do not shorten the three-card step by most of the predicted 9.6 ms, the exchange is not the main cause.
+16/8 rows: the unit harness for each new row against a double-precision reference, then one start of the three-card layout with 16/8 in which every rank's attention and store steps run on GPU rows, known answers are right and no fault occurs. Quality against a BF16 cache as RSC46 states.
 
-Then the trace. If the extra time with 8 clients is mostly exchange, no split can remove it. Only fewer rows, GLM14's schedule and the joined operation are left.
-
-Every comparison: same release, stock power, A B B A, and tok/s, step time and tokens a step at 1, 4 and 8 clients.
-
-Decision run: two-card and three-card layout, both at 16/8, each with its best settings, Gate E's load with 1, 2, 4 and 8 clients, prompts of 1K, 8K, 33K and 132K tokens. Quality against a bf16 cache, as in the bring-up. Record the longest pause of running replies.
+Exchange steps, if taken up: replies unchanged, and no slower than the build before.
 
 ## Effort & Risk
 
@@ -214,9 +205,9 @@ Risks:
 
 ## Acceptance Criteria
 
-- The extra time of three cards with 8 clients is attributed to named parts.
-- Three cards at 16/8 are at least as fast as two at 1, 2, 4 and 8 clients and at all four prompt lengths, and faster in at least one. Then the layout is eligible for production.
-- Or the figures and the remaining cause are with the owner, and two cards keep the place.
+- Three-card Glimmer starts with `kv-cache-dtype: bf16_i8`, every attention and store step on a GPU row, with right answers and no fault.
+- Gate E reports step time and tokens a step with 8 clients.
+- Two cards keep the production place; no comparison is planned.
 
 ## Notes
 
@@ -227,6 +218,8 @@ Risks:
 2026-12-24 (AEDT): a card-free analysis was folded in. Its claims were checked against the code and GLM14's records first. One main claim was wrong (decode already uses the two-step exchange, rad0024) and is corrected above. The owner placed this item after the other model work; the first run, `draft-short-from: 2`, goes in a free card gap.
 
 2026-12-25. One remaining step, ordered by the owner: the 16/8 rows for three cards (step 8, design merged in #3775). Two kernel timings by bigcherry-4 first, then the kernels by bigcherry-2, then the decision run against two cards. The run with shorter drafts goes along in the same card time. Steps 3 to 7 are taken up only if the decision run is lost.
+
+2026-12-26. Cut to features on the owner's decision. This replaces the remaining step of 25 December: no kernel comparison between layouts, no decision run.
 
 ## Change Log
 

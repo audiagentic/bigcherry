@@ -404,6 +404,8 @@ A promotion text for fix 1 names the miss, and gives B3 and the comparison at eq
 
 Ranges to cite for fix 1 at equal state, recomputed by codex from the B2 and B3 logs over both slopes and both orders of load, second version against the release, RAM cache on in both: 4 clients -0.67 to +0.50 %, 8 clients -1.30 to -0.03 %. They replace the ranges given with the results of B2 and B3 above.
 
+2026-12-26, closing. Owner, 26 December 2026: the work is about adding features, not about layouts. Fix 1 (rad0140) is promoted in #3839. Fix 2 (rad0143, #3806) has the return and pause starts running on flashnext-r9700, then one short run, the only one that shows what it is for: qwen4-r9700-iq4r at 4 clients, RAM cache off, on, on, off. It passes and is merged, or it is dropped; either way this item closes. Whether a layout switches the RAM cache on is not decided here.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent

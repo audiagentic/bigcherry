@@ -2,7 +2,7 @@
 id: RSC50
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-23T22:48:21.825364+00:00'
 breadth: ''
 skill: intermediate
@@ -44,33 +44,9 @@ How layouts live outside the release is RSC52. The cache sizes are RSC53, and th
 
 ## Steps
 
-Design and review: bigcherry-3. Owners are proposals; the lead assigns.
+1. [x] The rules as tests and the index, with the layouts split into production and test (#3790). The owner confirmed the five production layouts on 25 December.
 
-**Folder and rules**
-
-1. The rules below as tests, and the index, in the PR that moves the layouts (RSC52 step 1). bigcherry-4, after #3632. Files in production: the five that hold the places now. M.
-
-**Targets, in order of what is closest**
-
-| Order | Model | Step | Owner |
-|---|---|---|---|
-| 2 | NemoChonk | RAM cache (in work) | bigcherry-2 |
-| 3 | NemoChonk | 16/8: kernel test, then quality, then the test layout | bigcherry-4, NCK25 |
-| 4 | NemoChonk | Larger cache with experts assigned by use | codex-nck13, RSC53 |
-| 5 | 27B | Block verification, then adaptive depth | codex-rum64-212, ENG22 |
-| 6 | Qwen4 | 16/8 rows and layout on two XTX | bigcherry-4, after KSR11 steps 1 to 3 |
-| 7 | Qwen4 | RAM cache and drafter state | bigcherry-2, RSC49 |
-| 8 | Flash-Next | Compare flashnext-4gpu and flashnext-tp2xtx, both 8/8 and 1,048,576 tokens | bigcherry-4 |
-| 9 | Flash-Next | Five XTX rows, then the 16/8 layout, if step 8 favours tp2xtx | codex-rum64-212, after KSR11 step 6 |
-| 10 | Glimmer | Trace, split and prompt step on three cards | bigcherry-4, GLM15 steps 1 to 3 |
-| 11 | Glimmer | 16/8 rows for three cards | bigcherry-2, GLM09, after KSR11 step 5 |
-| 12 | NemoChonk | Pipelined prefill | codex-nck13, NCK24 |
-| 13 | Qwen4 | Bound for a third card, below | bigcherry-3 |
-| 14 | Qwen4, Flash-Next | Block verification and adaptive depth | codex-rum64-212, ENG22 |
-
-Each model's steps run in this order; different models run side by side where owners and cards allow.
-
-15. **Other 16/8 test layouts.** qwen4-r9700-iq4r-bf16i8 can start now and tests the R9700 kernels. bigcherry-4, with step 1. S.
+The targets for each model are dropped as layout work (owner, 26 December 2026: the work is about adding features, not about layouts.). Their code parts have their own items: NemoChonk 16/8 in NCK25 and assignment by use at load in NCK26, Qwen4 and Flash-Next 16/8 in RSC46, three-card Glimmer in GLM15, prompt pipelining in RSC56. The list is in this file's history.
 
 ## Detailed Solution & Technical Design
 
@@ -212,8 +188,7 @@ Risks:
 ## Acceptance Criteria
 
 - Production holds one layout for each model, each with the owner's order, and a test keeps it so.
-- Each target of the table is in production, or its figures and the remaining cause are with the owner.
-- `bigcherry layout list` shows every layout with purpose, state and last start.
+- `bigcherry layout list` shows the layouts, and the index gives purpose and state of each test layout.
 - No layout entered or left production, and no production layout changed its cache format, without the owner's order.
 
 ## Notes
@@ -238,6 +213,8 @@ Install order: the first release with the layout split is not installed on the h
 
 2026-12-25. One remaining step: the PR that moves the layouts into production and test, with the index and its test (step 1, together with RSC52 step 1), bigcherry-4. It waits for the owner to confirm the five production layouts by name. New layouts that take a place are decided in their own items.
 
+2026-12-26. Closed with the scope above. Known gaps, not pursued: no test that an index entry names an existing plan item, and most test layouts still say state "new".
+
 ## Change Log
 
 - 2026-12-23T22:48:21.825364+00:00 (created-by): Created by bigcherry-3
@@ -245,3 +222,4 @@ Install order: the first release with the layout split is not installed on the h
 - 2026-12-23T22:52:46.555031+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-23T23:01:35.854707+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-25T10:19:11.271072+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T10:11:59.111328+00:00 (state-transition): State: pending → completed

@@ -63,11 +63,13 @@ Small. Likely outcome: no change, because the gain is small. The measurement and
 
 ## Acceptance Criteria
 
-The recall wait is measured and recorded. A better rule is promoted only with card figures that beat RUM76's build, or the item closes saying why not. The upstream report is drafted and the owner has decided on it.
+The recall wait is measured once and recorded. Under 2 ms the item closes. Above it, the cause is fixed and shown against the build before. A report to upstream is written only if the owner asks.
 
 ## Notes
 
 2026-12-25. Reduced to what users can notice. One remaining step: 2121.3.0 against 2130.1.0 with four cold 64K prompts on qwen4-tp2-xtx-iq8r, and Glimmer on two cards with 8 clients; bigcherry-4, in its queue. No repeatable loss closes the item; a loss is traced to its cause. Steps 1 to 3 (a better size for the take-back) are dropped: RUM76 already equals 2.12.1. A report to upstream is written only if the owner asks.
+
+2026-12-26. Owner, 26 December 2026: the work is about adding features, not about layouts. The comparison of 2121.3.0 with 2130.1.0 is dropped as a run of its own. The recall wait is read once from a start that is needed anyway; under 2 ms closes the item, more is treated as a fault to fix.
 
 ## Change Log
 
