@@ -4581,13 +4581,23 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                           << finished.built.routed_experts << "; the helpers keep the " << finished.built.helper_experts
                           << " they held\n";
             // RSC51: ask the owner planner, which takes no card, whether the reservation leaves every helper an expert.
-            // One without any cannot be measured or started, so the second measure could only fail.
+            // One without any cannot be measured or started, so the second measure could only fail. A round-robin
+            // placement is refused by the planner; a tail placement plans the empty helper, so its map is read too.
             std::optional<std::string> unplannable;
             if (first.reason == EngineFirstReason::derived) {
                 try {
                     NativeWriterRequest probe = draft_request;
                     probe.engine_resident_units = first.units;
-                    (void)write_native_manifest(probe);
+                    const NativeWriterOutcome probed = write_native_manifest(probe);
+                    if (probed.kind == NativeWriterOutcome::Kind::built) {
+                        const Json doc = Json::parse(probed.built.text);
+                        const Json& owned = doc.at("spec").at("plan").at("owner_map").at("helpers");
+                        for (size_t i = 0; i < owned.size() && !unplannable; ++i)
+                            if (owned.at(i).at("count").get<int64_t>() == 0)
+                                unplannable = "helper " + std::to_string(i) + " (" +
+                                    doc.at("spec").at("processes").at("helpers").at(i).at("gpu").get<std::string>() +
+                                    ") would own no experts";
+                    }
                 } catch (const OwnerPlanRefused& refused) {
                     // Only the reservation differs from the draft this round planned: a helper would be left with none.
                     unplannable = refused.what();
