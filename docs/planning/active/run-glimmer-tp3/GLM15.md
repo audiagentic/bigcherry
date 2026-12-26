@@ -107,33 +107,44 @@ Gate E on 2130.4.0. Three cards run int8 here, two run 16/8.
 
 The real-text steps are not equal work: at about 3.4 tokens a client, the two-card run averaged about 42 rows and the three-card run about 50. The gap in tok/s is 9 %. The easy text is nearly equal work, and there the gap is 8 ms, or 18 %.
 
-**Where the time goes.** One step has 105 exchanges. The exchange alone was timed on the three cards (slowest card, both orders). The rest is the served step minus those exchanges. Two served runs with different exchanges give the same rest, at 31 and at 64 rows, which supports the split.
+**Where the time goes.** One step has 105 exchanges. The exchange alone was timed on the three cards (slowest card, both orders, every output checked). The rest is the served step minus those exchanges. Served runs with one and with two pieces give nearly the same rest, which supports the split.
 
-| Rows a step | Exchange today, µs | Two pieces, µs | Rest of the step, ms | Two-card step, ms | Exchange that would tie, µs |
+| Rows a step | Exchange before 6a, µs | Two pieces, µs | Rest of the step, ms | Two-card step, ms | Exchange that would tie, µs |
 |---:|---:|---:|---:|---:|---:|
-| 8 | 55 | 47 | 18.5 | 25.1 | 63 |
-| 31–32 | 185 | 143 | 23.3 | 36.0 | 121 |
-| 64 | about 323 | 271 | 29.5 | about 52 (estimate) | about 214 |
+| 8 | 55 | 47 | 18.6 | 25.1 | 62 |
+| about 30 | 171 | 134 | 24 to 25 | 36.0 | about 110 |
+| 40 | 185 | 174 | not measured | not measured | |
+| 48 | 210 | 204 | not measured | not measured | |
+| 64 | 273 | 267 | not measured | not measured | |
 
 - Three cards need less time than two for everything except the exchange. Only the exchange loses the comparison.
-- The 323 µs at 64 rows is worked back from GLM14's served trial, where two pieces instead of eight took the step from 63.4 to 57.9 ms.
-- From 40 rows (262,144 elements) a step uses the eight pieces chosen for prompts. `ts_pieces_low` alone does not reach those steps; `ts_pieces_min=524288` must go with it.
-- The R9700's link carries 7.0 GB/s, so it needs at least 61 µs at 32 rows and 122 µs at 64. The tie is above that limit, so it is possible in principle. Two pieces do not reach it.
-- Four pieces measure the same as two (149 and 272 µs). If the overlap worked fully they should take about 105 and 190 µs, which is below the tie. This is an estimate from the link rates.
+- From 40 rows (262,144 elements) a step used the eight pieces chosen for prompts. `ts_pieces_low` alone does not reach those steps; `ts_pieces_min=524288` goes with it.
+- **Correction.** The first version put the exchange at 64 rows at 323 µs and expected 5.5 ms there from two pieces. Timed directly it is 273 µs, and two pieces save about 0.7 ms a step at 64 rows and 1.2 ms at 40.
+- Two, four and eight pieces take the same time within 3 % at 48 to 64 rows, about 4 µs a row. That is close to one send and one receive after each other on the R9700's link (7.0 GB/s). The link alone needs 61 µs at 32 rows and 122 µs at 64.
 
 **Steps, in order.** Expected gains are for a step with eight clients. Any repeatable gain ships.
 
 | Step | Work | Expected | Owner |
 |---|---|---|---|
-| 6a | Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288`, with `ts_pieces_low_min` from the running build. Differing-reply check below | 4 to 5.5 ms from 32 rows (measured: 4.3 at four clients, 5.5 at eight); 0.8 ms at one client | bigcherry-2 build, bigcherry-4 cards |
+| 6a | **Measured, passed.** Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288` (#3887) | 0.8 ms at one client, 4.8 at four, 3.9 at eight (about 34 rows); about 0.7 at 64 rows | bigcherry-2 build, bigcherry-4 cards |
 | 6b | 16/8 on three cards (#3864): bring it onto main, then its start | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-2, bigcherry-4 cards |
-| 6c | Make four pieces overlap. Find where the time goes with the kernel's own time stamps, then change the schedule | Up to 4 ms at 32 rows and 8 ms at 64; not proven | codex-nck13 |
+| 6c | Make four pieces overlap. Find where the time goes with the kernel's own time stamps, then change the schedule | Up to 4 ms at 32 rows, more at 64; not proven | codex-nck13 |
 | 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c |
 | 6e | Gated quantiser (#3878) from 512 rows | Prompts only; nothing on decode | bigcherry-2, after 6b |
-| 6f | Decode in two overlapping groups of clients. Only on paper until 6c is known | Up to about 9 ms at 64 rows, a loss at 32 rows and below | bigcherry-3 |
+| 6f | Decode in two overlapping groups of clients. Only on paper until 6c is known | To be recalculated from a step time at 64 rows; a loss at 32 rows and below | bigcherry-3 |
 | 6g | Two against three cards on one build, both with everything that landed | The answer | bigcherry-4 |
 
-**What to expect.** 6a leaves three cards about 2 ms behind at four clients and about 3 to 6 ms behind at eight. 6b, 6d and 6e do not change that. Eight clients can be won only if 6c or 6f works, and neither is proven. Work that also speeds up two cards moves the target: the exchange in pieces for two XTX could save them up to 3 ms (GLM11).
+**6a, result, 27 December.** Three-card int8 layout, one build, A B B A. A is the layout's pin, B adds the two settings.
+
+| Clients | Rows a step | A, ms a step | B, ms a step | Change |
+|---:|---:|---:|---:|---:|
+| 1 | 8 | 24.41, 24.47 | 23.63, 23.67 | −3.2 % |
+| 4 | 29.5 | 43.01, 43.17 | 38.31, 38.24 | −11 % |
+| 8 | about 34 | 43.71, 43.75 | 39.98, 39.65 | −9 % |
+
+Times are adjusted to equal drafts a step. All 56 greedy replies were identical in all four runs, known answers were right and nothing faulted. A cold 32K prompt took 12.2 to 12.4 s with B; A gave 12.3 and 13.5 s.
+
+**Where that leaves the comparison.** The two-card runs of #3881 used the same prompts on another build: 36.0 ms at four clients and 38.1 to 39.0 ms at eight. So three cards are about 2 ms behind at four clients and about 1 ms at eight on this load. This load has only about 4.6 of its 8 clients running at a time. With all eight running, a step has up to 64 rows, 6a gains little there, and three cards stay behind by more. 6b, 6d and 6e do not change that. 6c and 6f decide it, and neither is proven. Work that also speeds up two cards moves the target: the exchange in pieces for two XTX could save them up to 3 ms (GLM11).
 
 **6a, differing replies.** GLM14 saw 3 of 52 greedy replies differ, two of them between the control runs. One boot, distinct prompts, fixed order of arrival. Run the control twice first. One client must give identical replies in every arm. With four and eight clients, a reply counts as changed only if both control runs agree on it and both trial runs differ from it. Any such reply stops the step until it is explained. The byte check of the exchange on every rank comes first.
 
@@ -157,9 +168,9 @@ pass: same bytes on every card, in place and not, odd tails, slot wrap
 
 The source has a split form with a flag after each half. Time it before writing a new one. It has no write-once path, so it sends more bytes from the XTX cards.
 
-**6f, why it may work.** Clients do not read each other's cache, so a step can be cut between clients and one group can compute while the other exchanges. Two half steps compute about 47 ms at 64 rows, against 57.9 ms with 6a. At 32 rows they compute about 41 ms, against 37.9 ms. So it would apply only to large steps. It needs a change in the engine's step, not only a kernel.
+**6f, why it may work.** Clients do not read each other's cache, so a step can be cut between clients and one group can compute while the other exchanges. At 32 rows two half steps would compute about 41 ms, more than the 38 ms of the whole step with 6a, so it could apply only to large steps. 6g gives the step time at 64 rows that this needs. It takes a change in the engine's step, not only a kernel.
 
-**6g, the comparison.** Production two cards against the three-card test layout, order A B B A, stock power, 1, 4 and 8 clients. Fixed arrival and fixed reply lengths, so both run the same rows. Report ms a step, rows a step, tok/s and a cold 32K prompt. The production layout changes only on the owner's order.
+**6g, the comparison.** Production two cards against the three-card test layout, order A B B A, stock power, 1, 4 and 8 clients. Fixed arrival and fixed reply lengths, so both run the same rows. Keep eight clients busy for the whole measurement: a finished request is replaced at once, and the mean of running requests must be above 7.5. Report ms a step, rows a step, tok/s and a cold 32K prompt. The production layout changes only on the owner's order.
 
 ### Not pursued
 
