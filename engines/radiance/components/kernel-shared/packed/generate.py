@@ -25,7 +25,7 @@ def unit(root, stage, gqa):
     if gqa == "h128":
         if stage == "prefill":
             body += between(source, "#ifndef G8_P_NWARPS", "// ---- prefill ---")
-        for rules in ("layout", stage):
+        for rules in ("layout", stage, stage + "_h128"):
             body = rewrite(body, rules, name)
         return body + (here / (stage + "_h128.inc")).read_text()
     if stage == "decode":
