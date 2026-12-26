@@ -104,7 +104,7 @@ Small. The fix changes where 2 KB of counters go. If explanation A is wrong, the
 
 ## Acceptance Criteria
 
-The cause is shown by the report, not assumed. 20 starts with four lanes run without a hang. No layout ships with more than one small lane before that.
+The cause is shown by the report, not assumed. 20 starts with more than one small lane run without a hang: 12 with four lanes (done) and at least 8 with two, 4 and 32, on merged code. Changed on 26 December from 20 with four lanes, agreed with the lead: two lanes are the most that would ship, and four are the harder case already passed 12 times. No layout ships with more than one small lane before that.
 
 ## Notes
 

@@ -311,7 +311,7 @@ Step 9: for every line, the command under Code Samples finds the row at its rest
 
 25 December reconciliation. Step 6 landed in #3673 and step 9 in #3667. Next, bigcherry-4 coordinates libr4d-exp with GLM09 and moves the three Qwen4 16/8 rows there in step 5. Leave packed implementation headers patch-provided. Delete the five unused rows and their instantiations, remove corresponding chain entries, test for dangling chain entries and record the code size delta. Step 8 must count production rows alone when checking a shipped layout.
 
-2026-12-26. Steps 1 to 4, 6, 7 and 9 are done. Left: step 5, now only a deletion, and step 8, the gate; both without a card, and they fit one PR. The text above about moving three rows to libr4d-exp no longer applies.
+2026-12-26. Steps 1 to 4, 6, 7 and 9 are done. Left: step 5, now only a deletion, and step 8, the gate; both without a card, and they fit one PR (bigcherry-2, after #3821). The text above about moving three rows to libr4d-exp no longer applies.
 
 ## Change Log
 
