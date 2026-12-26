@@ -2528,7 +2528,10 @@ void engine_first_remeasure_is_derived_and_falls_back() {
         }();
         std::cerr.rdbuf(console);
         std::cerr << said.str();
-        for (const auto& item : fs::recursive_directory_iterator(plan_dir)) plan_files[n] += item.is_regular_file();
+        // A measuring helper's log is named by the second it starts in, so two measures leave one file or two.
+        for (const auto& item : fs::recursive_directory_iterator(plan_dir))
+            plan_files[n] += item.is_regular_file() &&
+                item.path().filename().string().find("-measuring-") == std::string::npos;
         if (n == "helper-empty" || n == "tail-empty") {
             std::ifstream counted(log);
             std::cerr << "test: " << n << " measures="
