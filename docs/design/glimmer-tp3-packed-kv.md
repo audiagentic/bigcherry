@@ -146,3 +146,9 @@ Quality needs no new KLD run if check 3 holds: the cache bytes and the arithmeti
 | C | XTX rows at 8 queries, R9700 rows, plugin gate, test layout `glimmer15-tp3-iq8r-bf16i8` | three cards |
 
 A and B are independent. C needs B's generator. Rows start in `libr3d-exp` only if their check 3 is not yet run when the PR is ready.
+
+### Step B implementation and decision
+
+Build A and B from one base. Keep the int8 tables unchanged. For packed causal queries select exactly one row at 8 and 9 queries for each of window zero and window positive. Reject noncausal queries. Only global prefill advertises dynamic splitting. Compare the window kernel with prefetch 2 before choosing the form.
+
+In one leased XTX session, check correctness at one row, 2,048 rows and a window starting inside a page first. Stop on any mismatch. Run the remaining reference and mutant cases above before timing. Check the issued kernel names in the log. Compare with A at 1–8, 9–16 and 2,048 rows over 8K to 256K context. Keep the shim for any band where the native row loses and record the exception in the PR. The production two-card start must give correct replies without faults and a median step no slower than A. Step C copies only the three-card test layout and changes its cache type.
