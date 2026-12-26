@@ -50,10 +50,10 @@ Step 3 (two XTX) is the active work. Its Qwen4 part is "Step 3, Qwen4 on two XTX
 
 1. [x] Flash-Next on two XTX: native rows in libr3d-exp (#3798), card run on 26 December. Slower than 8/8 at equal cache tokens, so no layout changes. Left: the repeat with equal experts on the cards and the long known answers, then the merge (bigcherry-2).
 2. [x] Qwen4 A: production against the R9700 helper, both 8/8. The helper is much slower: no.
-3. [ ] Qwen4 B: three native GQA8 rows in libr3d-exp, on top of #3798 (bigcherry-2). Review: bigcherry-3 and codex.
-4. [ ] Qwen4 C, decisive: 16/8 on the two XTX alone against production, no helper (bigcherry-4, after B).
-5. [ ] flashnext-4gpu against flashnext-4gpu-bf16i8 at equal cache tokens, with a run that is needed anyway.
-6. [ ] After KSR11 step 5: Qwen4 on the R9700 alone in the production and the experimental home.
+3. [ ] Qwen4 B: three native GQA8 rows and their two packed stores (#3821). On the owner's decision they go to libr3d-bc for general use, not to libr3d-exp. **The one step left: this merge, after its four checks (end of Notes).**
+4. [x] Qwen4 C: 16/8 on the two XTX alone against production. Slower for a cold prompt under full load, quality better by a twentieth of the noise; the owner keeps 8/8 in production.
+5. Dropped, 26 December: flashnext-4gpu against its 16/8 layout. The layout exists, so 16/8 is available; the format does not change without a measurement, and none is planned.
+6. Dropped, 26 December: the R9700 rows for Qwen4 stay in the shipped library (KSR11 step 5), where they have already run.
 
 A production layout changes only on the owner's decision.
 
@@ -543,6 +543,8 @@ Next: arm C's start twice more, with three eighth-client readings each. 16/8 is 
 - The difference is a twentieth of the arithmetic noise. The cost is a 13.5 to 25 % slower cold 32K prompt beside seven long conversations and 46 % more memory an entry.
 - **Owner's decision, 2026-12-26: merge the rows for general use; production stays 8/8.** The three GQA8 attention rows and the two packed stores they need move from libr3d-exp to libr3d-bc (#3821), so `kv-cache-dtype: bf16_i8` works for Qwen4 on a normal build. No layout and no default changes.
 - Before the merge: the five production layouts select the same kernels as before; the rows exist in one library only; one Qwen4 start with 16/8 on a normal build issues all five rows, answers the known questions and has no fault; one production start is unchanged.
+
+2026-12-26, closing. Glimmer on three cards is GLM15's, NemoChonk NCK25's. With #3821 merged, 16/8 is available on every Flash-Next, Qwen4 and two-card Glimmer layout, and this item closes.
 
 ## Change Log
 

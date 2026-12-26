@@ -104,7 +104,7 @@ Small. The fix changes where 2 KB of counters go. If explanation A is wrong, the
 
 ## Acceptance Criteria
 
-The cause is shown by the report, not assumed. 20 starts with four lanes run without a hang. No layout ships with more than one small lane before that.
+The cause is shown by the report, not assumed. 20 starts with more than one small lane run without a hang: 12 with four lanes (done) and at least 8 with two, 4 and 32, on merged code. Changed on 26 December from 20 with four lanes, agreed with the lead: two lanes are the most that would ship, and four are the harder case already passed 12 times. No layout ships with more than one small lane before that.
 
 ## Notes
 
@@ -145,6 +145,8 @@ watch's lock, so an older time could arrive second, wrap the unsigned age and re
 real report. Also the second look before a waited reload could come from another thread at
 once. The helper's threads now look through one gate (one at a time, 100 ms apart, the time read inside), and the watch
 drops a look older than the last one.
+
+2026-12-26, closing. The fix is merged (#3767, #3807). The reports show the cause as far as it is known: a queue of the RX 6900 XT stops launching; why it stops is not known and is not pursued here. 12 of the 20 required starts are done, with four small lanes. The 12 fresh starts of RSC56 with two lanes (4 and 32) on merged code are the ones left; they count here because two lanes are what a layout would use. If all 12 answer, this item closes.
 
 ## Change Log
 

@@ -166,6 +166,8 @@ First falsifier for removing the redundant gated check is a W4 declaration that 
 
 2026-12-25. One remaining step: remove the redundant gated-kernel check and the two launch settings that the worker still sends, after a trace shows that no row changes; codex-rum64-212. The other private operations stay, with the reasons in the inventory of 24 December. No private W4 small launch is left, and the selected-weight loading is not pursued.
 
+2026-12-26. The redundant gated-kernel check is gone (#3709). One step left: the worker still sends two settings to every kernel library (`r4d_moe_gemm_pin_prefill` when a form is stated, `r4d_moe_gemm_pin_down_tile` always). Trace the issued rows with and without them; remove each that changes nothing, and record the reason and a measurement for one that stays. Owner codex-rum64-212.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
