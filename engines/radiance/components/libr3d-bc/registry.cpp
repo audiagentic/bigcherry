@@ -176,7 +176,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
 // derives it from the served graphs.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return k && (bc_i8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_decode_owns(k) || bc_attn_h128_gqa8_owns(k) || bc_attn_h128_gqa16_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k) || bc_w4_gemv_owns(k)) ? 1 : 0;
+    return k && (bc_hc_chain(k) || bc_i8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_decode_owns(k) || bc_attn_h128_gqa8_owns(k) || bc_attn_h128_gqa16_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k) || bc_w4_gemv_owns(k)) ? 1 : 0;
 }
 extern "C" int rad_kernel_collective(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
