@@ -134,12 +134,29 @@ class Gqa16Rows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",', text.split("kChainedRows[] = {")[1].split("};")[0])
         # the int8 rows follow libr4d; the packed decode and window rows are our own (GLM15), chained like them
-        packed = ["attn_decode_h128_gqa16_b16i8", "attn_window_h128_gqa16_b16i8kv"]
+        packed = ["attn_decode_h128_gqa16_b16i8", "attn_decode_h128_gqa16w_b16i8"]
         self.assertEqual(owned, self.fx["chained"] + packed)
         self.assertEqual(len(self.fx["chained"]), 2)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_h128_gqa16_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_h128_gqa16_chain(k)", reg.split("rad_kernel_chain")[1])
+
+    def test_packed_native_dispatch(self):
+        rows = lr.owned_rows(self.path, "kOwnB16")
+        self.assertEqual(len(rows), 4)
+        for name, row in rows.items():
+            window = "16w_" in name
+            decode = "_decode_" in name
+            self.assertEqual(row["constraints"], [
+                ["window", "RAD_C_GE" if window else "RAD_C_EQ", str(int(window)), "0"],
+                ["head_dim", "RAD_C_EQ", "128", "0"], ["gqa", "RAD_C_EQ", "16", "0"],
+                ["block_size", "RAD_C_EQ", "16", "0"], ["causal", "RAD_C_EQ", "1", "0"],
+                ["q_len", "RAD_C_LE" if decode else "RAD_C_GE", "8" if decode else "9", "0"],
+                ["q_dtype", "RAD_C_IN", "0", "bf16"], ["kv_dtype", "RAD_C_IN", "0", "bf16_i8"],
+            ])
+            self.assertEqual(row["launch"], "bc_rad_" + name[:-3])
+            self.assertEqual(row["scratch"], row["launch"] + "_scratch" if decode or not window else "0")
+            self.assertEqual(row["capabilities"], "1ull << 0" if not (window or decode) else "0")
 
     def test_units_are_built_unchanged(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")

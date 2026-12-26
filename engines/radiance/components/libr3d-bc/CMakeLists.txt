@@ -97,7 +97,7 @@ file(GENERATE OUTPUT ${attn_h128_gqa8_wrapper} CONTENT "#define BC_G8_NATIVE_LAU
 # Muse Glimmer at two ranks (GLM02): local gqa 16. The global prefill and decode unit (libr4d's r4d_attn_paged_h128_gqa16.hip, its h128 leg only) and the any-window
 # unit (r4d_attn_paged_window.hip, every geometry it builds), libr4d's text through the same shim headers, no rewrite.
 set(attn_h128_gqa16_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h128_gqa16.hip)
-file(GENERATE OUTPUT ${attn_h128_gqa16_wrapper} CONTENT "#define BC_G8_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h128_gqa16.hip\"\n#include \"${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_b16.inc\"\n")
+file(GENERATE OUTPUT ${attn_h128_gqa16_wrapper} CONTENT "#define BC_G8_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h128_gqa16.hip\"\n")
 set(attn_window_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_window.hip)
 file(GENERATE OUTPUT ${attn_window_wrapper} CONTENT "#define BC_WIN_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_window.hip\"\n")
 # 2.10's INT8 QSA pair unit: libr4d's h128 gqa-8 unit calls its pair launchers, so it is built with it (no row of ours; same shim headers).
@@ -124,6 +124,8 @@ file(GLOB packed_rules CONFIGURE_DEPENDS ${packed_dir}/*.rw ${packed_dir}/*.inc)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${packed_rules} ${packed_dir}/generate.py
     ${r3d}/r3d_attn_decode_h256.hip ${r3d}/r3d_attn_prefill_h256.hip)
 execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${r3d} ${CMAKE_CURRENT_BINARY_DIR} 8
+    COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${r3d} ${CMAKE_CURRENT_BINARY_DIR} h128
     COMMAND_ERROR_IS_FATAL ANY)
 # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128, from libgeneric's unit with the rules in kernel-shared/packed.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${RADIANCE_SRC}/libgeneric/gen_qkv_norm_rope.hip ${r4d}/r4d_b16_kv.h)
@@ -207,7 +209,7 @@ if(EXISTS "${grouped_arch}")
 endif()
 
 rad_add_plugin(libr3d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/packed_rows.cpp" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp"
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/packed_rows.cpp" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_quant_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/dense_gdn_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"

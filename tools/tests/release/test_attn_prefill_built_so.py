@@ -73,7 +73,7 @@ class BuiltPlugin(unittest.TestCase):
         for t in TABLES:
             owned |= set(source_null_pattern(BC / t))
         # GLM09: the head-128 packed 16/8 rows, our own table beside the libr4d-mirrored one of attn_h128_gqa16_rows.cpp
-        owned |= {"attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc"}
+        owned |= {"attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "attn_prefill_h128_gqa16w_b16i8_bc", "attn_decode_h128_gqa16w_b16i8_bc"}
         attn = {n for n in self.rows if n.startswith("attn_")}
         self.assertEqual(attn - owned, set(), "attention rows registered but not in an owned table")
         self.assertEqual(owned - set(self.rows), set())
@@ -82,6 +82,14 @@ class BuiltPlugin(unittest.TestCase):
         owned = sum(len(source_null_pattern(BC / t)) for t in TABLES)
         self.assertGreaterEqual(len(self.rows), owned)
         self.assertEqual(len(self.rows), self.lib.rad_kernel_count())
+
+    def test_packed_glimmer_callbacks(self):
+        for name in lr.owned_rows(BC / "attn_h128_gqa16_rows.cpp", "kOwnB16"):
+            i, row = self.rows[name]
+            decode = "_decode_" in name
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if decode else 0)
+            self.assertEqual(bool(row.scratch), decode or "16w_" not in name)
+            self.assertEqual(self.lib.rad_kernel_concurrent(i), 1)
 
     def test_launch_answers_of_the_attention_rows_come_from_the_callbacks(self):
         fx = json.loads(FIXTURE.read_text(encoding="utf-8"))

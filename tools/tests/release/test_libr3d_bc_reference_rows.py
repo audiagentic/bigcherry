@@ -35,7 +35,7 @@ EXPECTED_ROWS = frozenset({
     "quant_act_fp8_g32_bc", "relu2_clamped_had_quant_i8g_bc", "relu2_clamped_quant_fp8_g32_bc",
     "router_sigmoid_gemm_topk_scatter_top10_bc", "wres_read_had_quant_i8g_dual_bc", "wres_read_had_quant_i8g_bc",
     "wres_read_bc", "wres_write_bc",
-    "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "kv_store_page16_h128_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc", "attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
+    "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "kv_store_page16_h128_b16i8_bc", "attn_prefill_h128_gqa16w_b16i8_bc", "attn_decode_h128_gqa16w_b16i8_bc", "attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
     "gemm_iq8r_nt_m16_bc", "gemm_i8a8_multi_m16_bc",
     "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "moe_gemm_w4a8_gemv_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_bf16kv_bc",
