@@ -25,6 +25,25 @@ class PackedRows(unittest.TestCase):
     def test_exactly_these_eight_rows(self):
         self.assertEqual(set(self.rows), ATTN | STORE)
 
+    def test_the_attention_rows_limits_gate_and_priority(self):
+        text = SOURCE.read_text(encoding="utf-8")
+        for name in ATTN:
+            got = self.constraints(name)
+            prefill = name.startswith("attn_prefill")
+            gated = name.startswith(("attn_decode_gq_", "attn_decode_ghq_"))
+            if prefill:
+                self.assertEqual(got["causal"][:2], ("RAD_C_EQ", "1"), name)
+                self.assertNotIn("q_len", got, name)
+            else:
+                self.assertEqual(got["q_len"][:2], ("RAD_C_LE", "8" if GQA[name] == "8" else "5"), name)
+            self.assertEqual("group" in got, gated, name)
+            if gated:
+                self.assertEqual(got["group"][:2], ("RAD_C_EQ", "128"), name)
+                self.assertEqual(got["act"][2], "sigmoid", name)
+            # decode outranks prefill, so a short query takes the decode row
+            row = text[text.index('{"%s"' % name):]
+            self.assertIn("RAD_DOMAIN_DEVICE, %d," % (60 if prefill else 70), row[:400], name)
+
     def test_the_production_library_has_none_of_them(self):
         for path in (COMPONENTS / "libr3d-bc").rglob("*.cpp"):
             text = path.read_text(encoding="utf-8")
