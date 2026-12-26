@@ -118,8 +118,8 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 5)   # the quantiser row, two IQR rows, W4 Gemv and IQ8R
-        self.assertEqual(lib.rad_kernel_schema_count(), 2)   # had_quant_act_fp8 and moe_gemm_q
+        self.assertEqual(lib.rad_kernel_count(), 6)   # the quantiser row, two IQR rows, W4 Gemv, IQ8R and the packed store
+        self.assertEqual(lib.rad_kernel_schema_count(), 3)   # had_quant_act_fp8, moe_gemm_q and qkv_norm_rope_kv_store
         self.assertFalse(lib.rad_kernel_at(-1))
         self.assertFalse(lib.rad_kernel_at(5))
         self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 5)],
