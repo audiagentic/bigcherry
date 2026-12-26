@@ -33,8 +33,6 @@ EXPECTED_ROWS = frozenset({
     "gemm_iq8r_nt_m16_bc", "gemm_i8a8_multi_m16_bc",
     "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "moe_gemm_w4a8_gemv_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_bf16kv_bc",
-    "attn_prefill_h256_gqa8_bs4_i8_bc",
-    "attn_decode_ghq_h256_gqa8_bs4_i8_bc",
     "attn_prefill_h256_gqa6_b16i8_bc", "attn_decode_h256_gqa6_b16i8_bc", "attn_decode_h128_gqa4_fp8kv_bc",
     "attn_prefill_h128_gqa8_i8_bc", "attn_decode_h128_gqa8_i8_bc",
     "attn_prefill_h128_gqa8w_i8_bc", "attn_qrow_h128_gqa8_i8_bc",

@@ -86,3 +86,9 @@ reason = "KSR11 moved these DS41 and GGML units to libr3d-exp. Only the experime
 units = [
     "r4d_ds41_elem", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ds41_sparse", "r4d_ggml_wmma",
 ]
+
+[[group]]
+reason = "upstream libr3d's own rows serve Qwen4 on gfx11 (RSC46); libr3d-bc's rows and their unit were removed"
+units = [
+    "r4d_attn_paged_h256_gqa8_bs4",
+]
