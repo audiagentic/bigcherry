@@ -26,6 +26,7 @@ The group-32 FP8 quantiser remains active alongside the removal of the group-128
 | `R4D_IQR_FORMS` | Dense IQR trellises except 5-bit computed codes with FP32 row scales | gfx1201 | Expert formats have separate launchers | #3673 · `2494a627e:kernel-shared/iqr/bc_iqr_gemm.hip` |
 | `attn_decode_h128_gqa4_bf16kv_bc`, `attn_decode_h128_gqa8w_i8_bc`, `attn_decode_h256_gqa6_bf16kv_bc` | H128_GQA4_BF16KV · H128_GQA8W_I8 · H256_GQA6_BF16KV | gfx1100 | Upstream matched or beat these rows | #3624 · `5d064eaec:libr3d-bc/attn_decode_rows.cpp` |
 | `attn_decode_h256_gqa8_bs4_i8_bc` | H256_GQA8_BS4_I8 | gfx1100 | Upstream matched or beat these rows | #3624 · `5d064eaec:libr3d-bc/attn_gqa8_bs4_rows.cpp` |
+| `attn_prefill_h256_gqa8_bs4_i8_bc`, `attn_decode_ghq_h256_gqa8_bs4_i8_bc` | H256_GQA8_BS4_I8, with their unit | gfx1100 | Upstream's rows serve Qwen4 with earlier first tokens (RSC46 arm U) | `6c8152a3b:libr3d-bc/attn_gqa8_bs4_rows.cpp` |
 | `embed_attn_bc` | Noncausal vision attention, BF16 H128 | gfx1100 | Upstream matched or beat these rows | #3624 · `5d064eaec:libr3d-bc/grouped_quant_and_gdp_rows.h` |
 | `gemm_nt_q_iq8r_halo_tiled_bc`, `logits_gemm_i8_bc` | Tiled IQ8R projection and INT8 output head | gfx1100 | Upstream matched or beat these rows | #3624 · `5d064eaec:libr3d-bc/registry.cpp` |
 | `attn_decode_h128_gqa16_bf16kv_bc`, `attn_prefill_h128_gqa16_bf16kv_bc`, `attn_window_h128_gqa16_bf16kv_bc` | H128_GQA16_BF16KV | gfx1100 | No configured XTX layout selected these rows | #3547 · `af03c82d2:libr3d-bc/attn_h128_gqa16_rows.cpp` |

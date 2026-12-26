@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261226_000405_qwen4-on-two-rx-7900-xtx-gives_9697",
+  "files": [
+    "engines/radiance/components/libr3d-bc/attn_gqa8_bs4_rows.cpp",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "layouts/radiance/graphs.json"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed libr3d-bc's gqa-8 page-4 int8 prefill and gated decode rows and their unit; upstream libr3d's rows serve Qwen4.",
+  "timestamp-utc": "2026-12-26T00:04:05.923987Z",
+  "user-summary-candidate": "Qwen4 on two RX 7900 XTX gives earlier first tokens on cold prompts."
+}
