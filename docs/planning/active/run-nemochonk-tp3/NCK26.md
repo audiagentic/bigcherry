@@ -163,7 +163,7 @@ It starts one block column for every 16 rows and has no spills. The matching ker
 
 ### Order and stop rule
 
-Candidate 1 first: it is the largest for eight clients and helps one client too. Then 2, 3 and 4 for prompts, one kernel a PR. Stop when no kernel saves more than 1% of a step or prompt.
+Candidate 1 first: it is the largest for eight clients and helps one client too. Then 2, 3 and 4 for prompts, one kernel a PR. There is no minimum gain: a kernel ships if it is faster beyond the spread at some size and slower at none it is used for. Limit it to the sizes where it wins.
 
 ## Code Samples & Guidance
 

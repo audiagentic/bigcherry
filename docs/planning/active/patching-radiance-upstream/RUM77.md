@@ -24,7 +24,7 @@ RUM76 estimates the gain still on offer at a few per cent at most. It depends on
 ## Steps
 
 1. Measure the wait of one recall on qwen4-tp2-xtx-iq8r and qwen4-r9700-iq4r, from step timing around recalls in one 64K prompt. Stop here if it is under 2 ms: 2.12.1's behaviour is then close to the best.
-2. From the wait and the copy time of one step's worth, work out the best number of steps to take back at once (design below) and the gain it can give. Stop if under 2 % of the prompt time.
+2. From the wait and the copy time of one step's worth, work out the best number of steps to take back at once (design below) and the gain it can give. Any gain beyond the spread of the runs is worth building; stop only if there is none.
 3. Build it as an experiment patch that replaces the admission call, without the doubling. Measure against the RUM76 build.
 4. Report the 2.13.0 change upstream. Draft after RUM76's R9700 and 256K runs; the owner approves and posts, or says to.
 5. Keep, promote or drop on the result, and record it in RUM76's evidence.
