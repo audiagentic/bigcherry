@@ -58,3 +58,7 @@ No layout uses these rows.
 | Prefill | 2.08, 7.63 | 13.9, 54.0 | 2.06, 7.56 |
 
 `libr3d-bc`'s prefill row takes 9 query rows or more, so its figure here is not a served shape.
+
+**2026-12-26, later:** the owner chose general use with production unchanged. These three rows and the two stores moved
+to `libr3d-bc` (their GPU code is identical to the build measured above and in the KLD run). Qwen4 stays 8/8 (RSC46).
+
