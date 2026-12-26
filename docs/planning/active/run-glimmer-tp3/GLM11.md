@@ -426,6 +426,8 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 
 **Order 3 bench correction.** Require chain 2 in the new row from its first build. Identify the control rows for each device from a three-card start log or device graph. Time the entire chained run from the preceding linear operation through the three local launches to the next linear operation, then replace only the middle three by the local junction. Use the same pins. The 1% step threshold applies to this whole-run difference. Report unchained timings separately for diagnosis only. Distribute rows across workgroups as the current norm does, with each workgroup processing successive rows when the grid is capped. One workgroup handles one row at a time. Native XTX cleanup follows GLM15 step 6.
 
+**Order 3 result.** The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step against the required 240, 420 and 630 µs. Stop here without engine integration.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -446,3 +448,4 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 - 2026-12-25T23:57:32.980087+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T14:30:57.370797+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T14:34:10.687260+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T16:19:34.776764+00:00 (updated-by): Updated: section:notes
