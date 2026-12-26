@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261226_045332_qwen4-on-7900-xtx-uses-upstrea_2851",
+  "files": [
+    "engines/radiance/components/libr3d-bc/hc_rows.cpp",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/reference/shadows.toml"
+  ],
+  "plan-item-ids": [
+    "RSC46",
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr3d-bc compiles upstream libr3d/r3dh_hc_read.hip for gfx1100 and registers hc_read_e4m3_bc and hc_write_read_e4m3_bc as libr3d's rows; the capped libr4d copy and hc_read_e4m3_general_bc are removed. kbench: within 0.7 % of libr3d with equal error.",
+  "timestamp-utc": "2026-12-26T04:53:32.164891Z",
+  "user-summary-candidate": "Qwen4 on 7900 XTX uses upstream's gated-residual read kernel."
+}
