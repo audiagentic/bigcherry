@@ -97,15 +97,6 @@ class BuiltSchemas(unittest.TestCase):
 
     def assert_matches_fixture(self, records):
         want = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        # rad0146 adds one optional integer to schema 150, shared by both ops.
-        # Select the expectation from the graph producer, independently of the
-        # schema header and the plugin under test. Keep the stock fixture exact.
-        src = os.environ.get("BC_RADIANCE_SRC")
-        if src:
-            producer = Path(src) / "arch/common/rad_block_moe_q.h"
-            if "/* NCK26_DOWN_TOTAL */" in producer.read_text(encoding="utf-8"):
-                for op in ("moe_gemm_q", "moe_gemm_q_gated"):
-                    want[op]["params"].insert(1, ["experts_total", 1, 0, 0])
         self.assertEqual((sorted(set(want) - set(records)), sorted(set(records) - set(want))), ([], []), "(missing, extra) ops")
         self.assertEqual(sorted(op for op in want if records[op] != want[op]), [], "ops whose schema record differs")
 

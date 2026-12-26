@@ -79,9 +79,6 @@ class NemoRanks(unittest.TestCase):
     def test_ownership(self):
         self.chain("nck06-tp3")
 
-    def test_down_experiment(self):
-        self.chain("nck26-down-pair")
-
     @unittest.skipUnless(shutil.which("g++"), "needs g++")
     def test_down_writers(self):
         source = (ROOT / "engines/radiance/components/libr3d-bc/bc_nck_dot.h").read_text()
@@ -131,16 +128,14 @@ class NemoRanks(unittest.TestCase):
             self.assertEqual(hip.count("#ifdef BC_NCK_DOT"), 3)
             schemas = (root / "abi/rad_op_schemas.h").read_text()
             down = schemas.split("kRadSp_150[]", 1)[1].split("};", 1)[0]
-            self.assertEqual('RAD_SP_IO("experts_total")' in down, experiment == "nck26-down-pair")
+            self.assertIn('RAD_SP_IO("experts_total")', down)
             self.assertEqual(hip.count("nck_dot::dot_decode_pair,"), 1)
             fused = schemas.split("kRadSp_moe_relu2_fp8[]", 1)[1].split("};", 1)[0]
             self.assertIn('RAD_SP_IO("experts_total")', fused)
             graph = (root / "arch/common/rad_block_moe_q.h").read_text()
-            paired = experiment == "nck26-down-pair"
-            self.assertEqual(graph.count('RAD_INT("experts_total", c.n_expert_all)'), 1 + paired)
-            if paired:
-                self.assertIn("cohorts.size() == 1 && co.base == 0 && co.len == c.n_expert", graph)
-                self.assertIn('dtype && !std::strcmp(dtype, "mxfp4a8")', graph)
+            self.assertEqual(graph.count('RAD_INT("experts_total", c.n_expert_all)'), 2)
+            self.assertIn("cohorts.size() == 1 && co.base == 0 && co.len == c.n_expert", graph)
+            self.assertIn('dtype && !std::strcmp(dtype, "mxfp4a8")', graph)
             self.assertIn('r4d_geti_or(a, "experts_total", 0)', hip)
             self.assertEqual(hip.count("nck_dot::dot_decode_wide<"), 1)
             self.assertEqual(hip.count("nck_dot::dot_decode<"), 2)

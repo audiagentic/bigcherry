@@ -499,12 +499,17 @@ RESIDENT = FilePatch(
 EXPERT_SCHEMA = FilePatch(
     path="abi/rad_op_schemas.h",
     language="none",
-    description="Optional global expert count for the fused routed up projection",
+    description="Optional global expert count for fused up and sorted down projections",
     edits=(
         edit(
             "dot-schema",
             'static const RadParamSpec kRadSp_moe_relu2_fp8[] = { RAD_SP_I("M"),',
             'static const RadParamSpec kRadSp_moe_relu2_fp8[] = { RAD_SP_I("M"), RAD_SP_IO("experts_total"),',
+        ),
+        edit(
+            "down-schema",
+            'static const RadParamSpec kRadSp_150[] = { RAD_SP_I("M"),',
+            'static const RadParamSpec kRadSp_150[] = { RAD_SP_I("M"), RAD_SP_IO("experts_total"),',
         ),
     ),
 )
@@ -512,12 +517,30 @@ EXPERT_SCHEMA = FilePatch(
 EXPERT_COUNT = FilePatch(
     path="arch/common/rad_block_moe_q.h",
     language="none",
-    description="Give the fused routed projection its global expert count",
+    description="Supply the global count to fused up and complete sorted MXFP4 down projections",
     edits=(
         edit(
             "dot-total",
             'RAD_INT("out_group", 32), RAD_INT("ue8m0", 1) };\n            rad_op hr = decl_q("moe_gemm_q_relu2_fp8",',
             'RAD_INT("experts_total", c.n_expert_all), RAD_INT("out_group", 32), RAD_INT("ue8m0", 1) };\n            rad_op hr = decl_q("moe_gemm_q_relu2_fp8",',
+        ),
+        edit(
+            "down-param",
+            'bool no_zero_tail = false) {',
+            'bool no_zero_tail = false, bool down_mx = false) {',
+        ),
+        edit(
+            "down-total",
+            'if (no_zero_tail) ps.push_back(RAD_INT("no_zero_tail", 1));',
+            'if (no_zero_tail) ps.push_back(RAD_INT("no_zero_tail", 1));\n'
+            '        if (down_mx) ps.push_back(RAD_INT("experts_total", c.n_expert_all));',
+        ),
+        edit(
+            "down-mx",
+            '(ep_no_tail || !is_last_co) && co.s[1].f == 8);',
+            '(ep_no_tail || !is_last_co) && co.s[1].f == 8,\n'
+            '                     cohorts.size() == 1 && co.base == 0 && co.len == c.n_expert &&\n'
+            '                     dtype && !std::strcmp(dtype, "mxfp4a8"));',
         ),
     ),
 )

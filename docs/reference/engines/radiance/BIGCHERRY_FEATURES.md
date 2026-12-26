@@ -139,6 +139,12 @@ models:
   nemochonk: {expert-split: '164,164,184'}
 ```
 
+## Paired expert down projection
+
+Two adjacent rows for the same expert share weight reads on compatible XTX cards.
+
+On by itself; there is no key.
+
 ## Helper cards for experts
 
 Extra cards hold and compute experts that do not fit on the engine cards.
@@ -449,7 +455,6 @@ On by itself; there is no key.
 
 In the source, for measurements and trials. They are not ordinary features.
 
-- **Paired expert down projection** (experiment): Two adjacent rows for the same expert share weight reads on compatible XTX cards.
 - **Uneven helper counts** (experiment): Adds workers of different speeds.
 - **Partial draft replay** (experiment): Replays rejected draft positions.
 - **Expert route replay** (diagnostic): Replays a recorded expert route to compare two settings.
