@@ -69,6 +69,19 @@ The limits, in order:
 
 ## Steps
 
+**Owner, 26 December 2026: the work is about adding features, not about layouts. This list replaces the order below; the tables stay as the record of the estimates.**
+
+| Step | What it adds | State |
+|---|---|---|
+| Decode 2 | The helper's lanes queue ahead (#3832), key `small-lanes` (#3842) | Merged; the key in review; then 12 fresh starts, no timing |
+| P5 | Engine and helper code: two pieces of a prompt at once | Next, codex-rum64-212 |
+| P2, P7 | Owner planner: the coldest experts on the RX 6900 XT, more work on the R9700. Needs decode 3's recording | Deferred |
+| P6 | Faster `hc_read` and dense matrix kernels on the XTX | Deferred |
+| Decode 8 | Proof that a conversation returns from the RAM cache on this layout | Deferred, with a start that is needed anyway |
+| Decode 10 | 16/8 rows for two XTX | Merged as an experiment (#3798) |
+
+Dropped, settings or comparisons only: P4, decode 4, 7, 9 and 11. A code step is shown on a card against the build before it, not against flashnext-4gpu.
+
 Each step is its own run or PR and keeps the best setting so far. Gains are estimates until measured.
 
 ### Prompts
@@ -498,6 +511,17 @@ done_seen = now; next = now + 1
 
 `reload_lane` answers `Done`, `NotHere` (no such call in the build, or a card with MES) or `Failed`; the status line above that says yes or no is out of date. There is no busy answer: the call waits for the stream's lock. Only `Failed` counts toward the three in a row. The watchdog's own call from another thread (`reload_stalled`) can find the lock busy; it is tried again at the next look and is not part of this count.
 
+**Built on `node/rsc56-main-lane`, 26 December** (not yet built as a lane or run on a card): rules 2 to 4, the release
+in its final form, the reload rules and the log lines (`worker_lanes.h`, `lane_in_use.h`, `lane_reload.h`). Rule 1 and
+rule 5 are not built. The two-lane list derived from the drafts and sessions is not in this change: it would give every
+layout a second lane at once, and the planner does not yet count a lane's program memory. The card run states the list
+in a test helper profile; the derived list follows with its own measurement.
+
+Scope of this change, agreed with bigcherry-3: with the one small lane every layout has today nothing changes (same lane
+list, same number of requests queued ahead; `lane_in_use_test` holds the queue rule to the old one, the card run holds
+the replies). A second lane is off unless `small_lanes` states it. The derived list comes after the card figures and
+after the planner counts each lane's program memory.
+
 ## Code Samples & Guidance
 
 ```text
@@ -677,46 +701,9 @@ Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are sm
 
 ## Acceptance Criteria
 
-Pass figures against flashnext-4gpu measured in the same block, with today's figures for scale:
-
-| Load | flashnext-4gpu now | Needed to take the place | Aim |
-|---|---|---|---|
-| 1 client | 19.5 ms a step, 143 tok/s | no slower than 4gpu beyond the spread | 18.5 ms |
-| 4 clients | 50.5 ms, 184 tok/s | at least 5 % less a step | 40 ms |
-| 8 clients | 64.0 ms, 295 tok/s | at least 5 % less a step | 52 ms |
-| Cold 32K and 128K prompt | about 3,500 tok/s | no slower | 3,500 tok/s; 2,600 is where the stop rule applies |
-| Shared cache | 524,288 tokens | the same, no experts read from host memory | the same at 16/8 |
-
-- The aims are targets, not forecasts. The estimates in this item do not reach the prompt figure without step 3b.
-- ms a step is the measure; tok/s is reported with accepted tokens a step, since it follows the text.
-- Each step has a result in docs/evidence, including those that lost, and every kept setting was seen acting in a log.
-- The owner gets one table with both layouts. The place changes only on the owner's order.
-
-Prompt figures, replacing the row for cold prompts above:
-
-| Point | tok/s, 32K prompt |
-|---|---:|
-| Today | 2,800 |
-| Needed to take the place | no slower than flashnext-4gpu in the same block (3,500 today) |
-| Aim after P3 | 4,000 |
-| Aim after P4 | 5,000 |
-| Limit of the pair's present kernels | 6,900; about 8,000 with P5 |
-
-The rule that 2,600 tok/s ends the prompt work is withdrawn. Every result states which of the parts in the description now sets the speed.
-
-
-Aims after the profile of 25 December, replacing the prompt table above:
-
-| Point | tok/s, 32K prompt |
-|---|---:|
-| Today, text that suits the ranking / other text | 2,800 / 2,400 |
-| Needed to take the place | no slower than flashnext-4gpu in the same block, on two kinds of text (3,560 on the first) |
-| Aim after P2 | 2,800 on both |
-| Aim after P5 | 3,900 |
-| Aim after P6 | 4,300 |
-| Limit of the present kernels | 4,700; about 5,300 with P7 |
-
-Every prompt figure is given for two kinds of text from now on.
+- Each code step above is merged and available by configuration, or has a recorded reason why it stopped.
+- Each step: replies unchanged, no fault, and no slower than the build before it.
+- No production layout changes. The former target, taking flashnext-4gpu's place, is dropped with the owner's decision of 26 December; its figures are in this file's history.
 
 ## Notes
 
@@ -750,7 +737,23 @@ Sources of the figures, for whoever repeats them:
 - **A move of experts stops the helper.** `Claim::retarget` sets the last queued sequence to 0. A side lane queues nothing afterwards, so its next park cancels at a sequence above 0, the claim refuses, and the helper stops. Earlier every lane refilled at once, so this could not happen. The claim must accept a cancel while nothing has been queued since the move. The unit test holds: park, retarget, park with an empty queue, queue again.
 - **`use_` has the wrong size.** It has `kLaneSlots` entries, the ring depth of 4, and is indexed by slot, which is ranks times helpers. No layout here passes 4; two ranks with three helpers would write past it. It must have one entry for each slot.
 
-The card run gets one more case: two small lanes stated, one live expert move, then a burst that uses only one of the lanes. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
+The card run gets one more case: two small lanes stated and one start with the no-op epoch cycle on, whose commits call `retarget_bank`. A live expert move is not run: pre-queued lanes and moves exclude each other (`qualifies` in `r3_moe_worker.cpp` asks for no placement policy and no forced moves), so the CPU test covers that path. Order: fixes, build, unit tests, then the card run of Validation after Qwen4 is finished.
+
+**Step B card run, 2026-12-26: passes.** `flashnext-4gpu`, order A B B A; A = `main` with one small lane of 4 rows, B = step B with lanes of 4 and 32 rows. Mean of two starts, milliseconds a step (words / code prompts):
+
+| clients | A | B | change | tokens a second, words |
+|---|---|---|---|---|
+| 1 | 19.3 / 19.5 | 19.2 / 19.5 | -0.2 / -0.1 % | 134 to 134 |
+| 2 | 43.2 / 40.4 | 23.3 / 24.4 | -46 / -40 % | 133 to 215 |
+| 4 | 44.1 / 48.3 | 28.9 / 29.2 | -35 / -40 % | 231 to 345 |
+| 8 | 55.3 / 65.7 | 42.3 / 43.4 | -24 / -34 % | 364 to 448 |
+
+- All limits set beforehand are met. The same replies before and after the load in every start, no faults, no stall. A's times agree with an independent start of the production file the same day (19.3, 49.7 and 63.0 ms at 1, 4 and 8 clients).
+- Start C: 24 no-op epoch cycles with two lanes, helpers alive, same replies.
+- Not run yet, and needed before a production layout uses two lanes: points 2 and 3 of the card list in Validation (12 fresh starts with two idle waits of 60 s; a 32K prompt beside three replying clients). RSC57's hang came at the start of a run with four lanes, so the fresh starts count.
+- With one lane, which is what every layout has today, nothing changes. Next is step 2b, the config key; whether `flashnext-4gpu` uses two lanes is the owner's decision.
+
+2026-12-26, on the owner's decision that the work is about features and not layouts: the comparison of a 32K prompt beside three replying clients is dropped, and no layout states two lanes unless the owner asks. The feature is the key `small-lanes` (#3842). The 12 fresh starts with two lanes stay, as the proof that it is safe to use (RSC57).
 
 ## Change Log
 

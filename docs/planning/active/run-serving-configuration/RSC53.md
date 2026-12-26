@@ -2,7 +2,7 @@
 id: RSC53
 order: 0
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-23T22:59:13.643606+00:00'
 breadth: ''
 skill: advanced
@@ -38,22 +38,13 @@ Owner, 2026-12-24: maximum cache means the largest cache that costs no speed. Th
 
 ## Steps
 
-Design and review: bigcherry-3. Owners are proposals.
+**Owner, 26 December 2026: today's layouts stay; the work is about adding features, not about layouts.** The Qwen4 layout question is closed: `qwen4-tp2-xtx-iq8r` is unchanged.
 
-1. **NemoChonk: assignment by use at 222/222/68.** codex-nck13, which ran the capacity test. Container copy reordered as in NCK22's test H. Trace first, then the speed comparison. M.
-2. **NemoChonk: size with 16/8.** bigcherry-4, after NCK25. A 16/8 token takes 784 bytes where BF16 takes 1,024, so the same memory holds 31% more. S.
-3. **NemoChonk: assignment at load.** codex-nck13, only if step 1 passes. The engine orders the experts from a heat file, so no reordered container is needed. M.
-4. **Qwen4 and Flash-Next: step time against cache size.** bigcherry-4, with the 16/8 layouts of RSC50. S a model.
-5. **27B: memory list.** bigcherry-2. One start, no speed run. S.
-6. **Set the sizes.** The measured size goes into each layout with its evidence. Production layouts change on the owner's order.
+One step is left, the feature itself:
 
-**First, on the owner's order of 26 December (before steps 1 to 6): experts first, the cache takes what is left, configuration can override.** Design: "Experts first" below. bigcherry-4 implements, codex and bigcherry-3 review.
+8. [ ] The engine's default when a layout states no cache size: experts first, the cache takes what is left, configuration can override ("Experts first" below). One edit, about 20 lines, with its tests; one start that shows it on a card. bigcherry-4 implements, codex and bigcherry-3 review. No shipped layout changes, since each states its size. S.
 
-7. [ ] Config-only starts, no code: Qwen4 on two XTX and flashnext-4gpu. S.
-8. [ ] The default in the engine: one edit, about 20 lines, with its tests. S.
-9. [ ] Card check of the default, then remove `kv-cache-tokens` from the Qwen4 layouts and flashnext-4gpu. S.
-
-Step 7 is done for the pools. Next in it: Qwen4 with `max-model-len: 557056`, cache filled over 90 %, then speed against today's layout.
+Dropped with that decision, no feature in them: the NemoChonk size studies (1, 2), step time against cache size for Qwen4 and Flash-Next (4), the 27B memory list (5), setting sizes in layouts (6, 9). Assigning NemoChonk's experts by use at load (3) is a feature the owner asked for; it moved to NCK26 step 7. Step 7 is done; its results stay below for a later question.
 
 ## Detailed Solution & Technical Design
 
@@ -247,9 +238,10 @@ Risks:
 
 ## Acceptance Criteria
 
-- Each production model has a measured largest free size, with the next larger size and what it costs.
-- NemoChonk: a cache above 1,243,872 tokens with no loss at 1, 2, 4 or 8 clients, or the trace that shows why not.
-- The 27B has a memory list and a decision.
+- A layout that states no cache size starts with all experts on the cards where they fit, and the cache takes the rest; where they do not fit, the engine's own rule applies.
+- A stated `kv-cache-tokens`, a dense model and uneven ranks give exactly today's split, shown without a card.
+- One start on a card with the default: experts and cache as planned, a correct answer, no fault.
+- No production layout changes.
 
 ## Notes
 
@@ -344,6 +336,8 @@ Risks:
 - **Proposal to the owner:** for qwen4-tp2-xtx-iq8r remove `kv-cache-tokens`, add `max-model-len: 524288` and this `prefill-governor`. It follows the order "experts first". The price is the longest session, 524,288 instead of 1,048,576, and the cache on the cards, 591,472 instead of 1,048,688 tokens. If sessions above 524,288 are needed, the layout stays as it is.
 - For step 8 (the default for layouts that state nothing): with all experts resident the least chunk is 64 tokens, so such a layout needs this setting too when several long prompts arrive together.
 
+2026-12-26, scope cut on the owner's decision (Steps). The proposals above to change a layout are closed: no.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.643606+00:00 (created-by): Created by bigcherry-3
@@ -360,3 +354,4 @@ Risks:
 - 2026-12-25T20:21:56.780818+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T20:41:28.450249+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T21:15:23.847084+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T10:06:53.699574+00:00 (state-transition): State: pending → in_progress

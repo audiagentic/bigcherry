@@ -13,7 +13,7 @@ performance and configs. For what BigCherry adds over upstream Radiance, feature
 | [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling. The separate capacity trial uses 1,048,576 x 2 with drafting off. |
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] |
 
-The limits above describe shipped settings or earlier resolved automatic limits. Exact-release long-context and simultaneous-session capacity for [2121.3.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2121.3.0) are not verified. Earlier retrieval tests and upstream checks are linked in the sources below; these are not current-release qualification.
+The limits above describe shipped settings or earlier resolved automatic limits. Exact-release long-context and simultaneous-session capacity for [2130.1.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.1.0) are not verified. Earlier retrieval tests and upstream checks are linked in the sources below; these are not current-release qualification.
 
 No shipped config states a length: one session can use the model's maximum or the whole cache, whichever is smaller.
 Every config allows 8 sessions. They share one cache, so they cannot all be that long at once, and a long window does not
