@@ -328,6 +328,61 @@ RX 6900 XT gated output passed 216 paired byte checks and 54 timing heights at 2
 - One session on the three cards, a 2120.6.4 build (three starts) against 2120.8.3 (two starts), median tok/s: 1k prefill 2327/2308/2295 against 2301/2289; 33k 2442/2358/2355 against 2362/2357; Gate E load real8 324.4/327.3/325.1 against 327.5/325.7; real1 127.1/127.2/127.1 against 127.5/127.7. No failures.
 - 2120.6.4 does not reproduce its own Gate E figures; it gave 2566 1k once before a reboot, so one start moves as much as the reported drop. Over 20 recorded releases this layout's 1k prefill ranges 2246-2572.
 
+2026-12-26 (AEDT), bigcherry-3: **the M2 rule keeps slow rows; take speed first.** Found on Qwen4 (RSC46): M2 kept `attn_prefill_h256_gqa8_bs4_i8_bc` for steps of 34, 272 and 544, while upstream needs 0.35 to 0.49 of our time from 1,024 up, where a long prompt spends its time. The rule counts a slower step the same however rare it is. Proposed rule, for the lead to confirm: choose by time over the steps a layout really runs, and split the range where both sides win. "No regression" is then judged on the served run. M0 read again with that eye, rows still on main:
+
+| Row | Where upstream is faster (M0) | Production layout | Worth |
+|---|---|---|---|
+| `attn_prefill_h256_gqa8_bs4_i8_bc`, `attn_decode_ghq_h256_gqa8_bs4_i8_bc` | large steps, 2 to 2.7 times | Qwen4 | being served now (RSC46, arm U) |
+| `hc_write_read_e4m3_bc` | 1 and 4 rows: 44 to 27, 46 to 37 us | Qwen4, 79 places a pass | up to about 0.7 ms of a 10.5 ms step at 4 rows, if decode issues it |
+| `hc_read_e4m3_general_bc` | 1 to 8 rows: 39 to 24, 51 to 30, 121 to 43 us; ours is 4 times faster at 1,024 up | Qwen4 | unknown: a graph lists it as a candidate, `hc_read_e4m3_bc` may win every band |
+| `had_quant_act_i8g_bc`, `gated_had_quant_i8g_bc` | 1 to 8 rows at some widths, 1 to 6 us a launch | Qwen4 | small |
+| `attn_window_h128_gqa16_i8kv_bc` | large steps, 0.85 | none: Glimmer now uses the 16/8 cache, whose rows upstream does not have | none |
+
+Limits: M0 ran on 2.12.1 and timed the hc rows against libgeneric; 2.13's libr3d has its own `hc_read_e4m3` and `hc_write_read_e4m3`, never timed here. The 0.7 ms is places times the difference of one launch, not a measurement. A row with a weight layout can only share a range with upstream's if both store the weight in the same bytes; otherwise it is all or nothing.
+
+Next, after RSC46's arm U, in this order:
+1. Card-free: from a decode trace or the resolved graph, which hc row Qwen4 issues at 1 to 8 rows, and whether both libraries store the hc weights alike.
+2. One XTX, one short window: the hc rows of libr3d 2.13 against ours at 1, 2, 4, 8, 16, 64 and 2,048 rows, time and error.
+3. Only if the sum over a step is above 1 % of it: a served A B B A on Qwen4. Stop otherwise.
+
+2026-12-26, rule confirmed by the lead: choose by time over the steps a layout really runs, split a range where both sides win, judge 'no regression' on the served run. A kept shim row that is slow anywhere still needs its native replacement noted here.
+
+**Step 1 of the hc check, done without cards. It corrects the table above.** From the graph of a production Qwen4 start on two XTX (`issued` is set only when a step really ran the operation):
+
+| Row | Places a pass | Issued | Result |
+|---|---|---|---|
+| `hc_write_read_e4m3_bc` | 79 | **no** | two cards use the all-reduce that also writes (`ar_hc_write_host`), so the fused read never runs. The 0.7 ms above does not exist here |
+| `hc_read_e4m3_general_bc` | 1 | yes | 15 to 78 us a step at 1 to 8 rows, under 1 %: not worth a change alone |
+| `hc_read_e4m3_bc` | 80 | yes | about 24 us a launch at 1 to 8 rows, so about 1.9 ms of a 10.5 ms step; 884 us at 2,048 rows, about 71 ms for each 2,048 prompt tokens |
+
+The third row is the one that matters, and its 'kept-faster' is not proven: M0 timed it against libgeneric only. libr3d 2.13 has its own native `hc_read_e4m3` (`r3dh_hc_read.hip`, with the int8 twin Qwen4 needs) which accepts the same shape and was never timed here. Ours has also the larger error, up to 4.1e-2 against 2e-3 to 1.2e-2 for libgeneric.
+
+**Weights:** both libraries take the row geometry from one header (`kernelcommon/rad_gpu_hc_fp8.h`), so the bytes should be equal, but the layouts have different names (`r4d.hc.e4m3.*` and `halo.hc.e4m3.*`). Replacing all our rows needs nothing more. Sharing a range between the two needs one common layout name first.
+
+**Step 2 is now one question:** on one XTX, libr3d 2.13's `hc_read_e4m3` against `hc_read_e4m3_bc` at 1, 2, 4, 8, 16, 64, 512 and 2,048 rows, n 2048, hc 4, lowrank 256, inject 1, rotated int8 twin; time and error. A few minutes, after Qwen4. If upstream's is faster over Qwen4's steps, the three hc e4m3 rows leave together after a served A B B A. If it is slower, the shim row stays and its native replacement starts from `r3dh_hc_read.hip`.
+
+2026-12-26, step 2 of the hc check done (one 7900 XTX, order ours, libr3d, ours, libr3d; passes agree within 1 %; every output passed its check). libr3d 2.13's `hc_read_e4m3` against `hc_read_e4m3_bc`, Qwen4's shape:
+
+| Rows | ours us | libr3d us | libr3d / ours |
+|---:|---:|---:|---:|
+| 1 | 23.5 | 17.5 | 0.75 |
+| 4 | 24.2 | 21.8 | 0.90 |
+| 8 | 25.9 | 25.3 | 0.98 |
+| 16 | 30.8 | 26.5 | 0.86 |
+| 32 | 49.8 | 50.8 | 1.02 |
+| 64 | 94.3 | 66.5 | 0.71 |
+| 128 | 89.5 | 133.3 | **1.49** |
+| 256 | 154.2 | 151.2 | 0.98 |
+| 512 | 273.3 | 187.6 | 0.69 |
+| 1,024 | 474.4 | 258.1 | 0.54 |
+| 2,048 | 901.3 | 520.5 | 0.58 |
+
+`hc_read_e4m3_general_bc` (one place a pass) loses at every size, 0.19 to 0.94. The error is the same on both sides (1.0e-2 to 1.5e-2), so the accuracy remark above does not hold against libr3d. Times 80 places: about 0.2 ms a step at one client, 0.35 ms at four, nothing at eight, and 30 ms for each 2,048 prompt tokens, about 0.5 s of a cold 32K. These are kernel times, not served speed. The loss at 128 rows is about 3.5 ms, once in a prompt whose last piece has about that length.
+
+**Removing our rows does not select libr3d's.** The first build for the served run (arm V) only dropped the three rows. Its start gave all hc bands to `libgeneric_gfx11`, which every XTX layout lists before libr3d, and that row takes 1.06 to 4.5 times our time. It was not timed. The list is not reordered (wrong Qwen4 output on 2026-12-07, finding 2 above).
+
+Next, C1 as designed: libr3d-bc compiles `libr3d/r3dh_hc_read.hip` itself, without a shim header, and serves two rows from it: `hc_read_e4m3_bc` with upstream's general constraints, which also covers `hc_read_e4m3_general_bc`, and `hc_write_read_e4m3_bc`. No layout changes. First check: same time and output as libr3d's own row in the kernel bench. Then the served run against the build without the two int8 attention rows, judged on first tokens and the median gap between updates, with a cold 128-token prompt because of the 128-row point.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -343,3 +398,6 @@ RX 6900 XT gated output passed 216 paired byte checks and 54 timing heights at 2
 - 2026-12-23T07:54:11.358162+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T08:42:23.068226+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T08:13:00.713738+00:00 (updated-by): Updated: section:steps
+- 2026-12-25T23:32:48.093219+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T23:43:14.002276+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T23:57:32.980087+00:00 (updated-by): Updated: section:notes

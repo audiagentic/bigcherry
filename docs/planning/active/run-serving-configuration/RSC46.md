@@ -46,13 +46,16 @@ Memory figures are arithmetic over the attention layers in the declared graph at
 
 ## Steps
 
-The sequence below replaces the December 23 estimates. Historical step numbers in the row specifications identify the hardware path. GLM15 owns the three-card implementation. bigcherry-2 owns experimental rows and bigcherry-4 the measurements, subject to lead scheduling.
+Step 3 (two XTX) is the active work. Its Qwen4 part is "Step 3, Qwen4 on two XTX: current text" in the solution, with the result of A and the current text of C at its end. GLM15 owns three-card Glimmer, NCK25 owns NemoChonk.
 
-1. Price only the next layout from existing logs. Record the shared token limit, rank cache bytes and displaced experts where known. Mark missing figures unknown. No new pricing runs.
-2. Glimmer TP3 goes first under GLM15 step 8. Keep TP2 and packed 27B as controls.
-3. Make one comparison on the R9700 engine, flashnext-4gpu versus flashnext-4gpu-bf16i8 at equal shared capacity. The other helper arrangements follow that result without separate comparisons.
-4. Next choose between Qwen4 TP2 and Flash-Next TP2 by smaller expert displacement at equal capacity. Both use the same two XTX stores. Move the rows and their build inputs from libr3d-bc to libr3d-exp before any #3756 card test. Build without cards and submit the new build ID for review and approval. Do not test df130292. Keep the #3756 hold on card checks for both consumers until cleared. A PR changing the library must repeat selection and unit checks on the resulting build.
-5. After KSR11 step 5, check Qwen4 R9700 in both the production and experimental homes. Track NemoChonk separately through NCK25. Change a production layout only on the owner's decision after the acceptance tests.
+1. [x] Flash-Next on two XTX: native rows in libr3d-exp (#3798), card run on 26 December. Slower than 8/8 at equal cache tokens, so no layout changes. Left: the repeat with equal experts on the cards and the long known answers, then the merge (bigcherry-2).
+2. [x] Qwen4 A: production against the R9700 helper, both 8/8. The helper is much slower: no.
+3. [ ] Qwen4 B: three native GQA8 rows in libr3d-exp, on top of #3798 (bigcherry-2). Review: bigcherry-3 and codex.
+4. [ ] Qwen4 C, decisive: 16/8 on the two XTX alone against production, no helper (bigcherry-4, after B).
+5. [ ] flashnext-4gpu against flashnext-4gpu-bf16i8 at equal cache tokens, with a run that is needed anyway.
+6. [ ] After KSR11 step 5: Qwen4 on the R9700 alone in the production and the experimental home.
+
+A production layout changes only on the owner's decision.
 
 ## Detailed Solution & Technical Design
 
@@ -185,6 +188,122 @@ A row of the cache is 784 bytes: 512 of keys, 256 of values, 16 of scales. The R
 **Where the rows go.** #3756 was developed in libr3d-bc. Move its new rows and private build inputs into libr3d-exp before any further #3756 card test. Keep the unpaired prefill and byte-offset correction. Share source through kernel-shared if needed. Verify the loaded library per operation, including starts with helpers. Production must remain unchanged.
 
 **Memory.** About 1.8 GiB more cache a card at 524,288 shared tokens (estimate, scaled from flashnext-4gpu). About 1,500 experts then move to helpers. The R9700 is full; the 6900 XT has room for about 2,900, but its share slows prompts. The timing against 8/8 must therefore use the same total cache, and state each card's experts.
+
+### Step 3, Qwen4 on two XTX: current text (26 December 2026)
+
+Replaces, in "Step 3, Qwen4 on two XTX" above: the row table, its pseudocode, the paragraph "No new kernel", the work order and "Native form". The memory table there is an estimate from before 2.13.0 and is replaced by what the starts report. The owner's request stands: Qwen4 IQ8R on two XTX with the R9700 as expert helper and a 16/8 cache.
+
+**A. Does the helper pay today? (bigcherry-4, 8/8, release 2130.1.0, no code)**
+
+On 23 December it did not: 18.1 against 10.9 ms a step with one client, 4 clients about 380 against 535 to 585 tokens/s, a cold 32K prompt 7.2 against 5.5 s (`docs/evidence/2026-12-23-qwen4-helper-layouts`).
+
+- Arms: production `qwen4-tp2-xtx-iq8r`, and the same file with only the `helpers` and `handoff` blocks of `qwen4-tp2-xtx-iq8r-r9700-helper` added. Not the test layout itself: it lacks `checkpoint-draft-window` and has the RAM cache off.
+- Start log of each arm: RAM cache on, cache tokens, experts on each card and in host memory.
+- Order A B B A. After the fill: decode at 1, 4 and 8 clients; cold 32K alone, and beside seven replying sessions of 65,000 tokens; the step of those seven; every first token.
+- **Pass:** nothing worse than production beyond the spread of its own two starts (1 % where the spread is smaller), and at least one measure better beyond it. Then the owner gets it as a proposal.
+- **Fail:** any loss beyond that. The helper layout stays a test layout.
+
+**B. The rows (bigcherry-2)**
+
+The two stores of #3798 have no limit on queries a cache head and serve Qwen4 as they are. Three attention rows are missing.
+
+**Not from branch `node/rsc46-xtx`.** Its three rows compile the R9700's text through headers that imitate its instructions. Rule 2 of KERNEL_LIBRARIES.md forbids that in every library, the experimental one included. From the branch only the checks and their inputs are used.
+
+Upstream's XTX templates have what is needed: `r3dh_prefill_launch<24, 48, 256, 8, 4, ...>`, `decode_launch` with GQA as an argument (64 rows a workgroup, so 8 query rows), and the rotated int8 gate (`gate_had_quant_args`, GQ 3) that Qwen4 uses. So `native/packed` gets a second geometry and no new kernel body:
+
+```text
+# generate.py, decode: one more function of upstream's file, after gate_quant_args
+body += between(source, "[[maybe_unused]] static int gate_had_quant_args", "\n}\n") + "\n}\n"
+
+# decode.inc: the gate is a value instead of a bool
+enum class Gate { none, quant, had_quant };
+template <int GQA, Gate G> packed_decode(a, s):
+    as today; had_quant fills HaloGateQuant with gate_had_quant_args (i8 = 1, rot = 1)
+    return decode_launch<256, GQA, 4, PACKED_OPT, 2>(&r, s, G == none ? nullptr : &gate)
+exports: bc_packed_decode_g8, bc_packed_decode_ghq_g8, bc_packed_decode_g8_scratch
+
+# prefill.inc: packed_prefill<8>, r3dh_prefill_scratch<24, 48, 256, 8>(a, 784)
+
+# packed_rows.cpp, base = window 0, head_dim 256, gqa 8, block_size 4, q_dtype bf16, kv_dtype bf16_i8
+attn_prefill_h256_gqa8_b16i8_bc      attn_paged                 base, causal == 1             as the GQA12 row
+attn_decode_h256_gqa8_b16i8_bc       attn_paged                 base, causal >= 0, q_len <= 8  as the GQA12 row, chain 2
+attn_decode_ghq_h256_gqa8_b16i8_bc   attn_paged_gate_had_quant  the decode limits, group 128, act sigmoid;
+                                     fusion hook r4d_fuse_attn_paged_gate_had_quant, no shape hook (as the int8 row)
+```
+
+Nothing is included from libr3d-bc (rule 6). `rows.toml`, `row_answers.json`, README and `test_packed_rows_in_libr3d_exp.py` get the three rows. The existing five rows keep their code: check with `kernel_code_compare`.
+
+Checks, in this order, each one a stop:
+
+1. Without a card: the graph of the 16/8 layout names the two stores and the three rows on both ranks, and the drafter keeps its int8 row. No CPU row, no missing band.
+2. One XTX against the double-precision reference with values both formats hold exactly: relative L2 no larger than int8's in the same run. Query lengths 1, 2, 4, 8, 9, 48 and 2,048; two sequences, partial last pages, reversed pages, selected blocks. For the gated row also 2,048 sequences of one query each: that is how a prompt step runs it.
+3. A wrong key offset and a wrong scale group must each fail.
+4. Time against int8, cold: decode with 1, 4 and 8 query rows at 8K, 64K and 256K tokens, and the gated row over 2,048 sequences. The cache is read 1.52 times as much; slower than that is explained before any start. The likely weak point is the gated prompt step: int8 has a paired launch there (`r4d_try_attn_qsa_pair_ghq_i8`), 16/8 has none.
+5. No kernel spills more than its int8 row. Prefill is judged by time and output, as for Flash-Next.
+
+The rows get their own PR on top of #3798, without auto-merge before check 2 to 5 have run on a card.
+
+**C. The 16/8 arm (bigcherry-4, after B)**
+
+The helper arm of A with `kv-cache-dtype: bf16_i8` and libr3d-exp ahead of libr3d-bc. The same `kv-cache-tokens` in both formats: that is the comparison that counts for shipping.
+
+1. One start: the engine's list of issued rows names the packed rows and no CPU row; the experts on each card and in host memory; the R9700's free memory.
+2. Answers: five keys at different depths in a prompt of 40,000 and one of 200,000 tokens, asked twice; four such prompts at once. No more misses than 8/8. A prompt of random words is no check of correctness.
+3. Speed, A B B A, as in A. Against the 8/8 helper arm it shows what the format costs, against production whether the layout is a candidate.
+4. Only if nothing is slower than production: KLD with the expert route replayed, both formats against BF16. Pass: the 95 % interval of (16/8 minus 8/8) is not above zero.
+
+- **If A fails**, C is cut to its points 1 and 2. That makes 16/8 with the helper *available*, and the owner gets the figures. No A B B A, since the layout could not replace production.
+- **Pass for a proposal:** answers and KLD as above, and no speed measure worse than production beyond its spread. Better quality with a loss of speed goes to the owner as a choice, never as a default.
+- After Flash-Next's result (16/8 slower at equal tokens, about 1.7 GiB more cache a card) a loss is likely on Qwen4 too. The helper is what could prevent it, as it takes the experts the larger cache pushes out.
+
+**Result of A, 26 December: no helper on Qwen4.** First pair, full 8/8 cache, 1,048,688 tokens in both arms (bigcherry-4); the second pair was cut short, as the loss is many times any spread.
+
+| | Production | With the R9700 helper |
+|---|---:|---:|
+| 1 / 4 / 8 clients, tokens/s | 213 / 517 / 711 | 119 / 307 / 449 |
+| Cold 32K alone / as the eighth | 9.9 / 10.7 s | 13.1 / 11.6 s |
+| Seven prompts of 65,000: mean first token | 65.5 s | 108.9 s |
+| Seven replying, step | 25.5 ms | 40.6 ms |
+
+- The placement was not the intended one. The helper owned 10,017 of the 10,240 experts and each XTX had 11.2 GiB unclaimed. bc-serve wanted to reserve 3,934 experts a card, measured again, found 0 of them (`engine_first_fallback reason=room_shrank`) and went back to the plan that gives the helper everything it can hold. Likely cause, not proven: the cache-first split leaves the experts only what the host pool cannot hold, and the larger pool of that round could hold all of them.
+- A better placement cannot turn this around. RSC53 measured the limit: with every expert on the XTX cards and no helper in between, the step is the same as production's (10.42 against 10.40 ms) and only a prompt under load is faster (8.6 against 10.7 s). A helper adds its link to that. So no repair and no further helper run for Qwen4. The fallback is a line for whoever next works on helper placement.
+
+**C, current text: 16/8 on the two XTX alone against production.** It replaces the helper arm above; the rules for the rows (B) stay.
+
+- Arms: the production file of the day, and the same file with only `kv-cache-dtype: bf16_i8` and libr3d-exp ahead of libr3d-bc in `kernels`. One build with B's rows for both arms. The same `kv-cache-tokens`. RAM cache on.
+1. **Placement, one 16/8 start.** Issued rows: the two stores and the three new rows on both ranks, no CPU row, the drafter on int8. Record cache GiB, permanent experts of 5,120 and the RAM cache for both arms. Expected: about 8.8 against 6.2 GiB of cache a card, so roughly 870 experts fewer.
+2. **Answers, same start.** Five keys at different depths in prompts of 40,000 and 200,000 tokens, each asked twice; four such prompts of 40,000 at once. No more misses than 8/8 on the same prompts.
+3. **Speed, A B B A.** After the fill: 1, 4 and 8 clients and a cold 32K. Then seven running sessions of 65,000 tokens: every first token, the step, and a cold 32K as the eighth. The running sessions are where the larger cache takes experts away for good.
+4. **Quality, only after 3 passes:** KLD with the expert route replayed, both formats against BF16.
+
+- **Yes:** answers as good, no speed measure worse than production beyond the spread of its two starts (at least 1 %), and the 95 % interval of KLD (16/8 minus 8/8) not above zero.
+- **No:** a wrong answer that 8/8 gets right, or any speed loss beyond that.
+- **Early stop:** if the first pair has a measure more than 5 % worse, the second pair is not run.
+
+**C has a third arm, U: production with upstream's int8 attention rows (26 December).** Its start log shows that production issues two rows of `libr3d-bc`, `attn_prefill_h256_gqa8_bs4_i8_bc` and `attn_decode_ghq_h256_gqa8_bs4_i8_bc`; plain decode is upstream's. On one XTX (#3821) they are slower than upstream's rows of the same name: prefill of 2,048 queries at 65,536 tokens 78.7 against 30.3 ms, the gated row over 2,048 one-query sequences about 2.4 times. The packed 16/8 rows equal upstream's int8 within 0.83 to 1.35. So 16/8 against today's production also measures a row change.
+
+- One doubt about the gated figure: our row takes the pair kernel from 32 sequences on, which saves work when neighbouring queries read the same blocks. The harness gives every sequence its own blocks. Only the served run decides.
+- U is the production file unchanged on a build of #3821's branch without those two table entries. Listing `libr3d` ahead of `libr3d-bc` is no substitute: it replaces other rows too. Before timing: both upstream rows named in the start log on both ranks, no other row changed, the known keys right.
+- Order A S U U S A, the measures of C. **U against A:** if nothing is slower beyond production's spread and at least one measure is faster, the two rows leave `libr3d-bc` in a PR of their own (unit, pair unit if unused, removed-kernels list, `shadows.toml`, tests, graphs). No layout change.
+- **S against U** gives the yes or no on 16/8, with the pass rule of C. S faster than A alone is no yes.
+- 16/8 check start: passed. The new rows on both ranks, the drafter on int8, all keys right at 40,000 and 200,000 tokens and four at once. 8.81 GiB of cache a card, experts 8.76 GiB a card (49 %) against 11.54 GiB (64 %).
+
+**Result of C, 26 December: no 16/8 cache for Qwen4 on two XTX.** One pair, same 1,048,652 to 1,048,688 cache tokens, RAM cache on, stopped by the 5 % rule. No KLD run.
+
+| | 8/8 (production) | 16/8 |
+|---|---:|---:|
+| Cold 32K beside seven running sessions | 10.95 s (10.7 to 11.0 in the day's starts) | 12.59 s |
+| Decode step of the seven while it is read | 32.6 ms | 52.5 ms |
+| Cold 32K alone | 9.96 s | 9.34 s |
+| Step at 1 / 4 / 8 clients | 10.52 / 14.66 / 22.81 ms | 10.49 / 15.26 / 21.51 ms |
+| Seven running: mean first token, step | 65.8 s, 25.9 ms | 65.8 s, 25.7 ms |
+| Experts on the cards | 64 % | 49 % |
+| Experts copied from the host, a card | 406 GiB | 647 GiB |
+
+- Known answers right in all eight requests. The kernels are correct; the cost is the size of the cache.
+- Tokens per second (+13, +11, -5 %) are not used: at one client the step is equal, so the difference is the number of accepted draft tokens.
+- 8/8 ran here with the two slow rows of `libr3d-bc`, 16/8 with fast ones, and 16/8 still lost under load.
+- Left of C: arm U (upstream's int8 rows) against production, order U U A.
 
 ## Code Samples & Guidance
 
@@ -350,6 +469,29 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 answers) and serving is slower than 8/8 (cold 39.7K prompt +9 %, 8 clients +3 %), so it does not ship; numbers to the
 owner. Replayed-route KLD not run. Record: `docs/evidence/2026-12-26-rsc46-exp-card/README.md`.
 
+2026-12-26, arm U measured (three starts, two of production; known answers right, same operations as production except the two rows).
+
+| | production | arm U |
+|---|---|---|
+| cold 32K, first token | 9.96, 9.96 s | 9.32, 9.29, 9.30 s |
+| 1 client, ms a step | 10.52, 10.52 | 10.50, 10.52, 10.51 |
+| 4 clients | 14.66, 14.66 | 15.24, 15.20, 15.06 |
+| 8 clients | 22.81, 22.40 | 22.53, 21.98, 22.52 |
+
+The mean step looks 3 % worse at four clients, but the arms write different texts, and production had more steps in which a client had already finished. The median gap between a client's updates compares steps with all four clients active (16 rows). Over all six rounds of each arm: production 15.40 ms, arm U 15.64 ms, **+1.5 %**. One client 10.54 against 10.54 ms, eight 23.70 against 23.62. The second start of arm U ran beside a test job and is left out.
+
+**Result: open.** First tokens are 6 to 8 % sooner, also with seven other clients, but the four-client step is over the 1 % limit. Six rounds of different texts are few, so it is measured again: ten four-client rounds with ten prompts in every start of the next window, production starts included, judged on the same median. The PR that takes the two int8 rows out of libr3d-bc is prepared as a draft and waits for this. If the step stays above 1 %, the trade goes to the owner.
+
+**Second window, U A A U, 26 rounds an arm: over the limit, cause unknown.** Median gap at four clients 15.33 ms in production, 15.65 ms in arm U, **+2.1 %**; one client +0.2 %, eight +0.3 %. First tokens again about 6 % sooner. The rows do not explain it:
+
+- The gated row was timed alone on one XTX at 4 to 2,048 one-query sequences (512 and 2,048 tokens). Upstream's is faster at every size: 0.53 to 0.71 of our time below 32 sequences, 0.09 at 32, 0.76 and 0.84 at 2,048.
+- The prefill row takes 9 or more queries a sequence; a four-client decode step has at most 4.
+- In the ten-prompt series tokens a second are the same (-0.3 %, standard error 0.9), and the gap changes by -1.8 to +5.6 % depending on the prompt.
+
+A round is only about 100 steps and the arms write different texts, so the text may be the cause. That is not shown. Deciding check, limits set before the run: four clients, 2,048 output tokens each, eight prompts, order A U U A. Arm U passes if the median gap is at most 1 % longer and tokens a second are not more than 1 % lower. If it fails, the removal PR is closed, unless the owner accepts the slower step for the sooner first tokens.
+
+Later and separate: libr3d's gated-residual read, built into libr3d-bc (GLM11, C1).
+
 ## Change Log
 
 - 2026-12-23T03:21:43.232620+00:00 (created-by): Created by agent
@@ -362,3 +504,9 @@ owner. Replayed-route KLD not run. Record: `docs/evidence/2026-12-26-rsc46-exp-c
 - 2026-12-25T11:09:24.870595+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:acceptance_criteria
 - 2026-12-25T11:10:07.273927+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-25T11:12:06.373637+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-25T22:10:00.071917+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-25T22:39:54.452984+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T22:39:54.541996+00:00 (updated-by): Updated: section:steps
+- 2026-12-25T23:03:34.227034+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T23:14:21.349913+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-25T23:57:33.094948+00:00 (updated-by): Updated: section:notes

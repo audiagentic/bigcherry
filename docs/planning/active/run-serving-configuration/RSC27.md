@@ -27,6 +27,12 @@ bigcherry-2, after RSC26 (1)-(3):
 5. On cards: from an empty work root, start Flash-Next, send ordinary requests until the record is stored, restart, confirm it is used; one short lease.
 The 2026-11-19 stored record stays for this host.
 
+0. Before everything above, make a fresh calibration completable (moved here from RUM57, which is parked). `tail_lane_service_ns_per_s` and `tail_lane_row_ns` are required, but on the native helper path nothing feeds `LaneServiceSource`, and without CP profiling each sample reads 0. Take only the timing part of closed PR #3228 (refs/pull/3228/head, 70eaaed2a) onto a fresh branch:
+   - finished large-lane samples feed `LaneServiceSource` (time and routed rows);
+   - the helper sets `RADIANCE_AQL_PROFILE` itself when the policy is enabled, as bc-serve strips that name.
+   About 60 lines of code. It conflicts with main in `worker_lanes.h` and `component.toml`, and RSC56 step B edits the same file, so it goes after step B merges. Do not turn live moves on.
+   Card-free: the PR's effect test, plus a test in which recorded lane samples leave `calibration_missing_planner` empty and one in which no samples leave exactly these two names. Card, after Qwen4 is closed: one `bc-serve calibrate` start of flashnext-4gpu into a scratch store; pass is a stored record that `bc-serve explain` selects. A plain start must keep its prequeue and its step time.
+
 ## Detailed Solution & Technical Design
 
 Wire a normal start to a writable store in the work root; atomic writes; say in status whether a record is being collected, stored or in use, and why movement is off. Power profile stays out of the key. Do not hand-pick completion thresholds. Shipping this host's record as a seed for matching hardware is an option, not decided.
@@ -65,6 +71,10 @@ the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, o
 
 2026-12-22 (AEDT): live moves are off by default until they pay (RUM57). This item stays open and waits on RUM57.
 
+2026-12-26, owner of the calibration fault: a fresh calibration on the native helper path cannot complete (LIVE_PLACEMENT.md). RUM54 found it, RUM57 took it over and is deferred, so no open item had it; it is step 0 here. With PR #3228 a fresh calibration completed 14 of 14 quantities on flashnext-4gpu. RUM54's other design (remove the effect stage) stays the alternative if the timing costs a plain start anything. No serving start is affected today: live moves are off by default, and complete stored records still apply. The fix gives no speed by itself. No card time before Qwen4 is closed.
+
+2026-12-26, scope: calibration and live moves concern helper cards only. Between tensor-parallel ranks experts are assigned by number, never by use. For NemoChonk that is RSC53 (step 1 measures a reordered container, step 3 would add the order from a heat file); it is not built. RHP17's speed-aware solver was closed without being built.
+
 ## Change Log
 
 - 2026-11-29T23:54:43.908416+00:00 (created-by): Created by agent
@@ -77,3 +87,4 @@ the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, o
 - RV9833
 - 2026-12-18T08:48:00.107639+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-22T09:11:34.054892+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T01:08:46.014680+00:00 (updated-by): Updated: section:steps, section:notes
