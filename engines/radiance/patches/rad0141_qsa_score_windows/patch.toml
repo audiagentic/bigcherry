@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0141_qsa_score_windows"
+order = 141
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC48"]
+requires = ["rad0025_multiseq_pipelined_prefill", "rad0026_mixed_pipelined_prefill"]
+conflicts = []
+tags = ["optimization", "moe-routing"]
+architectures = ["qwen4exp_fp8"]
+units = []

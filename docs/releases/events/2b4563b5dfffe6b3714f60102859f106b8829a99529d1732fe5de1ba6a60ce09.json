@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261225_123826_an-experiment-that-shrinks-the_7854",
+  "files": [
+    "engines/radiance/patches/rad0141_qsa_score_windows/patch.py",
+    "engines/radiance/patches/rad0141_qsa_score_windows/patch.toml",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/model_constant_guard.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RSC48"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0141 (experiment rsc48-score-windows): the Qwen4/Flash-Next sparse-attention score table is max(256, decode rows) tall; wider steps are scored and selected in windows that do not cross sequences.",
+  "timestamp-utc": "2026-12-25T12:38:26.504609Z",
+  "user-summary-candidate": "An experiment that shrinks the sparse-attention score table from a whole step to 256 rows; not in production until card checks pass."
+}

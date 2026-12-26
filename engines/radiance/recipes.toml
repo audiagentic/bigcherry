@@ -286,6 +286,10 @@ patches = ["rad0127_nck04_sparse_i8"]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
 patches = []
 
+[experiment.rsc48-score-windows]
+description = "RSC48: the sparse-attention score table of Qwen4 and Flash-Next is 256 rows and wider steps are scored in windows (rad0141); card checks pending."
+patches = ["rad0141_qsa_score_windows"]
+
 [experiment.rsc59-draft-window]
 description = "RSC59: --checkpoint-draft-window is on where it can work when nothing states it (rad0142); card start pending."
 patches = ["rad0142_draft_window_default"]
