@@ -132,3 +132,67 @@ __global__ __launch_bounds__(kWThreads) void attn_wmma_kernel(AttnArgs A) {
             R4D_KLAUNCH(R4D_KNAME(attn_wmma_kernel<HD, GQA, KV8>), dim3((unsigned)ntw, (unsigned)kvh, 1u),
                        dim3(kWThreads), (hipStream_t)stream, W);
 @@ end
+
+# GLM15: only the scalar kernel serves the short packed window.
+# A slot contains 256 bytes of K, 128 bytes of V and four half scales.
+@@ find 1
+    constexpr int TAIL = KV8 == 2 ? 4 : 0;           /* the int8 cache's two f16 scales */
+    constexpr int KEY_BYTES = 2 * HD * ESZ + TAIL;   /* one slot: K then V (then the scales) */
+@@ replace
+    static_assert(KV8 != 3 || HD == 128, "the packed 16/8 window form is written for head_dim 128");
+    constexpr int TAIL = KV8 == 2 ? 4 : KV8 == 3 ? HD / 16 : 0;   /* the scales: int8's two f16, or 16/8's one f16 per 32 values */
+    constexpr int KEY_BYTES = KV8 == 3 ? 3 * HD + TAIL : 2 * HD * ESZ + TAIL;   /* one slot: K then V (then the scales) */
+@@ end
+
+@@ find 1
+                    if constexpr (EL == 2) lds2<KV8>(row, lane * 2, k);
+                    else                   lds4<KV8>(row, c * 128 + lane * 4, k);
+@@ replace
+                    if constexpr (EL == 2) lds2<KV8>(row, lane * 2, k);
+                    else                   lds4<KV8 == 3 ? 0 : KV8>(row, c * 128 + lane * 4, k);
+@@ end
+
+@@ find 1
+                        if constexpr (EL == 2) lds2<KV8>(row, HD + lane * 2, v);
+                        else                   lds4<KV8>(row, HD + c * 128 + lane * 4, v);
+#pragma unroll
+                        for (int e = 0; e < EL; ++e) o[i][c][e] = __builtin_fmaf(pv, v[e], o[i][c][e]);
+@@ replace
+                        float pvc = pv;
+                        if constexpr (KV8 == 3) {            /* V codes start at byte 2 * HD; this lane's four lie in one scale group */
+                            lds4<2>(row + HD, HD + c * 128 + lane * 4, v);
+                            pvc = pj * f16_at(row + 3 * HD + 2 * ((c * 128 + lane * 4) / 32));
+                        } else if constexpr (EL == 2) lds2<KV8>(row, HD + lane * 2, v);
+                        else                   lds4<KV8>(row, HD + c * 128 + lane * 4, v);
+#pragma unroll
+                        for (int e = 0; e < EL; ++e) o[i][c][e] = __builtin_fmaf(pvc, v[e], o[i][c][e]);
+@@ end
+
+@@ find 1
+    constexpr int SLOT_E = 2 * HD + (KV8 == 2 ? 4 : 0);
+@@ replace
+    constexpr int SLOT_E = KV8 == 3 ? 3 * HD + HD / 16 : 2 * HD + (KV8 == 2 ? 4 : 0);
+@@ end
+
+@@ find 1
+    if (kv->dtype != (uint32_t)(KV8 ? RAD_I8 : RAD_BF16)) return RAD_E_DTYPE;
+@@ replace
+    if (kv->dtype != (uint32_t)(KV8 == 3 ? RAD_U8 : KV8 ? RAD_I8 : RAD_BF16)) return RAD_E_DTYPE;
+@@ end
+
+@@ find 1
+int64_t r4d_rad_attn_window_h512_scratch(const RadArgs*) { return r4d_win::scratch_need<512>(); }
+@@ replace
+int64_t r4d_rad_attn_window_h512_scratch(const RadArgs*) { return r4d_win::scratch_need<512>(); }
+
+#ifdef BC_WIN_NATIVE_LAUNCH
+/* GLM15: scalar short window only. Odd packed slots lack the alignment needed by WMMA. */
+int bc_rad_attn_window_h128_gqa16_b16i8(const RadArgs* a, RadStream s) { return r4d_win::launch_attn<128, 16, 3>(a, s); }
+#endif
+@@ end
+
+@@ find 1
+    if constexpr (WGeo<HD>::R % GQA == 0) {
+@@ replace
+    if constexpr (KV8 != 3 && WGeo<HD>::R % GQA == 0) {
+@@ end

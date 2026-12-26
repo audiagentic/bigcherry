@@ -1,5 +1,12 @@
 # Changelog
 
+## [2130.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.2.0...bc-radiance-2130.3.0) (2026-12-26)
+
+
+### New and changed
+
+* **patch:** promote rad0143_rsc61_kv_on_step ([#3860](https://github.com/audiagentic/bigcherry/issues/3860)) ([72d0426](https://github.com/audiagentic/bigcherry/commit/72d04262f0df4809408aac2e8ba5a94dfacc8f95))
+
 ## [2130.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.1.0...bc-radiance-2130.2.0) (2026-12-26)
 
 

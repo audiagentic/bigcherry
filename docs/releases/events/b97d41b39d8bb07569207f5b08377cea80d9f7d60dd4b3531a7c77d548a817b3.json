@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_154819_glimmer-on-two-xtx-cards-keeps_6036",
+  "files": [
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa16_rows.cpp",
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_window.hip.rw",
+    "tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_prefill_built_so.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "docs/design/glimmer-tp3-packed-kv.md"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Keep the scalar packed GQA16 window row for the short band where native prefill took 2.2\u20132.6 times as long. Exclude the packed matrix specialization and check for gaps or overlaps across the causal query bands.",
+  "timestamp-utc": "2026-12-26T15:48:19.663159Z",
+  "user-summary-candidate": "Glimmer on two XTX cards keeps its faster attention path for short windowed prompts."
+}
