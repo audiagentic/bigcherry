@@ -1,13 +1,10 @@
-"""RCS29 S12, on the built plugin: the two copies of libr4d's hc unit stay apart, and the hc_read rows select as designed.
+"""The built plugin's hc units stay apart, and the hc_read rows select as designed.
 
-1. Symbol isolation. libr3d-bc builds r4d_hc_bf16 twice: hc_read.hip (the register-capped copy behind hc_read_e4m3_bc) and units/hc_pristine.hip (plain, behind hc_rows.cpp, every extern "C"
-   entry renamed with the suffix _p). From the two objects' symbol tables: the external functions of the capped object are exactly the pinned unit's extern "C" list, those of the plain one
-   exactly that list with _p; no strong symbol is defined by both; a weak (COMDAT) symbol defined by both may only be a r4d_emit instantiation, which takes the kernel as a runtime
-   argument and so cannot bind a launcher to the wrong copy (any other shared weak symbol, e.g. a kernel's host stub, would coalesce the copies and fails here). Kernels sit in an anonymous
-   namespace: no kernel symbol is external in either object.
-2. Selection. A resolver over the plugin's own hc_read rows (highest priority wins, equal priority goes to the earlier row) with libr3's hc_read_e4m3 as the reference: the tuned geometry
-   (n 2048, hc 4, inject 1) takes the capped row, inject 0 and every other geometry libr3's descriptor accepts takes hc_read_e4m3_general_bc, and a geometry libr3 rejects matches no
-   hc_read_e4m3 row. The general row carries libr3's complete constraint set and priority."""
+1. Symbol isolation. libr3d-bc builds libr4d's r4d_hc_bf16 as units/hc_pristine.hip (behind hc_read_bf16_bc, every extern "C" entry renamed with the suffix _p)
+   and upstream's libr3d/r3dh_hc_read.hip as it is (behind the two E4M3 rows). From the objects' symbol tables: the pristine copy's external functions are
+   exactly the pinned unit's extern "C" list with _p; upstream's are its own r3d entries, none exported by the plugin; no strong symbol is defined by both;
+   a weak (COMDAT) symbol defined by both may only be a r4d_emit instantiation. No kernel symbol is external.
+2. Selection. A resolver over the plugin's own hc_read rows: hc_read_e4m3_bc takes every geometry its constraints (libr3d's) accept and no other."""
 import ctypes
 import itertools
 import json
@@ -53,15 +50,20 @@ class SymbolIsolation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         _need(BC_BUILD is not None, "BC_LIBR3D_BC_SO is not set")
-        cls.capped = BC_BUILD / "CMakeFiles" / "libr3d-bc.dir" / "hc_read.hip.o"
+        cls.upstream = next(iter((BC_BUILD / "CMakeFiles" / "libr3d-bc.dir").rglob("r3dh_hc_read.hip.o")), BC_BUILD / "r3dh_hc_read.hip.o")
         cls.plain = BC_BUILD / "CMakeFiles" / "libr3d-bc.dir" / "units" / "hc_pristine.hip.o"
-        _need(cls.capped.is_file() and cls.plain.is_file(), "the build tree's hc objects are not at hand (set BC_LIBR3D_BC_BUILD)")
-        cls.a, cls.b = nm_defined(cls.capped), nm_defined(cls.plain)
+        _need(cls.upstream.is_file() and cls.plain.is_file(), "the build tree's hc objects are not at hand (set BC_LIBR3D_BC_BUILD)")
+        cls.a, cls.b = nm_defined(cls.upstream), nm_defined(cls.plain)
 
-    def test_external_entry_points_are_the_pinned_list_and_its_suffixed_twin(self):
+    def test_external_entry_points_are_each_units_own(self):
         strong = lambda d: {s for s, t in d.items() if t == "T"}
-        self.assertEqual(strong(self.a), set(EXTERNS))
         self.assertEqual(strong(self.b), {n + "_p" for n in EXTERNS})
+        self.assertLessEqual({"r3d_rad_hc_read", "r3d_rad_hc_write_read", "r3d_rad_hc_read_scratch"}, strong(self.a))
+        self.assertEqual([s for s in strong(self.a) if not s.startswith("r3d")], [])
+
+    def test_upstreams_unit_is_not_exported_by_the_plugin(self):
+        out = subprocess.run(["nm", "-D", "--defined-only", str(SO)], capture_output=True, text=True, check=True).stdout
+        self.assertEqual([l for l in out.splitlines() if "r3d_rad_hc" in l or "hc_e4m3" in l], [])
 
     def test_no_strong_symbol_is_defined_by_both(self):
         both = [s for s in set(self.a) & set(self.b) if self.a[s] not in "WVwv" or self.b[s] not in "WVwv"]
@@ -121,37 +123,23 @@ class Selection(unittest.TestCase):
     def row(self, name):
         return next(r for r in self.bc if r[0] == name)
 
-    def test_precedence_over_the_geometry_grid(self):
-        general_cs = self.row("hc_read_e4m3_general_bc")[2]   # libr3's descriptor, pinned in libr3d_bc_row_answers.json
-        tuned = {"n": 2048, "hc": 4, "inject": 1}
+    def test_the_e4m3_row_takes_its_whole_domain_and_no_more(self):
+        cs = self.row("hc_read_e4m3_bc")[2]
         seen = set()
         for n, hc, lowrank, group, inject, M in itertools.product((2048, 2560, 512, 7552, 7680, 1000), (1, 2, 3, 4, 5), (64, 256, 512, 576, 100), (0, 128, 256), (0, 1, 2), (1, 64, 4096)):
             params = {"n": str(n), "hc": str(hc), "lowrank": str(lowrank), "group": str(group), "inject": str(inject), "M": str(M), "dtype": "bf16", "mix": "e4m3"}
-            general_ok = all(holds(c, params) for c in general_cs)
-            got = self.res.pick("hc_read", params)
-            if not general_ok:
-                self.assertNotIn(got, ("hc_read_e4m3_bc", "hc_read_e4m3_general_bc"), params)
-                continue
-            want = "hc_read_e4m3_bc" if (n, hc, inject) == (2048, 4, 1) and group <= 128 else "hc_read_e4m3_general_bc"
-            self.assertEqual(got, want, params)
-            seen.add(want)
-        self.assertEqual(seen, {"hc_read_e4m3_bc", "hc_read_e4m3_general_bc"})
+            ok = all(holds(c, params) for c in cs)
+            self.assertEqual(self.res.pick("hc_read", params), "hc_read_e4m3_bc" if ok else None, params)
+            seen.add(ok)
+        self.assertEqual(seen, {True, False})
 
     def test_named_cases(self):
         base = {"n": "2048", "hc": "4", "lowrank": "256", "group": "128", "inject": "1", "M": "8", "dtype": "bf16", "mix": "e4m3"}
-        self.assertEqual(self.res.pick("hc_read", base), "hc_read_e4m3_bc")
-        self.assertEqual(self.res.pick("hc_read", {**base, "inject": "0"}), "hc_read_e4m3_general_bc")
-        self.assertEqual(self.res.pick("hc_read", {**base, "n": "2560"}), "hc_read_e4m3_general_bc")
+        for change in ({}, {"inject": "0"}, {"n": "2560"}):
+            self.assertEqual(self.res.pick("hc_read", {**base, **change}), "hc_read_e4m3_bc", change)
         self.assertIsNone(self.res.pick("hc_read", {**base, "n": "100"}))
         self.assertEqual(self.res.pick("hc_read", {**base, "mix": "bf16"}), "hc_read_bf16_bc")
-
-    def test_the_resolver_itself_discriminates(self):
-        """Mutations of the rule must change an answer, or the grid above would pass for any resolver."""
-        base = {"n": "2048", "hc": "4", "lowrank": "256", "group": "128", "inject": "1", "M": "8", "dtype": "bf16", "mix": "e4m3"}
-        # order decides a tie: with the rows reversed the general row (later in the plugin) comes first and takes the tuned shape
-        self.assertEqual(Resolver(list(reversed(self.bc))).pick("hc_read", base), "hc_read_e4m3_general_bc")
-        self.assertNotEqual(Resolver([r for r in self.bc if r[0] != "hc_read_e4m3_bc"]).pick("hc_read", base), "hc_read_e4m3_bc")
-        self.assertIsNone(Resolver([r for r in self.bc if r[0] not in ("hc_read_e4m3_bc", "hc_read_e4m3_general_bc")]).pick("hc_read", base))
+        self.assertIsNone(Resolver([r for r in self.bc if r[0] != "hc_read_e4m3_bc"]).pick("hc_read", base))
 
     def test_every_shipped_qwen4_hc_band_is_served_here(self):
         """The Qwen4 graph's hc_read and hc_write_read bands (layouts/radiance/graphs.json) must each resolve to a row of this plugin. A band that falls to stock libr3d stores the

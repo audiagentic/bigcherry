@@ -1,0 +1,19 @@
+{"tag": "paris", "wall_s": 0.189, "usage": {"prompt_tokens": 5, "completion_tokens": 12, "total_tokens": 17, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " Paris. The capital of Germany is Berlin. The capital of"}
+{"tag": "tokyo", "wall_s": 0.16, "usage": {"prompt_tokens": 5, "completion_tokens": 12, "total_tokens": 17, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " Tokyo.\nThe capital of Japan is Tokyo.\nThe"}
+{"tag": "count", "wall_s": 0.121, "usage": {"prompt_tokens": 17, "completion_tokens": 12, "total_tokens": 29, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " 7, 8, 9, 10"}
+{"tag": "add", "wall_s": 0.152, "usage": {"prompt_tokens": 4, "completion_tokens": 12, "total_tokens": 16, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " four.\nThe first thing to do is to find out"}
+{"tag": "opposite", "wall_s": 0.139, "usage": {"prompt_tokens": 5, "completion_tokens": 12, "total_tokens": 17, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " cold.\nHot is the opposite of cold.\n\nHot"}
+{"tag": "water", "wall_s": 0.138, "usage": {"prompt_tokens": 6, "completion_tokens": 12, "total_tokens": 18, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " H\u2082O, meaning each molecule contains two hydrogen atoms and"}
+{"tag": "abc", "wall_s": 0.117, "usage": {"prompt_tokens": 10, "completion_tokens": 12, "total_tokens": 22, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " F, G, H, I, J, K,"}
+{"tag": "copy", "wall_s": 0.272, "usage": {"prompt_tokens": 19, "completion_tokens": 12, "total_tokens": 31, "prompt_tokens_details": {"cached_tokens": 0}}, "text": "\n\n<think>\nThe user is asking me to repeat a password"}
+{"tag": "cold32k", "wall_s": 17.864, "usage": {"prompt_tokens": 39701, "completion_tokens": 1, "total_tokens": 39702, "prompt_tokens_details": {"cached_tokens": 0}}, "text": " fj"}
+{"tag": "reply192", "wall_s": 1.697, "usage": {"prompt_tokens": 11, "completion_tokens": 192, "total_tokens": 203, "prompt_tokens_details": {"cached_tokens": 0}}, "text": "The story should be no more than 300 words.\n\n<think>\nThe user wants a short story about a lighthouse keeper, maximum 300 words. Let me craft something evocative and complete with a beginning, middle, and end. I'll aim for something atmospheric, perhaps with a small emotional turn or revelation. Let me think about what angle to take:\n\n- A lonely keeper finding connection\n- A keeper during a storm\n- A keeper at the end of their career\n- A keeper who discovers something unexpected\n\nI'll go with a keeper in their final night before retirement, finding meaning in the routine. Let me keep it tight, sensory, and emotionally resonant. I need to stay under 300 words.\n</think>\n\n# The Last Light\n\nFor thirty-one years, Elias climbed the same one hundred and twelve steps each evening. His knees knew every warped plank by name.\n\nTonight was different"}
+{"tag": "decode-8-0", "ms_per_step": 66.9082, "steps": 101.0, "drafts": 2004.0}
+{"tag": "decode-8-1", "ms_per_step": 69.4897, "steps": 97.0, "drafts": 2058.0}
+{"tag": "decode-8-2", "ms_per_step": 67.9596, "steps": 94.0, "drafts": 1938.0}
+{"tag": "decode-4-0", "ms_per_step": 46.1183, "steps": 99.0, "drafts": 885.0}
+{"tag": "decode-4-1", "ms_per_step": 57.2639, "steps": 93.0, "drafts": 1080.0}
+{"tag": "decode-4-2", "ms_per_step": 57.5165, "steps": 89.0, "drafts": 960.0}
+{"tag": "decode-1-0", "ms_per_step": 21.0265, "steps": 80.0, "drafts": 240.0}
+{"tag": "decode-1-1", "ms_per_step": 21.1778, "steps": 93.0, "drafts": 279.0}
+{"tag": "decode-1-2", "ms_per_step": 21.152, "steps": 94.0, "drafts": 282.0}
