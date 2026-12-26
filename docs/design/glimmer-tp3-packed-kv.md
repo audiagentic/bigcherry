@@ -27,18 +27,20 @@ Everything at head size 128, page 16, `q_dtype` bf16, `kv_dtype` bf16_i8. One ca
 |---|---|---|---|
 | `qkv_norm_rope_kv_store_h128_b16i8_bc` | both | as `qkv_norm_rope_kv_store_i8` at head size 128 | `libgeneric/gen_qkv_norm_rope.hip` |
 | `attn_prefill_h128_gqa{8,16}_b16i8_bc` | XTX | window 0, causal | `libr3d/r3d_attn_prefill_h256.hip` |
-| `attn_prefill_h128_gqa{8,16}w_b16i8_bc` | XTX | window at least 1, causal, `q_len` at least 9 | the same, `WIN` 1 |
+| `attn_prefill_h128_gqa{8,16}w_b16i8_bc` | XTX | causal window, from 17 queries | the same, `WIN` 1 |
 | `attn_decode_h128_gqa{8,16}_b16i8_bc` | XTX | window 0, `q_len` at most 8 | `libr3d/r3d_attn_decode_h256.hip` |
-| `attn_decode_h128_gqa{8,16}w_b16i8_bc` | XTX | window at least 1, causal, `q_len` at most 8 | the same, `WIN` 1 |
+| `attn_decode_h128_gqa{8,16}w_b16i8_bc` | XTX | causal window, GQA8 through 16 and GQA16 through 8 | the same, `WIN` 1 |
 | `attn_prefill_h128_gqa16_b16i8_bc`, `attn_decode_h128_gqa16_b16i8_bc` | R9700 | window 0 | `libr4d/r4d_attn_paged_h128_gqa16.hip`, packed form of rad0056 |
+| `attn_window_h128_gqa16_b16i8kv_bc` | XTX | causal window, 9–16 queries | scalar path in the existing window unit |
 | `attn_window_h128_gqa16_b16i8kv_bc` | R9700 | window at least 1 | `libr4d/r4d_attn_paged_window.hip` with the packed rules we have |
 | `kv_store_page16_h128_b16i8_bc` | R9700 | packed store | `libr4d/r4d_model_bf16.hip`; needed where the fused row does not match |
 
 The trunk always asks with `causal` 1 and the drafter keeps its own int8 cache, so no row for non-causal packed attention is needed. The
 rows must not accept it.
 
-`libr3d`'s two units take the window as a template option. So the XTX needs neither the shim's window unit nor a new kernel for windowed
-decode. With 16 queries a head the same rows replace production's three shim rows; that is GLM11's largest item for this model.
+On XTX, keep the scalar window kernel for GQA16 at 9–16 queries. At 9–16 queries the native window prefill took
+2.2–2.6 times as long as the scalar row in paired tests. The scalar kernel loads whole pages, so it can use
+aligned transfers despite the 392-byte slot pitch. Exclude the packed matrix path from this launcher.
 
 ### XTX: extend the generator of #3821
 
@@ -55,7 +57,7 @@ prefill_h128.inc, one launcher per (GQA in 8, 16) x (WIN in 0, 1):
 decode_h128.inc, the same four:
     OPT = R3DH_D_OPT & ~O_PF8 & ~O_FOLDQ
     decode_common<128, GQA, 16, OPT, WIN>(a, &r, 392)
-    decode_launch<128, GQA, 16, OPT, 2, WIN, GQA == 16 ? 128 : 64>
+    decode_launch<128, GQA, 16, OPT, 2, WIN, (GQA == 16 || WIN) ? 128 : 64>
 ```
 
 `O_FOLDQ` stays off: folding the scale into the query costs accuracy on this cache. The two prefill rows without a window carry the scratch callback
@@ -124,7 +126,7 @@ A page has 392/260 of the int8 size. The three-card layout then holds about 2.45
 ## Checks
 
 1. **Without a card.** Built-library tests: row table, the chained list, and the shim rows gone where replaced. For native XTX packed rows,
-   assert exactly one causal match at 8 rows (decode) and 9 rows (prefill), and no noncausal match at either boundary.
+   assert exactly one causal match and no noncausal match at 8, 9, 16 and 17.
    Declare the four Glimmer cases (two and three cards, int8 and 16/8) and compare the selected rows: only 16/8 changes,
    and no attention or store step falls to `libref`. The spill count of every new kernel is 0 or the reason is stated.
 2. **Bytes of the store, first on the card.** The fused launch against the five launches: q, k and cache bytes identical, with a zero group,
@@ -147,7 +149,7 @@ Quality needs no new KLD run if check 3 holds: the cache bytes and the arithmeti
 | PR | Content | Reaches |
 |---|---|---|
 | A | fused store, both cards; chained list for the present packed rows | production on two cards |
-| B | XTX rows at 16 queries, with split; three shim rows leave | production on two cards |
+| B | XTX rows at 16 queries, with split; keep the scalar row for short windows | production on two cards |
 | C | XTX rows at 8 queries, R9700 rows, plugin gate, test layout `glimmer15-tp3-iq8r-bf16i8` | three cards |
 
 A and B are independent. C needs B's generator. Rows start in `libr3d-exp` only if their check 3 is not yet run when the PR is ready.

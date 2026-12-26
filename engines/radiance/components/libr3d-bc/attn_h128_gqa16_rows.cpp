@@ -10,6 +10,7 @@ extern "C" int bc_rad_attn_prefill_h128_gqa16_b16i8(const RadArgs*, RadStream);
 extern "C" int64_t bc_rad_attn_prefill_h128_gqa16_b16i8_scratch(const RadArgs*);
 extern "C" int bc_rad_attn_decode_h128_gqa16_b16i8(const RadArgs*, RadStream);
 extern "C" int64_t bc_rad_attn_decode_h128_gqa16_b16i8_scratch(const RadArgs*);
+extern "C" int bc_rad_attn_window_h128_gqa16_b16i8(const RadArgs*, RadStream);
 extern "C" int bc_rad_attn_prefill_h128_gqa16w_b16i8(const RadArgs*, RadStream);
 extern "C" int bc_rad_attn_decode_h128_gqa16w_b16i8(const RadArgs*, RadStream);
 extern "C" int64_t bc_rad_attn_decode_h128_gqa16w_b16i8_scratch(const RadArgs*);
@@ -61,9 +62,13 @@ const RadConstraint kDecodeB16[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 16), RAD_CEQ("block_size", 16),
     RAD_CEQ("causal", 1), RAD_CLE("q_len", 8), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"),
 };
+const RadConstraint kShortWB16[] = {
+    RAD_CGE("window", 1), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 16), RAD_CEQ("block_size", 16),
+    RAD_CEQ("causal", 1), RAD_CGE("q_len", 9), RAD_CLE("q_len", 16), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"),
+};
 const RadConstraint kPrefillWB16[] = {
     RAD_CGE("window", 1), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 16), RAD_CEQ("block_size", 16),
-    RAD_CEQ("causal", 1), RAD_CGE("q_len", 9), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"),
+    RAD_CEQ("causal", 1), RAD_CGE("q_len", 17), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16_i8"),
 };
 const RadConstraint kDecodeWB16[] = {
     RAD_CGE("window", 1), RAD_CEQ("head_dim", 128), RAD_CEQ("gqa", 16), RAD_CEQ("block_size", 16),
@@ -79,19 +84,24 @@ const RadKernelInfo kOwnB16[] = {
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kDecodeB16, (int)(sizeof(kDecodeB16) / sizeof(kDecodeB16[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof(tAttnSplit[0])), nullptr, nullptr, nullptr,
      bc_rad_attn_decode_h128_gqa16_b16i8, bc_rad_attn_decode_h128_gqa16_b16i8_scratch, nullptr, nullptr, r4d_shape_attn_paged},
     {"attn_prefill_h128_gqa16w_b16i8_bc", "attn_paged", "attn", "causal packed windowed prefill on gfx1100",
-     "head_dim 128, 16 queries per kv head, paged block 16, q_len >= 9", "bf16 query, bf16_i8 kv cache, bf16 out",
+     "head_dim 128, 16 queries per kv head, paged block 16, q_len >= 17", "bf16 query, bf16_i8 kv cache, bf16 out",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kPrefillWB16, (int)(sizeof(kPrefillWB16) / sizeof(kPrefillWB16[0])), nullptr, 0, nullptr, nullptr, nullptr,
      bc_rad_attn_prefill_h128_gqa16w_b16i8, nullptr, nullptr, nullptr, r4d_shape_attn_paged},
     {"attn_decode_h128_gqa16w_b16i8_bc", "attn_paged", "attn", "causal packed windowed decode on gfx1100",
      "head_dim 128, 16 queries per kv head, paged block 16, q_len <= 8", "bf16 query, bf16_i8 kv cache, bf16 out",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, kDecodeWB16, (int)(sizeof(kDecodeWB16) / sizeof(kDecodeWB16[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof(tAttnSplit[0])), nullptr, nullptr, nullptr,
      bc_rad_attn_decode_h128_gqa16w_b16i8, bc_rad_attn_decode_h128_gqa16w_b16i8_scratch, nullptr, nullptr, r4d_shape_attn_paged},
+    {"attn_window_h128_gqa16_b16i8kv_bc", "attn_paged", "attn", "causal packed scalar window on gfx1100",
+     "head_dim 128, 16 queries per kv head, paged block 16, 9 <= q_len <= 16, varlen", "bf16 query, bf16_i8 kv cache, bf16 out, f32 partials",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_WINDOW, kShortWB16, (int)(sizeof(kShortWB16) / sizeof(kShortWB16[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     bc_rad_attn_window_h128_gqa16_b16i8, r4d_rad_attn_window_h128_scratch, nullptr, nullptr, r4d_shape_attn_paged},
 };
 const char* const kChainedRows[] = {
     "attn_decode_h128_gqa16_i8_bc",
     "attn_window_h128_gqa16_i8kv_bc",
     "attn_decode_h128_gqa16_b16i8_bc",
     "attn_decode_h128_gqa16w_b16i8_bc",
+    "attn_window_h128_gqa16_b16i8kv_bc",
 };
 
 }  // namespace
