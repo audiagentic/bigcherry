@@ -14,5 +14,5 @@
   "status": "unreleased",
   "technical-summary": "rad0143 (untested, experiment rsc61-kv-on-step): with one rank's expert prefetch open and the mover on the compute stream, the KV tiers copy on that stream, one batch a pass, and open no queue of their own.",
   "timestamp-utc": "2026-12-25T14:57:30.231108Z",
-  "user-summary-candidate": "Experimental: with the RAM cache on, decode on a single-card layout no longer loses about 4 % at four requests; not in any release yet."
+  "user-summary-candidate": "Internal: the experimental form of the RAM-cache copy change; its promotion states what changes for users."
 }

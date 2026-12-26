@@ -160,8 +160,7 @@ patches = []
 
 [experiment.rsc61-kv-on-step]
 description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."
-patches = [
-]
+patches = []
 
 [experiment.rsc61-xp-idle]
 description = "RSC61 fix 1: the expert prefetch idles while there is nothing to fetch."
