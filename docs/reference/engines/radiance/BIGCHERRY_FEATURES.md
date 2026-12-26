@@ -260,7 +260,7 @@ Keys: `max-model-len`, `kv-cache-tokens`, `max-num-seqs`, `max-num-batched-token
 models:
   flashnext: {kv-cache-tokens: 524288, max-num-seqs: 8, max-num-batched-tokens: 2048, rope-scaling: 'yarn:2'}
 x-bigcherry:
-  memory: {host-pool-mib: 4096}
+  memory: {host-pool-mib: 2048}
 ```
 
 ## Conversations saved in host memory

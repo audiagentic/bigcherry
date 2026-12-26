@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261225_112608_packed-168-cache-rows-for-two_9230",
+  "files": [
+    "engines/radiance/components/libr3d-exp/packed_rows.cpp",
+    "engines/radiance/components/libr3d-exp/CMakeLists.txt",
+    "engines/radiance/components/libr3d-exp/registry.cpp",
+    "engines/radiance/configs/candidates/flashnext-tp2xtx-bf16i8.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC46"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The five RSC46 packed 16/8 H256 page-4 XTX rows and the native/packed generator moved from libr3d-bc to the experimental library libr3d-exp; libr3d-bc is as on main. Build d83194e830a67f41c9d35ac084e3305a, component tests pass, no card run.",
+  "timestamp-utc": "2026-12-25T11:26:08.715091Z",
+  "user-summary-candidate": "Packed 16/8 cache rows for two RX 7900 XTX are held in the experimental kernel library until card checks pass."
+}

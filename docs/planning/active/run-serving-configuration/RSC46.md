@@ -465,6 +465,10 @@ RSC46 step 2. The R9700 packed store preserved every key and kept all values wit
 
 2026-12-24 (AEDT): step 3 designed for Flash-Next after the refused start. Branch node/rsc46-xtx (two commits, never opened as a PR) holds the two store rows and the evidence for them.
 
+2026-12-26, card run of #3798 on two XTX: the five `libr3d-exp` rows are correct (references, store, mutants, known
+answers) and serving is slower than 8/8 (cold 39.7K prompt +9 %, 8 clients +3 %), so it does not ship; numbers to the
+owner. Replayed-route KLD not run. Record: `docs/evidence/2026-12-26-rsc46-exp-card/README.md`.
+
 2026-12-26, arm U measured (three starts, two of production; known answers right, same operations as production except the two rows).
 
 | | production | arm U |
