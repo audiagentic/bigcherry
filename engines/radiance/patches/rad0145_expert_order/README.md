@@ -7,8 +7,10 @@ trunk widths and expert counts must match. Incomplete recordings, helpers and un
 are refused. The production engine cannot apply this setting.
 
 Only routed trunk experts move. Shared and draft weights retain their original positions.
-Counts determine placement once at load. Equal counts use checkpoint ID order, and equal rank
-loads use rank order. The router retains its fused selection. Its tie winners and the rounding
+At load, process each layer in descending decode count, breaking ties by checkpoint ID.
+Give each expert to the available rank with the fewest selections so far divided by its
+total places in the split. Compare fractions exactly and prefer the lower rank on ties.
+The router retains its fused selection. Its tie winners and the rounding
 of sums across ranks can therefore differ from the original model. Compare against the same
 permutation applied to the checkpoint, including the router and bias. Inspect recorded selections
 before and after per rank, then verify a new recording still uses checkpoint IDs.

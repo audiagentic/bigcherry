@@ -37,9 +37,9 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
 4. [ ] Candidate 3: `moe_mx_pre_kernel`, the down projection for prompts.
 5. [ ] Candidate 4: GDP scan for prompts.
 6. [ ] After each merged fix: trace again and reorder.
-7. [ ] **Assign experts to the cards by use, at load** (a feature the owner asked for; from RSC53 step 3). Today the engine splits experts by count. It gains an optional order: a heat file named by the layout, from which it hands out the same counts by use while loading, with the router rows and bias reordered together. The file comes from the usual heat recording. No file: exactly today's assignment. Deferred, no owner yet; it does not wait for steps 2 to 6.
-   - Without a card: each expert has one card, the counts stay as stated, an unknown or incomplete file is refused, no file gives today's map.
-   - On a card, one start: the assignment as planned and known answers right. Outputs equal those of a container reordered the same way.
+7. [ ] **Assign experts to the cards by use, at load** (#3877, experimental). With a final expert recording, take each routed trunk layer in descending decode count, breaking ties by checkpoint ID. Among ranks with space, choose the lowest assigned use divided by the rank's total places, then the lowest rank. Compare by 128-bit cross products. Reorder the router, correction bias and experts together. Keep the stated split. Without a recording preserve the original map.
+   - Check counts, ties, large products, recording identity and checkpoint labels on the host. Reject incomplete recordings. The earlier equal-total version passed the two starts and known answers. Repeat for this rule.
+   - Record on one prompt set and measure on another. Use the same build without and with the setting in A B B A order. Check the placement log, answers, faults, cold 32K prompt and ms per step at equal verified rows with 1, 2, 4 and 8 clients. Require an eight-client gain beyond spread and no loss elsewhere.
 
 Dropped: retuning the split of the shipped layout (NCK23 step 5).
 
@@ -257,3 +257,4 @@ Large, in separate small PRs. Candidate 1 is medium.
 - 2026-12-23T19:56:30.165584+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:17:02.904194+00:00 (state-transition): State: pending → in_progress
 - 2026-12-23T23:17:05.314671+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-26T18:01:08.740753+00:00 (updated-by): Updated: section:steps

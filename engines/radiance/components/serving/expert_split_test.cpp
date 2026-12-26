@@ -24,6 +24,16 @@ static void test_expert_order() {
     expect(order.before == std::vector<uint64_t>{15, 30, 5}, "original use by rank");
     expect(order.after == std::vector<uint64_t>{20, 20, 10}, "skip a full rank, break ties by rank");
     expect(order.checkpoint_id == std::vector<int32_t>{2, 4, 1, 0, 5, 3}, "rank windows and deterministic IDs");
+    const auto weighted = balance_experts({9, 8, 6, 2, 1}, {3, 2});
+    expect(weighted.after == std::vector<uint64_t>{16, 10} &&
+           weighted.checkpoint_id == std::vector<int32_t>{0, 2, 4, 1, 3},
+           "measure use per place against the entire split");
+    const auto tie = balance_experts({9, 6, 4, 2, 1}, {3, 2});
+    expect(tie.checkpoint_id == std::vector<int32_t>{0, 2, 4, 1, 3},
+           "9/3 and 6/2 tie, so rank zero goes first");
+    const auto cross = balance_experts({1ULL << 63, 1ULL << 61, 2, 1, 0}, {3, 2});
+    expect(cross.checkpoint_id == std::vector<int32_t>{0, 3, 4, 1, 2},
+           "the comparison must not wrap the product of two and 2^63");
     const auto wide = balance_experts({1ULL << 54, (1ULL << 54) + 1, 1, 0}, {2, 2});
     expect(wide.checkpoint_id == std::vector<int32_t>{1, 3, 0, 2}, "integer heat above double precision");
 

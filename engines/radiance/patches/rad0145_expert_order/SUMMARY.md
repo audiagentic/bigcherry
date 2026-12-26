@@ -14,5 +14,6 @@ Experimental only. Served performance and answer quality remain unmeasured.
 ## Detail
 
 The managed launcher seals decode counts from a final recording. Each layer assigns its busiest remaining
-expert to the least used rank with a free place. Expert sources, router rows and correction bias follow
+expert to the available rank with the lowest recorded use per place in its split.
+Expert sources, router rows and correction bias follow
 the same permutation. Recordings keep the original checkpoint IDs. Without a recording, assignment stays unchanged.

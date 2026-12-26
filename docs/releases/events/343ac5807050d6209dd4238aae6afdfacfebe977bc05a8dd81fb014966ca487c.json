@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_180604_experimental-expert-ordering-n_8107",
+  "files": [
+    "engines/radiance/components/serving/expert_order.h",
+    "engines/radiance/components/serving/expert_split_test.cpp",
+    "engines/radiance/patches/rad0145_expert_order/README.md",
+    "engines/radiance/patches/rad0145_expert_order/SUMMARY.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK26.md"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare layer selections per rank capacity using 128-bit cross products during optional load-time expert ordering. Keep split sizes, rank tie order and checkpoint labels.",
+  "timestamp-utc": "2026-12-26T18:06:04.161258Z",
+  "user-summary-candidate": "Experimental expert ordering now accounts for how many experts each card holds."
+}

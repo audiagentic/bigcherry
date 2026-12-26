@@ -45,9 +45,15 @@ inline ExpertOrder balance_experts(const std::vector<uint64_t>& use, const std::
     result.checkpoint_id.resize(ids.size());
     for (int32_t id : ids) {
         size_t best = slots.size();
-        for (size_t r = 0; r < slots.size(); ++r)
-            if (next[r] < end[r] && (best == slots.size() || result.after[r] < result.after[best]))
+        // Compare selections per assigned place exactly. Strict inequality keeps
+        // the lower rank on a tie. A 64-bit count times a 31-bit capacity fits.
+        for (size_t r = 0; r < slots.size(); ++r) {
+            if (next[r] == end[r]) continue;
+            if (best == slots.size() ||
+                static_cast<unsigned __int128>(result.after[r]) * slots[best] <
+                    static_cast<unsigned __int128>(result.after[best]) * slots[r])
                 best = r;
+        }
         // The validated capacities sum to ids.size(), so a slot is always available.
         result.checkpoint_id[next[best]++] = id;
         result.after[best] += use[id];
