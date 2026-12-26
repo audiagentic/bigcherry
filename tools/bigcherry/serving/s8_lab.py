@@ -187,9 +187,8 @@ def capture_s8_run(
                 any(type(c) is not int or c < 0 or c > MAX_INT for c in candidates)):
             raise CalibrationInvalid("S8 lab requires two or more distinct measured candidates")
         if key == "handoff.moe_down_tile":
-            if any(c not in (0, 1, 2) for c in candidates):
-                raise CalibrationInvalid("S8 lab down tile candidates must be v2 modes 0/1/2")
-        elif any(c == 0 for c in candidates):
+            raise CalibrationInvalid("S8 lab does not measure handoff.moe_down_tile: the helper no longer uses it (RUM26)")
+        if any(c == 0 for c in candidates):
             raise CalibrationInvalid("S8 lab handoff/cadence candidates must be positive")
         if gates_file is None:
             raise CalibrationInvalid("S8 lab requires operator-defined throughput/latency gates")
