@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_173030_a-hand-off-ladder-within-a-sma_9847",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.h",
+    "engines/radiance/components/serving/v2/s10_inputs.cpp",
+    "engines/radiance/components/serving/v2/s8_rules_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "handoff.small_rows is held to max_rows only when no small_lanes ladder replaces it (v1 resolution and the v2 S8 rule).",
+  "timestamp-utc": "2026-12-26T17:30:30.883323Z",
+  "user-summary-candidate": "A hand-off ladder within a small max_rows is no longer refused over the unused small_rows default."
+}
