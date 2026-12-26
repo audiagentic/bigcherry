@@ -163,6 +163,10 @@ patches = []
 description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."
 patches = []
 
+[experiment.rsc63-table-direct]
+description = "RSC63 step 2: the n-gram table copy reads the container with direct I/O (rad0146)."
+patches = ["rad0146_rsc63_table_direct"]
+
 [experiment.rsc61-kv-on-step]
 description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."
 patches = []
