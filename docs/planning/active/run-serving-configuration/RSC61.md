@@ -406,6 +406,10 @@ Ranges to cite for fix 1 at equal state, recomputed by codex from the B2 and B3 
 
 2026-12-26, closing. Owner, 26 December 2026: the work is about adding features, not about layouts. Fix 1 (rad0140) is promoted in #3839. Fix 2 (rad0143, #3806) has the return and pause starts running on flashnext-r9700, then one short run, the only one that shows what it is for: qwen4-r9700-iq4r at 4 clients, RAM cache off, on, on, off. It passes and is merged, or it is dropped; either way this item closes. Whether a layout switches the RAM cache on is not decided here.
 
+2026-12-26, last runs of fix 2. Return and pause on `flashnext-r9700`, one start each: 15,984 blocks verified, none wrong; the reply after the return equal to cache off; first token 2.14 s against 2.06 s with the old form (+3.8 %, limit 5) and 152 s without the cache; longest gap while the copy runs 337 ms with the cache on and off. In the 2.2 s around the end of the long request the longest gap is 714 ms, 703 with the old form and 655 without the cache; one sample each, so not from fix 2.
+
+Run F, `qwen4-r9700-iq4r` straight at 4 clients, off, on, on, off, five repeats: at the same number of drafts, on against off is +0.7 % at 0.32 ms a draft (set beforehand), -0.6 % at 0.24 (fitted), -2.6 % at 0.12; limit 1.5 %. One of the two starts alone reads +1.6 % at 0.32. Raw: 16.03 ms at 17.8 drafts against 16.81 at 20.6; tok/s 1.8 % lower with the fewer drafts. No faults. **Fix 2 passes and is promoted in #3806;** this item closes with that merge.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent

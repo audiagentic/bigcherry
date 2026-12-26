@@ -2,7 +2,7 @@
 id: RSC46
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-12-23T03:21:43.232620+00:00'
 breadth: ''
 skill: advanced
@@ -50,7 +50,7 @@ Step 3 (two XTX) is the active work. Its Qwen4 part is "Step 3, Qwen4 on two XTX
 
 1. [x] Flash-Next on two XTX: native rows in libr3d-exp (#3798), card run on 26 December. Slower than 8/8 at equal cache tokens, so no layout changes. Left: the repeat with equal experts on the cards and the long known answers, then the merge (bigcherry-2).
 2. [x] Qwen4 A: production against the R9700 helper, both 8/8. The helper is much slower: no.
-3. [ ] Qwen4 B: three native GQA8 rows and their two packed stores (#3821). On the owner's decision they go to libr3d-bc for general use, not to libr3d-exp. **The one step left: this merge, after its four checks (end of Notes).**
+3. [x] Qwen4 B: three native GQA8 rows and their two packed stores (#3821), merged. On the owner's decision they go to libr3d-bc for general use, not to libr3d-exp.
 4. [x] Qwen4 C: 16/8 on the two XTX alone against production. Slower for a cold prompt under full load, quality better by a twentieth of the noise; the owner keeps 8/8 in production.
 5. Dropped, 26 December: flashnext-4gpu against its 16/8 layout. The layout exists, so 16/8 is available; the format does not change without a measurement, and none is planned.
 6. Dropped, 26 December: the R9700 rows for Qwen4 stay in the shipped library (KSR11 step 5), where they have already run.
@@ -546,6 +546,8 @@ Next: arm C's start twice more, with three eighth-client readings each. 16/8 is 
 
 2026-12-26, closing. Glimmer on three cards is GLM15's, NemoChonk NCK25's. With #3821 merged, 16/8 is available on every Flash-Next, Qwen4 and two-card Glimmer layout, and this item closes.
 
+**Closed, 2026-12-26 (#3821).** The four checks: the five production layouts cannot select a new row, and no existing kernel changed; one Qwen4 start with 16/8 on a normal build issued all five rows, keys 5 of 5 in 8 requests (up to 200,000 tokens, four at once), no fault; one production start planned the same rows as before, 13.57 ms a step against 13.58 to 13.68; two code reviews. Not covered here: three-card Glimmer (GLM15) and NemoChonk (NCK25). Production formats are unchanged.
+
 ## Change Log
 
 - 2026-12-23T03:21:43.232620+00:00 (created-by): Created by agent
@@ -564,3 +566,4 @@ Next: arm C's start twice more, with three eighth-client readings each. 16/8 is 
 - 2026-12-25T23:03:34.227034+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T23:14:21.349913+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T23:57:33.094948+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T11:30:48.647362+00:00 (state-transition): State: in_progress → completed
