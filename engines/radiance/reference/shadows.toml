@@ -10,7 +10,7 @@ row = "hc_read_e4m3_bc"
 upstream = "libr3d"
 slice = 3
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 1.06 / 3.12 / 4.48 (min / median / max); ours faster at steps 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096"
+evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: libr3d's own unit, equal to its row in time and error; kept because libgeneric_gfx11 is listed before libr3d, so the band would not reach libr3d's row"
 
 [[shadow]]
 library = "libr3d-bc"
@@ -101,7 +101,7 @@ row = "hc_write_read_e4m3_bc"
 upstream = "libr3d"
 slice = 3
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.60 / 0.80 / 1.40 (min / median / max); ours faster at steps 8, 16"
+evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: libr3d's own unit, equal to its row in time and error; kept because libgeneric_gfx11 is listed before libr3d, so the band would not reach libr3d's row"
 
 [[shadow]]
 library = "libr3d-bc"

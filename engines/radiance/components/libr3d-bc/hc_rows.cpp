@@ -1,11 +1,9 @@
-// libr4d's gated-residual rows (RCS29 S12): hc_enter_bf16, hc_write_bf16, mtp_enter_e4m3, hc_read_bf16, hc_write_read_e4m3 and hc_read_e4m3 (named hc_read_e4m3_general_bc: the
-// name hc_read_e4m3_bc is the narrower row in registry.cpp). Their launchers, scratch sizes, layout and shape hooks are libr4d's r4d_hc_bf16 unit, built a SECOND time as
-// units/hc_pristine.hip: the text unchanged through bc_gfx11_compat.h alone, with no register cap and no E4M3 conversion override (the capped build of the same unit is
-// hc_read.hip, the Qwen4 n 2048 row). With the shim headers alone the unit assembles to the same text as libr3's build for all 512 kernels (unit_asm_compare.py --symbol, docs/evidence/
-// 2026-12-08-rcs29-hc-rows), so these rows replace libr3's with no measurement window. The second copy's extern "C" names carry the suffix _p (macros in the wrapper), so it does not
-// clash with hc_read.hip. Constraints, priority (R4D_PRIO_ONLY), strings and operand shapes are libr4d's, field for field (test_hc_rows_in_libr3d_bc.py, with the suffix stripped
-// from the launch and scratch names); there is no tunable, fusion hook or init/fini. libr4d answers concurrent 0 for every hc_ and mtp_enter row (kStateful), so none of these is
-// in registry.cpp's concurrent answer; chain 2 is hc_enter_bf16, mtp_enter_e4m3 and hc_read_e4m3. Radiance 2.7.0 also chains hc_write_bf16, hc_read_bf16 and hc_write_read_e4m3 on gfx12; they are not measured on gfx11 and stay unchained here.
+// libr3d-bc's gated-residual rows. hc_read_bf16_bc is libr4d's (RCS29 S12): its launcher, scratch size and shape hooks are libr4d's r4d_hc_bf16 unit, built as
+// units/hc_pristine.hip (the text unchanged through bc_gfx11_compat.h alone, extern "C" names with the suffix _p). Descriptor fields are libr4d's
+// (test_hc_rows_in_libr3d_bc.py).
+// hc_read_e4m3_bc and hc_write_read_e4m3_bc are upstream libr3d's rows with libr3d's unit, hooks and constraints (GLM11 C1). They are registered here
+// because libr3d is listed after libgeneric_gfx11 in the gfx1100 kernel lists, so without them those bands would not reach libr3d's rows.
+// Chain 1 is libr3d's answer for both; libr4d and libr3d answer concurrent as registry.cpp states.
 #include <cstring>
 #include "rad_abi.h"
 #include "r4d_plugin.h"

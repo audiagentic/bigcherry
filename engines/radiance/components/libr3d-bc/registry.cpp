@@ -3,7 +3,7 @@
 #include "rad_abi_layout.h"
 #include "rad_op_schemas.h"
 #include "r3d_plugin.h"  // upstream quantiser priority and operand shape
-#include "r4d_plugin.h"  // upstream hc_read launchers, scratch size, layout and shape hooks
+#include "r4d_plugin.h"  // libr4d's priority names
 
 #include <vector>
 
@@ -11,10 +11,6 @@
 #include "grouped_quant_and_gdp_rows.h"
 #endif
 #include "bc_schema_ops.inc"  // generated: the ops of libr4d's row table
-
-namespace {
-
-}  // namespace
 
 // i8a8_rows.cpp: the libr4d int8 GEMM rows (RCS29 S06).
 int bc_i8a8_row_count();
@@ -171,7 +167,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
 // operands and its scratch): the moved rows. The own hc_read row answers 0 as before, since it is served in
 // production already and a change needs its own measurement (S13 checklist: compare every row's concurrent and chain answer with the libr3 row it
-// replaces). Chain: only the rows whose libr4d launch emits chained kernel forms (i8a8_rows.cpp, hc_read_e4m3_bc: Qwen4 decode
+// replaces). Chain: only the rows whose libr4d launch emits chained kernel forms (i8a8_rows.cpp, hc_rows.cpp: Qwen4 decode
 // 253.0 -> 263.8 tok/s with chain 2, text identical, docs/evidence/2026-12-08-rcs29-hc-read-chain). Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py
 // derives it from the served graphs.
 extern "C" int rad_kernel_concurrent(int i) {
