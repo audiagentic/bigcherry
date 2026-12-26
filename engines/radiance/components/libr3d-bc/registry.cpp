@@ -165,11 +165,10 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
 #endif
     return i < 0 ? nullptr : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
-// operands and its scratch): the moved rows. The own hc_read row answers 0 as before, since it is served in
-// production already and a change needs its own measurement (S13 checklist: compare every row's concurrent and chain answer with the libr3 row it
-// replaces). Chain: only the rows whose libr4d launch emits chained kernel forms (i8a8_rows.cpp, hc_rows.cpp: Qwen4 decode
-// 253.0 -> 263.8 tok/s with chain 2, text identical, docs/evidence/2026-12-08-rcs29-hc-read-chain). Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py
-// derives it from the served graphs.
+// operands and its scratch): the moved rows. The two E4M3 hc rows answer 1 and chain 1, as libr3d's rows of the same names do (measured served,
+// docs/evidence/2026-12-26-rsc46-v2-hc). hc_read_bf16 answers 0. Chain: only the rows whose launch emits chained kernel forms (i8a8_rows.cpp and the
+// other tables). Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py derives it from
+// the served graphs.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
     return k && (bc_hc_chain(k) || bc_i8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_decode_owns(k) || bc_attn_h128_gqa8_owns(k) || bc_attn_h128_gqa16_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k) || bc_w4_gemv_owns(k)) ? 1 : 0;

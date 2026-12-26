@@ -41,4 +41,17 @@ within 0.7 % of libr3d's.
 Card-free, against the build of the branch point: only `hc_read_e4m3_general_bc` is removed. The Qwen4 graphs' `hc_read`
 bands without injected gains move to `hc_read_e4m3_bc`; the others keep their row names. No other row's fields change.
 
-Served run: not yet.
+## Served run
+
+Production Qwen4 on two XTX, order W U U W (W = V2, U = `main` 5ff819390), by bigcherry-4. No faults. Known keys 5 of 5 in all eight requests of the check
+start.
+
+| start | 4 x 2048 tokens, median gap ms | tokens/s | cold 128 tokens, ms (median of 10) | cold 32K, ms (3) | 32K as eighth, s (3) |
+|---|---:|---:|---:|---|---|
+| W | 13.604 | 1056.6 | 54.35 | 8608, 8591, 8606 | 9.69, 9.97, 10.54 |
+| U | 13.675 | 1050.2 | 54.80 | 9293, 9306, 9302 | 10.15, 10.28, 10.08 |
+| U | 13.655 | 1041.6 | 54.85 | 9343, 9326, 9337 | 10.14, 10.30, 10.42 |
+| W | 13.576 | 1056.3 | 54.45 | 8607, 8605, 8599 | 9.60, 9.94, 9.91 |
+
+V2 against `main`: gap -0.6 %, cold 128 tokens -0.7 %, cold 32K 0.72 s sooner. Limits set before the run (gap at most +1 %, cold 128 at most +1 %, cold 32K not
+later): passes.

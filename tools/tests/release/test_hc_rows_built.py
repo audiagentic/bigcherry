@@ -1,13 +1,10 @@
-"""RCS29 S12, on the built plugin: the two copies of libr4d's hc unit stay apart, and the hc_read rows select as designed.
+"""The built plugin's hc units stay apart, and the hc_read rows select as designed.
 
-1. Symbol isolation. libr3d-bc builds r4d_hc_bf16 twice: hc_read.hip (the register-capped copy behind hc_read_e4m3_bc) and units/hc_pristine.hip (plain, behind hc_rows.cpp, every extern "C"
-   entry renamed with the suffix _p). From the two objects' symbol tables: the external functions of the capped object are exactly the pinned unit's extern "C" list, those of the plain one
-   exactly that list with _p; no strong symbol is defined by both; a weak (COMDAT) symbol defined by both may only be a r4d_emit instantiation, which takes the kernel as a runtime
-   argument and so cannot bind a launcher to the wrong copy (any other shared weak symbol, e.g. a kernel's host stub, would coalesce the copies and fails here). Kernels sit in an anonymous
-   namespace: no kernel symbol is external in either object.
-2. Selection. A resolver over the plugin's own hc_read rows (highest priority wins, equal priority goes to the earlier row) with libr3's hc_read_e4m3 as the reference: the tuned geometry
-   (n 2048, hc 4, inject 1) takes the capped row, inject 0 and every other geometry libr3's descriptor accepts takes hc_read_e4m3_general_bc, and a geometry libr3 rejects matches no
-   hc_read_e4m3 row. The general row carries libr3's complete constraint set and priority."""
+1. Symbol isolation. libr3d-bc builds libr4d's r4d_hc_bf16 as units/hc_pristine.hip (behind hc_read_bf16_bc, every extern "C" entry renamed with the suffix _p)
+   and upstream's libr3d/r3dh_hc_read.hip as it is (behind the two E4M3 rows). From the objects' symbol tables: the pristine copy's external functions are
+   exactly the pinned unit's extern "C" list with _p; upstream's are its own r3d entries, none exported by the plugin; no strong symbol is defined by both;
+   a weak (COMDAT) symbol defined by both may only be a r4d_emit instantiation. No kernel symbol is external.
+2. Selection. A resolver over the plugin's own hc_read rows: hc_read_e4m3_bc takes every geometry its constraints (libr3d's) accept and no other."""
 import ctypes
 import itertools
 import json

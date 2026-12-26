@@ -107,7 +107,7 @@ class HcRows(unittest.TestCase):
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_hc_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
 
     def test_the_rename_list_is_every_extern_c_entry_of_the_unit(self):
-        """The wrapper renames every extern "C" function the pinned unit defines; a new one after a pin bump would clash with hc_read.hip's copy at link time."""
+        """The wrapper renames every extern "C" function the pinned unit defines; the list in CMakeLists.txt must name each."""
         self._need_source()
         text = (lr.SRC / "libr4d" / "r4d_hc_bf16.hip").read_text(encoding="utf-8")
         defined = set(re.findall(r'extern "C"\s+[A-Za-z0-9_ *]+?\b([A-Za-z0-9_]+)\(', text))
