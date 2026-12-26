@@ -370,6 +370,18 @@ void type_range_required(Fixture& t) {
             const auto eight = tresolve(private_lane, t.facts);
             assert(eight.values.at("handoff").at("small_rows") == 8);
             assert(eight.provenance.at("handoff.small_rows").at("origin") == "schema-default");
+            // RSC56: stated small lanes reach the manifest; unstated states none; small_rows with them is refused.
+            assert(!plain.values.at("handoff").contains("small_lanes"));
+            assert(plain.manifest.at("spec").at("processes").at("helper_common").at("lanes").at("small_lanes").empty());
+            Options two = standard;
+            two.sets.push_back("handoff.small_lanes=[4, 32]");
+            const auto lanes = tresolve(two, t.facts);
+            assert(lanes.manifest.at("spec").at("processes").at("helper_common").at("lanes").at("small_lanes") ==
+                   Json::array({4, 32}));
+            assert(lanes.provenance.at("handoff.small_lanes").at("origin") == "cli");
+            Options both = two;
+            both.sets.push_back("handoff.small_rows=6");
+            fail(both, t.facts, "not both");
             // RUM57: live moves are off unless the config turns them on.
             assert(!sv::live_moves_on(eight));
             Options moving = standard;

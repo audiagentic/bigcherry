@@ -94,21 +94,25 @@ Json helper_common(const Json& values) {
                 fail("helper_profile.yaml: leaf " + leaf + " names resolver key " + from + " which is not resolved");
             v = values.at(key[0]).at(key[1]);
         }
+        // A stated handoff.small_lanes (RSC56) replaces the table's list; unstated, the table's applies.
+        const bool stated = leaf == "lanes/small_lanes" && values.contains("handoff") && values.at("handoff").contains("small_lanes");
+        if (stated) v = values.at("handoff").at("small_lanes");
+        const std::string source = stated ? "handoff.small_lanes" : "helper_profile.yaml: leaf " + leaf;
         // This list is also consumed by the footprint planner before the manifest is
         // decoded. Validate it before any uint32_t conversion or class truncation.
         if (leaf == "lanes/small_lanes") {
             using namespace r3::moe_shm;
             if (!v.is_array() || v.size() > kSmallClasses)
-                fail("helper_profile.yaml: leaf " + leaf + " must be an array of at most " +
+                fail(source + " must be an array of at most " +
                      std::to_string(kSmallClasses) + " row thresholds");
             uint64_t previous = 0;
             for (const auto& item : v) {
                 if (!item.is_number_integer())
-                    fail("helper_profile.yaml: leaf " + leaf + " requires integer row thresholds");
+                    fail(source + " requires integer row thresholds");
                 const uint64_t rows = item.get<uint64_t>();
                 if (rows <= previous || rows > kMaxRows ||
                     rows > values.at("handoff").at("max_rows").get<uint64_t>())
-                    fail("helper_profile.yaml: leaf " + leaf +
+                    fail(source +
                          " requires positive, strictly ascending row thresholds within handoff.max_rows");
                 previous = rows;
             }
@@ -446,6 +450,7 @@ const std::map<std::string, std::string>& leaf_of_key() {
         {"handoff.skip_owned", "/spec/handoff/transport/skip_owned"}, {"handoff.moe_down_tile", "/spec/handoff/kernels/moe_down_tile"},
         {"handoff.histogram", "/spec/handoff/telemetry/histogram_file"}, {"handoff.histogram_period_s", "/spec/handoff/telemetry/period_s"},
         {"handoff.placement", "/spec/handoff/placement/strategy"}, {"handoff.heat", "/spec/handoff/placement/heat_file"},
+        {"handoff.small_lanes", "/spec/processes/helper_common/lanes/small_lanes"},
         {"helper.combine", "/spec/processes/helper_common/combine/enabled"},
         {"helper.combine_min_rows", "/spec/processes/helper_common/combine/min_rows"},
         {"helper.combine_threads", "/spec/processes/helper_common/combine/threads"},
