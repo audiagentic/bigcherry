@@ -15,6 +15,8 @@ GQA = {f"attn_{stage}_h256_gqa12_b16i8_bc": "12" for stage in ("prefill", "decod
 GQA |= {f"attn_{stage}_h256_gqa8_b16i8_bc": "8" for stage in ("prefill", "decode", "decode_ghq")}
 ATTN = set(GQA)
 STORE = {"kv_store_b16i8_bc", "qk_norm_rope_gate_kv_store_b16i8_bc"}
+# GLM15: the fused q/k norm, rotary and store at head size 128, any page size (Muse Glimmer)
+FUSED_H128 = "qkv_norm_rope_kv_store_h128_b16i8_bc"
 
 
 class PackedRows(unittest.TestCase):
@@ -27,7 +29,7 @@ class PackedRows(unittest.TestCase):
         return {c[0]: (c[1], c[2], c[3]) for c in row["constraints"]}
 
     def test_each_row_is_in_one_library(self):
-        production = {name for name, gqa in GQA.items() if gqa == "8"} | STORE
+        production = {name for name, gqa in GQA.items() if gqa == "8"} | STORE | {FUSED_H128}
         self.assertEqual(set(self.rows), production)
         self.assertEqual(set(self.experimental), ATTN - production)
 
@@ -58,6 +60,18 @@ class PackedRows(unittest.TestCase):
             self.assertEqual(got["head_dim"][:2], ("RAD_C_EQ", "256"), name)
         for name, gqa in GQA.items():
             self.assertEqual(self.constraints(name)["gqa"][:2], ("RAD_C_EQ", gqa), name)
+
+    def test_the_fused_store_takes_only_the_packed_cache_at_head_128(self):
+        got = self.constraints(FUSED_H128)
+        self.assertEqual(got["head_dim"][:2], ("RAD_C_EQ", "128"))
+        self.assertEqual((got["dtype"][2], got["kv_dtype"][2]), ("bf16", "bf16_i8"))
+
+    def test_the_fused_store_is_generated_from_upstreams_unit_and_codec(self):
+        """The bytes are kv_store's: the scale and code functions come from r4d_b16_kv.h, never a copy of them."""
+        generator = (COMPONENTS / "kernel-shared" / "packed" / "generate.py").read_text(encoding="utf-8")
+        self.assertIn('"r4d_b16_scale_bits", "r4d_b16_i8_code"', generator)
+        put = (COMPONENTS / "kernel-shared" / "packed" / "qkv_put.inc").read_text(encoding="utf-8")
+        self.assertNotIn("uint32_t r4d_b16_scale_bits(", put)
 
 
 if __name__ == "__main__":

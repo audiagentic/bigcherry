@@ -1,15 +1,15 @@
 """The built libr4d-bc.so's row table and hook contract (read from the library, no card; BC_LIBR4D_BC_SO).
 
 Pinned from the previous IQR overlay plugin's own table (the migration qualification compared the two) plus the quantiser row and the owned W4 Gemv and IQ8R rows: the quantiser
-first, the IQR rows, then the Gemv and IQ8R rows, with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
+first, the IQR rows, then the Gemv and IQ8R rows and the fused packed store, with their priorities, constraints and which hooks they carry, concurrency and chain answers, and the exports.
 """
 import ctypes
 import os
 import unittest
 from pathlib import Path
 
-from tools.tests.release.built_rows import helper_w4_selection
-from tools.tests.release.test_libr4d_bc_iqr_rows import rows
+from tools.tests.release.built_rows import FUSED_B16_SHAPE_PARAMS, helper_w4_selection, operand_shape
+from tools.tests.release.test_libr4d_bc_iqr_rows import Info, rows
 
 SO = os.environ.get("BC_LIBR4D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
@@ -36,6 +36,9 @@ EXPECTED = [
     # libr4d's gemm_iq8r_nt_m16 over the unit as rewritten here (no spills above 32 tokens)
     ("gemm_iq8r_nt_m16_bc", "gemm_nt_q", 60, [("K", 3, 256, ""), ("M", 1, 64, ""), ("N", 3, 16, ""), ("dtype", 4, 0, "i8a8h"), ("group", 0, 256, "")],
      hooks("launch", "scratch", "layout", "relayout", "unrelayout"), 1),
+    # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128
+    ("qkv_norm_rope_kv_store_h128_b16i8_bc", "qkv_norm_rope_kv_store", 50,
+     [("block_size", 2, 1, ""), ("dtype", 4, 0, "bf16"), ("head_dim", 0, 128, ""), ("kv_dtype", 4, 0, "bf16_i8")], hooks("launch", "opd_shape"), 1),
 ]
 
 
@@ -58,7 +61,7 @@ class BuiltRowTests(unittest.TestCase):
     def test_each_row_is_pinned(self):
         for got, (name, op, priority, constraints, on, concurrent) in zip(self.rows, EXPECTED):
             with self.subTest(row=name):
-                chain = 2 if name in ("moe_gemm_w4a8_gemv_bc", "gemm_iq8r_nt_m16_bc") else 0   # libr4d's answers for the rows they stand in front of
+                chain = 2 if name in ("moe_gemm_w4a8_gemv_bc", "gemm_iq8r_nt_m16_bc", "qkv_norm_rope_kv_store_h128_b16i8_bc") else 0   # libr4d's answers for the rows they stand in front of
                 self.assertEqual((got["op"], got["priority"], got["constraints"], got["hooks"], got["concurrent"], got["chain"]),
                                  (op, priority, constraints, on, concurrent, chain))
                 self.assertEqual((got["domain"], got["n_tunables"], got["capabilities"]), (0, 0, 0))
@@ -66,6 +69,16 @@ class BuiltRowTests(unittest.TestCase):
     def test_the_helpers_w4_selection_takes_the_gemv_row(self):
         rows_ = [(r["name"], r["priority"], r["constraints"]) for r in self.rows if r["op"] == "moe_gemm_q"]
         self.assertEqual(helper_w4_selection(rows_), {"gu": "moe_gemm_w4a8_gemv_bc", "dn": "moe_gemm_w4a8_gemv_bc"})
+
+    def test_the_fused_packed_store_describes_a_packed_cache(self):
+        """Operand 7 is the cache: U8 rows of 392 bytes, not the 2 * head_dim elements of the unpacked forms."""
+        lib = ctypes.CDLL(str(need_so()), mode=ctypes.RTLD_LOCAL)
+        lib.rad_kernel_at.restype = ctypes.POINTER(Info)
+        lib.rad_kernel_at.argtypes = [ctypes.c_int]
+        row = next(lib.rad_kernel_at(i)[0] for i in range(lib.rad_kernel_count())
+                   if lib.rad_kernel_at(i)[0].name == b"qkv_norm_rope_kv_store_h128_b16i8_bc")
+        dtype, shape = operand_shape(row.opd_shape, FUSED_B16_SHAPE_PARAMS, 7)
+        self.assertEqual((dtype, shape[1:]), (9, [2, 16, 392]))
 
     def test_exports_keep_the_keyed_cleanup_and_hide_upstream_symbols(self):
         lib = ctypes.CDLL(str(need_so()), mode=ctypes.RTLD_LOCAL)

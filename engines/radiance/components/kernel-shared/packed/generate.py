@@ -1,6 +1,7 @@
-"""Build only the H256 page-4 packed-cache entries from libr3d's native templates, for one query count a cache head.
+"""Build the packed-cache units from upstream's own sources.
 
-generate.py LIBR3D OUT GQA: 12 (libr3d-exp) or 8 (libr3d-bc)."""
+generate.py LIBR3D OUT GQA: the H256 page-4 attention entries from libr3d's templates, 12 queries a cache head (libr3d-exp) or 8 (libr3d-bc).
+generate.py SOURCE OUT qkv: the fused q/k norm, rotary and store at head size 128 from libgeneric (libr3d-bc and libr4d-bc)."""
 import sys
 from pathlib import Path
 
@@ -33,6 +34,30 @@ def unit(root, stage, gqa):
     return f"#define BC_PACKED_GQA {gqa}\n" + body + (here / (stage + ".inc")).read_text()
 
 
+def rewrite(body, rules, name):
+    for count, old, new, _ in blocks(here / (rules + ".rw")):
+        if body.count(old) != count:
+            raise ValueError(f"{name}: expected {count} matches for {old}")
+        body = body.replace(old, new)
+    return body
+
+
+def qkv_unit(source_root):
+    name = "gen_qkv_norm_rope.hip"
+    source = (source_root / "libgeneric" / name).read_text()
+    body = source[:source.index('extern "C" int gen_rad_qkv_norm_rope(')]
+    codec = (source_root / "libr4d" / "r4d_b16_kv.h").read_text()
+    codec = "".join(between(codec, f"__device__ __forceinline__ uint32_t {f}(", "\n}\n") + "\n}\n"
+                    for f in ("r4d_b16_scale_bits", "r4d_b16_i8_code"))
+    # upstream's kv_put (E4M3, bf16, int8) gives way to the packed forms
+    put = between(body, "/* KV 1: E4M3 cache", "template <uint32_t HD, bool WF32, bool VK, int KV>\n__device__")
+    body = body.replace(put, codec + "\n" + (here / "qkv_put.inc").read_text())
+    return rewrite(body, "qkv", name) + (here / "qkv.inc").read_text()
+
+
 if __name__ == "__main__":
+    if sys.argv[3] == "qkv":
+        (Path(sys.argv[2]) / "packed_qkv.hip").write_text(qkv_unit(Path(sys.argv[1])))
+        sys.exit()
     for stage in ("prefill", "decode"):
         (Path(sys.argv[2]) / f"packed_{stage}.hip").write_text(unit(Path(sys.argv[1]), stage, int(sys.argv[3])))
