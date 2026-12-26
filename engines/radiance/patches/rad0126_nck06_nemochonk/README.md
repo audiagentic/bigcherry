@@ -87,3 +87,9 @@ The composed-block fixture checks one and two ranks, unchanged KV, an exact fit 
 A helper measurement can initially leave few experts on the engine. The reservation must describe what the engine can keep after reassigning experts. Nano rounds the total pool down to whole MiB, preserves the resolved KV pool, then subtracts static weights and the difference between the full expert floor and payload. The resulting byte count can only lower the rank ledger's expert capacity. Apply it only to a single engine rank with helper-owned weights skipped. Shadow, mask-only and ordinary local runs retain their previous calculation.
 
 The composed fixture checks an exact fit, a one-byte rounding boundary, a fully assigned pool and the handoff conditions. For a live check compare the sealed engine reservation with usable slab slots after shadows, and check the mover counters through cold prefill and decode.
+
+### NCK26 paired expert down projection
+
+Pass the global expert count to the sorted MXFP4 down projection only for a single cohort covering the entire local expert range. The shared schema accepts the optional count on both operations. The gfx1100 launcher reuses weights across adjacent rows of the same expert from 76 estimated local routes. A missing count keeps the scalar path. The fused up projection retains its own threshold.
+
+The host fixture checks writers at gaps, odd tails and empty experts. Compare both weight tables against the scalar path before timing. Inspect the declared sorted down operation separately from the fused up operation.

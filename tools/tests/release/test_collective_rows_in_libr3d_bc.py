@@ -292,6 +292,15 @@ int main() {
             if (choose(&a, floor, 262144) != 108 || choose(&a, floor+1, 262144) != 108) return 2;
             a.n_p = 3;  // Existing pins omit the new axis.
             if (choose(&a, floor-1, 262144) != 1) return 3;
+            // ts_pieces_low_min: one piece below it, the low form from it up to the floor. The choice reads only
+            // the element count, the axes and the floor, which every rank shares.
+            p[3] = RAD_INT("ts_pieces_low", low);
+            RadParam q[] = {p[0], p[1], p[2], p[3], RAD_INT("ts_pieces_low_min", 49152)};
+            a.p = q;
+            a.n_p = 5;
+            const long want = low == 4 ? 104 : low;
+            if (choose(&a, 49151, 262144) != 1 || choose(&a, 49152, 262144) != want) return 4;
+            if (choose(&a, floor-1, 262144) != want || choose(&a, floor, 262144) != 108) return 5;
         }
     }
 }
@@ -416,8 +425,8 @@ int main(int argc, char** argv) {
     void* so = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!so) { std::fprintf(stderr, "%s\n", dlerror()); return 2; }
 #define REF(name) auto ref_##name = reinterpret_cast<decltype(&name)>(dlsym(so, #name)); if (!ref_##name || ref_##name == &name) { std::fprintf(stderr, "no reference " #name "\n"); return 2; }
-    REF(r4d_cfg_ar) REF(r4d_cfg_ar_ts_min) REF(r4d_cfg_ar_ts_pieces) REF(r4d_cfg_ar_ts_pieces_low) REF(r4d_cfg_ar_ts_pieces_min) REF(r4d_cfg_ar_ts_fuse) REF(r4d_cfg_ar_ts_duplex) REF(r4d_cfg_ar_ts_once)
-    const char* keys[] = {"nblocks", "nthreads", "drain", "acq", "pub", "ts_min", "ts_pieces", "ts_pieces_low", "ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"};
+    REF(r4d_cfg_ar) REF(r4d_cfg_ar_ts_min) REF(r4d_cfg_ar_ts_pieces) REF(r4d_cfg_ar_ts_pieces_low) REF(r4d_cfg_ar_ts_pieces_low_min) REF(r4d_cfg_ar_ts_pieces_min) REF(r4d_cfg_ar_ts_fuse) REF(r4d_cfg_ar_ts_duplex) REF(r4d_cfg_ar_ts_once)
+    const char* keys[] = {"nblocks", "nthreads", "drain", "acq", "pub", "ts_min", "ts_pieces", "ts_pieces_low", "ts_pieces_low_min", "ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"};
     const long long numels[] = {1, 131071, 131072, 131073, 4194304};
     const int worlds[] = {2, 3, 4, 8};
     int cases = 0, bad = 0, fenced = 0, unfenced = 0;
@@ -442,6 +451,7 @@ int main(int argc, char** argv) {
         ++cases;
         if (std::memcmp(&mine, &ref, sizeof(mine)) != 0 || r4d_cfg_ar_ts_min(&a) != ref_r4d_cfg_ar_ts_min(&a) || r4d_cfg_ar_ts_pieces(&a) != ref_r4d_cfg_ar_ts_pieces(&a) ||
             r4d_cfg_ar_ts_pieces_low(&a) != ref_r4d_cfg_ar_ts_pieces_low(&a) ||
+            r4d_cfg_ar_ts_pieces_low_min(&a) != ref_r4d_cfg_ar_ts_pieces_low_min(&a) ||
             r4d_cfg_ar_ts_pieces_min(&a) != ref_r4d_cfg_ar_ts_pieces_min(&a) || r4d_cfg_ar_ts_fuse(&a) != ref_r4d_cfg_ar_ts_fuse(&a) ||
             r4d_cfg_ar_ts_duplex(&a) != ref_r4d_cfg_ar_ts_duplex(&a) || r4d_cfg_ar_ts_once(&a) != ref_r4d_cfg_ar_ts_once(&a))
             ++bad;
@@ -475,7 +485,7 @@ class ArLaunchConfig(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr[-800:])
         got = dict(zip(*[iter(run.stdout.split())] * 2))
         self.assertEqual(got["bad"], "0", run.stdout)
-        self.assertEqual(int(got["cases"]), 5 * 4 * 2 * 2 * 14)
+        self.assertEqual(int(got["cases"]), 5 * 4 * 2 * 2 * 15)
         self.assertGreater(int(got["fenced"]), 0)
         self.assertGreater(int(got["unfenced"]), 0)
 

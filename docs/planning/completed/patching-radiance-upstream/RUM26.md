@@ -2,7 +2,7 @@
 id: RUM26
 order: 0
 plan: patching-radiance-upstream
-state: in_progress
+state: completed
 created-at: '2026-12-05T00:08:05.714854+00:00'
 breadth: ''
 skill: advanced
@@ -168,6 +168,8 @@ First falsifier for removing the redundant gated check is a W4 declaration that 
 
 2026-12-26. The redundant gated-kernel check is gone (#3709). One step left: the worker still sends two settings to every kernel library (`r4d_moe_gemm_pin_prefill` when a form is stated, `r4d_moe_gemm_pin_down_tile` always). Trace the issued rows with and without them; remove each that changes nothing, and record the reason and a measurement for one that stays. Owner codex-rum64-212.
 
+2026-12-26, last step (bigcherry-4; scope agreed with bigcherry-3): both launch pins are removed from the worker and from libr2d-bc, libr3d-bc and libr4d-bc. The moe_form pin never acted (the profile states 0). The down-tile pin was sent as 1 by default and kept the down projection's prefill form on 128 columns. Card, flashnext-4gpu on main a37e21b64, starts pin 1, 0, 0, 1 (manifest handoff.moe_down_tile true and false), five cold 34.5K-token prompts a start: mean 11.589 s with the pin, 11.608 s without (+0.17 %, within the spread of the starts), no fault. That the 256-column tile was issued was not shown. Both manifest fields stay, accepted and unused; the worker prints one line when one is stated other than its default, and the S8 lab refuses to measure handoff.moe_down_tile. Served helpers now follow the unit's own tile rule.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -212,3 +214,5 @@ C3 exceptions, not retired:
 - 2026-12-22T14:23:24.760678+00:00 (state-transition): State: pending → in_progress
 - 2026-12-24T09:47:00.299931+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:12.030143+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T12:51:59.604787+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T12:52:06.219193+00:00 (state-transition): State: in_progress → completed

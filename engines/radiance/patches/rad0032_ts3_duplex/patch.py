@@ -56,6 +56,7 @@ def _axes(table: str, tag: str) -> Edit:
         f'  /* BC_VTP36_TS3P_AXES_{tag.upper()} (rad0032): read by the three-rank exact two-shot only */\n'
         '  { "ts_pieces", kArTsPieces, NELEM(kArTsPieces), 1, "three-rank exact two-shot: pieces a block runs as a pipeline (both link directions at once); 1 = lockstep" },\n'
         '  { "ts_pieces_low", kArTsPiecesLow, NELEM(kArTsPiecesLow), 1, "three-rank exact two-shot: pieces per block below the piece floor" },\n'
+        '  { "ts_pieces_low_min", kArTsPiecesLowMin, NELEM(kArTsPiecesLowMin), 0, "three-rank exact two-shot: elements from which ts_pieces_low applies; smaller messages run in one piece" },\n'
         '  { "ts_pieces_min", kArTsPiecesMin, NELEM(kArTsPiecesMin), 0, "three-rank exact two-shot: elements from which ts_pieces applies; 0 = the instance piece floor" },\n'
         '  { "ts_fuse", kArTsDuplex, NELEM(kArTsDuplex), 0, "three-rank exact two-shot in pieces: 1 = a step sends the next piece and assembles the previous one in one loop, so both link directions carry bytes at once" },\n'
         '  { "ts_duplex", kArTsDuplex, NELEM(kArTsDuplex), 0, "three-rank exact two-shot: 1 = the duplex link weights where the settled ones apply" },\n',
@@ -71,6 +72,7 @@ ROWS = FilePatch(path="libr4d/r4d_rows.cpp", language="none", description="VTP36
         "/* BC_VTP36_TS3P_VALUES (rad0032): the three-rank exact two-shot's piece count and weight rule. */\n"
         "static const int64_t kArTsPieces[] = { 1, 2, 4, 8, 16 };\n"
         "static const int64_t kArTsPiecesLow[] = { 1, 2, 4 };\n"
+        "static const int64_t kArTsPiecesLowMin[] = { 0, 24576, 32768, 40960, 45056, 49152, 53248, 61440, 73728, 98304 };\n"
         "static const int64_t kArTsDuplex[] = { 0, 1 };\n"
         "static const int64_t kArTsPiecesMin[] = { 0, 524288, 1048576, 2097152, 4194304, 8388608 };\n",
         guard="BC_VTP36_TS3P_VALUES",
@@ -93,6 +95,9 @@ ROWS = FilePatch(path="libr4d/r4d_rows.cpp", language="none", description="VTP36
         'extern "C" int r4d_cfg_ar_ts_pieces_low(const RadArgs* a) {\n'
         '    return TUNE(a, tAr, "ts_pieces_low");\n'
         "}\n"
+        'extern "C" long r4d_cfg_ar_ts_pieces_low_min(const RadArgs* a) {\n'
+        '    return (long)tune_i(a, tAr, NELEM(tAr), "ts_pieces_low_min");\n'
+        "}\n"
         'extern "C" long r4d_cfg_ar_ts_pieces_min(const RadArgs* a) {\n'
         '    return (long)tune_i(a, tAr, NELEM(tAr), "ts_pieces_min");\n'
         "}\n"
@@ -111,9 +116,10 @@ ARGS = FilePatch(path="libr4d/r4d_args.h", language="none", description="VTP36 t
         "ts3p-cfg-decl",
         "long r4d_cfg_ar_ts_min(const RadArgs*);\n",
         "long r4d_cfg_ar_ts_min(const RadArgs*);\n"
-        "/* BC_VTP36_TS3P_ARGDECL (rad0032): the three-rank exact two-shot's `ts_pieces`, `ts_pieces_low`, `ts_pieces_min`, `ts_fuse` and `ts_duplex` axes. */\n"
+        "/* BC_VTP36_TS3P_ARGDECL (rad0032): the three-rank exact two-shot's `ts_pieces`, `ts_pieces_low`, `ts_pieces_low_min`, `ts_pieces_min`, `ts_fuse` and `ts_duplex` axes. */\n"
         "int  r4d_cfg_ar_ts_pieces(const RadArgs*);\n"
         "int  r4d_cfg_ar_ts_pieces_low(const RadArgs*);\n"
+        "long r4d_cfg_ar_ts_pieces_low_min(const RadArgs*);\n"
         "long r4d_cfg_ar_ts_pieces_min(const RadArgs*);\n"
         "int  r4d_cfg_ar_ts_fuse(const RadArgs*);\n"
         "int  r4d_cfg_ar_ts_duplex(const RadArgs*);\n",
@@ -186,8 +192,16 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
         "    /* BC_VTP36_TS3P_PIECES (rad0032): `ts_pieces` from `ts_pieces_min` elements, by default the instance's\n"
         "     * piece floor, as the eight-rank row. */\n"
         "    const long ts_floor = RAD_AR_FN(cfg_ar_ts_pieces_min)(a) > 0 ? RAD_AR_FN(cfg_ar_ts_pieces_min)(a) : (long)in->pieces_min;\n"
-        "    const long ts_pieces = c.numel >= ts_floor ? (long)RAD_AR_FN(cfg_ar_ts_pieces)(a) : (long)RAD_AR_FN(cfg_ar_ts_pieces_low)(a);\n"
+        "    /* below the floor `ts_pieces_low` pieces from `ts_pieces_low_min` elements, one piece under that */\n"
+        "    const long ts_low = c.numel >= (long)RAD_AR_FN(cfg_ar_ts_pieces_low_min)(a) ? (long)RAD_AR_FN(cfg_ar_ts_pieces_low)(a) : 1L;\n"
+        "    const long ts_pieces = c.numel >= ts_floor ? (long)RAD_AR_FN(cfg_ar_ts_pieces)(a) : ts_low;\n"
         "    if (ts_pieces < 1 || ts_pieces > R4D_AR_TS_MAX_PIECES) return RAD_E_INVAL;\n"
+        "    static std::once_flag said_floor;\n"
+        "    std::call_once(said_floor, [&] {\n"
+        '        std::fprintf(stderr, "[r4d] 3-rank two-shot pieces: %d from %ld elements, below it %d from %ld, else 1\\n",\n'
+        "                     (int)RAD_AR_FN(cfg_ar_ts_pieces)(a), ts_floor,\n"
+        "                     (int)RAD_AR_FN(cfg_ar_ts_pieces_low)(a), (long)RAD_AR_FN(cfg_ar_ts_pieces_low_min)(a));\n"
+        "    });\n"
         "    /* `ts_fuse` needs a step that both sends and assembles: three pieces or more. */\n"
         "    const long ts_fuse = (ts_pieces > 2 && RAD_AR_FN(cfg_ar_ts_fuse)(a) != 0) ? 1L : 0L;\n"
         '    RAD_AR_TRY("ar_twoshot_3rank_exact",\n'

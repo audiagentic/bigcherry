@@ -163,7 +163,7 @@ It starts one block column for every 16 rows and has no spills. The matching ker
 
 ### Order and stop rule
 
-Candidate 1 first: it is the largest for eight clients and helps one client too. Then 2, 3 and 4 for prompts, one kernel a PR. Stop when no kernel saves more than 1% of a step or prompt.
+Candidate 1 first: it is the largest for eight clients and helps one client too. Then 2, 3 and 4 for prompts, one kernel a PR. There is no minimum gain: a kernel ships if it is faster beyond the spread at some size and slower at none it is used for. Limit it to the sizes where it wins.
 
 ## Code Samples & Guidance
 
@@ -218,6 +218,8 @@ Per candidate:
 4. Engine: order A B B A, decode at 1, 4 and 8 clients, cold 32K, 128K and 250K, one build with only the library changed. For candidate 1, equal greedy output.
 5. The trace shows the new kernel's name. A changed hash alone does not prove that it ran.
 
+Step 2.3 compares each rank with its own control. In the earlier prompt replay S and R matched across ranks, but 56 W records differed in routing weights before the down projection.
+
 ## Effort & Risk
 
 Large, in separate small PRs. Candidate 1 is medium.
@@ -257,3 +259,4 @@ Large, in separate small PRs. Candidate 1 is medium.
 - 2026-12-23T19:56:30.165584+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T23:17:02.904194+00:00 (state-transition): State: pending → in_progress
 - 2026-12-23T23:17:05.314671+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-26T17:17:41.415510+00:00 (updated-by): Updated: section:validation

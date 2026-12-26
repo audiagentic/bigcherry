@@ -61,6 +61,7 @@ class Ts3AllReduceTests(unittest.TestCase):
             axes = t[f"ts3p-axes-{tag}"]
             self.assertIn('{ "ts_pieces", kArTsPieces, NELEM(kArTsPieces), 1,', axes)
             self.assertIn('{ "ts_pieces_low", kArTsPiecesLow, NELEM(kArTsPiecesLow), 1,', axes)
+            self.assertIn('{ "ts_pieces_low_min", kArTsPiecesLowMin, NELEM(kArTsPiecesLowMin), 0,', axes)
             self.assertIn('{ "ts_duplex", kArTsDuplex, NELEM(kArTsDuplex), 0,', axes)
             self.assertIn('{ "ts_pieces_min", kArTsPiecesMin, NELEM(kArTsPiecesMin), 0,', axes)
             self.assertIn('{ "ts_fuse", kArTsDuplex, NELEM(kArTsDuplex), 0,', axes)
@@ -73,7 +74,8 @@ class Ts3AllReduceTests(unittest.TestCase):
         self.assertIn("c.in->shard_wd, off) * 16 <= c.in->slot_bytes)", launch)
         # pieces from the instance's piece floor; below it the low axis defaults to one
         self.assertIn("RAD_AR_FN(cfg_ar_ts_pieces_min)(a) > 0 ? RAD_AR_FN(cfg_ar_ts_pieces_min)(a) : (long)in->pieces_min;", launch)
-        self.assertIn("c.numel >= ts_floor ? (long)RAD_AR_FN(cfg_ar_ts_pieces)(a) : (long)RAD_AR_FN(cfg_ar_ts_pieces_low)(a);", launch)
+        self.assertIn("c.numel >= ts_floor ? (long)RAD_AR_FN(cfg_ar_ts_pieces)(a) : ts_low;", launch)
+        self.assertIn("c.numel >= (long)RAD_AR_FN(cfg_ar_ts_pieces_low_min)(a) ? (long)RAD_AR_FN(cfg_ar_ts_pieces_low)(a) : 1L;", launch)
         self.assertIn("kArTsPiecesMin[] = { 0, 524288, 1048576, 2097152, 4194304, 8388608 };", t["ts3p-values"])
         # rad0021's wrapper stays one piece; the new one hands the count and the fused step to the shared launcher
         self.assertIn("                       pieces, 0L, 0L, false, fuse);", t["ts3p-wrapper"])
@@ -156,7 +158,7 @@ class Ts3AllReduceTests(unittest.TestCase):
             self.assertNotIn("RAD_AR_FN(ar_twoshot_3rank_exact_w)(weights,", entry)
             # every all-reduce tunable table that declares ts_min declares all three-rank axes
             self.assertEqual(rows.count('{ "ts_pieces",'), rows.count('{ "ts_min",'))
-            for axis in ("ts_pieces_low", "ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"):
+            for axis in ("ts_pieces_low", "ts_pieces_low_min", "ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"):
                 self.assertEqual(rows.count('{ "%s",' % axis), rows.count('{ "ts_min",'), axis)
             for pkg in (DX, ONCE):
                 again = apply_all(load(pkg), root)

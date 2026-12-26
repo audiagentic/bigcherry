@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_190056_on-compatible-xtx-cards-adjac_2750",
+  "files": [
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_nck06_tp3.py",
+    "tools/tests/release/fixtures/libr3d_bc_op_schemas.json",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Fold the optional full-cohort MXFP4 down count into rad0126, retire the trial recipe and check both operations sharing its schema.",
+  "timestamp-utc": "2026-12-26T19:00:56.726895Z",
+  "user-summary-candidate": "On compatible XTX cards, adjacent routes to one expert can share down-projection weight reads at higher batch sizes."
+}

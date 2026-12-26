@@ -697,6 +697,25 @@
     "doc": "three-rank exact two-shot: pieces per block below the piece floor"
    },
    {
+    "key": "ts_pieces_low_min",
+    "values": [
+     0,
+     24576,
+     32768,
+     40960,
+     45056,
+     49152,
+     53248,
+     61440,
+     73728,
+     98304
+    ],
+    "n_values": "10",
+    "count_matches": true,
+    "default": "0",
+    "doc": "three-rank exact two-shot: elements from which ts_pieces_low applies; smaller messages run in one piece"
+   },
+   {
     "key": "ts_pieces_min",
     "values": [
      0,
@@ -835,6 +854,25 @@
     "count_matches": true,
     "default": "1",
     "doc": "three-rank exact two-shot: pieces per block below the piece floor"
+   },
+   {
+    "key": "ts_pieces_low_min",
+    "values": [
+     0,
+     24576,
+     32768,
+     40960,
+     45056,
+     49152,
+     53248,
+     61440,
+     73728,
+     98304
+    ],
+    "n_values": "10",
+    "count_matches": true,
+    "default": "0",
+    "doc": "three-rank exact two-shot: elements from which ts_pieces_low applies; smaller messages run in one piece"
    },
    {
     "key": "ts_pieces_min",

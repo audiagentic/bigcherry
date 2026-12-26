@@ -16,6 +16,7 @@ two-shot as axes of the all-reduce rows, default off, pinned per run with `--tun
 |---|---|---|
 | `ts_pieces` | 1, 2, 4, 8, 16 (1) | each block's words run as a pipeline of pieces (upstream's PIECED kernel): a rank sends piece j + 1 and assembles piece j - 1 while its peers reduce piece j, instead of idling |
 | `ts_pieces_low` | 1, 2, 4 (1) | pieces per block below the floor. GLM15 tests this setting without changing any layout. |
+| `ts_pieces_low_min` | 0, 24576 ... 98304 (0) | elements from which `ts_pieces_low` applies; smaller messages run in one piece. 0: every size below the floor |
 | `ts_pieces_min` | 0, 524288 ... 8388608 (0) | elements from which `ts_pieces` applies; 0 is the instance's floor (upstream's 262144) |
 | `ts_fuse` | 0, 1 (0) | in a step that both sends and assembles (three pieces or more), the two run as one loop: each pass loads one word from the exchange and stores one to it |
 | `ts_duplex` | 0, 1 (0) | where the settled link weights apply, upstream's duplex table (`r4d_ar_weights_duplex`) instead, if its shard pair fits the slot: here 64,64,0 for 4,4,1, so the card behind the narrow link owns no shard and does no fold |
