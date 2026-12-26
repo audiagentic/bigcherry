@@ -777,6 +777,8 @@ The card run gets one more case: two small lanes stated and one start with the n
 - Not run yet, and needed before a production layout uses two lanes: points 2 and 3 of the card list in Validation (12 fresh starts with two idle waits of 60 s; a 32K prompt beside three replying clients). RSC57's hang came at the start of a run with four lanes, so the fresh starts count.
 - With one lane, which is what every layout has today, nothing changes. Next is step 2b, the config key; whether `flashnext-4gpu` uses two lanes is the owner's decision.
 
+2026-12-26, on the owner's decision that the work is about features and not layouts: the comparison of a 32K prompt beside three replying clients is dropped, and no layout states two lanes unless the owner asks. The feature is the key `small-lanes` (#3842). The 12 fresh starts with two lanes stay, as the proof that it is safe to use (RSC57).
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
