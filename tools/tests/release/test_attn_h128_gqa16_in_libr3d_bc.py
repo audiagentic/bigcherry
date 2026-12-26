@@ -133,8 +133,10 @@ class Gqa16Rows(unittest.TestCase):
         self.assertEqual(self.fx["gated"], [], "the opt-in chain list of libr4d names none of these rows")
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",', text.split("kChainedRows[] = {")[1].split("};")[0])
-        self.assertEqual(owned, self.fx["chained"])
-        self.assertEqual(len(owned), 2)
+        # the int8 rows follow libr4d; the packed decode and window rows are our own (GLM15), chained like them
+        packed = ["attn_decode_h128_gqa16_b16i8", "attn_window_h128_gqa16_b16i8kv"]
+        self.assertEqual(owned, self.fx["chained"] + packed)
+        self.assertEqual(len(self.fx["chained"]), 2)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_h128_gqa16_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_h128_gqa16_chain(k)", reg.split("rad_kernel_chain")[1])

@@ -26,6 +26,30 @@ class Row(ctypes.Structure):
                 ("dtypes", ctypes.c_char_p), ("domain", ctypes.c_int), ("priority", ctypes.c_int), ("constraints", ctypes.POINTER(Constraint)), ("n_constraints", ctypes.c_int)]
 
 
+class Param(ctypes.Structure):
+    _fields_ = [("key", ctypes.c_char_p), ("kind", ctypes.c_int), ("ival", ctypes.c_longlong), ("ihi", ctypes.c_longlong),
+                ("sval", ctypes.c_char_p), ("dval", ctypes.c_double)]
+
+
+class OpdDesc(ctypes.Structure):
+    """The head of RadOpdDesc (dtype, rank, shape); the tail is room for the rest of the struct."""
+    _fields_ = [("dtype", ctypes.c_uint32), ("rank", ctypes.c_uint32), ("shape", ctypes.c_int64 * 6), ("rest", ctypes.c_byte * 256)]
+
+
+def operand_shape(address, params, operand):
+    """(dtype, shape) a built row's opd_shape callback gives for one operand; integers and strings only."""
+    packed = (Param * len(params))(*[Param(k.encode(), 2 if isinstance(v, str) else 1, 0 if isinstance(v, str) else v, 0,
+                                           v.encode() if isinstance(v, str) else None, 0.0) for k, v in params.items()])
+    shape = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)(address)
+    out = OpdDesc()
+    status = shape(ctypes.addressof(packed), len(params), operand, ctypes.addressof(out))
+    assert status == 0, status
+    return out.dtype, list(out.shape[:out.rank])
+
+
+FUSED_B16_SHAPE_PARAMS = {"M": 32, "head_dim": 128, "n_head": 16, "n_head_kv": 2, "block_size": 16, "dtype": "bf16", "kv_dtype": "bf16_i8"}
+
+
 def holds(c, params):
     key, op, ival, sval = c
     if key not in params:
