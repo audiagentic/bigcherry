@@ -128,8 +128,9 @@ The real-text steps are not equal work: at about 3.4 tokens a client, the two-ca
 |---|---|---|---|
 | 6a | **Measured, passed.** Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288` (#3887) | 0.8 ms at one client, 4.8 at four, 3.9 at eight (about 34 rows); about 0.7 at 64 rows | bigcherry-2 build, bigcherry-4 cards |
 | 6b | 16/8 on three cards (#3864): bring it onto main, then its start | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-2, bigcherry-4 cards |
-| 6c | Make four pieces overlap. Find where the time goes with the kernel's own time stamps, then change the schedule | Up to 4 ms at 32 rows, more at 64; not proven | codex-nck13 |
-| 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c |
+| 6c | **Coded exchange:** the same values in about 12.2 bits instead of 16, exact. The source has it for four and eight ranks | About 3 ms at 30 rows and 6 ms at 64 if coding costs nothing; not measured here | design bigcherry-3, code bigcherry-2 |
+| 6c2 | Make the pieces overlap. Find where the time goes with the kernel's own time stamps, then change the schedule | Up to 4 ms at 32 rows, more at 64; not proven, and partly the same time as 6c | codex-nck13 |
+| 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c2 |
 | 6e | Gated quantiser (#3878) from 512 rows | Prompts only; nothing on decode | bigcherry-2, after 6b |
 | 6f | Decode in two overlapping groups of clients. Only on paper until 6c is known | To be recalculated from a step time at 64 rows; a loss at 32 rows and below | bigcherry-3 |
 | 6g | Two against three cards on one build, both with everything that landed | The answer | bigcherry-4 |
@@ -144,11 +145,33 @@ The real-text steps are not equal work: at about 3.4 tokens a client, the two-ca
 
 Times are adjusted to equal drafts a step. All 56 greedy replies were identical in all four runs, known answers were right and nothing faulted. A cold 32K prompt took 12.2 to 12.4 s with B; A gave 12.3 and 13.5 s.
 
-**Where that leaves the comparison.** The two-card runs of #3881 used the same prompts on another build: 36.0 ms at four clients and 38.1 to 39.0 ms at eight. So three cards are about 2 ms behind at four clients and about 1 ms at eight on this load. This load has only about 4.6 of its 8 clients running at a time. With all eight running, a step has up to 64 rows, 6a gains little there, and three cards stay behind by more. 6b, 6d and 6e do not change that. 6c and 6f decide it, and neither is proven. Work that also speeds up two cards moves the target: the exchange in pieces for two XTX could save them up to 3 ms (GLM11).
+**Where that leaves the comparison.** The two-card runs of #3881 used the same prompts on another build: 36.0 ms at four clients and 38.1 to 39.0 ms at eight. So three cards are about 2 ms behind at four clients and about 1 ms at eight on this load. This load has only about 4.6 of its 8 clients running at a time. With all eight running, a step has up to 64 rows, 6a gains little there, and three cards stay behind by more. 6b, 6d and 6e do not change that. 6c, 6c2 and 6f decide it, and none is proven. Work that also speeds up two cards moves the target: the exchange in pieces for two XTX could save them up to 3 ms (GLM11).
 
 **6a, differing replies.** GLM14 saw 3 of 52 greedy replies differ, two of them between the control runs. One boot, distinct prompts, fixed order of arrival. Run the control twice first. One client must give identical replies in every arm. With four and eight clients, a reply counts as changed only if both control runs agree on it and both trial runs differ from it. Any such reply stops the step until it is explained. The byte check of the exchange on every rank comes first.
 
-**6c, what to look at.** `r4d_ar_twoshot_Nrank_exact.hip` already takes a time stamp at each handshake (`tl`). Read them on all three cards at 32 and 64 rows with 1, 2, 4 and 8 pieces, before any change.
+**6c, the coded exchange.** The R9700's link sets the pace, so fewer bytes help more than a better order. `r4d_ar_twoshot_coded.h` packs 64 BF16 values with one shared exponent base and four bits of exponent each. A group that does not fit travels as it is, so the output bytes are the same. This is not the lossy `wht6` wire, which stays ruled out. VTP36 passed it over because on the 27B at about 27 rows the bytes did not set the pace and three ranks had no form. Here the time grows by about 4 µs a row, so the bytes do.
+
+- `ar_coded_pieced_launch<WS>` already takes the number of ranks, the link weights and the pieces. The first trial is an instance for three ranks, no new kernel text. With the weights 64/64/0 each XTX's part is 3,328 values a row, a whole number of 256-value waves, as the form requires.
+- **Room.** A region keeps space for the packed words and for the raw ones, about 28 bytes a word of 16. With the weights 64/64/0 two regions need 1.76 times the message, and today's slot holds one message. Size the slot for it when the instance is made, as the four-rank weighted form does. Until then fall back to the plain form when it does not fit.
+- **Grid.** Coding needs 1,024 threads a block; upstream measured 256 as much slower. The trial sets its own grid and leaves the pin of the plain form alone.
+- **Write once.** The coded form writes each reduced part for every reader. That costs the XTX links, not the R9700's. Add the write-once path only if the bench shows the XTX cards as the slow side.
+- **Host memory.** The four-rank form is used over direct card links only. Check that its reads of the packed words are as safe through pinned host memory as the plain form's: same flags, same drain, same acquire.
+
+```text
+bench, three cards, from the 6a bench:
+    plain, two pieces | coded, 1, 2, 4 pieces x 4 and 8 blocks of 1024 threads
+    5, 8, 16, 24, 32, 40, 48, 64, 2048 rows of 6656; also 8, 16, 32 rows of 5120 and 3072
+    data A: normal values; data B: residual values saved from a Glimmer step;
+    data C: every group raw (wide exponents, zeros, subnormals, inf, NaN)
+    compare all output bytes with the plain form on every card, in place and not, both slots
+stop: any byte differs
+use:  from the element count where it wins in both orders, by one rule that all cards share
+report: share of raw groups in data B
+```
+
+If it wins, it joins `ts_pieces_low` as an axis of the three-rank row, off by default. Then the served A B B A of 6a, and the same setting on the other three-card layouts' exchanges, prompts included.
+
+**6c2, what to look at.** `r4d_ar_twoshot_Nrank_exact.hip` already takes a time stamp at each handshake (`tl`). Read them on all three cards at 32 and 64 rows with 1, 2, 4 and 8 pieces, before any change.
 
 ```text
 for each piece j:
