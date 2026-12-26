@@ -69,9 +69,9 @@ rad_add_plugin(libr3d-exp kernels
   SOURCES ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip packed_rows.cpp registry.cpp ds41_rows.cpp ${ds41_ggml_layout} "${r4d}/r4d_layout.cpp" "${r4d}/r4d_iqr_layout.cpp"
           "${r4d}/r4d_fuse.cpp" "${r4d}/r4d_shapes.cpp" "${r4d}/r4d_fp8_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp"
           "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
-  HIP_SOURCES ${ds41_wrappers} "${i8a8_wrapper}"
+  HIP_SOURCES gated_iq8r.hip ${ds41_wrappers} "${i8a8_wrapper}"
   GPU_TARGETS gfx1100
-  INCLUDES ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
+  INCLUDES ${r3d} ${r4d} ${RADIANCE_SRC}/libgeneric ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
            ${RADIANCE_SRC}/libhalo ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${RADIANCE_SRC})
 set_target_properties(libr3d-exp PROPERTIES
   HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
@@ -89,7 +89,9 @@ set_property(TARGET libr3d-exp APPEND PROPERTY LINK_DEPENDS
 include(CTest)
 if(BUILD_TESTING)
   get_filename_component(repo "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
-  add_custom_target(libr3d_exp_rows DEPENDS libr3d-exp)
+  add_executable(gated_grid_test EXCLUDE_FROM_ALL gated_grid_test.cpp)
+  add_test(NAME gated_grid_test COMMAND gated_grid_test)
+  add_custom_target(libr3d_exp_rows DEPENDS libr3d-exp gated_grid_test)
   add_test(NAME libr3d_exp_rows
     COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.experimental_rows ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_FILE:libr3d-exp>
     WORKING_DIRECTORY ${repo})

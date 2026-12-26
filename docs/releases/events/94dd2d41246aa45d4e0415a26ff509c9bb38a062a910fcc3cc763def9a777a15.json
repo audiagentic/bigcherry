@@ -1,0 +1,26 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_170058_the-experimental-xtx-library-c_2623",
+  "files": [
+    "engines/radiance/components/libr3d-exp/gated_grid.h",
+    "engines/radiance/components/libr3d-exp/gated_grid_test.cpp",
+    "engines/radiance/components/libr3d-exp/gated_iq8r.hip",
+    "engines/radiance/components/libr3d-exp/CMakeLists.txt",
+    "engines/radiance/components/libr3d-exp/README.md",
+    "engines/radiance/components/libr3d-exp/component.toml",
+    "engines/radiance/components/libr3d-exp/registry.cpp",
+    "engines/radiance/components/libr3d-exp/row_answers.json",
+    "engines/radiance/components/libr3d-exp/rows.toml",
+    "docs/reference/tooling/TOOL_DISPOSITION.md",
+    "tools/lab/radiance/glm11-gated/README.md",
+    "tools/lab/radiance/glm11-gated/bench.cpp",
+    "tools/lab/radiance/glm11-gated/link.py"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add an experimental gfx1100 gated IQ8R kernel with native rotation, chain-2 dispatch, wave ownership checks and a paired byte and timing harness.",
+  "timestamp-utc": "2026-12-26T17:00:58.720254Z",
+  "user-summary-candidate": "The experimental XTX library can compare a native gated quantiser with the current production row. No serving settings change."
+}

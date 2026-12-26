@@ -2,7 +2,7 @@
 
 ## Summary
 
-Isolates 18 experimental RX 7900 XTX kernel rows, including DeepSeek, GGML and wide IQ8R projections.
+Isolates 22 experimental RX 7900 XTX kernel rows, including DeepSeek, GGML and wide IQ8R projections.
 
 ## Outcome
 
@@ -15,6 +15,7 @@ Use it only in a test home ahead of `libr3d-bc`. No production layout depends on
 
 The 17 DeepSeek and GGML rows come from the upstream descriptor tables.
 The wide IQ8R multi-projection row supplies the experimental rad0109 caller.
+GLM11 adds a native gfx1100 gated IQ8R quantiser. It rounds the product to BF16 before rotating each half of the group and computing one scale for both. The production row remains in place.
 Three RSC46 rows read the packed 16/8 cache at head size 256, page size 4 and GQA12: prefill, decode and gated
 decode, built from upstream's XTX templates by `kernel-shared/packed`. Their two KV stores are in `libr3d-bc`, which a
 layout that selects them must also list. Only the candidate `flashnext-tp2xtx-bf16i8` selects them. On a card

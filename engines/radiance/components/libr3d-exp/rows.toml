@@ -81,3 +81,6 @@ hold = "slower than the int8 cache when serving; only a test layout selects them
 [row.attn_decode_gq_h256_gqa12_b16i8_bc]
 plan = "RSC46"
 hold = "slower than the int8 cache when serving; only a test layout selects them"
+
+[row.gated_had_quant_iq8r_xtx]
+plan = "GLM11"

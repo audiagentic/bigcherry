@@ -27,6 +27,19 @@ constexpr RadKernelInfo row(const char* name, const char* op, const char* comp, 
 
 extern "C" int bc_rad_gemm_iq8r_multi(const RadArgs*, RadStream);
 
+extern "C" int bc_native_gated_iq8r(const RadArgs*, RadStream);
+
+const RadConstraint gated_constraints[] = {
+    RAD_CDIV("n", 256), RAD_CEQ("group", 256), RAD_CIN("dtype", "bf16"),
+};
+const RadKernelInfo gated = {
+    "gated_had_quant_iq8r_xtx", "gated_had_quant_i8g", "quant",
+    "gfx1100 gated product with independent 128-column rotations and one shared scale",
+    "n a multiple of 256 and group 256",
+    "bf16 in, int8 codes, f32 scales and optional unrotated bf16 product",
+    RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, gated_constraints, 3, nullptr, 0, nullptr, nullptr, nullptr,
+    bc_native_gated_iq8r, nullptr, nullptr, nullptr, r4d_shape_gated_had_quant_i8g, nullptr, nullptr, 0};
+
 const RadKernelInfo wide = row("gemm_iq8r_multi_m16_bc", "gemm_nt_q_multi",
         "up to five gemm_iq8r_nt_m16 K-parallel tiles in one launch, a block a 16-row tile of one slice's weight; each slice's output is that linear's K-parallel bytes at IQ8R's group",
         "M <= 16; K a multiple of 256; each N a multiple of 16; every y 16-byte aligned", "gemm_iq8r_nt_m16's: i8 A with an f32 scale per (row, 256 K), rotated i8 W with a bf16 scale per ROW per 256 K, bf16 C",
@@ -45,20 +58,21 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
     return &info;
 }
 
-extern "C" int rad_kernel_count() { return 1 + bc_ds41_row_count() + bc_packed_row_count(); }
+extern "C" int rad_kernel_count() { return 2 + bc_ds41_row_count() + bc_packed_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     if (i == 0) return &wide;
     if (i < 0) return nullptr;
     const int ds41 = bc_ds41_row_count();
+    if (i == 1 + ds41 + bc_packed_row_count()) return &gated;
     if (i > ds41) return bc_packed_row_at(i - 1 - ds41);
     return bc_ds41_row_at(i - 1);
 }
 extern "C" int rad_kernel_concurrent(int i) {
     const auto* k = rad_kernel_at(i);
-    return k && (k == &wide || bc_ds41_owns(k) || bc_packed_owns(k));
+    return k && (k == &wide || k == &gated || bc_ds41_owns(k) || bc_packed_owns(k));
 }
 extern "C" int rad_kernel_collective(int) { return 0; }
-extern "C" int rad_kernel_chain(int i) { const auto* k = rad_kernel_at(i); return i == 0 ? 2 : k ? bc_packed_chain(k) : 0; }
+extern "C" int rad_kernel_chain(int i) { const auto* k = rad_kernel_at(i); return (k == &wide || k == &gated) ? 2 : k ? bc_packed_chain(k) : 0; }
 extern "C" int rad_plugin_uses_generic() { return 1; }
 
 static const RadKernelSchemaSubset& schemas() {
