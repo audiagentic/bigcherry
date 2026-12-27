@@ -198,6 +198,12 @@ Each family owns a units.cmake included by the parent. Keep the registration and
 
 KSR13 owns collectives_rows.cpp, ar_tunables.h and the collective units. The parent retains the common registry, layout, shapes, configuration, fusion, shared IQ rows and keyed cleanup.
 
+### Step 6 second change, gated residuals on gfx1100
+
+Move hc_rows.cpp, hc_shapes.cpp and hc_layout.cpp unchanged under residual/. Include residual/units.cmake at the current wrapper definition. It sets absolute paths for the three sources and upstream r3dh_hc_read.hip, and generates units/hc_pristine.hip as before. Keep native/r4d_hc_bf16.hip.rw in the parent rewrite step. Preserve all five positions in the parent link list.
+
+Update the HC checks, standalone scan, boundary keys and built table paths. On identical source and SDK, stop for any difference in compile commands after path normalization, registration order or fields, exports or GPU code. Require the plugin tests without skips. No model start is needed if these match.
+
 ## Code Samples & Guidance
 
 
@@ -272,3 +278,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-22T23:47:00.639180+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-27T11:05:59.570597+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T11:11:33.274057+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-27T12:09:10.325907+00:00 (updated-by): Updated: section:detailed_solution
