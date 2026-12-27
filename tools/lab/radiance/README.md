@@ -17,12 +17,18 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 # Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-long-q8 and
 # qwen4-tp2-xtx-iq8r (one short GPU lease each), runs the canary and the load test (gate_e_load.py), stops and prints one
 # result line. --discard deletes its temp files after a pass; --from DIR tests locally packed assets.
+# The layouts and heat files are those of this checkout's layouts/radiance (a release carries none), so run it from main.
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt
 ```
 
 The mixed load reserves one slot for the long prompt and starts it after up to four short replies produce output. Check `mixed_active` before comparing runs. It counts replies that produced output on both sides of the arrival. `mixed_p95_ms` and `mixed_worst_ms` describe output gaps overlapping the long prefill. `mixed_pause_s` covers the entire short replies. Treat older samples separately because they released the long prompt after the first reply started.
 
-The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-long-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses). See `gate-e.sh` for the checks.
+The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-long-q8 start seconds, PASS or FAIL with reasons; rates, load test lines and the Qwen4 start time follow in parentheses; `layouts` names the commit of the layouts it started). See `gate-e.sh` for the checks.
+
+A layout change reaches hosts without a release, so CI reads every layout with the latest published release
+(`tools/bigcherry/release/layout_check.py`, no card and no model file), and reads the production layouts with each packed
+bundle. It finds an option or key the release does not know, not a wrong budget or kernel choice. A test layout that needs
+a newer release states `x-bigcherry.min-release`; a production layout may not.
 
 ## bump-sweep: OLD against NEW after a release bump
 

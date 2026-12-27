@@ -25,10 +25,22 @@ jobs:
       patch: ${{ steps.patch.outputs.run }}
       compile: ${{ steps.compile.outputs.run }}
       radiance: ${{ steps.radiance.outputs.run }}
+      layouts: ${{ steps.layouts.outputs.run }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - id: layouts
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 .github/scripts/changed_paths.py "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" <<'PATTERNS'
+          layouts/radiance/**
+          !layouts/radiance/**/*.md
+          tools/bigcherry/release/layout_check.py
+          .github/workflows/layout-check.yml
+          PATTERNS
       - id: core
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -269,6 +281,14 @@ jobs:
       packages: write
     uses: ./.github/workflows/radiance-build.yml
 
+  layouts:
+    needs: changes
+    if: ${{ needs.changes.outputs.layouts != 'false' }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/layout-check.yml
+
   radiance-cache-prune:
     # Keep one ccache entry per pull request: delete this PR's entries other than the one the radiance build just saved.
     needs: radiance
@@ -300,7 +320,7 @@ jobs:
   ci-pass:
     # The single required gate. Skipped jobs (area not touched) count as passing; failed or cancelled do not.
     if: always()
-    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, radiance]
+    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, radiance, layouts]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
