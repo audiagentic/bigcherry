@@ -248,7 +248,7 @@ def cases(rows, rows_of_t=(2, 8, 40, 384, 2048, 20480), experts=(8, 256)):
 def build_driver(td):
     src, exe = Path(td) / "drv.cpp", Path(td) / "drv"
     src.write_text(DRIVER, encoding="utf-8")
-    inc = [x for d in [RAD / "shim", *lr.r4d_include_dirs(lr.SRC)] for x in ("-I", str(d))]
+    inc = [x for d in [RAD / "components/kernel-shared/helper-config", RAD / "shim", *lr.r4d_include_dirs(lr.SRC)] for x in ("-I", str(d))]
     build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", "-rdynamic", *inc, str(src), "-ldl", "-o", str(exe)], capture_output=True, text=True)
     assert build.returncode == 0, build.stderr[-2000:]
     return exe

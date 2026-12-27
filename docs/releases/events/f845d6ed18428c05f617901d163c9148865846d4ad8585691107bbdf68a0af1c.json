@@ -1,0 +1,32 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_153047_the-helper-and-all-three-card_1992",
+  "files": [
+    "docs/planning/active/tuning-kernel-specialisation/KSR08.md",
+    "docs/reference/engines/radiance/KERNEL_LIBRARIES.md",
+    "engines/radiance/components/kernel-shared/helper-config/bc_helper_config.cpp",
+    "engines/radiance/components/kernel-shared/helper-config/bc_helper_config.h",
+    "engines/radiance/components/libr2d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/r3_moe_settings.h",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/README.md",
+    "engines/radiance/components/moe-remote/RSC06_KERNEL_CONFIG.md",
+    "engines/radiance/components/moe-remote/helper_plugin_fixture.cpp",
+    "engines/radiance/components/moe-remote/helper_plugin_mock.cpp",
+    "engines/radiance/components/moe-remote/worker_plugin_config.h",
+    "engines/radiance/engine.toml",
+    "tools/tests/release/fixtures/libr4d_moe_native_text.json",
+    "tools/tests/release/test_helper_config_exports_in_libr3d_bc.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_libr3d_bc_skeleton.py",
+    "tools/tests/release/test_moe_helper_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "KSR08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move helper configuration out of shim into kernel-shared, preserve the per-plugin setter ABI and remove the worker fixture's dependency on the XTX library.",
+  "timestamp-utc": "2026-12-27T15:30:47.448022Z",
+  "user-summary-candidate": "The helper and all three card libraries share one configuration definition. Each plugin still accepts its settings only once."
+}

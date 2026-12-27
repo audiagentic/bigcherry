@@ -30,11 +30,9 @@ Found on main d1fb677de, card-free:
 - [x] PR 1: shared headers to kernel-shared.
 - [x] PR 2: host side in libbc_moe_host.so (#3555).
 - [x] PR 3: one library per card (engine-built by `engine-targets`; moe-remote lists both its worker and its host library there).
-- [ ] PR 4: helper settings type to kernel-shared.
+- [x] PR 4: helper settings type to kernel-shared.
 
-### Detail of the open steps (27 December, checked against the code by codex-nck13)
-
-All three libr*d-bc builds still compile shim/bc_helper_config.cpp. The boundary test also records r3_moe_settings.h and the worker, fixture and mock includes. Move the .cpp and .h to kernel-shared/helper-config, keep one settings instance per plugin and keep the setter ABI. Replace the fixture's dependency on the XTX settings implementation with a check of the installed helper config, then the engine snapshot when unset. Remove the matching exceptions and require no helper crossings. Check the worker test with unset, set and overwritten values and verify each plugin still exports the setter. No model for this relocation. Update KERNEL_LIBRARIES.md and the helper README. The W4 contracts are step 5 of [KSR05](KSR05.md).
+Each card plugin builds its own copy of the shared helper settings implementation. The fixture checks the engine snapshot when unset and the installed settings otherwise. The worker test covers malformed input and a rejected second installation that leaves the first settings intact. The boundary test allows no helper dependencies on card libraries or shim headers. The W4 contracts remain in step 5 of [KSR05](KSR05.md).
 
 ## Detailed Solution & Technical Design
 
@@ -272,3 +270,4 @@ PR 2 card-free checks on 2026-12-23: lane build and component tests pass (r3_ran
 - 2026-12-23T02:39:00.853793+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T03:22:44.198553+00:00 (updated-by): Updated: section:steps
 - 2026-12-23T03:22:44.289098+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T15:30:36.843514+00:00 (updated-by): Updated: section:steps

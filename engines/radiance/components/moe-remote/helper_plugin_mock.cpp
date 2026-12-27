@@ -8,7 +8,7 @@
 #ifndef MOCK_NO_CONFIGURE
 #define BC_R4D_HELPER_CONFIG_IMPLEMENTATION
 #endif
-#include "bc_helper_config.h"
+#include "../kernel-shared/helper-config/bc_helper_config.h"
 #include <cstdio>
 #include <cstdlib>
 

@@ -10,6 +10,8 @@ The **engine hand-off patch** is validated in the Radiance production `serving-c
 
 ## Detail
 
+Before the first callback, the worker looks up `bc_r4d_configure_helper` in each participating plugin. The type and implementation live in `kernel-shared/helper-config`. Each plugin copies one valid configuration and rejects later attempts to replace it.
+
 For live placement control, read [ADMISSION.md](ADMISSION.md): the per-step **admission ledger**, GPU consumption proof, safe lane/helper **drain**, placement quiescence and reopen, and same-placement **epoch cycles**. Draining gates admission and requires proof that the old placement has finished before a new epoch can begin; epoch cycles alone do **not** move expert ownership or migrate weights.
 
 `spec.experiment.placement.epoch_cycle_s` of the serving manifest (lab profile only) is **diagnostic-only**: absent (the default) disables periodic same-placement epoch cycles. A positive representable integer period in seconds exercises the drain/reopen protocol; it is not a normal serving policy or a live expert migration setting. See ADMISSION.md for semantics, limits and validation evidence.
