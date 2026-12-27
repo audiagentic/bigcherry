@@ -83,7 +83,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
-6. Family folders in libr3d-bc: codex-nck13, one PR, same units and flags, device code identical. Native units (GLM11) go on beside it.
+6. Family folders in libr3d-bc: codex-nck13, one PR per family, same units and flags, device code identical. Native units (GLM11) go on beside it.
 7. KSR07: look for one part that two kernels of our own text share; move it, or record that none exists.
 
 ### What closes, and what cannot yet
@@ -155,6 +155,34 @@ unroll of the group's two units: 1 if group == 256 and token tiles >= 3, else fu
 Failure behaviour: a rule that no longer matches upstream's text fails the configure step; a row that declines a form falls to the next library. Nothing is off by default: these rows already ship or (IQ8R) replace lines that shipped in rad0112.
 
 The code predates the design-before-code rule; the lead approved the design before the pull request.
+
+### Step 6 first change, dense on gfx1100
+
+Move dense_gdn_rows.cpp, i8a8_rows.cpp and fused_quant_rows.cpp unchanged into libr3d-bc/dense. Include dense/units.cmake in the parent directory scope to own the S09 GEMM, GDN and prefetch units, the fused quantiser and the shared i8a8 generator. Keep keyed cleanup, shared IQ rows, registry, table order and linker inputs in the parent. Leave W4 and expert settings to their owners. No new wrappers or compiler options.
+
+```text
+before = build(stock source, pinned inputs)
+include(dense/units.cmake)
+link(existing target, each dense source in its original position)
+after = build(same source with moves, same inputs)
+require ordered_rows(before) == ordered_rows(after)
+require kernel_code_compare(before, after) reports no changed, added or missing kernels
+```
+
+Update source readers, ownership paths and boundary counts together. Stop on a changed instruction, row, source flag or failing component test. Keep subsequent families in separate reviews. No card run for a pure move.
+
+Each family owns a units.cmake included by the parent. Keep the registration and link order in the parent across all moves.
+
+| Folder | Registration sources and build units |
+| --- | --- |
+| dense | dense_gdn_rows.cpp, i8a8_rows.cpp, fused_quant_rows.cpp. S09 GDN scan and recurrence, GEMM m16, m64 and W2A8, prefetch, fused quantisation and i8a8. Scan and m64 provide callees. The parent retains native/r4d_gemm_i8a8.hip.rw with the rewrite step. |
+| attention | attn_prefill_rows.cpp, attn_decode_rows.cpp, attn_h128_gqa8_rows.cpp, attn_h128_gqa16_rows.cpp and packed_rows.cpp. Paged geometries, window, H128 INT8, packed attention and its combined store registrations. |
+| kv | kv_store_rows.cpp, model BF16, QK norm and rotary gate, packed QKV store. |
+| residual | hc_rows.cpp, hc_shapes.cpp and hc_layout.cpp, HC read and pristine HC units. |
+| vision | quant_vit_rows.cpp and the vision quantisation units. |
+| moe (last) | moe_bf16_rows.cpp, moe_iqr_rows.cpp, moe_w4i8_rows.cpp, moe_helper_rows.cpp, wfmt_rows.cpp, grouped experts, MoE and IQR wrappers and tile layout. Keep W4 sources and r3_moe_settings.h in place during KSR08. |
+
+KSR13 owns collectives_rows.cpp, ar_tunables.h and the collective units. The parent retains the common registry, layout, shapes, configuration, fusion, shared IQ rows and keyed cleanup.
 
 ## Code Samples & Guidance
 
@@ -228,3 +256,5 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-22T21:18:16.312387+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:46:59.652064+00:00 (updated-by): Updated: section:steps
 - 2026-12-22T23:47:00.639180+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-27T11:05:59.570597+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-27T11:11:33.274057+00:00 (updated-by): Updated: section:detailed_solution

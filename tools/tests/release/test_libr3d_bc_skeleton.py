@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_tables
 
 ROOT = paths.REPO_ROOT
 COMP = ROOT / "engines/radiance/components/libr3d-bc"
@@ -71,7 +72,7 @@ class DeclarationTests(unittest.TestCase):
     def test_unreached_coverage_rows_are_not_registered(self):
         import json
         coverage = json.loads((ROOT / "docs/evidence/2026-12-11-rum32-d3-0-coverage/matrix.json").read_text())
-        tables = "\n".join(p.read_text() for p in COMP.glob("*.cpp"))
+        tables = "\n".join(p.read_text() for p in component_tables(COMP))
         # The coverage matrix reads helper selections from the shipped helper lists; the W4 grouped GEMM is asked for by the recorded
         # helper starts (test_libr3d_bc_op_schemas: every helper list with libr3 swapped declares what its recordings use), so it stays.
         recorded_by_helper_starts = {"moe_gemm_w4a8_bc"}

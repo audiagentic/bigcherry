@@ -8,6 +8,7 @@ import re
 import unittest
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 COMPS = paths.REPO_ROOT / "engines" / "radiance" / "components"
 BC = COMPS / "libr3d-bc"
@@ -45,13 +46,13 @@ class I8A8InBc(unittest.TestCase):
             self.assertNotRegex(text, r"\br3_|\bR3_", name)
 
     def test_rows_registered(self):
-        rows = (BC / "i8a8_rows.cpp").read_text(encoding="utf-8")
+        rows = (BC / "dense/i8a8_rows.cpp").read_text(encoding="utf-8")
         for row in ROWS:
             self.assertIn(f'"{row}"', rows)
         self.assertEqual(rows.count("    row(\""), len(ROWS))
 
     def test_build_uses_the_shared_script_and_own_shim(self):
-        cmake = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cmake = component_build_text(BC)
         self.assertIn("../../rewrite/r3_rewrite.py", cmake)
         self.assertNotIn("../libr3", cmake)
         self.assertIn("bc_gfx11_i8.h", cmake)

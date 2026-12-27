@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -62,7 +63,7 @@ class DenseGdnRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "dense_gdn_rows.cpp"
+        cls.path = BC / "dense/dense_gdn_rows.cpp"
 
     def rows_as_registered(self):
         """libr4d's descriptors with one difference: the skinny bf16 GEMM starts at M 9, libr3d's row being faster below (GLM11 M0)."""
@@ -135,7 +136,7 @@ class DenseGdnRows(unittest.TestCase):
         """r4d_gdn_dims is defined by the chunk-scan unit itself (built as s09_gdn_scan); a second definition in r4d_cfg.cpp would clash at link time. The built-hook test
         (test_dense_gdn_built_hooks) compares the answer with libr3's."""
         self.assertNotIn("r4d_gdn_dims", (BC / "r4d_cfg.cpp").read_text(encoding="utf-8").replace("r4d_gdn_dims() callers", ""))
-        self.assertIn("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", (BC / "CMakeLists.txt").read_text(encoding="utf-8"))
+        self.assertIn("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", component_build_text(BC))
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
@@ -157,14 +158,20 @@ class DenseGdnRows(unittest.TestCase):
         self.assertIn("bc_dense_gdn_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_dense_gdn_chain(k)", reg.split("rad_kernel_chain")[1])
 
+    def test_parent_includes_dense_units(self):
+        parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(parent.count("include(dense/units.cmake)"), 1)
+        for table in ("dense_gdn_rows", "fused_quant_rows", "i8a8_rows"):
+            self.assertEqual(parent.count('"${' + table + '}"'), 1, table)
+
     def test_units_are_built_unchanged(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         for wrapper in ("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state",
                         "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_prefetch:r4d_prefetch"):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
-        self.assertIn("dense_gdn_rows.cpp", cm)
+        self.assertIn("${CMAKE_CURRENT_LIST_DIR}/dense_gdn_rows.cpp", cm)
 
 
 if __name__ == "__main__":
