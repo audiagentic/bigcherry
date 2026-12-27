@@ -61,7 +61,8 @@
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
       "rad0143_rsc61_kv_on_step",
-      "rad0144_rsc53_experts_first"
+      "rad0144_rsc53_experts_first",
+      "rad0146_rsc63_table_direct"
     ],
     "radiance-diag": [
       "rad0016_vtp14_rank_code_selection",
@@ -121,7 +122,8 @@
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
       "rad0143_rsc61_kv_on_step",
-      "rad0144_rsc53_experts_first"
+      "rad0144_rsc53_experts_first",
+      "rad0146_rsc63_table_direct"
     ],
     "radiance-native": [],
     "radiance-routing-evidence": [
@@ -181,7 +183,8 @@
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
       "rad0143_rsc61_kv_on_step",
-      "rad0144_rsc53_experts_first"
+      "rad0144_rsc53_experts_first",
+      "rad0146_rsc63_table_direct"
     ],
     "radiance-vtp44-evidence": [
       "rad0016_vtp14_rank_code_selection",
@@ -241,20 +244,21 @@
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
       "rad0143_rsc61_kv_on_step",
-      "rad0144_rsc53_experts_first"
+      "rad0144_rsc53_experts_first",
+      "rad0146_rsc63_table_direct"
     ]
   },
   "totals": {
-    "composed_patches": 61,
-    "edits": 957,
-    "anchors": 931,
-    "upstream_anchors": 919,
+    "composed_patches": 62,
+    "edits": 963,
+    "anchors": 937,
+    "upstream_anchors": 925,
     "created_target_anchors": 12,
-    "anchor_sites": 937,
-    "anchor_bytes": 137751,
-    "inserted_bytes": 753582,
+    "anchor_sites": 943,
+    "anchor_bytes": 138378,
+    "inserted_bytes": 758988,
     "created_edits": 26,
-    "upstream_files": 122
+    "upstream_files": 123
   },
   "patches": [
     {
@@ -347,7 +351,7 @@
       "created_target_anchors": 0,
       "anchor_sites": 100,
       "anchor_bytes": 10286,
-      "inserted_bytes": 147988,
+      "inserted_bytes": 148813,
       "created_edits": 6
     },
     {
@@ -447,13 +451,13 @@
         "libr4d/r4d_moe_mxfp4.hip"
       ],
       "created_files": [],
-      "edits": 52,
-      "anchors": 52,
-      "upstream_anchors": 52,
+      "edits": 56,
+      "anchors": 56,
+      "upstream_anchors": 56,
       "created_target_anchors": 0,
-      "anchor_sites": 52,
-      "anchor_bytes": 3170,
-      "inserted_bytes": 18217,
+      "anchor_sites": 56,
+      "anchor_bytes": 3405,
+      "inserted_bytes": 19253,
       "created_edits": 0
     },
     {
@@ -984,7 +988,7 @@
       "created_target_anchors": 0,
       "anchor_sites": 21,
       "anchor_bytes": 3326,
-      "inserted_bytes": 12195,
+      "inserted_bytes": 14306,
       "created_edits": 0
     },
     {
@@ -2078,6 +2082,30 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0146_rsc63_table_direct",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/format/table_copy.cpp"
+      ],
+      "upstream_files": [
+        "core/format/table_copy.cpp"
+      ],
+      "created_files": [],
+      "edits": 2,
+      "anchors": 2,
+      "upstream_anchors": 2,
+      "created_target_anchors": 0,
+      "anchor_sites": 2,
+      "anchor_bytes": 392,
+      "inserted_bytes": 1434,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0030_int8_pipelined_prefill",
       "sources": [
         "radiance",
@@ -2526,10 +2554,10 @@
         "rad0111_moe_route_report_opt_out",
         "rad0126_nck06_nemochonk"
       ],
-      "anchors": 20,
-      "anchor_sites": 20,
-      "anchor_bytes": 1732,
-      "inserted_bytes": 4115,
+      "anchors": 23,
+      "anchor_sites": 23,
+      "anchor_bytes": 1899,
+      "inserted_bytes": 4560,
       "patch_count": 5
     },
     {
@@ -2544,7 +2572,7 @@
       "anchors": 19,
       "anchor_sites": 19,
       "anchor_bytes": 3466,
-      "inserted_bytes": 8282,
+      "inserted_bytes": 8906,
       "patch_count": 5
     },
     {
@@ -2756,7 +2784,7 @@
       "anchors": 26,
       "anchor_sites": 26,
       "anchor_bytes": 2195,
-      "inserted_bytes": 7092,
+      "inserted_bytes": 7084,
       "patch_count": 3
     },
     {
@@ -2860,7 +2888,7 @@
       "anchors": 10,
       "anchor_sites": 10,
       "anchor_bytes": 864,
-      "inserted_bytes": 5276,
+      "inserted_bytes": 6627,
       "patch_count": 3
     },
     {
@@ -3046,10 +3074,10 @@
         "rad0044_expert_route_record_replay",
         "rad0126_nck06_nemochonk"
       ],
-      "anchors": 3,
-      "anchor_sites": 3,
-      "anchor_bytes": 162,
-      "inserted_bytes": 813,
+      "anchors": 4,
+      "anchor_sites": 4,
+      "anchor_bytes": 230,
+      "inserted_bytes": 922,
       "patch_count": 2
     },
     {
@@ -3145,7 +3173,7 @@
       "anchors": 2,
       "anchor_sites": 2,
       "anchor_bytes": 96,
-      "inserted_bytes": 491,
+      "inserted_bytes": 627,
       "patch_count": 2
     },
     {
@@ -3157,7 +3185,7 @@
       "anchors": 2,
       "anchor_sites": 2,
       "anchor_bytes": 34,
-      "inserted_bytes": 11167,
+      "inserted_bytes": 11465,
       "patch_count": 2
     },
     {
@@ -3432,7 +3460,7 @@
       "anchors": 3,
       "anchor_sites": 3,
       "anchor_bytes": 332,
-      "inserted_bytes": 2141,
+      "inserted_bytes": 2623,
       "patch_count": 1
     },
     {
@@ -3466,6 +3494,17 @@
       "anchor_sites": 2,
       "anchor_bytes": 95,
       "inserted_bytes": 229,
+      "patch_count": 1
+    },
+    {
+      "path": "core/format/table_copy.cpp",
+      "patch_ids": [
+        "rad0146_rsc63_table_direct"
+      ],
+      "anchors": 2,
+      "anchor_sites": 2,
+      "anchor_bytes": 392,
+      "inserted_bytes": 1434,
       "patch_count": 1
     },
     {
