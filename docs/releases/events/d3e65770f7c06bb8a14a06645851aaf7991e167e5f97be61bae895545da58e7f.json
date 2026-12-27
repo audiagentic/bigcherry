@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_230321_multi-card-layouts-with-every_4621",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/rank_demand.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.cpp",
+    "engines/radiance/components/serving/v2/admission.cpp",
+    "engines/radiance/patches/rad0011_plan_memory/patch.py",
+    "engines/radiance/patches/rad0130_context_defaults/patch.py"
+  ],
+  "plan-item-ids": [
+    "NCK27"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A multi-card start whose every rank holds all its experts on its card takes no host expert pool; a measured or live start that cannot prove it falls back to the ordinary pool or refuses. The automatic RAM cache and snapshot room are sized by the cache the final per-rank split gives.",
+  "timestamp-utc": "2026-12-27T23:03:21.089886Z",
+  "user-summary-candidate": "Multi-card layouts with every expert on a card no longer pin a host expert pool, and size their RAM cache by the cache they actually have."
+}
