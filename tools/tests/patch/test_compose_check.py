@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from pathlib import Path
 
 from bigcherry.core import engines, paths
+from bigcherry.core.component_coupling import component_build_text
 from bigcherry.patch import compose_check as cc
 
 ENGINE = "radiance"
@@ -39,8 +40,9 @@ class UnitSelectionTests(unittest.TestCase):
 
     def test_nano_gfx11_wrappers_are_not_excluded(self):
         # The full composition gate needs ROCm. Check the wrapper list in offline CI too.
-        cmake = paths.REPO_ROOT / "engines/radiance/components/libr3d-bc/CMakeLists.txt"
-        block = cmake.read_text(encoding="utf-8").split("if(grouped_owned)", 1)[1].split("endforeach(", 1)[0]
+        cmake = component_build_text(paths.REPO_ROOT / "engines/radiance/components/libr3d-bc")
+        self.assertIn("if(grouped_owned)", cmake)
+        block = cmake.split("if(grouped_owned)", 1)[1].split("endforeach(", 1)[0]
         units = re.search(r"foreach\(unit\s+([^)]+)\)", block)
         self.assertIsNotNone(units)
         self.assertEqual(set(units.group(1).split()).intersection(cc.not_built(ENGINE)), set())

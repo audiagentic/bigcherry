@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_153029_a-cache-or-context-length-that_9614",
+  "files": [
+    "engines/radiance/patches/rad0130_context_defaults/patch.py",
+    "engines/radiance/components/serving/context_limit.h",
+    "engines/radiance/components/serving/context_limit_test.cpp",
+    "engines/radiance/components/serving/effective_features.h",
+    "engines/radiance/components/serving/effective_features_test.cpp",
+    "layouts/radiance/README.md",
+    "docs/reference/engines/radiance/SETTINGS.md"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A stated kv-cache-tokens that does not fit is lowered to whole cache blocks that do, and a max-model-len above the cache is lowered to it; each is logged and listed in the start report. Only a cache under one block is refused.",
+  "timestamp-utc": "2026-12-27T15:30:29.974744Z",
+  "user-summary-candidate": "A cache or context length that does not fit no longer stops a start; the largest that fits is used, with a warning."
+}

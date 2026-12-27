@@ -146,6 +146,14 @@ class PinnedRows(unittest.TestCase):
         assert SO and Path(SO).is_file(), "BC_LIBR3D_BC_SO is not a built libr3d-bc.so"
         cls.rows = answers(SO)
 
+    def test_cleanup_hook_accepts_empty_and_untracked_ranges(self):
+        lib = _load(SO)
+        lib.rad_plugin_freed.argtypes = [ctypes.c_void_p, ctypes.c_int64]
+        lib.rad_plugin_freed.restype = None
+        lib.rad_plugin_freed(None, 0)
+        empty = ctypes.c_byte()
+        lib.rad_plugin_freed(ctypes.byref(empty), 1)
+
     def test_the_plugin_registers_exactly_the_expected_rows(self):
         self.assertEqual(sorted(set(self.rows) - EXPECTED_ROWS), [], "registered but not in EXPECTED_ROWS")
         self.assertEqual(sorted(EXPECTED_ROWS - set(self.rows)), [], "in EXPECTED_ROWS but not registered")

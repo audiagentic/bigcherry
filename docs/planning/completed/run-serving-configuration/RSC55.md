@@ -2,7 +2,7 @@
 id: RSC55
 order: 6
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-24T10:46:07.789075+00:00'
 breadth: ''
 skill: advanced
@@ -22,7 +22,7 @@ Two things follow:
 1. Every start prints one short summary of what is really running, with the source of each value. The same data is in a file and in `bc-serve status`.
 2. A setting that does not fit is lowered to what fits, with a warning. It does not stop the start.
 
-**The case that showed the need.** On 2026-12-24 NemoChonk started with a cache of 1,991,792 tokens, chosen by the launcher. The R9700 then held 121 of its 5,336 experts. A cold 32K prompt took 44.7 s where 9.3 s is normal ([NCK27](../run-nemochonk-tp3/NCK27.md)). The start printed only the cache size and looked healthy.
+**The case that showed the need.** On 2026-12-24 NemoChonk started with a cache of 1,991,792 tokens, chosen by the launcher. The R9700 then held 121 of its 5,336 experts. A cold 32K prompt took 44.7 s where 9.3 s is normal ([NCK27](../../active/run-nemochonk-tp3/NCK27.md)). The start printed only the cache size and looked healthy.
 
 **Most of the data exists, but nobody sees it.**
 
@@ -39,22 +39,17 @@ So this item collects and compares. It does not add a second place that decides 
 
 ## Steps
 
-Steps 1 to 4 are on main. Left: step 5. bigcherry-4 builds, bigcherry-3 reviews the code, codex-rum64-212 the design. Each letter is one PR.
+All steps are done. bigcherry-4 built, bigcherry-3 reviewed the code. Each letter is one PR.
 
 1. [x] Summary from what the engine already reports (#3716).
 2. [x] Experts and cache for each card, and the avoidable-spill warning (#3737).
 3. [x] What helpers, prequeue, drafter and RAM cache really do (#3723, #3728).
 4. [x] Change since the last good start (#3724, #3736).
-5. [ ] **Lower and warn in place of stopping.**
-   - [x] 5a. Less free RAM: start again once. Strict mode stops on every warning. Time limits. bc-serve only; needs no cards. S. An engine exit 4 while measuring is handled as before: the plan step lowers the host pool.
-   - [ ] 5b. Cache tokens and session length: use what fits. `context_limit.h` and rad0130. S.
+5. [x] **Lower and warn in place of stopping.**
+   - [x] 5a. Less free RAM: start again once. Strict mode stops on every warning. Time limits. bc-serve only. An engine exit 4 while measuring is handled as before: the plan step lowers the host pool (#3935).
+   - [x] 5b. Cache tokens and session length: use what fits (#3936).
+   - [x] 5c. One session that does not fit beside the experts' floor: what is left after a minimal floor is set aside, and a stated length is lowered to the pool. Card starts on the R9700, 28 December: a stated cache and length both lowered with two warnings (257,808 tokens), and the same card with neither stated serves 89,040 tokens.
 6. Dropped, 27 December: the report of experts that cannot fit with a full cache. The spill warning of step 2 covers what a user can act on.
-
-### Detail of the open steps (27 December, checked against the code by codex-nck13)
-
-In 5a distinguish engine exit 4 in both measuring and live paths (session.cpp) from ordinary process failure. Use one recovery budget across the entire start. Recompute room from current limits, retire the old children before retry, preserve explicit off, and never save a reduced plan under an incompatible identity. Strict mode returns the first warning without retry. A second room failure or unrelated error stops. Show requested and effective sizes, reason and retry outcome in effective.v1.json and status. Test stored and fresh launches, reduced nonzero cache, disabled tier, two failures, unrelated failure, strict mode and the phase time floors with fake children.
-
-In 5b context_limit.h already takes the smaller positive pool and request in limit(). Update both refusal paths (refuse_stated_length and refuse_pool) and their rad0130 callers so a runnable reduction reaches that calculation. Report both limits and retain invalid-input errors. Zero pool tokens means no paged bound here. Test exact fit, one token short, simultaneous reductions, omitted limit and unpaged cache. Update serving-fields.md through the source schema if help changes, the start/status reference and the operator warning examples. Use the existing spill warning from #3737.
 
 ## Detailed Solution & Technical Design
 
@@ -247,7 +242,7 @@ Medium. The main risk is too many warnings, so that nobody reads them. Each warn
 
 ## Notes
 
-Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](../../completed/run-serving-configuration/RSC53.md) measures the best cache sizes.
+Related: [NCK27](../../active/run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](../../completed/run-serving-configuration/RSC53.md) measures the best cache sizes.
 
 The figures come from the two start logs and measurement receipts of 2026-12-24 on build 1091e756. Nothing was built or run for this design. Line and function names are from 2.12.1 and must be checked after the 2.13.0 port.
 
@@ -266,3 +261,6 @@ The figures come from the two start logs and measurement receipts of 2026-12-24 
 - 2026-12-25T11:20:04.223243+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:22:44.859413+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-27T15:09:38.450992+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T16:19:19.776316+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T17:00:55.550778+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T17:00:55.693097+00:00 (state-transition): State: pending → completed

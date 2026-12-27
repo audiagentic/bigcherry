@@ -17,11 +17,11 @@ int bc_i8a8_row_count();
 const RadKernelInfo* bc_i8a8_row_at(int);
 int bc_i8a8_chain(const RadKernelInfo*);
 int bc_i8a8_concurrent(const RadKernelInfo*);
-// moe_iqr_rows.cpp: the libr4d routed-experts IQR rows (RCS29 S07).
+// moe/moe_iqr_rows.cpp: the libr4d routed-experts IQR rows (RCS29 S07).
 int bc_moe_iqr_row_count();
 const RadKernelInfo* bc_moe_iqr_row_at(int);
 int bc_moe_iqr_owns(const RadKernelInfo*);
-// moe_w4i8_rows.cpp: the libr4d int8-activation routed-experts rows (RCS29 S07c).
+// moe/moe_w4i8_rows.cpp: the libr4d int8-activation routed-experts rows (RCS29 S07c).
 int bc_moe_w4i8_row_count();
 const RadKernelInfo* bc_moe_w4i8_row_at(int);
 int bc_moe_w4i8_owns(const RadKernelInfo*);
@@ -49,7 +49,7 @@ int bc_kv_store_row_count();
 const RadKernelInfo* bc_kv_store_row_at(int);
 int bc_kv_store_owns(const RadKernelInfo*);
 int bc_kv_store_chain(const RadKernelInfo*);
-// moe_bf16_rows.cpp: libr4d's bf16 routed-experts rows router_gemm_topk_scatter_bf16, moe_scatter_i32, moe_gemm_bf16 and moe_gather_bf16 (RCS29 S11).
+// moe/moe_bf16_rows.cpp: libr4d's bf16 routed-experts rows router_gemm_topk_scatter_bf16, moe_scatter_i32, moe_gemm_bf16 and moe_gather_bf16 (RCS29 S11).
 int bc_moe_bf16_row_count();
 const RadKernelInfo* bc_moe_bf16_row_at(int);
 int bc_moe_bf16_owns(const RadKernelInfo*);
@@ -59,7 +59,7 @@ int bc_fused_quant_row_count();
 const RadKernelInfo* bc_fused_quant_row_at(int);
 int bc_fused_quant_owns(const RadKernelInfo*);
 int bc_fused_quant_chain(const RadKernelInfo*);
-// dense/dense_gdn_rows.cpp: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows, qsa_score and prefetch (RCS29 S09).
+// dense/dense_gdn_rows.cpp: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows and prefetch (RCS29 S09).
 int bc_dense_gdn_row_count();
 const RadKernelInfo* bc_dense_gdn_row_at(int);
 int bc_dense_gdn_owns(const RadKernelInfo*);
@@ -73,12 +73,12 @@ int bc_attn_decode_row_count();
 const RadKernelInfo* bc_attn_decode_row_at(int);
 int bc_attn_decode_owns(const RadKernelInfo*);
 int bc_attn_decode_chain(const RadKernelInfo*);
-// moe_helper_rows.cpp: the rows the gfx1100 MoE helper selects (RCS29 S13).
+// moe/moe_helper_rows.cpp: the rows the gfx1100 MoE helper selects (RCS29 S13).
 int bc_moe_helper_row_count();
 const RadKernelInfo* bc_moe_helper_row_at(int);
 int bc_moe_helper_owns(const RadKernelInfo*);
 int bc_moe_helper_chain(const RadKernelInfo*);
-// wfmt_rows.cpp: the Hadamard E4M3 quantiser row the gfx1100 MoE helper selects (RCS29).
+// moe/wfmt_rows.cpp: the Hadamard E4M3 quantiser row the gfx1100 MoE helper selects (RCS29).
 int bc_wfmt_row_count();
 const RadKernelInfo* bc_wfmt_row_at(int);
 int bc_wfmt_owns(const RadKernelInfo*);
@@ -101,7 +101,7 @@ constexpr int kOwnRows = grouped_quant_and_gdp::count;
 constexpr int kOwnRows = 0;
 #endif
 extern "C" int rad_kernel_count(void);
-// The rows moved from libr4d, after the own row (and the grouped rows, where built): the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
+// The rows moved from libr4d, after the own row (and the grouped rows, where built): the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / prefetch rows, then the gated-residual rows.
 const RadKernelInfo* moved_row_at(int j) {
     // The last three tables are the helper's rows, the S13 audit's rows and the DeepSeek rows: everything before them is the chain below.
     const int before = rad_kernel_count() - kOwnRows - bc_moe_helper_row_count() - bc_wfmt_row_count() - bc_w4_gemv_row_count() - bc_iqr_row_count() - bc_packed_row_count();

@@ -1,6 +1,6 @@
 # Which starts should stop?
 
-[RSC55 step 5](../../planning/active/run-serving-configuration/RSC55.md) review list against 9fd46fbec.
+[RSC55 step 5](../../planning/completed/run-serving-configuration/RSC55.md) review list against 9fd46fbec.
 This is a proposed disposition, not a change in startup behaviour. It covers
 ordinary named starts with valid YAML, including a previously working config on a
 changed host. The unit here is a user-visible cause. Several paths (measurement,

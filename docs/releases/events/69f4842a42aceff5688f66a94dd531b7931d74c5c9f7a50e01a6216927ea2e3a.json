@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_170055_a-card-too-small-for-one-full_5561",
+  "files": [
+    "engines/radiance/components/serving/v2/admission.cpp",
+    "engines/radiance/components/serving/v2/s5_refusal_test.cpp",
+    "engines/radiance/patches/rad0130_context_defaults/patch.py",
+    "layouts/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC55"
+  ],
+  "status": "unreleased",
+  "technical-summary": "When one session does not fit beside the experts' floor, the plan sets aside what is left after a minimal floor and pins a larger host pool; a stated length is then lowered to what the cache holds.",
+  "timestamp-utc": "2026-12-27T17:00:55.770883Z",
+  "user-summary-candidate": "A card too small for one full-length session next to the model now serves a shorter length, with a warning, instead of refusing to start."
+}

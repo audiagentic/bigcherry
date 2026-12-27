@@ -210,6 +210,38 @@ class Generator(unittest.TestCase):
             if name.endswith((".yaml", ".yml")):
                 self.assertIn(name, declaration["build"]["repo-inputs"])
 
+    def test_build_script_for_a_release_without_a_build_table(self):
+        """Releases up to 2130.5.0: moe-remote declares no [build]; the publisher still renders them."""
+        root = Path(__file__).resolve().parents[3]
+        declaration = tomllib.loads((root / "engines/radiance/engine.toml").read_text())
+        components = fork.release_components(root, "HEAD", declaration)
+        del components["moe-remote"]["build"]
+        script = fork.engine_fork_build.render(declaration, components)
+        self.assertIn('cmake --build "$out" --target r3_moe_worker libr3moe\n', script)
+        self.assertNotIn('dir="$out/components/"moe-remote', script)
+
+    def test_feature_page_links_are_absolute(self):
+        path = self.root / "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md"
+        self.assertIsNone(fork.public_page(self.root, self.release, "radiance", "bc-radiance-1.0.0"))  # an older release
+        path.parent.mkdir(parents=True)
+
+        def page(text):
+            path.write_text(text)
+            fork.git(self.root, "add", "docs")
+            release = fork.commit(self.root, fork.oid(self.root, "write-tree"), [], "1700000000", "page")
+            return fork.public_page(self.root, release, "radiance", "bc-radiance-1.0.0")
+
+        base = "https://github.com/audiagentic/bigcherry/blob/bc-radiance-1.0.0/docs/"
+        self.assertEqual(page("[a](../../../evidence/e.md) [b](SETTINGS.md#x) [c](#y) [d](https://example.org)"),
+                         f"[a]({base}evidence/e.md) [b]({base}reference/engines/radiance/SETTINGS.md#x) [c](#y) "
+                         "[d](https://example.org)")
+        with self.assertRaisesRegex(fork.PublicationError, "cannot be published"):
+            page("[a](../../../../../secret)")
+
+    def test_private_text_in_a_generated_file_is_refused(self):
+        with self.assertRaisesRegex(fork.PublicationError, "private text"):
+            self.generate(notes="forbiddenword")
+
     def test_source_must_match_build_and_receipt(self):
         receipt = {
             "source_slice_id": fork.source_slice_id(

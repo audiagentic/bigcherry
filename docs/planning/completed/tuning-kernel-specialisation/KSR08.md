@@ -2,7 +2,7 @@
 id: KSR08
 order: 1
 plan: tuning-kernel-specialisation
-state: pending
+state: completed
 created-at: '2026-12-22T23:07:40.644460+00:00'
 breadth: ''
 skill: advanced
@@ -32,7 +32,7 @@ Found on main d1fb677de, card-free:
 - [x] PR 3: one library per card (engine-built by `engine-targets`; moe-remote lists both its worker and its host library there).
 - [x] PR 4: helper settings type to kernel-shared.
 
-Each card plugin builds its own copy of the shared helper settings implementation. The fixture checks the engine snapshot when unset and the installed settings otherwise. The worker test covers malformed input and a rejected second installation that leaves the first settings intact. The boundary test allows no helper dependencies on card libraries or shim headers. The W4 contracts remain in step 5 of [KSR05](KSR05.md).
+Each card plugin builds its own copy of the shared helper settings implementation. The fixture checks the engine snapshot when unset and the installed settings otherwise. The worker test covers malformed input and a rejected second installation that leaves the first settings intact. The boundary test allows no helper dependencies on card libraries or shim headers. The W4 contracts remain in step 5 of [KSR05](../../active/tuning-kernel-specialisation/KSR05.md).
 
 ## Detailed Solution & Technical Design
 
@@ -271,3 +271,5 @@ PR 2 card-free checks on 2026-12-23: lane build and component tests pass (r3_ran
 - 2026-12-23T03:22:44.198553+00:00 (updated-by): Updated: section:steps
 - 2026-12-23T03:22:44.289098+00:00 (updated-by): Updated: section:notes
 - 2026-12-27T15:30:36.843514+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T16:13:49.297080+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T16:13:56.568526+00:00 (state-transition): State: pending → completed

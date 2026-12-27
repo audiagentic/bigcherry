@@ -1,0 +1,51 @@
+name: Radiance fork preview
+
+# RUM70 step 6: would the publisher still work on this pull request? It generates the fork tree from the checked-out
+# commit and checks it. No fork address, no key, no write; the build of the tree stays radiance-fork-build.yml.
+
+on:
+  workflow_call:
+    secrets:
+      FORBIDDEN_TERMS:
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BIGCHERRY_ENVIRONMENT: config/environment.example.toml
+      PYTHONPATH: tools
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Full clone of the public Radiance mirror
+        run: |
+          set -u
+          for attempt in 1 2 3 4; do
+            git clone -q --mirror https://codeberg.org/audumla/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && exit 0
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            sleep $((attempt * 30))
+          done
+          exit 1
+      - name: Generate the fork tree from this commit and check it
+        env:
+          BIGCHERRY_FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          set -euo pipefail
+          export BC_WORK_ROOT="$RUNNER_TEMP/work"
+          mkdir -p "$BC_WORK_ROOT"
+          # a local tag that is never pushed, on the commit that is checked out (in a pull request: the merge commit)
+          git tag bc-radiance-0.0.0 HEAD
+          python3 -m bigcherry --engine radiance engine-fork generate bc-radiance-0.0.0 --output "$RUNNER_TEMP/preview.git" \
+            --upstream "$RUNNER_TEMP/radiance.git" --github audiagentic/bigcherry-radiance --title "preview"
+          python3 -m bigcherry.release.engine_fork_watch preview "$RUNNER_TEMP/preview.git" bc-radiance-0.0.0

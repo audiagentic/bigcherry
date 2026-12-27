@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -40,7 +41,7 @@ class MoeBf16Rows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "moe_bf16_rows.cpp"
+        cls.path = BC / "moe/moe_bf16_rows.cpp"
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
@@ -98,7 +99,11 @@ class MoeBf16Rows(unittest.TestCase):
     def test_the_unit_is_built_with_the_one_residue_block_only(self):
         """The four rows run kernels of r4d_moe, which libr3d-bc builds as units/moe.hip with the single native/r4d_moe.hip.rw block (the activation extent, RUM42): the rows
         add no rewrite and no wrapper of their own."""
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(parent.count("include(moe/units.cmake)"), 1)
+        for source in ("moe_bf16_rows", "moe_helper_rows", "moe_iqr_rows", "moe_w4i8_rows", "wfmt_rows", "moe_i8_tile_layout"):
+            self.assertEqual(parent.count('"${' + source + '}"'), 1, source)
+        cm = component_build_text(BC)
         self.assertEqual(cm.count("units/moe.hip"), 1)
         self.assertIn("moe_bf16_rows.cpp", cm)
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*moe*")), ["r4d_moe.hip.rw"])

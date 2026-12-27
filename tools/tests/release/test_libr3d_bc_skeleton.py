@@ -21,8 +21,6 @@ ABI_EXPORTS = {
     "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_collective", "rad_plugin_freed",
     "rad_kernel_chain", "rad_plugin_uses_generic",
 }
-# The moe helper's configuration entry points (RCS29): the shared bc_helper_config.h, the symbols libr3 exports for the helper (shim/bc_helper_config.cpp).
-HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config"}
 
 I8A8_UPSTREAM = ["libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h"]
 
@@ -43,12 +41,14 @@ class DeclarationTests(unittest.TestCase):
                           "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
                           *I8A8_UPSTREAM])
         self.assertFalse((COMP / "launcher.hip").exists())
-        self.assertIn("#include <halo_fp8_layout.cpp>", (COMP / "layout.cpp").read_text())
         self.assertFalse((COMP / "r3dh_gemm_i8a8.hip").exists())
         self.assertFalse((COMP / "r3dh_i8_layout.cpp").exists())
 
         cmake = (COMP / "CMakeLists.txt").read_text()
         self.assertIn("rad_add_plugin(libr3d-bc kernels", cmake)
+        sources = cmake.split("rad_add_plugin(libr3d-bc kernels", 1)[1].split("GPU_TARGETS", 1)[0]
+        for source in ("${RADIANCE_SRC}/libhalo/halo_fp8_layout.cpp", "${r3d}/r3d_shapes.cpp", "${r4d}/r4d_keyed.hip"):
+            self.assertEqual(sources.count(source), 1)
         self.assertIn("GPU_TARGETS gfx1100", cmake)
         self.assertIn("HIP_VISIBILITY_PRESET hidden", cmake)
         self.assertIn("CXX_VISIBILITY_PRESET hidden", cmake)
@@ -110,12 +110,12 @@ class SharedObjectTests(unittest.TestCase):
                               capture_output=True, text=True, check=True)
         exported = {line.split()[-1].split("@")[0]
                     for line in proc.stdout.splitlines() if line.split()}
-        self.assertEqual(exported, ABI_EXPORTS | HELPER_EXPORTS,
+        self.assertEqual(exported, ABI_EXPORTS,
                          "the SO must hide upstream r3dh entry points and weak HIP templates")
         lib = ctypes.CDLL(str(SO), mode=ctypes.RTLD_LOCAL)
         lib.rad_kernel_count.restype = ctypes.c_int
         lib.rad_kernel_schema_count.restype = ctypes.c_int
-        lib.rad_kernel_at.restype = ctypes.POINTER(Row)
+        lib.rad_kernel_at.restype = ctypes.c_void_p  # Bounds checks use only pointer presence.
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
         # Check the complete serving registry, including the Nano rows.
         fixture = Path(__file__).parent / "fixtures/libr3d_bc_row_answers.json"

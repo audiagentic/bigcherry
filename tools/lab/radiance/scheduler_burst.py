@@ -34,12 +34,16 @@ CASES = ("the_device_fakes_are_the_ones_linked",
          # RSC20, rad0073: a device error from any KV growth call harms only the request that asked
          "a_device_error_from_a_step_issued_aheads_kv_growth_harms_no_other_request",
          "a_device_error_from_a_serial_heads_kv_growth_harms_no_other_request",
-         "a_device_error_from_a_block_drafters_kv_growth_harms_no_other_request")
+         "a_device_error_from_a_block_drafters_kv_growth_harms_no_other_request",
+         # RSC59, rad0142: the drafter window turns itself on only where it alone would keep it
+         "a_drafter_window_is_optional_only_beside_linear_state")
 DEFAULT_FIXTURE = FIXTURE.with_name("scheduler_defaults.cpp")
 CONFIG_CASES = ("bc_interleave_effective_default", "bc_interleave_effective_exceptions_and_precedence",
                 "prefill_interleave_takes_a_step_count_up_to_64",
                 "a_retired_flag_is_refused")
-TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES)
+# RSC59, rad0142: a stated false emits no flag and must still count as stated
+FLEET_CASES = ("a_false_drafter_window_counts_as_stated",)
+TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES + FLEET_CASES)
 KV_CACHE_TESTS = ("bc_kv_cache_contract_test", "bc_kv_cache_trace_test", "bc_kv_conversation_order_test")
 
 
@@ -115,11 +119,12 @@ def stage_fixture(tree: Path) -> None:
     stage_defaults(tree)
     register_cases(cmake, "sched_test", CASES)
     register_cases(cmake, "config_test", CONFIG_CASES)
+    register_cases(cmake, "fleet_config_test", FLEET_CASES)
 
 
 # Radiance 2.8.0 groups the native tests into one runner binary per domain; a test file is a suite of it, chosen with
 # `--suite <file>`, and a case is selected by name pattern.
-SUITE_BINARY = {"sched_test": "rad_suite_sched", "config_test": "rad_suite_core"}
+SUITE_BINARY = {"sched_test": "rad_suite_sched", "config_test": "rad_suite_core", "fleet_config_test": "rad_suite_core"}
 
 
 def register_cases(cmake: Path, target: str, cases: tuple[str, ...]) -> None:

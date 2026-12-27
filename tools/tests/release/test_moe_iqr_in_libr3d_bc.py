@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -37,7 +38,7 @@ def extract():
 class MoeIqrRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.rows = (BC / "moe_iqr_rows.cpp").read_text(encoding="utf-8")
+        cls.rows = (BC / "moe/moe_iqr_rows.cpp").read_text(encoding="utf-8")
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
     def test_row_table_matches_libr4d_descriptors(self):
@@ -70,7 +71,7 @@ class MoeIqrRows(unittest.TestCase):
         self.assertIn("bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2", reg)  # chain 2
 
     def test_unit_and_helper_sources(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         for f in ("r4d_moe_iqr.hip", "r4d_moe.hip", "r4d_iqr_layout.cpp"):
             self.assertIn(f, cm)
         self.assertFalse((BC / "moe_helpers.hip").exists(), "the run-map helpers come from libr4d's own r4d_moe.hip now")

@@ -77,8 +77,11 @@ From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
 
 - A derived length is a ceiling. The KV floor and ceiling are sized by the trained length at most, so what YaRN adds comes
   only from VRAM nothing else wants. State `max-model-len` or `kv-cache-tokens` to take that room from resident experts.
-- `kv-cache-tokens` that does not fit is refused with the number that fits. Below a stated `max-model-len` it is refused
-  with both numbers; below a derived length the length drops to it.
+- `kv-cache-tokens` that does not fit is lowered to what fits, in whole blocks, and `max-model-len` above the cache is
+  lowered to it: one session then gets the whole cache. Each is a warning with both numbers, and
+  `--strict-production-features` stops on it. Only a cache that cannot hold one block is refused. A length the card cannot hold next to
+  the experts' floor is lowered too: more experts go to host RAM, and a start is refused only where the RAM has no room
+  for that larger host pool.
 - Shipped configs leave `max-model-len` out and allow 8 sessions. The number of sessions never limits one session:
   sessions share the cache. Where experts and cache share a card, `kv-cache-tokens` holds the cache at one session of the
   model's maximum and the experts get the rest. Dense layouts (the 27B and Glimmer) state none, nor does `nemochonk-tp3-xtx` (its experts stay resident beside the larger cache) or `flashnext-4gpu-bf16i8`,

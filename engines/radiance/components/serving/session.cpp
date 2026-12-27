@@ -31,6 +31,7 @@
 #include "experts.h"
 #include "serving_codec.h"
 #include "v2/strict_json.h"
+#include "start_rates.h"
 
 #include <algorithm>
 #include <array>
@@ -1539,6 +1540,7 @@ class Owner {
                     throw;
                 }
                 event("healthy");
+                const double start_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - created_).count();
                 plan_.canary_timeout = timing_.canary_timeout;
                 if (s_.power_hook.gfxoff_window)
                     require_callback(s_.power_hook.gfxoff_window.invoke("session.gfxoff.loaded_idle", true),
@@ -1550,6 +1552,7 @@ class Owner {
                     throw Failed{};
                 }
                 event("canary_passed");
+                report_start_rates(start_s);
                 if (s_.runtime_guard) {
                     require_callback(s_.runtime_guard.invoke("session.runtime_guard", plan_, engine_log_),
                                      "runtime replay/heat/policy guard");
@@ -1782,6 +1785,7 @@ class Owner {
     bool recorder_ready_ = false;
     std::string handoff_shm_;
     fs::path engine_log_;
+    const std::chrono::steady_clock::time_point created_ = std::chrono::steady_clock::now();
     std::vector<fs::path> helper_logs_;
     std::optional<CalibrationWatch> calibration_watch_;
     std::vector<int> stop_clients_;
@@ -1972,6 +1976,18 @@ class Owner {
         }
     }
     bool save_failed_ = false;
+
+    // RSC63: one line with each stage's rate. A report only: nothing here may fail a start.
+    void report_start_rates(double total_s) const {
+        try {
+            std::vector<std::string> helpers;
+            for (const auto& path : helper_logs_) helpers.push_back(read_file(path));
+            const std::string line = bc::serving::start_rates(read_file(engine_log_), helpers, total_s);
+            if (!line.empty()) std::cerr << "bc-serve: " << line << '\n';
+        } catch (const std::exception& e) {
+            std::cerr << "bc-serve: start rates not reported: " << e.what() << '\n';
+        }
+    }
 
     void track(const std::string& role, pid_t pid, const fs::path& log,
                const std::vector<std::string>* exact_argv = nullptr) {

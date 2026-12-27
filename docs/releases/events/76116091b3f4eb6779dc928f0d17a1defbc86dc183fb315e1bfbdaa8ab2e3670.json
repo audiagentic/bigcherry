@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_162319_servelog-now-shows-how-fast-e_5794",
+  "files": [
+    "engines/radiance/components/serving/start_rates.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "docs/reference/engines/radiance/RUNBOOK.md"
+  ],
+  "plan-item-ids": [
+    "RSC63"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC63 step 3: after the start canary bc-serve logs one line with bytes, seconds and GB/s for the helpers' expert loads, the n-gram table and the weights, read from this start's logs.",
+  "timestamp-utc": "2026-12-27T16:23:19.653899Z",
+  "user-summary-candidate": "serve.log now shows how fast each stage of a start read its data."
+}

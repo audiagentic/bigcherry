@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_183841_a-change-that-would-break-publ_3733",
+  "files": [
+    "tools/bigcherry/release/engine_fork_watch.py",
+    "tools/tests/release/test_engine_fork_watch.py",
+    ".github/workflows/radiance-fork-preview.yml",
+    ".github/workflows/radiance-fork-watch.yml",
+    ".github/workflows/pr-ci.yml",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM70 step 6: PR CI generates and checks the public fork tree; a daily read-only watch keeps one issue when the fork is behind.",
+  "timestamp-utc": "2026-12-27T18:38:41.795518Z",
+  "user-summary-candidate": "A change that would break publishing the public fork now fails in its pull request, and an issue appears when the fork falls behind."
+}

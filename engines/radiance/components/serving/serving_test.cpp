@@ -2,7 +2,10 @@
 #undef NDEBUG // Assertions are test requirements even in RelWithDebInfo.
 #endif
 #include "managed_kernels.h"
+#include "start_rates.h"
 #include "records_rekey.h"
+#include "records_migrate.h"
+#include "jcs.h"
 #include "../moe-remote/heat_publication.h"
 #include "calibration.h"
 #include "config_loader.h"
@@ -2275,14 +2278,47 @@ void session_engine_plan(Fixture& t) {
                fs::path(ss::read_stored_index(cache_tripwire).directory) / carried.manifest.filename());
         fs::remove(native_yaml);
 
+        // A release change preserves the lookup key. Recreate an old helper field in an
+        // otherwise current hit, keeping the index and S8 evidence consistent with it.
+        const auto old_helper_plan = [&] {
+            auto entry = ss::read_stored_index(cache_tripwire);
+            const fs::path path = fs::path(entry.directory) / entry.manifest_filename;
+            Json old = Json::parse(read_text(path));
+            // This engine-only fixture has no helper_common. Use the retired diagnostic
+            // so migration must remove its now-empty optional ancestors as well.
+            old["spec"]["experiment"]["diagnostics"]["gemv"]["probe_mode"] = 1;
+            std::string digest, why;
+            assert(bc::serving::manifest_content_digest(old, &digest, &why));
+            old["metadata"]["content_digest"] = digest;
+            fs::permissions(path, fs::perms::owner_write, fs::perm_options::add);
+            std::ofstream(path) << old.dump(2) << '\n';
+            const fs::path evidence = path.string() + ".s8-evidence.json";
+            Json s8 = Json::parse(read_text(evidence));
+            s8["manifest_digest"] = digest;
+            fs::permissions(evidence, fs::perms::owner_write, fs::perm_options::add);
+            std::ofstream(evidence) << s8.dump(2) << '\n';
+            assert(Json::parse(read_text(path)) == old && Json::parse(read_text(evidence)) == s8);
+            entry.digest = ss::complete_file_identity(path);
+            entry.s8_digest = ss::complete_file_identity_bytes(read_text(evidence));
+            ss::write_stored_index(cache_tripwire, entry);
+            const fs::path index = path.string() + ".replay-index.json";
+            auto beside = ss::read_stored_index(index);
+            beside.digest = entry.digest;
+            beside.s8_digest = entry.s8_digest;
+            ss::write_stored_index(index, beside);
+            assert(ss::lookup_stored_manifest(cache_tripwire, entry.key).manifest == path);
+        };
+
         // A stored measurement the new inputs cannot use measures afresh: here the stored plan's rank record is
         // removed, so nothing can be carried.
-        {
+        // An unconverted helper field must also fall back to measuring without stopping.
+        for (bool old_helper : {false, true}) {
             const auto entry = ss::read_stored_index(cache_tripwire);
             const fs::path attempt_cache = fs::path(entry.directory) / "measurement-attempts" /
                                            entry.native_measurement->attempt_id / "plan-cache";
-            for (const auto& file : fs::directory_iterator(attempt_cache)) fs::remove(file.path());
-            const fs::path unusable_run = run / "native-unusable-store";
+            if (old_helper) old_helper_plan();
+            else for (const auto& file : fs::directory_iterator(attempt_cache)) fs::remove(file.path());
+            const fs::path unusable_run = run / (old_helper ? "native-old-helper" : "native-unusable-store");
             fs::create_directories(unusable_run);
             std::ofstream(native_yaml, std::ios::binary) << native_yaml_bytes;
             const size_t before = inspector_roles.size();
@@ -2307,6 +2343,9 @@ void session_engine_plan(Fixture& t) {
         // from the runtime home: no replay is attempted (it would refuse for the paths the stored manifest embeds), the one reuse line names
         // the carry, no measuring engine runs, and the stored measurement is sealed again under this prefix.
         {
+            old_helper_plan();
+            const auto converted = bc::serving::records_migrate({cache_tripwire.parent_path()}, true);
+            assert(converted.size() == 1 && converted.front().converted == 1 && converted.front().failed.empty());
             const auto entry_before = ss::read_stored_index(cache_tripwire);
             const fs::path first_prefix = rebuilt_home.parent_path().parent_path().parent_path();
             fs::remove_all(first_prefix);
@@ -3619,6 +3658,28 @@ static void test_managed_kernels() {
         check(managed_kernels(3, explicit_list) == explicit_list, "explicit list escaped validation");
 }
 
+static void test_start_rates() {
+    using bc::serving::start_rates;
+    const auto check = [](const std::string& got, const std::string& want) {
+        if (got != want) throw std::runtime_error("start rates: got '" + got + "', want '" + want + "'");
+    };
+    const std::string engine =
+        "I placement: n-gram table copied into pinned memory the cards read, 47.68 GiB in 20.0 s\n"
+        "I placement: n-gram table copied into pinned memory the cards read, 2 B in 0.0 s\n"
+        "I load: one pass over the container, 20.02 GiB read in 8.0 s (2.7 GB/s) for 1 rank(s); 8.0 s of that was the disk\n";
+    const std::string helper = "noise\nr3_moe_worker: bootstrap_stage_timing {\"helper\":0,\"totals\":"
+                               "{\"read\":[22000000000,9,5000000000,1],\"layer_load\":[0,49,25000000000,1]}}\nready\n";
+    check(start_rates(engine, {helper, helper}, 60.0),
+          "start 60.0 s; helpers 22.0 GB in 25.0 s (0.88 GB/s), 22.0 GB in 25.0 s (0.88 GB/s); "
+          "table 51.2 GB in 20.0 s (2.56 GB/s); weights 21.5 GB in 8.0 s (2.69 GB/s); rest 7.0 s");
+    check(start_rates(engine, {}, 20.0),
+          "start 20.0 s; table 51.2 GB in 20.0 s (2.56 GB/s); weights 21.5 GB in 8.0 s (2.69 GB/s)");
+    check(start_rates("I placement: n-gram table in pinned memory the cards read, 1.00 GiB in shared file /x in y, "
+                      "reused (probes match) in 0.5 s\n", {"bootstrap_stage_timing {broken"}, 9.0),
+          "start 9.0 s; table reused (0.5 s); rest 8.5 s");
+    check(start_rates("I server: listening\n", {"no timing line"}, 9.0), "");
+}
+
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--bc-serve-exe" && i + 1 < argc) {
@@ -3630,6 +3691,7 @@ int main(int argc, char** argv) {
     }
     try {
         test_managed_kernels();
+        test_start_rates();
         sha256_vectors();
         config_source_precedence();
         min_release_check();

@@ -23,7 +23,7 @@ the axis is ignored.
 
 ## Outcome
 
-Untested (not promoted). VTP36, XTX + XTX + R9700 without peer access; numbers and the ABBA of the combined setting
+Validated in the serving recipe. VTP36, XTX + XTX + R9700 without peer access; numbers and the ABBA of the combined setting
 are in rad0032's README and VTP36.md. Alone it takes the XTX ranks' 32-row decode call from 81 to 72 us; with the
 duplex weights (rad0032) to 65 us. In a pipelined prefill it is worth about 10% of a 1024-row call beside four fused
 pieces with the settled weights, and nothing measurable once the duplex weights are on.
