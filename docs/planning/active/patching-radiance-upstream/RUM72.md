@@ -47,12 +47,20 @@ The private build is blocked on the execution environment. RUM70 step 5 landed i
 3. **Packaging edits in the generator**, with check C extended. bigcherry-4. M.
 4. **`bc-serve front`**: RSC38 step 3, with the access rule below. Owner as in RSC38. L, not counted here.
 5. **Compose files, and the page with example configs**, for the three card setups. It includes Flash-Next starting without a heat file (see Examples). bigcherry-4, after RSC52 step 1. M.
-6. **Feature page** and its checks. bigcherry-4, with RSC49's report. M. It needs no image and can start now.
+6. (done, 28 December) **Feature page** and its checks. bigcherry-4, with RSC49's report. M. It needs no image and can start now.
 7. **Build and publish in CI** for each release. bigcherry-4. M.
 8. **Clean-machine test**, then the quick start goes into the public README. bigcherry-4, one card session. S.
 9. Dropped, 27 December: ROCm 10.1. It gets an item of its own when it starts.
 
 If RSC38's front is late, the first image can start one config with `bc-serve serve`. Changing the model then means changing one line in `.env` and restarting. That is a stopgap, not the end state.
+
+### Step 6 as built (28 December, bigcherry-2; reviewed by bigcherry-3)
+
+Core tests: every patch and component of production is in a feature's `provider`; launcher keys are known; every example
+parses and none names a layouts path (a placeholder of the reader's own stands for the heat file). The CI radiance job
+checks every engine key against `core/config.cpp` (`analysis/feature_keys.py`); a wrong key from a catalogue-only change
+shows at the next engine pull request. Examples come from production layouts first. A feature without a record reads "no
+recorded test yet". `engine-fork generate` puts the release's page at `bigcherry/docs/BIGCHERRY_FEATURES.md`.
 
 ### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
 
@@ -73,7 +81,7 @@ The generator (RUM70) adds one more commit, "BigCherry packaging", between our p
 | `build.sh` | Calls `bigcherry/build.sh` after the engine is built |
 | `README.md` | A block at the top: what this fork is, that it is not upstream's product, the quick start, the link to the feature page. Upstream's text stays below |
 | `deploy/compose/` | Our files beside upstream's |
-| `docs/BIGCHERRY_FEATURES.md`, `docs/BIGCHERRY_EXAMPLES.md` | New, generated |
+| `bigcherry/docs/BIGCHERRY_FEATURES.md` (step 6, done), `docs/BIGCHERRY_EXAMPLES.md` | New, generated |
 
 Each edit names the exact text it replaces and must apply once. If upstream changes that text, the pin bump fails there and not at a user. These edits are not patches of the engine: they do not change the source identity of a build and cause no release. RUM70's check C then allows exactly these paths beside `bigcherry/`.
 

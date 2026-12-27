@@ -63,6 +63,12 @@ If a host joins later it copies existing release objects, including annotated ta
 Codeberg SSH key selection and pinned known_hosts configuration remain open in RUM70.
 Leave that host disabled until those settings are in place.
 
+## Feature page
+
+The fork holds `bigcherry/docs/BIGCHERRY_FEATURES.md`, linked from `bigcherry/README.md`: the feature page committed at
+the release, with its relative links turned into links to BigCherry at that tag. A release without the page has none. It
+is scanned for private text like every file the generator writes.
+
 ## Early warning
 
 Two checks say that publication would fail or has not happened. Neither holds a key of the fork or writes to it.

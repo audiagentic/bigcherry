@@ -60,6 +60,7 @@ jobs:
           engines/radiance/helper_profile.yaml
           docs/design/serving-manifest-v2/**
           tools/bigcherry/release/engine_fork*.py
+          docs/reference/engines/radiance/BIGCHERRY_FEATURES.md
           .github/workflows/radiance-fork-preview.yml
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py

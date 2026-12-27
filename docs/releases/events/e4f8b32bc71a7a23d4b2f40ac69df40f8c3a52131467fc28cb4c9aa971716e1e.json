@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_191548_the-public-fork-carries-a-page_5024",
+  "files": [
+    "tools/bigcherry/analysis/feature_page.py",
+    "tools/bigcherry/analysis/feature_keys.py",
+    "tools/bigcherry/release/engine_fork.py",
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/pr-ci.yml",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM72 step 6: feature-page drift checks (production patches and components named, keys known, examples parse without layouts paths, engine keys checked against the composed source); the page is published in the public fork with absolute links.",
+  "timestamp-utc": "2026-12-27T19:15:48.915330Z",
+  "user-summary-candidate": "The public fork carries a page of what each BigCherry feature does and how to turn it on."
+}
