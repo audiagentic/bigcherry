@@ -21,7 +21,7 @@ worktrees. Leave unrelated edits untouched. Acquire the container's measurement
 lease before benchmarks/profiling/KLD; do not start heavy builds during another
 actor's measurement. Stop only processes you started, by recorded PID.
 
-Keep at most five active worktrees; finish merged ones before starting another, and leave only main before a Radiance bump.
+Keep at most five active worktrees and at most five branches, local and on GitHub together, not counting main and the release branches. Finish merged ones, worktree and branch, before starting another, and leave only main before a Radiance bump.
 
 ## Planning, ledger and gateway
 

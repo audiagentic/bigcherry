@@ -303,6 +303,8 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 
 2026-12-24 (AEDT): the front is also how the public image serves several models (RUM72, owner's direction of the same day). One addition to step 3: the front checks the API key itself before the model list, a swap or a relay, because the engine behind it is not reachable from outside. Without a key it listens on the loopback address only. Test: a request without the key gets 401 and stops nothing.
 
+**Parked, 27 December (branch limit).** #3720 is closed without merging; its last commit is `899940a07` (GitHub keeps it: `git fetch origin refs/pull/3720/head`). The front is reviewed and merged cleanly on 27 December. Step 3c (keep conversations over a swap) is not written and step 3d needs the cards. To resume: make a branch from that commit when step 3c starts, merge main, then 3b to 3d as written. The feature is still wanted.
+
 ## Change Log
 
 - 2026-12-21T11:01:44.067970+00:00 (created-by): Created by bigcherry-1
