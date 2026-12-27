@@ -1,4 +1,4 @@
-"""libr3d-bc exports the two helper-configuration functions (engines/radiance/shim/bc_helper_config.h), because the moe helper (r3_moe_worker) installs its settings
+"""libr3d-bc exports the two helper-configuration functions (engines/radiance/components/kernel-shared/helper-config/bc_helper_config.h), because the moe helper (r3_moe_worker) installs its settings
 through whatever library `archs.yaml` names as the card's own: a libr3d-bc without them is refused ("plugin lacks bc_r4d_configure_helper"). Source checks (the unit is the
 header with its implementation switch, the version map lists exactly these two beyond the plugin ABI) run everywhere; the built-plugin checks (both exported, and they behave
 as the header says: unconfigured -> null, one valid installation -> 0 and visible, a second or malformed one -> -1) run where BC_LIBR3D_BC_SO names a built plugin. Each case
@@ -33,7 +33,7 @@ def kinds(so):
 
 class Source(unittest.TestCase):
     def test_the_unit_is_the_header_with_the_implementation_switch(self):
-        text = (BC.parents[1] / "shim/bc_helper_config.cpp").read_text(encoding="utf-8")
+        text = (BC.parent / "kernel-shared/helper-config/bc_helper_config.cpp").read_text(encoding="utf-8")
         code = [l for l in text.splitlines() if l.strip() and not l.startswith("//")]
         self.assertEqual(code, ["#define BC_R4D_HELPER_CONFIG_IMPLEMENTATION", "#pragma GCC visibility push(default)", '#include "bc_helper_config.h"',
                                 "#pragma GCC visibility pop", "#undef BC_R4D_HELPER_CONFIG_IMPLEMENTATION"])

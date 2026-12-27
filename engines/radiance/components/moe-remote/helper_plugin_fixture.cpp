@@ -1,9 +1,9 @@
 // A card-free DSO using the exact configuration implementation built into each kernel library.
 #define BC_R4D_HELPER_CONFIG_IMPLEMENTATION
-#include "bc_helper_config.h"
+#include "../kernel-shared/helper-config/bc_helper_config.h"
 #undef BC_R4D_HELPER_CONFIG_IMPLEMENTATION
 #include "r4d_plugin.h"
-#include "../libr3d-bc/r3_moe_settings.h"
+#include "../serving/bc_engine_settings.h"
 #include <cstring>
 
 static unsigned env_reads;
@@ -15,4 +15,8 @@ extern "C" char* getenv(const char* name) noexcept {
     return off;
 }
 extern "C" unsigned test_env_reads() { return env_reads; }
-extern "C" BcR4dHelperConfig test_moe_settings() { return r3_moe_settings(); }
+extern "C" BcR4dHelperConfig test_moe_settings() {
+    if (const auto* c = bc_r4d_helper_config()) return *c;
+    const auto s = bc_engine_settings_snapshot();
+    return {sizeof(BcR4dHelperConfig), s.moe_native, s.moe_fp16, s.moe_ahalf, 0u};
+}

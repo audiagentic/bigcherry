@@ -80,5 +80,5 @@
   "__device__ __forceinline__ bcg_v8f bcg_mma16_bf16(bcg_v16bf a, bcg_v16bf b, bcg_v8f acc) {\n    return __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(a, b, acc);\n}"
  ],
  "rewrite_sha256": "6848b05ff4f0687247c3a1920cffba71faa99f7384423172bb09aa7d11a7688a",
- "settings_sha256": "bb93fb3c2885701b61e2d76bbb4d878e8f5cbf354181b379824198eaa70a5ceb"
+ "settings_sha256": "1e46cae992288fb75db51a049e55cf1ed9ba056510110c48c4b984ed2bd7af38"
 }

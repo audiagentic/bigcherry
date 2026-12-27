@@ -1,6 +1,6 @@
 #pragma once
 #include "../serving/v2/helper_settings.h"
-#include "bc_helper_config.h"
+#include "../kernel-shared/helper-config/bc_helper_config.h"
 #include <dlfcn.h>
 #include <cstdio>
 

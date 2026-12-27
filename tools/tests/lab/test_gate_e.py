@@ -55,6 +55,13 @@ class GateERunnerTests(unittest.TestCase):
         for name in listed:
             self.assertTrue(any((ROOT / "layouts/radiance" / d / f"{name}.yaml").is_file() for d in ("production", "test")), name)
 
+    def test_the_install_root_is_a_real_path(self) -> None:
+        # bc-serve refuses an installed release whose stored prefix differs from the real one (a symlinked work root)
+        text = SCRIPT.read_text(encoding="utf-8")
+        resolved = text.index('TMP=$(realpath -- "$TMP")')
+        self.assertLess(text.index("TMP=$(mktemp -d"), resolved)
+        self.assertLess(resolved, text.index("ROOT=$TMP/root"))
+
     def test_script_deletes_only_its_own_temp_directory(self) -> None:
         text = SCRIPT.read_text()
         self.assertEqual(text.count("rm -rf"), 1)
