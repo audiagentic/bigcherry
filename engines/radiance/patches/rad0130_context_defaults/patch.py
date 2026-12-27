@@ -87,6 +87,8 @@ _LIMIT = """        /* RSC42: the served length, from what the least rank's KV p
                 bc::context::cap_pools(bc_kv_probes, rank_cfg_, cache.tokens);
                 RAD_WARN("setting lowered: %s", cache.why.c_str());
             }
+            /* The pools are final here: the rank receipt says what they cache (NCK27). */
+            bc_plan_memory_note_cache(bc::context::pool_tokens(bc_kv_probes, rank_cfg_, KVManager::kUnboundedTokens));
             /* configure_kv holds a re-sized pool to the common count plan() sized it for: the stated amount now.
              * 0 means there is no common count to hold; it is never raised. */
             if (cfg_.kv_cache_tokens > 0 && kv_planned_tokens_ > 0)
@@ -165,10 +167,6 @@ PATCHES = (
         edits=(
             _edit("context-include", r'^#include "format/rope_override\.h"$', '\n#include "context_limit.h"',
                   guard=r'#include "context_limit\.h"'),
-            _edit("context-receipt-cache", r"^            bc_plan_memory_note_ranks\(",
-                  "            bc_plan_memory_note_cache(\n"
-                  "                bc::context::pool_tokens(bc_kv_probes, rank_cfg_, KVManager::kUnboundedTokens));\n",
-                  mode="insert_before", guard=r"bc_plan_memory_note_cache\("),
             _edit("context-build-ctx",
                   r"^    bc\.max_ctx    = cfg_\.max_ctx \? cfg_\.max_ctx : meta_\.n_ctx_train;$",
                   "    bc.max_ctx    = cfg_.max_ctx ? cfg_.max_ctx\n"
