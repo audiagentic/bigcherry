@@ -561,6 +561,12 @@ Next, when a branch place is free: a rule on M, N, K and alignment, tested on sh
 
 2026-12-27, this item is the removal of the shim headers only. The guard list (`tools/tests/release/test_kernel_library_boundaries.py`) names what is left. The IQ8R kernel for 17 to 64 rows is sought for speed and is now step 5 of [GLM16](../../completed/run-glimmer-tp3/GLM16.md).
 
+### Native XTX packed decode, row 23 (28 December)
+
+For H256 GQA6 page 16, generate a native XTX reader of the existing 784-byte cache row. Read explicit splits in both scratch and launch, otherwise apply the template's own split rule. Scale after accumulation. The [comparison](../../../evidence/2026-12-28-glm11-packed-gqa6/README.md) covers the two-wave and four-wave chained and direct forms. All 7,825 prior symbols match. Mean absolute error over 1,000 cases fell 3.7%, overall maximum unchanged. One causal input (q=2, context 16) had a higher peak, 0.00330202 to 0.00465313.
+
+At q=1/4/8 and 2K/16K/128K, the reader took 27.6–48.5% less device time in both orders. No short-context serving gain was demonstrated. The three-card 27B layout answered correctly and reused 7,552 of 7,574 tokens in each arm. At one client, ms/step went from 23.453 and 27.497 to 23.466 and 27.601, with tok/s from 113.70 and 273.83 to 113.64 and 272.79. At four clients, ms/step went from 29.849 and 35.242 to 30.244 and 35.199, with tok/s from 263.89 and 387.42 to 258.45 and 387.89. The first four-client pair took 130 and 131 steps. Row 22 prefill stays on the previous implementation.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -585,3 +591,4 @@ Next, when a branch place is free: a rule on M, N, K and alignment, tested on sh
 - 2026-12-27T19:08:56.463431+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T19:47:06.196609+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T20:10:02.879300+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T23:08:43.839920+00:00 (updated-by): Updated: section:notes

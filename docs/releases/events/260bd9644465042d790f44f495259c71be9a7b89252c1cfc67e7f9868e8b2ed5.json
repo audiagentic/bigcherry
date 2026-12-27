@@ -1,0 +1,23 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_230852_reduced-gpu-time-for-the-27b-p_2185",
+  "files": [
+    "docs/evidence/2026-12-28-glm11-packed-gqa6/README.md",
+    "docs/planning/active/run-glimmer-tp3/GLM11.md",
+    "engines/radiance/components/kernel-shared/packed/decode.inc",
+    "engines/radiance/components/kernel-shared/packed/generate.py",
+    "engines/radiance/components/kernel-shared/packed/layout.rw",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/attention/README.md",
+    "engines/radiance/components/libr3d-bc/attention/attn_decode_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attention/units.cmake",
+    "tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Generate the XTX H256 GQA6 page-16 BF16/INT8 decode reader, honoring explicit split counts in launch and scratch and applying query scale after accumulation.",
+  "timestamp-utc": "2026-12-27T23:08:52.382754Z",
+  "user-summary-candidate": "Reduced GPU time for the 27B packed decode kernel on XTX by 28\u201349% in isolated tests. Short-context serving showed no clear speedup."
+}
