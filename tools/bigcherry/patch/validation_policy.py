@@ -436,7 +436,6 @@ def check_performance_evidence(
     patch whose README exists but lacks the required evidence marker."""
     problems: list[str] = []
     resolved_root = root or paths.patches_root(engine)
-    # The 3-arm native/baseline/patched rule is llama.cpp's; radiance has no native-upstream arm here.
     reg = patch_registry.load_registry(engine, registry_path or resolved_root)
     for descriptor in reg.descriptors:
         problems.extend(check_performance_evidence_for_patch(descriptor, root=resolved_root))
@@ -450,6 +449,9 @@ def check_performance_evidence_for_patch(
     assume_validated: bool = False,
 ) -> tuple[str, ...]:
     """Check one optimization package without inspecting unrelated patches."""
+    # The 3-arm native/baseline/patched rule is llama.cpp's; radiance has no native-upstream arm here.
+    if descriptor.engine != "llamacpp":
+        return ()
     resolved_root = root or paths.patches_root(descriptor.engine)
     if descriptor.representation != patch_registry.REPRESENTATION_PACKAGED:
         return ()
