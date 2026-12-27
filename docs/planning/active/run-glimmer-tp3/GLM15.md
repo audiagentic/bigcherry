@@ -127,12 +127,12 @@ The real-text steps are not equal work: at about 3.4 tokens a client, the two-ca
 | Step | Work | Expected | Owner |
 |---|---|---|---|
 | 6a | **Measured, passed.** Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288` (#3887) | 0.8 ms at one client, 4.8 at four, 3.9 at eight (about 34 rows); about 0.7 at 64 rows | bigcherry-2 build, bigcherry-4 cards |
-| 6b | 16/8 on three cards (#3864): bring it onto main, then its start | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-2, bigcherry-4 cards |
-| 6c | **Measured, no gain for decode.** Coded exchange: the same values in about 12.2 bits instead of 16, exact | 4 to 40 % slower at 5 to 40 rows, mixed at 48 to 64. Prompt sizes are repeated against the prompt's own setting | bigcherry-2 build, bigcherry-4 cards |
+| 6b | 16/8 on three cards (#3886). **Measured, passed:** level with int8 at every client count, known answers right, no faults | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-4 cards |
+| 6c | Coded exchange: the same values in about 12.2 bits instead of 16, exact. **Served, A B B A:** eight clients 3.8 % faster and 15 % less time to the first token; a cold 32K prompt 13 % slower. **Second trial passed, 27 December:** exchanges beside other computing stay plain; the 32K prompt is level again and the gain at eight clients stays | PR after the full build, off by default | codex-rum64-212, bigcherry-4 cards |
 | 6c2 | Make the pieces overlap. **Time stamps read:** the R9700 sends and receives in turn. Next: a test on that card alone, and eight blocks with eight pieces | About 1.2 to 1.5 ms from the blocks, if it repeats without stamps. More only if the test finds a way to overlap | codex-nck13 |
 | 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c2 |
-| 6e | Gated quantiser (#3878) from 512 rows | Prompts only; nothing on decode | bigcherry-2, after 6b |
-| 6f | Decode in two overlapping groups of clients. On paper; first a settings-only test with prompt steps of 128 and 256 rows | Unknown until that test. A loss at 32 rows and below | design codex-rum64-212, cards bigcherry-4 |
+| 6e | Gated quantiser (#3878) from 512 rows. **Measured on one XTX, 27 December: 3 to 8 % less time at all nine sizes** (512 to 2,048 rows, widths 5,120 to 9,984), in both orders, same bytes. Seven sizes missed the 1 % drift limit of the bench, by less than the gain. It ships after a start with known answers | Prompts only; a few milliseconds of a cold 32K prompt | codex-nck13 |
+| 6f | Decode in two overlapping groups of clients. **Measured by two replays:** 1.8 to 2.1 ms less at 64 rows, 1.2 less at 56, 1.9 more at 48. The served exchange setting is the best one for it | 2 to 3 % with eight clients, nothing with four. Engine version wanted, last in the queue: after 6c, KSR13 and the XTX decode kernels, with one more replay on that build first | codex-rum64-212, bigcherry-4 cards |
 | 6g | **Measured:** two against three cards on one build. The eight-client arm is repeated with 16/8 on three cards after 6b | Three cards 2 % ahead at one client, 13 to 14 % behind at four and eight | bigcherry-4 |
 
 **6a, result, 27 December.** Three-card int8 layout, one build, A B B A. A is the layout's pin, B adds the two settings.
@@ -207,6 +207,28 @@ pass: same bytes on every card, in place and not, odd tails, slot wrap
 The source has a split form with a flag after each half. Time it before writing a new one. It has no write-once path, so it sends more bytes from the XTX cards.
 
 **6f, why it may work.** Clients do not read each other's cache, so a step can be cut between clients and one group can compute while the other exchanges. At 32 rows two half steps would compute about 41 ms, more than the 38 ms of the whole step with 6a, so it could apply only to large steps. 6g gives the step time at 64 rows that this needs. It takes a change in the engine's step, not only a kernel.
+
+**6f, engine design** (codex-rum64-212, reviewed by bigcherry-3). No code before the check below has passed.
+
+Keep one scheduled batch, one admission, one output head, one sampler and one commit. Cut only the trunk of a verification step, between clients.
+
+```text
+at startup:      off by default. Needs three ranks, two lanes, separate buffers for both groups,
+                 the exchange forms for overlapped work. Anything missing refuses here.
+for each step:   pure verification, no images, no checkpoint inside the step,
+                 two or more clients with equal rows, at least min_rows rows (a setting, from the measurement)
+                 otherwise: the step as today
+cut:             the client boundary nearest to half
+first lane:      computes group A, then group B, at embedding, attention and feed-forward
+second lane:     exchanges the finished group beside it, in the same order on every card
+end:             both lanes join; one head for the whole batch
+```
+
+- The choice follows from the batch alone, which is the same on every card. No extra meeting of the cards in a step.
+- Group B gets its own cache tables and row bounds that start at zero. Slots are freed only after both lanes are drained, also after a cancel or a stop.
+- The recorded pass is keyed by the cut and both lengths as well.
+
+**Check before serving.** Overlapped and serial halves agree byte for byte, but both use the same cut. Against the whole batch the first group is off by 0.025 to 0.030 (relative L2, six runs), the second by 0.035 to 0.164. This is not explained. First: the error for each client and layer, the same clients with the groups swapped, and each group as an ordinary step of its own clients, which must give equal bytes. If it is a defect, the replay times are repeated after the fix. Then: seven and eight clients, the fallback, a cancel with reused pages, and 50 replays. The served comparison runs off, on, on, off with the usual early issuing of steps in both arms.
 
 **6g, the comparison.** Production two cards against the three-card test layout, order A B B A, stock power, 1, 4 and 8 clients. Fixed arrival and fixed reply lengths, so both run the same rows. Keep eight clients busy for the whole measurement: a finished request is replaced at once, and the mean of running requests must be above 7.5. Report ms a step, rows a step, tok/s and a cold 32K prompt. The production layout changes only on the owner's order.
 
@@ -336,6 +358,53 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 2026-12-27 · Step 6. The three-rank exact exchange now accepts ts_pieces_low 1, 2 or 4 below the piece floor. The default stays 1. All 432 rank comparisons were byte equal. With 2 on the Glimmer three-card test layout, control / trial / trial / control on build 870aaa82 gave 3.1%, 3.2–5.2%, 9.9–10.5% and 7.2–7.6% lower ms per step at 1, 2, 4 and 8 clients at matched drafts. The cold prompt medians were 13.59–13.62 s. All answers passed with no faults. The feature was isolated from the attention changes after the run. No shipped layout changed. Measure the other three-rank layouts separately before proposing any pin.
 
 2026-12-27, later. The owner asked whether three cards can beat two at eight clients and ordered this work into the plan. Step 6 now holds it; the earlier step 6 is 6a and the use of the junction is 6d.
+
+**Pipeline test, three cards, 27 December.** 8,192 cold tokens, nothing cached, order off on on off, no step fell back, no fault: 7.72 to 6.30 s at 128 rows a step, 6.14 to 4.92 s at 256. The default starts the pipeline at 1,024 rows; two cards are measured next.
+
+**6b, result, 27 December.** One build, three cards, three runs each, with the two-piece setting of 6a. Time per decode step:
+
+| Clients | 16/8 | int8 | Two cards, 16/8 (6g, another build) |
+|---|---|---|---|
+| 1 | 23.3 ms | 23.45 ms | about 2 % behind three |
+| 4 | 38.1 ms | 38.3 ms | 35.0 ms |
+| 8 | 59.5 ms | 59.9 ms | 53.6 ms |
+
+One of the three single-client runs with 16/8 took 31.4 ms; the other two agree with each other. It is not explained; watch for it in the next start. Cold 32K prompt 13.6 against 13.5 s. The cache format does not cost speed, and it does not close the gap to two cards. 6f and the coded exchange are the two steps that can.
+
+**Host link, 27 December.** While the XTX in the x8 slot reads host memory, host transfers of the other cards run at about half speed (HL01, HL02). Overlapping an exchange with other host reads must count that. No rule may name a slot or a card: it has to follow from the measured link rates.
+
+**Coded exchange on recorded data, 27 December.** Six recorded exchange inputs of a Glimmer prompt, width 6,656, four blocks and four pieces, against the served setting, both orders. Median time against the plain exchange: 0.95 at 128 rows a piece, 0.94 at 256, 0.92 at 512, 0.86 at 1,024. Faster in all 48 pairs, same bytes, controls near 1. At most 2.2 % of the groups travel uncoded. Eight pieces are behind four at every size.
+
+**Coded exchange, served, 27 December.** One build, order A B B A, known answers right and byte-identical in all four starts.
+
+| | Plain | Coded |
+|---|---:|---:|
+| Cold 32K prompt | 13.57 to 13.68 s | 15.26 to 15.43 s |
+| 8 clients, prompts of about 313 tokens | 537 to 541 tok/s | 557 to 565 tok/s |
+| Their time to first token, mean | 0.55 and 0.58 s | 0.48 and 0.48 s |
+| Decode-only step, 1 / 8 clients | 23.38 / 59.73 ms | 23.37 / 59.70 ms |
+
+Prompt steps from 1,024 rows run in two pieces with the exchange beside the computing; there the coding, which computes on the card itself, costs more than it saves. Smaller and mixed steps run alone and gain. The cause is inferred from which steps win and lose.
+
+**6c, second trial, 27 December.** The coding is used only for exchanges that run alone. Four starts, A B B A, three runs each:
+
+| | A1, A4 (plain) | B2, B3 (coded) |
+|---|---:|---:|
+| Eight clients, tok/s | 541.3, 540.6 | 561.0, 563.5 |
+| Their time to first token, mean | 0.64, 0.59 s | 0.51, 0.52 s |
+| Cold 32K prompt | 13.66, 13.63 s | 13.57, 13.60 s |
+| Decode-only step, 1 client | 23.37, 23.38 ms | 23.38, 23.39 ms |
+| Decode-only step, 8 clients | 59.69, 59.70 ms | 59.74, 59.70 ms |
+
+So it gains where prompts and replies mix, and costs nothing elsewhere. It does not shorten a decode-only step, so at eight clients three cards stay behind two.
+
+**6f, order of the clients, 27 December.** At 56 and 64 rows each half gave the same bytes as an ordinary batch of the same clients, at every layer on every card (2,385 comparisons), also with the halves swapped. That rules out a fault in the second half's position or cache table in these samples. Whole and split batches do differ, by rounding that depends on the batch size and that some inputs amplify. Neither is always nearer to a client run alone. Sampled answers still need a check before any split is switched on.
+
+**Two groups, replay, 27 December.** Whole decode trunk with frozen inputs, slowest card, median of 60. 64 rows: 53.55 ms whole, 51.45 overlapped. 48 rows: 42.11 and 44.03. The overlapped halves give the bytes of the halves run one after the other. A second replay took 53.27 against 51.45 ms at 64 rows and 49.07 against 47.88 at 56, so the two lines cross at about 53 rows and only steps with nearly all clients gain. With 8 blocks x 8 pieces the halves take 51.17 and 48.27 ms, but the whole batch gets slower (55.49 and 52.18), so today's setting stays.
+
+**Coded exchange, cost.** With the option on, the exchange buffers at 2,048 rows and width 6,656 grow from 468 to 823 MiB of pinned host memory, all cards together.
+
+**Replaced branches.** #3864 is contained in #3886. #3875 is on main as #3887.
 
 ## Change Log
 

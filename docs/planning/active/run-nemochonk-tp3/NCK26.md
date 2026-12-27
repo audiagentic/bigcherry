@@ -28,11 +28,11 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
 ## Steps
 
 1. [x] Trace with kernel names: decode at 1 and 8 clients, cold 32K prompt. Joined with the scan.
-2. [ ] Candidate 1: `dot_decode` that shares the work between rows and outputs.
+2. [x] Candidate 1: `dot_decode` that shares the work between rows and outputs.
    1. [x] Replay recorded route lists on the scalar and grouped prompt kernels. The prompt kernel failed byte equality.
    2. [x] Reuse one input group across eight outputs in the up projection. Byte equality and ABBA recorded in #3645.
-   3. [ ] New down projection. Byte equality, then timing.
-   4. [ ] Engine run, order A B B A.
+   3. [x] Paired down projection. Recorded and generated routes gave the scalar kernel's bytes on both weight tables.
+   4. [x] Engine run, order A B B A: about 6 % less time a step at eight clients with draft depth three. On main as #3879.
 3. [x] Candidate 2, `gemm_8a8_prefill_kernel<0,128>`. Stopped at the private XTX assembly check. Recomputing scale addresses reduced loop scratch loads from four to two and spills from 11 to four at 240 VGPRs and 64 loop matrix instructions. Two other specializations also changed instruction order. The zero-load and unchanged-kernel checks both failed. No device timing or production change.
 4. [ ] Candidate 3: `moe_mx_pre_kernel`, the down projection for prompts.
 5. [ ] Candidate 4: GDP scan for prompts.
@@ -277,6 +277,27 @@ Large, in separate small PRs. Candidate 1 is medium.
 2026-12-24. [Up projection measurements](../../../evidence/2026-12-23-nck26-up/README.md) cover the two rejected dispatches and the selected 40 expected local rows. All 1,336 comparisons were exact. Fixed-depth greedy batches matched 1,920 tokens. Eight-client adaptive MTP improved from 544 to 599 tok/s at temperature zero and from 533 to 599 at temperature one. Two clients at temperature zero lost 0.9% within repeat variation. Next measure down separately, then test sharing weights across rows.
 
 2026-12-26. Owner, 26 December 2026: the work is about adding features, not about layouts. The kernel steps stay. Step 7 is now the assignment by use at load; the retune of the shipped layout is dropped.
+
+**Step 2.3 and 2.4, result.** Four starts at fixed draft depth three, order A B B A. At eight clients, with 17.01 drafted tokens a step in every arm, the control took 22.29 and 22.36 ms and the paired down projection 20.98 and 21.01 ms; corrected for the slope within a start that is 1.33 ms less, 6 %. One, two and four clients stay below its limit of 24 rows and differ by less than 0.5 %. Starts with adaptive depth had different draft counts and prove no gain. Cold prompts of 34,200 tokens took 8.63 to 8.66 s against 8.62 to 8.65 s. All answers were right, with no faults and all experts on the cards. The new kernel was issued in all 87 cases of the trial and in none of the control.
+
+**One-row and small groups, 27 December.** A new form for groups with few rows was built into the existing pair kernel. Recompiling that kernel made its unchanged path slower at all 164 band points, 7 % on average (1 to 15 %). Stopped in that shape. The old kernel text comes back unchanged, with its hash equal to the baseline, and the new form becomes a kernel of its own, benched at 18 to 23 rows.
+
+**Prompt kernel that skips empty upper waves, 27 December.** Over 24 recorded layers at 2,048 rows it takes 4.7 and 2.7 % less time (two orders), with equal bytes. Layers 16, 32, 61 and 66 are slower in both. Next: 256, 512 and 1,024 rows and the cause of the slow layers, then the engine source and a cold 32K prompt, A B B A.
+
+**Step 8, segment probes, 27 December.** Across 229 matched segments on 2.12.1, exchanges running beside the computing added 35.0 and 47.8 ms on the two XTX and 120.3 ms on the R9700. Waits of the same length added less than 1 ms, so the cost is the transfers and not the waiting. Segments with GDP hold 28.3 and 40.1 ms of the XTX increase. The earlier estimate of 4.5 % is open until the segments are measured with today's GDP and down kernels and the slowest rank is taken at every join.
+
+**Step 7, parked for the branch limit.** #3877 (experts by use at load) is closed for now; its last commit is `cfce5c236` (GitHub keeps it: `git fetch origin refs/pull/3877/head`). It is wanted: it comes back as the next branch when a place is free.
+
+**Step 7, measured on 26 December: no gain proven on new prompts.** An experimental build, fixed depth 3, order A B B A. The busier XTX served 35.1 % of the routes of a layer with either order.
+
+| Clients | Without the order, ms a step | With it |
+|---|---|---|
+| 1 | 11.27, 11.29 | 11.29, 11.30 |
+| 2 | 14.30, 14.36 | 14.27, 14.28 |
+| 4 | 17.22, 17.19 | 17.13, 17.11 |
+| 8 | 22.13, 22.33 | 22.20, 22.32 |
+
+With adaptive depth at eight clients that share fell to 34.3 % and the step went from 20.29 and 20.24 to 20.00 and 19.96 ms. The 1.4 % is not proven, because the drafts were not equal. Cold prompts of 34,200 tokens took 8.60 to 8.64 s without and 8.51 to 8.71 s with the order. All answers were right. One test remains: familiar prompts at eight clients, with the order made from a recording of the same prompts. No repeatable gain there closes step 7.
 
 ## Change Log
 

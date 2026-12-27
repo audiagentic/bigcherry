@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (75)
+## Engine patches (76)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0121_glm04_museglimmer_owned](../../../../engines/radiance/patches/rad0121_glm04_museglimmer_owned/SUMMARY.md) | `validated` | The museglimmer plugin honours --tp-ownership, so Muse Glimmer 1.5 IQ8R can split unevenly over three ranks with its two-head KV cache (kv=1,1,1;kvfirst=0,0,1). |
 | [rad0125_nck05_ownership](../../../../engines/radiance/patches/rad0125_nck05_ownership/SUMMARY.md) | `validated` | Opt in to attention-free ranks and independent dense and shared FFN spans. |
 | [rad0126_nck06_nemochonk](../../../../engines/radiance/patches/rad0126_nck06_nemochonk/SUMMARY.md) | `validated` | Declare uneven GDP, sparse attention, dense rows and whole experts on three Nano ranks. |
-| [rad0127_nck04_sparse_i8](../../../../engines/radiance/patches/rad0127_nck04_sparse_i8/SUMMARY.md) | `untested` | Use the ABI44 BF16-key and INT8-value writer for the sparse Nano trunk. Expand eight signed values per lane before the existing BF16 WMMA product. Keep the draft core in BF16 and reuse the FP8 index group. |
+| [rad0127_nck04_sparse_i8](../../../../engines/radiance/patches/rad0127_nck04_sparse_i8/SUMMARY.md) | `validated` | Use the ABI44 BF16-key and INT8-value writer for the sparse Nano trunk. Expand eight signed values per lane before the existing BF16 WMMA product. Keep the draft core in BF16 and reuse the FP8 index group. |
 | [rad0128_glm10_pipelined_prefill](../../../../engines/radiance/patches/rad0128_glm10_pipelined_prefill/SUMMARY.md) | `validated` | Adds the full two-piece Muse Glimmer prefill schedule, including the embedding, attention and FFN collectives. Preserves per-group KV coordinates, combined mixed attention launches and the serial block-boundary arithmetic. |
 | [rad0129_muse_newline_test](../../../../engines/radiance/patches/rad0129_muse_newline_test/SUMMARY.md) | `untested` | Retain GLM02 window F from rad0122 after Radiance 2.12 adopted the parser fixes. The host chatparse test checks that two calls separated by a newline before the end marker leave content empty and preserve reasoning. No runtime edits. |
 | [rad0130_context_defaults](../../../../engines/radiance/patches/rad0130_context_defaults/SUMMARY.md) | `validated` | A config without max-model-len serves the model's own length (trained, or what YaRN reaches), lowered only when the KV pool cannot hold it; kv-cache-tokens states the cache size in tokens. |
@@ -88,6 +88,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0142_draft_window_default](../../../../engines/radiance/patches/rad0142_draft_window_default/SUMMARY.md) | `untested` | A block drafter keeps its own window in the checkpoint slots without a line in the layout. |
 | [rad0143_rsc61_kv_on_step](../../../../engines/radiance/patches/rad0143_rsc61_kv_on_step/SUMMARY.md) | `validated` | Where one rank's expert prefetch is open, the KV tiers copy on the compute stream, one batch beside a step (a flush or a save keeps its size), and open no queue of their own. With both queues open the decode step was about 4 % slower on qwen4-r9700-iq4r at four requests. Tensor-parallel ranks and engines that hand KV to another keep their queue. Replies do not change. |
 | [rad0144_rsc53_experts_first](../../../../engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md) | `validated` | For a `bc-serve` start of an expert-tiered layout with no stated `kv-cache-tokens`, a lending cache and equal experts on every rank: when every expert, with the mover's spare slots, fits beside one batch a session (or one stated `max-model-len`), the plan keeps them all on the cards and the cache takes the rest. When they do not fit, the experts come first and the cache keeps one session. A stated `kv-cache-tokens`, uneven ranks, a fleet claim and an engine started without `bc-serve` are as before. |
+| [rad0146_rsc63_table_direct](../../../../engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md) | `validated` | The n-gram table copy reads the container with direct I/O, one `DirectFile` a reader thread. |
 
 ## Components (10)
 

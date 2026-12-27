@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0146_rsc63_table_direct"
+order = 146
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC63"]
+requires = []
+conflicts = []
+tags = ["optimization"]
+architectures = []
+units = []

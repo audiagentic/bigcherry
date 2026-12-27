@@ -2,7 +2,7 @@
 
 Upstream pin: `fdf733d9307ee462d1ac270973b7b7c18fde8609`.
 
-61 composed patches; **931 anchor edits** (919 upstream, 12 on patch-created files; 937 expected match sites); 957 total edits, 26 in created files; 122 upstream files.
+62 composed patches; **937 anchor edits** (925 upstream, 12 on patch-created files; 943 expected match sites); 963 total edits, 26 in created files; 123 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -10,9 +10,9 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Patch | Upstream files | Created files | Anchors | Upstream anchors | Edits | Anchor bytes | Inserted bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `rad0056_b16i8_kv` | 29 | 6 | 99 | 99 | 105 | 10286 | 147988 |
+| `rad0056_b16i8_kv` | 29 | 6 | 99 | 99 | 105 | 10286 | 148813 |
 | `rad0082_kv_cache_method` | 21 | 0 | 96 | 96 | 96 | 26442 | 49430 |
-| `rad0126_nck06_nemochonk` | 10 | 0 | 52 | 52 | 52 | 3170 | 18217 |
+| `rad0126_nck06_nemochonk` | 10 | 0 | 56 | 56 | 56 | 3405 | 19253 |
 | `rad0002_moe_remote_handoff` | 14 | 5 | 46 | 46 | 51 | 2654 | 61537 |
 | `rad0044_expert_route_record_replay` | 16 | 0 | 38 | 38 | 38 | 3212 | 41229 |
 | `rad0016_vtp14_rank_code_selection` | 10 | 5 | 34 | 34 | 39 | 5316 | 50690 |
@@ -24,7 +24,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0036_prefill_governor` | 10 | 0 | 24 | 24 | 24 | 5927 | 28914 |
 | `rad0140_rsc61_xp_idle` | 8 | 0 | 24 | 22 | 24 | 4799 | 18784 |
 | `rad0025_multiseq_pipelined_prefill` | 7 | 0 | 21 | 21 | 21 | 3765 | 8726 |
-| `rad0032_ts3_duplex` | 5 | 0 | 19 | 19 | 19 | 3326 | 12195 |
+| `rad0032_ts3_duplex` | 5 | 0 | 19 | 19 | 19 | 3326 | 14306 |
 | `rad0033_ts3_once` | 5 | 0 | 19 | 19 | 19 | 2533 | 6021 |
 | `rad0143_rsc61_kv_on_step` | 7 | 0 | 16 | 16 | 16 | 1610 | 6957 |
 | `rad0017_vtp14_n3_shared_rendezvous` | 6 | 4 | 15 | 15 | 19 | 1175 | 20712 |
@@ -62,6 +62,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0136_prefill_loan_return` | 3 | 0 | 3 | 3 | 3 | 513 | 904 |
 | `rad0144_rsc53_experts_first` | 3 | 0 | 3 | 3 | 3 | 291 | 4881 |
 | `rad0137_helper_code_preload` | 1 | 0 | 3 | 3 | 3 | 267 | 1169 |
+| `rad0146_rsc63_table_direct` | 1 | 0 | 2 | 2 | 2 | 392 | 1434 |
 | `rad0030_int8_pipelined_prefill` | 1 | 0 | 2 | 2 | 2 | 248 | 222 |
 | `rad0114_chain_beyond_upstream` | 1 | 0 | 2 | 2 | 2 | 114 | 146 |
 | `rad0115_moe_down_tiles` | 1 | 0 | 2 | 2 | 2 | 91 | 88 |
@@ -88,7 +89,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/sched/scheduler.cpp` | 6 | 21 | 4097 | `rad0036_prefill_governor`, `rad0073_growth_error_status`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish`, `rad0136_prefill_loan_return` |
 | `arch/common/rad_block_attn_gated_q.h` | 6 | 12 | 3498 | `rad0018_vtp14_n2_tp_ownership`, `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0027_mixed_one_pipelined_prefill`, `rad0056_b16i8_kv` |
 | `tests/sched_test.cpp` | 6 | 8 | 525 | `rad0036_prefill_governor`, `rad0073_growth_error_status`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish`, `rad0136_prefill_loan_return` |
-| `arch/common/rad_block_moe_q.h` | 5 | 20 | 1732 | `rad0002_moe_remote_handoff`, `rad0004_moe_remote_diagnostics`, `rad0044_expert_route_record_replay`, `rad0111_moe_route_report_opt_out`, `rad0126_nck06_nemochonk` |
+| `arch/common/rad_block_moe_q.h` | 5 | 23 | 1899 | `rad0002_moe_remote_handoff`, `rad0004_moe_remote_diagnostics`, `rad0044_expert_route_record_replay`, `rad0111_moe_route_report_opt_out`, `rad0126_nck06_nemochonk` |
 | `kernelcommon/rad_ar_entry.h` | 5 | 19 | 3466 | `rad0017_vtp14_n3_shared_rendezvous`, `rad0021_vtp14_weighted_twoshot_3rank`, `rad0024_ts3_decode`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `core/runtime/ctx.h` | 5 | 15 | 885 | `rad0002_moe_remote_handoff`, `rad0044_expert_route_record_replay`, `rad0055_step_phase_trace`, `rad0102_native_device_weight_tables`, `rad0140_rsc61_xp_idle` |
 | `tests/sched_fakes.h` | 5 | 7 | 962 | `rad0073_growth_error_status`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish`, `rad0136_prefill_loan_return` |
@@ -127,7 +128,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/server/metrics.cpp` | 2 | 6 | 1923 | `rad0036_prefill_governor`, `rad0083_prefix_early_publish` |
 | `tests/place_test.cpp` | 2 | 6 | 411 | `rad0134_device_band_gate`, `rad0140_rsc61_xp_idle` |
 | `libr4d/r4d_gemm_i8a8.hip` | 2 | 5 | 371 | `rad0112_int8_kpar_launch`, `rad0116_kpar2_unchained_only` |
-| `abi/rad_op_schemas.h` | 2 | 3 | 162 | `rad0044_expert_route_record_replay`, `rad0126_nck06_nemochonk` |
+| `abi/rad_op_schemas.h` | 2 | 4 | 230 | `rad0044_expert_route_record_replay`, `rad0126_nck06_nemochonk` |
 | `arch/common/rad_linear.h` | 2 | 3 | 394 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0025_multiseq_pipelined_prefill` |
 | `core/place/mover.h` | 2 | 3 | 192 | `rad0074_session_beyond_pool`, `rad0140_rsc61_xp_idle` |
 | `core/server/metrics.h` | 2 | 3 | 963 | `rad0036_prefill_governor`, `rad0083_prefix_early_publish` |
@@ -165,6 +166,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/diag/checks.cpp` | 1 | 2 | 149 | `rad0074_session_beyond_pool` |
 | `core/engine.h` | 1 | 2 | 84 | `rad0002_moe_remote_handoff` |
 | `core/engine_load.cpp` | 1 | 2 | 95 | `rad0002_moe_remote_handoff` |
+| `core/format/table_copy.cpp` | 1 | 2 | 392 | `rad0146_rsc63_table_direct` |
 | `core/mem/vram_budget.cpp` | 1 | 2 | 226 | `rad0029_rank_own_split` |
 | `core/place/planner.h` | 1 | 2 | 156 | `rad0134_device_band_gate` |
 | `core/plugin/bands.cpp` | 1 | 2 | 423 | `rad0016_vtp14_rank_code_selection` |
@@ -203,8 +205,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 56 |
-| `radiance-diag` | 58 |
+| `radiance` | 57 |
+| `radiance-diag` | 59 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 57 |
-| `radiance-vtp44-evidence` | 58 |
+| `radiance-routing-evidence` | 58 |
+| `radiance-vtp44-evidence` | 59 |

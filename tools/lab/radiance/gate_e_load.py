@@ -16,6 +16,9 @@ Prints one line of key=value pairs. For each set (<set> is easy or real):
   <set>8_tps       tokens/s over all eight at once
   <set>1_ms_step   decode milliseconds per engine step in the single-request run (from the engine's metrics)
   <set>1_tok_step  tokens per decode step in the same run (above 1 when drafting)
+  <set>1_first_s   longest time to first token of the four single requests
+  <set>1_pause_s   longest gap between output events within one of them
+  <set>1_other_s   seconds of that run outside decode steps: a stall shows here and not in ms_step
 
 Then:
 
@@ -171,7 +174,7 @@ def main(port, repeat_only=False):
         total = sum(reply["tokens"] for reply in replies)
         stepped = after_count - count
         return (replies, total / wall, 1000 * (after_seconds - seconds) / stepped if stepped else 0.0,
-                total / stepped if stepped else 0.0)
+                total / stepped if stepped else 0.0, wall - (after_seconds - seconds))
 
     one(REAL[7], 32)  # warm: the first request after a start pays one-off setup
     if repeat_only:
@@ -186,13 +189,16 @@ def main(port, repeat_only=False):
     out = []
     with ThreadPoolExecutor(8) as pool:
         for name, prompts, chat in (("easy", EASY, False), ("real", REAL, True)):
-            replies, rate, ms, per_step = timed(lambda: [one(text, chat=chat) for text in prompts[:4]])
+            replies, rate, ms, per_step, other = timed(lambda: [one(text, chat=chat) for text in prompts[:4]])
             if name == "real":
                 again = [one(text) for text in prompts[:4]]
                 same = sum(a["text"] == b["text"] for a, b in zip(replies, again))
-            _, rate8, ms8, per_step8 = timed(lambda: list(pool.map(lambda text: one(text, chat=chat), prompts)))
+            _, rate8, ms8, per_step8, _ = timed(lambda: list(pool.map(lambda text: one(text, chat=chat), prompts)))
             out.append(f"{name}1_tps={rate:.1f} {name}8_tps={rate8:.1f} {name}1_ms_step={ms:.2f} "
-                       f"{name}1_tok_step={per_step:.2f} {name}8_ms_step={ms8:.2f} {name}8_tok_step={per_step8:.2f}")
+                       f"{name}1_tok_step={per_step:.2f} "
+                       f"{name}1_first_s={max(r['first'] for r in replies):.2f} "
+                       f"{name}1_pause_s={max(r['pause'] for r in replies):.2f} {name}1_other_s={other:.2f} "
+                       f"{name}8_ms_step={ms8:.2f} {name}8_tok_step={per_step8:.2f}")
 
         mixed = mixed_load(pool, one, int(json.loads(get("/props"))["total_slots"]))
 

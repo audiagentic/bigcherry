@@ -1,5 +1,21 @@
 # Changelog
 
+## [2130.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.4.0...bc-radiance-2130.5.0) (2026-12-27)
+
+
+### New and changed
+
+* **patch:** promote rad0146_rsc63_table_direct ([#3904](https://github.com/audiagentic/bigcherry/issues/3904)) ([f4810aa](https://github.com/audiagentic/bigcherry/commit/f4810aaa89c66e4c145498a94c62723f9e8c7a8f))
+* **radiance:** packed Glimmer test layout for XTX, XTX and R9700 (GLM15 C) ([#3886](https://github.com/audiagentic/bigcherry/issues/3886)) ([dca238f](https://github.com/audiagentic/bigcherry/commit/dca238ffceab19307b76a394c8ae7b4ef6d6faee))
+* **radiance:** three-rank exchange pieces below the size threshold, with a lower limit (GLM15) ([#3887](https://github.com/audiagentic/bigcherry/issues/3887)) ([cd392b7](https://github.com/audiagentic/bigcherry/commit/cd392b7cb28126cc3b223dfe64715271b02fba0c))
+
+
+### Performance
+
+* **radiance:** copy the n-gram table with direct reads (RSC63) ([#3890](https://github.com/audiagentic/bigcherry/issues/3890)) ([cb862df](https://github.com/audiagentic/bigcherry/commit/cb862df12fa3d533b7a92355f4569c807bae63f3))
+* **radiance:** read the helper's experts ahead with direct reads (RSC63) ([#3891](https://github.com/audiagentic/bigcherry/issues/3891)) ([230c170](https://github.com/audiagentic/bigcherry/commit/230c170328f25bcc136d424f7d9c43ed3f6e2d2d))
+* **radiance:** two exchange pieces for the three-card 27B at four and eight clients (GLM15) ([#3894](https://github.com/audiagentic/bigcherry/issues/3894)) ([ba7fd2e](https://github.com/audiagentic/bigcherry/commit/ba7fd2eb2b6a72471d32b830c638e0b16cc98726))
+
 ## [2130.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.3.0...bc-radiance-2130.4.0) (2026-12-26)
 
 

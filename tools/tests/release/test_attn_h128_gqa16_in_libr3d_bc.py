@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -181,17 +182,22 @@ class Gqa16Rows(unittest.TestCase):
                             matches.append(name)
                     self.assertEqual(len(matches), causal, (shape, matches))
 
-    def test_window_wrapper(self):
+    def test_xtx_wrappers_and_independent_window_rewrites(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_h128_gqa16.hip\\"'), 1)
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_window.hip\\"'), 1)
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa16*")), [])
-        # Only the window wrapper enables the packed scalar launcher.
+        # the window unit's one rewrite (GLM11) changes only what BC_WIN_NATIVE_LAUNCH guards, which its wrapper alone defines
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*window*")), ["r4d_attn_paged_window.hip.rw"])
         self.assertEqual(cm.count("#define BC_WIN_NATIVE_LAUNCH"), 1)
         sharing = (ENGINE / "patches" / "unit-sharing.toml").read_text(encoding="utf-8")
-        for unit in ("r4d_attn_paged_h128_gqa16", "r4d_attn_paged_window"):
-            self.assertNotIn(f"[unit.{unit}]", sharing, unit)
+        units = tomllib.loads(sharing)["unit"]
+        self.assertNotIn("r4d_attn_paged_h128_gqa16", units)
+        self.assertEqual(units["r4d_attn_paged_window"]["layers"],
+                         ["rewrite:libr3d-bc", "rewrite:libr4d-bc"])
+        r9700 = BC.parent / "libr4d-bc"
+        self.assertTrue((r9700 / "native" / "r4d_attn_paged_window.hip.rw").is_file())
+        self.assertNotIn("BC_WIN_NATIVE_LAUNCH", (r9700 / "CMakeLists.txt").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

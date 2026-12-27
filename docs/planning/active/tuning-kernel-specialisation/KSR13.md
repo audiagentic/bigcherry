@@ -79,7 +79,7 @@ Stop rule: any change in choice or code that a step does not name stops it.
 
 ## Effort & Risk
 
-L. The risk is a start that waits or an exchange that is a little slower because a fusion or chain no longer applies across libraries; step 1(a) and the first test look for exactly that. It collides with open exchange work (GLM15 6c and 6c2, RSC56 step 12): do step 2 before that code enters the engine, so it is written once.
+L. The risk is a start that waits or an exchange that is a little slower because a fusion or chain no longer applies across libraries; step 1(a) and the first test look for exactly that. It collides with open exchange work (GLM15 6c and 6c2, RSC56 step 12): the owner put GLM15 6f and the coded exchange first (27 December), so the coded form is kept in a source file of its own and moves with step 2.
 
 ## Standards
 

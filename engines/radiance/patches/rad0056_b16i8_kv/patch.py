@@ -135,8 +135,8 @@ PATCHES = (
 """),
              mode="insert_before",
              text=r"""    const bool packed = ctx->kv_layout != RAD_KVQ_NONE;   /* BC_GLM09 */
-    if (packed && (ctx->kv_layout != RAD_KVQ_B16I8 || g.head_dim != 128 || g.gqa() != 16)) {   /* only gqa-16 rows exist */
-        fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 with 16 queries a KV head on each rank\n");
+    if (packed && (ctx->kv_layout != RAD_KVQ_B16I8 || g.head_dim != 128 || (g.gqa() != 8 && g.gqa() != 16))) {
+        fprintf(stderr, "radiance: museglimmer: the packed cache is bf16_i8 at head_dim 128 with 8 or 16 queries a KV head on each rank\n");
         return RAD_E_UNSUPPORTED;
     }
 """,
@@ -1244,6 +1244,16 @@ TEST(museglimmer_declares_the_packed_cache_at_head_dim_128_only) {
     {
         RadBuilder b;   /* the fixture's gqa is 2: no attention row would serve it */
         CHECK_EQ(stderr_of_rc([&] { return museglimmer::declare(&b, &wide, &ctx); }), RAD_E_UNSUPPORTED);
+    }
+    wide.n_head = 8;
+    {
+        RadBuilder four;
+        CHECK_EQ(stderr_of_rc([&] { return museglimmer::declare(&four, &wide, &ctx); }), RAD_E_UNSUPPORTED);
+    }
+    wide.n_head = 16;
+    {
+        RadBuilder eight;
+        REQUIRE_EQ(museglimmer::declare(&eight, &wide, &ctx), RAD_OK);
     }
     wide.n_head = 32;
     RadArchProbe probe{};

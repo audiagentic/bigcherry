@@ -610,6 +610,16 @@ class PerformanceEvidenceTests(unittest.TestCase):
             problems = vp.check_performance_evidence(engine="llamacpp", root=root)
             self.assertEqual(problems, ())
 
+    def test_radiance_patch_needs_no_native_llamacpp_arm(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._write_package(
+                root, state="validated", tags='tags = ["optimization"]\n', readme=None,
+            )
+            descriptor = patch_registry.load_registry("llamacpp", root).descriptors[0]
+            radiance = replace(descriptor, engine="radiance")
+            self.assertEqual(vp.check_performance_evidence_for_patch(radiance, root=root), ())
+
     def test_untagged_validated_patch_is_not_checked(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
