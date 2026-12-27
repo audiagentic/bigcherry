@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-Develop shared tests in parallel with RSC39–40. Use the [NCK mapping](README.md#shared-radiance-feature-checklist) to keep existing model trials and evidence while making policy, tests and feature decisions available to other models.
+Develop shared tests in parallel with RSC39–40. Use the [NCK mapping](../../active/run-serving-configuration/README.md#shared-radiance-feature-checklist) to keep existing model trials and evidence while making policy, tests and feature decisions available to other models.
 
 ## Steps
 

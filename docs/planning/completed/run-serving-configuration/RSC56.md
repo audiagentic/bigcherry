@@ -2,7 +2,7 @@
 id: RSC56
 order: 0
 plan: run-serving-configuration
-state: pending
+state: deferred
 created-at: '2026-12-24T11:33:50.499528+00:00'
 breadth: ''
 skill: advanced
@@ -718,7 +718,7 @@ Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are sm
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 Sources of the figures, for whoever repeats them:
 
@@ -772,6 +772,8 @@ The card run gets one more case: two small lanes stated and one start with the n
 
 **Prompt pipeline on two XTX, 27 December: source reading accepted.** Steps up to 2,048 rows keep today's fused exchange, so decode, mixed steps and short prompts cannot lose. Only wider prompt steps are cut in pieces that overlap. It waits for a trace that shows how much of a cold 32K prompt the exchanges hold up.
 
+2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -795,3 +797,4 @@ The card run gets one more case: two small lanes stated and one start with the n
 2026-12-26, step 2b (config key): `x-bigcherry.handoff.small-lanes` (a rising list, at most four) states the helper's small
 lanes and reaches `spec.processes.helper_common.lanes.small_lanes`; refused together with `small-rows`; the planner's lane
 memory counts it. Unstated stays one lane, so no layout changes. A derived default needs the owner's yes.
+- 2026-12-27T12:20:52.643722+00:00 (state-transition): State: pending → deferred

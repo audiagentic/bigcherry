@@ -1,13 +1,13 @@
 ---
 id: KSR13
-order: 4
+order: 13
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-27T02:33:24.691935+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P0
+priority: P1
 work: L
 ---
 
@@ -26,10 +26,15 @@ Found on main a6980fad1, card-free:
 ## Steps
 
 1. - [ ] Confirm the three open points by reading and with the stored listings: (a) fusion and chaining work when the exchange row and the kernel before it are in different libraries (moe_gather folded into ar_gather_hc_write; chain answers of ar_hc_write, ar_gather_hc_write, ar_oneshot_3rank_exact); (b) the exact list of multi-rank rows each production and test layout declares on each card; (c) which lines of rad0017, rad0021, rad0024, rad0032, rad0033 belong to the engine and which to the kernels. Stop and report if (a) fails.
-2. - [ ] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. Every kernel list that has two or more ranks names both libraries first.
+2. - [ ] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. The serving component puts both libraries in front of the kernel list of a start with two or more ranks; no layout names them, because a host may read the layouts of main with an older release (corrected 27 December).
 3. - [ ] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
-4. - [ ] Peer-to-peer rows from the same table. Only when a host with peer access exists (rule 8: nothing unreachable ships).
-5. - [ ] New exchange work goes here and nowhere else: the coded prompt exchange (GLM15 6c, merged), smaller pieces, RSC56 step 12.
+Not part of this item: peer-to-peer rows (a new item, when a host reports peer access; nothing unreachable ships). New exchange kernels are written here and nowhere else, under the item that asks for them.
+
+### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+
+Step 2 is #3922, in review. All eleven descriptors and registry cuts matched on both architectures. The device comparison matched 973 functions per provider. CPU fused metadata covered 24 cases. No new model declarations or GPU byte results were collected. The eight-rank row still supplies the 8,193 boundary.
+
+In step 3 move the kernel portions of rad0017, rad0021, rad0024, rad0032 and rad0033 together with the optional coded source. Retain engine slot, synchronization and retirement. Validate identical rank agreement before init, including mixed builds. Remove the eight-rank row on both architectures together only after comparing all cuts, instance order and cache keys on either side of 8,192, 524,288 and 268,435,456. Inventory upstream host twins before deleting temporary shadow entries. Test the smallest affected mixed group only if code or declarations change. Keep peer access deferred and new performance work under GLM16.
 
 ## Detailed Solution & Technical Design
 
@@ -87,7 +92,7 @@ L. The risk is a start that waits or an exchange that is a little slower because
 
 ## Acceptance Criteria
 
-Every multi-rank row a layout uses comes from the exchange library of its card, built from one source. No patch of ours changes an exchange file under libr4d. libr3d-bc has no multi-rank row. Ranks that would use different protocols are refused at start with a clear message. Step 4 is not needed to close: it waits for a host with peer access and then gets its own item. Step 5 is a rule for GLM16 and RSC56, not work of this item.
+Every multi-rank row a layout uses comes from the exchange library of its card, built from one source. No patch of ours changes an exchange file under libr4d. libr3d-bc has no multi-rank row. Ranks that would use different protocols are refused at start with a clear message.
 
 ## Notes
 

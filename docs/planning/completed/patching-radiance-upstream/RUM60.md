@@ -2,7 +2,7 @@
 id: RUM60
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-20T19:12:31.763304+00:00'
 breadth: ''
 skill: intermediate
@@ -74,10 +74,10 @@ Patches repaired counts existing `patch.py` files changed in the bump PR, which 
 | 1 | `pin-bump` keys the lane build and its checks on the content that is built (pin, patches, components, build tools), not on the controller commit. A record commit, a docs change or an unrelated merge of main then reuses the finished phases. Merge main once, before the run | Most repeats of `pin-bump` | M | codex-rum64-212 |
 | 2 | Compare kernels and speed before tuning (steps 1 to 5 above), and keep the launch-rule patches (rad0112, 0114, 0115) on the retire list | The long tail of 2.11 and 2.12.0 | M | bigcherry-4 |
 | 3 | `pin-triage --compose`: apply every source to a copy of the target, compile the touched units syntax-only, compare plugin ABI, and list new rows that shadow ours. `pin-bump` also writes `abi-version`, as it already writes `built-against` | Stops found one at a time; eight hand edits | M | codex-nck13 |
-| 4 | KV cache patches: our code moves into the component, short hooks stay in upstream's files. Design and steps: [RUM74](RUM74.md) | The three patches repaired most often in the scheduler area | L | bigcherry-2, design by bigcherry-3 |
+| 4 | KV cache patches: our code moves into the component, short hooks stay in upstream's files. Design and steps: [RUM74](../../active/patching-radiance-upstream/RUM74.md) | The three patches repaired most often in the scheduler area | L | bigcherry-2, design by bigcherry-3 |
 | 5 | Patch rules in `patch-lint`: anchor on the shortest unique text; add fields at the end of a struct by its closing line; no edit that only tidies upstream code. Report anchors over 400 bytes, then shorten them when a patch is next touched | rad0048 on every added field, part of rad0082 | S | codex-nck13 |
 | 6 | Stored kernel records are checked in the PR that changes a kernel, not in the next bump | One stop and one card session | S | bigcherry-2 |
-| 7 | rad0002: our five files move into the component, four edits in `ctx` go. Most edits are already one line. Steps: [RUM75](RUM75.md) | Little per bump; ends patching our own files | S | codex-rum64-212, after RUM73 |
+| 7 | rad0002: our five files move into the component, four edits in `ctx` go. Most edits are already one line. Steps: [RUM75](../../active/patching-radiance-upstream/RUM75.md) | Little per bump; ends patching our own files | S | codex-rum64-212, after RUM73 |
 | 8 | Drop what upstream now has: expert window in rad0126 | Small, in RUM73 | S | codex-rum64-212 |
 | 9 | A scheduled job runs `pin-triage --compose` when upstream tags a release and attaches the report to an issue | A half day of waiting per bump | S, after 3 | codex-nck13 |
 
@@ -164,6 +164,10 @@ Each needs a card A/B on Qwen4 and the 27B (1 and 8 requests) or a recorded no-e
 
 Carry forward the 2.13.0 bump audit from RUM73. bigcherry-2 should reconstruct the #3731 port timeline, repairs, pin-bump runs and stop causes from saved logs and mark missing data unknown. Include the 2.12.1 R9700 INT8 graph selection for Qwen4 and Flash-Next, separating a row match from proof of dispatch.
 
+2026-12-27, closed. Reductions 1, 2 (steps 1 to 3 and the speed scan), 3, 5 and 8 are done. 4 is RUM74, 7 is RUM75. The working rules are now in `docs/reference/build/PIN_BUMP.md`. The launch-rule patches (rad0112, 0114, 0115, 0116) are in the patch list of KSR05. 9 (automatic triage of a new upstream release) is now step 8 of [RUM74](../../active/patching-radiance-upstream/RUM74.md). Dropped: 6 (check of stored kernel records in the pull request) and the audit of the 2.13.0 upgrade. The acceptance speaks of a later upgrade, so it was not proven here.
+
+Still true: nothing goes to upstream without the owner's approval, rad0073 and rad0079 included.
+
 ## Change Log
 
 - 2026-12-20T19:12:31.763304+00:00 (created-by): Created by bigcherry-1
@@ -178,3 +182,4 @@ Carry forward the 2.13.0 bump audit from RUM73. bigcherry-2 should reconstruct t
 - 2026-12-25T10:23:22.927748+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:28:56.204969+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:29:41.433832+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T12:20:52.100356+00:00 (state-transition): State: pending → completed

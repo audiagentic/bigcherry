@@ -1,8 +1,10 @@
 # Tuning Radiance Engine
 
+**27 December 2026: no open item.** ENG18 is closed and ENG23 is deferred as speed work. The ranking below is history.
+
 ## Priorities from the 22 December 2026 roster
 
-See the [27 configurations, historical baselines and test criteria](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use [ENG18](ENG18.md) for existing engine features and [RSC39](../../completed/run-serving-configuration/RSC39.md) for shared coverage. These rankings order tests within each objective. Existing model owners retain their work.
+See the [27 configurations, historical baselines and test criteria](../../../evidence/2026-12-22-radiance-feature-review/README.md). Use [ENG18](../../completed/tuning-radiance-engine/ENG18.md) for existing engine features and [RSC39](../../completed/run-serving-configuration/RSC39.md) for shared coverage. These rankings order tests within each objective. Existing model owners retain their work.
 
 | Order | Cache | Throughput |
 |---|---|---|
@@ -14,4 +16,4 @@ NCK13 quality gates Nano promotion independently. Use the existing leased trials
 
 ENG18 absorbed ENG02 speculation work. Keep deferred ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.
 
-[ENG23](ENG23.md) holds the gaps between steps, from the overlap survey of 27 December 2026.
+[ENG23](../../completed/tuning-radiance-engine/ENG23.md) holds the gaps between steps, from the overlap survey of 27 December 2026.

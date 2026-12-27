@@ -39,13 +39,21 @@ Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/ta
 | qwen27b-tp3-long-q8 | 207.4 | 2645 | 154.1 | 564.4 | 70.5 |
 | flashnext-4gpu | 170.7 | 3885 | 119.2† | 256.7 | 32.1 |
 | qwen4-tp2-xtx-iq8r | 300.3 | 6495 | 243.0 | 718.6 | 89.8 |
-| glimmer15-tp2-xtx-iq8r | 286.5 | 2761 | 115.8† | 359.6 | 45.0 |
+| glimmer15-tp2-xtx-iq8r (test layout) | 286.5 | 2761 | 115.8† | 359.6 | 45.0 |
 | glimmer15-tp3-iq8r (test layout) | 283.3 | 2292 | 127.8 | 340.2 | 42.5 |
-| nemochonk-tp3-xtx | 197.6 | 3935 | 197.2 | 662.7 | 82.8 |
+| nemochonk-tp3-xtx (earlier split) | 197.6 | 3935 | 197.2 | 662.7 | 82.8 |
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
 
 † Includes a stall of about a second outside the decode steps, cause unknown; time and tokens per step were unchanged. 2130.4.0 measured 141.0 for Flash-Next and 128.7 for Glimmer on two cards.
+
+The release measured the layouts it carried. Two of today's layouts are newer:
+
+- `nemochonk-tp3-xtx` now splits its experts 214/214/84 and keeps a 16/8 cache. That holds 2,674,912 tokens
+  instead of 1,048,640, and is about 7 to 10 % slower in the [paired runs](../../../evidence/2026-12-27-nck25/README.md): 183, 387 and
+  583 tokens/s at 1, 4 and 8 clients against 198, 422 and 637.
+- `glimmer15-tp3-iq8r-bf16i8` is `glimmer15-tp3-iq8r` with a 16/8 cache. The step times are level: 23.3, 38.1 and 59.5 ms
+  at 1, 4 and 8 clients against 23.5, 38.3 and 59.9 ([GLM15](../../../planning/completed/run-glimmer-tp3/GLM15.md)).
 
 For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md), [Muse Glimmer](models/muse-glimmer-1.5-30b.md) and [NemoChonk](models/nemochonk-nano-95b-a7b.md).
 
@@ -66,7 +74,7 @@ For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
 
 ## Release validation
 
-The 2130.5.0 release includes [direct reads for the n-gram table](../../../../engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md) and the [remote expert helper](../../../../engines/radiance/components/moe-remote/README.md), [expert-first cache sizing](../../../../engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md), [idle expert-prefetch suppression](../../../../engines/radiance/patches/rad0140_rsc61_xp_idle/SUMMARY.md) and [KV-tier copy scheduling](../../../../engines/radiance/patches/rad0143_rsc61_kv_on_step/SUMMARY.md). The three-card packed Glimmer layout is a test configuration, not a production preset. No model-level speed gain is claimed without a matching release measurement.
+The 2130.5.0 release includes [direct reads for the n-gram table](../../../../engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md) and the [remote expert helper](../../../../engines/radiance/components/moe-remote/README.md), [expert-first cache sizing](../../../../engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md), [idle expert-prefetch suppression](../../../../engines/radiance/patches/rad0140_rsc61_xp_idle/SUMMARY.md) and [KV-tier copy scheduling](../../../../engines/radiance/patches/rad0143_rsc61_kv_on_step/SUMMARY.md). The three-card 16/8 Glimmer layout became the production layout after this release. No model-level speed gain is claimed without a matching release measurement.
 
 Find the current Radiance bundle in [BigCherry releases](https://github.com/audiagentic/bigcherry/releases).
 The [release test log](../../../evidence/2026-11-24-gate-e-runs/README.md)

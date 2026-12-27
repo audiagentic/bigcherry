@@ -2,7 +2,7 @@
 id: RSC48
 order: 0
 plan: run-serving-configuration
-state: pending
+state: deferred
 created-at: '2026-12-23T09:55:30+00:00'
 breadth: ''
 skill: advanced
@@ -190,7 +190,7 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-25. One remaining step: build the patch of part A and run its card check; bigcherry-2 after RSC60 PR 2 (proposed, the lead assigns). It has gained weight: with a full cache qwen4-tp2-xtx-iq8r lacks room for 527 to 687 experts a card, and prompts read about 30 % more slowly when other sessions hold two thirds of the cache (6.27 against 8.99 s for 34,814 tokens). This patch frees about 1.8 GiB a card, about 600 experts, and needs no helper card.
 
@@ -199,6 +199,8 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 2026-12-25, design brought to 2.13.0 with codex's review points. Two corrections to the notes above. The patch does not close the 527-687 experts missing during replies, because that memory is already on loan then; it helps prompts. The goal for the full-cache prompt is 1.0 s instead of 1.3 s: 582 of 1,275 missing experts is 46%, and 46% of 2.7 s is 1.2 s.
 
 2026-12-26. The owner's new order replaces the decision of 23 December: all experts are loaded first, the cache takes the rest, and one session is the smaller of the model's maximum and the cache (RSC53). The purpose of this patch changes with it: with all experts resident no expert is missing, and the memory it frees goes to the cache and to a longer session. On qwen4-tp2-xtx-iq8r the cache falls by about 0.41 tokens for each token of session length; with 256 table rows most of that goes away. Estimate: one session of about 750,000 tokens instead of 524,288. In the card check, the counts of experts and the 34,814-token prompt are replaced by: cache tokens and longest session with all experts resident, at the same speed. Memory first, as before.
+
+2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
 ## Dependencies
 
@@ -213,3 +215,4 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 - 2026-12-25T11:10:38.930078+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
 - 2026-12-25T11:10:39.058285+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:52:41.405856+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T12:20:52.746079+00:00 (state-transition): State: pending → deferred

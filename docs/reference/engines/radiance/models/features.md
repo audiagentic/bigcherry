@@ -17,18 +17,18 @@ The "Proof" column links the record that supports the feature. A record shows wh
 are correctness or acceptance runs on one layout, not a speed gain. **not measured** means there is no record of the
 feature's effect.
 
-Configs: **27B-3** the four three-card Qwen3.8-27B files; **27B-2** `qwen27b-2xtx`; **GL** the two Glimmer files
-(**GL-3** the three-card one); **Q4** the three Qwen4 files; **FN-H** the nine Flash-Next files with helpers; **FN-1**
+Configs: **27B-3** the four three-card Qwen3.8-27B files; **27B-2** `qwen27b-2xtx`; **GL** the three Glimmer files
+(**GL-3** the two three-card ones); **NC** `nemochonk-tp3-xtx`; **Q4** the three Qwen4 files; **FN-H** the nine Flash-Next files with helpers; **FN-1**
 `flashnext-r9700`. A dash means no shipped config turns it on. "Automatic" features have no key.
 
 ## Several cards, several GPU generations
 
 | Feature | What it does for you | Turned on by | Shipped configs | Plain 2.12 | Proof |
 | --- | --- | --- | --- | --- | --- |
-| Tensor parallel across generations | RDNA3 and RDNA4 cards share one model | `tp`, `x-bigcherry.ranks` | 27B-3, GL-3 | no (one GPU family per engine) | [release tests](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
-| Uneven split by card | a bigger card holds more heads and rows | `tp-ownership` | 27B-3, GL-3 | no | 27B: [VTP14](../../../../planning/completed/run-dense-27b-virtual-tp/VTP14.md); Glimmer: [GLM04](../../../../planning/completed/run-glimmer-tp3/GLM04.md) |
+| Tensor parallel across generations | RDNA3 and RDNA4 cards share one model | `tp`, `x-bigcherry.ranks` | 27B-3, GL-3, NC | no (one GPU family per engine) | [release tests](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
+| Uneven split by card | a bigger card holds more heads and rows | `tp-ownership` | 27B-3, GL-3, NC | no | 27B: [VTP14](../../../../planning/completed/run-dense-27b-virtual-tp/VTP14.md); Glimmer: [GLM04](../../../../planning/completed/run-glimmer-tp3/GLM04.md) |
 | Own memory split per card | an uneven dense world pages more cache | automatic | 27B-3, GL-3 | partly (`expert_tiered` only) | not measured |
-| All-reduce over host memory, three cards | less waiting on the slow PCIe link | `x-bigcherry.tuning.tune-pin` | 27B-3, GL | no (three ranks get even shards, no pieces) | [VTP36](../../../../evidence/2026-11-13-vtp36-allreduce/), [pieces A/B](../../../../evidence/2026-11-24-vtp36-pieces-min-ab/) |
+| All-reduce over host memory, three cards | less waiting on the slow PCIe link | `x-bigcherry.tuning.tune-pin` | 27B-3, GL, NC | no (three ranks get even shards, no pieces) | [VTP36](../../../../evidence/2026-11-13-vtp36-allreduce/), [pieces A/B](../../../../evidence/2026-11-24-vtp36-pieces-min-ab/) |
 | Same draft on every rank | stops a mixed-card GPU fault while drafting | automatic | 27B-3 | no | [VTP31](../../../../planning/completed/run-dense-27b-virtual-tp/VTP31.md) (fault found; no A/B of the fix) |
 | Overlapped (pipelined) prefill | faster first token on long prompts | `pipelined-prefill` | 27B-3, 27B-2 | partly (two ranks, one prompt, no decode rows) | [VTP14](../../../../planning/completed/run-dense-27b-virtual-tp/VTP14.md), [VTP42](../../../../evidence/2026-11-16-vtp42-prefill-governor/README.md) |
 | Prefill admission order | a waiting long prompt cannot crowd out the rest | `prefill-governor` | 27B-3 (the two `long` files) | candidate (`busy-prefill-chunk`, `prefill-interleave`, `sched-max-wait-ms`) | [VTP42](../../../../evidence/2026-11-16-vtp42-prefill-governor/README.md) |
@@ -48,8 +48,9 @@ Configs: **27B-3** the four three-card Qwen3.8-27B files; **27B-2** `qwen27b-2xt
 
 | Feature | What it does for you | Turned on by | Shipped configs | Plain 2.12 | Proof |
 | --- | --- | --- | --- | --- | --- |
-| `bf16_i8` KV cache on the cards we use | better quality than `fp8`, fewer tokens per GiB | `kv-cache-dtype: bf16_i8` | 27B-3 (three of four), 27B-2, GL (TP2), FN-H (one) | no | [27B standard](../../../../evidence/2026-11-29-kv-bf16i8-standard/), [Flash-Next retrieval](../../../../evidence/2026-11-19-eng06-bf16i8/README.md) |
-| Host RAM cache sized for you | no MiB number to work out | `x-bigcherry.memory.host-kv-mib: auto` | 27B-3, 27B-2, GL | no | [full-size run](../../../../evidence/2026-12-02-rsc30-ram-cache-fullsize/) (the cache; not the sizing rule) |
+| `bf16_i8` KV cache on the cards we use | better quality than `fp8`, fewer tokens per GiB | `kv-cache-dtype: bf16_i8` | 27B-3 (three of four), 27B-2, GL (two of three), NC, FN-H (two) | no | [27B standard](../../../../evidence/2026-11-29-kv-bf16i8-standard/), [Flash-Next retrieval](../../../../evidence/2026-11-19-eng06-bf16i8/README.md) |
+| Host RAM cache sized for you | no MiB number to work out | `x-bigcherry.memory.host-kv-mib: auto` | 27B-3, 27B-2, GL, NC, Q4 (the two XTX pairs) | no | [full-size run](../../../../evidence/2026-12-02-rsc30-ram-cache-fullsize/) (the cache; not the sizing rule) |
+| Experts first | with no cache size stated, every expert stays on its card and the cache takes the rest | `kv-cache-priority` (`experts-first` is the default) | NC; every other expert layout states its cache size | no | [NCK27](../../../../evidence/2026-12-27-nck27/README.md) |
 | Host weight pool | Sizes the pinned expert pool per rank and caps it to available host memory | Automatic during measurement | Native measured layouts | no | [RSC45](../../../../planning/completed/run-serving-configuration/RSC45.md) |
 | Overlap cache method | host copies of entries still in VRAM stay reusable | `kv-cache-method: overlap` | 27B-3, 27B-2 | no | [overlap](../../../../evidence/2026-12-01-rsc30-overlap/) |
 | Early prefix publication | a second request reuses a prefix still being read | `prefix-cache-early-publish` | 27B-3, 27B-2 | no | not measured |
@@ -85,7 +86,7 @@ preferred pool fits. A refusal reports the required pool and available memory.
 | Early refusal | a wrong card set, engine or host size is refused before loading | automatic | all | candidate in part (`--check` reads the file only) | [acceptance](../../../../evidence/2026-11-26-rsc02-b-acceptance/) |
 | `explain` | card-free preview of a config | `bc-serve explain` | all | candidate in part (`--check`) | not measured |
 | Start, status, stop; helper clean-up | one command each; helpers die with the server | `bc-serve` | all | no (SIGTERM, `/health`) | [acceptance](../../../../evidence/2026-11-26-rsc02-b-acceptance/) |
-| Power profiles with restore | undervolt while serving, stock afterwards | `x-bigcherry.power.profile` | GL states `stock`; others take the release default | no | [qualification](../../../../evidence/2026-11-29-power-qualification/), [27B power and speed](../../../../evidence/2026-11-30-27b-power-matrix/README.md) |
+| Power profiles with restore | undervolt while serving, stock afterwards | `x-bigcherry.power.profile` | GL and NC state `stock`; others take the site default | no | [qualification](../../../../evidence/2026-11-29-power-qualification/), [27B power and speed](../../../../evidence/2026-11-30-27b-power-matrix/README.md) |
 | Quality runs with helpers | KL score of a helper layout | `bc-serve quality` | — | candidate without helpers (`--kld-*`) | not measured |
 | Release installer and `init` | install a release and get a starting config | `bc-release`, `bc-serve init` | — | no (Docker notes only) | [release tests](../../../../evidence/2026-11-24-gate-e-runs/README.md) |
 
@@ -93,7 +94,7 @@ preferred pool fits. A refusal reports the required pool and available memory.
 
 Route recording and replay, the step phase trace, stream keepalive and the other diagnostic or experiment patches are
 not part of a release build; see the [patch and component catalogue](../ENHANCEMENTS.md). Upstream 2.12 options that
-might replace some of them are listed in ENG18 (`docs/planning/active/tuning-radiance-engine/ENG18.md`).
+might replace some of them are listed in ENG18 (`docs/planning/completed/tuning-radiance-engine/ENG18.md`).
 
 Fleet serving (several models behind one port) is upstream's and is not offered by `bc-serve`; see RSC38.
 

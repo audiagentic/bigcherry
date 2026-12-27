@@ -34,6 +34,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `ngram-placement` | `disk` |
 | `num-speculative-tokens` | `3` |
+| `draft-hybrid` | `off` |
 | `checkpoint-draft-window` | `true` |
 | `kv-cache-method` | `overlap` |
 | `prefix-cache-early-publish` | `true` |
@@ -63,7 +64,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Upstream kernel libraries used unchanged: `libgeneric_gfx11`, `libgeneric`, `libr3d`, `libref` (`libgeneric_gfx11` is `libgeneric` built unchanged for gfx1100) | Stock | [libr3d](../../../../../../engines/radiance/components/libr3d/README.md), [libgeneric-gfx11](../../../../../../engines/radiance/components/libgeneric-gfx11/README.md) |
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | Checkpoint slots, with the drafter's window (`checkpoint-draft-window`) | Stock | native Radiance option |
-| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | Tensor parallelism with an even split; all-reduce through host memory (`p2p: "off"`, `tp-wire`) | Stock | native Radiance option |
 
 The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).

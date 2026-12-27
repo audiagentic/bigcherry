@@ -2,7 +2,7 @@
 id: NCK26
 order: 0
 plan: run-nemochonk-tp3
-state: in_progress
+state: superseded
 created-at: '2026-12-23T19:56:30.165584+00:00'
 breadth: ''
 skill: advanced
@@ -127,7 +127,7 @@ A short tile must not pay for four rows. Compile the body for 1, 2 and 4 live ro
 
 1. Today's kernel.
 2. Today's kernel with 104 local rows spread over 104, 40, 13 and 1 experts. If the time falls with fewer experts, re-reading weights is a real cost. If it stays flat, the arithmetic is.
-3. `moe_mxfp4_gate_wmma` at the same sizes, by lifting its lower limit in a lab build. It already shares weights between up to 16 rows. If it is faster from some row count on, that is a cheap comparison. Its sums differ in the last bits, so it would need the run with a step size control before it could ship ([rule](README.md#decision-and-evidence)).
+3. `moe_mxfp4_gate_wmma` at the same sizes, by lifting its lower limit in a lab build. It already shares weights between up to 16 rows. If it is faster from some row count on, that is a cheap comparison. Its sums differ in the last bits, so it would need the run with a step size control before it could ship ([rule](../../active/run-nemochonk-tp3/README.md#decision-and-evidence)).
 
 **First result (2026-12-24, one XTX, 104 local of 320 rows, made-up inputs, median us).**
 
@@ -236,7 +236,7 @@ body(expert e, int base, int live) {
 
 Per candidate:
 
-1. Bytes: every live output row and scale equal to the present kernel. Cover both weight table forms, recorded and random route lists, 1 to 9 rows for one expert, absent experts, negative routes, offsets inside a longer list, all 256 input codes, scale codes 0 and 255, and both edges of the launch range. Bytes of rows not written stay untouched. For candidate 1 equality is required. Elsewhere, if the order of sums has to change, the error against a double-precision reference must not grow and the run with a step size control must pass, not a fixed KL limit ([rule](README.md#decision-and-evidence)).
+1. Bytes: every live output row and scale equal to the present kernel. Cover both weight table forms, recorded and random route lists, 1 to 9 rows for one expert, absent experts, negative routes, offsets inside a longer list, all 256 input codes, scale codes 0 and 255, and both edges of the launch range. Bytes of rows not written stay untouched. For candidate 1 equality is required. Elsewhere, if the order of sums has to change, the error against a double-precision reference must not grow and the run with a step size control must pass, not a fixed KL limit ([rule](../../active/run-nemochonk-tp3/README.md#decision-and-evidence)).
 2. Built code: `kernel_code_compare` shows only the intended change. No spill, no private memory, no missing wait before a barrier in the new kernel.
 3. Kernel time on one XTX with cold weights, at every size listed for the lab cell.
 4. Engine: order A B B A, decode at 1, 4 and 8 clients, cold 32K, 128K and 250K, one build with only the library changed. For candidate 1, equal greedy output.
@@ -270,7 +270,7 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. Pull requests already open are finished; further kernel steps wait. The order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. Pull requests already open are finished; further kernel steps wait. The order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-24 (AEDT), after the trace: reordered. The first list named upstream's short expert forms and a 250-spill tile as the main candidates. The XTX runs neither. Trace by codex-nck13 on the shipped split with a 262,144-token test cache, 45 one-client steps, 46 eight-client steps and one 32K prompt. The eight-client window also contains some prompt work.
 
@@ -301,6 +301,8 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 With adaptive depth at eight clients that share fell to 34.3 % and the step went from 20.29 and 20.24 to 20.00 and 19.96 ms. The 1.4 % is not proven, because the drafts were not equal. Cold prompts of 34,200 tokens took 8.60 to 8.64 s without and 8.51 to 8.71 s with the order. All answers were right. One test remains: familiar prompts at eight clients, with the order made from a recording of the same prompts. No repeatable gain there closes step 7.
 
+2026-12-27, merged into [NCK23](NCK23.md), so that NemoChonk has one speed item. This page keeps the measurements. Moved: steps 4, 5, 7, 8 and 9.
+
 ## Change Log
 
 - 2026-12-23T19:56:30.165584+00:00 (created-by): Created by bigcherry-3
@@ -309,3 +311,4 @@ With adaptive depth at eight clients that share fell to 34.3 % and the step went
 - 2026-12-26T17:17:41.415510+00:00 (updated-by): Updated: section:validation
 - 2026-12-26T17:53:45.543410+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-26T18:10:42.883869+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T12:20:52.327200+00:00 (state-transition): State: in_progress → superseded

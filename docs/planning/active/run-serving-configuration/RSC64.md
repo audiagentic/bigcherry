@@ -1,13 +1,13 @@
 ---
 id: RSC64
-order: 0
+order: 5
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-27T04:25:38.386805+00:00'
 breadth: ''
 skill: intermediate
 created-by: bigcherry-3
-priority: P2
+priority: P1
 work: M
 ---
 
@@ -27,6 +27,12 @@ This item writes the reference, finds the values that can go, and lists the numb
 4. [ ] **Report to the owner**: the values that can be dropped, and the numbers worth a rule, as one table with one recommendation. Test layouts may be cleaned in the PR of step 2; production layouts only after the owner agrees.
 
 bigcherry-4 implements after NCK27 part A. bigcherry-3 reviews.
+
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+`kv-cache-tokens` is stated as 524,288 in 11 files and as 1,048,576 in 5 (main, 27 December). Compare each with what the experts-first rule of NCK27 gives. A capacity that was reserved on purpose stays.
+
+Enumerate the production and test entries separately from index.toml. Cross-check the YAML paths (5 production, 29 test here). Count a setting by its full path with model and helper names normalized, keeping values such as false, 0, auto and omission distinct. For each key compare explain JSON with one key omitted and then with all proposed omissions. Ignore only provenance, plan identity and path noise. Require identical effective settings including kernel order, context, expert placement and defaults. If a load-time rule cannot be proven from the pin, keep the setting. Preserve explicit measured overrides. Present one owner table with scope, current value, omitted value, source of decision, recommendation and remeasurement cost. Update SETTINGS.md, LAYOUTS.md, layouts/radiance/README.md and the coverage fixture. This inventory makes no layout changes and needs no model.
 
 ## Detailed Solution & Technical Design
 

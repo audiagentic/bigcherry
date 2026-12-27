@@ -2,7 +2,7 @@
 id: KSR06
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: superseded
 created-at: '2026-12-22T14:26:42.942087+00:00'
 breadth: ''
 skill: ''
@@ -107,6 +107,8 @@ Step 5 follow-up. Only rad0004 declares the mask and shadow operations, under BC
 
 Step 4 verification. No old row key occurred in the plan cache or installed calibration, helper profiles, heat or shipped YAML. The 17 renamed gfx1100 rows declare no tunable axes, so the selector skips name-based tuning cache lookup. Migrated both repository fixtures directly and checked the gfx1030 helper table and gfx1100 table against them. Device comparison with 2120.6.0 matched all 2253 gfx1030 and 16577 gfx1100 functions and descriptors. The group-32 constraints and fused shape reader now live in kernel-shared/mxfp4.
 
+2026-12-27, merged into [KSR05](../../active/tuning-kernel-specialisation/KSR05.md). Done here: the guard, the names, the test kernels, the W4, mailbox and MXFP4 headers. Open and moved: the W4 launch header and row contract, the export of the helper settings, one decision for each patch on library sources. The settings type itself is KSR08 PR 4.
+
 ## Change Log
 
 - 2026-12-22T14:26:42.942087+00:00 (created-by): Created by bigcherry-1
@@ -114,3 +116,4 @@ Step 4 verification. No old row key occurred in the plan cache or installed cali
 - 2026-12-22T20:48:00.561095+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:17:35.100039+00:00 (updated-by): Updated: section:notes
 - 2026-12-23T00:12:56.522230+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T12:20:52.252777+00:00 (state-transition): State: pending → superseded

@@ -20,20 +20,22 @@ Availability depends on the model, hardware and selected build. See the [patch a
 
 ## Primary model performance
 
-| Model | Precision | Context per session (tokens) | Configured sessions | Deployment topology |
-| --- | --- | ---: | ---: | --- |
-| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | IQ8R | 930,752 | 8 | 3 engine GPUs (TP3): R9700 + 2 × RX 7900 XTX; no remote helpers |
-| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | FP8 / IQ4R MoE | 524,288 | 8 | 1 engine GPU (TP1): R9700; 3 remote expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
-| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ4R-V4 | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
-| [Qwen4-35B-A3B (dual XTX, IQ8R)](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ8R | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
-| [Qwen4-35B-A3B (single GPU)](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md) | IQ4R-V4 | 1,048,576 | 8 | 1 engine GPU (TP1): Radeon AI PRO R9700; no remote helpers |
-| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | IQ8R | 1,048,576 | 8 | 3 engine GPUs (TP3) with 2 × RX 7900 XTX and 1 × R9700, no remote helpers |
-| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 8 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700; no remote helpers |
+| Model | Layout | Precision | Longest session (tokens) | Shared cache (tokens) | Cards |
+| --- | --- | --- | ---: | ---: | --- |
+| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | `qwen27b-tp3-long-q8` | IQ8R | 930,752 | 930,752 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
+| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | `flashnext-4gpu` | FP8 / IQ4R MoE | 524,288 | 524,288 | 1 engine GPU (TP1): R9700; 3 expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
+| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | `qwen4-tp2-xtx-iq8r` | IQ8R | 1,048,576 | 1,048,688 | 2 engine GPUs (TP2): 2 × RX 7900 XTX |
+| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | `glimmer15-tp3-iq8r-bf16i8` | IQ8R | 1,048,576 | 2,428,464 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
+| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | `nemochonk-tp3-xtx` | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 2,674,912 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
+
+These are the production layouts, one for each model. Every one allows 8 sessions, and they share the cache. Qwen4 also
+has test layouts with the smaller IQ4R-V4 container, on [two RX 7900 XTX](docs/reference/engines/radiance/models/configs/qwen4-tp2-xtx-iq4r.md) and on
+[one R9700](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md).
 
 For all models, native and extended lengths and what was tested, see
 [Radiance models](docs/reference/engines/radiance/models/README.md).
 
-These are shipped configuration limits or previously resolved limits for automatic sizing, not measured simultaneous full-context capacity. Sessions share the cache; actual capacity depends on available GPU and host memory.
+The cache sizes are what a start reported ([sources](docs/reference/engines/radiance/models/README.md)). They are limits, not a test with eight long sessions at once.
 
 ### Current-release measurements
 
@@ -44,13 +46,21 @@ Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/ta
 | qwen27b-tp3-long-q8 | 207.4 | 2645 | 154.1 | 564.4 | 70.5 |
 | flashnext-4gpu | 170.7 | 3885 | 119.2† | 256.7 | 32.1 |
 | qwen4-tp2-xtx-iq8r | 300.3 | 6495 | 243.0 | 718.6 | 89.8 |
-| glimmer15-tp2-xtx-iq8r | 286.5 | 2761 | 115.8† | 359.6 | 45.0 |
+| glimmer15-tp2-xtx-iq8r (test layout) | 286.5 | 2761 | 115.8† | 359.6 | 45.0 |
 | glimmer15-tp3-iq8r (test layout) | 283.3 | 2292 | 127.8 | 340.2 | 42.5 |
-| nemochonk-tp3-xtx | 197.6 | 3935 | 197.2 | 662.7 | 82.8 |
+| nemochonk-tp3-xtx (earlier split) | 197.6 | 3935 | 197.2 | 662.7 | 82.8 |
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
 
 † Includes a stall of about a second outside the decode steps, cause unknown; time and tokens per step were unchanged. 2130.4.0 measured 141.0 for Flash-Next and 128.7 for Glimmer on two cards.
+
+The release measured the layouts it carried. Two of today's layouts are newer:
+
+- `nemochonk-tp3-xtx` now splits its experts 214/214/84 and keeps a 16/8 cache. That holds 2,674,912 tokens
+  instead of 1,048,640, and is about 7 to 10 % slower in the [paired runs](docs/evidence/2026-12-27-nck25/README.md): 183, 387 and
+  583 tokens/s at 1, 4 and 8 clients against 198, 422 and 637.
+- `glimmer15-tp3-iq8r-bf16i8` is `glimmer15-tp3-iq8r` with a 16/8 cache. The step times are level: 23.3, 38.1 and 59.5 ms
+  at 1, 4 and 8 clients against 23.5, 38.3 and 59.9 ([GLM15](docs/planning/completed/run-glimmer-tp3/GLM15.md)).
 
 ## Get started
 

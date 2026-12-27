@@ -1,13 +1,13 @@
 ---
 id: RUM74
-order: 5
+order: 10
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-24T08:16:20.821352+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P0
+priority: P1
 work: L
 ---
 
@@ -17,7 +17,7 @@ work: L
 
 The five KV cache patches (rad0080 to rad0083, rad0132) are the largest edit of upstream's code that we carry. `core/mem/prefix.cpp` alone gains 1,081 lines and loses 193, `kvtier.cpp` 295 and 132. This item moves our code into `engines/radiance/components/kv-cache` and leaves short hooks in upstream's files. Behaviour does not change, except for one fix in step 1.
 
-This is reduction 4 of [RUM60](RUM60.md), split off because it is several PRs. The cache method itself is designed in [RSC44](../../completed/run-serving-configuration/RSC44.md) and does not change here.
+This is reduction 4 of [RUM60](../../completed/patching-radiance-upstream/RUM60.md), split off because it is several PRs. The cache method itself is designed in [RSC44](../../completed/run-serving-configuration/RSC44.md) and does not change here.
 
 What the patched files hold today, measured on the 2.12.1 composition with all five patches applied:
 
@@ -39,9 +39,19 @@ Start after RUM73 (2.13.0) has merged, since both change rad0082. One PR per ste
 - [x] 2. **Move our own functions** out of `prefix.cpp` and `kvtier.cpp`, with their nested walk classes, text unchanged. Declarations move to `.inc` files included by one line inside the class.
 - [x] 3. **Replace whole policies by one line.** For the functions where we replace the policy (list below), our version becomes a `bc_` member in the component and upstream's function starts with a return to it. Upstream's body stays in the file, compiled and unused.
 - [x] 4. **Watch what we replaced.** Extend `origins.toml` and `pin-triage` so that a bump reports each replaced upstream function whose text changed. Must be in the same PR as step 3 or before it: without it an upstream fix in a replaced function would be missed in silence.
-- [ ] 5. **Shorten the remaining edits** in upstream's functions to calls (list below), and move `next_step_held` and `any_decoding_locked` to the component.
+- [ ] 5. **Shorten the remaining edits** in upstream's functions until no context matches more than 400 bytes of its text. And move `next_step_held` and `any_decoding_locked` to the component.
 - [ ] 6. **Move our tests** out of the patches: the new test cases of rad0080 to rad0083 go into `.inc` files in the component's `tests`, included by one line at the end of `mem_test.cpp` and `sched_test.cpp`. Edits to upstream's own test cases stay in the patches.
-- [ ] 7. Measure the result, write the before and after table here, and decide whether rad0080 to rad0083 and rad0132 become one patch.
+- [x] 7. Result: `prefix.cpp` 106 lines added and 78 removed, `kvtier.cpp` 38 and 14, inside the limits of the acceptance. The five patches stay separate.
+
+- [ ] 8. **Triage a new upstream release by itself** (RUM60, reduction 9; not tied to the steps above). `radiance-mirror-sync.yml` already finds a new version tag and opens the bump issue, but nothing is checked. Add one job after it: run `pin-triage TAG --compose --json` in the build image and post the short result as a comment on that issue, with the full report as an artifact. A stop in the triage is a result, not a failed job. It changes no pin and opens no pull request. Test the comment text with a stored report; prove the job once by hand on the present tag.
+
+### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+
+Step 5 is a trim, not a rewrite. The size limits are met, so the edits do not become calls. 18 contexts outside the tests match more than 400 bytes of upstream's text; the seven in the notes are part of them. In 16 every changed run is shorter: split the edit at unchanged lines. For `kv-cache-kvtier-h-1` leave upstream's comment and put one line before it. For `kv-cache-prefix-cpp-14` use two edits in a row. What we delete stays in the pattern: an edit that matches only the two ends would also remove an upstream fix between them. Each context keeps at least one whole line with a name in it. Then move `next_step_held` and `any_decoding_locked`, text unchanged, under the caller's lock.
+
+Proof for step 5: the composed files of every recipe with these patches are the same bytes, except the comment and the two moved definitions; `sched_test` runs the same cases. No cost bench and no card run.
+
+Step 6 is a second pull request: 20 new tests in ten edits. Each group goes to one owned file, included at the same place; expanded, the text, names and order are the same. The files must be reachable from both test targets, in the lane build and in the fork.
 
 ## Detailed Solution & Technical Design
 
@@ -190,7 +200,7 @@ For steps 2, 3 and 5, against the build before the step:
 
 Step 4: tests for unchanged, changed, removed and overloaded functions, and for a change elsewhere in the file (must stay `clean`).
 
-After step 5, once, on cards: Qwen 27B on the pair (`overlap`) and one `copy-all` layout. A cold 32K prompt, a RAM restore of it, and decode at 1 and 8 clients, old and new in A B B A order. No loss outside the spread, and the same greedy text.
+Step 5 as a trim needs no card. Only if a later change here alters running code, once, on cards: Qwen 27B on the pair (`overlap`) and one `copy-all` layout. A cold 32K prompt, a RAM restore of it, and decode at 1 and 8 clients, old and new in A B B A order. No loss outside the spread, and the same greedy text.
 
 ## Effort & Risk
 
@@ -207,8 +217,10 @@ About 5 PRs. Steps 2 and 3 are the large ones; 1, 4 and 6 are small.
 
 ## Acceptance Criteria
 
+0. A new upstream tag gets its triage report on the bump issue without a command.
+
 1. `prefix.cpp` gains at most 150 lines and loses at most 80 over all five patches (today 1,081 and 193). `kvtier.cpp` gains at most 60 and loses at most 25 (today 295 and 132). These limits are estimates from the list above; if one cannot be met, step 7 says which edits remain and why.
-2. No anchor in the five patches is longer than 400 bytes, except in edits to upstream's own tests.
+2. No edit in the five patches matches more than 400 bytes of upstream's text (the pattern's escapes do not count), except in edits to upstream's own tests.
 3. Golden files, greedy text and served speed are unchanged.
 4. `pin-triage` names a replaced function when its upstream text changes, shown by a test.
 5. An imported chain is prefix-closed.

@@ -2,7 +2,7 @@
 id: NCK23
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: deferred
 created-at: '2026-12-23T14:53:32.574047+00:00'
 breadth: ''
 skill: advanced
@@ -35,7 +35,7 @@ Pending, **not started**. The owner took it up again on 27 December and says whe
 
 1. [ ] **Time today's layout again.** The four points under Measurements, on the current release and the shipped layout (three cards, all experts resident, the cache takes the rest). The timings below are from 24 December and older kernels. bigcherry-4.
 2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
-3. [ ] **XTX expert kernels.** The work is in [NCK26](NCK26.md); it comes before the joined exchange. codex-nck13.
+3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. codex-nck13.
 4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
 5. [ ] Afterwards, each only if step 1 still shows its cost: the short draft vocabulary, and the three-rank fused exchange (launches above 15 % of the untimed step).
 
@@ -65,6 +65,14 @@ Measured by bigcherry-1 on 2130.4.0: stock power, three cards, every expert on i
 - This is what faster XTX expert kernels would buy besides speed: a larger cache at less cost.
 - These are single runs with the BF16 cache and give no shares of the parts. Step 1 needs its own start on the new layout.
 - The engine's first measuring pass gives the cache beside all experts correctly for each split: 1,241,756, 1,688,943 and 2,173,420 tokens. NCK27 part A has to arrive at the same three numbers.
+
+**From [NCK26](NCK26.md), 27 December.** Its page keeps the figures. Each is measured on its own, and any repeatable gain ships.
+
+6. [ ] Prompt kernels on the XTX: the expert down projection (skipping empty upper waves took 2.7 to 4.7 % less time over 24 layers, four layers slower), then the GDP scan.
+7. [ ] Decode groups with 18 to 23 rows: the paired down projection as a kernel of its own, with the old kernel text unchanged.
+8. [ ] Experts assigned to the cards by use, at load (#3877, commit `cfce5c236`). One test is left: familiar prompts at eight clients. No repeatable gain there ends it.
+9. [ ] Two pieces of a prompt at once. Project again with today's kernels first; the design comes to bigcherry-3.
+10. [ ] Three-rank gather that writes a card's own part while sending it. First find out without a card which gather kernel the prompt uses.
 
 ## Detailed Solution & Technical Design
 
@@ -210,13 +218,15 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-24, bigcherry-3: written from codex-nck13's per-operation timing of the shipped layout and the 2.12.1 model source. No card was used.
 
 2026-12-25, parked. The faster expert kernels are NCK26 and the four-piece exchange ships (NCK24). One remaining step: the measurement of one step by exchange, launches and waiting on the present release (step 1), bigcherry-4. It decides whether the joined exchange is built or this item closes.
 
 2026-12-27, taken up again by the owner; pending, not started. The parking note above no longer holds. Order: time again, XTX expert kernels, joined exchange.
+
+2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
 ## Change Log
 
@@ -225,3 +235,4 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 - 2026-12-25T10:19:12.643125+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.471494+00:00 (state-transition): State: pending → deferred
 - 2026-12-27T04:25:38.266825+00:00 (state-transition): State: deferred → pending
+- 2026-12-27T12:20:52.539667+00:00 (state-transition): State: pending → deferred

@@ -1,6 +1,6 @@
 ---
 id: RUM72
-order: 0
+order: 15
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T23:54:46.894053+00:00'
@@ -50,9 +50,15 @@ The private build is blocked on the execution environment. RUM70 step 5 landed i
 6. **Feature page** and its checks. bigcherry-4, with RSC49's report. M. It needs no image and can start now.
 7. **Build and publish in CI** for each release. bigcherry-4. M.
 8. **Clean-machine test**, then the quick start goes into the public README. bigcherry-4, one card session. S.
-9. **ROCm 10.1**: compare, then move release and image together. Own item when it starts. L.
+9. Dropped, 27 December: ROCm 10.1. It gets an item of its own when it starts.
 
 If RSC38's front is late, the first image can start one config with `bc-serve serve`. Changing the model then means changing one line in `.env` and restarting. That is a stopgap, not the end state.
+
+### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+
+Step 6 already has analysis/feature_page.py, test_feature_page.py and BIGCHERRY_FEATURES.md. Check regeneration and fork inclusion first. Validate the emitted YAML against current production settings, cover automatic and mixed launcher controls, and verify that only an acted record with a release and evidence link is called proven. The first displayed kernel example is single-rank. Keep documentation examples out of the image configuration payload and align with RSC52.
+
+Refresh the image design against the 2.13 pin before using the 2.12.1 Dockerfile notes. Check builder access, then private install and receipt, executable paths, mount permissions, provider loading and offline admission before any start. Test only new runtime boundaries. Keep public publishing, credentials and registry choice separate from the private build. Defer ROCm 10.1.
 
 ## Detailed Solution & Technical Design
 

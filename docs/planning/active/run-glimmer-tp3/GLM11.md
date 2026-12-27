@@ -1,13 +1,13 @@
 ---
 id: GLM11
-order: 7
+order: 14
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-2
-priority: P0
+priority: P1
 work: L
 ---
 
@@ -27,6 +27,10 @@ Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared so
 Owner: bigcherry-2, after the KSR05 split. No new unit goes through a shim in the meantime.
 
 6. From KSR09 (closed 2026-12-24): after classes A and B, read the `kernel-reach` report again and decide whether any template family left is worth a second removal pass.
+
+### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+
+Regenerate the list from actual build units including dense/units.cmake and the new exchange library. The boundary guard counts include edges, not reachable kernels. Separate helper settings (KSR08), exchange protocol (KSR13) and device compatibility operations. Map each remaining wrapper to its card, selected rows and production or test users before removal. Prioritize dead wrappers and exact existing native equivalents. Record the restore commit, compare chain, scratch and device code, remove only unused headers and reduce the guard counts in the same PR. A changed kernel needs a focused byte and timing comparison on its affected shapes. Move IQ8R 17–64 and junction speed work to GLM16. No new broad profiling.
 
 ## Detailed Solution & Technical Design
 
@@ -457,6 +461,8 @@ The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The own
 | 2048 x 6656 | unstable | repeat |
 
 Next, when a branch place is free: a rule on M, N, K and alignment, tested on shapes that did not help to choose it, then one PR for XTX decode together with the shapes that win the steady bench at 33 to 64 rows. The rule must not list model shapes.
+
+2026-12-27, this item is the removal of the shim headers only. The guard list (`tools/tests/release/test_kernel_library_boundaries.py`) names what is left. The IQ8R kernel for 17 to 64 rows is sought for speed and is now step 5 of [GLM16](../../completed/run-glimmer-tp3/GLM16.md).
 
 ## Change Log
 

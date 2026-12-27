@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-Start alongside NCK13–21 and RUM64. Collect features once across all model families and engine versions. Use the [feature checklist](README.md#shared-radiance-feature-checklist) as seed scope. Include upstream capabilities, BC extensions, experiments and proposals with explicit maturity.
+Start alongside NCK13–21 and RUM64. Collect features once across all model families and engine versions. Use the [feature checklist](../../active/run-serving-configuration/README.md#shared-radiance-feature-checklist) as seed scope. Include upstream capabilities, BC extensions, experiments and proposals with explicit maturity.
 
 ## Steps
 
