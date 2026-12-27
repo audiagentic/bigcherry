@@ -36,7 +36,7 @@ Proven: the order of the stages, their times, one read at a time in the helpers.
 
 ## Detailed Solution & Technical Design
 
-**Bound.** Helpers 49 GB, table 51 GB and engine weights 21 GB at 3.1 GB/s: 16 + 17 + 7 = 40 s from a cold cache. Upload and relayout take 10-16 s a helper today and run beside the reads. So about 45 s, cold or warm, is the target; overlapping the stages cannot beat the drive and is not planned.
+**Bound.** Helpers 49 GB, table 51 GB and engine weights 21 GB at 3.1 GB/s: 16 + 17 + 7 = 40 s from a cold cache. Upload and relayout take 10-16 s a helper today and run beside the reads. So about 45 s, cold or warm, is the target; overlapping the stages cannot beat the drive and is not planned. **With the files cached** the drive is not the limit: helpers took 50 s, the table 21 s and the weights 4 s, over different links. Read step 3's stage rates in the warm starts. If the table copy still takes more than 5 s and the helpers are not limited by host memory, plan the table copy beside them as its own step; it must fit the free host memory.
 
 **Step 1, helper.** New header `expert_reader.h` in moe-remote.
 - Input: the planes of the experts the layer's runtime map gives this helper. Sort by file offset, join neighbours whose gap is under one read, cut into pieces of at most 8 MiB. No other knob.

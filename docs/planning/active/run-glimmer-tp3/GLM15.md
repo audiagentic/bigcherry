@@ -37,8 +37,8 @@ Design of steps 1 to 3: [native rows for two and three cards](../../../design/gl
 3. [ ] **16/8 on three cards:** the same rows for 8 queries, the R9700's rows from its own source, the plugin's check, a test layout. codex-rum64-212. M.
 4. [x] **Report step time and tokens a step with 8 clients** in Gate E's load; landed in #3672. bigcherry-4. S, no card.
 5. [ ] Remaining shim rows this model uses, in GLM11's order.
-6. [ ] After builds A–C, finish GLM14’s choice of pieces by message size. codex-rum64-212. M.
-7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step. The 1% bar used then is withdrawn: any repeatable gain counts. Repeat 17 to 48 rows with the steady benchmark (warm-up, control against itself, both orders). If the gain at 32 rows holds on both cards, integrate it for the rows where it does.
+6. [ ] **Three cards ahead of two at eight clients.** Owner's order of 27 December. Steps 6a to 6g in [the section below](#three-cards-ahead-of-two-at-eight-clients), with owners and expected gains.
+7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step. Its use is step 6d.
 
 ## Detailed Solution & Technical Design
 
@@ -58,7 +58,7 @@ Read from the start log and the plugin of 2.13, and compared with the 27B and Qw
 | Split of long prompt steps by context | only with int8 | **Step 2** |
 | Native attention code | int8 prefill and decode only | **Step 2** |
 | Tree drafts | no | No, see below: they exclude the drafting we use |
-| Joined exchange, normalisation and quantising | two cards; not three | Deferred, step 7 |
+| Joined exchange, normalisation and quantising | two cards; not three | Step 6d |
 | Early sharing of a prompt still being read, resume at the nearest snapshot, prompt governor, short drafts under load | in the engine, not set here | No: settings of a layout, and the layout stays as it is |
 | Lending the activation memory | no; the plugin does not offer it | No: it is lent to experts, and this model has none |
 | Sharding replicated layers (`shard-trunk`, `shard-attn`) | no | No: feed-forward and attention are already split over the cards |
@@ -86,7 +86,7 @@ In GLM14's trial the step grew from 24 to 42 to 63 ms at 1, 4 and 8 clients. By 
 
 **Gate E with 8 clients.** With easy prompts, three cards are always slower: 623 to 667 against 714 to 742 tok/s. With real prompts one run varies by about 15%, 324 to 361 against 340 to 399, so single runs do not rank the layouts.
 
-### Steps 6 and 7: the exchange
+### Steps 6a and 7: background
 
 Below 262,144 elements the exchange runs in one piece. GLM14's private trial used two pieces at decode sizes and gained 4.0, 11.7 and 9.3% at 1, 4 and 8 clients. It is on hold because 3 of 52 greedy replies differed, two of them between the control runs themselves. Next: one boot, distinct prompts, fixed order of arrival, with a control against itself first.
 
@@ -94,12 +94,140 @@ One point needs an answer there. With 8 clients the step fell by 5.5 ms. The sep
 
 Keep the existing exchange on three ranks. Combine just the local post norm, residual addition and next normalization with IQ8R packing. See the steps below for the timing threshold and fallback.
 
+### Three cards ahead of two at eight clients
+
+Gate E on 2130.4.0. Three cards run int8 here, two run 16/8.
+
+| | Two cards | Three cards |
+|---|---:|---:|
+| One client, real text, ms a step | 25.10 | **24.17** |
+| Eight clients, easy text, ms a step (35.9 and 35.3 tokens a step) | **44.01** | 51.95 |
+| Eight clients, real text, ms a step (18.5 and 21.3 tokens a step) | **42.71** | 54.55 |
+| Eight clients, real text, tok/s | **380** | 345 |
+
+The real-text steps are not equal work: at about 3.4 tokens a client, the two-card run averaged about 42 rows and the three-card run about 50. The gap in tok/s is 9 %. The easy text is nearly equal work, and there the gap is 8 ms, or 18 %.
+
+**Where the time goes.** One step has 105 exchanges. The exchange alone was timed on the three cards (slowest card, both orders, every output checked). The rest is the served step minus those exchanges. Served runs with one and with two pieces give nearly the same rest, which supports the split.
+
+| Rows a step | Exchange before 6a, µs | Two pieces, µs | Rest of the step, ms | Two-card step, ms | Exchange that would tie, µs |
+|---:|---:|---:|---:|---:|---:|
+| 8 | 55 | 47 | 18.6 | 25.1 | 62 |
+| about 30 | 171 | 134 | 24 to 25 | 36.0 | about 110 |
+| 40 | 185 | 174 | not measured | not measured | |
+| 48 | 210 | 204 | not measured | not measured | |
+| 64 | 273 | 267 | not measured | not measured | |
+
+- Three cards need less time than two for everything except the exchange. Only the exchange loses the comparison.
+- From 40 rows (262,144 elements) a step used the eight pieces chosen for prompts. `ts_pieces_low` alone does not reach those steps; `ts_pieces_min=524288` goes with it.
+- **Correction.** The first version put the exchange at 64 rows at 323 µs and expected 5.5 ms there from two pieces. Timed directly it is 273 µs, and two pieces save about 0.7 ms a step at 64 rows and 1.2 ms at 40.
+- Two, four and eight pieces take the same time within 3 % at 48 to 64 rows, about 4 µs a row. That is close to one send and one receive after each other on the R9700's link (7.0 GB/s). The link alone needs 61 µs at 32 rows and 122 µs at 64.
+
+**Steps, in order.** Expected gains are for a step with eight clients. Any repeatable gain ships.
+
+| Step | Work | Expected | Owner |
+|---|---|---|---|
+| 6a | **Measured, passed.** Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288` (#3887) | 0.8 ms at one client, 4.8 at four, 3.9 at eight (about 34 rows); about 0.7 at 64 rows | bigcherry-2 build, bigcherry-4 cards |
+| 6b | 16/8 on three cards (#3864): bring it onto main, then its start | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-2, bigcherry-4 cards |
+| 6c | **Measured, no gain for decode.** Coded exchange: the same values in about 12.2 bits instead of 16, exact | 4 to 40 % slower at 5 to 40 rows, mixed at 48 to 64. Prompt sizes are repeated against the prompt's own setting | bigcherry-2 build, bigcherry-4 cards |
+| 6c2 | Make the pieces overlap. **Time stamps read:** the R9700 sends and receives in turn. Next: a test on that card alone, and eight blocks with eight pieces | About 1.2 to 1.5 ms from the blocks, if it repeats without stamps. More only if the test finds a way to overlap | codex-nck13 |
+| 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c2 |
+| 6e | Gated quantiser (#3878) from 512 rows | Prompts only; nothing on decode | bigcherry-2, after 6b |
+| 6f | Decode in two overlapping groups of clients. On paper; first a settings-only test with prompt steps of 128 and 256 rows | Unknown until that test. A loss at 32 rows and below | design codex-rum64-212, cards bigcherry-4 |
+| 6g | **Measured:** two against three cards on one build. The eight-client arm is repeated with 16/8 on three cards after 6b | Three cards 2 % ahead at one client, 13 to 14 % behind at four and eight | bigcherry-4 |
+
+**6a, result, 27 December.** Three-card int8 layout, one build, A B B A. A is the layout's pin, B adds the two settings.
+
+| Clients | Rows a step | A, ms a step | B, ms a step | Change |
+|---:|---:|---:|---:|---:|
+| 1 | 8 | 24.41, 24.47 | 23.63, 23.67 | −3.2 % |
+| 4 | 29.5 | 43.01, 43.17 | 38.31, 38.24 | −11 % |
+| 8 | about 34 | 43.71, 43.75 | 39.98, 39.65 | −9 % |
+
+Times are adjusted to equal drafts a step. All 56 greedy replies were identical in all four runs, known answers were right and nothing faulted. A cold 32K prompt took 12.2 to 12.4 s with B; A gave 12.3 and 13.5 s.
+
+**Where that leaves the comparison.** The two-card runs of #3881 used the same prompts on another build: 36.0 ms at four clients and 38.1 to 39.0 ms at eight. So three cards are about 2 ms behind at four clients and about 1 ms at eight on this load. This load has only about 4.6 of its 8 clients running at a time. With all eight running, a step has up to 64 rows, 6a gains little there, and three cards stay behind by more. 6b, 6d and 6e do not change that. 6c, 6c2 and 6f decide it, and none is proven. Work that also speeds up two cards moves the target: the exchange in pieces for two XTX could save them up to 3 ms (GLM11).
+
+**6a, differing replies.** GLM14 saw 3 of 52 greedy replies differ, two of them between the control runs. One boot, distinct prompts, fixed order of arrival. Run the control twice first. One client must give identical replies in every arm. With four and eight clients, a reply counts as changed only if both control runs agree on it and both trial runs differ from it. Any such reply stops the step until it is explained. The byte check of the exchange on every rank comes first.
+
+**6a on the 27B.** `qwen27b-tp3-long-q8` takes two pieces from 49,152 elements: 4 clients 3.7 % and 8 clients 10 % shorter steps, 1 and 2 clients level ([record](../../../evidence/2026-12-27-glm15-27b-low-pieces/README.md)). It needs the release with #3887.
+
+**6c, the coded exchange.** The R9700's link sets the pace, so fewer bytes help more than a better order. `r4d_ar_twoshot_coded.h` packs 64 BF16 values with one shared exponent base and four bits of exponent each. A group that does not fit travels as it is, so the output bytes are the same. This is not the lossy `wht6` wire, which stays ruled out. VTP36 passed it over because on the 27B at about 27 rows the bytes did not set the pace and three ranks had no form. Here the time grows by about 4 µs a row, so the bytes do.
+
+- `ar_coded_pieced_launch<WS>` already takes the number of ranks, the link weights and the pieces. The first trial is an instance for three ranks, no new kernel text. With the weights 64/64/0 each XTX's part is 3,328 values a row, a whole number of 256-value waves, as the form requires.
+- **Room.** A region keeps space for the packed words and for the raw ones, about 28 bytes a word of 16. With the weights 64/64/0 two regions need 1.76 times the message, and today's slot holds one message. Size the slot for it when the instance is made, as the four-rank weighted form does. Until then fall back to the plain form when it does not fit.
+- **Grid.** Coding needs 1,024 threads a block; upstream measured 256 as much slower. The trial sets its own grid and leaves the pin of the plain form alone.
+- **Write once.** The coded form writes each reduced part for every reader. That costs the XTX links, not the R9700's. Add the write-once path only if the bench shows the XTX cards as the slow side.
+- **Host memory.** The four-rank form is used over direct card links only. Check that its reads of the packed words are as safe through pinned host memory as the plain form's: same flags, same drain, same acquire.
+
+```text
+bench, three cards, from the 6a bench:
+    plain, two pieces | coded, 1, 2, 4 pieces x 4 and 8 blocks of 1024 threads
+    5, 8, 16, 24, 32, 40, 48, 64, 2048 rows of 6656; also 8, 16, 32 rows of 5120 and 3072
+    data A: normal values; data B: residual values saved from a Glimmer step;
+    data C: every group raw (wide exponents, zeros, subnormals, inf, NaN)
+    compare all output bytes with the plain form on every card, in place and not, both slots
+stop: any byte differs
+use:  from the element count where it wins in both orders, by one rule that all cards share
+report: share of raw groups in data B
+```
+
+If it wins, it joins `ts_pieces_low` as an axis of the three-rank row, off by default. Then the served A B B A of 6a, and the same setting on the other three-card layouts' exchanges, prompts included.
+
+**6c2, what to look at.** `r4d_ar_twoshot_Nrank_exact.hip` already takes a time stamp at each handshake (`tl`). Read them on all three cards at 32 and 64 rows with 1, 2, 4 and 8 pieces, before any change.
+
+```text
+for each piece j:
+    send j+1, sum j, copy j-1, then one handshake that waits for every card
+suspects, cheapest first:
+    the handshake waits until all sends of the step have landed, so the slow link idles once a piece
+    the R9700 owns no part of the sum but waits for a handshake before each send
+    four blocks may be too few to keep both directions of the slow link busy
+trial for the second suspect:
+    owner of nothing: publish piece j+1 as soon as its stores have landed
+                      wait only for the sums that it copies
+    others: sum piece j when both inputs have landed; publish; do not wait for the R9700's copy
+keep: ascending order of the sum, one rounding, slot reuse, bounded waits, all cards on the same choice
+pass: same bytes on every card, in place and not, odd tails, slot wrap
+      faster beyond the spread in both orders at 24 to 64 rows; prompts keep their own setting
+```
+
+**6c2, what the stamps show, 27 December.** Width 6,656, medians of 64 calls, µs for the slowest card. All bytes were equal.
+
+| Rows | Blocks | 1 piece | 2 pieces | 4 pieces | 8 pieces |
+|---:|---:|---:|---:|---:|---:|
+| 32 | 4 | 178 | 138 | 141 | 141 |
+| 32 | 8 | 183 | 144 | 134 | **124** |
+| 64 | 4 | 354 | 266 | 268 | 271 |
+| 64 | 8 | 364 | 283 | 277 | **255** |
+
+- In steps where the R9700 both sends and receives, it moves 6.8 to 8.0 GB/s in all. One direction alone reaches 6.5 to 7.0. The two XTX cards wait for it in nearly every step.
+- The compiled loop already sends before the slow read is back, so the order inside one pass is not the cause. Under test on the R9700 alone: reads issued one or more passes ahead of the sends, up to a whole piece. A read may not overtake earlier writes on the link, which would explain the figures. If no form is faster at 53 to 213 KB a piece, the loop stays as it is.
+- Eight blocks with eight pieces is faster as it stands. It is repeated without stamps, with four blocks and eight pieces as a control. If it holds, it needs a block count of its own for small messages, so that prompts keep four.
+
+The source has a split form with a flag after each half. Time it before writing a new one. It has no write-once path, so it sends more bytes from the XTX cards.
+
+**6f, why it may work.** Clients do not read each other's cache, so a step can be cut between clients and one group can compute while the other exchanges. At 32 rows two half steps would compute about 41 ms, more than the 38 ms of the whole step with 6a, so it could apply only to large steps. 6g gives the step time at 64 rows that this needs. It takes a change in the engine's step, not only a kernel.
+
+**6g, the comparison.** Production two cards against the three-card test layout, order A B B A, stock power, 1, 4 and 8 clients. Fixed arrival and fixed reply lengths, so both run the same rows. Keep eight clients busy for the whole measurement: a finished request is replaced at once, and the mean of running requests must be above 7.5. Report ms a step, rows a step, tok/s and a cold 32K prompt. The production layout changes only on the owner's order.
+
+**6g, result, 27 December.** Two cards with 16/8 against three with int8 and the settings of 6a, one build, A B B A, all clients kept busy.
+
+| | Two cards | Three cards |
+|---|---:|---:|
+| 1 client, tok/s | 220 | **224** |
+| 4 clients, tok/s | **512** | 444 |
+| 8 clients, tok/s | **624** | 538 |
+| 8 clients, ms a step | **53.6** | 59.9 |
+| Cold 32K prompt, s | **12.6** | 13.6 |
+
+Three cards need 6.3 ms less a step to draw level at eight clients. A step holds at most 64 rows: eight clients with one token and seven drafts each.
+
 ### Not pursued
 
 - **A compressed exchange** (`tp-wire: wht6`). It halves the bytes but changes results. The owner has ruled out lossy speedups.
 - **The RX 6900 XT as a fourth card.** It cannot run the engine as a rank, its link has about half the R9700's speed, and a dense model has no experts to hand to a helper.
 - **Another slot for the R9700.** This machine has no free one that is wider.
-- **Settings and comparisons:** shorter drafts, another feed-forward split, larger prompt steps, a decision run against two cards. Dropped by the owner on 26 December. The figures are in this file's history (#3671) and in GLM10.
+- **Settings:** shorter drafts, another feed-forward split, larger prompt steps. Dropped by the owner on 26 December. The comparison with two cards is back by the owner's order of 27 December (step 6g). The figures are in this file's history (#3671) and in GLM10.
 
 ## Code Samples & Guidance
 
@@ -114,7 +242,7 @@ step 4, gate_e_load.py:
 
 ### Exchange after builds A–C
 
-**6. Select pieces by message size.** The current three-card layout pins eight above the instance threshold. Add one generic tuning axis `ts_pieces_low` with values 1, 2, 4 and default 1. Leave every shipped configuration unchanged. In rad0032 update the common `kernelcommon/rad_ar_entry.h` entry, the declaration in `r4d_args.h`, the reader and all corresponding tables including tAr and tArLane in `r4d_rows.cpp`. Mirror the axis and reader in `libr3d-bc/ar_tunables.h` and `r4d_cfg.cpp`. Test the mirrored tables and a missing axis on one selected row. The existing selector must reject that start before launch.
+**6a. Select pieces by message size.** The current three-card layout pins eight above the instance threshold. Add one generic tuning axis `ts_pieces_low` with values 1, 2, 4 and default 1. Leave every shipped configuration unchanged. In rad0032 update the common `kernelcommon/rad_ar_entry.h` entry, the declaration in `r4d_args.h`, the reader and all corresponding tables including tAr and tArLane in `r4d_rows.cpp`. Mirror the axis and reader in `libr3d-bc/ar_tunables.h` and `r4d_cfg.cpp`. Test the mirrored tables and a missing axis on one selected row. The existing selector must reject that start before launch.
 
 ```text
 ts3_exact(a):
@@ -128,7 +256,7 @@ ts3_exact(a):
 
 The pin and the BF16 element count are shared by all ranks. No model lookup or client-count assumption belongs in this choice. Trial pin `ts_pieces=8,ts_pieces_min=524288,ts_pieces_low=2`, with remaining settings unchanged. One diagnostic start with existing counters records actual message sizes. At 6,656 elements a row include 5, 8, 13, 20, 32, 41, 64 and 78 rows. Exercise the threshold just below, at and above it in host tests. Time 1, 2 and 4 low pieces, slowest rank, reversing order once. Pick one value with no loss at any size or retain stock. Verify bytes on each rank in place and separately, both parities, odd tails and recorded replay. Keep the ascending rank fold. Estimate step savings from the measured size distribution and report what remains unexplained.
 
-**7. Local junction.** Keep the existing all_reduce and add a local `rmsnorm_post_had_quant_i8g` row on gfx1100 and gfx1201. Start with a kernel bench on each at 1, 8, 32 and 64 rows against the three existing launches. Build engine support for the row counts where the slower card saves time beyond the spread in both orders. Use the actual eligible count when estimating served savings. The saving comes from two launches per eligible junction. The exchange time is unchanged.
+**6d. Local junction.** Keep the existing all_reduce and add a local `rmsnorm_post_had_quant_i8g` row on gfx1100 and gfx1201. Start with a kernel bench on each at 1, 8, 32 and 64 rows against the three existing launches. Build engine support for the row counts where the slower card saves time beyond the spread in both orders. Use the actual eligible count when estimating served savings. The saving comes from two launches per eligible junction. The exchange time is unchanged.
 
 ```text
 declare in museglimmer.cpp:
@@ -167,7 +295,7 @@ Keep all intermediate BF16 rounding points and use the existing IQ8R rotation an
 
 As the design's section Checks: built-library tests and declared graphs without a card, stored bytes, attention against double precision, the time of one kernel beside the row it replaces, then one start of each layout. For steps 1 and 2 the two-card start is compared with the release, because production changes.
 
-For steps 6 and 7 apply the byte, one-client token and performance checks above separately.
+For steps 6a and 6d apply the byte, one-client token and performance checks above separately.
 
 ## Effort & Risk
 
@@ -187,7 +315,7 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 - The two-card layout writes the cache in the fused launch and runs no shim row for attention; answers are right, no fault, and the median step is not slower than the release's.
 - Three-card Glimmer starts with `kv-cache-dtype: bf16_i8`, every attention and store step on a GPU row, with right answers and no fault.
 - Gate E reports step time and tokens a step with 8 clients.
-- Two cards keep the production place; no comparison is planned.
+- Step 6g reports two against three cards at 1, 4 and 8 clients, whichever wins. Two cards keep the production place until the owner decides.
 
 ## Notes
 
@@ -205,6 +333,10 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 
 2026-12-26, later. Rewritten for the owner's Glimmer focus. New: steps 1 and 2 from a comparison of the start log with int8 and with other models. The design of #3775 is replaced: `libr3d`'s units serve windows too, so the XTX rows need no shim.
 
+2026-12-27 · Step 6. The three-rank exact exchange now accepts ts_pieces_low 1, 2 or 4 below the piece floor. The default stays 1. All 432 rank comparisons were byte equal. With 2 on the Glimmer three-card test layout, control / trial / trial / control on build 870aaa82 gave 3.1%, 3.2–5.2%, 9.9–10.5% and 7.2–7.6% lower ms per step at 1, 2, 4 and 8 clients at matched drafts. The cold prompt medians were 13.59–13.62 s. All answers passed with no faults. The feature was isolated from the attention changes after the run. No shipped layout changed. Measure the other three-rank layouts separately before proposing any pin.
+
+2026-12-27, later. The owner asked whether three cards can beat two at eight clients and ordered this work into the plan. Step 6 now holds it; the earlier step 6 is 6a and the use of the junction is 6d.
+
 ## Change Log
 
 - 2026-12-23T22:59:13.722499+00:00 (created-by): Created by bigcherry-3
@@ -217,3 +349,4 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 - 2026-12-26T14:12:51.030394+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation
 - 2026-12-26T14:32:35.698840+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-26T16:18:45.226972+00:00 (updated-by): Updated: section:steps
+- 2026-12-26T20:11:37.464342+00:00 (updated-by): Updated: section:notes

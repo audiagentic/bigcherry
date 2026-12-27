@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_002344_qwen-27b-on-three-cards-replie_6490",
+  "files": [
+    "layouts/radiance/production/qwen27b-tp3-long-q8.yaml",
+    "engines/radiance/components/serving/test_config_presets.inc",
+    "docs/reference/engines/radiance/models/configs/qwen27b-tp3-long-q8.md",
+    "docs/evidence/2026-12-27-glm15-27b-low-pieces/README.md"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The production three-card 27B layout pins ts_pieces_low=2 and ts_pieces_low_min=49152: exchanges of 49,152 elements and more below the piece floor run in two pieces.",
+  "timestamp-utc": "2026-12-27T00:23:44.160924Z",
+  "user-summary-candidate": "Qwen 27B on three cards replies about 8% faster with eight clients and 2% faster with four; one and two clients are unchanged."
+}
