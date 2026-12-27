@@ -3192,6 +3192,8 @@ InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConf
     out.model = report.model;
     out.tp_wire = report.tp_wire;
     out.x = report.x_bigcherry;
+    if (const std::string note = check_min_release(name, out.x.min_release, home); !note.empty())
+        std::cerr << "bc-serve: " << note << std::endl;
     if (report_out)
         *report_out = report;
     return out;
@@ -3860,7 +3862,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         attach_inspected_config(in.options, in.named_config, admission.authored_yaml, in.self, in.engine_binary,
                                 hooks, admission.resolution_root, admission.runtime_overrides, &sealed_snapshot);
     if (!in.options.inspected)
-        throw PlanFailed("serve: no config was read: name a CONFIG (NAME.yaml in the bundle or --configs)");
+        throw PlanFailed("serve: no config was read: name a CONFIG (NAME.yaml from --configs or BIGCHERRY_CONFIGS)");
     in.options.configs.clear();   // the sealed YAML is the one source: no file is read again
 
     const Json facts = detect(in.options.sys_root);

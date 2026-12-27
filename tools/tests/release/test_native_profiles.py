@@ -1,16 +1,14 @@
-"""A serving config is its native YAML (the TOML catalogue is gone); the release ships exactly those files."""
+"""A serving config is its native YAML (the TOML catalogue is gone), one file per layout under layouts/radiance."""
 from __future__ import annotations
 
 import importlib.util
 import re
-import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
 
 from bigcherry import serving_layouts
-from bigcherry.release import runtime_assets as assets
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIGS = ROOT / "layouts/radiance"
@@ -41,12 +39,6 @@ def paths(document: dict) -> dict:
 
 
 class NativeProfileTests(unittest.TestCase):
-    def test_the_release_ships_exactly_the_config_yaml_files(self):
-        self.assertEqual(set(assets.NATIVE_RELEASE_PROFILES), {p.name for p in serving_layouts.packed_files(ROOT)})
-        self.assertEqual(list(assets.NATIVE_RELEASE_PROFILES), sorted(assets.NATIVE_RELEASE_PROFILES))
-        for name in assets.NATIVE_RELEASE_PROFILES:
-            self.assertRegex(name, r"^[a-z0-9-]+\.yaml$")
-
     def test_each_yaml_names_one_model_and_a_card_per_rank(self):
         for name in NAMES:
             with self.subTest(name=name):
@@ -55,19 +47,6 @@ class NativeProfileTests(unittest.TestCase):
                 cards = re.search(r"^cards: \[(.*)\]$", text, re.M).group(1).split(", ")
                 self.assertEqual(cards, [str(i) for i in range(tp)])
                 self.assertEqual(len(re.findall(r"^    model: ", text, re.M)), 1)
-
-    def test_the_released_set_follows_the_configs_directory(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            configs = root / serving_layouts.FOLDERS[1]
-            configs.mkdir(parents=True)
-            self.assertEqual(assets.native_release_profiles(root), ())
-            (configs / "zz-new.yaml").write_text("x: 1\n")
-            (configs / "aa-first.yaml").write_text("x: 1\n")
-            (configs / "notes.txt").write_text("not a config\n")
-            self.assertEqual(assets.native_release_profiles(root), ("aa-first.yaml", "zz-new.yaml"))
-            (configs / "aa-first.yaml").unlink()
-            self.assertEqual(assets.native_release_profiles(root), ("zz-new.yaml",))
 
     def test_the_install_side_names_no_config(self):
         cpp = (SERVING / "release_archive.cpp").read_text(encoding="utf-8")
@@ -84,7 +63,7 @@ class NativeProfileTests(unittest.TestCase):
                 if "power" in section:
                     self.assertEqual(section["power"], {"profile": "stock"})
                 self.assertTrue(section["description"] and section["ranks"])
-                self.assertLessEqual(set(section), {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers",
+                self.assertLessEqual(set(section), {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers", "min-release", "calibration",
                                                     "service", "memory", "handoff", "helper", "kernels", "tuning", "diagnostics", "power"})
                 tp = next(iter(load(name)["models"].values()))["tp"]
                 self.assertEqual(sum(r["count"] for r in section["ranks"]), tp)

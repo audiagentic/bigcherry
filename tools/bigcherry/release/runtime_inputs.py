@@ -9,7 +9,8 @@ lane's inputs, each taken from what the lane and the packer already declare:
   with ``RAD_BUILD_TESTS=OFF``; another value is refused);
 - the lane's resolved recipe (pin, source, patch sets, build, platform, stack), not the whole ``recipes.toml``;
 - the components and ``repo-inputs`` of ``engine.toml``, ``shim/`` and ``rewrite/``, less docs and test payloads;
-- ``engine.toml``, the compose gate list, the shipped configs, data files and heat seeds, and ``config/``.
+- ``engine.toml``, the compose gate list, data files and ``config/``. Layouts and heat files are no
+  part of a release (RSC52).
 
 A file under ``engines/radiance`` that none of these rules names is an error, not a silent skip. The build tooling, the
 payload policy and the ROCm version stay their own members of the runtime key (``ci_bundle.runtime_key``).
@@ -29,7 +30,6 @@ import tomllib
 from pathlib import Path, PurePosixPath
 
 from . import runtime_assets as ra
-from .. import serving_layouts
 
 ENGINE_DIR = "engines/radiance"
 #: top-level entries of engines/radiance that no build step reads
@@ -156,12 +156,6 @@ def _is_payload(rel: str) -> bool:
     return True
 
 
-#: Where refs from before layouts/radiance (RSC52) kept their heat files, and how their configs named them. Tags of
-#: that form are still digested.
-_OLD_HEAT_DIR = "tools/lab/radiance/heat"
-_OLD_HEAT_REFERENCE = re.compile(r"@bundle/heat/([A-Za-z0-9._-]+)")
-
-
 def engine_entries(root: Path) -> dict[str, str]:
     """The BigCherry-owned build inputs of an extracted ref, classified file by file."""
     engine_dir = root / ENGINE_DIR
@@ -179,9 +173,7 @@ def engine_entries(root: Path) -> dict[str, str]:
         if rel.endswith(".md") or top in NOT_BUILT or top == "patches" or rel == f"{ENGINE_DIR}/recipes.toml":
             continue  # patches count through the composed source, recipes through the resolved lane
         if top == "configs":
-            if len(inner.parts) == 2 and inner.suffix == ".yaml":  # what the packer ships
-                picked.append(rel)
-            continue
+            continue   # a ref from before layouts/radiance (RSC52) kept its layouts here; no release carries one
         if top == "components":
             if rel.startswith(experimental):
                 continue   # never in a release, so no part of its identity (KSR11)
@@ -199,14 +191,6 @@ def engine_entries(root: Path) -> dict[str, str]:
             picked.append(rel)
             continue
         raise RuntimeInputsError(f"{rel}: unclassified entry of {ENGINE_DIR}; say whether it shapes a build")
-    # what the packer ships: the layouts folder's packed files, or engines/radiance/configs in a ref from before it
-    for folder, reference, configs in (
-            (ra.HEAT_DIR, ra._HEAT_REFERENCE, [p.relative_to(root).as_posix() for p in serving_layouts.packed_files(root)]),
-            (_OLD_HEAT_DIR, _OLD_HEAT_REFERENCE, [rel for rel in picked if rel.startswith(f"{ENGINE_DIR}/configs/")])):
-        picked.extend(rel for rel in configs if rel not in picked)
-        for name in sorted({seed for rel in configs
-                            for seed in reference.findall((root / rel).read_text(encoding="utf-8"))}):
-            picked.append(f"{folder}/{name}")
     config = root / "config"
     for path in sorted(config.rglob("*")) if config.is_dir() else ():
         rel = path.relative_to(root).as_posix()
@@ -269,7 +253,7 @@ def describe(root: Path, ref: str = "HEAD", *, lane: str = ra.RELEASE_LANE) -> d
     with tempfile.TemporaryDirectory(prefix="runtime-inputs-") as directory:
         scratch = Path(directory)
         tree = scratch / "ref"
-        present = [p for p in (ENGINE_DIR, "config", serving_layouts.ROOT, _OLD_HEAT_DIR)
+        present = [p for p in (ENGINE_DIR, "config")
                    if _git(root, "ls-tree", "--name-only", ref, p).strip()]
         _extract(root, ref, tree, *present)
         engine_dir = tree / ENGINE_DIR

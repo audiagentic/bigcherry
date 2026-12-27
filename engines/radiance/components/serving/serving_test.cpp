@@ -3527,32 +3527,48 @@ void power_profile_selection() {
     assert(qualify_alone.exit_code != 0 && qualify_alone.output.find("unknown option") != std::string::npos);
 }
 
-// `serve NAME`: an explicit config source overrides the release's NAME.yaml; the release answers for other names.
+// `serve NAME`: --configs, else BIGCHERRY_CONFIGS, and nothing else.
 void config_source_precedence() {
     namespace fs = std::filesystem;
     const fs::path root = fs::current_path() / "bc-config-precedence";
     fs::remove_all(root);
-    for (const char* dir : {"bundle", "given", "environment"}) fs::create_directories(root / dir);
-    for (const char* file : {"bundle/shipped.yaml", "bundle/other.yaml", "given/shipped.yaml", "environment/shipped.yaml"})
+    for (const char* dir : {"given", "environment"}) fs::create_directories(root / dir);
+    for (const char* file : {"given/shipped.yaml", "environment/shipped.yaml"})
         std::ofstream(root / file) << "x\n";
     const char* saved = std::getenv("BIGCHERRY_CONFIGS");
     const std::string before = saved ? saved : "";
     ::unsetenv("BIGCHERRY_CONFIGS");
-    const auto found = [&](const char* name, const std::vector<fs::path>& given) {
-        return bc::serving::config_yaml_for(name, given, root / "bundle");
-    };
-    const bool plain = found("shipped", {}) == root / "bundle/shipped.yaml";
-    const bool given = found("shipped", {root / "given"}) == root / "given/shipped.yaml";
-    const bool rest = found("other", {root / "given"}) == root / "bundle/other.yaml";
+    const bool none = bc::serving::config_yaml_for("shipped", {}).empty();
+    const bool given = bc::serving::config_yaml_for("shipped", {root / "given"}) == root / "given/shipped.yaml";
     ::setenv("BIGCHERRY_CONFIGS", (root / "environment").c_str(), 1);
-    const bool environment = found("shipped", {}) == root / "environment/shipped.yaml";
-    const bool argument_first = found("shipped", {root / "given"}) == root / "given/shipped.yaml";
-    const bool no_bundle = bc::serving::config_yaml_for("other", {}, {}).empty();
+    const bool environment = bc::serving::config_yaml_for("shipped", {}) == root / "environment/shipped.yaml";
+    const bool argument_first =
+        bc::serving::config_yaml_for("shipped", {root / "given"}) == root / "given/shipped.yaml";
+    const bool unknown = bc::serving::config_yaml_for("other", {root / "given"}).empty();
     if (saved) ::setenv("BIGCHERRY_CONFIGS", before.c_str(), 1);
     else ::unsetenv("BIGCHERRY_CONFIGS");
     fs::remove_all(root);
-    if (!(plain && given && rest && environment && argument_first && no_bundle))
-        throw std::runtime_error("config source precedence: explicit sources must override the bundled NAME.yaml");
+    if (!(none && given && environment && argument_first && unknown))
+        throw std::runtime_error("config source precedence: --configs, else BIGCHERRY_CONFIGS");
+}
+
+// x-bigcherry.min-release against the release the runtime home belongs to.
+void min_release_check() {
+    const std::filesystem::path home = "/opt/bc/releases/bc-radiance-2121.2.0/radiance_home";
+    const auto refusal = [&](const std::string& need) {
+        try {
+            (void)bc::serving::check_min_release("demo", need, home);
+        } catch (const std::runtime_error& error) {
+            return std::string(error.what());
+        }
+        return std::string();
+    };
+    const bool ok = bc::serving::check_min_release("demo", std::nullopt, home).empty() && refusal("2121.2.0").empty() &&
+                    refusal("2121.1.9").empty() && refusal("999.9.9").empty() &&
+                    refusal("2122.0.0") == "layout demo needs release 2122.0.0 or newer; this is 2121.2.0" &&
+                    !refusal("2121.10.0").empty() &&
+                    !bc::serving::check_min_release("demo", "2122.0.0", "/work/build/radiance_home").empty();
+    if (!ok) throw std::runtime_error("min-release: an older release refuses, others do not");
 }
 
 int main(int argc, char** argv) {
@@ -3567,6 +3583,7 @@ int main(int argc, char** argv) {
     try {
         sha256_vectors();
         config_source_precedence();
+        min_release_check();
         Fixture t;
         detection(t);
         detection_limits(t);
