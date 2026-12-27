@@ -1,0 +1,177 @@
+diff --git a/engines/radiance/patches/rad0139_rsc61_queue_switch/SUMMARY.md b/engines/radiance/patches/rad0139_rsc61_queue_switch/SUMMARY.md
+new file mode 100644
+index 000000000..bc3e3b5a7
+--- /dev/null
++++ b/engines/radiance/patches/rad0139_rsc61_queue_switch/SUMMARY.md
+@@ -0,0 +1,5 @@
++# RSC61 experiment: where the RAM cache's copies run
++
++Test build only, never released. `RSC61_QUEUE`: `lazy` (as shipped), `none` (the cache copies on the compute stream), `idle` (as `none`, and the queue
++`lazy` would open is opened with one barrier and left unused), `noxp` (as `lazy`, the expert prefetch is not opened).
++Each mode logs `rsc61:` lines with wall time: every step, and each rest and restart of the expert prefetch.
+diff --git a/engines/radiance/patches/rad0139_rsc61_queue_switch/patch.py b/engines/radiance/patches/rad0139_rsc61_queue_switch/patch.py
+new file mode 100644
+index 000000000..ffb45ab84
+--- /dev/null
++++ b/engines/radiance/patches/rad0139_rsc61_queue_switch/patch.py
+@@ -0,0 +1,127 @@
++"""RSC61 experiment only, not for merge: switch where the RAM cache's copies run (RSC61_QUEUE=lazy|none|idle|noxp)."""
++import re
++
++from bigcherry.patcher import Edit, FilePatch
++
++
++def edit(key, before, after, guard):
++    return Edit(id="rsc61-" + key, mode="replace", anchor=re.escape(before), text=after, guard=re.escape(guard),
++                expect_matches=1, max_span_lines=before.count("\n") + 1,
++                rationale="long-anchor: experiment edit; an upstream change to this block must be seen")
++
++
++HELPERS = r'''/* BC_RSC61: the experiment's mode and its log line (wall seconds). */
++inline const char* rsc61_mode() {
++    static const char* const mode = [] { const char* v = std::getenv("RSC61_QUEUE"); return v && *v ? v : "lazy"; }();
++    return mode;
++}
++inline std::atomic<long long> rsc61_steps{0};   /* engine steps so far */
++inline void rsc61_log(const char* what, long long n) {
++    const double t = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
++    std::fprintf(stderr, "rsc61: mode=%s %s n=%lld t=%.6f\n", rsc61_mode(), what, n, t);
++}
++/* BC_RSC61: the KFD queue ids this process has open now, so a new queue and a reused one can be told apart. */
++inline void rsc61_queues(const char* when) {
++    std::string ids;
++    int count = 0;
++    std::error_code ec;
++    for (const auto& e : std::filesystem::directory_iterator("/sys/class/kfd/kfd/proc/" + std::to_string(getpid()) + "/queues", ec)) {
++        ids += (count++ ? "," : "") + e.path().filename().string();
++    }
++    rsc61_log((std::string("queues ") + when + " ids=" + ids).c_str(), count);
++}
++
++'''
++
++HEADER = FilePatch(path="core/runtime/tierexec.h", language="none", description="RSC61 mode, log and test entry points", edits=(
++    edit("includes", "#pragma once\n",
++         "#pragma once\n#include <chrono>\n#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <filesystem>\n#include <unistd.h>\n", "#include <chrono>\n#include <cstdio>"),
++    edit("helpers", "class TierExec {\n", HELPERS + "class TierExec {\n", "BC_RSC61: the experiment's mode"),
++    edit("methods", "    std::string report() const { return report_; }\n",
++         """    std::string report() const { return report_; }
++    /* BC_RSC61 `none`: the copies run on the compute stream; no queue of the cache's own. */
++    void rsc61_share(RadStream s) { if (enabled_ && !stream_) { shared_ = s; own_stream_ = false; rsc61_log("cache uses the compute stream", 0); } }
++    static void rsc61_barrier(RadStream s) {
++        RadEvent e = nullptr;
++        rsc61_log("first packet", 0);
++        if (rad_event_create(&e) == RAD_OK && rad_event_record(e, s) == RAD_OK) (void)rad_event_sync(e);
++        rsc61_log("first packet done", 0);
++        if (e) rad_event_destroy(e);
++        rsc61_queues("after first packet");
++    }
++    /* BC_RSC61 `idle`: the queue `lazy` would open here, opened with one barrier and left unused. */
++    void rsc61_idle_open() {
++        if (rsc61_idle_) return;
++        rsc61_queues("before idle open");
++        if (rad_stream_create(&rsc61_idle_, 0) != RAD_OK) { rsc61_idle_ = nullptr; rsc61_log("idle queue FAILED", 0); return; }
++        rsc61_log("queue opened", 0);
++        rsc61_barrier(rsc61_idle_);
++    }
++    RadStream rsc61_idle_ = nullptr;
++""", "void rsc61_share(RadStream s)"),
++))
++
++TIEREXEC = FilePatch(path="core/runtime/tierexec.cpp", language="none", description="log the queue and every copy", edits=(
++    edit("shared", "        stream_ = shared_;\n        own_stream_ = false;\n",
++         "        stream_ = shared_;\n        own_stream_ = false;\n        rsc61_log(\"queue shared\", 0);\n", "rsc61_log(\"queue shared\""),
++    edit("own", "    } else if (rad_stream_create(&stream_, /*high_priority=*/0) == RAD_OK) {\n        own_stream_ = true;\n",
++         "    } else if ((rsc61_queues(\"before own open\"), rad_stream_create(&stream_, /*high_priority=*/0) == RAD_OK)) {\n        own_stream_ = true;\n        rsc61_log(\"queue opened\", 0);\n        rsc61_queues(\"after own open\");\n",
++         "rsc61_log(\"queue opened\""),
++    edit("nowait",
++         "    } else {\n        TIER_TRY(rad_event_record(ev_compute_, compute), \"ordering the copy after the step\");\n",
++         "    } else if (compute != stream_) {   /* BC_RSC61: on the compute stream a copy does not wait for itself */\n"
++         "        TIER_TRY(rad_event_record(ev_compute_, compute), \"ordering the copy after the step\");\n",
++         "a copy does not wait for itself"),
++    edit("idle", "    TIER_TRY(device_init(), \"building the transfer staging\");\n    const int st = enqueue_copy(",
++         "    TIER_TRY(device_init(), \"building the transfer staging\");\n"
++         "    if (!std::strcmp(rsc61_mode(), \"idle\")) rsc61_idle_open();\n    rsc61_queues(\"before copy\");\n    const int st = enqueue_copy(",
++         "rsc61_idle_open();"),
++    edit("issued", "    const int st = enqueue_copy(jobs, compute, into, p2p_out, compute_ev);\n",
++         "    const int st = enqueue_copy(jobs, compute, into, p2p_out, compute_ev);\n    rsc61_log(\"copy issued\", (long long)jobs.size());\n",
++         "rsc61_log(\"copy issued\""),
++    edit("landed", "    copy_out_ = false;\n    if (q > 0 && verify_) {\n",
++         "    copy_out_ = false;\n    if (q > 0) rsc61_log(\"copy landed\", 0);\n    if (q > 0 && verify_) {\n", "rsc61_log(\"copy landed\""),
++    edit("restore", "    if (rad_event_record(ev_restore_, stream_) != RAD_OK ||",
++         "    rsc61_log(\"restore issued\", (long long)jobs.size());\n    if (rad_event_record(ev_restore_, stream_) != RAD_OK ||",
++         "rsc61_log(\"restore issued\""),
++))
++
++BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description="`none` and `idle` at the point the stream is settled", edits=(
++    edit("bringup",
++         "            r->tierx.borrow_transfer_stream(r->mover.transfer_stream(), r->ctx.stream(),\n"
++         "                                            *r->ctx.lane1_slot());\n",
++         "            r->tierx.borrow_transfer_stream(r->mover.transfer_stream(), r->ctx.stream(),\n"
++         "                                            *r->ctx.lane1_slot());\n"
++         "        if (!std::strcmp(rsc61_mode(), \"none\") || !std::strcmp(rsc61_mode(), \"idle\")) r->tierx.rsc61_share(r->ctx.stream());\n"
++         "",
++         "r->tierx.rsc61_share(r->ctx.stream())"),
++))
++
++ENGINE = FilePatch(path="core/engine.cpp", language="none", description="one log line a step", edits=(
++    edit("step", "void Engine::tier_tick() {\n    Rank& lead = *ranks_[0];\n",
++         """void Engine::tier_tick() {
++    /* BC_RSC61: the time of every step, the start-up request's included. */
++    if (std::getenv("RSC61_QUEUE") && rsc61_steps.load() < 20000) rsc61_log("step", ++rsc61_steps);
++    Rank& lead = *ranks_[0];
++""", "BC_RSC61: the time of every step"),
++))
++
++NOXP = FilePatch(path="core/engine_bringup.cpp", language="none", description="`noxp`: no expert prefetch is opened", edits=(
++    edit("noxp", "    if (!cfg_.deterministic && cfg_.tp == 1)\n        for (auto& r : ranks_) {\n",
++         "    if (!cfg_.deterministic && cfg_.tp == 1 && std::strcmp(rsc61_mode(), \"noxp\"))   /* BC_RSC61 */\n        for (auto& r : ranks_) {\n",
++         "std::strcmp(rsc61_mode(), \"noxp\"))"),
++))
++
++XPREFETCH = FilePatch(path="core/runtime/xprefetch.cpp", language="none", description="log each rest and restart of the expert prefetch", edits=(
++    edit("xp-include", "#include \"xp_state.h\"\n", "#include \"xp_state.h\"\n#include \"runtime/tierexec.h\"   /* BC_RSC61 log */\n", "BC_RSC61 log"),
++    edit("xp-rest", "            x.rest_until = x.passes + kXpRest;\n",
++         "            x.rest_until = x.passes + kXpRest;\n            rsc61_log((\"prefetch rest at pass \" + std::to_string((long long)x.passes) + \" used=\" + std::to_string(dr)).c_str(), rsc61_steps.load());\n",
++         "prefetch rest at pass"),
++    edit("xp-restart", "    if (x.passes < x.rest_until) return RAD_OK;\n",
++         "    if (x.passes < x.rest_until) return RAD_OK;\n"
++         "    {\n        static long long seen = 0;   /* BC_RSC61 */\n"
++         "        if (x.rest_until && seen != (long long)x.rest_until) { seen = (long long)x.rest_until; rsc61_log(\"prefetch restarts\", rsc61_steps.load()); }\n    }\n",
++         "prefetch restarts"),
++))
++
++PATCHES = (HEADER, TIEREXEC, BRINGUP, NOXP, XPREFETCH, ENGINE)
+diff --git a/engines/radiance/patches/rad0139_rsc61_queue_switch/patch.toml b/engines/radiance/patches/rad0139_rsc61_queue_switch/patch.toml
+new file mode 100644
+index 000000000..b8f96fe8e
+--- /dev/null
++++ b/engines/radiance/patches/rad0139_rsc61_queue_switch/patch.toml
+@@ -0,0 +1,10 @@
++schema = 1
++id = "rad0139_rsc61_queue_switch"
++order = 139
++state = "untested"
++kind = "enhancement"
++origin = "local"
++backend = "agnostic"
++plan-ids = ["RSC61"]
++requires = []
++conflicts = []
+diff --git a/engines/radiance/recipes.toml b/engines/radiance/recipes.toml
+index 26a9952b0..71fe39944 100644
+--- a/engines/radiance/recipes.toml
++++ b/engines/radiance/recipes.toml
+@@ -154,6 +154,12 @@ patches = ["rad0091_f1_native_routed_test"]
+ description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
+ patches = []
+ 
++[experiment.rsc61-queue]
++description = "RSC61 experiment only: a switch for where the RAM cache copies run."
++patches = [
++  "rad0139_rsc61_queue_switch",
++]
++
+ [experiment.tier-rank-kernels]
+ description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."
+ patches = []

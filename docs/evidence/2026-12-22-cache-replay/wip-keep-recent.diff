@@ -1,0 +1,257 @@
+diff --git a/repo/engines/radiance/components/kv-cache/CMakeLists.txt b/repo/engines/radiance/components/kv-cache/CMakeLists.txt
+index 8f841fc..c72e433 100644
+--- a/repo/engines/radiance/components/kv-cache/CMakeLists.txt
++++ b/repo/engines/radiance/components/kv-cache/CMakeLists.txt
+@@ -2,6 +2,7 @@
+ # rad_core. The managed seam patch includes this file through BC_KV_CACHE_CMAKE (engine.toml repo-paths), so the engine
+ # and its tests build the same files.
+ target_sources(rad_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/copy_all.cpp" "${CMAKE_CURRENT_LIST_DIR}/overlap.cpp"
++    "${CMAKE_CURRENT_LIST_DIR}/keep_recent.cpp"
+     "${CMAKE_CURRENT_LIST_DIR}/registry.cpp")
+ target_include_directories(rad_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
+ if(RAD_BUILD_TESTS)
+diff --git a/repo/engines/radiance/components/kv-cache/cache_method.h b/repo/engines/radiance/components/kv-cache/cache_method.h
+index 2e7af1e..1560663 100644
+--- a/repo/engines/radiance/components/kv-cache/cache_method.h
++++ b/repo/engines/radiance/components/kv-cache/cache_method.h
+@@ -32,6 +32,8 @@ struct EntryValue {
+     uint32_t reuse = 0;
+ };
+ 
++constexpr uint32_t kKeptNewest = std::numeric_limits<uint32_t>::max();
++
+ /* Older is worth less; of two used at the same moment (a chain has one clock) the deeper one is. */
+ inline bool worth_less(const EntryValue& a, const EntryValue& b) {
+     return a.used_ns != b.used_ns ? a.used_ns < b.used_ns : a.depth > b.depth;
+@@ -129,6 +131,11 @@ public:
+      * in use again gives up its copy, a restore keeps none, and the host-only entries are ordered by when they left
+      * VRAM. Constant. */
+     virtual bool exclusive() const { return false; }
++    /* The cache ranks entries by conversation for this method (exclusive methods): the newest
++     * --kv-cache-keep-conversations chains first, then chains that have returned, then the rest by recency. The ranked
++     * leaf is the host-only one offered first, and an entry's EntryValue::reuse says its class (kKeptNewest, 1: a
++     * returned chain, 0). Constant. */
++    virtual bool ranks_conversations() const { return false; }
+     /* Exclusive methods: the entries of host capacity the method keeps for copies of resident entries, given the
+      * scheduler's reserve. The rest is the permanent part. */
+     virtual int64_t overlap_target(int64_t reserve_entries) const { (void)reserve_entries; return 0; }
+@@ -152,5 +159,6 @@ std::string cache_method_list();
+ 
+ std::unique_ptr<CacheMethod> make_copy_all();
+ std::unique_ptr<CacheMethod> make_overlap();
++std::unique_ptr<CacheMethod> make_keep_recent();
+ 
+ }  // namespace bc::kv_cache
+diff --git a/repo/engines/radiance/components/kv-cache/keep_recent.cpp b/repo/engines/radiance/components/kv-cache/keep_recent.cpp
+new file mode 100644
+index 0000000..153f605
+--- /dev/null
++++ b/repo/engines/radiance/components/kv-cache/keep_recent.cpp
+@@ -0,0 +1,56 @@
++/* keep-recent: the newest conversations stay whole, then those that have returned, then the rest by recency.
++ *
++ * VRAM and host hold each entry once, as overlap does (its copy and reclaim plans). Only what gives way differs: the
++ * cache ranks host-only leaves by conversation (ranks_conversations), so a tail goes before its start, and an entry
++ * leaving VRAM replaces that leaf when it ranks higher. */
++#include "cache_method.h"
++
++#include <algorithm>
++
++namespace bc::kv_cache {
++namespace {
++
++class KeepRecent final : public CacheMethod {
++public:
++    std::string_view name() const override { return "keep-recent"; }
++    bool exclusive() const override { return true; }
++    bool ranks_conversations() const override { return true; }
++    int64_t overlap_target(int64_t reserve_entries) const override { return reserve_entries; }
++
++    void plan_writeback(const WritebackRequest& q, WritebackPlan& plan) override {
++        Candidate c;
++        if (q.host_free_slots > 0) {
++            for (int64_t n = std::min(q.batch_limit, q.host_free_slots); n > 0 && q.waiting->next(&c); --n)
++                plan.copy.push_back(c.id);
++            return;
++        }
++        const int64_t target = std::min(q.host_capacity, overlap_target(q.reserve_entries));
++        if (q.victim_limit > 0 && q.host_only && q.clean_front < target &&
++            q.host_only_entries > q.host_capacity - target && q.host_only->next(&c))
++            plan.victims.push_back(c.id);
++    }
++
++    /* Clean entries leave in order. At the first without a copy a request that may not lose anything stops: the
++     * engine lands copies for it (the bounded flush) and asks again. One that may, takes it. */
++    void plan_reclaim(const ReclaimRequest& q, ReclaimPlan& plan) override {
++        Candidate c;
++        for (int64_t taken = 0; taken < q.entries_needed && q.resident->next(&c); ++taken) {
++            if (c.clean) plan.take.push_back({c.id, ReclaimAction::Demote});
++            else if (q.may_evict) plan.take.push_back({c.id, ReclaimAction::Evict});
++            else break;
++        }
++    }
++
++    /* The higher class stays; within one, the newer, and of one chain the start before its tail. */
++    bool admits(const EntryValue& incoming, const EntryValue& incumbent) const override {
++        const auto cls = [](const EntryValue& v) { return v.reuse == kKeptNewest ? 2 : v.reuse > 0 ? 1 : 0; };
++        if (cls(incoming) != cls(incumbent)) return cls(incoming) > cls(incumbent);
++        return worth_less(incumbent, incoming);
++    }
++};
++
++}  // namespace
++
++std::unique_ptr<CacheMethod> make_keep_recent() { return std::make_unique<KeepRecent>(); }
++
++}  // namespace bc::kv_cache
+diff --git a/repo/engines/radiance/components/kv-cache/registry.cpp b/repo/engines/radiance/components/kv-cache/registry.cpp
+index 36f4da1..87ac80f 100644
+--- a/repo/engines/radiance/components/kv-cache/registry.cpp
++++ b/repo/engines/radiance/components/kv-cache/registry.cpp
+@@ -6,7 +6,8 @@ struct Entry {
+     std::string_view name;
+     std::unique_ptr<CacheMethod> (*make)();
+ };
+-constexpr Entry kMethods[] = {{"copy-all", make_copy_all}, {"overlap", make_overlap}};
++constexpr Entry kMethods[] = {{"copy-all", make_copy_all}, {"overlap", make_overlap},
++                             {"keep-recent", make_keep_recent}};
+ }  // namespace
+ 
+ const std::vector<std::string_view>& cache_method_names() {
+diff --git a/src/core/mem/prefix.cpp b/src/core/mem/prefix.cpp
+index 1bfcc2a..d599cd6 100644
+--- a/src/core/mem/prefix.cpp
++++ b/src/core/mem/prefix.cpp
+@@ -212,6 +212,9 @@ int PrefixCache::configure(const Config& cfg, KVManager* kv, int64_t checkpoint_
+     has_linear_ = false;
+     block_size_ = 0;
+     interval_ = 0;
++    keep_ = cfg.kv_cache_keep;
++    kept_.clear();
++    kept_since_ = 0;
+     groups_.clear();
+     per_.clear();
+     entry_groups_.clear();
+@@ -682,12 +685,16 @@ int PrefixCache::insert(uint64_t session,
+         entries.push_back(&ins.first->second);
+         if (b > 0) {
+             Entry* p = entries[(size_t)b - 1];
++            /* A chain that goes on from where a hit ended at its end is a conversation that returned. */
++            if (ranked() && p->n_children == 0 && reuse_of(*p) > 0 && reuse_of(ins.first->second) == 0)
++                set_reuse(ins.first->second, 1);
+             if (p->n_children < 255) ++p->n_children;
+             link(h, ins.first->second, hs[(size_t)b - 1]);
+         }
+     }
+     /* Deepest first, as in lookup: the first block ends most recent. */
+     for (int64_t b = n_full - 1; b >= 0; --b) touch(*entries[(size_t)b], now);
++    if (ranked() && n_full > 0) note_kept(hs, n_full, now);
+ 
+     /* The tiers learn the chain only here: insert() is the one call that knows a chain was
+      * completed, and the only place every entry's block ids are in hand.
+@@ -1006,8 +1013,32 @@ void PrefixCache::set_tiers(IdleTiers* t) {
+ 
+ void PrefixCache::host_index(const BlockHash& k, Entry& e) {
+     if (e.host_left) return;
+-    (e.first_child.valid() ? host_inner_ : host_leaves_).emplace(left_seq_ + 1, k);
+-    e.host_left = ++left_seq_;
++    /* A ranking method: chains that have returned sort behind all others. Otherwise the order entries left VRAM. */
++    const uint64_t at = ++left_seq_ | (ranked() && reuse_of(e) > 0 ? 1ull << 63 : 0);
++    (e.first_child.valid() ? host_inner_ : host_leaves_).emplace(at, k);
++    e.host_left = at;
++}
++
++bool PrefixCache::ranked() const {
++    return tiers_ && tiers_->exclusive() && tiers_->method().ranks_conversations();
++}
++
++/* The newest kv_cache_keep chains, by their last entry: a chain that extends one of them replaces it. Everything used
++ * since the oldest of them was is kept; with fewer chains than that, everything. */
++void PrefixCache::note_kept(const std::vector<BlockHash>& hs, int64_t n, uint64_t now_ns) {
++    for (size_t i = 0; i < kept_.size();) {
++        if (kept_[i].depth < n && hs[(size_t)kept_[i].depth] == kept_[i].leaf) kept_.erase(kept_.begin() + (ptrdiff_t)i);
++        else ++i;
++    }
++    kept_.push_back({ hs[(size_t)n - 1], n - 1, now_ns });
++    while ((int)kept_.size() > keep_) kept_.erase(kept_.begin());
++    kept_since_ = keep_ <= 0 ? UINT64_MAX : (int)kept_.size() < keep_ ? 0 : kept_.front().used_ns;
++}
++
++bc::kv_cache::EntryValue PrefixCache::value_of(const Entry& e) const {
++    uint32_t reuse = reuse_of(e);
++    if (ranked()) reuse = e.used_ns >= kept_since_ ? bc::kv_cache::kKeptNewest : reuse > 0 ? 1u : 0u;
++    return { e.used_ns, e.depth, reuse };
+ }
+ 
+ void PrefixCache::host_unindex(Entry& e) const {
+@@ -1641,13 +1672,23 @@ struct PrefixCache::FrontWalk final : bc::kv_cache::Candidates {
+ 
+ bool PrefixCache::oldest_host_leaf(BlockHash* key) const {
+     /* Passed over: only leaves with a job out or protected just now, as many as there are such. */
+-    for (const auto& [left, k] : host_leaves_) {
+-        if (held_.count(k) || (reclaim_spare_ && reclaim_spare_->count(k)) || handed(k) || reserved(k) ||
+-            !tiers_->host_only(k))                     /* last: it takes the tier's lock */
+-            continue;
+-        *key = k;
+-        return true;
+-    }
++    /* A ranking method passes over the newest chains, and takes one of them only where nothing else may go. They are
++     * at most keep_ leaves a class, so the second look is short. */
++    const bool rank = ranked();
++    for (int pass = rank ? 0 : 1; pass < 2; ++pass)
++        for (auto it = host_leaves_.begin(); it != host_leaves_.end(); ++it) {
++            const BlockHash& k = it->second;
++            if (pass == 0 && map_.find(k)->second.used_ns >= kept_since_) {
++                if (it->first >> 63) break;                                  /* on to the second look */
++                it = std::prev(host_leaves_.lower_bound(1ull << 63));        /* the returned ones */
++                continue;
++            }
++            if (held_.count(k) || (reclaim_spare_ && reclaim_spare_->count(k)) || handed(k) || reserved(k) ||
++                !tiers_->host_only(k))                 /* last: it takes the tier's lock */
++                continue;
++            *key = k;
++            return true;
++        }
+     return false;
+ }
+ 
+@@ -2183,6 +2224,8 @@ void PrefixCache::clear() {
+     ghost_at_ = 0;
+     host_leaves_.clear();
+     host_inner_.clear();
++    kept_.clear();
++    kept_since_ = 0;
+     drop_wait_.clear();
+     dead_roots_.clear();
+     dead_root_pos_ = 0;
+diff --git a/src/core/mem/prefix.h b/src/core/mem/prefix.h
+index 99bf914..8b74da0 100644
+--- a/src/core/mem/prefix.h
++++ b/src/core/mem/prefix.h
+@@ -850,7 +850,13 @@ private:
+     uint32_t reuse_epoch() const;
+     uint32_t reuse_of(const Entry& e) const;
+     void set_reuse(Entry& e, uint32_t count);
+-    bc::kv_cache::EntryValue value_of(const Entry& e) const { return { e.used_ns, e.depth, reuse_of(e) }; }
++    bc::kv_cache::EntryValue value_of(const Entry& e) const;
++    bool ranked() const;
++    void note_kept(const std::vector<BlockHash>& hs, int64_t n, uint64_t now_ns);
++    struct Kept { BlockHash leaf; int64_t depth; uint64_t used_ns; };
++    std::vector<Kept> kept_;                               /* oldest first */
++    uint64_t kept_since_ = 0;
++    int keep_ = 4;
+     int64_t admitted_ = 0;                                 /* entries that took a place in the permanent part */
+     /* The reuse counts of keys removed for room, with the epoch each was read in, as many as the host holds (the
+      * oldest goes first): a key published again counts, aged for the time it was gone. */
+diff --git a/src/core/rad_core.h b/src/core/rad_core.h
+index 0707567..c0ea935 100644
+--- a/src/core/rad_core.h
++++ b/src/core/rad_core.h
+@@ -1365,6 +1365,7 @@ struct Config {
+     int64_t prefix_cache_ttl = 3600;
+     /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */
+     std::string kv_cache_method;              /* the host tier's cache method; empty is the default */
++    int         kv_cache_keep = 4;            /* conversations keep-recent keeps whole, newest first */
+     int32_t kv_tier_verify = 0;
+     /* Older expired conversations are discarded as usual; when the last cached conversation would
+      * be discarded by the prefix-cache TTL, the idle model is unloaded gracefully instead (draining

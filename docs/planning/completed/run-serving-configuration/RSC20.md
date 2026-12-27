@@ -55,6 +55,8 @@ A device error from any of the scheduler's KV growth calls is shown by a test to
 
 2026-12-22: closed for the scheduler side; no runtime change. The test is host-side with a fake KV and runs through its experiment, not in CI.
 
+2026-12-27: correction. The scheduler test and its experiment were never merged; they are kept as [a diff](../../../evidence/2026-12-27-unmerged-branches/kv-growth-fault-test.diff) against 2.12. rad0073 has no regression test on main until it is ported.
+
 ## Change Log
 
 - 2026-11-29T03:19:37.819473+00:00 (created-by): Created by agent

@@ -76,6 +76,8 @@ flashnext-4gpu could lend up to about 8.7 GiB of cache while it is little used a
 
 2026-12-25, parked by the lead. The calculation gives -0.4 to +1.4 ms a step with one client and 0 to +6.7 ms with eight on an empty cache, and less than 3 % with a full one. One remaining step: the recording of 15 minutes that decides it, bigcherry-4, when the lead takes it up again. The logging build and the script that checks it are being prepared by codex.
 
+2026-12-27: the private route recorder for the helper is kept as [a diff](../../../evidence/2026-12-27-unmerged-branches/rsc62-route-trace.diff).
+
 ## Change Log
 
 - 2026-12-25T09:35:30.595773+00:00 (created-by): Created by agent

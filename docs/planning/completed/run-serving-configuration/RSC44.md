@@ -201,6 +201,8 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 
 2026-12-25. One remaining step, all others wait for it: compare `overlap` with copy-all on flashnext-4gpu (RSC59 trial 10), bigcherry-4, parked by the lead. Pass: `overlap` becomes the one method and copy-all goes. Fail: copy-all stays and this item closes.
 
+2026-12-27: the replay harness and its tables, with an unfinished keep-recent method, are in [cache replay](../../../evidence/2026-12-22-cache-replay/README.md).
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3

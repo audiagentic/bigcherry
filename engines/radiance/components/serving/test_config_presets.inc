@@ -351,7 +351,7 @@
         p.sets.push_back("tuning.prefill_governor=\"kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000\"");
         p.sets.push_back("tuning.prefill_interleave=2");
         p.sets.push_back("tuning.tp_ownership=\"kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12\"");
-        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
+        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_low_min=49152\"");
         return p;
     }
     if (name == "qwen27b-tp3-long-q8") {
@@ -379,7 +379,7 @@
         p.sets.push_back("tuning.prefill_governor=\"kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000\"");
         p.sets.push_back("tuning.prefill_interleave=2");
         p.sets.push_back("tuning.tp_ownership=\"kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12\"");
-        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
+        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_low_min=49152\"");
         return p;
     }
     if (name == "qwen27b-tp3-q8-capacity") {
