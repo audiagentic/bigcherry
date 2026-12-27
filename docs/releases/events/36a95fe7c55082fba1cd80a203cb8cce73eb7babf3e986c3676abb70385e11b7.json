@@ -1,0 +1,36 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_162313_the-xtx-plugin-now-groups-its_7438",
+  "files": [
+    "docs/planning/active/tuning-kernel-specialisation/KSR05.md",
+    "docs/planning/completed/tuning-kernel-specialisation/KSR08.md",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/README.md",
+    "engines/radiance/components/libr3d-bc/moe/README.md",
+    "engines/radiance/components/libr3d-bc/moe/moe_bf16_rows.cpp",
+    "engines/radiance/components/libr3d-bc/moe/moe_helper_rows.cpp",
+    "engines/radiance/components/libr3d-bc/moe/moe_i8_tile_layout.cpp",
+    "engines/radiance/components/libr3d-bc/moe/moe_iqr_rows.cpp",
+    "engines/radiance/components/libr3d-bc/moe/moe_w4i8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/moe/units.cmake",
+    "engines/radiance/components/libr3d-bc/moe/wfmt_rows.cpp",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "tools/tests/release/test_attn_prefill_built_so.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_libr3d_bc_had_quant_rows.py",
+    "tools/tests/release/test_libr3d_bc_skeleton.py",
+    "tools/tests/release/test_moe_bf16_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_moe_helper_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_moe_i8_tile.py",
+    "tools/tests/release/test_moe_iqr_in_libr3d_bc.py",
+    "tools/tests/release/test_moe_w4i8_in_libr3d_bc.py",
+    "tools/tests/release/test_wfmt_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Group gfx1100 expert registration, tiled layout and build rules in the MoE family. Keep grouped registry configuration and source order in the parent. Close KSR08 after the helper settings move.",
+  "timestamp-utc": "2026-12-27T16:23:13.111615Z",
+  "user-summary-candidate": "The XTX plugin now groups its expert sources with their build rules. The plugin interface and kernel selection stay the same."
+}

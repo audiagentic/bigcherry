@@ -59,7 +59,7 @@ class HelperRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "moe_helper_rows.cpp"
+        cls.path = BC / "moe/moe_helper_rows.cpp"
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         lr.pp_compare(self, lr.owned_rows(self.path), self.fx["rows"], ROW_MAP)

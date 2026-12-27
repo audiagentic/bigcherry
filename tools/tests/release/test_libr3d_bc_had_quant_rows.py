@@ -45,7 +45,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("#include <r4d_quant_act_fp8.hip>", launcher)
         self.assertIn("return rad_quant_act_fp8(a, s, true);", launcher)
         self.assertNotIn("sqrt", launcher)
-        rows = (COMP / "wfmt_rows.cpp").read_text()
+        rows = (COMP / "moe/wfmt_rows.cpp").read_text()
         self.assertIn('"had_quant_act_fp8_bc", "had_quant_act_fp8", "quant"', rows)
         self.assertIn("bc_r3_had_quant_act_fp8, nullptr, nullptr, nullptr, r4d_shape_quant_act_fp8", rows)
 

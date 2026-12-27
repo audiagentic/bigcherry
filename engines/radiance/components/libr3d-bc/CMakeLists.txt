@@ -52,8 +52,6 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules
 # wrapped in default visibility.
 set(keyed_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/keyed.hip)
 file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#pragma GCC visibility push(default)\n#include \"../r4d-src/r4d_keyed.hip\"\n#pragma GCC visibility pop\n")
-# The routed-experts rows: libr4d's r4d_moe_iqr.hip unchanged, and r4d_moe.hip (which also defines the run-map helpers r4d_moe_iqr.hip calls) with the one
-# block of native/r4d_moe.hip.rw applied by the rewrite step above.
 include(vision/units.cmake)
 # The attention readers and fused KV store share the packed generator.
 set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/packed)
@@ -64,50 +62,19 @@ include(attention/units.cmake)
 include(kv/units.cmake)
 include(dense/units.cmake)
 include(residual/units.cmake)
-set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
-# The two MoE form pins are exported for the helper (exports.map): the declarations carry default visibility into the unit's definitions.
-file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_moe_native.h\"\n#include \"../r4d-src/r4d_moe.hip\"\n")
-# libr4d's int8 lm_head unit (RUM45), no rewrite of it, through the same shim headers as the fp8 units.
-set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
-file(GENERATE OUTPUT ${moe_iqr_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_moe_iqr.hip\"\n")
-
-# Build grouped rows only when the architecture declares uneven ownership.
-set(grouped_arch "${RADIANCE_SRC}/arch/mistrallarge5/mistrallarge5.cpp")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${grouped_arch}")
-set(grouped_wrappers)
-if(EXISTS "${grouped_arch}")
-  file(STRINGS "${grouped_arch}" grouped_owned REGEX "NCK06_WORLD")
-  if(grouped_owned)
-    include("${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/mxfp4/mxfp4_shape.cmake")
-    mxfp4_shape("${r4d}")
-    list(APPEND grouped_wrappers "${r3d}/r3d_moe_gemm_mxfp4a8.hip")
-    list(APPEND grouped_wrappers "${CMAKE_CURRENT_SOURCE_DIR}/moe_mxfp4_gate.hip")
-    set_source_files_properties(moe_mxfp4_gate.hip PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-    foreach(unit r4d_moe_mxfp4 r4d_gdp r4d_nemochonk_elem_bf16 r4d_router_sigmoid)
-      set(wrapper "${CMAKE_CURRENT_BINARY_DIR}/units/grouped_${unit}.hip")
-      set(grouped_include "<${unit}.hip>")
-      if(unit STREQUAL "r4d_gdp")
-        set(grouped_include [["../r4d-src/r4d_gdp.hip"]])
-      endif()
-      file(GENERATE OUTPUT "${wrapper}" CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include ${grouped_include}\n")
-      set_source_files_properties("${wrapper}" PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-      if(unit STREQUAL "r4d_moe_mxfp4")
-        set_source_files_properties("${wrapper}" PROPERTIES COMPILE_DEFINITIONS BC_NCK_DOT=1)
-      endif()
-      list(APPEND grouped_wrappers "${wrapper}")
-    endforeach()
-    set_property(SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS BC_GROUPED_QUANT_AND_GDP=1)
-  endif()
+include(moe/units.cmake)
+if(has_grouped_rows)
+  set_property(SOURCE registry.cpp APPEND PROPERTY COMPILE_DEFINITIONS BC_GROUPED_QUANT_AND_GDP=1)
 endif()
 
 rad_add_plugin(libr3d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/helper-config/bc_helper_config.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${hc_rows}" "${fused_quant_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${quant_vit_rows}" "${dense_gdn_rows}" "${kv_store_rows}" "${attn_decode_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${moe_helper_rows}" "${wfmt_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/helper-config/bc_helper_config.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${moe_iqr_rows}" "${moe_bf16_rows}" "${hc_rows}" "${fused_quant_rows}" "${moe_w4i8_rows}" "${moe_i8_tile_layout}" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${quant_vit_rows}" "${dense_gdn_rows}" "${kv_store_rows}" "${attn_decode_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp"
               "${hc_shapes}" "${hc_layout}"
               "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${grouped_wrappers}
-              "${hc_read_unit}" "${hc_pristine_wrapper}" "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${hc_read_unit}" "${hc_pristine_wrapper}" "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${w4_gemv_row}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
               "${attn_h128_i8_prefill}" "${attn_h128_i8_decode}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo
