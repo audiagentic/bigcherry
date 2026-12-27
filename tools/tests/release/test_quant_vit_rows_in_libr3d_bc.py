@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -39,7 +40,7 @@ class QuantVitRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "quant_vit_rows.cpp"
+        cls.path = BC / "vision/quant_vit_rows.cpp"
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
@@ -92,7 +93,10 @@ class QuantVitRows(unittest.TestCase):
         self.assertIn("bc_quant_vit_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_units_are_built_unchanged(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(parent.count("include(vision/units.cmake)"), 1)
+        self.assertEqual(parent.count('"${quant_vit_rows}"'), 1)
+        cm = component_build_text(BC)
         unit = "r4d_quant_act_fp8"
         self.assertIn("had_quant_act_fp8.hip", cm)
         self.assertIn(f"#include <{unit}.hip>", (BC / "had_quant_act_fp8.hip").read_text(encoding="utf-8"))

@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -40,7 +41,7 @@ class KvStoreRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "kv_store_rows.cpp"
+        cls.path = BC / "kv/kv_store_rows.cpp"
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
@@ -96,7 +97,10 @@ class KvStoreRows(unittest.TestCase):
         self.assertIn("bc_kv_store_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_units_are_built_unchanged(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(parent.count("include(kv/units.cmake)"), 1)
+        self.assertEqual(parent.count('"${kv_store_rows}"'), 1)
+        cm = component_build_text(BC)
         for wrapper in ("model_bf16:r4d_model_bf16", "qk_norm:r4d_qk_norm_rope_gate"):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)
