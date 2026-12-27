@@ -54,8 +54,7 @@ set(keyed_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/keyed.hip)
 file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#pragma GCC visibility push(default)\n#include \"../r4d-src/r4d_keyed.hip\"\n#pragma GCC visibility pop\n")
 # The routed-experts rows: libr4d's r4d_moe_iqr.hip unchanged, and r4d_moe.hip (which also defines the run-map helpers r4d_moe_iqr.hip calls) with the one
 # block of native/r4d_moe.hip.rw applied by the rewrite step above.
-# libr4d's activation quantiser unit (RCS29 S08e part 2), no rewrite, with the owned rotated launcher (had_quant_act_fp8.hip).
-set(quant_vit_wrappers ${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip)
+include(vision/units.cmake)
 # The attention readers and fused KV store share the packed generator.
 set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/packed)
 file(GLOB packed_rules CONFIGURE_DEPENDS ${packed_dir}/*.rw ${packed_dir}/*.inc)
@@ -103,7 +102,7 @@ endif()
 
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${hc_rows}" "${fused_quant_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${dense_gdn_rows}" "${kv_store_rows}" "${attn_decode_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${hc_rows}" "${fused_quant_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${quant_vit_rows}" "${dense_gdn_rows}" "${kv_store_rows}" "${attn_decode_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp"
               "${hc_shapes}" "${hc_layout}"
               "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}

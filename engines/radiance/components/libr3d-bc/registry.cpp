@@ -39,7 +39,7 @@ int bc_attn_h128_gqa16_row_count();
 const RadKernelInfo* bc_attn_h128_gqa16_row_at(int);
 int bc_attn_h128_gqa16_owns(const RadKernelInfo*);
 int bc_attn_h128_gqa16_chain(const RadKernelInfo*);
-// quant_vit_rows.cpp: libr4d's vision-tower attention row and int8 activation quantiser rows (RCS29 S08e part 2).
+// vision/quant_vit_rows.cpp: libr4d's vision-tower attention row and int8 activation quantiser rows (RCS29 S08e part 2).
 int bc_quant_vit_row_count();
 const RadKernelInfo* bc_quant_vit_row_at(int);
 int bc_quant_vit_owns(const RadKernelInfo*);
