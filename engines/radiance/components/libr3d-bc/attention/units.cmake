@@ -26,10 +26,9 @@ foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)
 endforeach()
 set(attn_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn.hip)
 file(GENERATE OUTPUT ${attn_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa6.hip\"\n")
-# The geometry units the gqa-6 unit's launchers dispatch to (RCS29 S08c): h128 gqa-3 (shared scratch dispatch) and gqa-4, h128 windowed gqa-2 and gqa-8, h256 gqa-2 (decode, tree, query-row kernels and their
-# scratch sizes). libr4d's text through the same shim headers, no rewrite (libr3 carries no block for any of them).
+# GQA4 supplies the drafter decode. GQA8w supplies the window prefill and scratch helpers.
 set(attn_geo_wrappers "")
-foreach(geo h128_gqa3 h128_gqa4 h128_gqa2w h128_gqa4w h128_gqa8w h256_gqa2)
+foreach(geo h128_gqa4 h128_gqa8w)
   set(w ${CMAKE_CURRENT_BINARY_DIR}/units/attn_${geo}.hip)
   file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_${geo}.hip\"\n")
   list(APPEND attn_geo_wrappers ${w})
