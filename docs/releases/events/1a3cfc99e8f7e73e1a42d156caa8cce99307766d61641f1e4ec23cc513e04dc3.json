@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_124251_releases-carry-no-layouts-cal_1896",
+  "files": [
+    "engines/radiance/calibration.yaml",
+    "engines/radiance/components/serving/calibration.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC52 step 4, correction to this branch's earlier event: the layout-matched calibration values stay in engines/radiance/calibration.yaml (releases already installed refuse the new layout key). Layouts may carry x-bigcherry.calibration; none does yet.",
+  "timestamp-utc": "2026-12-27T12:42:51.080067Z",
+  "user-summary-candidate": "Releases carry no layouts; calibration values are unchanged."
+}
