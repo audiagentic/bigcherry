@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261227_204528_the-glimmer-pipeline-test-now_8185",
+  "files": [
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/README.md",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/SUMMARY.md",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/pipeline_test.inc"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Exercise packed GQA8 ranks in the three-card Glimmer pipeline scheduling and cache binding fixture after GLM15 enabled them.",
+  "timestamp-utc": "2026-12-27T20:45:28.956625Z",
+  "user-summary-candidate": "The Glimmer pipeline test now covers packed KV on every rank of the three-card split. Runtime behavior is unchanged."
+}

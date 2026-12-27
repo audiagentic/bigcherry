@@ -10,9 +10,7 @@ Preserves per-group KV coordinates, combined mixed attention launches and the se
 
 ## Outcome
 
-Opt-in glm10-pipelined-prefill experiment only. Card runs so far give identical output in fixed-mix controls
-(see docs/evidence/2026-12-22-glm10-pipelined-prefill); promotion is not requested. Packed KV retains the local
-GQA16 gate and uneven TP3 requires int8 KV.
+The serving recipe includes the pipeline. GLM15 added packed KV support on the two GQA8 ranks of the uneven three-card split. The scheduling fixture checks all three ranks with both packed and int8 KV. The [original GLM10 results](../../../../docs/evidence/2026-12-22-glm10-pipelined-prefill/) predate this extension.
 
 ## Detail
 

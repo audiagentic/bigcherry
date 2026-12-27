@@ -114,11 +114,11 @@ class FusedQuantRows(unittest.TestCase):
         self.assertIn("bc_fused_quant_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_the_unit_carries_exactly_the_store_counter_rewrite(self):
-        """r4d_fused_quant is built as units/fused_quant.hip with no block of its own: the all-reduce quantiser kernels' gfx12 s_wait_storecnt becomes the gfx11
+        """r4d_fused_quant is built as ${r4d_rw}/r4d_fused_quant.hip with no block of its own: the all-reduce quantiser kernels' gfx12 s_wait_storecnt becomes the gfx11
         s_waitcnt_vscnt through the one textual rule of rewrites.txt (it moved there from a block when the all-reduce units
         were moved, RCS29 collectives). Nothing else of the unit is edited."""
         cm = component_build_text(BC)
-        self.assertEqual(cm.count("units/fused_quant.hip"), 1)
+        self.assertEqual(cm.count("${r4d_rw}/r4d_fused_quant.hip"), 1)
         self.assertIn("${CMAKE_CURRENT_LIST_DIR}/fused_quant_rows.cpp", cm)
         self.assertFalse((BC / "native" / "r4d_fused_quant.hip.rw").exists())
         rule = 'asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")'
