@@ -26,6 +26,7 @@ jobs:
       compile: ${{ steps.compile.outputs.run }}
       radiance: ${{ steps.radiance.outputs.run }}
       layouts: ${{ steps.layouts.outputs.run }}
+      fork: ${{ steps.fork.outputs.run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +41,28 @@ jobs:
           !layouts/radiance/**/*.md
           tools/bigcherry/release/layout_check.py
           .github/workflows/layout-check.yml
+          PATTERNS
+      - id: fork
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 .github/scripts/changed_paths.py "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" <<'PATTERNS'
+          # what the fork publisher reads (RUM70); a test holds the [fork] own paths of engine.toml against this list
+          engines/radiance/engine.toml
+          engines/radiance/recipes.toml
+          engines/radiance/patches/**
+          engines/radiance/components/**
+          engines/radiance/shim/**
+          engines/radiance/rewrite/**
+          engines/radiance/archs.yaml
+          engines/radiance/calibration.yaml
+          engines/radiance/helper_profile.yaml
+          docs/design/serving-manifest-v2/**
+          tools/bigcherry/release/engine_fork*.py
+          .github/workflows/radiance-fork-preview.yml
+          .github/workflows/pr-ci.yml
+          .github/scripts/changed_paths.py
           PATTERNS
       - id: core
         env:
@@ -290,6 +313,15 @@ jobs:
       packages: write
     uses: ./.github/workflows/layout-check.yml
 
+  fork-preview:
+    needs: changes
+    if: ${{ needs.changes.outputs.fork != 'false' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/radiance-fork-preview.yml
+    secrets:
+      FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+
   radiance-cache-prune:
     # Keep one ccache entry per pull request: delete this PR's entries other than the one the radiance build just saved.
     needs: radiance
@@ -321,7 +353,7 @@ jobs:
   ci-pass:
     # The single required gate. Skipped jobs (area not touched) count as passing; failed or cancelled do not.
     if: always()
-    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, radiance, layouts]
+    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, radiance, layouts, fork-preview]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

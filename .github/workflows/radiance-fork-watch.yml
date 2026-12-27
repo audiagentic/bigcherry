@@ -1,0 +1,46 @@
+name: Radiance fork watch
+
+# RUM70 step 6: says when the public fork is behind BigCherry's releases. It reads both and keeps one issue; it pushes
+# nothing and holds no key of the fork.
+
+on:
+  schedule:
+    - cron: "41 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: radiance-fork-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BIGCHERRY_ENVIRONMENT: config/environment.example.toml
+      PYTHONPATH: tools
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare the fork with the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export BC_WORK_ROOT="$RUNNER_TEMP/work" BC_FORK_ROOT="$RUNNER_TEMP/fork"
+          mkdir -p "$BC_WORK_ROOT"
+          for attempt in 1 2 3 4; do
+            git clone -q --mirror https://codeberg.org/audumla/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            sleep $((attempt * 30))
+          done
+          python3 -m bigcherry.release.engine_fork_watch watch --upstream "$RUNNER_TEMP/radiance.git"
