@@ -35,7 +35,7 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
    4. [ ] Engine run, order A B B A.
 3. [ ] Candidate 2: `gemm_8a8_prefill_kernel<0,128>` for prompts.
 4. [ ] Candidate 3: `moe_mx_pre_kernel`, the down projection for prompts.
-5. [ ] Candidate 4: GDP scan for prompts.
+5. [x] Candidate 4: GDP scan for prompts. Stopped after the assembly check.
 6. [ ] After each merged fix: trace again and reorder.
 7. [ ] **Assign experts to the cards by use, at load** (a feature the owner asked for; from RSC53 step 3). Today the engine splits experts by count. It gains an optional order: a heat file named by the layout, from which it hands out the same counts by use while loading, with the router rows and bias reordered together. The file comes from the usual heat recording. No file: exactly today's assignment. Deferred, no owner yet; it does not wait for steps 2 to 6.
    - Without a card: each expert has one card, the counts stay as stated, an unknown or incomplete file is refused, no file gives today's map.
@@ -154,7 +154,7 @@ Across 924 recorded 2,048-row layer calls with the original expert split, live r
 
 ### Candidate 4: GDP scan
 
-7 spilled registers. Same first question as for candidate 2. The split of the heads (NCK23 step 5) changes the same time, so measure that first. Keep the NCK13 waits.
+On 27 December 2026 we tested recomputing two address offsets near their uses in the gfx1100 `gdp_scan_v32_16w_kernel<3>` with the NCK13 waits intact. All 36 control functions matched the shipped machine code. The trial cut spills from seven to six and private storage from 32 to 28 bytes per thread. Both versions used 256 VGPRs. The static `s_waitcnt` count rose from 691 to 694, failing the no-extra-waits rule. We kept the shipped kernel and stopped before card testing.
 
 ### Not pursued now
 
@@ -263,3 +263,4 @@ Large, in separate small PRs. Candidate 1 is medium.
 - 2026-12-23T23:17:05.314671+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-26T17:17:41.415510+00:00 (updated-by): Updated: section:validation
 - 2026-12-27T00:16:03.884128+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-27T01:30:33.059289+00:00 (updated-by): Updated: section:steps, section:detailed_solution
