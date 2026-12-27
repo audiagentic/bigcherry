@@ -66,6 +66,7 @@ patches = [
   "rad0140_rsc61_xp_idle",
   "rad0143_rsc61_kv_on_step",
   "rad0144_rsc53_experts_first",
+  "rad0146_rsc63_table_direct",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -165,7 +166,7 @@ patches = []
 
 [experiment.rsc63-table-direct]
 description = "RSC63 step 2: the n-gram table copy reads the container with direct I/O (rad0146)."
-patches = ["rad0146_rsc63_table_direct"]
+patches = []
 
 [experiment.rsc61-kv-on-step]
 description = "RSC61 fix 2: the KV tiers copy on the step's stream where the expert prefetch is open."

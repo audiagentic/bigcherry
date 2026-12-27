@@ -1,6 +1,6 @@
 # rad0146_rsc63_table_direct
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC63
 
 ## Summary
