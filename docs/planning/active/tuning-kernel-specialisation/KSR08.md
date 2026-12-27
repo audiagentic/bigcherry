@@ -29,7 +29,7 @@ Found on main d1fb677de, card-free:
 - [x] Lead agrees the outline (2026-12-23): no alias, no gfx1030 build, helper-less configs drop the library, host side as a component loaded once.
 - [x] PR 1: shared headers to kernel-shared.
 - [x] PR 2: host side in libbc_moe_host.so (#3555).
-- [ ] PR 3: one library per card.
+- [x] PR 3: one library per card (engine-built by `engine-targets`; moe-remote lists both its worker and its host library there).
 - [ ] PR 4: helper settings type to kernel-shared.
 
 ## Detailed Solution & Technical Design

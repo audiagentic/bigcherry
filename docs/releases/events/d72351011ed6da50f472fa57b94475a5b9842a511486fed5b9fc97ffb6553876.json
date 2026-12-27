@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261227_070240_your-own-configs-with-xtx-engi_1450",
+  "files": [
+    "engines/radiance/components/libr3moe",
+    "engines/radiance/components/moe-remote",
+    "engines/radiance/archs.yaml",
+    "engines/radiance/components/serving",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "tools/bigcherry/core/components.py",
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "layouts/radiance"
+  ],
+  "plan-item-ids": [
+    "KSR08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "KSR08 PR 3: the engine-side remote-MoE mailbox is its own component with one kernel library per engine card (libr3moe for gfx1201, libr3moe_gfx11 for gfx1100); bc-serve adds each engine card's library when helpers exist; helper-less layouts no longer list it. Device code unchanged.",
+  "timestamp-utc": "2026-12-27T07:02:40.788105Z",
+  "user-summary-candidate": "Your own configs with XTX engine cards and helpers must list libr3moe_gfx11 instead of libr3moe; the start refuses and names the missing library."
+}
