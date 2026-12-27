@@ -48,10 +48,8 @@ file(GLOB bc_native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*
 file(GLOB r4d_inputs CONFIGURE_DEPENDS ${r4d}/*.hip ${r4d}/*.h ${r4d}/*.cpp ${r4d}/*.inc)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules} ${r4d_inputs}
   ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt)
-# r4d_keyed.hip defines rad_plugin_freed (frees the split counters with their output); the preset below hides it unless the include is
-# wrapped in default visibility.
-set(keyed_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/keyed.hip)
-file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#pragma GCC visibility push(default)\n#include \"../r4d-src/r4d_keyed.hip\"\n#pragma GCC visibility pop\n")
+# Only the cleanup hook of this host unit is public. exports.map hides every other symbol.
+set_source_files_properties("${r4d}/r4d_keyed.hip" PROPERTIES COMPILE_OPTIONS "-fvisibility=default")
 include(vision/units.cmake)
 # The attention readers and fused KV store share the packed generator.
 set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/packed)
@@ -68,13 +66,13 @@ if(has_grouped_rows)
 endif()
 
 rad_add_plugin(libr3d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${moe_helper_rows}" "${wfmt_rows}"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${moe_iqr_rows}" "${moe_bf16_rows}" "${hc_rows}" "${fused_quant_rows}" "${moe_w4i8_rows}" "${moe_i8_tile_layout}" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${quant_vit_rows}" "${dense_gdn_rows}" "${kv_store_rows}" "${attn_decode_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${RADIANCE_SRC}/libhalo/halo_fp8_layout.cpp" "${moe_helper_rows}" "${wfmt_rows}"
+              "${r3d}/r3d_shapes.cpp" "${i8a8_rows}" "${moe_iqr_rows}" "${moe_bf16_rows}" "${hc_rows}" "${fused_quant_rows}" "${moe_w4i8_rows}" "${moe_i8_tile_layout}" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${quant_vit_rows}" "${dense_gdn_rows}" "${kv_store_rows}" "${attn_decode_rows}" "${r4d}/r4d_fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/w4/r2_w4_rows_contract.cpp"
               "${hc_shapes}" "${hc_layout}"
               "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${grouped_wrappers}
-              "${hc_read_unit}" "${hc_pristine_wrapper}" "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${w4_gemv_row}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${hc_read_unit}" "${hc_pristine_wrapper}" "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${w4_gemv_row}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${r4d}/r4d_keyed.hip"
               "${attn_h128_i8_prefill}" "${attn_h128_i8_decode}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo

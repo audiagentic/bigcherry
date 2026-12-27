@@ -9,7 +9,7 @@ SHIM = paths.REPO_ROOT / "engines" / "radiance" / "shim"
 
 class Libr3dBcStandalone(unittest.TestCase):
     def test_no_libr3_include_or_header(self):
-        for name in ("CMakeLists.txt", "residual/units.cmake", "residual/hc_rows.cpp", "residual/hc_shapes.cpp", "residual/hc_layout.cpp", "registry.cpp"):
+        for name in ("CMakeLists.txt", "residual/units.cmake", "residual/hc_rows.cpp", "registry.cpp"):
             text = (COMP / name).read_text(encoding="utf-8")
             self.assertNotIn("../libr3/", text, name)
             self.assertNotIn("../libr3\"", text, name)

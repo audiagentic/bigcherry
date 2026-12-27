@@ -177,7 +177,7 @@ class Gqa8Rows(unittest.TestCase):
         self.assertEqual(cm.count("#define BC_G8_NATIVE_LAUNCH"), 2)
         for wrapper in ("attn_h128_gqa8_wrapper", "attn_h128_gqa16_wrapper"):
             self.assertIn('#define BC_G8_NATIVE_LAUNCH 1', cm.split("GENERATE OUTPUT ${" + wrapper + "}")[1].split("\n")[0])
-        self.assertEqual((BC / "fuse.cpp").read_text(encoding="utf-8").count("#include <r4d_fuse.cpp>"), 1)
+        self.assertEqual(cm.count("${r4d}/r4d_fuse.cpp"), 1)
         sharing = (ENGINE / "patches" / "unit-sharing.toml").read_text(encoding="utf-8")
         self.assertNotIn("rewrite:libr3d-bc", sharing.split("[unit.r4d_attn_paged_gqa8]")[1].split("[unit.")[0])
 

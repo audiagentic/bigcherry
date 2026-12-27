@@ -28,6 +28,23 @@ Owner: bigcherry-2, after the KSR05 split. No new unit goes through a shim in th
 
 6. From KSR09 (closed 2026-12-24): after classes A and B, read the `kernel-reach` report again and decide whether any template family left is worth a second removal pass.
 
+### XTX host units after KSR05
+
+First remove the generated keyed wrapper and five translation units that only include an upstream implementation. The keyed allocation unit uses host HIP calls. It has no device arithmetic to translate. The registered callbacks are unchanged. Preserve link order so the row and hook tables can be compared by index.
+
+```text
+for each existing input slot in the XTX target:
+    layout, shapes -> libhalo/halo_fp8_layout.cpp, libr3d/r3d_shapes.cpp
+    fuse -> libr4d/r4d_fuse.cpp
+    residual shapes and layout -> libr4d/r4d_shapes.cpp, libr4d/r4d_fp8_layout.cpp
+    keyed -> libr4d/r4d_keyed.hip, default visibility on this source alone
+keep the version script and the hidden target preset
+load each library, look up rad_plugin_freed and call with an empty range
+compare all exported names, ordered registration fields and device functions
+```
+
+Stop if any field, symbol or kernel differs, or if the cleanup callback cannot run. Check the built XTX plugin without starting a model. In a separate change test redundant compatibility includes against the same baseline. Before native replacements, inventory the remaining units by row and layout. Leave the prefetch shadow decision with KSR05 step 3 and the IQ8R timing work with GLM16.
+
 ### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
 
 Regenerate the list from actual build units including dense/units.cmake and the new exchange library. The boundary guard counts include edges, not reachable kernels. Separate helper settings (KSR08), exchange protocol (KSR13) and device compatibility operations. Map each remaining wrapper to its card, selected rows and production or test users before removal. Prioritize dead wrappers and exact existing native equivalents. Record the restore commit, compare chain, scratch and device code, remove only unused headers and reduce the guard counts in the same PR. A changed kernel needs a focused byte and timing comparison on its affected shapes. Move IQ8R 17–64 and junction speed work to GLM16. No new broad profiling.
@@ -485,3 +502,4 @@ Next, when a branch place is free: a rule on M, N, K and alignment, tested on sh
 - 2026-12-26T14:30:57.370797+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T14:34:10.687260+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T16:19:34.776764+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T19:08:56.463431+00:00 (updated-by): Updated: section:steps
