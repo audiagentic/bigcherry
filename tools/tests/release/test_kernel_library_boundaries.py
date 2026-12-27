@@ -43,7 +43,6 @@ KNOWN = Counter(
         "libr3d-bc/CMakeLists.txt -> ../r4d-src/r4d_keyed.hip": 1,
         "libr3d-bc/moe/units.cmake -> ../r4d-src/r4d_moe.hip": 1,
         "libr3d-bc/moe/units.cmake -> ../r4d-src/r4d_moe_iqr.hip": 1,
-        "libr3d-bc/CMakeLists.txt -> libr2d-bc/r2_w4_rows_contract.cpp": 1,
         "libr3d-bc/attention/units.cmake -> shim/bc_attn_fp8_f16.h": 5,
         "libr3d-bc/attention/units.cmake -> shim/bc_attn_native.h": 5,
         "libr3d-bc/attention/units.cmake -> shim/bc_gfx11_attn.h": 5,
@@ -83,10 +82,8 @@ KNOWN = Counter(
         "libr3d-bc/native/r4d_attn_paged_h256_gqa6.hip.rw -> serving/bc_engine_settings.h": 1,
         "libr3d-bc/native/r4d_attn_paged_window.hip.rw -> serving/bc_engine_settings.h": 1,
         "libr3d-bc/r3_moe_settings.h -> serving/bc_engine_settings.h": 1,
-        "libr3d-bc/w4_gemv_row.hip -> libr2d-bc/r2_w4_gemv_launch.h": 1,
         "libr4d-bc/CMakeLists.txt -> ../r4d-src/r4d_attn_paged_window.hip": 1,
         "libr4d-bc/packed_global.hip -> wrapper/r4d_attn_paged_h128_gqa16.hip": 1,
-        "libr4d-bc/CMakeLists.txt -> libr2d-bc/r2_w4_rows_contract.cpp": 1,
         "libr4d-bc/CMakeLists.txt -> shim/r3_groups.cmake": 1,
         "libr4d-bc/CMakeLists.txt -> wrapper/r4d_moe.hip": 1,
         "libr4d-bc/had_quant_act_fp8.hip -> shim/bc_gfx11_attn.h": 1,
@@ -94,7 +91,6 @@ KNOWN = Counter(
         "libr4d-bc/had_quant_act_fp8.hip -> shim/bc_gfx11_fp8.h": 1,
         "libr4d-bc/had_quant_act_fp8.hip -> shim/bc_gfx11_i8.h": 1,
         "libr4d-bc/had_quant_act_fp8.hip -> wrapper/r4d_quant_act_fp8.hip": 1,
-        "libr4d-bc/w4_gemv_row.hip -> libr2d-bc/r2_w4_gemv_launch.h": 1,
     }
 )
 

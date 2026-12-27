@@ -32,6 +32,20 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
 
 From KSR07, a rule and not a step: when two native kernels of our own do the same work, move the common part and prove that no instruction changes.
 
+### Step 5a. Shared W4 launch and host contract
+
+Move the launch header and the contract header and implementation together into kernel-shared/w4. Keep their names, namespace and per-card band decisions. Each plugin includes the shared launch header and compiles the host contract once, in its original link position. The helper settings export stays for a separate review.
+
+```text
+for each of gfx1030, gfx1100, gfx1201:
+    build base and candidate from the same composed source
+    compare HIP commands, exports, all indexed row fields and device code
+    run the built plugin checks in both trees
+stop on any difference
+```
+
+Update the driver, source checks, build inputs and boundary guard. Remove the four W4 cross-library exceptions. Leave HIP source paths unchanged to preserve compilation unit IDs.
+
 ### Detail of the open steps (27 December, checked against the code by codex-nck13)
 
 For each family, compare the same composed pin and SDK with equal relative source and build paths. RadAddPlugin.cmake hashes a relative path into -cuid. Compare all HIP commands after replacing only the arm root. Compare all built RadKernelInfo fields by index including optional hook presence, concurrency, chain and collective answers, the exported symbols and kernel_code_compare.py. Require zero changes, additions and removals for a pure move, and both built component suites without skips. Carry source, boundary and registration tests into the family folder. Never start a model on identical code and declarations. Dense #3918 passed with 8,519 functions, 89 rows, 49 HIP commands and 14 exports. The baseline passed all 207 tests and the candidate all 208.
@@ -292,3 +306,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T13:28:07.831194+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-27T15:51:25.669088+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T16:14:50.828347+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-27T17:20:07.758394+00:00 (updated-by): Updated: section:steps

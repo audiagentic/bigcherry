@@ -79,7 +79,7 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
 
     def test_all_owned_gemv_rows_share_the_geometry_selector(self):
         components = COMP.parent
-        launcher = (components / "libr2d-bc/r2_w4_gemv_launch.h").read_text()
+        launcher = (components / "kernel-shared/w4/r2_w4_gemv_launch.h").read_text()
         self.assertIn("select_rows_gemv<TOKEN>(g.N, g.N_odd, g.K, g.K_odd)", launcher)
         self.assertIn("hipLaunchKernelGGL(kernel,", launcher)
         self.assertIn("dim3((uint32_t)g.y_rows, ((uint32_t)g.Nmax", launcher)
@@ -89,7 +89,9 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
             with self.subTest(plugin=plugin):
                 unit = "r2_w4_rows.hip" if plugin == "libr2d-bc" else "w4_gemv_row.hip"
                 row = (components / plugin / unit).read_text()
-                self.assertIn('r2_w4_gemv_launch.h"', row)
+                self.assertIn('#include "../kernel-shared/w4/r2_w4_gemv_launch.h"', row)
+                cmake = (components / plugin / "CMakeLists.txt").read_text()
+                self.assertEqual(cmake.count("../kernel-shared/w4/r2_w4_rows_contract.cpp"), 1)
                 self.assertIn("W4Form::Gemv", row)
                 self.assertIn("launch_gemv_form<", row)
                 self.assertNotIn("lane_moe_rows_w4_gemv<", row)
@@ -99,7 +101,7 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
         spec = tomllib.loads((comp / "component.toml").read_text())
         self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
-        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile_test.hip", "r2_w4_gemv_launch.h", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp"])
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile_test.hip", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_test.cpp"])
         cmake = (comp / "CMakeLists.txt").read_text()
         self.assertIn("../kernel-shared/host/registry.cpp", cmake)
         self.assertIn("${r4d}/r4d_shapes.cpp", cmake)

@@ -1,0 +1,31 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_172203_all-three-card-libraries-now-b_8327",
+  "files": [
+    "docs/planning/active/tuning-kernel-specialisation/KSR05.md",
+    "engines/radiance/components/kernel-shared/w4/r2_w4_gemv_launch.h",
+    "engines/radiance/components/kernel-shared/w4/r2_w4_rows_contract.cpp",
+    "engines/radiance/components/kernel-shared/w4/r2_w4_rows_contract.h",
+    "engines/radiance/components/libr2d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows.hip",
+    "engines/radiance/components/libr2d-bc/r2_w4_rows_test.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/README.md",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/w4_gemv_row.hip",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/component.toml",
+    "engines/radiance/components/libr4d-bc/w4_gemv_row.hip",
+    "engines/radiance/engine.toml",
+    "tools/lab/radiance/w4_small_rows_ab.sh",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_libr4d_bc_rows.py"
+  ],
+  "plan-item-ids": [
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move the W4 GEMV launch and host row contract to kernel-shared/w4. Declare rad_plugin.h for each consumer and remove the four cross-library exceptions.",
+  "timestamp-utc": "2026-12-27T17:22:03.384049Z",
+  "user-summary-candidate": "All three card libraries now build their W4 launch and row checks from the same shared directory."
+}
