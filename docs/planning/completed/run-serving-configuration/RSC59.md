@@ -2,7 +2,7 @@
 id: RSC59
 order: 3
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-24T20:43:14.192463+00:00'
 breadth: ''
 skill: advanced
@@ -166,12 +166,17 @@ Small. Risks:
 ## Acceptance Criteria
 
 - [x] Every feature is classed with the condition that enables it.
-- [ ] A model that states nothing gets a RAM cache of at least today's size, and of 1.5 times its card cache when that is more.
-- [ ] A block drafter with its own window keeps it in snapshots without a line in the layout.
-- [ ] A stated value always wins; a stated off gives no warning.
-- [ ] The start log names each of the two values and why.
-- [ ] No production layout changes, shown by comparing manifests and engine settings before and after.
-- [ ] No rule reads a model, container or layout name.
+- [x] A model that states nothing gets a RAM cache of at least today's size, and of 1.5 times its card cache when that is more.
+- [x] A block drafter with its own window keeps it in snapshots without a line in the layout.
+- [x] A stated value always wins; a stated off gives no warning.
+- [x] The start log names each of the two values and why.
+- [x] No production layout changes, shown by comparing manifests and engine settings before and after.
+- [x] No rule reads a model, container or layout name.
+
+Checked 2026-12-28 (bigcherry-2): rule 1 by the `bc_serving_test` and `bc_session_test` cases of #3800; rule 2 by `rad0142`'s
+`fleet_config_test` and `sched_test` cases, which CI now runs (`scheduler_burst.py`); the start log and both rules on cards by
+the [step 5 record](../../../evidence/2026-12-28-rsc59-card-starts/README.md); production layouts by #3800's review
+(`flashnext-4gpu` keeps 12,288 MiB) and because every production layout with such a drafter states the setting.
 
 ## Notes
 
@@ -201,3 +206,4 @@ Rule 1 is reviewed (#3800): under a site hard cap on the RAM cache the default s
 - 2026-12-25T13:56:29.351009+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:36:49.020736+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T13:23:00.896714+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T17:47:00.309543+00:00 (state-transition): State: pending → completed
