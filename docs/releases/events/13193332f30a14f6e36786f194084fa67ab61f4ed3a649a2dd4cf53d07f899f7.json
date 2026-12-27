@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261227_140130_a-single-settings-reference-fo_6621",
+  "files": [
+    "docs/reference/engines/radiance/SETTINGS.md",
+    "docs/reference/engines/radiance/LAYOUTS.md",
+    "layouts/radiance/README.md",
+    "tools/tests/test_settings_page.py",
+    "docs/evidence/2026-12-28-rsc64-settings/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC64"
+  ],
+  "status": "unreleased",
+  "technical-summary": "One reference page for every layout key with what a managed start does when it is left out, a test that each key used by a layout has a row, and the record of which values can be left out (none removed).",
+  "timestamp-utc": "2026-12-27T14:01:30.174868Z",
+  "user-summary-candidate": "A single settings reference for model layouts."
+}

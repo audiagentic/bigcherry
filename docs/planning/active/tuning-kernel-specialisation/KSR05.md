@@ -84,7 +84,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 2 | [RSC63](../run-serving-configuration/RSC63.md) | rate of each stage in the start log | S |
 | 3 | [RSC59](../run-serving-configuration/RSC59.md) | two card starts, then promote rad0142 | S |
 | 4 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
-| 5 | [RSC64](../run-serving-configuration/RSC64.md) | settings page and one table for the owner | S |
+| 5 | [RSC64](../../completed/run-serving-configuration/RSC64.md) | settings page and one table for the owner | S |
 | 6 | [RSC55](../run-serving-configuration/RSC55.md) | lower and warn in place of stopping | S |
 | 7 | [RUM75](../patching-radiance-upstream/RUM75.md) | two pull requests, after KSR08 PR 4, not beside KSR13 step 2 | S |
 | 8 | [NCK27](../run-nemochonk-tp3/NCK27.md) | host memory pinned for nothing | M |
