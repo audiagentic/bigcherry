@@ -87,6 +87,9 @@ export PATH=$ROCM_PATH/bin:$PATH
 
 FAILS=()
 TMP=$(mktemp -d "${GATE_E_TMP:-$BC_WORK_ROOT}/gate-e.XXXXXX") || { echo "gate-e: cannot make a temp directory" >&2; exit 1; }
+# bc-release records the root it is given and bc-serve compares it with the real path, so a work root named through a
+# symlink would make the installed release refuse itself (BC_RELEASE_4).
+TMP=$(realpath -- "$TMP") || { echo "gate-e: cannot resolve the temp directory" >&2; exit 1; }
 cleanup() {
   # A failed run keeps its temp directory (the logs are the only evidence of why); a passing one is deleted.
   if [ "$KEEP" = 1 ] || [ "${#FAILS[@]}" -gt 0 ]; then echo "gate-e: kept $TMP" >&2; else rm -rf -- "${TMP:?}"; fi
