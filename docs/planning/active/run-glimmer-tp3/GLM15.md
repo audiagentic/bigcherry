@@ -149,6 +149,8 @@ Times are adjusted to equal drafts a step. All 56 greedy replies were identical 
 
 **6a, differing replies.** GLM14 saw 3 of 52 greedy replies differ, two of them between the control runs. One boot, distinct prompts, fixed order of arrival. Run the control twice first. One client must give identical replies in every arm. With four and eight clients, a reply counts as changed only if both control runs agree on it and both trial runs differ from it. Any such reply stops the step until it is explained. The byte check of the exchange on every rank comes first.
 
+**6a on the 27B.** `qwen27b-tp3-long-q8` takes two pieces from 49,152 elements: 4 clients 3.7 % and 8 clients 10 % shorter steps, 1 and 2 clients level ([record](../../../evidence/2026-12-27-glm15-27b-low-pieces/README.md)). It needs the release with #3887.
+
 **6c, the coded exchange.** The R9700's link sets the pace, so fewer bytes help more than a better order. `r4d_ar_twoshot_coded.h` packs 64 BF16 values with one shared exponent base and four bits of exponent each. A group that does not fit travels as it is, so the output bytes are the same. This is not the lossy `wht6` wire, which stays ruled out. VTP36 passed it over because on the 27B at about 27 rows the bytes did not set the pace and three ranks had no form. Here the time grows by about 4 µs a row, so the bytes do.
 
 - `ar_coded_pieced_launch<WS>` already takes the number of ranks, the link weights and the pieces. The first trial is an instance for three ranks, no new kernel text. With the weights 64/64/0 each XTX's part is 3,328 values a row, a whole number of 256-value waves, as the form requires.
