@@ -65,7 +65,8 @@ MeasurementPool measurement_pool(int64_t pool_mib, int64_t claimable, int64_t st
     // set aside what is left after that floor. The pool then pages less than a full session and the engine says so.
     const int64_t beside = claimable - stage - statics - ceil_mib(2 * unit + mib) * mib;
     int64_t session = ceil_mib(one_session) * mib;
-    if (session > beside) session = beside / mib * mib;
+    // Only where the whole session leaves nothing: one that fits, however tightly, is kept whole.
+    if (claimable - stage - statics - session < mib) session = beside / mib * mib;
     if (session <= 0) return unchanged;
     const int64_t available = claimable - stage - statics - session;
     if (available < mib) return unchanged;
