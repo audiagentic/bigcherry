@@ -55,7 +55,10 @@ int main() {
     report_features(doc, "engine ready", {});
     check(doc["warnings"].size() == 2);
     auto lowered = doc;
+    lowered["warnings"] = lowered["warnings"].array();   // only this report's warnings are counted
     const std::string said = "W setting lowered: kv-cache-tokens 9 does not fit; 8 used";
     report_features(lowered, said + "\n" + said + "\nengine ready", {});
-    check(lowered["warnings"].size() == 3 && lowered["warnings"][2] == "kv-cache-tokens 9 does not fit; 8 used");
+    // said twice, listed once, ahead of the features that are not acting
+    check(lowered["warnings"][0] == "kv-cache-tokens 9 does not fit; 8 used");
+    check(std::count(lowered["warnings"].begin(), lowered["warnings"].end(), lowered["warnings"][0]) == 1);
 }
