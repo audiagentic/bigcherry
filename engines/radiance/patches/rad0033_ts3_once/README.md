@@ -47,3 +47,19 @@ Mechanics: the patch's tests in tools/tests/patch pass and patch-lint is clean o
 Activation: rad0031 (diagnostic, on only with its timeline env) emitted the push, peer-wait, reduce and assemble stamps that VTP36.md used to split the three-rank two-shot, and its stamps are the activation proof for rad0032/rad0033; rad0021 weights 4,4,1 and rad0032 duplex weights are reported in the all-reduce setup; rad0024 hands decode-sized messages to the host-mailbox one-shot above ts_min=32768 elements; rad0033 ts_once writes the reduced shard once (XTX 32-row decode call 81 to 65 us); rad0022 pins all_reduce:nblocks=4,nthreads=256 through the tune pin the engine echoes at start (VTP14.md, VTP31.md experiments 1 and 3, VTP36.md).
 Identity: rad0031 is read-only timing (unset, the kernel takes no stamp and does the same work); output byte-identical in every arm: rad0021 byte-identical, rad0024 greedy hashes identical, rad0022 greedy identical, rad0032 bit-identical (VTP14.md, VTP31.md, VTP36.md).
 A/B: 2x ABBA on one binary. rad0021 4096-token TTFT -11% at one stream, decode unchanged; rad0024 4/6/8 streams +5.0/+3.5/+6.1% vs ts_min=0, one stream and TTFT unchanged; rad0022 +1.7/+6.7/+3.5/+5.7% at 1/4/6/8 streams; rad0032 with rad0033 2048-token TTFT -24% (w8a8) and -27% (MXFP4), 8 streams +14% and +17%.
+
+## GLM15 6c experimental prompt exchange
+
+The default `ts_coded_min=0` keeps the original slot size and launch. A positive
+value is the minimum number of BF16 elements per exchange. The candidate uses
+four 1,024-thread blocks and four pieces for the three-rank host split with
+weights 64/64/0. It reuses the exact codec and its raw fallback per group of
+64 values. Both nonempty shards must contain whole waves. Other geometries
+and launches under a block limit below four use the plain path.
+
+The option increases pinned memory at initialization. At 2,048 × 6,656 the
+18 payload slots together grow from 468 to 822.66 MiB. The original window
+and duplex eligibility use the plain capacity. Ranks check the selected slot
+size, limits and duplex table at rendezvous. A mismatch refuses startup.
+This option is pending tests with recorded inputs and a served cold prompt.
+No layout enables it.

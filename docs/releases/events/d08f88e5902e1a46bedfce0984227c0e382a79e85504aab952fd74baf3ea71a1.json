@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_030227_an-experimental-three-card-set_2090",
+  "files": [
+    "engines/radiance/patches/rad0033_ts3_once/coded3.h",
+    "engines/radiance/patches/rad0033_ts3_once/coded3.inc",
+    "tools/tests/release/test_coded_three_rank.py",
+    "engines/radiance/components/libr3d-bc/ar_tunables.h",
+    "engines/radiance/patches/rad0033_ts3_once/README.md",
+    "engines/radiance/patches/rad0033_ts3_once/patch.py",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/fixtures/libr4d_collective_rows.json"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a disabled-by-default ts_coded_min axis to the three-rank BF16 host exchange. Reserve both coded regions at initialization, match capacities across peers and keep the plain split below the threshold. Candidate pending recorded-input and served checks.",
+  "timestamp-utc": "2026-12-27T03:02:27.687927Z",
+  "user-summary-candidate": "An experimental three-card setting can reduce host transfers on long prompts. Existing layouts keep their current settings."
+}

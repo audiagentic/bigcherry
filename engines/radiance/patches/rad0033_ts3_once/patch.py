@@ -22,6 +22,7 @@ Source-pinned to radiance v2.5.0 (e96d7d3f), after rad0032.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from bigcherry.patcher import Edit, FilePatch
 
@@ -48,6 +49,7 @@ def _axis(tag: str) -> Edit:
         head,
         head +
         f'  /* BC_VTP36_TS3O_AXIS_{tag.upper()} (rad0033) */\n'
+        '  { "ts_coded_min", kArTsPiecesMin, NELEM(kArTsPiecesMin), 0, "three-rank exact host BF16: minimum elements for coded duplex exchange, 0 disables" },\n'
         '  { "ts_once", kArTsDuplex, NELEM(kArTsDuplex), 0, "host-staged three-rank exact two-shot: 1 = a rank writes its reduced shard once, in its own scratch, and peers assemble from there" },\n',
         guard=f"BC_VTP36_TS3O_AXIS_{tag.upper()} ",
     )
@@ -85,6 +87,89 @@ ARGS = FilePatch(path="libr4d/r4d_args.h", language="none", description="VTP36 w
 
 ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", description="VTP36 write-once second hop", edits=(
     _edit(
+        "coded3-contract", "struct Rendezvous {\n",
+        Path(__file__).with_name("coded3.h").read_text(encoding="utf-8") +
+        "\nstruct Rendezvous {\n"
+        "    long long coded3_contract[3][9] = {};\n",
+        guard="struct BcCoded3 {",
+    ),
+    _edit(
+        "coded3-instance", "    long slot_bytes = 0;",
+        "    BcCoded3 coded3;\n    long slot_bytes = 0;",
+        guard="BcCoded3 coded3;",
+    ),
+    _edit(
+        "coded3-cache", "    int       whole;\n    bool operator==(const CacheKey& o) const {\n",
+        "    int       whole;\n    long long coded_min = 0;\n"
+        "    bool operator==(const CacheKey& o) const {\n"
+        "        if (coded_min != o.coded_min) return false;\n",
+        guard="coded_min != o.coded_min",
+    ),
+    _edit(
+        "coded3-larger", "                s.key.numel >= k.numel && s.in) {",
+        "                s.key.coded_min == k.coded_min && s.key.numel >= k.numel && s.in) {",
+        guard="s.key.coded_min == k.coded_min",
+    ),
+    _edit(
+        "coded3-acquire", "    if (!in) return RAD_E_NOMEM;\n#if RAD_AR_EXTENDED\n    int rc = build(in, k.group,",
+        "    if (!in) return RAD_E_NOMEM;\n    in->coded3.minimum = k.coded_min;\n"
+        "#if RAD_AR_EXTENDED\n    int rc = build(in, k.group,",
+        guard="in->coded3.minimum = k.coded_min",
+    ),
+    _edit(
+        "coded3-setting", "    int rc = acquire(CacheKey{ group, rank, world, dt, numel, host, g.whole }, &in, g.row_window,",
+        "    const long long coded_min = host && world == 3 && dt == 0\n"
+        "        ? pgeti_hi(p, n_p, \"ts_coded_min\", 0) : 0;\n"
+        "    if (coded_min < 0 || (coded_min && numel > 0x7fffffffLL)) return RAD_E_SHAPE;\n"
+        "    int rc = acquire(CacheKey{ group, rank, world, dt, numel, host, g.whole, coded_min }, &in, g.row_window,",
+        guard="g.whole, coded_min",
+    ),
+    _edit(
+        "coded3-room", "    int maxb = 0, nb_design = 0, max_peers = 0;\n",
+        "    in->coded3.plain_bytes = in->slot_bytes;\n"
+        "    const long coded_bytes = in->coded3.bytes(cap_numel);\n"
+        "    if (coded_bytes < 0) return RAD_E_SHAPE;\n"
+        "    if (coded_bytes > in->slot_bytes) {\n"
+        "        in->slot_bytes = coded_bytes;\n        in->slot16 = coded_bytes / 16;\n    }\n"
+        "    int maxb = 0, nb_design = 0, max_peers = 0;\n",
+        guard="in->coded3.plain_bytes = in->slot_bytes",
+    ),
+    _edit(
+        "coded3-publish", "        rv.scratch[rank] = sc;\n",
+        "        if (world == 3) {\n"
+        "            const long long descriptor[] = {in->coded3.minimum, in->slot_bytes, in->coded3.plain_bytes,\n"
+        "                in->nb_cap, in->shard_wd_ok, in->shard_wd[0], in->shard_wd[1], in->shard_wd[2], in->window};\n"
+        "            std::memcpy(rv.coded3_contract[rank], descriptor, sizeof descriptor);\n"
+        "        }\n        rv.scratch[rank] = sc;\n",
+        guard="rv.coded3_contract[rank]",
+    ),
+    _edit(
+        "coded3-agree", "    RvFailGuard peer_guard(rv, rank, world);\n",
+        "    RvFailGuard peer_guard(rv, rank, world);\n"
+        "    if (world == 3) {\n"
+        "        for (int peer = 1; peer < world; ++peer) {\n"
+        "            const auto& base = rv.coded3_contract[0];\n"
+        "            const auto& other = rv.coded3_contract[peer];\n"
+        "            if ((base[0] || other[0]) && std::memcmp(base, other, sizeof base)) return RAD_E_STATE;\n"
+        "        }\n    }\n",
+        guard="rv.coded3_contract[peer]",
+    ),
+    _edit(
+        "coded3-duplex", "c.in->shard_wd, off) * 16 <= c.in->slot_bytes)",
+        "c.in->shard_wd, off) * 16 <= c.in->coded3.plain_bytes)",
+        guard="<= c.in->coded3.plain_bytes",
+    ),
+    _edit(
+        "coded3-launch", "    traffic_twoshot(c.in, c.numel, weights, kTrTwoShot);\n    /* BC_VTP36_TS3P_PIECES",
+        "    traffic_twoshot(c.in, c.numel, weights, kTrTwoShot);\n"
+        "    if (in->coded3.eligible(c.numel, weights, in->nb_cap)) {\n"
+        "        RAD_AR_TRY(\"ar_coded3\", RAD_AR_FN(ar_coded3)(in->peer_scratch, in->peer_flags,\n"
+        "            in->my_scratch, in->my_flags, in->my_seq, in->slot16, c.inp, c.out, c.numel,\n"
+        "            in->rank, (long)(uintptr_t)s, c.drain, c.acq, c.pub, weights));\n"
+        "        return RAD_OK;\n    }\n    /* BC_VTP36_TS3P_PIECES",
+        guard="in->coded3.eligible(",
+    ),
+    _edit(
         "ts3o-entry",
         '    RAD_AR_TRY("ar_twoshot_3rank_exact",\n'
         "        RAD_AR_FN(ar_twoshot_3rank_exact_wp)(weights, ts_pieces, ts_fuse, in->peer_scratch[0], in->peer_scratch[1],\n",
@@ -99,6 +184,13 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
 ))
 
 KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none", description="VTP36 write-once second hop", edits=(
+    _edit(
+        "coded3-launcher",
+        "void r4d_ar_twoshot_8rank_exact_coded(const long* peer_scratch, const long* peer_flags,\n",
+        Path(__file__).with_name("coded3.inc").read_text(encoding="utf-8") +
+        "\nvoid r4d_ar_twoshot_8rank_exact_coded(const long* peer_scratch, const long* peer_flags,\n",
+        guard="void r4d_ar_coded3(",
+    ),
     _edit(
         "ts3o-kparam",
         "    int ts_fuse /* BC_VTP36_TS3P_KPARAM (rad0032): in pieces, a step's first hop and assemble as one loop */) {\n",
@@ -245,6 +337,14 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
 ))
 
 HEADER = FilePatch(path="libr4d/r4d.h", language="none", description="VTP36 write-once second hop", edits=(
+    _edit(
+        "coded3-declaration",
+        "void r4d_ar_twoshot_8rank_exact_coded(const long* peer_scratch, const long* peer_flags,\n",
+        "void r4d_ar_coded3(const long*, const long*, long, long, long, long, long, long, long, long,\n"
+        "                   long, long, long, long, const int*);\n"
+        "void r4d_ar_twoshot_8rank_exact_coded(const long* peer_scratch, const long* peer_flags,\n",
+        guard="void r4d_ar_coded3(",
+    ),
     _edit(
         "ts3o-decl",
         "void r4d_ar_twoshot_3rank_exact_wp(const int* shard_weights, long pieces, long fuse, long peer_scratch0,\n",
