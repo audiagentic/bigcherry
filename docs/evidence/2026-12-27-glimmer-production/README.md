@@ -39,7 +39,7 @@ this start reproduced all 56 recorded XTX bands.
 
 ## Throughput cost
 
-[GLM15 steps 6b and 6g](../../planning/active/run-glimmer-tp3/GLM15.md) measured
+[GLM15 steps 6b and 6g](../../planning/completed/run-glimmer-tp3/GLM15.md) measured
 35.0 vs 38.1 ms per decode step with four busy clients and 53.6 vs 59.5 ms with eight
 (two vs three cards, 16/8, different builds). The earlier 6g workload compared
 two-card 16/8 with three-card INT8 and measured 512 vs 444 aggregate tokens/s at four

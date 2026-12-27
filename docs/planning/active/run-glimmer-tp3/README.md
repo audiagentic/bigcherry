@@ -25,8 +25,8 @@ Design: [Glimmer 1.5 TP3 with a copied KV head](../../../design/glimmer15-tp3-co
 | [GLM08](../../completed/run-glimmer-tp3/GLM08.md) | Optional: token table and tower on the R9700 | GLM07 | yes |
 | [GLM13](../../completed/run-glimmer-tp3/GLM13.md) | **Stopped** (25 December): Bound overlapped TP2 drafting before implementation | GLM02, FMTP01–04 | no |
 
-**Open now (27 December 2026):** [GLM15](GLM15.md) step 6, three cards ahead of two at eight clients, by the owner's order. It includes
-16/8 on three cards (step 3). Then [GLM11](GLM11.md)'s remaining rows for this model.
+**Open now (27 December 2026):** [GLM16](GLM16.md), faster decode steps on three cards at many clients. [GLM15](../../completed/run-glimmer-tp3/GLM15.md) is closed: 16/8 runs on two
+and three cards, and three cards are in production. Then [GLM11](GLM11.md)'s remaining rows for this model.
 
 GLM03-GLM05 run alongside GLM02 once the RUM53 candidate exists. Critical path: RUM53, GLM02 and GLM05, GLM06.
 

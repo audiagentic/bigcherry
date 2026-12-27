@@ -60,7 +60,7 @@ Measured by bigcherry-1 on 2130.4.0: stock power, three cards, every expert on i
 | 214 / 214 / 84 | 2,170,880 | 181.9 | 595.3 | 11.14 / 24.97 ms |
 
 - Experts moved to the XTX cards make room for the cache on the R9700, 36 and 75 % more tokens. At eight clients that costs 6 and 9 % of the speed, since the XTX cards already set the pace there.
-- The owner chose 214/214/84 with the 16/8 cache for production on 27 December and accepts the lower speed for the larger cache ([NCK25](NCK25.md)). Step 1 times that layout.
+- The owner chose 214/214/84 with the 16/8 cache for production on 27 December and accepts the lower speed for the larger cache ([NCK25](../../completed/run-nemochonk-tp3/NCK25.md)). Step 1 times that layout.
 - With one client the first two are level within one run.
 - This is what faster XTX expert kernels would buy besides speed: a larger cache at less cost.
 - These are single runs with the BF16 cache and give no shares of the parts. Step 1 needs its own start on the new layout.
