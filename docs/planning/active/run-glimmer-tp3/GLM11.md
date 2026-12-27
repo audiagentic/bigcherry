@@ -431,6 +431,7 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 **From the unmerged branches, 27 December.** Findings that were only on branches:
 
 - IQ8R rows, 33 to 47: the measured native kernel uses the same split, waves and padding as today's row at 33 and 40 rows, but two and four shapes were slower in every round. The [first timings and load-order variants](../../../evidence/2026-12-23-glm11-iq8r-native/README.md) are now on main. The steady bench of 27 December decides per shape and replaces these figures where they differ.
+- The full 128 x 128 kernel for the wide feed-forward product uses 196 registers and no scratch on gfx1100. Capping it at 192 spilled five; splitting the weight reads spilled 17. Both stopped at the instruction check.
 - Two trials for wider products stopped at the instruction check. Moving the scales and shortening the input lifetime raised the three-tile kernel from 193 registers to 209 and 233. Reading the next weight tile early raised the loop from 16 to 20 loads.
 - Upstream's libr3d `gated_had_quant_iq8r` does not chain in 2.13. Small steps stay with our row, which has chain 2.
 - The native gated quantiser gave equal bytes, was slower below 512 rows and faster at most points above. GLM15 step 6e uses it from 512 rows only.

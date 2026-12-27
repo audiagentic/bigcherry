@@ -28,11 +28,11 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
 ## Steps
 
 1. [x] Trace with kernel names: decode at 1 and 8 clients, cold 32K prompt. Joined with the scan.
-2. [ ] Candidate 1: `dot_decode` that shares the work between rows and outputs.
+2. [x] Candidate 1: `dot_decode` that shares the work between rows and outputs.
    1. [x] Replay recorded route lists on the scalar and grouped prompt kernels. The prompt kernel failed byte equality.
    2. [x] Reuse one input group across eight outputs in the up projection. Byte equality and ABBA recorded in #3645.
-   3. [ ] New down projection. Byte equality, then timing.
-   4. [ ] Engine run, order A B B A.
+   3. [x] Paired down projection. Recorded and generated routes gave the scalar kernel's bytes on both weight tables.
+   4. [x] Engine run, order A B B A: about 6 % less time a step at eight clients with draft depth three. On main as #3879.
 3. [x] Candidate 2, `gemm_8a8_prefill_kernel<0,128>`. Stopped at the private XTX assembly check. Recomputing scale addresses reduced loop scratch loads from four to two and spills from 11 to four at 240 VGPRs and 64 loop matrix instructions. Two other specializations also changed instruction order. The zero-load and unchanged-kernel checks both failed. No device timing or production change.
 4. [ ] Candidate 3: `moe_mx_pre_kernel`, the down projection for prompts.
 5. [ ] Candidate 4: GDP scan for prompts.
@@ -277,6 +277,8 @@ Large, in separate small PRs. Candidate 1 is medium.
 2026-12-24. [Up projection measurements](../../../evidence/2026-12-23-nck26-up/README.md) cover the two rejected dispatches and the selected 40 expected local rows. All 1,336 comparisons were exact. Fixed-depth greedy batches matched 1,920 tokens. Eight-client adaptive MTP improved from 544 to 599 tok/s at temperature zero and from 533 to 599 at temperature one. Two clients at temperature zero lost 0.9% within repeat variation. Next measure down separately, then test sharing weights across rows.
 
 2026-12-26. Owner, 26 December 2026: the work is about adding features, not about layouts. The kernel steps stay. Step 7 is now the assignment by use at load; the retune of the shipped layout is dropped.
+
+**Step 2.3 and 2.4, result.** Four starts at fixed draft depth three, order A B B A. At eight clients, with 17.01 drafted tokens a step in every arm, the control took 22.29 and 22.36 ms and the paired down projection 20.98 and 21.01 ms; corrected for the slope within a start that is 1.33 ms less, 6 %. One, two and four clients stay below its limit of 24 rows and differ by less than 0.5 %. Starts with adaptive depth had different draft counts and prove no gain. Cold prompts of 34,200 tokens took 8.63 to 8.66 s against 8.62 to 8.65 s. All answers were right, with no faults and all experts on the cards. The new kernel was issued in all 87 cases of the trial and in none of the control.
 
 **One-row and small groups, 27 December.** A new form for groups with few rows was built into the existing pair kernel. Recompiling that kernel made its unchanged path slower at all 164 band points, 7 % on average (1 to 15 %). Stopped in that shape. The old kernel text comes back unchanged, with its hash equal to the baseline, and the new form becomes a kernel of its own, benched at 18 to 23 rows.
 
