@@ -14,9 +14,12 @@ if(bc_remote_calls)
     endif()
   endforeach()
   # The moved block includes rad_linear.h, previously a sibling.
-  include_directories("$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_SOURCE_DIR}/arch/common>>")
+  set(bc_remote_includes "${CMAKE_SOURCE_DIR}/arch/common")
   foreach(dir . abi core core/place arch/common)
-    include_directories("$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX>:${bc_remote_dir}/${dir}>>")
+    list(APPEND bc_remote_includes "${bc_remote_dir}/${dir}")
+  endforeach()
+  foreach(dir IN LISTS bc_remote_includes)
+    include_directories("$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX>:${dir}>>")
   endforeach()
 endif()
 
@@ -29,11 +32,11 @@ function(bc_add_matched_worker)
   set(RADIANCE_SRC "${CMAKE_SOURCE_DIR}")
   include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CMakeLists.txt")
   # The worker and its two harnesses compile the same .cpp as HIP. Their
-  # native executor includes runtime/ctx.h, which uses the engine ticket ABI.
+  # native executor includes both runtime/ctx.h and the architecture blocks.
   if(bc_remote_calls)
     foreach(worker r3_moe_worker r3_native_iq8r_worker_test r3_native_iqr_worker_test)
       if(TARGET ${worker})
-        target_include_directories(${worker} PRIVATE "${bc_remote_dir}/abi")
+        target_include_directories(${worker} PRIVATE ${bc_remote_includes})
       endif()
     endforeach()
   endif()
