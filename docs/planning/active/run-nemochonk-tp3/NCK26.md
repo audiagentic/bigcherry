@@ -297,8 +297,6 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 With adaptive depth at eight clients that share fell to 34.3 % and the step went from 20.29 and 20.24 to 20.00 and 19.96 ms. The 1.4 % is not proven, because the drafts were not equal. Cold prompts of 34,200 tokens took 8.60 to 8.64 s without and 8.51 to 8.71 s with the order. All answers were right. One test remains: familiar prompts at eight clients, with the order made from a recording of the same prompts. No repeatable gain there closes step 7.
 
-**Step 8, segment probes.** Across 229 matched segments on 2.12.1, concurrent exchanges added 35.0 and 47.8 ms on the two XTX cards and 120.3 ms on the R9700. Duration-matched waits changed each total by less than 1 ms. Segments containing GDP accounted for 28.3 and 40.1 ms of the XTX increases. Before using the earlier 4.5% estimate, measure segment lengths again with the current GDP and down projection kernels and recompute the slowest rank at each join. The transfer measurements already include any contention from first-slot host reads.
-
 ## Change Log
 
 - 2026-12-23T19:56:30.165584+00:00 (created-by): Created by bigcherry-3
@@ -307,4 +305,3 @@ With adaptive depth at eight clients that share fell to 34.3 % and the step went
 - 2026-12-26T17:17:41.415510+00:00 (updated-by): Updated: section:validation
 - 2026-12-26T17:53:45.543410+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-26T18:10:42.883869+00:00 (updated-by): Updated: section:steps
-- 2026-12-27T03:56:41.837213+00:00 (updated-by): Updated: section:notes
