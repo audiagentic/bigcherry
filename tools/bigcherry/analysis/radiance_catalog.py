@@ -95,7 +95,7 @@ CATALOG = (
     Feature("restart", "RSC24",
             "serving rad0070", "",
             "Compare measured startup, drain and named restart with fresh admission."),
-    Feature("expert_heat", "NCK16", "native rad0010 rad0043 rad0105 rad0106 rad0111",
+    Feature("expert_heat", "NCK16", "native rad0010 rad0043 rad0105 rad0111",
             "expert-pin-top", "Compare placement against held-out routes and observe load per rank.", "moe"),
     Feature("route_replay", "NCK16", "rad0004 rad0044", "",
             "Use a diagnostic composition to replay a captured route and verify IDs.", "moe", "diagnostic"),
