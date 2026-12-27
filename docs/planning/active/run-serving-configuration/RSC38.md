@@ -41,7 +41,9 @@ Done on top of the parked code:
 3. A session that starts its engine again (RSC55) stays one session for the front; a fake-child test covers it.
 4. Every layout of the repository must be one the front can list; the test runs in the layout check.
 
-Before the merge: one live swap 27B, Glimmer, 27B through the port.
+Live check, 28 December: 27B, Glimmer, 27B through one port on the three cards. The code word was found each time, a request of 1,500 tokens that was running when the
+swap was asked for finished first, and the second 27B start used its stored plan. From request to full answer: 40 s for a first start that also measures, 40 s for the swap to Glimmer
+(also a first start, with 600 tokens of reasoning), 31 s for the swap back. The second 27B request had no cached tokens, as expected until PR 2.
 
 #### PR 2 = step 3c: keep conversations in RAM over a swap (M)
 
