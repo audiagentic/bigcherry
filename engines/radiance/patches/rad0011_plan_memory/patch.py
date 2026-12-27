@@ -83,6 +83,7 @@ bool g_rank_noted = false;
 std::vector<rad::VramFacts> g_rank_facts;
 std::vector<int64_t> g_rank_expert_unit_bytes;
 std::vector<int64_t> g_rank_expert_bytes, g_rank_expert_all_bytes;   // NCK27: each rank's experts, and holding all
+std::vector<int64_t> g_zero_pool_need;   // NCK27: statics + all experts of each rank, when the split must prove them held
 int64_t g_rank_helper_cap = -1;
 int64_t g_rank_stage = 0;
 int64_t g_rank_drift = 0;
@@ -241,6 +242,13 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
         g_rank_drift = vb.drift;
         g_rank_ngram_placement = rad::table_placement_name(cfg.ngram_resolved);
     }
+    if (bc_plan::mode() == bc_plan::Mode::check && p.host_pool_mib == 0 && p.vram.experts < p.vram.expert_floor &&
+        facts.size() > 1) {
+        for (size_t i = 0; i < facts.size(); ++i)
+            g_zero_pool_need.push_back(facts[i].statics + (cfg.draft_expert_placement == "host"
+                                                               ? expert_vram_floor_draft_hosted(wfs.at(i), 0)
+                                                               : expert_vram_floor(wfs.at(i), 0)));
+    }
     if (bc_plan::mode() == bc_plan::Mode::check) {
         // before any pool is configured (Engine::plan() configures them after this call): RSC08 S4
         if (int rc = bc_plan::check(p)) {
@@ -269,6 +277,15 @@ void bc_plan_memory_helper_cap(int64_t bytes) {
 }
 
 void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const std::vector<int>& actual_rank_devices) {
+    for (size_t i = 0; i < g_zero_pool_need.size(); ++i) {
+        const int64_t have = i < rank_cfg.size() ? rank_cfg[i].vram_weights_mib * (int64_t(1) << 20) : 0;
+        if (have >= g_zero_pool_need[i]) continue;
+        std::fprintf(stderr, "radiance: zero_pool_proof_failed: card %zu has %lld bytes for weights, holding all its experts "
+                             "needs %lld, and there is no host pool for the rest; state host-pool-mib\n",
+                     i, (long long)have, (long long)g_zero_pool_need[i]);
+        std::fflush(nullptr);
+        std::_Exit(1);
+    }
     /* Capture each rank's split only after vram_budget_rank_split. */
     if (!bc_plan::rank_measure_out().empty()) {
         const auto bdfs = bc_serving_engine_bdfs();
