@@ -43,6 +43,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
 void bc_plan_memory_helper_cap(int64_t bytes);
 /* Publish rank demand only after the rank split, before configuring pools. */
 void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const std::vector<int>& actual_rank_devices);
+/* The tokens the final per-rank split caches (0: not known); the rank receipt carries them. */
+void bc_plan_memory_note_cache(int64_t tokens);
 
 /* After plan(): with --plan-memory, writes the plan and exits (status 0, or 2 when nothing was recorded or FILE cannot be
  * written). Otherwise returns 0 and start-up goes on. */
@@ -85,6 +87,7 @@ std::vector<int64_t> g_rank_expert_unit_bytes;
 std::vector<int64_t> g_rank_expert_bytes, g_rank_expert_all_bytes;   // NCK27: each rank's experts, and holding all
 std::vector<int64_t> g_zero_pool_need;   // NCK27: statics + all experts of each rank, when the split must prove them held
 int64_t g_rank_helper_cap = -1;
+int64_t g_rank_cache_tokens = 0;
 int64_t g_rank_stage = 0;
 int64_t g_rank_drift = 0;
 std::string g_rank_ngram_placement;
@@ -269,6 +272,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     g_noted = true;
 }
 
+void bc_plan_memory_note_cache(int64_t tokens) { g_rank_cache_tokens = tokens; }
+
 extern "C" int bc_serving_remote_settings(int64_t*, uint32_t*, uint32_t*, uint32_t*);
 void bc_plan_memory_helper_cap(int64_t bytes) {
     if (bc_plan::rank_measure_out().empty()) return;
@@ -399,6 +404,7 @@ int bc_plan_memory_done() {
         out << nlohmann::json{{"schema_version", 1}, {"kind", "radiance_p1_rank_demand"},
                               {"ngram_placement", g_rank_ngram_placement},
                               {"gpu", g_rank_gpu},
+                              {"cache_tokens", std::max<int64_t>(0, g_rank_cache_tokens)},   // 0: not known
                               /* MemAvailable can rise while the engine starts (other processes free memory): the engine
                                * took none of that, so the fall is clamped at zero. */
                               {"resident_other_bytes", std::max<long long>(0, g_taken_kb) * 1024}}.dump(2) << '\n';

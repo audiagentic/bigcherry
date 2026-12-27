@@ -596,6 +596,9 @@ int main(int argc, char** argv) {
                       {"resident_other_bytes", resident_other_bytes}};
         if (requested_ngram == "auto")
             ranks["ngram_placement"] = ngram;
+        // The final split's cache tokens (NCK27), when a case asks.
+        if (std::getenv("TEST_FAKE_CACHE_TOKENS"))
+            ranks["cache_tokens"] = fake_env("TEST_FAKE_CACHE_TOKENS", 0);
         // As the engine does for a config that states no max-model-len: the length it decided.
         if (std::getenv("TEST_FAKE_CONTEXT_TOKENS"))
             ranks["context_tokens"] = fake_env("TEST_FAKE_CONTEXT_TOKENS", 0);

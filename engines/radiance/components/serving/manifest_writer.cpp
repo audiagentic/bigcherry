@@ -185,6 +185,15 @@ int64_t kv_backing_floor_ppm_of(const Resolved& r, const fs::path& cache) {
     return ppm && ppm->is_number_integer() ? ppm->get<int64_t>() : 0;
 }
 
+/* The card cache the RAM cache and the snapshot room are sized by: what the final per-rank split caches, when the receipt
+ * says (NCK27); else the common split's count, as older measurements have. The plan's own count stays: the plan check
+ * compares it. */
+int64_t card_cache_tokens(const CachedPlan& measured) {
+    const Json& receipt = measured.rank_demand;
+    const int64_t final_split = receipt.is_object() ? receipt.value("cache_tokens", int64_t{0}) : 0;
+    return final_split > 0 ? final_split : measured.plan.host_kv_tier.pool_tokens;
+}
+
 /* What the RSC03 host ledger plans from: the measured consumers and checkpoint store, the host pool the launcher runs
  * with, and the calibrated margin and checkpoint share. The tier's own fields are the caller's. */
 LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, const Json& calibration) {
@@ -227,8 +236,9 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
     }
     li.retention_keep = r.values.at("service").at("retention") == "keep";
     const v2::PlanHostKvTier& paged = measured.plan.host_kv_tier;
-    if (paged.block_tokens > 0 && paged.slot_bytes > 0 && paged.pool_tokens > 0)
-        li.checkpoints.cache_vram_bytes = host_bytes_mul(static_cast<uint64_t>((paged.pool_tokens + paged.block_tokens - 1) / paged.block_tokens),
+    const int64_t cached = card_cache_tokens(measured);
+    if (paged.block_tokens > 0 && paged.slot_bytes > 0 && cached > 0)
+        li.checkpoints.cache_vram_bytes = host_bytes_mul(static_cast<uint64_t>((cached + paged.block_tokens - 1) / paged.block_tokens),
                                                          static_cast<uint64_t>(paged.slot_bytes), "VRAM KV blocks x host bytes");
     return li;
 }
@@ -266,7 +276,7 @@ HostKvDemand host_kv_demand(const Resolved& r, const CachedPlan& measured, uint6
     const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
     return {static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
             measured.plan.checkpoints.slot_bytes ? slots : 0,
-            r.values.at("service").at("max_context").get<uint64_t>(), static_cast<uint64_t>(tier.pool_tokens)};
+            r.values.at("service").at("max_context").get<uint64_t>(), static_cast<uint64_t>(card_cache_tokens(measured))};
 }
 
 /* memory.host_kv_mib expression: the tier's size (ledger.h, size_host_kv). The room is what the ledger leaves with the

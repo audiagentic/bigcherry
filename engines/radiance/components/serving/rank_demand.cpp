@@ -101,6 +101,7 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
     if (fixed.is_object()) {
         fixed.erase("ngram_placement");
         fixed.erase("context_tokens");
+        fixed.erase("cache_tokens");
     }
     exact_fields(fixed, {"schema_version", "kind", "gpu", "resident_other_bytes"}, where);
     if (!record.at("schema_version").is_number_integer() || record.at("schema_version") != 1 ||
@@ -120,6 +121,8 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
         if (tokens > UINT32_MAX) throw std::runtime_error(where + ".context_tokens: out of range");
         if (tokens) out.context_tokens = static_cast<uint32_t>(tokens);
     }
+    if (record.contains("cache_tokens"))
+        (void)measured_integer(record.at("cache_tokens"), where + ".cache_tokens", false);
     out.resident_other_bytes = measured_integer(record.at("resident_other_bytes"),
                                                 where + ".resident_other_bytes", false);
     out.gpu.reserve(ordered_bdfs.size());

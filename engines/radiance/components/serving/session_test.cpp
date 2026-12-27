@@ -2432,6 +2432,10 @@ void host_kv_auto_sizes_the_admitted_tier() {
                            Arm{"session-expression", {"memory.host_kv_mib=2x session"}, nullptr},
                            Arm{"kv-expression", {"memory.host_kv_mib=2x kv"}, nullptr},
                            Arm{"fixed-capped", {"memory.host_kv_mib=200000"}, nullptr},
+                           // NCK27: the final split's cache tokens size the tier when the receipt states them, also
+                           // when they are fewer than the plan's common split
+                           Arm{"final-split", {"memory.host_kv_mib=2x kv"}, nullptr},
+                           Arm{"final-split-smaller", {"memory.host_kv_mib=2x kv"}, nullptr},
                            Arm{"large-pool", {}, "1000000000"},
                            Arm{"capped", {}, nullptr, "27799"},
                            Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200},
@@ -2448,6 +2452,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
         if (std::string(arm.name) == "site-cap")
             std::ofstream(options.site, std::ios::app) << "\n[hard_caps.memory]\nhost_kv_mib = 128\n";
         if (arm.pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = arm.pool_tokens;
+        if (std::string(arm.name) == "final-split") env["TEST_FAKE_CACHE_TOKENS"] = "8192";
+        if (std::string(arm.name) == "final-split-smaller") env["TEST_FAKE_CACHE_TOKENS"] = "2048";
         if (arm.want_slots) env["TEST_FAKE_WANT_SLOTS"] = arm.want_slots;
         // native_session_inputs zeroes the engine cards' GTT use, so one arm's figure never reaches the next
         const fs::path gtt = g_host / "sys/bus/pci/devices" /
@@ -2479,6 +2485,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
         else if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "session-expression") assert(host.kv_mib == 256);
         else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);
+        else if (std::string(arm.name) == "final-split") assert(host.kv_mib == 256);
+        else if (std::string(arm.name) == "final-split-smaller") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "fixed-capped") assert(host.kv_mib > 0 && host.kv_mib < 200000);
         else if (std::string(arm.name) == "capped") assert(host.kv_mib > 0 && host.kv_mib < 96);
         else if (arm.gtt_used_mib) {

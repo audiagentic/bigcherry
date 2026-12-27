@@ -165,6 +165,10 @@ PATCHES = (
         edits=(
             _edit("context-include", r'^#include "format/rope_override\.h"$', '\n#include "context_limit.h"',
                   guard=r'#include "context_limit\.h"'),
+            _edit("context-receipt-cache", r"^            bc_plan_memory_note_ranks\(",
+                  "            bc_plan_memory_note_cache(\n"
+                  "                bc::context::pool_tokens(bc_kv_probes, rank_cfg_, KVManager::kUnboundedTokens));\n",
+                  mode="insert_before", guard=r"bc_plan_memory_note_cache\("),
             _edit("context-build-ctx",
                   r"^    bc\.max_ctx    = cfg_\.max_ctx \? cfg_\.max_ctx : meta_\.n_ctx_train;$",
                   "    bc.max_ctx    = cfg_.max_ctx ? cfg_.max_ctx\n"
