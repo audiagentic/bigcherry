@@ -9,7 +9,7 @@ performance and configs. For what BigCherry adds over upstream Radiance, feature
 | [Qwen3.8-27B](qwen3.8-27b.md) | 262,144 [1] | 930,752 x 8 [13] | 930,752 with static YaRN, `rope-scaling: yarn:4` [2] |
 | [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 262,144 [5] | 524,288 x 8 [14] | The shipped configs set `rope-scaling: yarn:2` [6]. The publisher describes static YaRN, factor 4, up to 1,000,000, and warns it can affect short texts [5] |
 | [Qwen4-35B-A3B](qwen4-35b-a3b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling needed [8] |
-| [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 1,048,576 [8] | 1,048,576 x 8 [13] | No scaling needed [8] |
+| [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 1,048,576 [8] | 1,048,576 x 8 [13] | Three cards share 2,428,464 tokens with 16/8 KV. No scaling needed [8] |
 | [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling. Eight sessions share a cache; release 2130.5.0 reserves 1,048,576 tokens. A later main-tree allocation study is linked from the model page. |
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] |
 

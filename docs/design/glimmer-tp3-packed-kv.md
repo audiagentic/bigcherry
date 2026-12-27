@@ -5,7 +5,7 @@ which built on the shim units and gated the work on comparisons between layouts.
 
 ## What is missing
 
-The production layout (two XTX, 16/8) works, but it lost four things that int8 has. Read from a start log of 2130.1.0 and the row tables:
+The original production layout (two XTX, 16/8) works, but it lost four things that int8 has. Read from a start log of 2130.1.0 and the row tables:
 
 | Lost with 16/8 | int8 | 16/8 today |
 |---|---|---|
@@ -147,7 +147,7 @@ Quality needs no new KLD run if check 3 holds: the cache bytes and the arithmeti
 |---|---|---|
 | A | fused store, both cards; chained list for the present packed rows | production on two cards |
 | B | XTX rows at 16 queries, with split; keep the scalar row for short windows | production on two cards |
-| C | XTX rows at 8 queries, R9700 rows, plugin gate, test layout `glimmer15-tp3-iq8r-bf16i8` | three cards |
+| C | XTX rows at 8 queries, R9700 rows, plugin gate, initially a test layout `glimmer15-tp3-iq8r-bf16i8` | three cards |
 
 A and B are independent. C needs B's generator. Rows start in `libr3d-exp` only if their check 3 is not yet run when the PR is ready.
 
