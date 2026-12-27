@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
-from bigcherry.core.component_coupling import component_tables
+from bigcherry.core.component_coupling import component_build_text, component_tables
 
 try:
     from . import libr4d_rows as lr
@@ -68,7 +68,7 @@ class AttnPrefillRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.rows_path = BC / "attn_prefill_rows.cpp"
+        cls.rows_path = BC / "attention/attn_prefill_rows.cpp"
 
     def rows_as_registered(self):
         """libr4d's descriptors with one difference: the prefill row starts above the decode sizes, which libr3d's decode row serves."""
@@ -152,7 +152,7 @@ class LaunchSiteBlocks(unittest.TestCase):
             self.assertNotIn("R3X", old)
 
     def test_no_environment_switch_and_one_accessor_only(self):
-        for f in [RULE, BC / "attn_prefill_rows.cpp", SHIM / "bc_attn_native.h"]:
+        for f in [RULE, BC / "attention/attn_prefill_rows.cpp", SHIM / "bc_attn_native.h"]:
             body = f.read_text(encoding="utf-8")
             self.assertNotIn("getenv", body)
             self.assertNotIn("R3_ATTN_NATIVE", body)
@@ -192,7 +192,7 @@ class NativeDefines(unittest.TestCase):
         h = (SHIM / "bc_attn_native.h").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"#define (\w+) (\w+)", h), [("BC_LIBR3_NATIVE", "1"), ("O_R3NATIVE", "8388608"), ("O_R3EXACT", "16777216")])
         self.assertIn("rad0056", h)
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         self.assertIn('#include \\"bc_attn_native.h\\"', cm)
         self.assertNotIn("BC_LIBR3_NATIVE", re.sub(r"#.*", "", cm.replace('bc_b16_prefill_impl.h bc_b16_decode_impl.h', "")).replace("REGEX \"BC_LIBR3_NATIVE\"", "").replace("no BC_LIBR3_NATIVE form", ""))
         guard = cm.split("foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)")[1].split("endforeach()")[0]
@@ -233,7 +233,7 @@ class NativeDefines(unittest.TestCase):
             self.assertEqual((PATCH / n).read_text(encoding="utf-8").count("BC_LIBR3_NATIVE"), count, n)
 
     def test_unit_is_compiled_once(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa6.hip"), 1)
         self.assertNotIn("r4d-src/r4d_attn_prefill_h256_gqa6.hip", cm)
         self.assertFalse((BC / "native" / "r4d_attn_prefill_h256_gqa6.hip.rw").exists(), "the prefill unit's single define is the shim header, not a rewrite")

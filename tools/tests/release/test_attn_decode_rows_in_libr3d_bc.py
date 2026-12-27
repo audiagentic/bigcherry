@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -40,11 +41,20 @@ class DecodeRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "attn_decode_rows.cpp"
+        cls.path = BC / "attention/attn_decode_rows.cpp"
 
     def rows_as_registered(self):
         rows = json.loads(json.dumps(self.fx["rows"]))
         return rows
+
+    def test_attention_family_inputs(self):
+        parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(parent.count("include(attention/units.cmake)"), 1)
+        family = (BC / "attention/units.cmake").read_text(encoding="utf-8")
+        for name in ("attn_decode_rows", "attn_prefill_rows", "attn_h128_gqa8_rows",
+                     "attn_h128_gqa16_rows", "packed_rows", "attn_h128_i8_prefill", "attn_h128_i8_decode"):
+            self.assertEqual(parent.count('"${' + name + '}"'), 1, name)
+            self.assertEqual(family.count("set(" + name + " "), 1, name)
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
@@ -100,7 +110,7 @@ class DecodeRows(unittest.TestCase):
         self.assertIn("bc_attn_decode_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_only_the_required_geometry_wrappers_are_added_and_none_is_rewritten(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         self.assertEqual(cm.count("attn_decode_rows.cpp"), 1)
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa6.hip"), 1)
         geos = re.search(r"foreach\(geo ([^)]*)\)", cm).group(1).split()

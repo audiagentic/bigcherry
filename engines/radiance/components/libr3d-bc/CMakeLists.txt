@@ -54,51 +54,6 @@ set(keyed_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/keyed.hip)
 file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#pragma GCC visibility push(default)\n#include \"../r4d-src/r4d_keyed.hip\"\n#pragma GCC visibility pop\n")
 # The routed-experts rows: libr4d's r4d_moe_iqr.hip unchanged, and r4d_moe.hip (which also defines the run-map helpers r4d_moe_iqr.hip calls) with the one
 # block of native/r4d_moe.hip.rw applied by the rewrite step above.
-# The paged attention unit with BC_LIBR3_NATIVE and O_R3NATIVE (shim/bc_attn_native.h, owner rad0056). Fail here, not at run time, if the composed
-# patch headers lack the native implementation: a unit that silently compiled the non-native form would serve the wrong instantiation.
-foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)
-  file(STRINGS ${r4d}/${h} native_impl REGEX "BC_LIBR3_NATIVE")
-  if(NOT native_impl)
-    message(FATAL_ERROR "-bc: libr4d/${h} has no BC_LIBR3_NATIVE form; apply managed patch rad0056_b16i8_kv to RADIANCE_SRC")
-  endif()
-endforeach()
-# The E4M3 conversion specialisation (shim/bc_attn_fp8_f16.h) replaces fp8x8_to_16x4w of r4d_dt16.h without editing it: fail here if the units stop including that
-# header, or it stops defining the template, or the impl headers stop calling it (the specialisation would then be dead or not match).
-foreach(u r4d_attn_prefill_h256_gqa6.hip r4d_attn_decode_h256_gqa6.hip)
-  file(STRINGS ${r4d}/${u} dt16_inc REGEX "#include \"r4d_dt16.h\"")
-  if(NOT dt16_inc)
-    message(FATAL_ERROR "-bc: libr4d/${u} no longer includes r4d_dt16.h; the fp8x8_to_16x4w specialisation (shim/bc_attn_fp8_f16.h) needs rework")
-  endif()
-endforeach()
-file(STRINGS ${r4d}/r4d_dt16.h dt16_def REGEX "^__device__ __forceinline__ void fp8x8_to_16x4w\\(uint2 [A-Za-z_0-9]+, uint32_t\\* [A-Za-z_0-9]+\\)")
-if(NOT dt16_def)
-  message(FATAL_ERROR "-bc: libr4d/r4d_dt16.h no longer defines template fp8x8_to_16x4w(uint2, uint32_t*); rework shim/bc_attn_fp8_f16.h")
-endif()
-foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)
-  file(STRINGS ${r4d}/${h} fp8_calls REGEX "fp8x8_to_16x4w<")
-  if(NOT fp8_calls)
-    message(FATAL_ERROR "-bc: libr4d/${h} no longer calls fp8x8_to_16x4w<D>; the specialisation in shim/bc_attn_fp8_f16.h would be dead")
-  endif()
-endforeach()
-set(attn_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn.hip)
-file(GENERATE OUTPUT ${attn_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa6.hip\"\n")
-# The geometry units the gqa-6 unit's launchers dispatch to (RCS29 S08c): h128 gqa-3 (shared scratch dispatch) and gqa-4, h128 windowed gqa-2 and gqa-8, h256 gqa-2 (decode, tree, query-row kernels and their
-# scratch sizes). libr4d's text through the same shim headers, no rewrite (libr3 carries no block for any of them).
-set(attn_geo_wrappers "")
-foreach(geo h128_gqa3 h128_gqa4 h128_gqa2w h128_gqa4w h128_gqa8w h256_gqa2)
-  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/attn_${geo}.hip)
-  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_${geo}.hip\"\n")
-  list(APPEND attn_geo_wrappers ${w})
-endforeach()
-# Glimmer / MiniCPM5-2B global h128 gqa-8 unit (GLM05): libr4d's r4d_attn_paged_gqa8.hip as upstream builds it (its defaults), no rewrite, same shim headers.
-set(attn_h128_gqa8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h128_gqa8.hip)
-file(GENERATE OUTPUT ${attn_h128_gqa8_wrapper} CONTENT "#define BC_G8_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_gqa8.hip\"\n")
-# Muse Glimmer at two ranks (GLM02): local gqa 16. The global prefill and decode unit (libr4d's r4d_attn_paged_h128_gqa16.hip, its h128 leg only) and the any-window
-# unit (r4d_attn_paged_window.hip, every geometry it builds), libr4d's text through the same shim headers, no rewrite.
-set(attn_h128_gqa16_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_h128_gqa16.hip)
-file(GENERATE OUTPUT ${attn_h128_gqa16_wrapper} CONTENT "#define BC_G8_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h128_gqa16.hip\"\n")
-set(attn_window_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn_window.hip)
-file(GENERATE OUTPUT ${attn_window_wrapper} CONTENT "#define BC_WIN_NATIVE_LAUNCH 1\n#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_window.hip\"\n")
 # libr4d's activation quantiser unit (RCS29 S08e part 2), no rewrite, with the owned rotated launcher (had_quant_act_fp8.hip).
 set(quant_vit_wrappers ${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip)
 # libr4d's KV-store units (RCS29 S08e part 3): r4d_model_bf16.hip (kv_store_fp8, kv_store_page16_b16i8 launchers) and r4d_qk_norm_rope_gate.hip, no rewrite of either, through the
@@ -118,10 +73,7 @@ set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/packed)
 file(GLOB packed_rules CONFIGURE_DEPENDS ${packed_dir}/*.rw ${packed_dir}/*.inc)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${packed_rules} ${packed_dir}/generate.py
     ${r3d}/r3d_attn_decode_h256.hip ${r3d}/r3d_attn_prefill_h256.hip)
-execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${r3d} ${CMAKE_CURRENT_BINARY_DIR} 8
-    COMMAND_ERROR_IS_FATAL ANY)
-execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${r3d} ${CMAKE_CURRENT_BINARY_DIR} h128
-    COMMAND_ERROR_IS_FATAL ANY)
+include(attention/units.cmake)
 # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128, from libgeneric's unit with the rules in kernel-shared/packed.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${RADIANCE_SRC}/libgeneric/gen_qkv_norm_rope.hip ${r4d}/r4d_b16_kv.h)
 execute_process(COMMAND ${Python3_EXECUTABLE} -B ${packed_dir}/generate.py ${RADIANCE_SRC} ${CMAKE_CURRENT_BINARY_DIR} qkv
@@ -176,14 +128,14 @@ if(EXISTS "${grouped_arch}")
 endif()
 
 rad_add_plugin(libr3d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/packed_rows.cpp" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${hc_rows}" "${fused_quant_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_gqa16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${dense_gdn_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../../shim/bc_helper_config.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${hc_rows}" "${fused_quant_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_i8_tile_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${dense_gdn_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${attn_decode_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc/r2_w4_rows_contract.cpp"
               "${hc_shapes}" "${hc_layout}"
               "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${grouped_wrappers}
               "${hc_read_unit}" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
-              "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_prefill.hip" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_decode.hip"
+              "${attn_h128_i8_prefill}" "${attn_h128_i8_decode}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving ${RADIANCE_SRC})
