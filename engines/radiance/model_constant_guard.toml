@@ -389,6 +389,12 @@ category = "E"
 reason = "provenance text of the interim literals; it is part of the manifest bytes whose hashes golden/layout_manifests.txt pins, so it is reworded with the next manifest revision"
 
 [[name_allow]]
+path = "tools/bigcherry/analysis/kernel_lists_keep.txt"
+match = '^(flashnext|qwen4)-'
+category = "B"
+reason = "test data of the kernel list comparison (KSR05): the layout files that keep their stated list, by file name (not an execution path)"
+
+[[name_allow]]
 path = "tools/bigcherry/patch/campaign/benchmark.py"
 match = 'tierL-qwen27b-q8'
 category = "B"

@@ -1886,6 +1886,10 @@ void session_engine_plan(Fixture& t) {
             };
             if (const std::string pass = preflight([](ss::Env&) {}); !pass.empty())
                 throw std::runtime_error("preflight: a matching YAML was refused: " + pass);
+            // No server.kernels: the list comes from archs.yaml engine-plugins, so the start is not refused.
+            if (const std::string pass = preflight([](ss::Env& env) { env["TEST_NATIVE_INSPECT_KERNELS"] = "[]"; });
+                !pass.empty())
+                throw std::runtime_error("preflight: a YAML without server.kernels was refused: " + pass);
             for (size_t i : {0u, 1u}) {
                 const auto exchange = expected_kernels.at(i).get<std::string>();
                 Json list = expected_kernels;

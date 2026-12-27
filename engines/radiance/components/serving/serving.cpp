@@ -426,6 +426,7 @@ Json parse_set(const std::string& key, const std::string& raw) {
 struct ArchInfo {
     std::vector<std::string> plugins;     // kernels/<plugin> in selection order, e.g. libr4d-bc.so then libr4d.so; the last is the card's own
     std::vector<std::string> formats;
+    std::vector<std::string> engine_plugins;  // an engine rank's libraries when the config states no list
     std::string exchange;                 // multi-rank engine groups only
     std::string mailbox;                  // kernels/<mailbox>: loaded by an engine of this card when there are helpers
     uint64_t reserve_mib = 0;
@@ -462,6 +463,7 @@ ArchInfo arch_info(const std::string& arch) {
     const Json& a = archs.at("arch").at(arch);
     ArchInfo info;
     info.plugins = a.at("plugins").get<std::vector<std::string>>();
+    info.engine_plugins = a.value("engine-plugins", std::vector<std::string>());
     info.formats = a.at("formats").get<std::vector<std::string>>();
     info.exchange = a.value("exchange", std::string());
     info.mailbox = a.value("mailbox", std::string());
@@ -1461,6 +1463,8 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     {
         // every engine group's plugins, in rank order and once each (a mixed world loads each architecture's libraries)
         std::string exchanges, stems, archs, mailboxes;
+        // A config that states no server.kernels gets the card types' engine-plugins; a stated list is checked and kept.
+        const bool stated = native && !native->kernels.empty();
         size_t world = 0;
         for (const auto& group : layout.engine_groups) world += group.second;
         std::set<std::string> have;
@@ -1472,7 +1476,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                     throw std::runtime_error("archs.yaml: " + arch + " has no exchange library");
                 const auto exchange = info.exchange.substr(0, info.exchange.rfind(".so"));
                 if (have.insert(exchange).second) exchanges += exchange + ",";
-                if (native) {
+                if (stated) {
                     const auto& list = native->kernels;
                     const auto provider = std::find(list.begin(), list.end(), exchange);
                     if (provider == list.end())
@@ -1484,7 +1488,10 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                     }
                 }
             }
-            for (const std::string& plugin : info.plugins) {
+            const bool compose = native && !stated;
+            if (compose && info.engine_plugins.empty())
+                throw std::runtime_error("archs.yaml: " + arch + " has no engine-plugins; state server.kernels");
+            for (const std::string& plugin : compose ? info.engine_plugins : info.plugins) {
                 const std::string stem = plugin.substr(0, plugin.rfind(".so"));
                 if (have.insert(stem).second) stems += (stems.empty() ? "" : ",") + stem;
             }
@@ -1495,7 +1502,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             if (have.insert(mailbox).second) mailboxes += "," + mailbox;
         }
         const std::string required = exchanges + stems + mailboxes + ",libref";
-        if (native) {
+        if (stated) {
             std::istringstream tokens(required);
             for (std::string kernel; std::getline(tokens, kernel, ',');)
                 if (std::find(native->kernels.begin(), native->kernels.end(), kernel) == native->kernels.end())
@@ -1504,6 +1511,9 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             for (const auto& kernel : native->kernels)
                 order += (order.empty() ? "" : ",") + kernel;
             native_value("engine.kernels", order);
+        } else if (native) {
+            alias("engine.kernels", required, "engines/radiance/archs.yaml " + archs + " engine-plugins",
+                  "layout.engine_cards");
         } else {
             alias("engine.kernels", required,
                   "engines/radiance/archs.yaml " + archs + " plugin; launcher ENGINE_KERNELS",

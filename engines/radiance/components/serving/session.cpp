@@ -3768,7 +3768,7 @@ static bool native_settings_match(const NativeEngineSettings& native, const v2::
     }
     return native.port == engine.server.port &&
            (native.max_context == 0 || native.max_context == service.max_context_tokens) && native.max_sequences == service.max_sessions &&
-           native.kernels == engine.runtime.kernels &&
+           (native.kernels.empty() || native.kernels == engine.runtime.kernels) &&
            native.max_batched_tokens == engine.scheduler.max_num_batched_tokens &&
            native.checkpoint_interval == engine.scheduler.checkpoint_interval &&
            native.placement == v2::kWeightPlacementNames[static_cast<size_t>(execution.placement)] &&

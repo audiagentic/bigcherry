@@ -27,7 +27,7 @@ cards: [0, 1, 2]                    # Radiance: rank visibility order (a managed
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref
+  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref   # optional: archs.yaml composes one
 models:
   qwen27b:                          # exactly one model
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
