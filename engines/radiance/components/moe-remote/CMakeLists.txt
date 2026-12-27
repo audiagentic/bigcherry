@@ -36,7 +36,7 @@ get_filename_component(r3moe_sdk "${r3moe_sdk_lib}" DIRECTORY)
 set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp PROPERTIES LANGUAGE HIP)
 add_executable(r3_moe_worker ${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp)
 set_property(TARGET r3_moe_worker PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
-target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../../shim ${r3moe_sdk}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_args.h, r4d_plugin.h
+target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../../shim ${r3moe_sdk}/include ${RADIANCE_SRC}/libr4d)
 target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__ RAD_ARCH_HAVE_GGML=1)
 # A stock Nano graph can omit the BF16 latent before it would be published.
 set(nck_latent "${RADIANCE_SRC}/arch/mistrallarge5/rad_block_latent_moe.h")
