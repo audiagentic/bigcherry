@@ -29,6 +29,10 @@ function(bc_add_matched_worker)
     install(FILES "${bc_remote_dir}/abi/bc_moe_remote.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/radiance")
     install(FILES "${bc_remote_dir}/arch/common/bc_moe_remote_block.h" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/radiance/arch")
   endif()
+  # The CPU scheduler suite links the same rad_core without the HIP worker.
+  if(RAD_WITH_HIP STREQUAL "OFF")
+    return()
+  endif()
   set(RADIANCE_SRC "${CMAKE_SOURCE_DIR}")
   include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CMakeLists.txt")
   # The worker and its two harnesses compile the same .cpp as HIP. Their

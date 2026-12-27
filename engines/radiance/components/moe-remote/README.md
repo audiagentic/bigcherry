@@ -8,7 +8,7 @@ A separate `r3_moe_worker` process per helper card owns routed experts and compu
 
 The [engine directory](engine/) owns the factory ABI, generation lifetime, placement and block helpers, and architecture test fakes. The route observer and idle-prefetch hooks live here too. Both sides of the factory use the same ABI header. Tickets and expert forms cross into the mailbox field by field, with size and offset checks at compile time.
 
-The native build checks for the rad0002 include in `core/engine.h` before adding the engine source, header paths, SDK headers and factory test. The unpatched native recipe skips them. Changes here leave the helper protocol, layout keys and cache budget unchanged.
+The native build checks for the rad0002 include in `core/engine.h` before adding the engine source, header paths, SDK headers and factory test. The unpatched native recipe skips them. The host scheduler gate snapshots the remote MoE component and uses the same CMake entry point with HIP off, so it links admission into `rad_core` and skips the GPU worker. Changes here leave the helper protocol, layout keys and cache budget unchanged.
 
 ## Outcome
 
