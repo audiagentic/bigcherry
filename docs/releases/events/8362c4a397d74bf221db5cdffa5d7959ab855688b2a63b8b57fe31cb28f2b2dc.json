@@ -1,0 +1,19 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261227_133534_six-helper-test-layouts-need-r_5226",
+  "files": [
+    "layouts/radiance/test/flashnext-tp2xtx-bf16i8.yaml",
+    "layouts/radiance/test/flashnext-tp2xtx-r9700.yaml",
+    "layouts/radiance/test/flashnext-tp2xtx.yaml",
+    "layouts/radiance/test/qwen4-tp2-xtx-iq4r-r9700-helper.yaml",
+    "layouts/radiance/test/qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers.yaml",
+    "layouts/radiance/test/qwen4-tp2-xtx-iq8r-r9700-helper.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Six helper test layouts state x-bigcherry.min-release 2130.6.0: their kernel lists name only the per-architecture mailbox library, which 2130.5.0 refuses at start.",
+  "timestamp-utc": "2026-12-27T13:35:34.039875Z",
+  "user-summary-candidate": "Six helper test layouts need release 2130.6.0 or later and say so."
+}

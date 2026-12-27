@@ -32,9 +32,9 @@ Owner, 2026-12-25: are our features mostly model specific; if so, plan what can 
 1. [x] Feature table and classes, checked against start logs: bigcherry-3.
 2. [x] Review of this design by the lead.
 3. [x] **RAM cache size**, in bc-serve: merged (#3800).
-4. [x] **Drafter window in snapshots**: merged as an experiment, off by default (#3802, rad0142).
+4. [x] **Drafter window in snapshots**: merged (#3802, rad0142); on by default where it applies since its promotion.
 5. [x] Two card starts, joined to other runs on those layouts: `flashnext-4gpu-bf16i8` with no RAM cache stated (about 15.5 GiB must fit beside three helpers, else that layout states 12288), and `qwen4-tp2-xtx-iq8r-r9700-helper` with `checkpoint-draft-window` left out (it states `host-kv-mib: 0`, which stays; decision `on`, the drafter line in the slot log, a prefix hit without a draft refill). bigcherry-4. Both passed on 27 December ([record](../../../evidence/2026-12-28-rsc59-card-starts/README.md)): the RAM cache is 15,912 MiB and fits, so that layout states nothing.
-6. [ ] Promote rad0142 after its start passes: bigcherry-2.
+6. [x] Promote rad0142 after its start passes: bigcherry-2 (#3926).
 
 No code is left to write before step 5. Neither change touches a production layout. Review: codex-rum64-212 for the design, bigcherry-3 for the code.
 

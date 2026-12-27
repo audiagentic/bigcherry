@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_133309_a-block-drafter-now-keeps-its_1363",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0142_draft_window_default/patch.toml",
+    "engines/radiance/patches/rad0142_draft_window_default/evidence/promotion.json",
+    "releases/evidence/rad0142_draft_window_default-promotion.md",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "RSC59"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promoted rad0142_draft_window_default into serving-core after two card starts (RSC59 step 5); footprint and feature page regenerated.",
+  "timestamp-utc": "2026-12-27T13:33:09.626328Z",
+  "user-summary-candidate": "A block drafter now keeps its own window in the prefix-cache checkpoints without a layout setting."
+}

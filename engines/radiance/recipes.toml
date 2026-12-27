@@ -68,6 +68,7 @@ patches = [
   "rad0143_rsc61_kv_on_step",
   "rad0144_rsc53_experts_first",
   "rad0146_rsc63_table_direct",
+  "rad0142_draft_window_default",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -297,10 +298,6 @@ patches = []
 [experiment.glm10-pipelined-prefill]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
 patches = []
-
-[experiment.rsc59-draft-window]
-description = "RSC59: --checkpoint-draft-window is on where it can work when nothing states it (rad0142); card start pending."
-patches = ["rad0142_draft_window_default"]
 
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."

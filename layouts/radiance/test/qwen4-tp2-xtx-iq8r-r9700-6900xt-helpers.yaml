@@ -27,6 +27,7 @@ models:
     expert-split: "128,128"
 x-bigcherry:
   schema: 1
+  min-release: "2130.6.0"   # the kernel list names only the per-architecture mailbox library
   description: "Qwen4 IQ8R tensor-parallel on the two 7900 XTX with the R9700 (hotter experts) and the RX 6900 XT (coldest) as helpers"
   ranks:
     - {arch: "gfx1100", count: 2}
